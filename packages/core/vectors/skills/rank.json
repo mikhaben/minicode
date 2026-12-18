@@ -1,0 +1,731 @@
+[
+  {
+    "input": {
+      "app": [
+        {
+          "name": "draft",
+          "invocation": "draft",
+          "description": "Save this message without starting the agent."
+        },
+        {
+          "name": "mcp",
+          "invocation": "mcp",
+          "description": "Tag an MCP server"
+        },
+        {
+          "name": "compact",
+          "invocation": "compact",
+          "description": "Compact the conversation"
+        }
+      ],
+      "commands": [
+        {
+          "name": "review",
+          "description": "Review the current diff",
+          "invocation": "review",
+          "source": "claude",
+          "kind": "file",
+          "path": "/skills/review/SKILL.md",
+          "scope": "user"
+        },
+        {
+          "name": "deploy",
+          "description": "Ship to production",
+          "invocation": "deploy",
+          "source": "claude",
+          "kind": "file",
+          "path": "/skills/deploy/SKILL.md",
+          "scope": "project"
+        },
+        {
+          "name": "Zebra",
+          "description": "Sorted by name",
+          "invocation": "Zebra",
+          "source": "claude",
+          "kind": "file",
+          "path": "/skills/Zebra/SKILL.md",
+          "scope": "user"
+        },
+        {
+          "name": "alpha",
+          "description": "first in its scope",
+          "invocation": "alpha",
+          "source": "claude",
+          "kind": "file",
+          "path": "/skills/alpha/SKILL.md",
+          "scope": "project"
+        },
+        {
+          "name": "model",
+          "description": "Switch the model",
+          "invocation": "model",
+          "source": "pi",
+          "kind": "native",
+          "inputHint": "<id>"
+        },
+        {
+          "name": "compact-now",
+          "description": "Compact now",
+          "invocation": "compact-now",
+          "source": "pi",
+          "kind": "native"
+        }
+      ],
+      "query": "",
+      "limit": null
+    },
+    "output": [
+      "compact",
+      "draft",
+      "mcp",
+      "compact-now",
+      "model",
+      "alpha",
+      "deploy",
+      "review",
+      "Zebra"
+    ]
+  },
+  {
+    "input": {
+      "app": [
+        {
+          "name": "draft",
+          "invocation": "draft",
+          "description": "Save this message without starting the agent."
+        },
+        {
+          "name": "mcp",
+          "invocation": "mcp",
+          "description": "Tag an MCP server"
+        },
+        {
+          "name": "compact",
+          "invocation": "compact",
+          "description": "Compact the conversation"
+        }
+      ],
+      "commands": [
+        {
+          "name": "review",
+          "description": "Review the current diff",
+          "invocation": "review",
+          "source": "claude",
+          "kind": "file",
+          "path": "/skills/review/SKILL.md",
+          "scope": "user"
+        },
+        {
+          "name": "deploy",
+          "description": "Ship to production",
+          "invocation": "deploy",
+          "source": "claude",
+          "kind": "file",
+          "path": "/skills/deploy/SKILL.md",
+          "scope": "project"
+        },
+        {
+          "name": "Zebra",
+          "description": "Sorted by name",
+          "invocation": "Zebra",
+          "source": "claude",
+          "kind": "file",
+          "path": "/skills/Zebra/SKILL.md",
+          "scope": "user"
+        },
+        {
+          "name": "alpha",
+          "description": "first in its scope",
+          "invocation": "alpha",
+          "source": "claude",
+          "kind": "file",
+          "path": "/skills/alpha/SKILL.md",
+          "scope": "project"
+        },
+        {
+          "name": "model",
+          "description": "Switch the model",
+          "invocation": "model",
+          "source": "pi",
+          "kind": "native",
+          "inputHint": "<id>"
+        },
+        {
+          "name": "compact-now",
+          "description": "Compact now",
+          "invocation": "compact-now",
+          "source": "pi",
+          "kind": "native"
+        }
+      ],
+      "query": "",
+      "limit": 3
+    },
+    "output": [
+      "compact",
+      "draft",
+      "mcp"
+    ]
+  },
+  {
+    "input": {
+      "app": [
+        {
+          "name": "draft",
+          "invocation": "draft",
+          "description": "Save this message without starting the agent."
+        },
+        {
+          "name": "mcp",
+          "invocation": "mcp",
+          "description": "Tag an MCP server"
+        },
+        {
+          "name": "compact",
+          "invocation": "compact",
+          "description": "Compact the conversation"
+        }
+      ],
+      "commands": [
+        {
+          "name": "review",
+          "description": "Review the current diff",
+          "invocation": "review",
+          "source": "claude",
+          "kind": "file",
+          "path": "/skills/review/SKILL.md",
+          "scope": "user"
+        },
+        {
+          "name": "deploy",
+          "description": "Ship to production",
+          "invocation": "deploy",
+          "source": "claude",
+          "kind": "file",
+          "path": "/skills/deploy/SKILL.md",
+          "scope": "project"
+        },
+        {
+          "name": "Zebra",
+          "description": "Sorted by name",
+          "invocation": "Zebra",
+          "source": "claude",
+          "kind": "file",
+          "path": "/skills/Zebra/SKILL.md",
+          "scope": "user"
+        },
+        {
+          "name": "alpha",
+          "description": "first in its scope",
+          "invocation": "alpha",
+          "source": "claude",
+          "kind": "file",
+          "path": "/skills/alpha/SKILL.md",
+          "scope": "project"
+        },
+        {
+          "name": "model",
+          "description": "Switch the model",
+          "invocation": "model",
+          "source": "pi",
+          "kind": "native",
+          "inputHint": "<id>"
+        },
+        {
+          "name": "compact-now",
+          "description": "Compact now",
+          "invocation": "compact-now",
+          "source": "pi",
+          "kind": "native"
+        }
+      ],
+      "query": "  ",
+      "limit": null
+    },
+    "output": [
+      "compact",
+      "draft",
+      "mcp",
+      "compact-now",
+      "model",
+      "alpha",
+      "deploy",
+      "review",
+      "Zebra"
+    ]
+  },
+  {
+    "input": {
+      "app": [
+        {
+          "name": "draft",
+          "invocation": "draft",
+          "description": "Save this message without starting the agent."
+        },
+        {
+          "name": "mcp",
+          "invocation": "mcp",
+          "description": "Tag an MCP server"
+        },
+        {
+          "name": "compact",
+          "invocation": "compact",
+          "description": "Compact the conversation"
+        }
+      ],
+      "commands": [
+        {
+          "name": "review",
+          "description": "Review the current diff",
+          "invocation": "review",
+          "source": "claude",
+          "kind": "file",
+          "path": "/skills/review/SKILL.md",
+          "scope": "user"
+        },
+        {
+          "name": "deploy",
+          "description": "Ship to production",
+          "invocation": "deploy",
+          "source": "claude",
+          "kind": "file",
+          "path": "/skills/deploy/SKILL.md",
+          "scope": "project"
+        },
+        {
+          "name": "Zebra",
+          "description": "Sorted by name",
+          "invocation": "Zebra",
+          "source": "claude",
+          "kind": "file",
+          "path": "/skills/Zebra/SKILL.md",
+          "scope": "user"
+        },
+        {
+          "name": "alpha",
+          "description": "first in its scope",
+          "invocation": "alpha",
+          "source": "claude",
+          "kind": "file",
+          "path": "/skills/alpha/SKILL.md",
+          "scope": "project"
+        },
+        {
+          "name": "model",
+          "description": "Switch the model",
+          "invocation": "model",
+          "source": "pi",
+          "kind": "native",
+          "inputHint": "<id>"
+        },
+        {
+          "name": "compact-now",
+          "description": "Compact now",
+          "invocation": "compact-now",
+          "source": "pi",
+          "kind": "native"
+        }
+      ],
+      "query": "dep",
+      "limit": null
+    },
+    "output": [
+      "deploy"
+    ]
+  },
+  {
+    "input": {
+      "app": [
+        {
+          "name": "draft",
+          "invocation": "draft",
+          "description": "Save this message without starting the agent."
+        },
+        {
+          "name": "mcp",
+          "invocation": "mcp",
+          "description": "Tag an MCP server"
+        },
+        {
+          "name": "compact",
+          "invocation": "compact",
+          "description": "Compact the conversation"
+        }
+      ],
+      "commands": [
+        {
+          "name": "review",
+          "description": "Review the current diff",
+          "invocation": "review",
+          "source": "claude",
+          "kind": "file",
+          "path": "/skills/review/SKILL.md",
+          "scope": "user"
+        },
+        {
+          "name": "deploy",
+          "description": "Ship to production",
+          "invocation": "deploy",
+          "source": "claude",
+          "kind": "file",
+          "path": "/skills/deploy/SKILL.md",
+          "scope": "project"
+        },
+        {
+          "name": "Zebra",
+          "description": "Sorted by name",
+          "invocation": "Zebra",
+          "source": "claude",
+          "kind": "file",
+          "path": "/skills/Zebra/SKILL.md",
+          "scope": "user"
+        },
+        {
+          "name": "alpha",
+          "description": "first in its scope",
+          "invocation": "alpha",
+          "source": "claude",
+          "kind": "file",
+          "path": "/skills/alpha/SKILL.md",
+          "scope": "project"
+        },
+        {
+          "name": "model",
+          "description": "Switch the model",
+          "invocation": "model",
+          "source": "pi",
+          "kind": "native",
+          "inputHint": "<id>"
+        },
+        {
+          "name": "compact-now",
+          "description": "Compact now",
+          "invocation": "compact-now",
+          "source": "pi",
+          "kind": "native"
+        }
+      ],
+      "query": "comp",
+      "limit": null
+    },
+    "output": [
+      "compact",
+      "compact-now"
+    ]
+  },
+  {
+    "input": {
+      "app": [
+        {
+          "name": "draft",
+          "invocation": "draft",
+          "description": "Save this message without starting the agent."
+        },
+        {
+          "name": "mcp",
+          "invocation": "mcp",
+          "description": "Tag an MCP server"
+        },
+        {
+          "name": "compact",
+          "invocation": "compact",
+          "description": "Compact the conversation"
+        }
+      ],
+      "commands": [
+        {
+          "name": "review",
+          "description": "Review the current diff",
+          "invocation": "review",
+          "source": "claude",
+          "kind": "file",
+          "path": "/skills/review/SKILL.md",
+          "scope": "user"
+        },
+        {
+          "name": "deploy",
+          "description": "Ship to production",
+          "invocation": "deploy",
+          "source": "claude",
+          "kind": "file",
+          "path": "/skills/deploy/SKILL.md",
+          "scope": "project"
+        },
+        {
+          "name": "Zebra",
+          "description": "Sorted by name",
+          "invocation": "Zebra",
+          "source": "claude",
+          "kind": "file",
+          "path": "/skills/Zebra/SKILL.md",
+          "scope": "user"
+        },
+        {
+          "name": "alpha",
+          "description": "first in its scope",
+          "invocation": "alpha",
+          "source": "claude",
+          "kind": "file",
+          "path": "/skills/alpha/SKILL.md",
+          "scope": "project"
+        },
+        {
+          "name": "model",
+          "description": "Switch the model",
+          "invocation": "model",
+          "source": "pi",
+          "kind": "native",
+          "inputHint": "<id>"
+        },
+        {
+          "name": "compact-now",
+          "description": "Compact now",
+          "invocation": "compact-now",
+          "source": "pi",
+          "kind": "native"
+        }
+      ],
+      "query": "production",
+      "limit": null
+    },
+    "output": [
+      "deploy"
+    ]
+  },
+  {
+    "input": {
+      "app": [
+        {
+          "name": "draft",
+          "invocation": "draft",
+          "description": "Save this message without starting the agent."
+        },
+        {
+          "name": "mcp",
+          "invocation": "mcp",
+          "description": "Tag an MCP server"
+        },
+        {
+          "name": "compact",
+          "invocation": "compact",
+          "description": "Compact the conversation"
+        }
+      ],
+      "commands": [
+        {
+          "name": "review",
+          "description": "Review the current diff",
+          "invocation": "review",
+          "source": "claude",
+          "kind": "file",
+          "path": "/skills/review/SKILL.md",
+          "scope": "user"
+        },
+        {
+          "name": "deploy",
+          "description": "Ship to production",
+          "invocation": "deploy",
+          "source": "claude",
+          "kind": "file",
+          "path": "/skills/deploy/SKILL.md",
+          "scope": "project"
+        },
+        {
+          "name": "Zebra",
+          "description": "Sorted by name",
+          "invocation": "Zebra",
+          "source": "claude",
+          "kind": "file",
+          "path": "/skills/Zebra/SKILL.md",
+          "scope": "user"
+        },
+        {
+          "name": "alpha",
+          "description": "first in its scope",
+          "invocation": "alpha",
+          "source": "claude",
+          "kind": "file",
+          "path": "/skills/alpha/SKILL.md",
+          "scope": "project"
+        },
+        {
+          "name": "model",
+          "description": "Switch the model",
+          "invocation": "model",
+          "source": "pi",
+          "kind": "native",
+          "inputHint": "<id>"
+        },
+        {
+          "name": "compact-now",
+          "description": "Compact now",
+          "invocation": "compact-now",
+          "source": "pi",
+          "kind": "native"
+        }
+      ],
+      "query": "DIFF",
+      "limit": null
+    },
+    "output": [
+      "review"
+    ]
+  },
+  {
+    "input": {
+      "app": [
+        {
+          "name": "draft",
+          "invocation": "draft",
+          "description": "Save this message without starting the agent."
+        },
+        {
+          "name": "mcp",
+          "invocation": "mcp",
+          "description": "Tag an MCP server"
+        },
+        {
+          "name": "compact",
+          "invocation": "compact",
+          "description": "Compact the conversation"
+        }
+      ],
+      "commands": [
+        {
+          "name": "review",
+          "description": "Review the current diff",
+          "invocation": "review",
+          "source": "claude",
+          "kind": "file",
+          "path": "/skills/review/SKILL.md",
+          "scope": "user"
+        },
+        {
+          "name": "deploy",
+          "description": "Ship to production",
+          "invocation": "deploy",
+          "source": "claude",
+          "kind": "file",
+          "path": "/skills/deploy/SKILL.md",
+          "scope": "project"
+        },
+        {
+          "name": "Zebra",
+          "description": "Sorted by name",
+          "invocation": "Zebra",
+          "source": "claude",
+          "kind": "file",
+          "path": "/skills/Zebra/SKILL.md",
+          "scope": "user"
+        },
+        {
+          "name": "alpha",
+          "description": "first in its scope",
+          "invocation": "alpha",
+          "source": "claude",
+          "kind": "file",
+          "path": "/skills/alpha/SKILL.md",
+          "scope": "project"
+        },
+        {
+          "name": "model",
+          "description": "Switch the model",
+          "invocation": "model",
+          "source": "pi",
+          "kind": "native",
+          "inputHint": "<id>"
+        },
+        {
+          "name": "compact-now",
+          "description": "Compact now",
+          "invocation": "compact-now",
+          "source": "pi",
+          "kind": "native"
+        }
+      ],
+      "query": "zz",
+      "limit": null
+    },
+    "output": []
+  },
+  {
+    "input": {
+      "app": [
+        {
+          "name": "draft",
+          "invocation": "draft",
+          "description": "Save this message without starting the agent."
+        },
+        {
+          "name": "mcp",
+          "invocation": "mcp",
+          "description": "Tag an MCP server"
+        },
+        {
+          "name": "compact",
+          "invocation": "compact",
+          "description": "Compact the conversation"
+        }
+      ],
+      "commands": [
+        {
+          "name": "review",
+          "description": "Review the current diff",
+          "invocation": "review",
+          "source": "claude",
+          "kind": "file",
+          "path": "/skills/review/SKILL.md",
+          "scope": "user"
+        },
+        {
+          "name": "deploy",
+          "description": "Ship to production",
+          "invocation": "deploy",
+          "source": "claude",
+          "kind": "file",
+          "path": "/skills/deploy/SKILL.md",
+          "scope": "project"
+        },
+        {
+          "name": "Zebra",
+          "description": "Sorted by name",
+          "invocation": "Zebra",
+          "source": "claude",
+          "kind": "file",
+          "path": "/skills/Zebra/SKILL.md",
+          "scope": "user"
+        },
+        {
+          "name": "alpha",
+          "description": "first in its scope",
+          "invocation": "alpha",
+          "source": "claude",
+          "kind": "file",
+          "path": "/skills/alpha/SKILL.md",
+          "scope": "project"
+        },
+        {
+          "name": "model",
+          "description": "Switch the model",
+          "invocation": "model",
+          "source": "pi",
+          "kind": "native",
+          "inputHint": "<id>"
+        },
+        {
+          "name": "compact-now",
+          "description": "Compact now",
+          "invocation": "compact-now",
+          "source": "pi",
+          "kind": "native"
+        }
+      ],
+      "query": "a",
+      "limit": 2
+    },
+    "output": [
+      "alpha",
+      "draft"
+    ]
+  }
+]

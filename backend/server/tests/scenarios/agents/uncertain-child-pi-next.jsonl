@@ -1,0 +1,6 @@
+{"expect_stdin": {"type": "get_state"}}
+{"respond": {"type": "response", "id": "$id", "command": "get_state", "success": true, "data": {"sessionId": "pi-child", "model": {"provider": "openai", "id": "gpt-5", "contextWindow": 400000}, "thinkingLevel": "medium", "isStreaming": false, "isCompacting": false, "pendingMessageCount": 0}}}
+{"expect_stdin": {"type": "prompt"}}
+{"respond": {"type": "response", "id": "$id", "command": "prompt", "success": true, "data": {"disposition": "started"}}}
+{"emit": {"type": "message_update", "assistantMessageEvent": {"type": "text_delta", "delta": "Continued"}}}
+{"pause": "agents.child_continued"}

@@ -1,0 +1,31 @@
+{
+  "namespace": "prod",
+  "state": "failed",
+  "installed": true,
+  "loaded": true,
+  "stopRequested": false,
+  "fault": {
+    "reason": "schema_newer",
+    "message": "the database was written by a newer build; this build cannot open it",
+    "at": 1794769379000,
+    "build": "4f1d0c9a7b3e52d1886a0f5e2c7d19b4a3e6f08c51d2b7a9e4c3f6d8b1a0e2c7"
+  },
+  "installedBuild": {
+    "buildId": "4f1d0c9a7b3e52d1886a0f5e2c7d19b4a3e6f08c51d2b7a9e4c3f6d8b1a0e2c7",
+    "version": "0.2.0-dev",
+    "protocol": 6,
+    "stamp": {
+      "committedAt": 1794755792,
+      "commit": "b7e4c1a9d2f6083e5c1b7a4d9f2e6c8b3a5d7f10",
+      "dirty": false
+    }
+  },
+  "lastGoodBuildId": "9c2e7a1f4b8d3065e1c7a2f9d4b6e8013c5a7f2e9b4d1c6a8e3f7b2d5c9a1e04",
+  "lastInstall": {
+    "buildId": "7d3a9e2c5f1b8046d2e9a7c3f5b1d8e04a6c2f9b7e3d5a1c8f4b2e6d9a7c3f01",
+    "at": 1794769379,
+    "outcome": "rolled_back",
+    "reason": "service_not_started",
+    "message": "the daemon didn't start: the database was written by a newer build (fault schema_newer); the previous build is serving again"
+  }
+}

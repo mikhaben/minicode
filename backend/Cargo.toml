@@ -1,0 +1,165 @@
+[workspace]
+resolver = "3"
+members = ["crates/*/*", "server", "xtask"]
+
+[workspace.package]
+version = "0.2.0-dev"
+edition = "2024"
+rust-version = "1.99"
+publish = false
+
+# Every feature is declared here, once; members only write `dep.workspace = true`.
+[workspace.dependencies]
+# async and network
+# `test-util` is here because tests use paused time and dev-dependencies may not add features;
+# `io-std` serves the SSH stdio bridge.
+tokio = { version = "1.53.2", features = ["fs", "io-std", "io-util", "macros", "net", "process", "rt", "rt-multi-thread", "signal", "sync", "time", "test-util"] }
+tokio-util = "0.7.19"
+axum = { version = "0.8.9", features = ["ws"] }
+# axum 0.8.9's own version, so the build has one tungstenite stack (D44).
+tokio-tungstenite = { version = "0.29.0", features = ["__rustls-tls"] }
+# Shared one-shot HTTPS: explicit ring provider and compiled roots, no OS trust (D138).
+tokio-rustls = { version = "0.26.6", default-features = false, features = ["ring", "tls12"] }
+rustls-platform-verifier = "=0.7.1"
+webpki-roots = "1.0.9"
+futures = "0.3.34"
+async-trait = "0.1.92"
+# The harness HTTP client, fake harness HTTP mode and bounded TCP transport (CH10).
+hyper = { version = "=1.12.0", features = ["client", "http1", "server"] }
+hyper-util = { version = "=0.1.21", features = ["client-legacy", "http1", "server", "service", "tokio"] }
+http-body-util = "0.1.5"
+# CORS and fixed response headers on auth routes, matching axum 0.8.9's tower 0.5 and http 1 (remote-pairing RP7).
+tower-http = { version = "0.7.1", features = ["cors", "set-header"] }
+# The terminal QR code for `minicode-host pair`; no image backend (remote-pairing RP11).
+qrcode = { version = "0.14.1", default-features = false }
+# HTTP Retry-After dates; Hyper already pins this parser (D180).
+httpdate = "1.0.3"
+# WHATWG provider URL normalization, including IDNA and origin/default ports (D191).
+url = { version = "2.5.8", default-features = false, features = ["std"] }
+bytes = "1.12.1"
+# CH22: raw deflate with the default Rust backend; no native zlib dependency.
+flate2 = { version = "=1.1.9", features = ["rust_backend"] }
+
+# operating system
+libc = "0.2.190"
+rustix = { version = "1.1.5", features = ["event", "fs", "pipe", "process", "pty", "system", "termios"] }
+portable-pty = "=0.9.0"
+# Machine monitor D02: CPU/memory counters only, without rayon or disk enumeration.
+sysinfo = { version = "=0.39.6", default-features = false, features = ["system"] }
+# macOS only: the monitor reads GPU load from IOKit's registry (35 µs a read, where spawning
+# `ioreg` took 15 ms) and a volume's capacity for important usage from CoreFoundation. Both are
+# the releases sysinfo already links on macOS, with the modules these reads need.
+objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["std", "CFBase", "CFDictionary", "CFError", "CFNumber", "CFString", "CFURL"] }
+objc2-io-kit = { version = "0.3.2", default-features = false, features = ["std", "libc"] }
+
+# storage and serialization
+# `backup` copies the database into memory for the install pre-check (2026-10-15-safe-backend-update).
+rusqlite = { version = "0.40.2", features = ["backup", "bundled"] }
+# `rc` serializes the transcript's shared `Arc<Block>`s (D98).
+serde = { version = "1.0.229", features = ["derive", "rc"] }
+# `preserve_order` keeps third-party JSON key order (D76); `raw_value` carries the fake harness's
+# scenario payloads; `float_roundtrip` is what the test graph's `jsonschema` turns on, declared here
+# so every graph resolves one feature set (M14); `arbitrary_precision` is never on.
+serde_json = { version = "1.0.151", features = ["float_roundtrip", "preserve_order", "raw_value"] }
+# Names the JSON path of a params decode failure (1.2, 1.4); already in the lock through axum.
+serde_path_to_error = "0.1.20"
+schemars = "1.2.1"
+# Dev-only (D44, D59): validates received frames against the checked-in schema; no remote resolvers.
+jsonschema = { version = "0.58.6", default-features = false }
+
+# text
+# Local calendar/DST rules and offset timestamps without cached host-zone lookup (D175).
+jiff = { version = "0.2.38", default-features = false, features = ["std", "tzdb-bundle-always"] }
+similar = "3.2.0"
+base64 = "0.23.1"
+# Search's whole-word rule needs General_Category (L, N); already in the lock through jsonschema.
+unicode-general-category = "1.1.0"
+# Claude Keychain service names normalize paths to NFC before hashing (task 5.2).
+unicode-normalization = "0.1.25"
+
+# errors, logging, cli
+thiserror = "2.0.21"
+anyhow = "1.0.104"
+tracing = "0.1.44"
+tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
+# The log's writer thread and bounded, counted queue (D254): tokio-rs's own non-blocking writer
+# rather than a second queue of ours; its rolling appender stays unused (host.log rotates by size).
+tracing-appender = "0.2.5"
+clap = { version = "4.6.7", features = ["derive"] }
+
+# ids, auth, files
+uuid = { version = "1.27.0", features = ["v4", "v7"] }
+rand = "0.10.3"
+sha2 = "0.11.0"
+# Release-version order of a machine's auto-update; already in the lock via cargo_metadata
+# 0.23.1.
+semver = "1.0.28"
+# Constant-time agent-grant comparison; the TLS stack already pins this release (D156).
+subtle = { version = "2.6.1", default-features = false }
+hex = "0.4.3"
+tempfile = "3.27.0"
+# Fixed-member SSH payload archives; no xattrs (D200).
+tar = { version = "0.4.46", default-features = false }
+
+# workspace members
+minicode-accounts = { path = "crates/features/accounts" }
+minicode-agents = { path = "crates/workflows/agents" }
+minicode-artifacts = { path = "crates/features/artifacts" }
+minicode-automations = { path = "crates/workflows/automations" }
+minicode-client = { path = "crates/core/client" }
+minicode-context = { path = "crates/features/context" }
+minicode-display = { path = "crates/core/display" }
+minicode-forges = { path = "crates/features/forges" }
+minicode-git = { path = "crates/features/git" }
+minicode-harness = { path = "crates/core/harness" }
+minicode-inbox = { path = "crates/workflows/inbox" }
+minicode-integrations = { path = "crates/core/integrations" }
+minicode-kernel = { path = "crates/core/kernel" }
+minicode-minibot = { path = "crates/products/minibot" }
+minicode-monitor = { path = "crates/features/monitor" }
+minicode-naming = { path = "crates/workflows/naming" }
+minicode-notifications = { path = "crates/features/notifications" }
+minicode-organization = { path = "crates/features/organization" }
+minicode-platform = { path = "crates/core/platform" }
+minicode-plugins = { path = "crates/features/plugins" }
+minicode-protocol = { path = "crates/core/protocol" }
+minicode-push = { path = "crates/features/push" }
+minicode-remote = { path = "crates/features/remote" }
+minicode-runtime = { path = "crates/core/runtime" }
+minicode-sessions = { path = "crates/core/sessions" }
+minicode-terminal = { path = "crates/features/terminal" }
+minicode-testkit = { path = "crates/core/testkit" }
+minicode-transcript = { path = "crates/core/transcript" }
+minicode-workspace = { path = "crates/features/workspace" }
+
+# xtask
+cargo_metadata = "0.23.1"
+# Inspect release architectures and ELF version needs without external tools (D192).
+object = { version = "0.40.0", default-features = false, features = ["read_core", "elf", "macho"] }
+syn = { version = "3.0.6", features = ["full", "visit"] }
+proc-macro2 = { version = "1.0.107", features = ["span-locations"] }
+toml = "1.1.6"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+allow_attributes_without_reason = "deny"
+dbg_macro = "deny"
+todo = "deny"
+unwrap_used = "deny"
+print_stdout = "deny"
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.debugging]
+inherits = "dev"
+debug = true
+
+[profile.release]
+# Keeps symbol names, so panic backtraces in daemon logs stay readable.
+strip = "debuginfo"

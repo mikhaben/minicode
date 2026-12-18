@@ -1,0 +1,12 @@
+# The layers and rules of this fixture.
+
+[layers]
+engines = ["fx-integrations"]
+
+[layer-rules]
+order = ["engines"]
+
+[rules]
+target_os_cfg_only_in = []
+unsafe_allowed_in = []
+isolated_units_in = ["fx-integrations"]

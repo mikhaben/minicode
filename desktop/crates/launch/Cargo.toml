@@ -1,0 +1,29 @@
+[package]
+name = "minicode-launch"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+testing = ["gpui/test-support", "dep:image", "dep:gpui_apple", "gpui_apple?/test-support"]
+
+[dependencies]
+gpui.workspace = true
+gpui_platform.workspace = true
+minicode-platform.workspace = true
+minicode-ui.workspace = true
+serde_json.workspace = true
+image = { workspace = true, optional = true }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+gpui_apple = { workspace = true, optional = true }
+libc.workspace = true
+
+[dev-dependencies]
+gpui = { workspace = true, features = ["test-support"] }
+minicode-theme.workspace = true
+tempfile.workspace = true

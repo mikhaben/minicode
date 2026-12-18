@@ -1,0 +1,65 @@
+module library
+    def code = 4471-09
+    module address
+        def street = "Mill Street"
+        def number = "12"
+        def town = "Lakeport"
+    end
+    module hours
+        def weekday = "9-18"
+        def saturday = "10-14"
+        def sunday = "closed"
+        def opened = parse_date["1987-05-04", "Y-m-d"]
+    end
+end
+
+module checks
+    def Shelves = {"A"; "B"; "C"}
+    ic {count[Shelves] = 3}
+end
+
+@inline
+module summary[R]
+    def range_of = (min[R], max[R])
+    def average = mean[R]
+    def total = sum[R]
+end
+
+@inline
+module StarGraph[C, L]
+    def node = C; L
+    def edge = C, L
+end
+
+@inline
+module PathGraph[N]
+    def node = N
+    def edge(a in N, b in N) =
+            sort[N](i, a)
+        and sort[N](j, b)
+        and j = i + 1
+        from i, j
+end
+
+@inline
+module Degrees[G]
+    def out_degree[v in G:node] = count[w : G:edge(v, w)] <++ 0
+    def in_degree[v in G:node] = count[w : G:edge(w, v)] <++ 0
+    def edges = count[G:edge] <++ 0
+end
+
+def star = StarGraph[{0}, range[1, 6, 1]]
+def star_degrees = Degrees[star]
+
+def path = PathGraph[{"mon"; "tue"; "wed"; "thu"}]
+def path_degrees = Degrees[path]
+
+def loans = summary[{3; 8; 5; 12}]
+
+module output
+    def star_edges = star_degrees:edges
+    def path_edges = path_degrees:edges
+    def average_loans = loans:average
+end
+
+// edge counts for two small graphs

@@ -1,0 +1,112 @@
+[
+  {
+    "input": {
+      "origin": "automatic",
+      "state": "settled",
+      "live": false
+    },
+    "output": "Conversation compacted"
+  },
+  {
+    "input": {
+      "origin": "user",
+      "state": "settled",
+      "live": false
+    },
+    "output": "Conversation compacted"
+  },
+  {
+    "input": {
+      "origin": "unknown",
+      "state": "settled",
+      "live": false
+    },
+    "output": "Conversation compacted"
+  },
+  {
+    "input": {
+      "origin": "automatic",
+      "state": "running",
+      "live": false
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "origin": "user",
+      "state": "submitted",
+      "live": false
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "origin": "automatic",
+      "state": "failed",
+      "live": false
+    },
+    "output": "Compaction failed"
+  },
+  {
+    "input": {
+      "origin": "automatic",
+      "state": "stopped",
+      "live": false
+    },
+    "output": "Compaction stopped"
+  },
+  {
+    "input": {
+      "origin": "user",
+      "state": "interrupted",
+      "live": false
+    },
+    "output": "Compaction stopped"
+  },
+  {
+    "input": {
+      "origin": "automatic",
+      "state": "unknown",
+      "live": false
+    },
+    "output": "Compaction not confirmed"
+  },
+  {
+    "input": {
+      "origin": "automatic",
+      "state": "idle",
+      "live": false
+    },
+    "output": "Compaction not confirmed"
+  },
+  {
+    "input": {
+      "origin": "automatic",
+      "live": false
+    },
+    "output": "Compaction not confirmed"
+  },
+  {
+    "input": {
+      "origin": "user",
+      "live": true
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "origin": "user",
+      "state": "idle",
+      "live": true
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "origin": "user",
+      "state": "settled",
+      "live": true
+    },
+    "output": "Conversation compacted"
+  }
+]

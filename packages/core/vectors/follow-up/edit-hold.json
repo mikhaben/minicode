@@ -1,0 +1,558 @@
+[
+  {
+    "input": {
+      "hold": {
+        "kind": "asking",
+        "connection": "c1"
+      },
+      "id": "q1",
+      "connection": "c1",
+      "editingId": "q1"
+    },
+    "output": {
+      "next": {
+        "kind": "asking",
+        "connection": "c1"
+      },
+      "notice": null
+    }
+  },
+  {
+    "input": {
+      "hold": {
+        "kind": "asking",
+        "connection": "c1"
+      },
+      "id": "q1",
+      "connection": "c1",
+      "editingId": "q2"
+    },
+    "output": {
+      "next": {
+        "kind": "asking",
+        "connection": "c1"
+      },
+      "notice": null
+    }
+  },
+  {
+    "input": {
+      "hold": {
+        "kind": "asking",
+        "connection": "c1"
+      },
+      "id": "q1",
+      "connection": "c1",
+      "editingId": null
+    },
+    "output": {
+      "next": {
+        "kind": "asking",
+        "connection": "c1"
+      },
+      "notice": null
+    }
+  },
+  {
+    "input": {
+      "hold": {
+        "kind": "asking",
+        "connection": "c1"
+      },
+      "id": "q1",
+      "connection": "c2",
+      "editingId": "q1"
+    },
+    "output": {
+      "next": {
+        "kind": "unheld",
+        "elsewhere": false
+      },
+      "notice": "Not held: the queue can send this message as it was before you save."
+    }
+  },
+  {
+    "input": {
+      "hold": {
+        "kind": "asking",
+        "connection": "c1"
+      },
+      "id": "q1",
+      "connection": "c2",
+      "editingId": "q2"
+    },
+    "output": {
+      "next": {
+        "kind": "unheld",
+        "elsewhere": false
+      },
+      "notice": "Not held: the queue can send this message as it was before you save."
+    }
+  },
+  {
+    "input": {
+      "hold": {
+        "kind": "asking",
+        "connection": "c1"
+      },
+      "id": "q1",
+      "connection": "c2",
+      "editingId": null
+    },
+    "output": {
+      "next": {
+        "kind": "unheld",
+        "elsewhere": false
+      },
+      "notice": "Not held: the queue can send this message as it was before you save."
+    }
+  },
+  {
+    "input": {
+      "hold": {
+        "kind": "held",
+        "connection": "c1",
+        "seen": false
+      },
+      "id": "q1",
+      "connection": "c1",
+      "editingId": "q1"
+    },
+    "output": {
+      "next": {
+        "kind": "held",
+        "connection": "c1",
+        "seen": true
+      },
+      "notice": null
+    }
+  },
+  {
+    "input": {
+      "hold": {
+        "kind": "held",
+        "connection": "c1",
+        "seen": false
+      },
+      "id": "q1",
+      "connection": "c1",
+      "editingId": "q2"
+    },
+    "output": {
+      "next": {
+        "kind": "held",
+        "connection": "c1",
+        "seen": false
+      },
+      "notice": null
+    }
+  },
+  {
+    "input": {
+      "hold": {
+        "kind": "held",
+        "connection": "c1",
+        "seen": false
+      },
+      "id": "q1",
+      "connection": "c1",
+      "editingId": null
+    },
+    "output": {
+      "next": {
+        "kind": "held",
+        "connection": "c1",
+        "seen": false
+      },
+      "notice": null
+    }
+  },
+  {
+    "input": {
+      "hold": {
+        "kind": "held",
+        "connection": "c1",
+        "seen": false
+      },
+      "id": "q1",
+      "connection": "c2",
+      "editingId": "q1"
+    },
+    "output": {
+      "next": {
+        "kind": "unheld",
+        "elsewhere": false
+      },
+      "notice": "Not held: the queue can send this message as it was before you save."
+    }
+  },
+  {
+    "input": {
+      "hold": {
+        "kind": "held",
+        "connection": "c1",
+        "seen": false
+      },
+      "id": "q1",
+      "connection": "c2",
+      "editingId": "q2"
+    },
+    "output": {
+      "next": {
+        "kind": "unheld",
+        "elsewhere": false
+      },
+      "notice": "Not held: the queue can send this message as it was before you save."
+    }
+  },
+  {
+    "input": {
+      "hold": {
+        "kind": "held",
+        "connection": "c1",
+        "seen": false
+      },
+      "id": "q1",
+      "connection": "c2",
+      "editingId": null
+    },
+    "output": {
+      "next": {
+        "kind": "unheld",
+        "elsewhere": false
+      },
+      "notice": "Not held: the queue can send this message as it was before you save."
+    }
+  },
+  {
+    "input": {
+      "hold": {
+        "kind": "held",
+        "connection": "c1",
+        "seen": true
+      },
+      "id": "q1",
+      "connection": "c1",
+      "editingId": "q1"
+    },
+    "output": {
+      "next": {
+        "kind": "held",
+        "connection": "c1",
+        "seen": true
+      },
+      "notice": null
+    }
+  },
+  {
+    "input": {
+      "hold": {
+        "kind": "held",
+        "connection": "c1",
+        "seen": true
+      },
+      "id": "q1",
+      "connection": "c1",
+      "editingId": "q2"
+    },
+    "output": {
+      "next": {
+        "kind": "unheld",
+        "elsewhere": false
+      },
+      "notice": "Not held: the queue can send this message as it was before you save."
+    }
+  },
+  {
+    "input": {
+      "hold": {
+        "kind": "held",
+        "connection": "c1",
+        "seen": true
+      },
+      "id": "q1",
+      "connection": "c1",
+      "editingId": null
+    },
+    "output": {
+      "next": {
+        "kind": "unheld",
+        "elsewhere": false
+      },
+      "notice": "Not held: the queue can send this message as it was before you save."
+    }
+  },
+  {
+    "input": {
+      "hold": {
+        "kind": "held",
+        "connection": "c1",
+        "seen": true
+      },
+      "id": "q1",
+      "connection": "c2",
+      "editingId": "q1"
+    },
+    "output": {
+      "next": {
+        "kind": "unheld",
+        "elsewhere": false
+      },
+      "notice": "Not held: the queue can send this message as it was before you save."
+    }
+  },
+  {
+    "input": {
+      "hold": {
+        "kind": "held",
+        "connection": "c1",
+        "seen": true
+      },
+      "id": "q1",
+      "connection": "c2",
+      "editingId": "q2"
+    },
+    "output": {
+      "next": {
+        "kind": "unheld",
+        "elsewhere": false
+      },
+      "notice": "Not held: the queue can send this message as it was before you save."
+    }
+  },
+  {
+    "input": {
+      "hold": {
+        "kind": "held",
+        "connection": "c1",
+        "seen": true
+      },
+      "id": "q1",
+      "connection": "c2",
+      "editingId": null
+    },
+    "output": {
+      "next": {
+        "kind": "unheld",
+        "elsewhere": false
+      },
+      "notice": "Not held: the queue can send this message as it was before you save."
+    }
+  },
+  {
+    "input": {
+      "hold": {
+        "kind": "unheld",
+        "elsewhere": false
+      },
+      "id": "q1",
+      "connection": "c1",
+      "editingId": "q1"
+    },
+    "output": {
+      "next": {
+        "kind": "unheld",
+        "elsewhere": false
+      },
+      "notice": "Not held: the queue can send this message as it was before you save."
+    }
+  },
+  {
+    "input": {
+      "hold": {
+        "kind": "unheld",
+        "elsewhere": false
+      },
+      "id": "q1",
+      "connection": "c1",
+      "editingId": "q2"
+    },
+    "output": {
+      "next": {
+        "kind": "unheld",
+        "elsewhere": false
+      },
+      "notice": "Not held: the queue can send this message as it was before you save."
+    }
+  },
+  {
+    "input": {
+      "hold": {
+        "kind": "unheld",
+        "elsewhere": false
+      },
+      "id": "q1",
+      "connection": "c1",
+      "editingId": null
+    },
+    "output": {
+      "next": {
+        "kind": "unheld",
+        "elsewhere": false
+      },
+      "notice": "Not held: the queue can send this message as it was before you save."
+    }
+  },
+  {
+    "input": {
+      "hold": {
+        "kind": "unheld",
+        "elsewhere": false
+      },
+      "id": "q1",
+      "connection": "c2",
+      "editingId": "q1"
+    },
+    "output": {
+      "next": {
+        "kind": "unheld",
+        "elsewhere": false
+      },
+      "notice": "Not held: the queue can send this message as it was before you save."
+    }
+  },
+  {
+    "input": {
+      "hold": {
+        "kind": "unheld",
+        "elsewhere": false
+      },
+      "id": "q1",
+      "connection": "c2",
+      "editingId": "q2"
+    },
+    "output": {
+      "next": {
+        "kind": "unheld",
+        "elsewhere": false
+      },
+      "notice": "Not held: the queue can send this message as it was before you save."
+    }
+  },
+  {
+    "input": {
+      "hold": {
+        "kind": "unheld",
+        "elsewhere": false
+      },
+      "id": "q1",
+      "connection": "c2",
+      "editingId": null
+    },
+    "output": {
+      "next": {
+        "kind": "unheld",
+        "elsewhere": false
+      },
+      "notice": "Not held: the queue can send this message as it was before you save."
+    }
+  },
+  {
+    "input": {
+      "hold": {
+        "kind": "unheld",
+        "elsewhere": true
+      },
+      "id": "q1",
+      "connection": "c1",
+      "editingId": "q1"
+    },
+    "output": {
+      "next": {
+        "kind": "unheld",
+        "elsewhere": true
+      },
+      "notice": "Another device is editing this message."
+    }
+  },
+  {
+    "input": {
+      "hold": {
+        "kind": "unheld",
+        "elsewhere": true
+      },
+      "id": "q1",
+      "connection": "c1",
+      "editingId": "q2"
+    },
+    "output": {
+      "next": {
+        "kind": "unheld",
+        "elsewhere": true
+      },
+      "notice": "Another device is editing this message."
+    }
+  },
+  {
+    "input": {
+      "hold": {
+        "kind": "unheld",
+        "elsewhere": true
+      },
+      "id": "q1",
+      "connection": "c1",
+      "editingId": null
+    },
+    "output": {
+      "next": {
+        "kind": "unheld",
+        "elsewhere": true
+      },
+      "notice": "Another device is editing this message."
+    }
+  },
+  {
+    "input": {
+      "hold": {
+        "kind": "unheld",
+        "elsewhere": true
+      },
+      "id": "q1",
+      "connection": "c2",
+      "editingId": "q1"
+    },
+    "output": {
+      "next": {
+        "kind": "unheld",
+        "elsewhere": true
+      },
+      "notice": "Another device is editing this message."
+    }
+  },
+  {
+    "input": {
+      "hold": {
+        "kind": "unheld",
+        "elsewhere": true
+      },
+      "id": "q1",
+      "connection": "c2",
+      "editingId": "q2"
+    },
+    "output": {
+      "next": {
+        "kind": "unheld",
+        "elsewhere": true
+      },
+      "notice": "Another device is editing this message."
+    }
+  },
+  {
+    "input": {
+      "hold": {
+        "kind": "unheld",
+        "elsewhere": true
+      },
+      "id": "q1",
+      "connection": "c2",
+      "editingId": null
+    },
+    "output": {
+      "next": {
+        "kind": "unheld",
+        "elsewhere": true
+      },
+      "notice": "Another device is editing this message."
+    }
+  }
+]

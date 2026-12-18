@@ -1,0 +1,848 @@
+accepted = [
+  "MIT",
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "BSD-3-Clause",
+  "BSD-2-Clause",
+  "ISC",
+  "Zlib",
+  "0BSD",
+  "MIT-0",
+  "Unicode-3.0",
+  "BSL-1.0",
+  "CC0-1.0",
+  "Unlicense",
+  "OpenSSL",
+  "CDLA-Permissive-2.0",
+  "MPL-2.0",
+]
+ignore-build-dependencies = true
+ignore-dev-dependencies = true
+workarounds = ["chrono", "clap", "cocoa", "linux-raw-sys", "ring", "rustix", "rustls", "unicode-ident"]
+
+[private]
+ignore = true
+
+[aws-lc-rs.clarify]
+license = "ISC AND (Apache-2.0 OR ISC)"
+
+[[aws-lc-rs.clarify.files]]
+path = "LICENSE"
+license = "ISC AND (Apache-2.0 OR ISC)"
+checksum = "b50b376e7d24a0598488b730c3034ffcd0b58dd36c0913a24b9903a3cfd04bf7"
+
+[aws-lc-sys.clarify]
+license = "ISC AND (Apache-2.0 OR ISC) AND Apache-2.0 AND MIT AND BSD-3-Clause AND (Apache-2.0 OR ISC OR MIT) AND (Apache-2.0 OR ISC OR MIT-0)"
+
+[[aws-lc-sys.clarify.files]]
+path = "LICENSE"
+license = "ISC AND (Apache-2.0 OR ISC) AND Apache-2.0 AND MIT AND BSD-3-Clause AND (Apache-2.0 OR ISC OR MIT) AND (Apache-2.0 OR ISC OR MIT-0)"
+checksum = "728536b4160e051f86d7c9c388f704866b3d512cd7df97ac3516c65279523c4e"
+
+[dpi.clarify]
+license = "Apache-2.0 AND MIT"
+
+[[dpi.clarify.files]]
+path = "LICENSE"
+license = "Apache-2.0"
+checksum = "6dc0e068dcf3a5bc8e054205b85b7720e1d49265bbc64bf515d2cf79197df69a"
+
+[[dpi.clarify.files]]
+path = "LICENSE-LIBM-MIT"
+license = "MIT"
+checksum = "9eff396a99bafd208e7126602420d6864f6066c08b84485a5b032320a9c01997"
+
+[exr.clarify]
+license = "BSD-3-Clause"
+
+[[exr.clarify.files]]
+path = "LICENSE.md"
+license = "BSD-3-Clause"
+checksum = "97e4d3aa7a9e8ac31979c16ca8bb2b628a9cb72c3362185ad2bf4ad77f43551f"
+
+[libm.clarify]
+license = "MIT"
+
+[[libm.clarify.files]]
+path = "LICENSE.txt"
+license = "MIT"
+checksum = "3823dda7cf046602f4b4e77ec8e227863dc4736037cc85bb33d9f19febe16bb7"
+
+[ryu.clarify]
+license = "Apache-2.0 OR BSL-1.0"
+
+[[ryu.clarify.files]]
+path = "LICENSE-APACHE"
+license = "Apache-2.0"
+checksum = "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+
+[[ryu.clarify.files]]
+path = "LICENSE-BOOST"
+license = "BSL-1.0"
+checksum = "c9bff75738922193e67fa726fa225535870d2aa1059f91452c411736284ad566"
+
+[serial2.clarify]
+license = "BSD-2-Clause"
+
+[[serial2.clarify.files]]
+path = "LICENSE-BSD"
+license = "BSD-2-Clause"
+checksum = "8db3a8bca21e298fa56df51250b723d4253755966a5c7a92f8027cdd3aaf5972"
+
+[sha1_smol.clarify]
+license = "BSD-3-Clause"
+
+[[sha1_smol.clarify.files]]
+path = "LICENSE"
+license = "BSD-3-Clause"
+checksum = "282a21b0710441c364025461a447362daf18f5798a7b72ae2f801a2aa536da51"
+
+[siphasher.clarify]
+license = "MIT"
+
+[[siphasher.clarify.files]]
+path = "COPYING"
+license = "MIT"
+checksum = "c962ee4d1d05ddc138b202b2540219ebc57893fcf97b364852094a9a94ce1365"
+
+[[siphasher.clarify.files]]
+path = "SUPPLEMENTS/spdx-MIT.txt"
+license = "MIT"
+start = "Copyright (c) <year> <copyright holders>"
+checksum = "67e1825bc17f692c15bde7b7230af17afa548cd9f71022212ae3d14f78034f21"
+
+[sync_wrapper.clarify]
+license = "Apache-2.0"
+
+[[sync_wrapper.clarify.files]]
+path = "LICENSE"
+license = "Apache-2.0"
+checksum = "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
+
+[tiny-keccak.clarify]
+license = "CC0-1.0"
+
+[[tiny-keccak.clarify.files]]
+path = "LICENSE"
+license = "CC0-1.0"
+checksum = "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499"
+
+[block2.clarify]
+license = "MIT"
+
+[[block2.clarify.files]]
+path = "SUPPLEMENTS/objc2-LICENSE.md"
+license = "MIT"
+checksum = "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54"
+
+[[block2.clarify.files]]
+path = "SUPPLEMENTS/spdx-MIT.txt"
+license = "MIT"
+start = "Copyright (c) <year> <copyright holders>"
+checksum = "67e1825bc17f692c15bde7b7230af17afa548cd9f71022212ae3d14f78034f21"
+
+[dispatch2.clarify]
+license = "MIT"
+
+[[dispatch2.clarify.files]]
+path = "SUPPLEMENTS/objc2-LICENSE.md"
+license = "MIT"
+checksum = "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54"
+
+[[dispatch2.clarify.files]]
+path = "SUPPLEMENTS/spdx-MIT.txt"
+license = "MIT"
+start = "Copyright (c) <year> <copyright holders>"
+checksum = "67e1825bc17f692c15bde7b7230af17afa548cd9f71022212ae3d14f78034f21"
+
+[objc-sys.clarify]
+license = "MIT"
+
+[[objc-sys.clarify.files]]
+path = "SUPPLEMENTS/objc2-LICENSE.txt"
+license = "MIT"
+checksum = "e353f37b12aefbb9f9b29490e837cfee05d9bda70804b3562839a3285c1df1e5"
+
+[objc2.clarify]
+license = "MIT"
+
+[[objc2.clarify.files]]
+path = "SUPPLEMENTS/objc2-LICENSE.txt"
+license = "MIT"
+checksum = "e353f37b12aefbb9f9b29490e837cfee05d9bda70804b3562839a3285c1df1e5"
+
+[[objc2.clarify.files]]
+path = "SUPPLEMENTS/objc2-LICENSE.md"
+license = "MIT"
+checksum = "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54"
+
+[[objc2.clarify.files]]
+path = "SUPPLEMENTS/spdx-MIT.txt"
+license = "MIT"
+start = "Copyright (c) <year> <copyright holders>"
+checksum = "67e1825bc17f692c15bde7b7230af17afa548cd9f71022212ae3d14f78034f21"
+
+[objc2-app-kit.clarify]
+license = "MIT"
+
+[[objc2-app-kit.clarify.files]]
+path = "SUPPLEMENTS/objc2-LICENSE.txt"
+license = "MIT"
+checksum = "e353f37b12aefbb9f9b29490e837cfee05d9bda70804b3562839a3285c1df1e5"
+
+[[objc2-app-kit.clarify.files]]
+path = "SUPPLEMENTS/objc2-LICENSE.md"
+license = "MIT"
+checksum = "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54"
+
+[[objc2-app-kit.clarify.files]]
+path = "SUPPLEMENTS/spdx-MIT.txt"
+license = "MIT"
+start = "Copyright (c) <year> <copyright holders>"
+checksum = "67e1825bc17f692c15bde7b7230af17afa548cd9f71022212ae3d14f78034f21"
+
+[objc2-audio-toolbox.clarify]
+license = "MIT"
+
+[[objc2-audio-toolbox.clarify.files]]
+path = "SUPPLEMENTS/objc2-LICENSE.md"
+license = "MIT"
+checksum = "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54"
+
+[[objc2-audio-toolbox.clarify.files]]
+path = "SUPPLEMENTS/spdx-MIT.txt"
+license = "MIT"
+start = "Copyright (c) <year> <copyright holders>"
+checksum = "67e1825bc17f692c15bde7b7230af17afa548cd9f71022212ae3d14f78034f21"
+
+[objc2-core-audio.clarify]
+license = "MIT"
+
+[[objc2-core-audio.clarify.files]]
+path = "SUPPLEMENTS/objc2-LICENSE.md"
+license = "MIT"
+checksum = "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54"
+
+[[objc2-core-audio.clarify.files]]
+path = "SUPPLEMENTS/spdx-MIT.txt"
+license = "MIT"
+start = "Copyright (c) <year> <copyright holders>"
+checksum = "67e1825bc17f692c15bde7b7230af17afa548cd9f71022212ae3d14f78034f21"
+
+[objc2-core-audio-types.clarify]
+license = "MIT"
+
+[[objc2-core-audio-types.clarify.files]]
+path = "SUPPLEMENTS/objc2-LICENSE.md"
+license = "MIT"
+checksum = "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54"
+
+[[objc2-core-audio-types.clarify.files]]
+path = "SUPPLEMENTS/spdx-MIT.txt"
+license = "MIT"
+start = "Copyright (c) <year> <copyright holders>"
+checksum = "67e1825bc17f692c15bde7b7230af17afa548cd9f71022212ae3d14f78034f21"
+
+[objc2-core-foundation.clarify]
+license = "MIT"
+
+[[objc2-core-foundation.clarify.files]]
+path = "SUPPLEMENTS/objc2-LICENSE.md"
+license = "MIT"
+checksum = "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54"
+
+[[objc2-core-foundation.clarify.files]]
+path = "SUPPLEMENTS/spdx-MIT.txt"
+license = "MIT"
+start = "Copyright (c) <year> <copyright holders>"
+checksum = "67e1825bc17f692c15bde7b7230af17afa548cd9f71022212ae3d14f78034f21"
+
+[objc2-core-graphics.clarify]
+license = "MIT"
+
+[[objc2-core-graphics.clarify.files]]
+path = "SUPPLEMENTS/objc2-LICENSE.md"
+license = "MIT"
+checksum = "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54"
+
+[[objc2-core-graphics.clarify.files]]
+path = "SUPPLEMENTS/spdx-MIT.txt"
+license = "MIT"
+start = "Copyright (c) <year> <copyright holders>"
+checksum = "67e1825bc17f692c15bde7b7230af17afa548cd9f71022212ae3d14f78034f21"
+
+[objc2-core-location.clarify]
+license = "MIT"
+
+[[objc2-core-location.clarify.files]]
+path = "SUPPLEMENTS/objc2-LICENSE.md"
+license = "MIT"
+checksum = "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54"
+
+[[objc2-core-location.clarify.files]]
+path = "SUPPLEMENTS/spdx-MIT.txt"
+license = "MIT"
+start = "Copyright (c) <year> <copyright holders>"
+checksum = "67e1825bc17f692c15bde7b7230af17afa548cd9f71022212ae3d14f78034f21"
+
+[objc2-core-text.clarify]
+license = "MIT"
+
+[[objc2-core-text.clarify.files]]
+path = "SUPPLEMENTS/objc2-LICENSE.md"
+license = "MIT"
+checksum = "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54"
+
+[[objc2-core-text.clarify.files]]
+path = "SUPPLEMENTS/spdx-MIT.txt"
+license = "MIT"
+start = "Copyright (c) <year> <copyright holders>"
+checksum = "67e1825bc17f692c15bde7b7230af17afa548cd9f71022212ae3d14f78034f21"
+
+[objc2-core-video.clarify]
+license = "MIT"
+
+[[objc2-core-video.clarify.files]]
+path = "SUPPLEMENTS/objc2-LICENSE.md"
+license = "MIT"
+checksum = "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54"
+
+[[objc2-core-video.clarify.files]]
+path = "SUPPLEMENTS/spdx-MIT.txt"
+license = "MIT"
+start = "Copyright (c) <year> <copyright holders>"
+checksum = "67e1825bc17f692c15bde7b7230af17afa548cd9f71022212ae3d14f78034f21"
+
+[objc2-encode.clarify]
+license = "MIT"
+
+[[objc2-encode.clarify.files]]
+path = "SUPPLEMENTS/objc2-LICENSE.md"
+license = "MIT"
+checksum = "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54"
+
+[[objc2-encode.clarify.files]]
+path = "SUPPLEMENTS/spdx-MIT.txt"
+license = "MIT"
+start = "Copyright (c) <year> <copyright holders>"
+checksum = "67e1825bc17f692c15bde7b7230af17afa548cd9f71022212ae3d14f78034f21"
+
+[objc2-exception-helper.clarify]
+license = "MIT"
+
+[[objc2-exception-helper.clarify.files]]
+path = "SUPPLEMENTS/objc2-LICENSE.md"
+license = "MIT"
+checksum = "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54"
+
+[[objc2-exception-helper.clarify.files]]
+path = "SUPPLEMENTS/spdx-MIT.txt"
+license = "MIT"
+start = "Copyright (c) <year> <copyright holders>"
+checksum = "67e1825bc17f692c15bde7b7230af17afa548cd9f71022212ae3d14f78034f21"
+
+[objc2-foundation.clarify]
+license = "MIT"
+
+[[objc2-foundation.clarify.files]]
+path = "SUPPLEMENTS/objc2-LICENSE.txt"
+license = "MIT"
+checksum = "e353f37b12aefbb9f9b29490e837cfee05d9bda70804b3562839a3285c1df1e5"
+
+[[objc2-foundation.clarify.files]]
+path = "SUPPLEMENTS/objc2-LICENSE.md"
+license = "MIT"
+checksum = "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54"
+
+[[objc2-foundation.clarify.files]]
+path = "SUPPLEMENTS/spdx-MIT.txt"
+license = "MIT"
+start = "Copyright (c) <year> <copyright holders>"
+checksum = "67e1825bc17f692c15bde7b7230af17afa548cd9f71022212ae3d14f78034f21"
+
+[objc2-io-kit.clarify]
+license = "MIT"
+
+[[objc2-io-kit.clarify.files]]
+path = "SUPPLEMENTS/objc2-LICENSE.md"
+license = "MIT"
+checksum = "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54"
+
+[[objc2-io-kit.clarify.files]]
+path = "SUPPLEMENTS/spdx-MIT.txt"
+license = "MIT"
+start = "Copyright (c) <year> <copyright holders>"
+checksum = "67e1825bc17f692c15bde7b7230af17afa548cd9f71022212ae3d14f78034f21"
+
+[objc2-metal.clarify]
+license = "MIT"
+
+[[objc2-metal.clarify.files]]
+path = "SUPPLEMENTS/objc2-LICENSE.md"
+license = "MIT"
+checksum = "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54"
+
+[[objc2-metal.clarify.files]]
+path = "SUPPLEMENTS/spdx-MIT.txt"
+license = "MIT"
+start = "Copyright (c) <year> <copyright holders>"
+checksum = "67e1825bc17f692c15bde7b7230af17afa548cd9f71022212ae3d14f78034f21"
+
+[objc2-quartz-core.clarify]
+license = "MIT"
+
+[[objc2-quartz-core.clarify.files]]
+path = "SUPPLEMENTS/objc2-LICENSE.md"
+license = "MIT"
+checksum = "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54"
+
+[[objc2-quartz-core.clarify.files]]
+path = "SUPPLEMENTS/spdx-MIT.txt"
+license = "MIT"
+start = "Copyright (c) <year> <copyright holders>"
+checksum = "67e1825bc17f692c15bde7b7230af17afa548cd9f71022212ae3d14f78034f21"
+
+[objc2-security.clarify]
+license = "MIT"
+
+[[objc2-security.clarify.files]]
+path = "SUPPLEMENTS/objc2-LICENSE.md"
+license = "MIT"
+checksum = "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54"
+
+[[objc2-security.clarify.files]]
+path = "SUPPLEMENTS/spdx-MIT.txt"
+license = "MIT"
+start = "Copyright (c) <year> <copyright holders>"
+checksum = "67e1825bc17f692c15bde7b7230af17afa548cd9f71022212ae3d14f78034f21"
+
+[objc2-user-notifications.clarify]
+license = "MIT"
+
+[[objc2-user-notifications.clarify.files]]
+path = "SUPPLEMENTS/objc2-LICENSE.md"
+license = "MIT"
+checksum = "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54"
+
+[[objc2-user-notifications.clarify.files]]
+path = "SUPPLEMENTS/spdx-MIT.txt"
+license = "MIT"
+start = "Copyright (c) <year> <copyright holders>"
+checksum = "67e1825bc17f692c15bde7b7230af17afa548cd9f71022212ae3d14f78034f21"
+
+[objc2-web-kit.clarify]
+license = "MIT"
+
+[[objc2-web-kit.clarify.files]]
+path = "SUPPLEMENTS/objc2-LICENSE.md"
+license = "MIT"
+checksum = "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54"
+
+[[objc2-web-kit.clarify.files]]
+path = "SUPPLEMENTS/spdx-MIT.txt"
+license = "MIT"
+start = "Copyright (c) <year> <copyright holders>"
+checksum = "67e1825bc17f692c15bde7b7230af17afa548cd9f71022212ae3d14f78034f21"
+
+[zune-inflate.clarify]
+license = "MIT"
+
+[[zune-inflate.clarify.files]]
+path = "SUPPLEMENTS/zune-image-LICENSE.md"
+license = "MIT"
+checksum = "e870d7fd7819a9f0453c62798cb52ae95d148a8c91dc2de1d983f997143c72de"
+
+[[zune-inflate.clarify.files]]
+path = "SUPPLEMENTS/spdx-MIT.txt"
+license = "MIT"
+start = "Copyright (c) <year> <copyright holders>"
+checksum = "67e1825bc17f692c15bde7b7230af17afa548cd9f71022212ae3d14f78034f21"
+
+[dasp_sample.clarify]
+license = "MIT"
+
+[[dasp_sample.clarify.files]]
+path = "SUPPLEMENTS/rustaudio-sample-LICENSE-MIT"
+license = "MIT"
+checksum = "b1d6df41ed3aa96806e74c729444d7c121d90e6660a6aed01d298e03fde475a0"
+
+[accesskit.clarify]
+license = "MIT AND BSD-3-Clause"
+
+[[accesskit.clarify.git]]
+path = "LICENSE-MIT"
+license = "MIT"
+checksum = "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+
+[[accesskit.clarify.git]]
+path = "LICENSE.chromium"
+license = "BSD-3-Clause"
+checksum = "845022e0c1db1abb41a6ba4cd3c4b674ec290f3359d9d3c78ae558d4c0ed9308"
+
+[accesskit_atspi_common.clarify]
+license = "MIT AND BSD-3-Clause"
+
+[[accesskit_atspi_common.clarify.git]]
+path = "LICENSE-MIT"
+license = "MIT"
+checksum = "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+
+[[accesskit_atspi_common.clarify.git]]
+path = "LICENSE.chromium"
+license = "BSD-3-Clause"
+checksum = "845022e0c1db1abb41a6ba4cd3c4b674ec290f3359d9d3c78ae558d4c0ed9308"
+
+[accesskit_consumer.clarify]
+license = "MIT AND BSD-3-Clause"
+
+[[accesskit_consumer.clarify.git]]
+path = "LICENSE-MIT"
+license = "MIT"
+checksum = "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+
+[[accesskit_consumer.clarify.git]]
+path = "LICENSE.chromium"
+license = "BSD-3-Clause"
+checksum = "845022e0c1db1abb41a6ba4cd3c4b674ec290f3359d9d3c78ae558d4c0ed9308"
+
+[accesskit_macos.clarify]
+license = "MIT AND BSD-3-Clause"
+
+[[accesskit_macos.clarify.git]]
+path = "LICENSE-MIT"
+license = "MIT"
+checksum = "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+
+[[accesskit_macos.clarify.git]]
+path = "LICENSE.chromium"
+license = "BSD-3-Clause"
+checksum = "845022e0c1db1abb41a6ba4cd3c4b674ec290f3359d9d3c78ae558d4c0ed9308"
+
+[accesskit_unix.clarify]
+license = "MIT AND BSD-3-Clause"
+
+[[accesskit_unix.clarify.git]]
+path = "LICENSE-MIT"
+license = "MIT"
+checksum = "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+
+[[accesskit_unix.clarify.git]]
+path = "LICENSE.chromium"
+license = "BSD-3-Clause"
+checksum = "845022e0c1db1abb41a6ba4cd3c4b674ec290f3359d9d3c78ae558d4c0ed9308"
+
+[lyon.clarify]
+license = "MIT"
+
+[[lyon.clarify.git]]
+path = "LICENSE-MIT"
+license = "MIT"
+checksum = "80f275e90d799911ed3830a7f242a2ef5a4ade2092fe0aa07bfb2d2cf2f2b95e"
+
+[lyon_algorithms.clarify]
+license = "MIT"
+
+[[lyon_algorithms.clarify.git]]
+path = "LICENSE-MIT"
+license = "MIT"
+checksum = "80f275e90d799911ed3830a7f242a2ef5a4ade2092fe0aa07bfb2d2cf2f2b95e"
+
+[lyon_geom.clarify]
+license = "MIT"
+
+[[lyon_geom.clarify.git]]
+path = "LICENSE-MIT"
+license = "MIT"
+checksum = "80f275e90d799911ed3830a7f242a2ef5a4ade2092fe0aa07bfb2d2cf2f2b95e"
+
+[lyon_path.clarify]
+license = "MIT"
+
+[[lyon_path.clarify.git]]
+path = "LICENSE-MIT"
+license = "MIT"
+checksum = "80f275e90d799911ed3830a7f242a2ef5a4ade2092fe0aa07bfb2d2cf2f2b95e"
+
+[lyon_tessellation.clarify]
+license = "MIT"
+
+[[lyon_tessellation.clarify.git]]
+path = "LICENSE-MIT"
+license = "MIT"
+checksum = "80f275e90d799911ed3830a7f242a2ef5a4ade2092fe0aa07bfb2d2cf2f2b95e"
+
+[mac-notification-sys.clarify]
+license = "MIT"
+
+[[mac-notification-sys.clarify.git]]
+path = "LICENSE-MIT"
+license = "MIT"
+checksum = "1299b4d9d15e9d67e4ac0e7d47ae9404887ca3cf0764aadeec7588d5a6e8e0cc"
+
+[pathfinder_simd.clarify]
+license = "MIT"
+
+[[pathfinder_simd.clarify.git]]
+path = "LICENSE-MIT"
+license = "MIT"
+checksum = "0621878e61f0d0fda054bcbe02df75192c28bde1ecc8289cbd86aeba2dd72720"
+
+[profiling.clarify]
+license = "MIT"
+
+[[profiling.clarify.git]]
+path = "LICENSE-MIT"
+license = "MIT"
+checksum = "c8167fdeeed46d3f244d3f85c5bf998ce889343691c32be2c61a8bc4b5c08333"
+
+[profiling-procmacros.clarify]
+license = "MIT"
+
+[[profiling-procmacros.clarify.git]]
+path = "LICENSE-MIT"
+license = "MIT"
+checksum = "c8167fdeeed46d3f244d3f85c5bf998ce889343691c32be2c61a8bc4b5c08333"
+
+[harfrust.clarify]
+license = "MIT"
+
+[[harfrust.clarify.git]]
+path = "LICENSE"
+license = "MIT"
+checksum = "3a7c3f0b887abb7c638faf022d29257418458614c6724b120ceeffb279f9c7d2"
+
+[pulp-wasm-simd-flag.clarify]
+license = "MIT"
+
+[[pulp-wasm-simd-flag.clarify.git]]
+path = "LICENSE"
+license = "MIT"
+checksum = "d64f878c89bd5f1e5ada7e4aad57690b122727cf5229b7b87ea1980c188da1d9"
+
+[rquickjs-core.clarify]
+license = "MIT"
+
+[[rquickjs-core.clarify.files]]
+path = "SUPPLEMENTS/rquickjs-LICENSE"
+license = "MIT"
+checksum = "976ad3d07927343ab99b31510625acba89eac8e0e517c712925620ddeda91b70"
+
+[rquickjs-sys.clarify]
+license = "MIT"
+
+[[rquickjs-sys.clarify.files]]
+path = "SUPPLEMENTS/rquickjs-LICENSE"
+license = "MIT"
+checksum = "976ad3d07927343ab99b31510625acba89eac8e0e517c712925620ddeda91b70"
+
+[[rquickjs-sys.clarify.files]]
+path = "quickjs/LICENSE"
+license = "MIT"
+checksum = "96f73f9d2a16c21a36b418f06073be26e7d6d5e7c1bc99756b21a4f2c74ef171"
+
+[spirv.clarify]
+license = "Apache-2.0"
+
+[[spirv.clarify.git]]
+path = "LICENSE"
+license = "Apache-2.0"
+checksum = "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+
+[svg_fmt.clarify]
+license = "MIT"
+
+[[svg_fmt.clarify.git]]
+path = "LICENSE"
+license = "MIT"
+checksum = "7e98bed7f100747aaae7d82ab94fbe6b76fd6b84b09a3aaa413bff8196d0fbb1"
+
+[taffy.clarify]
+license = "MIT"
+
+[[taffy.clarify.git]]
+path = "LICENSE"
+license = "MIT"
+checksum = "f97daf1a0124413dccf399a4e6626b4b74acd05282f80b6d64ac82225650b77a"
+
+[tree-sitter-cpp.clarify]
+license = "MIT"
+
+[[tree-sitter-cpp.clarify.git]]
+path = "LICENSE"
+license = "MIT"
+checksum = "2e0110e07abef7c2548b26ec9d6969775617ca539a0dc8dbeeb14d6452c711d1"
+
+[tree-sitter-html.clarify]
+license = "MIT"
+
+[[tree-sitter-html.clarify.git]]
+path = "LICENSE"
+license = "MIT"
+checksum = "2e0110e07abef7c2548b26ec9d6969775617ca539a0dc8dbeeb14d6452c711d1"
+
+[tree-sitter-java.clarify]
+license = "MIT"
+
+[[tree-sitter-java.clarify.git]]
+path = "LICENSE"
+license = "MIT"
+checksum = "52ed137b039cd9c46409bc22e89938af911c95b157feae2d040b51e6084369a7"
+
+[tree-sitter-json.clarify]
+license = "MIT"
+
+[[tree-sitter-json.clarify.git]]
+path = "LICENSE"
+license = "MIT"
+checksum = "2e0110e07abef7c2548b26ec9d6969775617ca539a0dc8dbeeb14d6452c711d1"
+
+[tree-sitter-md.clarify]
+license = "MIT"
+
+[[tree-sitter-md.clarify.git]]
+path = "LICENSE"
+license = "MIT"
+checksum = "52ec8a1bf8256511e2a92613e0bb41ffefba3897f16fa958d7bb28c466dd4804"
+
+[tree-sitter-typescript.clarify]
+license = "MIT"
+
+[[tree-sitter-typescript.clarify.git]]
+path = "LICENSE"
+license = "MIT"
+checksum = "49bf33cf78ef5897e4e161ce1517df7de1ae5042a65b6bcfd44401e0fc606559"
+
+[tree-sitter-xml.clarify]
+license = "MIT"
+
+[[tree-sitter-xml.clarify.git]]
+path = "LICENSE"
+license = "MIT"
+checksum = "3297073719030b7261afd78b7267931ccc03a27f7a65ca6fc644316180f71bf6"
+
+[xim-ctext.clarify]
+license = "MIT"
+
+[[xim-ctext.clarify.git]]
+path = "LICENSE"
+license = "MIT"
+checksum = "efa1224931b98468f5005f77285457f8d2eab0a77a15941aa10abbab1ae9a74e"
+
+[xim-parser.clarify]
+license = "MIT"
+
+[[xim-parser.clarify.git]]
+path = "LICENSE"
+license = "MIT"
+checksum = "efa1224931b98468f5005f77285457f8d2eab0a77a15941aa10abbab1ae9a74e"
+
+[gpu-descriptor.clarify]
+license = "MIT"
+
+[[gpu-descriptor.clarify.git]]
+path = "COPYING"
+license = "MIT"
+checksum = "f72143f7e9d9fb8bd336b139fa22f825a299591c29f2f7338c5566347b137613"
+
+[[gpu-descriptor.clarify.git]]
+path = "license/MIT"
+license = "MIT"
+checksum = "5226e27d5fbc683db56c52853cdb9d15b69abadb525a60f95c862c2dbd77cdc8"
+
+[gpu-descriptor-types.clarify]
+license = "MIT"
+
+[[gpu-descriptor-types.clarify.git]]
+path = "COPYING"
+license = "MIT"
+checksum = "f72143f7e9d9fb8bd336b139fa22f825a299591c29f2f7338c5566347b137613"
+
+[[gpu-descriptor-types.clarify.git]]
+path = "license/MIT"
+license = "MIT"
+checksum = "5226e27d5fbc683db56c52853cdb9d15b69abadb525a60f95c862c2dbd77cdc8"
+
+[pathfinder_geometry.clarify]
+license = "MIT"
+override-git-commit = "6c3c0466f451c5bd2007087728cd168798cd64e8"
+
+[[pathfinder_geometry.clarify.git]]
+path = "LICENSE-MIT"
+license = "MIT"
+checksum = "0621878e61f0d0fda054bcbe02df75192c28bde1ecc8289cbd86aeba2dd72720"
+
+[malloc_buf.clarify]
+license = "MIT"
+override-git-commit = "d9a3e539642bd90e07df458d226b19cdfa606863"
+
+[[malloc_buf.clarify.git]]
+path = "LICENSE"
+license = "MIT"
+checksum = "aced7b57e474a63edb5a724954222bf7659c01ceef0e648a03af799582991db7"
+
+[block.clarify]
+license = "MIT"
+
+[[block.clarify.files]]
+path = "SUPPLEMENTS/spdx-MIT.txt"
+license = "MIT"
+start = "Copyright (c) <year> <copyright holders>"
+checksum = "67e1825bc17f692c15bde7b7230af17afa548cd9f71022212ae3d14f78034f21"
+
+[seahash.clarify]
+license = "MIT"
+
+[[seahash.clarify.files]]
+path = "SUPPLEMENTS/spdx-MIT.txt"
+license = "MIT"
+start = "Copyright (c) <year> <copyright holders>"
+checksum = "67e1825bc17f692c15bde7b7230af17afa548cd9f71022212ae3d14f78034f21"
+
+[hexf-parse.clarify]
+license = "CC0-1.0"
+
+[[hexf-parse.clarify.files]]
+path = "SUPPLEMENTS/spdx-CC0-1.0.txt"
+license = "CC0-1.0"
+start = "CC0 1.0 Universal"
+checksum = "acabd02f6c7324138684d5af6748d9ff7f3518f2184246d8a0f0f40fa1c2f3f7"
+
+[symphonia.clarify]
+license = "MPL-2.0"
+
+[[symphonia.clarify.git]]
+path = "LICENSE"
+license = "MPL-2.0"
+checksum = "c76f740d1521b9bed9ca7a04ad526c310493c62621b1341d623b431736533b30"
+
+[symphonia-codec-pcm.clarify]
+license = "MPL-2.0"
+
+[[symphonia-codec-pcm.clarify.git]]
+path = "LICENSE"
+license = "MPL-2.0"
+checksum = "c76f740d1521b9bed9ca7a04ad526c310493c62621b1341d623b431736533b30"
+
+[symphonia-core.clarify]
+license = "MPL-2.0"
+
+[[symphonia-core.clarify.git]]
+path = "LICENSE"
+license = "MPL-2.0"
+checksum = "c76f740d1521b9bed9ca7a04ad526c310493c62621b1341d623b431736533b30"
+
+[symphonia-format-riff.clarify]
+license = "MPL-2.0"
+
+[[symphonia-format-riff.clarify.git]]
+path = "LICENSE"
+license = "MPL-2.0"
+checksum = "c76f740d1521b9bed9ca7a04ad526c310493c62621b1341d623b431736533b30"
+
+[symphonia-metadata.clarify]
+license = "MPL-2.0"
+
+[[symphonia-metadata.clarify.git]]
+path = "LICENSE"
+license = "MPL-2.0"
+checksum = "c76f740d1521b9bed9ca7a04ad526c310493c62621b1341d623b431736533b30"

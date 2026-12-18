@@ -1,0 +1,33 @@
+{-# LANGUAGE OverloadedStrings #-}
+{-# LANGUAGE TypeFamilies #-}
+{-# LANGUAGE QuasiQuotes #-}
+{-# LANGUAGE TemplateHaskell #-}
+
+module Main where
+
+import Yesod
+import Data.Text (Text)
+
+data Tally = Tally { start :: Int }
+
+mkYesod "Tally" [parseRoutes|
+  /       HomeR  GET
+  /add/#Int AddR GET
+|]
+
+instance Yesod Tally
+
+-- | Show the starting value.
+getHomeR :: Handler Html
+getHomeR = do
+  Tally n <- getYesod
+  defaultLayout [whamlet|<p>Counting from #{show n}|]
+
+getAddR :: Int -> Handler Text
+getAddR k = do
+  Tally n <- getYesod
+  return $ if k > 0 then "total " <> showT (n + k) else "nothing added"
+  where showT = fromString . show
+
+main :: IO ()
+main = warp 3000 (Tally 10)

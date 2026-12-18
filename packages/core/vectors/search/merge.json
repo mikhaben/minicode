@@ -1,0 +1,1774 @@
+[
+  {
+    "input": {
+      "name": "sessions group above files on a tie",
+      "scope": "all",
+      "lists": [
+        [
+          {
+            "id": "f",
+            "kind": "file",
+            "path": "/w/f",
+            "relative": "f",
+            "name": "f",
+            "score": 50,
+            "positions": []
+          },
+          {
+            "id": "c",
+            "kind": "conversation",
+            "sessionId": "c",
+            "cwd": "/w",
+            "harness": "claude",
+            "title": "c",
+            "updatedAt": 1,
+            "score": 50,
+            "positions": [
+              0
+            ]
+          }
+        ]
+      ]
+    },
+    "output": [
+      {
+        "id": "c",
+        "kind": "conversation",
+        "sessionId": "c",
+        "cwd": "/w",
+        "harness": "claude",
+        "title": "c",
+        "updatedAt": 1,
+        "score": 50,
+        "positions": [
+          0
+        ]
+      },
+      {
+        "id": "f",
+        "kind": "file",
+        "path": "/w/f",
+        "relative": "f",
+        "name": "f",
+        "score": 50,
+        "positions": []
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "every kind keeps its group order",
+      "scope": "all",
+      "lists": [
+        [
+          {
+            "id": "p",
+            "kind": "project",
+            "path": "/p/p",
+            "name": "p",
+            "score": 90,
+            "positions": [
+              1,
+              2
+            ]
+          },
+          {
+            "id": "x",
+            "kind": "content",
+            "path": "/w/a.ts",
+            "relative": "a.ts",
+            "name": "a.ts",
+            "line": 3,
+            "column": 1,
+            "preview": "x"
+          },
+          {
+            "id": "f",
+            "kind": "file",
+            "path": "/w/f",
+            "relative": "f",
+            "name": "f",
+            "score": 70,
+            "positions": []
+          },
+          {
+            "id": "m",
+            "kind": "message",
+            "sessionId": "s",
+            "cwd": "/w",
+            "harness": "pi",
+            "title": "T",
+            "updatedAt": 1,
+            "blockId": "m",
+            "role": "user",
+            "preview": "p",
+            "score": 80
+          },
+          {
+            "id": "c",
+            "kind": "conversation",
+            "sessionId": "c",
+            "cwd": "/w",
+            "harness": "claude",
+            "title": "c",
+            "updatedAt": 1,
+            "score": 10,
+            "positions": [
+              0
+            ]
+          }
+        ]
+      ]
+    },
+    "output": [
+      {
+        "id": "c",
+        "kind": "conversation",
+        "sessionId": "c",
+        "cwd": "/w",
+        "harness": "claude",
+        "title": "c",
+        "updatedAt": 1,
+        "score": 10,
+        "positions": [
+          0
+        ]
+      },
+      {
+        "id": "m",
+        "kind": "message",
+        "sessionId": "s",
+        "cwd": "/w",
+        "harness": "pi",
+        "title": "T",
+        "updatedAt": 1,
+        "blockId": "m",
+        "role": "user",
+        "preview": "p",
+        "score": 80
+      },
+      {
+        "id": "f",
+        "kind": "file",
+        "path": "/w/f",
+        "relative": "f",
+        "name": "f",
+        "score": 70,
+        "positions": []
+      },
+      {
+        "id": "x",
+        "kind": "content",
+        "path": "/w/a.ts",
+        "relative": "a.ts",
+        "name": "a.ts",
+        "line": 3,
+        "column": 1,
+        "preview": "x"
+      },
+      {
+        "id": "p",
+        "kind": "project",
+        "path": "/p/p",
+        "name": "p",
+        "score": 90,
+        "positions": [
+          1,
+          2
+        ]
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "a higher score replaces its duplicate",
+      "scope": "all",
+      "lists": [
+        [
+          {
+            "id": "f",
+            "kind": "file",
+            "path": "/w/low.ts",
+            "relative": "low.ts",
+            "name": "low.ts",
+            "score": 10,
+            "positions": []
+          }
+        ],
+        [
+          {
+            "id": "f",
+            "kind": "file",
+            "path": "/w/high.ts",
+            "relative": "high.ts",
+            "name": "high.ts",
+            "score": 30,
+            "positions": []
+          }
+        ]
+      ]
+    },
+    "output": [
+      {
+        "id": "f",
+        "kind": "file",
+        "path": "/w/high.ts",
+        "relative": "high.ts",
+        "name": "high.ts",
+        "score": 30,
+        "positions": []
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "an equal score keeps the first duplicate",
+      "scope": "all",
+      "lists": [
+        [
+          {
+            "id": "c",
+            "kind": "conversation",
+            "sessionId": "c",
+            "cwd": "/w",
+            "harness": "claude",
+            "title": "c",
+            "updatedAt": 1,
+            "score": 20,
+            "positions": [
+              0
+            ]
+          }
+        ],
+        [
+          {
+            "id": "c",
+            "kind": "conversation",
+            "sessionId": "c",
+            "cwd": "/w",
+            "harness": "claude",
+            "title": "c",
+            "updatedAt": 9,
+            "score": 20,
+            "positions": [
+              0
+            ]
+          }
+        ]
+      ]
+    },
+    "output": [
+      {
+        "id": "c",
+        "kind": "conversation",
+        "sessionId": "c",
+        "cwd": "/w",
+        "harness": "claude",
+        "title": "c",
+        "updatedAt": 1,
+        "score": 20,
+        "positions": [
+          0
+        ]
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "content duplicates keep the first",
+      "scope": "files",
+      "lists": [
+        [
+          {
+            "id": "x",
+            "kind": "content",
+            "path": "/w/a.ts",
+            "relative": "a.ts",
+            "name": "a.ts",
+            "line": 1,
+            "column": 1,
+            "preview": "x"
+          }
+        ],
+        [
+          {
+            "id": "x",
+            "kind": "content",
+            "path": "/w/a.ts",
+            "relative": "a.ts",
+            "name": "a.ts",
+            "line": 2,
+            "column": 1,
+            "preview": "x"
+          }
+        ]
+      ]
+    },
+    "output": [
+      {
+        "id": "x",
+        "kind": "content",
+        "path": "/w/a.ts",
+        "relative": "a.ts",
+        "name": "a.ts",
+        "line": 1,
+        "column": 1,
+        "preview": "x"
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "equal scores sort newer first",
+      "scope": "conversations",
+      "lists": [
+        [
+          {
+            "id": "old",
+            "kind": "conversation",
+            "sessionId": "old",
+            "cwd": "/w",
+            "harness": "claude",
+            "title": "old",
+            "updatedAt": 100,
+            "score": 30,
+            "positions": [
+              0
+            ]
+          },
+          {
+            "id": "new",
+            "kind": "conversation",
+            "sessionId": "new",
+            "cwd": "/w",
+            "harness": "claude",
+            "title": "new",
+            "updatedAt": 200,
+            "score": 30,
+            "positions": [
+              0
+            ]
+          },
+          {
+            "id": "top",
+            "kind": "conversation",
+            "sessionId": "top",
+            "cwd": "/w",
+            "harness": "claude",
+            "title": "top",
+            "updatedAt": 1,
+            "score": 40,
+            "positions": [
+              0
+            ]
+          },
+          {
+            "id": "m1",
+            "kind": "message",
+            "sessionId": "s",
+            "cwd": "/w",
+            "harness": "pi",
+            "title": "T",
+            "updatedAt": 1,
+            "blockId": "m1",
+            "role": "user",
+            "preview": "p",
+            "score": 5
+          },
+          {
+            "id": "m2",
+            "kind": "message",
+            "sessionId": "s",
+            "cwd": "/w",
+            "harness": "pi",
+            "title": "T",
+            "updatedAt": 7,
+            "blockId": "m2",
+            "role": "user",
+            "preview": "p",
+            "score": 5
+          }
+        ]
+      ]
+    },
+    "output": [
+      {
+        "id": "top",
+        "kind": "conversation",
+        "sessionId": "top",
+        "cwd": "/w",
+        "harness": "claude",
+        "title": "top",
+        "updatedAt": 1,
+        "score": 40,
+        "positions": [
+          0
+        ]
+      },
+      {
+        "id": "new",
+        "kind": "conversation",
+        "sessionId": "new",
+        "cwd": "/w",
+        "harness": "claude",
+        "title": "new",
+        "updatedAt": 200,
+        "score": 30,
+        "positions": [
+          0
+        ]
+      },
+      {
+        "id": "old",
+        "kind": "conversation",
+        "sessionId": "old",
+        "cwd": "/w",
+        "harness": "claude",
+        "title": "old",
+        "updatedAt": 100,
+        "score": 30,
+        "positions": [
+          0
+        ]
+      },
+      {
+        "id": "m2",
+        "kind": "message",
+        "sessionId": "s",
+        "cwd": "/w",
+        "harness": "pi",
+        "title": "T",
+        "updatedAt": 7,
+        "blockId": "m2",
+        "role": "user",
+        "preview": "p",
+        "score": 5
+      },
+      {
+        "id": "m1",
+        "kind": "message",
+        "sessionId": "s",
+        "cwd": "/w",
+        "harness": "pi",
+        "title": "T",
+        "updatedAt": 1,
+        "blockId": "m1",
+        "role": "user",
+        "preview": "p",
+        "score": 5
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "files tie on their relative path",
+      "scope": "files",
+      "lists": [
+        [
+          {
+            "id": "b",
+            "kind": "file",
+            "path": "/w/beta.ts",
+            "relative": "beta.ts",
+            "name": "beta.ts",
+            "score": 10,
+            "positions": []
+          },
+          {
+            "id": "a",
+            "kind": "file",
+            "path": "/w/Alpha.ts",
+            "relative": "Alpha.ts",
+            "name": "Alpha.ts",
+            "score": 10,
+            "positions": []
+          },
+          {
+            "id": "c",
+            "kind": "file",
+            "path": "/w/alpha.ts",
+            "relative": "alpha.ts",
+            "name": "alpha.ts",
+            "score": 10,
+            "positions": []
+          },
+          {
+            "id": "d",
+            "kind": "file",
+            "path": "/w/zeta.ts",
+            "relative": "zeta.ts",
+            "name": "zeta.ts",
+            "score": 12,
+            "positions": []
+          }
+        ]
+      ]
+    },
+    "output": [
+      {
+        "id": "d",
+        "kind": "file",
+        "path": "/w/zeta.ts",
+        "relative": "zeta.ts",
+        "name": "zeta.ts",
+        "score": 12,
+        "positions": []
+      },
+      {
+        "id": "c",
+        "kind": "file",
+        "path": "/w/alpha.ts",
+        "relative": "alpha.ts",
+        "name": "alpha.ts",
+        "score": 10,
+        "positions": []
+      },
+      {
+        "id": "a",
+        "kind": "file",
+        "path": "/w/Alpha.ts",
+        "relative": "Alpha.ts",
+        "name": "Alpha.ts",
+        "score": 10,
+        "positions": []
+      },
+      {
+        "id": "b",
+        "kind": "file",
+        "path": "/w/beta.ts",
+        "relative": "beta.ts",
+        "name": "beta.ts",
+        "score": 10,
+        "positions": []
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "projects tie on their name",
+      "scope": "projects",
+      "lists": [
+        [
+          {
+            "id": "1",
+            "kind": "project",
+            "path": "/p/web",
+            "name": "web",
+            "score": 5,
+            "positions": [
+              1,
+              2
+            ]
+          },
+          {
+            "id": "2",
+            "kind": "project",
+            "path": "/p/Api",
+            "name": "Api",
+            "score": 5,
+            "positions": [
+              1,
+              2
+            ]
+          },
+          {
+            "id": "3",
+            "kind": "project",
+            "path": "/p/api",
+            "name": "api",
+            "score": 5,
+            "positions": [
+              1,
+              2
+            ]
+          },
+          {
+            "id": "4",
+            "kind": "project",
+            "path": "/p/zed",
+            "name": "zed",
+            "score": 9,
+            "positions": [
+              1,
+              2
+            ]
+          }
+        ]
+      ]
+    },
+    "output": [
+      {
+        "id": "4",
+        "kind": "project",
+        "path": "/p/zed",
+        "name": "zed",
+        "score": 9,
+        "positions": [
+          1,
+          2
+        ]
+      },
+      {
+        "id": "3",
+        "kind": "project",
+        "path": "/p/api",
+        "name": "api",
+        "score": 5,
+        "positions": [
+          1,
+          2
+        ]
+      },
+      {
+        "id": "2",
+        "kind": "project",
+        "path": "/p/Api",
+        "name": "Api",
+        "score": 5,
+        "positions": [
+          1,
+          2
+        ]
+      },
+      {
+        "id": "1",
+        "kind": "project",
+        "path": "/p/web",
+        "name": "web",
+        "score": 5,
+        "positions": [
+          1,
+          2
+        ]
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "a scope drops the other groups",
+      "scope": "projects",
+      "lists": [
+        [
+          {
+            "id": "c",
+            "kind": "conversation",
+            "sessionId": "c",
+            "cwd": "/w",
+            "harness": "claude",
+            "title": "c",
+            "updatedAt": 1,
+            "score": 99,
+            "positions": [
+              0
+            ]
+          },
+          {
+            "id": "f",
+            "kind": "file",
+            "path": "/w/f",
+            "relative": "f",
+            "name": "f",
+            "score": 99,
+            "positions": []
+          },
+          {
+            "id": "p",
+            "kind": "project",
+            "path": "/p/p",
+            "name": "p",
+            "score": 1,
+            "positions": [
+              1,
+              2
+            ]
+          }
+        ]
+      ]
+    },
+    "output": [
+      {
+        "id": "p",
+        "kind": "project",
+        "path": "/p/p",
+        "name": "p",
+        "score": 1,
+        "positions": [
+          1,
+          2
+        ]
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "all caps each group",
+      "scope": "all",
+      "lists": [
+        [
+          {
+            "id": "c0",
+            "kind": "conversation",
+            "sessionId": "c0",
+            "cwd": "/w",
+            "harness": "claude",
+            "title": "c0",
+            "updatedAt": 1,
+            "score": 0,
+            "positions": [
+              0
+            ]
+          },
+          {
+            "id": "c1",
+            "kind": "conversation",
+            "sessionId": "c1",
+            "cwd": "/w",
+            "harness": "claude",
+            "title": "c1",
+            "updatedAt": 1,
+            "score": 1,
+            "positions": [
+              0
+            ]
+          },
+          {
+            "id": "c2",
+            "kind": "conversation",
+            "sessionId": "c2",
+            "cwd": "/w",
+            "harness": "claude",
+            "title": "c2",
+            "updatedAt": 1,
+            "score": 2,
+            "positions": [
+              0
+            ]
+          },
+          {
+            "id": "c3",
+            "kind": "conversation",
+            "sessionId": "c3",
+            "cwd": "/w",
+            "harness": "claude",
+            "title": "c3",
+            "updatedAt": 1,
+            "score": 3,
+            "positions": [
+              0
+            ]
+          },
+          {
+            "id": "c4",
+            "kind": "conversation",
+            "sessionId": "c4",
+            "cwd": "/w",
+            "harness": "claude",
+            "title": "c4",
+            "updatedAt": 1,
+            "score": 4,
+            "positions": [
+              0
+            ]
+          },
+          {
+            "id": "c5",
+            "kind": "conversation",
+            "sessionId": "c5",
+            "cwd": "/w",
+            "harness": "claude",
+            "title": "c5",
+            "updatedAt": 1,
+            "score": 5,
+            "positions": [
+              0
+            ]
+          },
+          {
+            "id": "c6",
+            "kind": "conversation",
+            "sessionId": "c6",
+            "cwd": "/w",
+            "harness": "claude",
+            "title": "c6",
+            "updatedAt": 1,
+            "score": 6,
+            "positions": [
+              0
+            ]
+          },
+          {
+            "id": "c7",
+            "kind": "conversation",
+            "sessionId": "c7",
+            "cwd": "/w",
+            "harness": "claude",
+            "title": "c7",
+            "updatedAt": 1,
+            "score": 7,
+            "positions": [
+              0
+            ]
+          },
+          {
+            "id": "c8",
+            "kind": "conversation",
+            "sessionId": "c8",
+            "cwd": "/w",
+            "harness": "claude",
+            "title": "c8",
+            "updatedAt": 1,
+            "score": 8,
+            "positions": [
+              0
+            ]
+          },
+          {
+            "id": "c9",
+            "kind": "conversation",
+            "sessionId": "c9",
+            "cwd": "/w",
+            "harness": "claude",
+            "title": "c9",
+            "updatedAt": 1,
+            "score": 9,
+            "positions": [
+              0
+            ]
+          }
+        ],
+        [
+          {
+            "id": "p0",
+            "kind": "project",
+            "path": "/p/p0",
+            "name": "p0",
+            "score": 0,
+            "positions": [
+              1,
+              2
+            ]
+          },
+          {
+            "id": "p1",
+            "kind": "project",
+            "path": "/p/p1",
+            "name": "p1",
+            "score": 1,
+            "positions": [
+              1,
+              2
+            ]
+          },
+          {
+            "id": "p2",
+            "kind": "project",
+            "path": "/p/p2",
+            "name": "p2",
+            "score": 2,
+            "positions": [
+              1,
+              2
+            ]
+          },
+          {
+            "id": "p3",
+            "kind": "project",
+            "path": "/p/p3",
+            "name": "p3",
+            "score": 3,
+            "positions": [
+              1,
+              2
+            ]
+          },
+          {
+            "id": "p4",
+            "kind": "project",
+            "path": "/p/p4",
+            "name": "p4",
+            "score": 4,
+            "positions": [
+              1,
+              2
+            ]
+          },
+          {
+            "id": "p5",
+            "kind": "project",
+            "path": "/p/p5",
+            "name": "p5",
+            "score": 5,
+            "positions": [
+              1,
+              2
+            ]
+          },
+          {
+            "id": "p6",
+            "kind": "project",
+            "path": "/p/p6",
+            "name": "p6",
+            "score": 6,
+            "positions": [
+              1,
+              2
+            ]
+          },
+          {
+            "id": "p7",
+            "kind": "project",
+            "path": "/p/p7",
+            "name": "p7",
+            "score": 7,
+            "positions": [
+              1,
+              2
+            ]
+          }
+        ]
+      ]
+    },
+    "output": [
+      {
+        "id": "c9",
+        "kind": "conversation",
+        "sessionId": "c9",
+        "cwd": "/w",
+        "harness": "claude",
+        "title": "c9",
+        "updatedAt": 1,
+        "score": 9,
+        "positions": [
+          0
+        ]
+      },
+      {
+        "id": "c8",
+        "kind": "conversation",
+        "sessionId": "c8",
+        "cwd": "/w",
+        "harness": "claude",
+        "title": "c8",
+        "updatedAt": 1,
+        "score": 8,
+        "positions": [
+          0
+        ]
+      },
+      {
+        "id": "c7",
+        "kind": "conversation",
+        "sessionId": "c7",
+        "cwd": "/w",
+        "harness": "claude",
+        "title": "c7",
+        "updatedAt": 1,
+        "score": 7,
+        "positions": [
+          0
+        ]
+      },
+      {
+        "id": "c6",
+        "kind": "conversation",
+        "sessionId": "c6",
+        "cwd": "/w",
+        "harness": "claude",
+        "title": "c6",
+        "updatedAt": 1,
+        "score": 6,
+        "positions": [
+          0
+        ]
+      },
+      {
+        "id": "c5",
+        "kind": "conversation",
+        "sessionId": "c5",
+        "cwd": "/w",
+        "harness": "claude",
+        "title": "c5",
+        "updatedAt": 1,
+        "score": 5,
+        "positions": [
+          0
+        ]
+      },
+      {
+        "id": "c4",
+        "kind": "conversation",
+        "sessionId": "c4",
+        "cwd": "/w",
+        "harness": "claude",
+        "title": "c4",
+        "updatedAt": 1,
+        "score": 4,
+        "positions": [
+          0
+        ]
+      },
+      {
+        "id": "c3",
+        "kind": "conversation",
+        "sessionId": "c3",
+        "cwd": "/w",
+        "harness": "claude",
+        "title": "c3",
+        "updatedAt": 1,
+        "score": 3,
+        "positions": [
+          0
+        ]
+      },
+      {
+        "id": "c2",
+        "kind": "conversation",
+        "sessionId": "c2",
+        "cwd": "/w",
+        "harness": "claude",
+        "title": "c2",
+        "updatedAt": 1,
+        "score": 2,
+        "positions": [
+          0
+        ]
+      },
+      {
+        "id": "p7",
+        "kind": "project",
+        "path": "/p/p7",
+        "name": "p7",
+        "score": 7,
+        "positions": [
+          1,
+          2
+        ]
+      },
+      {
+        "id": "p6",
+        "kind": "project",
+        "path": "/p/p6",
+        "name": "p6",
+        "score": 6,
+        "positions": [
+          1,
+          2
+        ]
+      },
+      {
+        "id": "p5",
+        "kind": "project",
+        "path": "/p/p5",
+        "name": "p5",
+        "score": 5,
+        "positions": [
+          1,
+          2
+        ]
+      },
+      {
+        "id": "p4",
+        "kind": "project",
+        "path": "/p/p4",
+        "name": "p4",
+        "score": 4,
+        "positions": [
+          1,
+          2
+        ]
+      },
+      {
+        "id": "p3",
+        "kind": "project",
+        "path": "/p/p3",
+        "name": "p3",
+        "score": 3,
+        "positions": [
+          1,
+          2
+        ]
+      },
+      {
+        "id": "p2",
+        "kind": "project",
+        "path": "/p/p2",
+        "name": "p2",
+        "score": 2,
+        "positions": [
+          1,
+          2
+        ]
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "conversations scope widens its groups",
+      "scope": "conversations",
+      "lists": [
+        [
+          {
+            "id": "c0",
+            "kind": "conversation",
+            "sessionId": "c0",
+            "cwd": "/w",
+            "harness": "claude",
+            "title": "c0",
+            "updatedAt": 1,
+            "score": 26,
+            "positions": [
+              0
+            ]
+          },
+          {
+            "id": "c1",
+            "kind": "conversation",
+            "sessionId": "c1",
+            "cwd": "/w",
+            "harness": "claude",
+            "title": "c1",
+            "updatedAt": 1,
+            "score": 25,
+            "positions": [
+              0
+            ]
+          },
+          {
+            "id": "c2",
+            "kind": "conversation",
+            "sessionId": "c2",
+            "cwd": "/w",
+            "harness": "claude",
+            "title": "c2",
+            "updatedAt": 1,
+            "score": 24,
+            "positions": [
+              0
+            ]
+          },
+          {
+            "id": "c3",
+            "kind": "conversation",
+            "sessionId": "c3",
+            "cwd": "/w",
+            "harness": "claude",
+            "title": "c3",
+            "updatedAt": 1,
+            "score": 23,
+            "positions": [
+              0
+            ]
+          },
+          {
+            "id": "c4",
+            "kind": "conversation",
+            "sessionId": "c4",
+            "cwd": "/w",
+            "harness": "claude",
+            "title": "c4",
+            "updatedAt": 1,
+            "score": 22,
+            "positions": [
+              0
+            ]
+          },
+          {
+            "id": "c5",
+            "kind": "conversation",
+            "sessionId": "c5",
+            "cwd": "/w",
+            "harness": "claude",
+            "title": "c5",
+            "updatedAt": 1,
+            "score": 21,
+            "positions": [
+              0
+            ]
+          },
+          {
+            "id": "c6",
+            "kind": "conversation",
+            "sessionId": "c6",
+            "cwd": "/w",
+            "harness": "claude",
+            "title": "c6",
+            "updatedAt": 1,
+            "score": 20,
+            "positions": [
+              0
+            ]
+          },
+          {
+            "id": "c7",
+            "kind": "conversation",
+            "sessionId": "c7",
+            "cwd": "/w",
+            "harness": "claude",
+            "title": "c7",
+            "updatedAt": 1,
+            "score": 19,
+            "positions": [
+              0
+            ]
+          },
+          {
+            "id": "c8",
+            "kind": "conversation",
+            "sessionId": "c8",
+            "cwd": "/w",
+            "harness": "claude",
+            "title": "c8",
+            "updatedAt": 1,
+            "score": 18,
+            "positions": [
+              0
+            ]
+          },
+          {
+            "id": "c9",
+            "kind": "conversation",
+            "sessionId": "c9",
+            "cwd": "/w",
+            "harness": "claude",
+            "title": "c9",
+            "updatedAt": 1,
+            "score": 17,
+            "positions": [
+              0
+            ]
+          },
+          {
+            "id": "c10",
+            "kind": "conversation",
+            "sessionId": "c10",
+            "cwd": "/w",
+            "harness": "claude",
+            "title": "c10",
+            "updatedAt": 1,
+            "score": 16,
+            "positions": [
+              0
+            ]
+          },
+          {
+            "id": "c11",
+            "kind": "conversation",
+            "sessionId": "c11",
+            "cwd": "/w",
+            "harness": "claude",
+            "title": "c11",
+            "updatedAt": 1,
+            "score": 15,
+            "positions": [
+              0
+            ]
+          },
+          {
+            "id": "c12",
+            "kind": "conversation",
+            "sessionId": "c12",
+            "cwd": "/w",
+            "harness": "claude",
+            "title": "c12",
+            "updatedAt": 1,
+            "score": 14,
+            "positions": [
+              0
+            ]
+          },
+          {
+            "id": "c13",
+            "kind": "conversation",
+            "sessionId": "c13",
+            "cwd": "/w",
+            "harness": "claude",
+            "title": "c13",
+            "updatedAt": 1,
+            "score": 13,
+            "positions": [
+              0
+            ]
+          },
+          {
+            "id": "c14",
+            "kind": "conversation",
+            "sessionId": "c14",
+            "cwd": "/w",
+            "harness": "claude",
+            "title": "c14",
+            "updatedAt": 1,
+            "score": 12,
+            "positions": [
+              0
+            ]
+          },
+          {
+            "id": "c15",
+            "kind": "conversation",
+            "sessionId": "c15",
+            "cwd": "/w",
+            "harness": "claude",
+            "title": "c15",
+            "updatedAt": 1,
+            "score": 11,
+            "positions": [
+              0
+            ]
+          },
+          {
+            "id": "c16",
+            "kind": "conversation",
+            "sessionId": "c16",
+            "cwd": "/w",
+            "harness": "claude",
+            "title": "c16",
+            "updatedAt": 1,
+            "score": 10,
+            "positions": [
+              0
+            ]
+          },
+          {
+            "id": "c17",
+            "kind": "conversation",
+            "sessionId": "c17",
+            "cwd": "/w",
+            "harness": "claude",
+            "title": "c17",
+            "updatedAt": 1,
+            "score": 9,
+            "positions": [
+              0
+            ]
+          },
+          {
+            "id": "c18",
+            "kind": "conversation",
+            "sessionId": "c18",
+            "cwd": "/w",
+            "harness": "claude",
+            "title": "c18",
+            "updatedAt": 1,
+            "score": 8,
+            "positions": [
+              0
+            ]
+          },
+          {
+            "id": "c19",
+            "kind": "conversation",
+            "sessionId": "c19",
+            "cwd": "/w",
+            "harness": "claude",
+            "title": "c19",
+            "updatedAt": 1,
+            "score": 7,
+            "positions": [
+              0
+            ]
+          },
+          {
+            "id": "c20",
+            "kind": "conversation",
+            "sessionId": "c20",
+            "cwd": "/w",
+            "harness": "claude",
+            "title": "c20",
+            "updatedAt": 1,
+            "score": 6,
+            "positions": [
+              0
+            ]
+          },
+          {
+            "id": "c21",
+            "kind": "conversation",
+            "sessionId": "c21",
+            "cwd": "/w",
+            "harness": "claude",
+            "title": "c21",
+            "updatedAt": 1,
+            "score": 5,
+            "positions": [
+              0
+            ]
+          },
+          {
+            "id": "c22",
+            "kind": "conversation",
+            "sessionId": "c22",
+            "cwd": "/w",
+            "harness": "claude",
+            "title": "c22",
+            "updatedAt": 1,
+            "score": 4,
+            "positions": [
+              0
+            ]
+          },
+          {
+            "id": "c23",
+            "kind": "conversation",
+            "sessionId": "c23",
+            "cwd": "/w",
+            "harness": "claude",
+            "title": "c23",
+            "updatedAt": 1,
+            "score": 3,
+            "positions": [
+              0
+            ]
+          },
+          {
+            "id": "c24",
+            "kind": "conversation",
+            "sessionId": "c24",
+            "cwd": "/w",
+            "harness": "claude",
+            "title": "c24",
+            "updatedAt": 1,
+            "score": 2,
+            "positions": [
+              0
+            ]
+          },
+          {
+            "id": "c25",
+            "kind": "conversation",
+            "sessionId": "c25",
+            "cwd": "/w",
+            "harness": "claude",
+            "title": "c25",
+            "updatedAt": 1,
+            "score": 1,
+            "positions": [
+              0
+            ]
+          }
+        ]
+      ]
+    },
+    "output": [
+      {
+        "id": "c0",
+        "kind": "conversation",
+        "sessionId": "c0",
+        "cwd": "/w",
+        "harness": "claude",
+        "title": "c0",
+        "updatedAt": 1,
+        "score": 26,
+        "positions": [
+          0
+        ]
+      },
+      {
+        "id": "c1",
+        "kind": "conversation",
+        "sessionId": "c1",
+        "cwd": "/w",
+        "harness": "claude",
+        "title": "c1",
+        "updatedAt": 1,
+        "score": 25,
+        "positions": [
+          0
+        ]
+      },
+      {
+        "id": "c2",
+        "kind": "conversation",
+        "sessionId": "c2",
+        "cwd": "/w",
+        "harness": "claude",
+        "title": "c2",
+        "updatedAt": 1,
+        "score": 24,
+        "positions": [
+          0
+        ]
+      },
+      {
+        "id": "c3",
+        "kind": "conversation",
+        "sessionId": "c3",
+        "cwd": "/w",
+        "harness": "claude",
+        "title": "c3",
+        "updatedAt": 1,
+        "score": 23,
+        "positions": [
+          0
+        ]
+      },
+      {
+        "id": "c4",
+        "kind": "conversation",
+        "sessionId": "c4",
+        "cwd": "/w",
+        "harness": "claude",
+        "title": "c4",
+        "updatedAt": 1,
+        "score": 22,
+        "positions": [
+          0
+        ]
+      },
+      {
+        "id": "c5",
+        "kind": "conversation",
+        "sessionId": "c5",
+        "cwd": "/w",
+        "harness": "claude",
+        "title": "c5",
+        "updatedAt": 1,
+        "score": 21,
+        "positions": [
+          0
+        ]
+      },
+      {
+        "id": "c6",
+        "kind": "conversation",
+        "sessionId": "c6",
+        "cwd": "/w",
+        "harness": "claude",
+        "title": "c6",
+        "updatedAt": 1,
+        "score": 20,
+        "positions": [
+          0
+        ]
+      },
+      {
+        "id": "c7",
+        "kind": "conversation",
+        "sessionId": "c7",
+        "cwd": "/w",
+        "harness": "claude",
+        "title": "c7",
+        "updatedAt": 1,
+        "score": 19,
+        "positions": [
+          0
+        ]
+      },
+      {
+        "id": "c8",
+        "kind": "conversation",
+        "sessionId": "c8",
+        "cwd": "/w",
+        "harness": "claude",
+        "title": "c8",
+        "updatedAt": 1,
+        "score": 18,
+        "positions": [
+          0
+        ]
+      },
+      {
+        "id": "c9",
+        "kind": "conversation",
+        "sessionId": "c9",
+        "cwd": "/w",
+        "harness": "claude",
+        "title": "c9",
+        "updatedAt": 1,
+        "score": 17,
+        "positions": [
+          0
+        ]
+      },
+      {
+        "id": "c10",
+        "kind": "conversation",
+        "sessionId": "c10",
+        "cwd": "/w",
+        "harness": "claude",
+        "title": "c10",
+        "updatedAt": 1,
+        "score": 16,
+        "positions": [
+          0
+        ]
+      },
+      {
+        "id": "c11",
+        "kind": "conversation",
+        "sessionId": "c11",
+        "cwd": "/w",
+        "harness": "claude",
+        "title": "c11",
+        "updatedAt": 1,
+        "score": 15,
+        "positions": [
+          0
+        ]
+      },
+      {
+        "id": "c12",
+        "kind": "conversation",
+        "sessionId": "c12",
+        "cwd": "/w",
+        "harness": "claude",
+        "title": "c12",
+        "updatedAt": 1,
+        "score": 14,
+        "positions": [
+          0
+        ]
+      },
+      {
+        "id": "c13",
+        "kind": "conversation",
+        "sessionId": "c13",
+        "cwd": "/w",
+        "harness": "claude",
+        "title": "c13",
+        "updatedAt": 1,
+        "score": 13,
+        "positions": [
+          0
+        ]
+      },
+      {
+        "id": "c14",
+        "kind": "conversation",
+        "sessionId": "c14",
+        "cwd": "/w",
+        "harness": "claude",
+        "title": "c14",
+        "updatedAt": 1,
+        "score": 12,
+        "positions": [
+          0
+        ]
+      },
+      {
+        "id": "c15",
+        "kind": "conversation",
+        "sessionId": "c15",
+        "cwd": "/w",
+        "harness": "claude",
+        "title": "c15",
+        "updatedAt": 1,
+        "score": 11,
+        "positions": [
+          0
+        ]
+      },
+      {
+        "id": "c16",
+        "kind": "conversation",
+        "sessionId": "c16",
+        "cwd": "/w",
+        "harness": "claude",
+        "title": "c16",
+        "updatedAt": 1,
+        "score": 10,
+        "positions": [
+          0
+        ]
+      },
+      {
+        "id": "c17",
+        "kind": "conversation",
+        "sessionId": "c17",
+        "cwd": "/w",
+        "harness": "claude",
+        "title": "c17",
+        "updatedAt": 1,
+        "score": 9,
+        "positions": [
+          0
+        ]
+      },
+      {
+        "id": "c18",
+        "kind": "conversation",
+        "sessionId": "c18",
+        "cwd": "/w",
+        "harness": "claude",
+        "title": "c18",
+        "updatedAt": 1,
+        "score": 8,
+        "positions": [
+          0
+        ]
+      },
+      {
+        "id": "c19",
+        "kind": "conversation",
+        "sessionId": "c19",
+        "cwd": "/w",
+        "harness": "claude",
+        "title": "c19",
+        "updatedAt": 1,
+        "score": 7,
+        "positions": [
+          0
+        ]
+      },
+      {
+        "id": "c20",
+        "kind": "conversation",
+        "sessionId": "c20",
+        "cwd": "/w",
+        "harness": "claude",
+        "title": "c20",
+        "updatedAt": 1,
+        "score": 6,
+        "positions": [
+          0
+        ]
+      },
+      {
+        "id": "c21",
+        "kind": "conversation",
+        "sessionId": "c21",
+        "cwd": "/w",
+        "harness": "claude",
+        "title": "c21",
+        "updatedAt": 1,
+        "score": 5,
+        "positions": [
+          0
+        ]
+      },
+      {
+        "id": "c22",
+        "kind": "conversation",
+        "sessionId": "c22",
+        "cwd": "/w",
+        "harness": "claude",
+        "title": "c22",
+        "updatedAt": 1,
+        "score": 4,
+        "positions": [
+          0
+        ]
+      },
+      {
+        "id": "c23",
+        "kind": "conversation",
+        "sessionId": "c23",
+        "cwd": "/w",
+        "harness": "claude",
+        "title": "c23",
+        "updatedAt": 1,
+        "score": 3,
+        "positions": [
+          0
+        ]
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "nothing found",
+      "scope": "all",
+      "lists": []
+    },
+    "output": []
+  }
+]

@@ -1,0 +1,120 @@
+{
+  "10k.ts": {
+    "folds": {
+      "missing": [],
+      "extra": []
+    },
+    "diagnostics": {
+      "missing": [
+        "273"
+      ],
+      "extra": [
+        "265"
+      ]
+    },
+    "tags": {
+      "missing": []
+    }
+  },
+  "a.cpp": {
+    "folds": {
+      "missing": [],
+      "extra": [
+        "[137,253]"
+      ]
+    },
+    "diagnostics": {
+      "missing": [],
+      "extra": []
+    },
+    "tags": {
+      "missing": []
+    }
+  },
+  "a.css": {
+    "folds": {
+      "missing": [],
+      "extra": []
+    },
+    "diagnostics": {
+      "missing": [],
+      "extra": [
+        "68"
+      ]
+    },
+    "tags": {
+      "missing": []
+    }
+  },
+  "a.html": {
+    "folds": {
+      "missing": [],
+      "extra": [
+        "[2,4]"
+      ]
+    },
+    "diagnostics": {
+      "missing": [],
+      "extra": []
+    },
+    "tags": {
+      "missing": [
+        "[5357,5363,5381,5387]",
+        "[5390,5396,5415,5421]",
+        "[5424,5430,5452,5458]",
+        "[5461,5467,5484,5490]",
+        "[5493,5499,5515,5521]"
+      ]
+    }
+  },
+  "a.jsx": {
+    "folds": {
+      "missing": [
+        "[216,223]",
+        "[244,248]"
+      ],
+      "extra": []
+    },
+    "diagnostics": {
+      "missing": [],
+      "extra": []
+    },
+    "tags": {
+      "missing": []
+    }
+  },
+  "a.php": {
+    "folds": {
+      "missing": [
+        "[280,369]"
+      ],
+      "extra": []
+    },
+    "diagnostics": {
+      "missing": [],
+      "extra": []
+    },
+    "tags": {
+      "missing": []
+    }
+  },
+  "unclosed.jsx": {
+    "folds": {
+      "missing": [
+        "[1,6]"
+      ],
+      "extra": []
+    },
+    "diagnostics": {
+      "missing": [
+        "6"
+      ],
+      "extra": [
+        "1"
+      ]
+    },
+    "tags": {
+      "missing": []
+    }
+  }
+}

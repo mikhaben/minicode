@@ -1,0 +1,1172 @@
+[
+  {
+    "input": {
+      "normalize": "sidebarOpacity",
+      "value": null
+    },
+    "output": 0.85
+  },
+  {
+    "input": {
+      "normalize": "sidebarOpacity",
+      "value": -5
+    },
+    "output": 0.15
+  },
+  {
+    "input": {
+      "normalize": "sidebarOpacity",
+      "value": 0
+    },
+    "output": 0.15
+  },
+  {
+    "input": {
+      "normalize": "sidebarOpacity",
+      "value": 0.1
+    },
+    "output": 0.15
+  },
+  {
+    "input": {
+      "normalize": "sidebarOpacity",
+      "value": 0.15
+    },
+    "output": 0.15
+  },
+  {
+    "input": {
+      "normalize": "sidebarOpacity",
+      "value": 0.5
+    },
+    "output": 0.5
+  },
+  {
+    "input": {
+      "normalize": "sidebarOpacity",
+      "value": 0.849
+    },
+    "output": 0.849
+  },
+  {
+    "input": {
+      "normalize": "sidebarOpacity",
+      "value": 1
+    },
+    "output": 1
+  },
+  {
+    "input": {
+      "normalize": "sidebarOpacity",
+      "value": 1.4
+    },
+    "output": 1
+  },
+  {
+    "input": {
+      "normalize": "sidebarOpacity",
+      "value": 23.5
+    },
+    "output": 1
+  },
+  {
+    "input": {
+      "normalize": "sidebarOpacity",
+      "value": 24.5
+    },
+    "output": 1
+  },
+  {
+    "input": {
+      "normalize": "sidebarOpacity",
+      "value": 64
+    },
+    "output": 1
+  },
+  {
+    "input": {
+      "normalize": "sidebarOpacity",
+      "value": 99
+    },
+    "output": 1
+  },
+  {
+    "input": {
+      "normalize": "sidebarOpacity",
+      "value": 179.4
+    },
+    "output": 1
+  },
+  {
+    "input": {
+      "normalize": "sidebarOpacity",
+      "value": 200
+    },
+    "output": 1
+  },
+  {
+    "input": {
+      "normalize": "sidebarOpacity",
+      "value": 360.6
+    },
+    "output": 1
+  },
+  {
+    "input": {
+      "normalize": "sidebarOpacity",
+      "value": 400
+    },
+    "output": 1
+  },
+  {
+    "input": {
+      "normalize": "sidebarBlur",
+      "value": null
+    },
+    "output": 24
+  },
+  {
+    "input": {
+      "normalize": "sidebarBlur",
+      "value": -5
+    },
+    "output": 1
+  },
+  {
+    "input": {
+      "normalize": "sidebarBlur",
+      "value": 0
+    },
+    "output": 1
+  },
+  {
+    "input": {
+      "normalize": "sidebarBlur",
+      "value": 0.1
+    },
+    "output": 1
+  },
+  {
+    "input": {
+      "normalize": "sidebarBlur",
+      "value": 0.15
+    },
+    "output": 1
+  },
+  {
+    "input": {
+      "normalize": "sidebarBlur",
+      "value": 0.5
+    },
+    "output": 1
+  },
+  {
+    "input": {
+      "normalize": "sidebarBlur",
+      "value": 0.849
+    },
+    "output": 1
+  },
+  {
+    "input": {
+      "normalize": "sidebarBlur",
+      "value": 1
+    },
+    "output": 1
+  },
+  {
+    "input": {
+      "normalize": "sidebarBlur",
+      "value": 1.4
+    },
+    "output": 1
+  },
+  {
+    "input": {
+      "normalize": "sidebarBlur",
+      "value": 23.5
+    },
+    "output": 24
+  },
+  {
+    "input": {
+      "normalize": "sidebarBlur",
+      "value": 24.5
+    },
+    "output": 25
+  },
+  {
+    "input": {
+      "normalize": "sidebarBlur",
+      "value": 64
+    },
+    "output": 64
+  },
+  {
+    "input": {
+      "normalize": "sidebarBlur",
+      "value": 99
+    },
+    "output": 64
+  },
+  {
+    "input": {
+      "normalize": "sidebarBlur",
+      "value": 179.4
+    },
+    "output": 64
+  },
+  {
+    "input": {
+      "normalize": "sidebarBlur",
+      "value": 200
+    },
+    "output": 64
+  },
+  {
+    "input": {
+      "normalize": "sidebarBlur",
+      "value": 360.6
+    },
+    "output": 64
+  },
+  {
+    "input": {
+      "normalize": "sidebarBlur",
+      "value": 400
+    },
+    "output": 64
+  },
+  {
+    "input": {
+      "normalize": "projectRailWidth",
+      "value": null
+    },
+    "output": 200
+  },
+  {
+    "input": {
+      "normalize": "projectRailWidth",
+      "value": -5
+    },
+    "output": 180
+  },
+  {
+    "input": {
+      "normalize": "projectRailWidth",
+      "value": 0
+    },
+    "output": 180
+  },
+  {
+    "input": {
+      "normalize": "projectRailWidth",
+      "value": 0.1
+    },
+    "output": 180
+  },
+  {
+    "input": {
+      "normalize": "projectRailWidth",
+      "value": 0.15
+    },
+    "output": 180
+  },
+  {
+    "input": {
+      "normalize": "projectRailWidth",
+      "value": 0.5
+    },
+    "output": 180
+  },
+  {
+    "input": {
+      "normalize": "projectRailWidth",
+      "value": 0.849
+    },
+    "output": 180
+  },
+  {
+    "input": {
+      "normalize": "projectRailWidth",
+      "value": 1
+    },
+    "output": 180
+  },
+  {
+    "input": {
+      "normalize": "projectRailWidth",
+      "value": 1.4
+    },
+    "output": 180
+  },
+  {
+    "input": {
+      "normalize": "projectRailWidth",
+      "value": 23.5
+    },
+    "output": 180
+  },
+  {
+    "input": {
+      "normalize": "projectRailWidth",
+      "value": 24.5
+    },
+    "output": 180
+  },
+  {
+    "input": {
+      "normalize": "projectRailWidth",
+      "value": 64
+    },
+    "output": 180
+  },
+  {
+    "input": {
+      "normalize": "projectRailWidth",
+      "value": 99
+    },
+    "output": 180
+  },
+  {
+    "input": {
+      "normalize": "projectRailWidth",
+      "value": 179.4
+    },
+    "output": 180
+  },
+  {
+    "input": {
+      "normalize": "projectRailWidth",
+      "value": 200
+    },
+    "output": 200
+  },
+  {
+    "input": {
+      "normalize": "projectRailWidth",
+      "value": 360.6
+    },
+    "output": 360
+  },
+  {
+    "input": {
+      "normalize": "projectRailWidth",
+      "value": 400
+    },
+    "output": 360
+  },
+  {
+    "input": {
+      "normalize": "chatBackgroundOpacity",
+      "value": null
+    },
+    "output": 0.24
+  },
+  {
+    "input": {
+      "normalize": "chatBackgroundOpacity",
+      "value": -5
+    },
+    "output": 0.05
+  },
+  {
+    "input": {
+      "normalize": "chatBackgroundOpacity",
+      "value": 0
+    },
+    "output": 0.05
+  },
+  {
+    "input": {
+      "normalize": "chatBackgroundOpacity",
+      "value": 0.1
+    },
+    "output": 0.1
+  },
+  {
+    "input": {
+      "normalize": "chatBackgroundOpacity",
+      "value": 0.15
+    },
+    "output": 0.15
+  },
+  {
+    "input": {
+      "normalize": "chatBackgroundOpacity",
+      "value": 0.5
+    },
+    "output": 0.5
+  },
+  {
+    "input": {
+      "normalize": "chatBackgroundOpacity",
+      "value": 0.849
+    },
+    "output": 0.65
+  },
+  {
+    "input": {
+      "normalize": "chatBackgroundOpacity",
+      "value": 1
+    },
+    "output": 0.65
+  },
+  {
+    "input": {
+      "normalize": "chatBackgroundOpacity",
+      "value": 1.4
+    },
+    "output": 0.65
+  },
+  {
+    "input": {
+      "normalize": "chatBackgroundOpacity",
+      "value": 23.5
+    },
+    "output": 0.65
+  },
+  {
+    "input": {
+      "normalize": "chatBackgroundOpacity",
+      "value": 24.5
+    },
+    "output": 0.65
+  },
+  {
+    "input": {
+      "normalize": "chatBackgroundOpacity",
+      "value": 64
+    },
+    "output": 0.65
+  },
+  {
+    "input": {
+      "normalize": "chatBackgroundOpacity",
+      "value": 99
+    },
+    "output": 0.65
+  },
+  {
+    "input": {
+      "normalize": "chatBackgroundOpacity",
+      "value": 179.4
+    },
+    "output": 0.65
+  },
+  {
+    "input": {
+      "normalize": "chatBackgroundOpacity",
+      "value": 200
+    },
+    "output": 0.65
+  },
+  {
+    "input": {
+      "normalize": "chatBackgroundOpacity",
+      "value": 360.6
+    },
+    "output": 0.65
+  },
+  {
+    "input": {
+      "normalize": "chatBackgroundOpacity",
+      "value": 400
+    },
+    "output": 0.65
+  },
+  {
+    "input": {
+      "stored": null
+    },
+    "output": {
+      "number": null,
+      "flag": null,
+      "flagOrTrue": true
+    }
+  },
+  {
+    "input": {
+      "stored": ""
+    },
+    "output": {
+      "number": 0,
+      "flag": false,
+      "flagOrTrue": false
+    }
+  },
+  {
+    "input": {
+      "stored": " "
+    },
+    "output": {
+      "number": 0,
+      "flag": false,
+      "flagOrTrue": false
+    }
+  },
+  {
+    "input": {
+      "stored": "0"
+    },
+    "output": {
+      "number": 0,
+      "flag": false,
+      "flagOrTrue": false
+    }
+  },
+  {
+    "input": {
+      "stored": "1"
+    },
+    "output": {
+      "number": 1,
+      "flag": true,
+      "flagOrTrue": true
+    }
+  },
+  {
+    "input": {
+      "stored": "true"
+    },
+    "output": {
+      "number": null,
+      "flag": true,
+      "flagOrTrue": true
+    }
+  },
+  {
+    "input": {
+      "stored": "false"
+    },
+    "output": {
+      "number": null,
+      "flag": false,
+      "flagOrTrue": false
+    }
+  },
+  {
+    "input": {
+      "stored": "yes"
+    },
+    "output": {
+      "number": null,
+      "flag": false,
+      "flagOrTrue": false
+    }
+  },
+  {
+    "input": {
+      "stored": "0.35"
+    },
+    "output": {
+      "number": 0.35,
+      "flag": false,
+      "flagOrTrue": false
+    }
+  },
+  {
+    "input": {
+      "stored": " 12 "
+    },
+    "output": {
+      "number": 12,
+      "flag": false,
+      "flagOrTrue": false
+    }
+  },
+  {
+    "input": {
+      "stored": "1e2"
+    },
+    "output": {
+      "number": 100,
+      "flag": false,
+      "flagOrTrue": false
+    }
+  },
+  {
+    "input": {
+      "stored": "abc"
+    },
+    "output": {
+      "number": null,
+      "flag": false,
+      "flagOrTrue": false
+    }
+  },
+  {
+    "input": {
+      "stored": "Infinity"
+    },
+    "output": {
+      "number": null,
+      "flag": false,
+      "flagOrTrue": false
+    }
+  },
+  {
+    "input": {
+      "stored": "-Infinity"
+    },
+    "output": {
+      "number": null,
+      "flag": false,
+      "flagOrTrue": false
+    }
+  },
+  {
+    "input": {
+      "stored": "NaN"
+    },
+    "output": {
+      "number": null,
+      "flag": false,
+      "flagOrTrue": false
+    }
+  },
+  {
+    "input": {
+      "stored": "12px"
+    },
+    "output": {
+      "number": null,
+      "flag": false,
+      "flagOrTrue": false
+    }
+  },
+  {
+    "input": {
+      "parse": "transcriptLayout",
+      "raw": null
+    },
+    "output": "chat"
+  },
+  {
+    "input": {
+      "parse": "transcriptLayout",
+      "raw": ""
+    },
+    "output": "chat"
+  },
+  {
+    "input": {
+      "parse": "transcriptLayout",
+      "raw": "full"
+    },
+    "output": "full"
+  },
+  {
+    "input": {
+      "parse": "transcriptLayout",
+      "raw": "chat"
+    },
+    "output": "chat"
+  },
+  {
+    "input": {
+      "parse": "transcriptLayout",
+      "raw": "wide"
+    },
+    "output": "chat"
+  },
+  {
+    "input": {
+      "parse": "transcriptLayout",
+      "raw": "FULL"
+    },
+    "output": "chat"
+  },
+  {
+    "input": {
+      "parse": "transcriptLayout",
+      "raw": "list"
+    },
+    "output": "chat"
+  },
+  {
+    "input": {
+      "parse": "transcriptLayout",
+      "raw": "tree"
+    },
+    "output": "chat"
+  },
+  {
+    "input": {
+      "parse": "transcriptLayout",
+      "raw": "empty"
+    },
+    "output": "chat"
+  },
+  {
+    "input": {
+      "parse": "transcriptLayout",
+      "raw": "all"
+    },
+    "output": "chat"
+  },
+  {
+    "input": {
+      "parse": "transcriptLayout",
+      "raw": "none"
+    },
+    "output": "chat"
+  },
+  {
+    "input": {
+      "parse": "transcriptLayout",
+      "raw": "dither"
+    },
+    "output": "chat"
+  },
+  {
+    "input": {
+      "parse": "transcriptLayout",
+      "raw": "ascii"
+    },
+    "output": "chat"
+  },
+  {
+    "input": {
+      "parse": "transcriptLayout",
+      "raw": "halftone"
+    },
+    "output": "chat"
+  },
+  {
+    "input": {
+      "parse": "transcriptLayout",
+      "raw": "scanlines"
+    },
+    "output": "chat"
+  },
+  {
+    "input": {
+      "parse": "transcriptLayout",
+      "raw": "gradient-blur"
+    },
+    "output": "chat"
+  },
+  {
+    "input": {
+      "parse": "transcriptLayout",
+      "raw": "haze"
+    },
+    "output": "chat"
+  },
+  {
+    "input": {
+      "parse": "transcriptLayout",
+      "raw": 3
+    },
+    "output": "chat"
+  },
+  {
+    "input": {
+      "parse": "changesView",
+      "raw": null
+    },
+    "output": "list"
+  },
+  {
+    "input": {
+      "parse": "changesView",
+      "raw": ""
+    },
+    "output": "list"
+  },
+  {
+    "input": {
+      "parse": "changesView",
+      "raw": "full"
+    },
+    "output": "list"
+  },
+  {
+    "input": {
+      "parse": "changesView",
+      "raw": "chat"
+    },
+    "output": "list"
+  },
+  {
+    "input": {
+      "parse": "changesView",
+      "raw": "wide"
+    },
+    "output": "list"
+  },
+  {
+    "input": {
+      "parse": "changesView",
+      "raw": "FULL"
+    },
+    "output": "list"
+  },
+  {
+    "input": {
+      "parse": "changesView",
+      "raw": "list"
+    },
+    "output": "list"
+  },
+  {
+    "input": {
+      "parse": "changesView",
+      "raw": "tree"
+    },
+    "output": "tree"
+  },
+  {
+    "input": {
+      "parse": "changesView",
+      "raw": "empty"
+    },
+    "output": "list"
+  },
+  {
+    "input": {
+      "parse": "changesView",
+      "raw": "all"
+    },
+    "output": "list"
+  },
+  {
+    "input": {
+      "parse": "changesView",
+      "raw": "none"
+    },
+    "output": "list"
+  },
+  {
+    "input": {
+      "parse": "changesView",
+      "raw": "dither"
+    },
+    "output": "list"
+  },
+  {
+    "input": {
+      "parse": "changesView",
+      "raw": "ascii"
+    },
+    "output": "list"
+  },
+  {
+    "input": {
+      "parse": "changesView",
+      "raw": "halftone"
+    },
+    "output": "list"
+  },
+  {
+    "input": {
+      "parse": "changesView",
+      "raw": "scanlines"
+    },
+    "output": "list"
+  },
+  {
+    "input": {
+      "parse": "changesView",
+      "raw": "gradient-blur"
+    },
+    "output": "list"
+  },
+  {
+    "input": {
+      "parse": "changesView",
+      "raw": "haze"
+    },
+    "output": "list"
+  },
+  {
+    "input": {
+      "parse": "changesView",
+      "raw": 3
+    },
+    "output": "list"
+  },
+  {
+    "input": {
+      "parse": "chatBackgroundScope",
+      "raw": null
+    },
+    "output": "all"
+  },
+  {
+    "input": {
+      "parse": "chatBackgroundScope",
+      "raw": ""
+    },
+    "output": "all"
+  },
+  {
+    "input": {
+      "parse": "chatBackgroundScope",
+      "raw": "full"
+    },
+    "output": "all"
+  },
+  {
+    "input": {
+      "parse": "chatBackgroundScope",
+      "raw": "chat"
+    },
+    "output": "all"
+  },
+  {
+    "input": {
+      "parse": "chatBackgroundScope",
+      "raw": "wide"
+    },
+    "output": "all"
+  },
+  {
+    "input": {
+      "parse": "chatBackgroundScope",
+      "raw": "FULL"
+    },
+    "output": "all"
+  },
+  {
+    "input": {
+      "parse": "chatBackgroundScope",
+      "raw": "list"
+    },
+    "output": "all"
+  },
+  {
+    "input": {
+      "parse": "chatBackgroundScope",
+      "raw": "tree"
+    },
+    "output": "all"
+  },
+  {
+    "input": {
+      "parse": "chatBackgroundScope",
+      "raw": "empty"
+    },
+    "output": "empty"
+  },
+  {
+    "input": {
+      "parse": "chatBackgroundScope",
+      "raw": "all"
+    },
+    "output": "all"
+  },
+  {
+    "input": {
+      "parse": "chatBackgroundScope",
+      "raw": "none"
+    },
+    "output": "all"
+  },
+  {
+    "input": {
+      "parse": "chatBackgroundScope",
+      "raw": "dither"
+    },
+    "output": "all"
+  },
+  {
+    "input": {
+      "parse": "chatBackgroundScope",
+      "raw": "ascii"
+    },
+    "output": "all"
+  },
+  {
+    "input": {
+      "parse": "chatBackgroundScope",
+      "raw": "halftone"
+    },
+    "output": "all"
+  },
+  {
+    "input": {
+      "parse": "chatBackgroundScope",
+      "raw": "scanlines"
+    },
+    "output": "all"
+  },
+  {
+    "input": {
+      "parse": "chatBackgroundScope",
+      "raw": "gradient-blur"
+    },
+    "output": "all"
+  },
+  {
+    "input": {
+      "parse": "chatBackgroundScope",
+      "raw": "haze"
+    },
+    "output": "all"
+  },
+  {
+    "input": {
+      "parse": "chatBackgroundScope",
+      "raw": 3
+    },
+    "output": "all"
+  },
+  {
+    "input": {
+      "parse": "newThreadBackgroundEffect",
+      "raw": null
+    },
+    "output": "none"
+  },
+  {
+    "input": {
+      "parse": "newThreadBackgroundEffect",
+      "raw": ""
+    },
+    "output": "none"
+  },
+  {
+    "input": {
+      "parse": "newThreadBackgroundEffect",
+      "raw": "full"
+    },
+    "output": "none"
+  },
+  {
+    "input": {
+      "parse": "newThreadBackgroundEffect",
+      "raw": "chat"
+    },
+    "output": "none"
+  },
+  {
+    "input": {
+      "parse": "newThreadBackgroundEffect",
+      "raw": "wide"
+    },
+    "output": "none"
+  },
+  {
+    "input": {
+      "parse": "newThreadBackgroundEffect",
+      "raw": "FULL"
+    },
+    "output": "none"
+  },
+  {
+    "input": {
+      "parse": "newThreadBackgroundEffect",
+      "raw": "list"
+    },
+    "output": "none"
+  },
+  {
+    "input": {
+      "parse": "newThreadBackgroundEffect",
+      "raw": "tree"
+    },
+    "output": "none"
+  },
+  {
+    "input": {
+      "parse": "newThreadBackgroundEffect",
+      "raw": "empty"
+    },
+    "output": "none"
+  },
+  {
+    "input": {
+      "parse": "newThreadBackgroundEffect",
+      "raw": "all"
+    },
+    "output": "none"
+  },
+  {
+    "input": {
+      "parse": "newThreadBackgroundEffect",
+      "raw": "none"
+    },
+    "output": "none"
+  },
+  {
+    "input": {
+      "parse": "newThreadBackgroundEffect",
+      "raw": "dither"
+    },
+    "output": "dither"
+  },
+  {
+    "input": {
+      "parse": "newThreadBackgroundEffect",
+      "raw": "ascii"
+    },
+    "output": "ascii"
+  },
+  {
+    "input": {
+      "parse": "newThreadBackgroundEffect",
+      "raw": "halftone"
+    },
+    "output": "halftone"
+  },
+  {
+    "input": {
+      "parse": "newThreadBackgroundEffect",
+      "raw": "scanlines"
+    },
+    "output": "scanlines"
+  },
+  {
+    "input": {
+      "parse": "newThreadBackgroundEffect",
+      "raw": "gradient-blur"
+    },
+    "output": "gradient-blur"
+  },
+  {
+    "input": {
+      "parse": "newThreadBackgroundEffect",
+      "raw": "haze"
+    },
+    "output": "none"
+  },
+  {
+    "input": {
+      "parse": "newThreadBackgroundEffect",
+      "raw": 3
+    },
+    "output": "none"
+  },
+  {
+    "input": {
+      "path": null
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "path": ""
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "path": "   "
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "path": "/Users/me/art.png"
+    },
+    "output": "/Users/me/art.png"
+  },
+  {
+    "input": {
+      "path": "  /tmp/a b.jpg \n"
+    },
+    "output": "/tmp/a b.jpg"
+  }
+]

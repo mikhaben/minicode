@@ -1,0 +1,80 @@
+[
+  {
+    "input": {
+      "files": [
+        {
+          "id": "t1",
+          "path": "dev",
+          "cwd": "/w/app",
+          "terminal": true,
+          "foreground": "vite"
+        },
+        {
+          "id": "t2",
+          "path": "jest",
+          "cwd": "/w/app",
+          "terminal": true,
+          "foreground": " jest "
+        },
+        {
+          "id": "t3",
+          "path": "vite",
+          "cwd": "/",
+          "terminal": true,
+          "foreground": "vite"
+        },
+        {
+          "id": "t4",
+          "path": "zsh",
+          "cwd": "/w",
+          "terminal": true,
+          "foreground": "  "
+        },
+        {
+          "id": "t5",
+          "path": "zsh",
+          "cwd": "/w",
+          "terminal": true
+        },
+        {
+          "id": "f",
+          "path": "/w/a.ts",
+          "cwd": "/w",
+          "foreground": "vim"
+        }
+      ]
+    },
+    "output": {
+      "running": [
+        {
+          "id": "t1",
+          "process": "vite",
+          "cwd": "/w/app",
+          "label": "app"
+        },
+        {
+          "id": "t2",
+          "process": "jest",
+          "cwd": "/w/app",
+          "label": "app"
+        },
+        {
+          "id": "t3",
+          "process": "vite",
+          "cwd": "/",
+          "label": "Terminal"
+        }
+      ],
+      "label": "vite ×2 · jest"
+    }
+  },
+  {
+    "input": {
+      "files": []
+    },
+    "output": {
+      "running": [],
+      "label": ""
+    }
+  }
+]

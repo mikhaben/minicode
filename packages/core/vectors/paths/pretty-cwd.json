@@ -1,0 +1,92 @@
+[
+  {
+    "input": {
+      "cwd": "/Users/me"
+    },
+    "output": "~"
+  },
+  {
+    "input": {
+      "cwd": "/Users/me/code/"
+    },
+    "output": "~/code"
+  },
+  {
+    "input": {
+      "cwd": "/home/me/code/app"
+    },
+    "output": "~/code/app"
+  },
+  {
+    "input": {
+      "cwd": "/Users"
+    },
+    "output": "/Users"
+  },
+  {
+    "input": {
+      "cwd": "/srv/app/"
+    },
+    "output": "/srv/app"
+  },
+  {
+    "input": {
+      "cwd": "~"
+    },
+    "output": "~"
+  },
+  {
+    "input": {
+      "cwd": "/"
+    },
+    "output": "/"
+  },
+  {
+    "input": {
+      "cwd": ""
+    },
+    "output": "/"
+  },
+  {
+    "input": {
+      "cwd": "C:\\Users\\me"
+    },
+    "output": "~"
+  },
+  {
+    "input": {
+      "cwd": "C:\\Users\\me\\app\\"
+    },
+    "output": "~/app"
+  },
+  {
+    "input": {
+      "cwd": "C:/Users/me/app"
+    },
+    "output": "~/app"
+  },
+  {
+    "input": {
+      "cwd": "D:\\work"
+    },
+    "output": "D:/work"
+  },
+  {
+    "input": {
+      "cwd": "\\\\server\\share\\x"
+    },
+    "output": "//server/share/x"
+  },
+  {
+    "input": {
+      "cwd": "//server/share"
+    },
+    "output": "//server/share"
+  },
+  {
+    "input": {
+      "cwd": "/tmp/a\\b"
+    },
+    "output": "/tmp/a\\b"
+  }
+]

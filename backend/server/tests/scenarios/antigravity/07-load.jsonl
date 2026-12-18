@@ -1,0 +1,10 @@
+{"expect_args_contain": ["acp"]}
+{"expect_stdin": {"jsonrpc": "2.0", "method": "initialize", "params": {"protocolVersion": 1, "clientInfo": {"name": "minicode"}}}}
+{"respond": {"jsonrpc": "2.0", "id": "$id", "result": {"protocolVersion": 1, "agentCapabilities": {"loadSession": true}}}}
+{"expect_stdin": {"method": "session/load", "params": {"sessionId": "agy_old"}}}
+{"emit": {"jsonrpc": "2.0", "method": "session/update", "params": {"sessionId": "agy_old", "update": {"sessionUpdate": "user_message_chunk", "content": {"type": "text", "text": "Earlier question"}}}}}
+{"emit": {"jsonrpc": "2.0", "method": "session/update", "params": {"sessionId": "agy_old", "update": {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": "Earlier answer"}}}}}
+{"respond": {"jsonrpc": "2.0", "id": "$id", "result": {"configOptions": [{"id": "model", "name": "Model", "category": "model", "type": "select", "currentValue": "gemini-3.5-pro", "options": [{"value": "gemini-3.5-pro", "name": "Gemini 3.5 Pro"}, {"value": "gemini-3.5-flash", "name": "Gemini 3.5 Flash"}]}, {"id": "thinking", "name": "Thinking level", "category": "thought_level", "type": "select", "currentValue": "medium", "options": [{"value": "low", "name": "Low"}, {"value": "medium", "name": "Medium"}, {"value": "high", "name": "High"}]}, {"id": "mode", "name": "Mode", "category": "mode", "type": "select", "currentValue": "default", "options": [{"value": "default", "name": "Default"}, {"value": "accept-edits", "name": "Accept edits"}, {"value": "auto", "name": "Auto"}]}]}}}
+{"expect_stdin": {"method": "session/prompt", "params": {"sessionId": "agy_old"}}}
+{"emit": {"jsonrpc": "2.0", "method": "session/update", "params": {"sessionId": "agy_old", "update": {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": "Loaded."}}}}}
+{"respond": {"jsonrpc": "2.0", "id": "$id", "result": {"stopReason": "end_turn"}}}

@@ -1,0 +1,8 @@
+{"http_reject_unauthenticated": {}}
+{"http_listen": {"ready_line": "opencode server listening on http://127.0.0.1:{port}"}}
+{"expect_http": {"method": "GET", "path": "/api/info", "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}}}
+{"http_respond": {"status": 200, "body": {"version": "2.0.22"}}}
+{"expect_http": {"method": "GET", "path": "/api/model", "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}}}
+{"http_respond": {"status": 200, "body": {"data": [{"providerID": "openai", "id": "fixture-model", "name": "Fixture Model", "enabled": true}]}}}
+{"expect_http": {"method": "GET", "path": "/api/agent", "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}}}
+{"http_respond": {"status": 200, "body": {"data": [{"id": "build", "mode": "primary"}]}}}

@@ -1,0 +1,446 @@
+[
+  {
+    "input": {
+      "name": "linked native agents and helpers are not commands",
+      "blocks": [
+        {
+          "id": "one",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "preview": {
+            "kind": "shell",
+            "path": "/synthetic/out.json",
+            "fileName": "out.json",
+            "output": "  {\"planted\":\"one\"}\n"
+          },
+          "detail": "  {\"planted\":\"one\"}\n"
+        },
+        {
+          "id": "two",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "detail": "{\"planted\":\"two\"}"
+        },
+        {
+          "id": "empty",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "preview": {
+            "kind": "shell",
+            "path": "/synthetic/out.json",
+            "output": ""
+          }
+        },
+        {
+          "id": "bare",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true
+        },
+        {
+          "id": "wrapped",
+          "role": "tool",
+          "title": "/bin/zsh -lc \"tail -f /synthetic/dev.log\"",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "detail": "ready"
+        },
+        {
+          "id": "helper",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "agent",
+          "status": "in_progress",
+          "background": true
+        },
+        {
+          "id": "native",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "callId": "native-call"
+        },
+        {
+          "id": "foreground",
+          "role": "tool",
+          "title": "Bash",
+          "kind": "execute",
+          "status": "completed",
+          "detail": "done"
+        },
+        {
+          "id": "said",
+          "role": "assistant",
+          "text": "Left it running."
+        }
+      ],
+      "nativeAgents": [
+        {
+          "id": "n",
+          "name": "Native",
+          "profile": "read_only",
+          "availability": "addressable",
+          "sourceCallIds": [
+            "native-call"
+          ]
+        }
+      ]
+    },
+    "output": [
+      {
+        "id": "one",
+        "title": "Read out.json",
+        "state": "pending",
+        "view": {
+          "kind": "background",
+          "tone": "run",
+          "work": {
+            "key": "one:pending",
+            "label": "In progress",
+            "live": true,
+            "wave": true
+          },
+          "outcome": null,
+          "tag": null
+        }
+      },
+      {
+        "id": "two",
+        "title": "Read out.json",
+        "state": "pending",
+        "view": {
+          "kind": "background",
+          "tone": "run",
+          "work": {
+            "key": "two:pending",
+            "label": "In progress",
+            "live": true,
+            "wave": true
+          },
+          "outcome": null,
+          "tag": null
+        }
+      },
+      {
+        "id": "empty",
+        "title": "Read out.json",
+        "state": "pending",
+        "view": {
+          "kind": "background",
+          "tone": "run",
+          "work": {
+            "key": "empty:pending",
+            "label": "In progress",
+            "live": true,
+            "wave": true
+          },
+          "outcome": null,
+          "tag": null
+        }
+      },
+      {
+        "id": "bare",
+        "title": "Read out.json",
+        "state": "pending",
+        "view": {
+          "kind": "background",
+          "tone": "run",
+          "work": {
+            "key": "bare:pending",
+            "label": "In progress",
+            "live": true,
+            "wave": true
+          },
+          "outcome": null,
+          "tag": null
+        }
+      },
+      {
+        "id": "wrapped",
+        "title": "Read dev.log",
+        "state": "pending",
+        "view": {
+          "kind": "background",
+          "tone": "run",
+          "work": {
+            "key": "wrapped:pending",
+            "label": "In progress",
+            "live": true,
+            "wave": true
+          },
+          "outcome": null,
+          "tag": null
+        }
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "without native linkage a linked call still lists",
+      "blocks": [
+        {
+          "id": "one",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "preview": {
+            "kind": "shell",
+            "path": "/synthetic/out.json",
+            "fileName": "out.json",
+            "output": "  {\"planted\":\"one\"}\n"
+          },
+          "detail": "  {\"planted\":\"one\"}\n"
+        },
+        {
+          "id": "two",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "detail": "{\"planted\":\"two\"}"
+        },
+        {
+          "id": "empty",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "preview": {
+            "kind": "shell",
+            "path": "/synthetic/out.json",
+            "output": ""
+          }
+        },
+        {
+          "id": "bare",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true
+        },
+        {
+          "id": "wrapped",
+          "role": "tool",
+          "title": "/bin/zsh -lc \"tail -f /synthetic/dev.log\"",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "detail": "ready"
+        },
+        {
+          "id": "helper",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "agent",
+          "status": "in_progress",
+          "background": true
+        },
+        {
+          "id": "native",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "callId": "native-call"
+        },
+        {
+          "id": "foreground",
+          "role": "tool",
+          "title": "Bash",
+          "kind": "execute",
+          "status": "completed",
+          "detail": "done"
+        },
+        {
+          "id": "said",
+          "role": "assistant",
+          "text": "Left it running."
+        }
+      ]
+    },
+    "output": [
+      {
+        "id": "one",
+        "title": "Read out.json",
+        "state": "pending",
+        "view": {
+          "kind": "background",
+          "tone": "run",
+          "work": {
+            "key": "one:pending",
+            "label": "In progress",
+            "live": true,
+            "wave": true
+          },
+          "outcome": null,
+          "tag": null
+        }
+      },
+      {
+        "id": "two",
+        "title": "Read out.json",
+        "state": "pending",
+        "view": {
+          "kind": "background",
+          "tone": "run",
+          "work": {
+            "key": "two:pending",
+            "label": "In progress",
+            "live": true,
+            "wave": true
+          },
+          "outcome": null,
+          "tag": null
+        }
+      },
+      {
+        "id": "empty",
+        "title": "Read out.json",
+        "state": "pending",
+        "view": {
+          "kind": "background",
+          "tone": "run",
+          "work": {
+            "key": "empty:pending",
+            "label": "In progress",
+            "live": true,
+            "wave": true
+          },
+          "outcome": null,
+          "tag": null
+        }
+      },
+      {
+        "id": "bare",
+        "title": "Read out.json",
+        "state": "pending",
+        "view": {
+          "kind": "background",
+          "tone": "run",
+          "work": {
+            "key": "bare:pending",
+            "label": "In progress",
+            "live": true,
+            "wave": true
+          },
+          "outcome": null,
+          "tag": null
+        }
+      },
+      {
+        "id": "wrapped",
+        "title": "Read dev.log",
+        "state": "pending",
+        "view": {
+          "kind": "background",
+          "tone": "run",
+          "work": {
+            "key": "wrapped:pending",
+            "label": "In progress",
+            "live": true,
+            "wave": true
+          },
+          "outcome": null,
+          "tag": null
+        }
+      },
+      {
+        "id": "native",
+        "title": "Read out.json",
+        "state": "pending",
+        "view": {
+          "kind": "background",
+          "tone": "run",
+          "work": {
+            "key": "native:pending",
+            "label": "In progress",
+            "live": true,
+            "wave": true
+          },
+          "outcome": null,
+          "tag": null
+        }
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "finished and failed commands",
+      "blocks": [
+        {
+          "id": "done",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "completed",
+          "background": true,
+          "detail": "ok"
+        },
+        {
+          "id": "broke",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "failed",
+          "background": true
+        }
+      ]
+    },
+    "output": [
+      {
+        "id": "done",
+        "title": "Read out.json",
+        "state": "accepted",
+        "view": {
+          "kind": "ended",
+          "tone": "done",
+          "work": {
+            "key": "done:accepted",
+            "label": "Done",
+            "live": false,
+            "wave": false
+          },
+          "outcome": "done",
+          "tag": null
+        }
+      },
+      {
+        "id": "broke",
+        "title": "Read out.json",
+        "state": "rejected",
+        "view": {
+          "kind": "ended",
+          "tone": "failed",
+          "work": {
+            "key": "broke:rejected",
+            "label": "Failed",
+            "live": false,
+            "wave": false
+          },
+          "outcome": "failed",
+          "tag": null
+        }
+      }
+    ]
+  }
+]

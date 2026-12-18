@@ -1,0 +1,2 @@
+{"expect_stdin": {"type": "control_request", "request": {"subtype": "initialize"}}}
+{"pause": "automations.held_launch_again"}

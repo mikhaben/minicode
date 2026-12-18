@@ -1,0 +1,629 @@
+[
+  {
+    "input": {
+      "steps": [
+        {
+          "do": "projects",
+          "ids": [
+            "p"
+          ]
+        },
+        {
+          "do": "session",
+          "value": {
+            "projectId": "p",
+            "app": "minibot",
+            "revision": 1,
+            "createdAt": 0,
+            "updatedAt": 0,
+            "status": "idle",
+            "session": {
+              "id": "root",
+              "title": "Mini",
+              "cwd": "/synthetic",
+              "harness": "claude",
+              "model": "claude:opus",
+              "modelSettings": {},
+              "runtimeMode": "supervised",
+              "blocks": [],
+              "backgroundTasks": [
+                "pnpm dev"
+              ]
+            }
+          }
+        },
+        {
+          "do": "agents",
+          "sessions": [
+            {
+              "sessionId": "child",
+              "relation": "child",
+              "reports": true,
+              "row": {
+                "projectId": "p",
+                "title": "child",
+                "harness": "claude",
+                "status": "idle",
+                "needsInput": false,
+                "createdAt": 1,
+                "parentSessionId": "root"
+              }
+            }
+          ]
+        },
+        {
+          "do": "active",
+          "sessions": [
+            {
+              "id": "child",
+              "revision": 1,
+              "row": {
+                "projectId": "p",
+                "title": "child",
+                "harness": "claude",
+                "status": "running",
+                "needsInput": false,
+                "createdAt": 1,
+                "parentSessionId": "root"
+              }
+            },
+            {
+              "id": "grandchild",
+              "revision": 1,
+              "row": {
+                "projectId": "p",
+                "title": "grandchild",
+                "harness": "claude",
+                "status": "running",
+                "needsInput": false,
+                "createdAt": 1,
+                "parentSessionId": "child"
+              }
+            },
+            {
+              "id": "grandchild",
+              "revision": 1,
+              "row": {
+                "projectId": "p",
+                "title": "grandchild",
+                "harness": "claude",
+                "status": "running",
+                "needsInput": false,
+                "createdAt": 1,
+                "parentSessionId": "child"
+              }
+            },
+            {
+              "id": "elsewhere",
+              "revision": 1,
+              "row": {
+                "projectId": "not-on-this-machine",
+                "title": "elsewhere",
+                "harness": "claude",
+                "status": "running",
+                "needsInput": false,
+                "createdAt": 1,
+                "parentSessionId": "root"
+              }
+            }
+          ]
+        },
+        {
+          "do": "confirm",
+          "reply": "refused"
+        },
+        {
+          "do": "confirm",
+          "reply": "timeout"
+        },
+        {
+          "do": "retry",
+          "reply": "timeout"
+        },
+        {
+          "do": "retry",
+          "reply": "accepted"
+        },
+        {
+          "do": "retry",
+          "reply": "accepted"
+        },
+        {
+          "do": "confirm",
+          "reply": "hold"
+        },
+        {
+          "do": "confirm",
+          "reply": "accepted"
+        },
+        {
+          "do": "settle"
+        },
+        {
+          "do": "session",
+          "value": {
+            "projectId": "p",
+            "app": "minibot",
+            "revision": 1,
+            "createdAt": 0,
+            "updatedAt": 0,
+            "status": "idle",
+            "session": {
+              "id": "root",
+              "title": "Mini",
+              "cwd": "/synthetic",
+              "harness": "opencode",
+              "model": "claude:opus",
+              "modelSettings": {},
+              "runtimeMode": "supervised",
+              "blocks": [],
+              "backgroundTasks": [
+                "kept"
+              ]
+            }
+          }
+        },
+        {
+          "do": "session",
+          "value": {
+            "projectId": "p",
+            "app": "minibot",
+            "revision": 1,
+            "createdAt": 0,
+            "updatedAt": 0,
+            "status": "running",
+            "session": {
+              "id": "root",
+              "title": "Mini",
+              "cwd": "/synthetic",
+              "harness": "claude",
+              "model": "claude:opus",
+              "modelSettings": {},
+              "runtimeMode": "supervised",
+              "blocks": [],
+              "backgroundTasks": [
+                "pnpm dev"
+              ],
+              "busy": true
+            }
+          }
+        },
+        {
+          "do": "session",
+          "value": {
+            "projectId": "p",
+            "app": "minibot",
+            "revision": 1,
+            "createdAt": 0,
+            "updatedAt": 0,
+            "status": "idle",
+            "session": {
+              "id": "root",
+              "title": "Mini",
+              "cwd": "/synthetic",
+              "harness": "claude",
+              "model": "claude:opus",
+              "modelSettings": {},
+              "runtimeMode": "supervised",
+              "blocks": [],
+              "backgroundTasks": [
+                "pnpm dev"
+              ]
+            }
+          }
+        },
+        {
+          "do": "machine",
+          "open": false
+        },
+        {
+          "do": "confirm",
+          "reply": "accepted"
+        },
+        {
+          "do": "machine",
+          "open": true
+        },
+        {
+          "do": "session",
+          "value": {
+            "projectId": "p",
+            "app": "minibot",
+            "revision": 1,
+            "createdAt": 0,
+            "updatedAt": 0,
+            "status": "idle",
+            "session": {
+              "id": "root",
+              "title": "Mini",
+              "cwd": "/synthetic",
+              "harness": "claude",
+              "model": "claude:opus",
+              "modelSettings": {},
+              "runtimeMode": "supervised",
+              "blocks": [],
+              "backgroundTasks": [
+                "pnpm dev"
+              ]
+            }
+          }
+        },
+        {
+          "do": "active",
+          "sessions": []
+        },
+        {
+          "do": "active-ended",
+          "reason": "environment_offline"
+        },
+        {
+          "do": "machine",
+          "open": true
+        },
+        {
+          "do": "active",
+          "sessions": [
+            {
+              "id": "grandchild",
+              "revision": 1,
+              "row": {
+                "projectId": "p",
+                "title": "grandchild",
+                "harness": "claude",
+                "status": "running",
+                "needsInput": false,
+                "createdAt": 1,
+                "parentSessionId": "child"
+              }
+            }
+          ]
+        },
+        {
+          "do": "confirm",
+          "reply": "timeout"
+        },
+        {
+          "do": "session",
+          "value": {
+            "projectId": "p",
+            "app": "minibot",
+            "revision": 1,
+            "createdAt": 0,
+            "updatedAt": 0,
+            "status": "idle",
+            "session": {
+              "id": "root",
+              "title": "Mini",
+              "cwd": "/synthetic",
+              "harness": "claude",
+              "model": "claude:opus",
+              "modelSettings": {},
+              "runtimeMode": "supervised",
+              "blocks": []
+            }
+          }
+        },
+        {
+          "do": "active",
+          "sessions": []
+        },
+        {
+          "do": "retry",
+          "reply": "accepted"
+        },
+        {
+          "do": "session-missing"
+        },
+        {
+          "do": "confirm",
+          "reply": "accepted"
+        }
+      ]
+    },
+    "output": [
+      {
+        "scope": "none",
+        "body": null,
+        "ready": false,
+        "confirmable": false,
+        "command": null,
+        "error": null,
+        "sent": null
+      },
+      {
+        "scope": "idle-all",
+        "body": "This stops 1 background command (pnpm dev).",
+        "ready": false,
+        "confirmable": false,
+        "command": null,
+        "error": null,
+        "sent": null
+      },
+      {
+        "scope": "idle-all",
+        "body": "This stops 1 background command (pnpm dev).",
+        "ready": false,
+        "confirmable": false,
+        "command": null,
+        "error": null,
+        "sent": null
+      },
+      {
+        "scope": "idle-all",
+        "body": "This stops 1 agent (grandchild) and 1 background command (pnpm dev).",
+        "ready": true,
+        "confirmable": true,
+        "command": null,
+        "error": null,
+        "sent": null
+      },
+      {
+        "scope": "idle-all",
+        "body": "This stops 1 agent (grandchild) and 1 background command (pnpm dev).",
+        "ready": true,
+        "confirmable": true,
+        "command": "refused",
+        "error": null,
+        "sent": {
+          "params": {
+            "sessionId": "root",
+            "agents": true
+          },
+          "attempt": "c1"
+        }
+      },
+      {
+        "scope": "idle-all",
+        "body": "This stops 1 agent (grandchild) and 1 background command (pnpm dev).",
+        "ready": true,
+        "confirmable": false,
+        "command": "uncertain",
+        "error": null,
+        "sent": {
+          "params": {
+            "sessionId": "root",
+            "agents": true
+          },
+          "attempt": "c2"
+        }
+      },
+      {
+        "scope": "idle-all",
+        "body": "This stops 1 agent (grandchild) and 1 background command (pnpm dev).",
+        "ready": true,
+        "confirmable": false,
+        "command": "uncertain",
+        "error": null,
+        "sent": {
+          "params": {
+            "sessionId": "root",
+            "agents": true
+          },
+          "attempt": "c2"
+        }
+      },
+      {
+        "scope": "idle-all",
+        "body": "This stops 1 agent (grandchild) and 1 background command (pnpm dev).",
+        "ready": true,
+        "confirmable": true,
+        "command": "accepted",
+        "error": null,
+        "sent": {
+          "params": {
+            "sessionId": "root",
+            "agents": true
+          },
+          "attempt": "c2"
+        }
+      },
+      {
+        "scope": "idle-all",
+        "body": "This stops 1 agent (grandchild) and 1 background command (pnpm dev).",
+        "ready": true,
+        "confirmable": true,
+        "command": "accepted",
+        "error": null,
+        "sent": null
+      },
+      {
+        "scope": "idle-all",
+        "body": "This stops 1 agent (grandchild) and 1 background command (pnpm dev).",
+        "ready": true,
+        "confirmable": false,
+        "command": "pending",
+        "error": null,
+        "sent": {
+          "params": {
+            "sessionId": "root",
+            "agents": true
+          },
+          "attempt": "c3"
+        }
+      },
+      {
+        "scope": "idle-all",
+        "body": "This stops 1 agent (grandchild) and 1 background command (pnpm dev).",
+        "ready": true,
+        "confirmable": false,
+        "command": "pending",
+        "error": null,
+        "sent": null
+      },
+      {
+        "scope": "idle-all",
+        "body": "This stops 1 agent (grandchild) and 1 background command (pnpm dev).",
+        "ready": true,
+        "confirmable": true,
+        "command": "accepted",
+        "error": null,
+        "sent": null
+      },
+      {
+        "scope": "idle-all",
+        "body": "This stops 1 agent (grandchild). OpenCode can't stop its background work, so kept keeps running.",
+        "ready": true,
+        "confirmable": true,
+        "command": "accepted",
+        "error": null,
+        "sent": null
+      },
+      {
+        "scope": "foreground",
+        "body": null,
+        "ready": true,
+        "confirmable": false,
+        "command": "accepted",
+        "error": null,
+        "sent": null
+      },
+      {
+        "scope": "idle-all",
+        "body": "This stops 1 agent (grandchild) and 1 background command (pnpm dev).",
+        "ready": true,
+        "confirmable": true,
+        "command": "accepted",
+        "error": null,
+        "sent": null
+      },
+      {
+        "scope": "idle-all",
+        "body": "This stops 1 agent (grandchild) and 1 background command (pnpm dev).",
+        "ready": false,
+        "confirmable": false,
+        "command": "accepted",
+        "error": null,
+        "sent": null
+      },
+      {
+        "scope": "idle-all",
+        "body": "This stops 1 agent (grandchild) and 1 background command (pnpm dev).",
+        "ready": false,
+        "confirmable": false,
+        "command": "accepted",
+        "error": null,
+        "sent": null
+      },
+      {
+        "scope": "idle-all",
+        "body": "This stops 1 agent (grandchild) and 1 background command (pnpm dev).",
+        "ready": false,
+        "confirmable": false,
+        "command": "accepted",
+        "error": null,
+        "sent": null
+      },
+      {
+        "scope": "idle-all",
+        "body": "This stops 1 agent (grandchild) and 1 background command (pnpm dev).",
+        "ready": false,
+        "confirmable": false,
+        "command": "accepted",
+        "error": null,
+        "sent": null
+      },
+      {
+        "scope": "idle-all",
+        "body": "This stops 1 background command (pnpm dev).",
+        "ready": true,
+        "confirmable": true,
+        "command": "accepted",
+        "error": null,
+        "sent": null
+      },
+      {
+        "scope": "idle-all",
+        "body": "This stops 1 background command (pnpm dev).",
+        "ready": false,
+        "confirmable": false,
+        "command": "accepted",
+        "error": "Active agents unavailable: environment_offline",
+        "sent": null
+      },
+      {
+        "scope": "idle-all",
+        "body": "This stops 1 background command (pnpm dev).",
+        "ready": false,
+        "confirmable": false,
+        "command": "accepted",
+        "error": "Active agents unavailable: environment_offline",
+        "sent": null
+      },
+      {
+        "scope": "idle-all",
+        "body": "This stops 1 agent (grandchild) and 1 background command (pnpm dev).",
+        "ready": true,
+        "confirmable": true,
+        "command": "accepted",
+        "error": null,
+        "sent": null
+      },
+      {
+        "scope": "idle-all",
+        "body": "This stops 1 agent (grandchild) and 1 background command (pnpm dev).",
+        "ready": true,
+        "confirmable": false,
+        "command": "uncertain",
+        "error": null,
+        "sent": {
+          "params": {
+            "sessionId": "root",
+            "agents": true
+          },
+          "attempt": "c4"
+        }
+      },
+      {
+        "scope": "idle-all",
+        "body": "This stops 1 agent (grandchild).",
+        "ready": true,
+        "confirmable": false,
+        "command": "uncertain",
+        "error": null,
+        "sent": null
+      },
+      {
+        "scope": "none",
+        "body": null,
+        "ready": true,
+        "confirmable": false,
+        "command": "uncertain",
+        "error": null,
+        "sent": null
+      },
+      {
+        "scope": "none",
+        "body": null,
+        "ready": true,
+        "confirmable": false,
+        "command": "accepted",
+        "error": null,
+        "sent": {
+          "params": {
+            "sessionId": "root",
+            "agents": true
+          },
+          "attempt": "c4"
+        }
+      },
+      {
+        "scope": "none",
+        "body": null,
+        "ready": false,
+        "confirmable": false,
+        "command": "accepted",
+        "error": null,
+        "sent": null
+      },
+      {
+        "scope": "none",
+        "body": null,
+        "ready": false,
+        "confirmable": false,
+        "command": "accepted",
+        "error": null,
+        "sent": null
+      }
+    ]
+  }
+]

@@ -1,0 +1,31 @@
+[package]
+name = "minicode-workspace"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[lib]
+doctest = false
+
+[dependencies]
+async-trait.workspace = true
+base64.workspace = true
+futures.workspace = true
+minicode-kernel.workspace = true
+minicode-platform.workspace = true
+minicode-protocol.workspace = true
+minicode-runtime.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+tracing.workspace = true
+unicode-general-category.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

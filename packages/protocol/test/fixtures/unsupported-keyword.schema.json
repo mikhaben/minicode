@@ -1,0 +1,6 @@
+{
+  "$defs": {
+    "Bad": { "allOf": [{ "type": "string" }] }
+  },
+  "protocol": 1
+}

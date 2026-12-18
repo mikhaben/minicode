@@ -1,0 +1,10 @@
+{"expect_stdin": {"type": "get_state"}}
+{"respond": {"type": "response", "id": "$id", "command": "get_state", "success": true, "data": {"sessionId": "pi-s1", "model": {"provider": "anthropic", "id": "claude-sonnet-5", "contextWindow": 200000}, "thinkingLevel": "medium", "isStreaming": false, "isCompacting": false, "pendingMessageCount": 0}}}
+{"expect_stdin": {"type": "get_fork_messages"}}
+{"respond": {"type": "response", "id": "$id", "command": "get_fork_messages", "success": false, "error": "No session to fork"}}
+{"expect_stdin": {"type": "get_fork_messages"}}
+{"respond": {"type": "response", "id": "$id", "command": "get_fork_messages", "success": true, "data": {"messages": [{"entryId": "u1", "text": "hello"}]}}}
+{"expect_stdin": {"type": "fork", "entryId": "u1"}}
+{"respond": {"type": "response", "id": "$id", "command": "fork", "success": true, "data": {"text": "hello", "cancelled": false}}}
+{"expect_stdin": {"type": "get_state"}}
+{"respond": {"type": "response", "id": "$id", "command": "get_state", "success": true, "data": {"sessionId": "pi-forked"}}}

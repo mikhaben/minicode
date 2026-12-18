@@ -1,0 +1,62 @@
+[
+  {
+    "input": {
+      "text": ""
+    },
+    "output": ""
+  },
+  {
+    "input": {
+      "text": "  Plan  the\ttrip  "
+    },
+    "output": "plan the trip"
+  },
+  {
+    "input": {
+      "text": "Café Crème"
+    },
+    "output": "cafe creme"
+  },
+  {
+    "input": {
+      "text": "ÅNGSTRÖM"
+    },
+    "output": "angstrom"
+  },
+  {
+    "input": {
+      "text": "naïve résumé"
+    },
+    "output": "naive resume"
+  },
+  {
+    "input": {
+      "text": "Straße"
+    },
+    "output": "straße"
+  },
+  {
+    "input": {
+      "text": "ΣΟΦΟΣ"
+    },
+    "output": "σοφος"
+  },
+  {
+    "input": {
+      "text": "é"
+    },
+    "output": "e"
+  },
+  {
+    "input": {
+      "text": "Zoë’s list"
+    },
+    "output": "zoe’s list"
+  },
+  {
+    "input": {
+      "text": " wide　space "
+    },
+    "output": "wide space"
+  }
+]

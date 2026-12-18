@@ -1,0 +1,36 @@
+# Builds the lantern price checker and a shell to work on it.
+{ pkgs ? import <nixpkgs> { }, version ? "0.3.1" }:
+
+let
+  inherit (pkgs) lib stdenv;
+  checker = stdenv.mkDerivation rec {
+    pname = "lantern-prices";
+    inherit version;
+    src = ./.;
+
+    nativeBuildInputs = [ pkgs.pkg-config ];
+    buildInputs = with pkgs; [ sqlite curl ];
+
+    makeFlags = [ "PREFIX=${placeholder "out"}" ];
+    doCheck = true;
+
+    postInstall = ''
+      mkdir -p $out/share/${pname}
+      cp prices.example.toml $out/share/${pname}/
+    '';
+
+    meta = {
+      description = "Checks lantern prices against the shop catalogue";
+      license = lib.licenses.mit;
+      platforms = lib.platforms.unix;
+    };
+  };
+in
+{
+  default = checker;
+  shell = pkgs.mkShell {
+    inputsFrom = [ checker ];
+    packages = [ pkgs.gdb ] ++ lib.optionals stdenv.isLinux [ pkgs.valgrind ];
+    LANTERN_DB = "/tmp/lantern.sqlite";
+  };
+}

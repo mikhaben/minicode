@@ -1,0 +1,5 @@
+{"expect_args_contain": ["acp"]}
+{"expect_stdin": {"method": "initialize"}}
+{"respond": {"jsonrpc": "2.0", "id": "$id", "result": {"protocolVersion": 1, "agentCapabilities": {}, "authMethods": [{"id": "gemini-api-key", "name": "Gemini API key"}]}}}
+{"expect_stdin": {"method": "authenticate", "params": {"methodId": "gemini-api-key"}}}
+{"respond": {"jsonrpc": "2.0", "id": "$id", "error": {"code": -32000, "message": "Refused API key AIza-synthetic-test-secret"}}}

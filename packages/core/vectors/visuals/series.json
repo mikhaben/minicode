@@ -1,0 +1,76 @@
+[
+  {
+    "input": {
+      "picked": [
+        null,
+        null,
+        null
+      ]
+    },
+    "output": [
+      "accent",
+      "blue",
+      "violet"
+    ]
+  },
+  {
+    "input": {
+      "picked": [
+        null,
+        "accent",
+        null
+      ]
+    },
+    "output": [
+      "blue",
+      "accent",
+      "violet"
+    ]
+  },
+  {
+    "input": {
+      "picked": [
+        "green",
+        null,
+        "blue",
+        null
+      ]
+    },
+    "output": [
+      "green",
+      "accent",
+      "blue",
+      "violet"
+    ]
+  },
+  {
+    "input": {
+      "picked": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "output": [
+      "accent",
+      "blue",
+      "violet",
+      "pink",
+      "red",
+      "amber",
+      "green",
+      "accent"
+    ]
+  },
+  {
+    "input": {
+      "picked": []
+    },
+    "output": []
+  }
+]

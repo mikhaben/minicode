@@ -1,0 +1,59 @@
+package example:garden;
+
+// Shared types for a garden controller.
+interface types {
+    // A few kinds of type definitions:
+
+    record reading {
+        moisture: u8,
+        sensor: string,
+    }
+
+    enum season {
+        spring,
+        summer,
+        autumn,
+        winter,
+    }
+
+    // A keyword becomes an identifier with a `%` prefix.
+    variant %interface {
+        manual,
+        timer(u32), // minutes between runs
+        sensor-driven,
+    }
+
+    flags valves {
+        north,
+        south,
+        greenhouse,
+    }
+
+    resource schedule {
+        constructor(start: u32);
+        add-run: func(minute: u32, open: valves);
+        runs: func() -> list<tuple<u32, valves>>;
+        combine: static func(a: borrow<schedule>, b: borrow<schedule>) -> schedule;
+    }
+}
+
+interface watering {
+    use types.{reading, valves};
+
+    type readings = list<reading>;
+
+    water: func(levels: readings) -> result<valves, string>;
+}
+
+// The component's world.
+world controller {
+    import clock: interface {
+        now: func() -> u64;
+    }
+
+    import wasi:logging/logging;
+
+    export watering;
+
+    export tick: func(elapsed: option<u32>) -> list<string>;
+}

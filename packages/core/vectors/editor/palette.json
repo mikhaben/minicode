@@ -1,0 +1,17 @@
+[
+  {
+    "input": {},
+    "output": {
+      "keyword": "#ff8ffd",
+      "heading": "var(--mc-heading)",
+      "callable": "#a5d5fe",
+      "string": "#b4fa72",
+      "type": "#ff8272",
+      "number": "#b4fa72",
+      "comment": "#fefdc2",
+      "property": "#d0d1fe",
+      "meta": "#8e8e8e",
+      "invalid": "#ffc4bd"
+    }
+  }
+]

@@ -1,0 +1,950 @@
+[
+  {
+    "input": {
+      "name": "a fold of 3 context lines around two hunks",
+      "original": {
+        "template": "line {i}\n",
+        "count": 30
+      },
+      "current": {
+        "template": "line {i}\n",
+        "count": 30,
+        "replace": [
+          [
+            5,
+            "five\n"
+          ],
+          [
+            20,
+            ""
+          ]
+        ]
+      },
+      "context": 3
+    },
+    "output": {
+      "additions": 1,
+      "deletions": 2,
+      "lines": [
+        {
+          "kind": "context",
+          "text": "line 0",
+          "oldNumber": 1,
+          "newNumber": 1
+        },
+        {
+          "kind": "context",
+          "text": "line 1",
+          "oldNumber": 2,
+          "newNumber": 2
+        },
+        {
+          "kind": "context",
+          "text": "line 2",
+          "oldNumber": 3,
+          "newNumber": 3
+        },
+        {
+          "kind": "context",
+          "text": "line 3",
+          "oldNumber": 4,
+          "newNumber": 4
+        },
+        {
+          "kind": "context",
+          "text": "line 4",
+          "oldNumber": 5,
+          "newNumber": 5
+        },
+        {
+          "kind": "del",
+          "text": "line 5",
+          "oldNumber": 6,
+          "newNumber": null,
+          "pos": 35
+        },
+        {
+          "kind": "add",
+          "text": "five",
+          "oldNumber": null,
+          "newNumber": 6,
+          "pos": 35
+        },
+        {
+          "kind": "context",
+          "text": "line 6",
+          "oldNumber": 7,
+          "newNumber": 7
+        },
+        {
+          "kind": "context",
+          "text": "line 7",
+          "oldNumber": 8,
+          "newNumber": 8
+        },
+        {
+          "kind": "context",
+          "text": "line 8",
+          "oldNumber": 9,
+          "newNumber": 9
+        },
+        {
+          "kind": "context",
+          "text": "line 9",
+          "oldNumber": 10,
+          "newNumber": 10
+        },
+        {
+          "kind": "context",
+          "text": "line 10",
+          "oldNumber": 11,
+          "newNumber": 11
+        },
+        {
+          "kind": "context",
+          "text": "line 11",
+          "oldNumber": 12,
+          "newNumber": 12
+        },
+        {
+          "kind": "context",
+          "text": "line 12",
+          "oldNumber": 13,
+          "newNumber": 13
+        },
+        {
+          "kind": "context",
+          "text": "line 13",
+          "oldNumber": 14,
+          "newNumber": 14
+        },
+        {
+          "kind": "context",
+          "text": "line 14",
+          "oldNumber": 15,
+          "newNumber": 15
+        },
+        {
+          "kind": "context",
+          "text": "line 15",
+          "oldNumber": 16,
+          "newNumber": 16
+        },
+        {
+          "kind": "context",
+          "text": "line 16",
+          "oldNumber": 17,
+          "newNumber": 17
+        },
+        {
+          "kind": "context",
+          "text": "line 17",
+          "oldNumber": 18,
+          "newNumber": 18
+        },
+        {
+          "kind": "context",
+          "text": "line 18",
+          "oldNumber": 19,
+          "newNumber": 19
+        },
+        {
+          "kind": "context",
+          "text": "line 19",
+          "oldNumber": 20,
+          "newNumber": 20
+        },
+        {
+          "kind": "del",
+          "text": "line 20",
+          "oldNumber": 21,
+          "newNumber": null,
+          "pos": 148
+        },
+        {
+          "kind": "context",
+          "text": "line 21",
+          "oldNumber": 22,
+          "newNumber": 21
+        },
+        {
+          "kind": "context",
+          "text": "line 22",
+          "oldNumber": 23,
+          "newNumber": 22
+        },
+        {
+          "kind": "context",
+          "text": "line 23",
+          "oldNumber": 24,
+          "newNumber": 23
+        },
+        {
+          "kind": "context",
+          "text": "line 24",
+          "oldNumber": 25,
+          "newNumber": 24
+        },
+        {
+          "kind": "context",
+          "text": "line 25",
+          "oldNumber": 26,
+          "newNumber": 25
+        },
+        {
+          "kind": "context",
+          "text": "line 26",
+          "oldNumber": 27,
+          "newNumber": 26
+        },
+        {
+          "kind": "context",
+          "text": "line 27",
+          "oldNumber": 28,
+          "newNumber": 27
+        },
+        {
+          "kind": "context",
+          "text": "line 28",
+          "oldNumber": 29,
+          "newNumber": 28
+        },
+        {
+          "kind": "context",
+          "text": "line 29",
+          "oldNumber": 30,
+          "newNumber": 29
+        }
+      ],
+      "blocks": [
+        {
+          "kind": "fold",
+          "id": "fold-0",
+          "lines": [
+            {
+              "kind": "context",
+              "text": "line 0",
+              "oldNumber": 1,
+              "newNumber": 1
+            },
+            {
+              "kind": "context",
+              "text": "line 1",
+              "oldNumber": 2,
+              "newNumber": 2
+            }
+          ]
+        },
+        {
+          "kind": "hunk",
+          "lines": [
+            {
+              "kind": "context",
+              "text": "line 2",
+              "oldNumber": 3,
+              "newNumber": 3
+            },
+            {
+              "kind": "context",
+              "text": "line 3",
+              "oldNumber": 4,
+              "newNumber": 4
+            },
+            {
+              "kind": "context",
+              "text": "line 4",
+              "oldNumber": 5,
+              "newNumber": 5
+            },
+            {
+              "kind": "del",
+              "text": "line 5",
+              "oldNumber": 6,
+              "newNumber": null,
+              "pos": 35
+            },
+            {
+              "kind": "add",
+              "text": "five",
+              "oldNumber": null,
+              "newNumber": 6,
+              "pos": 35
+            },
+            {
+              "kind": "context",
+              "text": "line 6",
+              "oldNumber": 7,
+              "newNumber": 7
+            },
+            {
+              "kind": "context",
+              "text": "line 7",
+              "oldNumber": 8,
+              "newNumber": 8
+            },
+            {
+              "kind": "context",
+              "text": "line 8",
+              "oldNumber": 9,
+              "newNumber": 9
+            }
+          ],
+          "pos": 35
+        },
+        {
+          "kind": "fold",
+          "id": "fold-1",
+          "lines": [
+            {
+              "kind": "context",
+              "text": "line 9",
+              "oldNumber": 10,
+              "newNumber": 10
+            },
+            {
+              "kind": "context",
+              "text": "line 10",
+              "oldNumber": 11,
+              "newNumber": 11
+            },
+            {
+              "kind": "context",
+              "text": "line 11",
+              "oldNumber": 12,
+              "newNumber": 12
+            },
+            {
+              "kind": "context",
+              "text": "line 12",
+              "oldNumber": 13,
+              "newNumber": 13
+            },
+            {
+              "kind": "context",
+              "text": "line 13",
+              "oldNumber": 14,
+              "newNumber": 14
+            },
+            {
+              "kind": "context",
+              "text": "line 14",
+              "oldNumber": 15,
+              "newNumber": 15
+            },
+            {
+              "kind": "context",
+              "text": "line 15",
+              "oldNumber": 16,
+              "newNumber": 16
+            },
+            {
+              "kind": "context",
+              "text": "line 16",
+              "oldNumber": 17,
+              "newNumber": 17
+            }
+          ]
+        },
+        {
+          "kind": "hunk",
+          "lines": [
+            {
+              "kind": "context",
+              "text": "line 17",
+              "oldNumber": 18,
+              "newNumber": 18
+            },
+            {
+              "kind": "context",
+              "text": "line 18",
+              "oldNumber": 19,
+              "newNumber": 19
+            },
+            {
+              "kind": "context",
+              "text": "line 19",
+              "oldNumber": 20,
+              "newNumber": 20
+            },
+            {
+              "kind": "del",
+              "text": "line 20",
+              "oldNumber": 21,
+              "newNumber": null,
+              "pos": 148
+            },
+            {
+              "kind": "context",
+              "text": "line 21",
+              "oldNumber": 22,
+              "newNumber": 21
+            },
+            {
+              "kind": "context",
+              "text": "line 22",
+              "oldNumber": 23,
+              "newNumber": 22
+            },
+            {
+              "kind": "context",
+              "text": "line 23",
+              "oldNumber": 24,
+              "newNumber": 23
+            }
+          ],
+          "pos": 148
+        },
+        {
+          "kind": "fold",
+          "id": "fold-2",
+          "lines": [
+            {
+              "kind": "context",
+              "text": "line 24",
+              "oldNumber": 25,
+              "newNumber": 24
+            },
+            {
+              "kind": "context",
+              "text": "line 25",
+              "oldNumber": 26,
+              "newNumber": 25
+            },
+            {
+              "kind": "context",
+              "text": "line 26",
+              "oldNumber": 27,
+              "newNumber": 26
+            },
+            {
+              "kind": "context",
+              "text": "line 27",
+              "oldNumber": 28,
+              "newNumber": 27
+            },
+            {
+              "kind": "context",
+              "text": "line 28",
+              "oldNumber": 29,
+              "newNumber": 28
+            },
+            {
+              "kind": "context",
+              "text": "line 29",
+              "oldNumber": 30,
+              "newNumber": 29
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "name": "no context",
+      "original": "a\nb\nc\nd\n",
+      "current": "a\nB\nc\nd\n",
+      "context": 0
+    },
+    "output": {
+      "additions": 1,
+      "deletions": 1,
+      "lines": [
+        {
+          "kind": "context",
+          "text": "a",
+          "oldNumber": 1,
+          "newNumber": 1
+        },
+        {
+          "kind": "del",
+          "text": "b",
+          "oldNumber": 2,
+          "newNumber": null,
+          "pos": 2
+        },
+        {
+          "kind": "add",
+          "text": "B",
+          "oldNumber": null,
+          "newNumber": 2,
+          "pos": 2
+        },
+        {
+          "kind": "context",
+          "text": "c",
+          "oldNumber": 3,
+          "newNumber": 3
+        },
+        {
+          "kind": "context",
+          "text": "d",
+          "oldNumber": 4,
+          "newNumber": 4
+        }
+      ],
+      "blocks": [
+        {
+          "kind": "fold",
+          "id": "fold-0",
+          "lines": [
+            {
+              "kind": "context",
+              "text": "a",
+              "oldNumber": 1,
+              "newNumber": 1
+            }
+          ]
+        },
+        {
+          "kind": "hunk",
+          "lines": [
+            {
+              "kind": "del",
+              "text": "b",
+              "oldNumber": 2,
+              "newNumber": null,
+              "pos": 2
+            },
+            {
+              "kind": "add",
+              "text": "B",
+              "oldNumber": null,
+              "newNumber": 2,
+              "pos": 2
+            }
+          ],
+          "pos": 2
+        },
+        {
+          "kind": "fold",
+          "id": "fold-1",
+          "lines": [
+            {
+              "kind": "context",
+              "text": "c",
+              "oldNumber": 3,
+              "newNumber": 3
+            },
+            {
+              "kind": "context",
+              "text": "d",
+              "oldNumber": 4,
+              "newNumber": 4
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "name": "identical texts fold whole",
+      "original": {
+        "template": "same {i}\n",
+        "count": 12
+      },
+      "current": {
+        "template": "same {i}\n",
+        "count": 12
+      },
+      "context": 3
+    },
+    "output": {
+      "additions": 0,
+      "deletions": 0,
+      "lines": [
+        {
+          "kind": "context",
+          "text": "same 0",
+          "oldNumber": 1,
+          "newNumber": 1
+        },
+        {
+          "kind": "context",
+          "text": "same 1",
+          "oldNumber": 2,
+          "newNumber": 2
+        },
+        {
+          "kind": "context",
+          "text": "same 2",
+          "oldNumber": 3,
+          "newNumber": 3
+        },
+        {
+          "kind": "context",
+          "text": "same 3",
+          "oldNumber": 4,
+          "newNumber": 4
+        },
+        {
+          "kind": "context",
+          "text": "same 4",
+          "oldNumber": 5,
+          "newNumber": 5
+        },
+        {
+          "kind": "context",
+          "text": "same 5",
+          "oldNumber": 6,
+          "newNumber": 6
+        },
+        {
+          "kind": "context",
+          "text": "same 6",
+          "oldNumber": 7,
+          "newNumber": 7
+        },
+        {
+          "kind": "context",
+          "text": "same 7",
+          "oldNumber": 8,
+          "newNumber": 8
+        },
+        {
+          "kind": "context",
+          "text": "same 8",
+          "oldNumber": 9,
+          "newNumber": 9
+        },
+        {
+          "kind": "context",
+          "text": "same 9",
+          "oldNumber": 10,
+          "newNumber": 10
+        },
+        {
+          "kind": "context",
+          "text": "same 10",
+          "oldNumber": 11,
+          "newNumber": 11
+        },
+        {
+          "kind": "context",
+          "text": "same 11",
+          "oldNumber": 12,
+          "newNumber": 12
+        }
+      ],
+      "blocks": [
+        {
+          "kind": "fold",
+          "id": "fold-0",
+          "lines": [
+            {
+              "kind": "context",
+              "text": "same 0",
+              "oldNumber": 1,
+              "newNumber": 1
+            },
+            {
+              "kind": "context",
+              "text": "same 1",
+              "oldNumber": 2,
+              "newNumber": 2
+            },
+            {
+              "kind": "context",
+              "text": "same 2",
+              "oldNumber": 3,
+              "newNumber": 3
+            },
+            {
+              "kind": "context",
+              "text": "same 3",
+              "oldNumber": 4,
+              "newNumber": 4
+            },
+            {
+              "kind": "context",
+              "text": "same 4",
+              "oldNumber": 5,
+              "newNumber": 5
+            },
+            {
+              "kind": "context",
+              "text": "same 5",
+              "oldNumber": 6,
+              "newNumber": 6
+            },
+            {
+              "kind": "context",
+              "text": "same 6",
+              "oldNumber": 7,
+              "newNumber": 7
+            },
+            {
+              "kind": "context",
+              "text": "same 7",
+              "oldNumber": 8,
+              "newNumber": 8
+            },
+            {
+              "kind": "context",
+              "text": "same 8",
+              "oldNumber": 9,
+              "newNumber": 9
+            },
+            {
+              "kind": "context",
+              "text": "same 9",
+              "oldNumber": 10,
+              "newNumber": 10
+            },
+            {
+              "kind": "context",
+              "text": "same 10",
+              "oldNumber": 11,
+              "newNumber": 11
+            },
+            {
+              "kind": "context",
+              "text": "same 11",
+              "oldNumber": 12,
+              "newNumber": 12
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "name": "an empty original",
+      "original": "",
+      "current": "new\nfile\n",
+      "context": 3
+    },
+    "output": {
+      "additions": 2,
+      "deletions": 0,
+      "lines": [
+        {
+          "kind": "add",
+          "text": "new",
+          "oldNumber": null,
+          "newNumber": 1,
+          "pos": 0
+        },
+        {
+          "kind": "add",
+          "text": "file",
+          "oldNumber": null,
+          "newNumber": 2,
+          "pos": 0
+        }
+      ],
+      "blocks": [
+        {
+          "kind": "hunk",
+          "lines": [
+            {
+              "kind": "add",
+              "text": "new",
+              "oldNumber": null,
+              "newNumber": 1,
+              "pos": 0
+            },
+            {
+              "kind": "add",
+              "text": "file",
+              "oldNumber": null,
+              "newNumber": 2,
+              "pos": 0
+            }
+          ],
+          "pos": 0
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "name": "a missing final newline",
+      "original": "one\ntwo\n",
+      "current": "one\ntwo",
+      "context": 3
+    },
+    "output": {
+      "additions": 1,
+      "deletions": 1,
+      "lines": [
+        {
+          "kind": "context",
+          "text": "one",
+          "oldNumber": 1,
+          "newNumber": 1
+        },
+        {
+          "kind": "del",
+          "text": "two",
+          "oldNumber": 2,
+          "newNumber": null,
+          "pos": 4
+        },
+        {
+          "kind": "add",
+          "text": "two",
+          "oldNumber": null,
+          "newNumber": 2,
+          "pos": 4
+        }
+      ],
+      "blocks": [
+        {
+          "kind": "hunk",
+          "lines": [
+            {
+              "kind": "context",
+              "text": "one",
+              "oldNumber": 1,
+              "newNumber": 1
+            },
+            {
+              "kind": "del",
+              "text": "two",
+              "oldNumber": 2,
+              "newNumber": null,
+              "pos": 4
+            },
+            {
+              "kind": "add",
+              "text": "two",
+              "oldNumber": null,
+              "newNumber": 2,
+              "pos": 4
+            }
+          ],
+          "pos": 4
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "name": "non-BMP lines",
+      "original": "😀\nkeep\n",
+      "current": "😁\nkeep\nmore 😀\n",
+      "context": 1
+    },
+    "output": {
+      "additions": 2,
+      "deletions": 1,
+      "lines": [
+        {
+          "kind": "del",
+          "text": "😀",
+          "oldNumber": 1,
+          "newNumber": null,
+          "pos": 0
+        },
+        {
+          "kind": "add",
+          "text": "😁",
+          "oldNumber": null,
+          "newNumber": 1,
+          "pos": 0
+        },
+        {
+          "kind": "context",
+          "text": "keep",
+          "oldNumber": 2,
+          "newNumber": 2
+        },
+        {
+          "kind": "add",
+          "text": "more 😀",
+          "oldNumber": null,
+          "newNumber": 3,
+          "pos": 8
+        }
+      ],
+      "blocks": [
+        {
+          "kind": "hunk",
+          "lines": [
+            {
+              "kind": "del",
+              "text": "😀",
+              "oldNumber": 1,
+              "newNumber": null,
+              "pos": 0
+            },
+            {
+              "kind": "add",
+              "text": "😁",
+              "oldNumber": null,
+              "newNumber": 1,
+              "pos": 0
+            },
+            {
+              "kind": "context",
+              "text": "keep",
+              "oldNumber": 2,
+              "newNumber": 2
+            },
+            {
+              "kind": "add",
+              "text": "more 😀",
+              "oldNumber": null,
+              "newNumber": 3,
+              "pos": 8
+            }
+          ],
+          "pos": 0
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "name": "a deleted file",
+      "original": "gone\nlines\n",
+      "current": "",
+      "context": 3
+    },
+    "output": {
+      "additions": 0,
+      "deletions": 2,
+      "lines": [
+        {
+          "kind": "del",
+          "text": "gone",
+          "oldNumber": 1,
+          "newNumber": null,
+          "pos": 0
+        },
+        {
+          "kind": "del",
+          "text": "lines",
+          "oldNumber": 2,
+          "newNumber": null,
+          "pos": 0
+        }
+      ],
+      "blocks": [
+        {
+          "kind": "hunk",
+          "lines": [
+            {
+              "kind": "del",
+              "text": "gone",
+              "oldNumber": 1,
+              "newNumber": null,
+              "pos": 0
+            },
+            {
+              "kind": "del",
+              "text": "lines",
+              "oldNumber": 2,
+              "newNumber": null,
+              "pos": 0
+            }
+          ],
+          "pos": 0
+        }
+      ]
+    }
+  }
+]

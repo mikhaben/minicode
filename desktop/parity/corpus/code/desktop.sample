@@ -1,0 +1,26 @@
+[Desktop Entry]
+Name=Pinboard
+Name[de]=Pinnwand
+MimeType=text/markdown;application/x-pinboard;
+Exec=pinboard %U
+Icon=pinboard
+Type=Application
+Terminal=false
+StartupNotify=true
+NoDisplay=false
+Actions=NewBoard;OpenRecent;
+SingleMainWindow=true
+GenericName=Note Board
+Comment=Pin notes and links on boards
+Categories=Utility;Office;
+Keywords=notes;pins;board;cards;
+
+# shown in the launcher's right-click menu
+[Desktop Action NewBoard]
+Name=New Board
+Icon=document-new
+Exec=pinboard --new
+
+[Desktop Action OpenRecent]
+Name=Open Recent
+Exec=pinboard --recent

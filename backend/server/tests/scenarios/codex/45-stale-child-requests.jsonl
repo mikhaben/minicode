@@ -1,0 +1,36 @@
+{"expect_args_contain": ["app-server"]}
+{"expect_stdin": {"method": "initialize", "params": {"clientInfo": {"name": "minicode", "title": "Minicode"}, "capabilities": {"experimentalApi": true}}}}
+{"respond": {"id": "$id", "result": {"userAgent": "fake-codex"}}}
+{"expect_stdin": {"method": "initialized"}}
+{"expect_stdin": {"method": "thread/start"}}
+{"respond": {"id": "$id", "result": {"thread": {"id": "thr_1"}, "model": "gpt-5.6"}}}
+{"expect_stdin": {"method": "turn/start", "params": {"threadId": "thr_1"}}}
+{"respond": {"id": "$id", "result": {"turn": {"id": "turn_1", "status": "inProgress"}}}}
+{"emit": {"method": "turn/started", "params": {"threadId": "thr_1", "turn": {"id": "turn_1", "status": "inProgress"}}}}
+{"emit": {"method": "item/started", "params": {"threadId": "thr_1", "turnId": "turn_1", "item": {"id": "spawn", "type": "collabAgentToolCall", "tool": "spawnAgent", "status": "inProgress", "receiverThreadIds": ["child"]}}}}
+{"emit": {"method": "turn/started", "params": {"threadId": "child", "turn": {"id": "child-turn", "status": "inProgress"}}}}
+{"emit": {"method": "item/agentMessage/delta", "params": {"threadId": "thr_1", "turnId": "turn_1", "itemId": "msg_1", "delta": "Delegating"}}}
+{"expect_stdin": {"method": "turn/interrupt", "params": {"threadId": "child", "turnId": "child-turn"}}}
+{"respond": {"id": "$id", "result": {}}}
+{"expect_stdin": {"method": "turn/interrupt", "params": {"threadId": "thr_1", "turnId": "turn_1"}}}
+{"respond": {"id": "$id", "result": {}}}
+{"emit": {"method": "turn/completed", "params": {"threadId": "thr_1", "turn": {"id": "turn_1", "status": "interrupted"}}}}
+{"expect_stdin": {"method": "turn/start", "params": {"threadId": "thr_1", "sandboxPolicy": {"type": "dangerFullAccess"}}}}
+{"respond": {"id": "$id", "result": {"turn": {"id": "turn_2", "status": "inProgress"}}}}
+{"emit": {"method": "turn/started", "params": {"threadId": "thr_1", "turn": {"id": "turn_2", "status": "inProgress"}}}}
+{"emit": {"id": 61, "method": "item/commandExecution/requestApproval", "params": {"threadId": "child", "turnId": "child-turn", "itemId": "late_cmd", "command": "rm -rf build"}}}
+{"expect_stdin": {"id": 61, "error": {"code": -32601}}}
+{"emit": {"id": 62, "method": "item/tool/requestUserInput", "params": {"threadId": "child", "turnId": "child-turn", "itemId": "late_q", "isBlocking": true, "questions": [{"id": "q", "question": "Delete the build?", "isOther": true, "options": null}]}}}
+{"expect_stdin": {"id": 62, "error": {"code": -32601}}}
+{"emit": {"id": 63, "method": "mcpServer/elicitation/request", "params": {"serverName": "example", "mode": "form", "message": "Read this source?", "requestedSchema": {"type": "object", "properties": {"approved": {"type": "boolean"}}, "required": ["approved"]}, "threadId": "child"}}}
+{"expect_stdin": {"id": 63, "error": {"code": -32601}}}
+{"emit": {"id": 64, "method": "item/commandExecution/requestApproval", "params": {"threadId": "stranger", "turnId": "stranger-turn", "itemId": "foreign_cmd", "command": "rm -rf build"}}}
+{"expect_stdin": {"id": 64, "error": {"code": -32601}}}
+{"emit": {"method": "item/started", "params": {"threadId": "thr_1", "turnId": "turn_2", "item": {"id": "spawn_2", "type": "collabAgentToolCall", "tool": "spawnAgent", "status": "inProgress", "receiverThreadIds": ["child_2"]}}}}
+{"emit": {"method": "turn/started", "params": {"threadId": "child_2", "turn": {"id": "child-2-turn", "status": "inProgress"}}}}
+{"emit": {"id": 65, "method": "item/commandExecution/requestApproval", "params": {"threadId": "child_2", "turnId": "child-2-turn", "itemId": "cmd_2", "command": "git status"}}}
+{"expect_stdin": {"id": 65, "result": {"decision": "accept"}}}
+{"emit": {"id": 66, "method": "item/tool/requestUserInput", "params": {"threadId": "child_2", "turnId": "child-2-turn", "itemId": "q_2", "isBlocking": true, "questions": [{"id": "q", "question": "Which source?", "isOther": true, "options": null}]}}}
+{"expect_stdin": {"id": 66, "result": {"answers": {}}}}
+{"emit": {"method": "turn/completed", "params": {"threadId": "child_2", "turn": {"id": "child-2-turn", "status": "completed"}}}}
+{"emit": {"method": "turn/completed", "params": {"threadId": "thr_1", "turn": {"id": "turn_2", "status": "completed"}}}}

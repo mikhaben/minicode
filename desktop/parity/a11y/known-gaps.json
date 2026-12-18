@@ -1,0 +1,345 @@
+{
+  "rev": "4adbd8f9",
+  "states": {
+    "minibot-home": {
+      "controls": []
+    },
+    "minibot-new-side-chat": {
+      "controls": []
+    },
+    "minibot-onboarding-name": {
+      "controls": []
+    },
+    "minibot-search": {
+      "controls": []
+    },
+    "minibot-settings-appearance": {
+      "controls": []
+    },
+    "minicode-connections-dialog-confirm-restart": {
+      "controls": [],
+      "tab": {
+        "reason": "the owner asked for a question card for every session waiting on an answer, open or not; the demo's waiting session adds its Hide, title and Open session stops after the page, where React only carded sessions it had loaded",
+        "owner": "owner"
+      },
+      "shiftTab": {
+        "reason": "the owner asked for a question card for every session waiting on an answer, open or not; the demo's waiting session adds its Hide, title and Open session stops after the page, where React only carded sessions it had loaded",
+        "owner": "owner"
+      }
+    },
+    "minicode-connections-dialog-pair-address": {
+      "controls": [],
+      "tab": {
+        "reason": "the owner asked for a question card for every session waiting on an answer, open or not; the demo's waiting session adds its Hide, title and Open session stops after the page, where React only carded sessions it had loaded",
+        "owner": "owner"
+      },
+      "shiftTab": {
+        "reason": "the owner asked for a question card for every session waiting on an answer, open or not; the demo's waiting session adds its Hide, title and Open session stops after the page, where React only carded sessions it had loaded",
+        "owner": "owner"
+      }
+    },
+    "minicode-demo": {
+      "controls": [
+        {
+          "role": "button",
+          "name": "Steer",
+          "reason": "The demo session is idle with its queue paused. Steer targets a running turn with an active queue, as checked by the desktop queue tests.",
+          "owner": "desktop queue"
+        },
+        {
+          "role": "button",
+          "name": "Machine: demo",
+          "reason": "the owner's multi-machine design removes the existing-session composer machine chip; Run on belongs only to the new-chat workspace pill",
+          "owner": "owner"
+        },
+        {
+          "role": "textbox",
+          "name": "Search conversations",
+          "reason": "the owner removed session search from both sidebar layouts; the command palette searches sessions",
+          "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Claude Code Claude Opus 5.5, effort High",
+          "reason": "the owner's composer redesign (composer decision 2) makes the footer's model button read \"{model}, {effort}\"; native names it \"Opus 5.5, High\"",
+          "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Refresh usage",
+          "reason": "the owner's composer redesign (composer decisions 2 and 3) removes the status bar; refreshing usage lives in the footer's usage popover",
+          "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Supervised",
+          "reason": "the owner's composer redesign (composer decision 10) makes access an icon button; native names it \"Access: Supervised\"",
+          "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Branch main",
+          "reason": "the owner's composer redesign (composer decision 4) shows the workspace bubble with the branch only on a new session",
+          "owner": "owner"
+        }
+      ]
+    },
+    "minicode-empty": {
+      "controls": [
+        {
+          "role": "textbox",
+          "name": "Search conversations",
+          "reason": "the owner removed session search from both sidebar layouts; the command palette searches sessions",
+          "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Claude Code Claude Opus 5.5, effort High",
+          "reason": "the owner's composer redesign (composer decision 2) makes the footer's model button read \"{model}, {effort}\"; native names it \"Opus 5.5, High\"",
+          "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Refresh usage",
+          "reason": "the owner's composer redesign (composer decisions 2 and 3) removes the status bar; refreshing usage lives in the footer's usage popover",
+          "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Supervised",
+          "reason": "the owner's composer redesign (composer decision 10) makes access an icon button; native names it \"Access: Supervised\"",
+          "owner": "owner"
+        }
+      ],
+      "tab": {
+        "reason": "follows the missing empty-state composer, and Back and Forward are not tab stops",
+        "owner": "C"
+      },
+      "shiftTab": {
+        "reason": "follows the missing empty-state composer, and Back and Forward are not tab stops",
+        "owner": "C"
+      }
+    },
+    "minicode-notices-stack": {
+      "controls": [
+        {
+          "role": "button",
+          "name": "Steer",
+          "reason": "The demo session is idle with its queue paused. Steer targets a running turn with an active queue, as checked by the desktop queue tests.",
+          "owner": "desktop queue"
+        },
+        {
+          "role": "button",
+          "name": "Machine: demo",
+          "reason": "the owner's multi-machine design removes the existing-session composer machine chip; Run on belongs only to the new-chat workspace pill",
+          "owner": "owner"
+        },
+        {
+          "role": "textbox",
+          "name": "Search conversations",
+          "reason": "the owner removed session search from both sidebar layouts; the command palette searches sessions",
+          "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Claude Code Claude Opus 5.5, effort High",
+          "reason": "the owner's composer redesign (composer decision 2) makes the footer's model button read \"{model}, {effort}\"; native names it \"Opus 5.5, High\"",
+          "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Refresh usage",
+          "reason": "the owner's composer redesign (composer decisions 2 and 3) removes the status bar; refreshing usage lives in the footer's usage popover",
+          "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Supervised",
+          "reason": "the owner's composer redesign (composer decision 10) makes access an icon button; native names it \"Access: Supervised\"",
+          "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Branch main",
+          "reason": "the owner's composer redesign (composer decision 4) shows the workspace bubble with the branch only on a new session",
+          "owner": "owner"
+        }
+      ]
+    },
+    "minicode-overlay-command-palette": {
+      "controls": [
+        {
+          "role": "button",
+          "name": "Steer",
+          "reason": "The demo session is idle with its queue paused. Steer targets a running turn with an active queue, as checked by the desktop queue tests.",
+          "owner": "desktop queue"
+        },
+        {
+          "role": "button",
+          "name": "Machine: demo",
+          "reason": "the owner's multi-machine design removes the existing-session composer machine chip; Run on belongs only to the new-chat workspace pill",
+          "owner": "owner"
+        },
+        {
+          "role": "textbox",
+          "name": "Search conversations",
+          "reason": "the owner removed session search from both sidebar layouts; the command palette searches sessions",
+          "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Claude Code Claude Opus 5.5, effort High",
+          "reason": "the owner's composer redesign (composer decision 2) makes the footer's model button read \"{model}, {effort}\"; native names it \"Opus 5.5, High\"",
+          "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Refresh usage",
+          "reason": "the owner's composer redesign (composer decisions 2 and 3) removes the status bar; refreshing usage lives in the footer's usage popover",
+          "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Supervised",
+          "reason": "the owner's composer redesign (composer decision 10) makes access an icon button; native names it \"Access: Supervised\"",
+          "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Branch main",
+          "reason": "the owner's composer redesign (composer decision 4) shows the workspace bubble with the branch only on a new session",
+          "owner": "owner"
+        }
+      ]
+    },
+    "minicode-overlay-model-picker": {
+      "controls": [
+        {
+          "role": "button",
+          "name": "Steer",
+          "reason": "The demo session is idle with its queue paused. Steer targets a running turn with an active queue, as checked by the desktop queue tests.",
+          "owner": "desktop queue"
+        },
+        {
+          "role": "button",
+          "name": "Machine: demo",
+          "reason": "the owner's multi-machine design removes the existing-session composer machine chip; Run on belongs only to the new-chat workspace pill",
+          "owner": "owner"
+        },
+        {
+          "role": "textbox",
+          "name": "Search conversations",
+          "reason": "the owner removed session search from both sidebar layouts; the command palette searches sessions",
+          "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Claude Code Claude Opus 5.5, effort High",
+          "reason": "the owner's composer redesign (composer decision 2) makes the footer's model button read \"{model}, {effort}\"; native names it \"Opus 5.5, High\"",
+          "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Refresh usage",
+          "reason": "the owner's composer redesign (composer decisions 2 and 3) removes the status bar; refreshing usage lives in the footer's usage popover",
+          "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Supervised",
+          "reason": "the owner's composer redesign (composer decision 10) makes access an icon button; native names it \"Access: Supervised\"",
+          "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Branch main",
+          "reason": "the owner's composer redesign (composer decision 4) shows the workspace bubble with the branch only on a new session",
+          "owner": "owner"
+        },
+        {
+          "role": "menuitem",
+          "name": "Model Claude Opus 5.5",
+          "reason": "the owner's composer redesign (composer decisions 6 and 9) opens a model card whose model name button opens the list beside it; there is no model menu item",
+          "owner": "owner"
+        },
+        {
+          "role": "menuitem",
+          "name": "Effort High",
+          "reason": "the owner's composer redesign (composer decision 7) sets effort on the card's rail, a slider named \"Effort: High\"",
+          "owner": "owner"
+        }
+      ]
+    },
+    "minicode-overlay-slash-commands": {
+      "controls": [
+        {
+          "role": "button",
+          "name": "Steer",
+          "reason": "The demo session is idle with its queue paused. Steer targets a running turn with an active queue, as checked by the desktop queue tests.",
+          "owner": "desktop queue"
+        },
+        {
+          "role": "button",
+          "name": "Machine: demo",
+          "reason": "the owner's multi-machine design removes the existing-session composer machine chip; Run on belongs only to the new-chat workspace pill",
+          "owner": "owner"
+        },
+        {
+          "role": "textbox",
+          "name": "Search conversations",
+          "reason": "the owner removed session search from both sidebar layouts; the command palette searches sessions",
+          "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Claude Code Claude Opus 5.5, effort High",
+          "reason": "the owner's composer redesign (composer decision 2) makes the footer's model button read \"{model}, {effort}\"; native names it \"Opus 5.5, High\"",
+          "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Refresh usage",
+          "reason": "the owner's composer redesign (composer decisions 2 and 3) removes the status bar; refreshing usage lives in the footer's usage popover",
+          "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Supervised",
+          "reason": "the owner's composer redesign (composer decision 10) makes access an icon button; native names it \"Access: Supervised\"",
+          "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Branch main",
+          "reason": "the owner's composer redesign (composer decision 4) shows the workspace bubble with the branch only on a new session",
+          "owner": "owner"
+        }
+      ]
+    },
+    "minicode-quick-composer": {
+      "controls": []
+    },
+    "minicode-settings-appearance": {
+      "controls": [],
+      "tab": {
+        "reason": "native Appearance › Layout adds the Sessions in choice (Rail, Explorer), which React lacks",
+        "owner": "owner"
+      },
+      "shiftTab": {
+        "reason": "native Appearance › Layout adds the Sessions in choice (Rail, Explorer), which React lacks",
+        "owner": "owner"
+      }
+    },
+    "minicode-settings-general": {
+      "controls": [],
+      "tab": {
+        "reason": "the owner asked for a question card for every session waiting on an answer, open or not; the demo's waiting session adds its Hide, title and Open session stops after the page, where React only carded sessions it had loaded",
+        "owner": "owner"
+      },
+      "shiftTab": {
+        "reason": "the owner asked for a question card for every session waiting on an answer, open or not; the demo's waiting session adds its Hide, title and Open session stops after the page, where React only carded sessions it had loaded",
+        "owner": "owner"
+      }
+    }
+  }
+}

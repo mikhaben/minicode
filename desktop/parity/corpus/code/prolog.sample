@@ -1,0 +1,47 @@
+% A small lantern shop: stock, prices and orders.
+
+:- module(shop, [order_total/2, restock/2]).
+:- use_module(library(lists)).
+
+lantern(harbor, 9).
+lantern(garden, 14).
+lantern(festival, 21).
+
+stock(harbor, 4).
+stock(garden, 0).
+stock(festival, 2).
+
+in_stock(Name) :-
+    stock(Name, Count),
+    Count > 0.
+
+% price_of(+Item, -Price) for Name-Quantity pairs
+price_of(Name-Quantity, Price) :-
+    lantern(Name, Each),
+    Price is Each * Quantity.
+
+order_total(Items, Total) :-
+    maplist(price_of, Items, Prices),
+    sum_list(Prices, Total).
+
+cheapest(Name) :-
+    findall(Price-N, lantern(N, Price), Pairs),
+    keysort(Pairs, [_-Name|_]).
+
+restock(Name, Added) :-
+    retract(stock(Name, Count)),
+    !,
+    NewCount is Count + Added,
+    assertz(stock(Name, NewCount)).
+restock(Name, Added) :-
+    assertz(stock(Name, Added)).
+
+describe(Name) :-
+    (   in_stock(Name)
+    ->  format("~w is available~n", [Name])
+    ;   format("~w is sold out~n", [Name])
+    ).
+
+/* Grammar for orders such as "2 harbor and 1 festival" */
+order([Item|Items]) --> item(Item), ( " and ", order(Items) ; { Items = [] } ).
+item(Name-Count) --> number(Count), " ", word(Name).

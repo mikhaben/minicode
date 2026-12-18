@@ -1,0 +1,3 @@
+{"expect_args_contain": ["usage", "--json"]}
+{"emit": {"status": "ERROR", "error": "Authentication required"}}
+{"exit": 1}

@@ -1,0 +1,24 @@
+{
+  "commit": "2480398f687a780d56f9f025c1c43c9c87454e66",
+  "inputs": {
+    "icons.json": [
+      "apps/minicode-pc/src/shared/ui/icons.tsx",
+      "apps/minibot-pc/src/ui/Icon.tsx"
+    ],
+    "../editor-format/completion-inputs.json": [
+      "apps/minicode-pc/src/features/files/editor/editorLanguage.ts"
+    ],
+    "../apps/minicode/src/settings/settings-contract.txt": [
+      "apps/minicode-pc/src/features/settings/model/settings.ts"
+    ],
+    "../crates/theme/tests/minibot-tints.css": [
+      "apps/minibot-pc/src/styles/tokens.css"
+    ],
+    "../crates/ui/assets/providers/mono-paths.txt": [
+      "apps/minicode-pc/src/features/sessions/ui/HarnessIcon.tsx"
+    ],
+    "../crates/ui/assets/forge/paths.txt": [
+      "apps/minicode-pc/src/features/inbox/ui/InboxProviderMark.tsx"
+    ]
+  }
+}

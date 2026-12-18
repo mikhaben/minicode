@@ -1,0 +1,104 @@
+[
+  {
+    "input": {
+      "path": "a.png"
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "path": "/p/Photo.JPG"
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "path": "x.jpeg"
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "path": "x.gif"
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "path": "x.webp"
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "path": "x.avif"
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "path": "x.bmp"
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "path": "favicon.ico"
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "path": "logo.svg"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "path": "notes.md"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "path": "png"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "path": ".png"
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "path": "dir.png/"
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "path": "/p/archive.tar.gz"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "path": "Makefile"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "path": "/"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "path": ""
+    },
+    "output": false
+  }
+]

@@ -1,0 +1,15 @@
+{"expect_stdin":{"type":"get_state"}}
+{"respond":{"type":"response","id":"$id","command":"get_state","success":true,"data":{"sessionId":"pi-stop","model":{"provider":"anthropic","id":"claude-sonnet-5"},"isStreaming":false,"isCompacting":false,"pendingMessageCount":0}}}
+{"expect_stdin":{"type":"prompt","message":"N"}}
+{"respond":{"type":"response","id":"$id","command":"prompt","success":true,"data":{"disposition":"started"}}}
+{"emit":{"type":"message_update","assistantMessageEvent":{"type":"text_delta","delta":"Next"}}}
+{"expect_stdin":{"type":"prompt","streamingBehavior":"steer"}}
+{"respond":{"type":"response","id":"$id","command":"prompt","success":true,"data":{"disposition":"queued"}}}
+{"emit":{"type":"message_end","message":{"role":"assistant","content":[{"type":"text","text":"Next"}]}}}
+{"echo_message":{"type":"message_start","message":{"role":"user","content":[{"type":"text","text":"$message"}],"timestamp":2}}}
+{"emit":{"type":"message_update","assistantMessageEvent":{"type":"text_delta","delta":"Took T"}}}
+{"emit":{"type":"agent_settled"}}
+{"expect_stdin":{"type":"get_state"}}
+{"respond":{"type":"response","id":"$id","command":"get_state","success":true,"data":{"isStreaming":false,"isCompacting":false,"pendingMessageCount":0}}}
+{"expect_stdin":{"type":"get_session_stats"}}
+{"respond":{"type":"response","id":"$id","command":"get_session_stats","success":true,"data":{}}}

@@ -1,0 +1,350 @@
+[
+  {
+    "input": {
+      "name": "the first deck of a project wins",
+      "tabs": [
+        {
+          "kind": "session",
+          "id": "t-chat",
+          "contentId": "s1",
+          "focusedId": "s1",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "t2",
+          "contentId": "s2",
+          "focusedId": "s2",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "t3",
+          "contentId": "s3",
+          "focusedId": "s3",
+          "editorPanes": []
+        }
+      ],
+      "activeTabId": "t3",
+      "projectCwd": "/w",
+      "memory": [],
+      "sessions": [
+        {
+          "id": "s1",
+          "cwd": "/w"
+        },
+        {
+          "id": "s2",
+          "cwd": "/w"
+        },
+        {
+          "id": "s3",
+          "cwd": "/other"
+        },
+        {
+          "id": "s4",
+          "cwd": "/w",
+          "worktreeCwd": "/w-wt"
+        },
+        {
+          "id": "home",
+          "cwd": "~"
+        }
+      ]
+    },
+    "output": [
+      "t-chat",
+      "t3"
+    ]
+  },
+  {
+    "input": {
+      "name": "the active deck wins",
+      "tabs": [
+        {
+          "kind": "session",
+          "id": "t-chat",
+          "contentId": "s1",
+          "focusedId": "s1",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "t2",
+          "contentId": "s2",
+          "focusedId": "s2",
+          "editorPanes": []
+        }
+      ],
+      "activeTabId": "t2",
+      "projectCwd": "/w",
+      "memory": [],
+      "sessions": [
+        {
+          "id": "s1",
+          "cwd": "/w"
+        },
+        {
+          "id": "s2",
+          "cwd": "/w"
+        },
+        {
+          "id": "s3",
+          "cwd": "/other"
+        },
+        {
+          "id": "s4",
+          "cwd": "/w",
+          "worktreeCwd": "/w-wt"
+        },
+        {
+          "id": "home",
+          "cwd": "~"
+        }
+      ]
+    },
+    "output": [
+      "t2"
+    ]
+  },
+  {
+    "input": {
+      "name": "the remembered session wins over the first",
+      "tabs": [
+        {
+          "kind": "session",
+          "id": "t-chat",
+          "contentId": "s1",
+          "focusedId": "s1",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "t2",
+          "contentId": "s2",
+          "focusedId": "s2",
+          "editorPanes": []
+        }
+      ],
+      "activeTabId": "t9",
+      "projectCwd": "/w",
+      "memory": [
+        [
+          "/w",
+          "s2"
+        ]
+      ],
+      "sessions": [
+        {
+          "id": "s1",
+          "cwd": "/w"
+        },
+        {
+          "id": "s2",
+          "cwd": "/w"
+        },
+        {
+          "id": "s3",
+          "cwd": "/other"
+        },
+        {
+          "id": "s4",
+          "cwd": "/w",
+          "worktreeCwd": "/w-wt"
+        },
+        {
+          "id": "home",
+          "cwd": "~"
+        }
+      ]
+    },
+    "output": [
+      "t2"
+    ]
+  },
+  {
+    "input": {
+      "name": "the active deck beats the remembered one",
+      "tabs": [
+        {
+          "kind": "session",
+          "id": "t-chat",
+          "contentId": "s1",
+          "focusedId": "s1",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "t2",
+          "contentId": "s2",
+          "focusedId": "s2",
+          "editorPanes": []
+        }
+      ],
+      "activeTabId": "t-chat",
+      "projectCwd": "/w",
+      "memory": [
+        [
+          "/w",
+          "s2"
+        ]
+      ],
+      "sessions": [
+        {
+          "id": "s1",
+          "cwd": "/w"
+        },
+        {
+          "id": "s2",
+          "cwd": "/w"
+        },
+        {
+          "id": "s3",
+          "cwd": "/other"
+        },
+        {
+          "id": "s4",
+          "cwd": "/w",
+          "worktreeCwd": "/w-wt"
+        },
+        {
+          "id": "home",
+          "cwd": "~"
+        }
+      ]
+    },
+    "output": [
+      "t-chat"
+    ]
+  },
+  {
+    "input": {
+      "name": "worktrees, files and agents keep their own tabs",
+      "tabs": [
+        {
+          "kind": "session",
+          "id": "t-chat",
+          "contentId": "s1",
+          "focusedId": "s1",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "t4",
+          "contentId": "s4",
+          "focusedId": "s4",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "t-b",
+          "contentId": "p-b",
+          "focusedId": "p-b",
+          "editorPanes": [
+            {
+              "id": "p-b",
+              "files": [
+                {
+                  "id": "f-b",
+                  "path": "/w/b.ts",
+                  "cwd": "/w"
+                }
+              ],
+              "activeFileId": "f-b"
+            }
+          ]
+        },
+        {
+          "kind": "session",
+          "id": "ta",
+          "contentId": "s2",
+          "focusedId": "s2",
+          "editorPanes": [],
+          "agent": true
+        }
+      ],
+      "activeTabId": "t-chat",
+      "projectCwd": "/w",
+      "memory": [],
+      "sessions": [
+        {
+          "id": "s1",
+          "cwd": "/w"
+        },
+        {
+          "id": "s2",
+          "cwd": "/w"
+        },
+        {
+          "id": "s3",
+          "cwd": "/other"
+        },
+        {
+          "id": "s4",
+          "cwd": "/w",
+          "worktreeCwd": "/w-wt"
+        },
+        {
+          "id": "home",
+          "cwd": "~"
+        }
+      ]
+    },
+    "output": [
+      "t-chat",
+      "t4",
+      "t-b",
+      "ta"
+    ]
+  },
+  {
+    "input": {
+      "name": "unknown sessions share the project's deck",
+      "tabs": [
+        {
+          "kind": "session",
+          "id": "u1",
+          "contentId": "x1",
+          "focusedId": "x1",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "u2",
+          "contentId": "x2",
+          "focusedId": "x2",
+          "editorPanes": []
+        }
+      ],
+      "activeTabId": "u2",
+      "projectCwd": "/w/",
+      "memory": [],
+      "sessions": [
+        {
+          "id": "s1",
+          "cwd": "/w"
+        },
+        {
+          "id": "s2",
+          "cwd": "/w"
+        },
+        {
+          "id": "s3",
+          "cwd": "/other"
+        },
+        {
+          "id": "s4",
+          "cwd": "/w",
+          "worktreeCwd": "/w-wt"
+        },
+        {
+          "id": "home",
+          "cwd": "~"
+        }
+      ]
+    },
+    "output": [
+      "u2"
+    ]
+  }
+]

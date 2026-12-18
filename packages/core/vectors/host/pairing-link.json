@@ -1,0 +1,321 @@
+[
+  {
+    "input": {
+      "link": "https://mini.example.dev/pair#code=ABC123"
+    },
+    "output": {
+      "ok": {
+        "baseUrl": "https://mini.example.dev",
+        "code": "ABC123"
+      }
+    }
+  },
+  {
+    "input": {
+      "link": "  HTTPS://Mini.Example.DEV:443/PAIR/#CODE=abc%20def  "
+    },
+    "output": {
+      "error": {
+        "reason": "invalid_link",
+        "message": "Enter a valid host pairing link"
+      }
+    }
+  },
+  {
+    "input": {
+      "link": "HTTPS://Mini.Example.DEV:443/PAIR/#CODE=abc"
+    },
+    "output": {
+      "ok": {
+        "baseUrl": "https://mini.example.dev",
+        "code": "abc"
+      }
+    }
+  },
+  {
+    "input": {
+      "link": "https://mini.example.dev:8443/pair/#code=x%2Fy"
+    },
+    "output": {
+      "ok": {
+        "baseUrl": "https://mini.example.dev:8443",
+        "code": "x/y"
+      }
+    }
+  },
+  {
+    "input": {
+      "link": "https://mini.example.dev./pair#code=ok"
+    },
+    "output": {
+      "ok": {
+        "baseUrl": "https://mini.example.dev.",
+        "code": "ok"
+      }
+    }
+  },
+  {
+    "input": {
+      "link": "http://127.0.0.1:3790/pair#code=local"
+    },
+    "output": {
+      "ok": {
+        "baseUrl": "http://127.0.0.1:3790",
+        "code": "local"
+      }
+    }
+  },
+  {
+    "input": {
+      "link": "http://127.000.0.1/pair#code=octal"
+    },
+    "output": {
+      "error": {
+        "reason": "invalid_link",
+        "message": "Enter a valid host pairing link"
+      }
+    }
+  },
+  {
+    "input": {
+      "link": "http://[::1]:80/pair#code=v6"
+    },
+    "output": {
+      "ok": {
+        "baseUrl": "http://[::1]",
+        "code": "v6"
+      }
+    }
+  },
+  {
+    "input": {
+      "link": "http://[0:0:0:0:0:0:0:1]/pair#code=v6full"
+    },
+    "output": {
+      "ok": {
+        "baseUrl": "http://[0:0:0:0:0:0:0:1]",
+        "code": "v6full"
+      }
+    }
+  },
+  {
+    "input": {
+      "link": "https://[2001:DB8::1]/pair#code=v6"
+    },
+    "output": {
+      "ok": {
+        "baseUrl": "https://[2001:db8::1]",
+        "code": "v6"
+      }
+    }
+  },
+  {
+    "input": {
+      "link": "http://[1::2::3]/pair#code=bad"
+    },
+    "output": {
+      "error": {
+        "reason": "invalid_link",
+        "message": "Enter a valid host pairing link"
+      }
+    }
+  },
+  {
+    "input": {
+      "link": "http://localhost/pair#code=nope"
+    },
+    "output": {
+      "error": {
+        "reason": "insecure_link",
+        "message": "Use 127.0.0.1 instead of localhost"
+      }
+    }
+  },
+  {
+    "input": {
+      "link": "https://localhost/pair#code=fine"
+    },
+    "output": {
+      "ok": {
+        "baseUrl": "https://localhost",
+        "code": "fine"
+      }
+    }
+  },
+  {
+    "input": {
+      "link": "http://mini.example.dev/pair#code=plain"
+    },
+    "output": {
+      "error": {
+        "reason": "insecure_link",
+        "message": "Pairing requires HTTPS except on a loopback host"
+      }
+    }
+  },
+  {
+    "input": {
+      "link": "https://mini.example.dev/pair?x=1#code=a"
+    },
+    "output": {
+      "error": {
+        "reason": "invalid_link",
+        "message": "Enter a valid host pairing link"
+      }
+    }
+  },
+  {
+    "input": {
+      "link": "https://mini.example.dev/pairing#code=a"
+    },
+    "output": {
+      "error": {
+        "reason": "invalid_link",
+        "message": "Enter a valid host pairing link"
+      }
+    }
+  },
+  {
+    "input": {
+      "link": "https://mini.example.dev/pair#code="
+    },
+    "output": {
+      "error": {
+        "reason": "invalid_link",
+        "message": "Enter a valid host pairing link"
+      }
+    }
+  },
+  {
+    "input": {
+      "link": "https://mini.example.dev/pair#code=a&b"
+    },
+    "output": {
+      "error": {
+        "reason": "invalid_link",
+        "message": "Enter a valid host pairing link"
+      }
+    }
+  },
+  {
+    "input": {
+      "link": "https://mini.example.dev/pair#code=%E0%A4"
+    },
+    "output": {
+      "error": {
+        "reason": "invalid_link",
+        "message": "Enter a valid host pairing link"
+      }
+    }
+  },
+  {
+    "input": {
+      "link": "https://mini.example.dev/pair#code=%zz"
+    },
+    "output": {
+      "error": {
+        "reason": "invalid_link",
+        "message": "Enter a valid host pairing link"
+      }
+    }
+  },
+  {
+    "input": {
+      "link": "https://mini.example.dev/pair#code=%C3%A9t%C3%A9"
+    },
+    "output": {
+      "ok": {
+        "baseUrl": "https://mini.example.dev",
+        "code": "été"
+      }
+    }
+  },
+  {
+    "input": {
+      "link": "https://mini.example.dev:70000/pair#code=a"
+    },
+    "output": {
+      "error": {
+        "reason": "invalid_link",
+        "message": "Enter a valid host pairing link"
+      }
+    }
+  },
+  {
+    "input": {
+      "link": "https://mini.example.dev:00080/pair#code=a"
+    },
+    "output": {
+      "ok": {
+        "baseUrl": "https://mini.example.dev:80",
+        "code": "a"
+      }
+    }
+  },
+  {
+    "input": {
+      "link": "https://-bad.example/pair#code=a"
+    },
+    "output": {
+      "error": {
+        "reason": "invalid_link",
+        "message": "Enter a valid host pairing link"
+      }
+    }
+  },
+  {
+    "input": {
+      "link": "https://mini_example.dev/pair#code=a"
+    },
+    "output": {
+      "error": {
+        "reason": "invalid_link",
+        "message": "Enter a valid host pairing link"
+      }
+    }
+  },
+  {
+    "input": {
+      "link": "https://256.1.1.1/pair#code=a"
+    },
+    "output": {
+      "error": {
+        "reason": "invalid_link",
+        "message": "Enter a valid host pairing link"
+      }
+    }
+  },
+  {
+    "input": {
+      "link": "ftp://mini.example.dev/pair#code=a"
+    },
+    "output": {
+      "error": {
+        "reason": "invalid_link",
+        "message": "Enter a valid host pairing link"
+      }
+    }
+  },
+  {
+    "input": {
+      "link": "https:///pair#code=a"
+    },
+    "output": {
+      "error": {
+        "reason": "invalid_link",
+        "message": "Enter a valid host pairing link"
+      }
+    }
+  },
+  {
+    "input": {
+      "link": "https://mini.example.dev/pair#code=a%E2%80%83b"
+    },
+    "output": {
+      "error": {
+        "reason": "invalid_link",
+        "message": "Enter a valid host pairing link"
+      }
+    }
+  }
+]

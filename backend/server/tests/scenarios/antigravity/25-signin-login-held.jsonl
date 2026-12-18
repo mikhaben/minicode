@@ -1,0 +1,4 @@
+{"expect_args_contain": ["acp", "--login"]}
+{"emit_text": "https://accounts.google.com/o/oauth2/auth?client_id=agy&redirect_uri=https%3A%2F%2Fantigravity.google%2Foauth-callback&response_type=code&scope=openid&state=st-synthetic"}
+{"expect_stdin_text": "a code that never comes"}
+{"exit": 0}

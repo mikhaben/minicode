@@ -1,0 +1,25 @@
+Windows Registry Editor Version 5.00
+
+; Adds "Open in Lantern" to the folder context menu.
+; Replace the install path before importing.
+
+[HKEY_CLASSES_ROOT\Directory\shell\OpenInLantern]
+@="Open in &Lantern"
+"Icon"="\"C:\\Program Files\\Lantern\\lantern.exe\",0"
+
+[HKEY_CLASSES_ROOT\Directory\shell\OpenInLantern\command]
+@="\"C:\\Program Files\\Lantern\\lantern.exe\" \"%V\""
+
+[HKEY_CURRENT_USER\Software\Lantern\Settings]
+"Theme"="dark"
+"StartMinimized"=dword:00000001
+"RecentLimit"=dword:0000000a
+"WindowPlacement"=hex:2c,00,00,00,02,00,00,00,03,00,00,00
+"SearchPaths"=hex(7):43,00,3a,00,5c,00,00,00,00,00
+
+; Remove a value left by an older version
+[HKEY_CURRENT_USER\Software\Lantern\Settings]
+"LegacyMode"=-
+
+; Remove a whole key
+[-HKEY_CURRENT_USER\Software\Lantern\Cache]

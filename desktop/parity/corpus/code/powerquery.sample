@@ -1,0 +1,24 @@
+// Orders per region, with a running total per month
+let
+    Source = Csv.Document(File.Contents("C:\data\orders.csv"), [Delimiter = ",", Encoding = 65001]),
+    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+    Typed = Table.TransformColumnTypes(Promoted, {
+        {"OrderDate", type date},
+        {"Region", type text},
+        {"Amount", type number}
+    }),
+    /* Drop test orders and empty amounts */
+    Filtered = Table.SelectRows(Typed, each [Region] <> "Test" and [Amount] <> null),
+    WithMonth = Table.AddColumn(Filtered, "Month", each Date.StartOfMonth([OrderDate]), type date),
+    Grouped = Table.Group(WithMonth, {"Region", "Month"}, {
+        {"Total", each List.Sum([Amount]), type number},
+        {"Orders", each Table.RowCount(_), Int64.Type}
+    }),
+    Sorted = Table.Sort(Grouped, {{"Region", Order.Ascending}, {"Month", Order.Ascending}}),
+    Running = (rows as table) as table =>
+        let
+            Totals = List.Accumulate(rows[Total], {}, (sums, value) => sums & {List.Last(sums, 0) + value})
+        in
+            Table.FromColumns(Table.ToColumns(rows) & {Totals}, Table.ColumnNames(rows) & {"Running"})
+in
+    Running(Sorted)

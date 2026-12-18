@@ -1,0 +1,14 @@
+{"expect_args_contain": ["app-server"]}
+{"expect_stdin": {"method": "initialize", "params": {"clientInfo": {"name": "minicode", "title": "Minicode"}, "capabilities": {"experimentalApi": true}}}}
+{"respond": {"id": "$id", "result": {"userAgent": "fake-codex"}}}
+{"expect_stdin": {"method": "initialized"}}
+{"expect_stdin": {"method": "thread/start", "params": {}}}
+{"respond": {"id": "$id", "result": {"thread": {"id": "thr_1"}, "model": "gpt-5.6"}}}
+{"expect_stdin": {"method": "turn/start", "params": {"threadId": "thr_1"}}}
+{"respond": {"id": "$id", "result": {"turn": {"id": "turn_1", "status": "inProgress"}}}}
+{"emit": {"method": "turn/started", "params": {"threadId": "thr_1", "turn": {"id": "turn_1", "status": "inProgress"}}}}
+{"emit": {"method": "turn/completed", "params": {"threadId": "thr_1", "turn": {"id": "turn_1", "status": "completed"}}}}
+{"expect_stdin": {"method": "thread/turns/list", "params": {"threadId": "thr_1", "limit": 100, "sortDirection": "desc", "itemsView": "summary"}}}
+{"respond": {"id": "$id", "result": {"data": [{"id": "compact_1", "items": [{"type": "contextCompaction", "id": "compact_item"}]}, {"id": "turn_1", "items": [{"type": "userMessage", "id": "user_item"}]}]}}}
+{"expect_stdin": {"method": "thread/revert", "params": {"threadId": "thr_1", "beforeTurnId": "turn_1"}}}
+{"respond": {"id": "$id", "result": {}}}

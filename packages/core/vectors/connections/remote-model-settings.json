@@ -1,0 +1,880 @@
+[
+  {
+    "input": {
+      "provider": "claude",
+      "modelId": "claude:sonnet-5",
+      "saved": {}
+    },
+    "output": [
+      {
+        "id": "effort",
+        "label": "Reasoning",
+        "kind": "select",
+        "value": "high",
+        "options": [
+          {
+            "value": "low",
+            "label": "Low"
+          },
+          {
+            "value": "medium",
+            "label": "Medium"
+          },
+          {
+            "value": "high",
+            "label": "High"
+          },
+          {
+            "value": "xhigh",
+            "label": "Extra High"
+          },
+          {
+            "value": "max",
+            "label": "Max"
+          },
+          {
+            "value": "ultracode",
+            "label": "Ultracode"
+          },
+          {
+            "value": "ultrathink",
+            "label": "Ultrathink"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "input": {
+      "provider": "claude",
+      "modelId": "claude:opus-5",
+      "saved": {}
+    },
+    "output": [
+      {
+        "id": "effort",
+        "label": "Reasoning",
+        "kind": "select",
+        "value": "high",
+        "options": [
+          {
+            "value": "low",
+            "label": "Low"
+          },
+          {
+            "value": "medium",
+            "label": "Medium"
+          },
+          {
+            "value": "high",
+            "label": "High"
+          },
+          {
+            "value": "xhigh",
+            "label": "Extra High"
+          },
+          {
+            "value": "max",
+            "label": "Max"
+          },
+          {
+            "value": "ultracode",
+            "label": "Ultracode"
+          },
+          {
+            "value": "ultrathink",
+            "label": "Ultrathink"
+          }
+        ]
+      },
+      {
+        "id": "fast",
+        "label": "Fast",
+        "kind": "toggle",
+        "value": "false",
+        "options": [
+          {
+            "value": "true",
+            "label": "On"
+          },
+          {
+            "value": "false",
+            "label": "Off"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "input": {
+      "provider": "claude",
+      "modelId": "claude:opus-5-5",
+      "saved": {}
+    },
+    "output": [
+      {
+        "id": "effort",
+        "label": "Reasoning",
+        "kind": "select",
+        "value": "high",
+        "options": [
+          {
+            "value": "low",
+            "label": "Low"
+          },
+          {
+            "value": "medium",
+            "label": "Medium"
+          },
+          {
+            "value": "high",
+            "label": "High"
+          },
+          {
+            "value": "xhigh",
+            "label": "Extra High"
+          },
+          {
+            "value": "max",
+            "label": "Max"
+          },
+          {
+            "value": "ultracode",
+            "label": "Ultracode"
+          },
+          {
+            "value": "ultrathink",
+            "label": "Ultrathink"
+          }
+        ]
+      },
+      {
+        "id": "fast",
+        "label": "Fast",
+        "kind": "toggle",
+        "value": "false",
+        "options": [
+          {
+            "value": "true",
+            "label": "On"
+          },
+          {
+            "value": "false",
+            "label": "Off"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "input": {
+      "provider": "claude",
+      "modelId": "claude:fable-5",
+      "saved": {}
+    },
+    "output": [
+      {
+        "id": "effort",
+        "label": "Reasoning",
+        "kind": "select",
+        "value": "high",
+        "options": [
+          {
+            "value": "low",
+            "label": "Low"
+          },
+          {
+            "value": "medium",
+            "label": "Medium"
+          },
+          {
+            "value": "high",
+            "label": "High"
+          },
+          {
+            "value": "xhigh",
+            "label": "Extra High"
+          },
+          {
+            "value": "max",
+            "label": "Max"
+          },
+          {
+            "value": "ultracode",
+            "label": "Ultracode"
+          },
+          {
+            "value": "ultrathink",
+            "label": "Ultrathink"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "input": {
+      "provider": "claude",
+      "modelId": "claude:opus-4.8",
+      "saved": {}
+    },
+    "output": [
+      {
+        "id": "effort",
+        "label": "Reasoning",
+        "kind": "select",
+        "value": "high",
+        "options": [
+          {
+            "value": "low",
+            "label": "Low"
+          },
+          {
+            "value": "medium",
+            "label": "Medium"
+          },
+          {
+            "value": "high",
+            "label": "High"
+          },
+          {
+            "value": "xhigh",
+            "label": "Extra High"
+          },
+          {
+            "value": "max",
+            "label": "Max"
+          },
+          {
+            "value": "ultracode",
+            "label": "Ultracode"
+          },
+          {
+            "value": "ultrathink",
+            "label": "Ultrathink"
+          }
+        ]
+      },
+      {
+        "id": "fast",
+        "label": "Fast",
+        "kind": "toggle",
+        "value": "false",
+        "options": [
+          {
+            "value": "true",
+            "label": "On"
+          },
+          {
+            "value": "false",
+            "label": "Off"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "input": {
+      "provider": "claude",
+      "modelId": "claude:opus-4.7",
+      "saved": {}
+    },
+    "output": [
+      {
+        "id": "effort",
+        "label": "Reasoning",
+        "kind": "select",
+        "value": "xhigh",
+        "options": [
+          {
+            "value": "low",
+            "label": "Low"
+          },
+          {
+            "value": "medium",
+            "label": "Medium"
+          },
+          {
+            "value": "high",
+            "label": "High"
+          },
+          {
+            "value": "xhigh",
+            "label": "Extra High"
+          },
+          {
+            "value": "max",
+            "label": "Max"
+          },
+          {
+            "value": "ultrathink",
+            "label": "Ultrathink"
+          }
+        ]
+      },
+      {
+        "id": "fast",
+        "label": "Fast",
+        "kind": "toggle",
+        "value": "false",
+        "options": [
+          {
+            "value": "true",
+            "label": "On"
+          },
+          {
+            "value": "false",
+            "label": "Off"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "input": {
+      "provider": "claude",
+      "modelId": "claude:opus-4.6",
+      "saved": {}
+    },
+    "output": [
+      {
+        "id": "effort",
+        "label": "Reasoning",
+        "kind": "select",
+        "value": "high",
+        "options": [
+          {
+            "value": "low",
+            "label": "Low"
+          },
+          {
+            "value": "medium",
+            "label": "Medium"
+          },
+          {
+            "value": "high",
+            "label": "High"
+          },
+          {
+            "value": "max",
+            "label": "Max"
+          },
+          {
+            "value": "ultrathink",
+            "label": "Ultrathink"
+          }
+        ]
+      },
+      {
+        "id": "fast",
+        "label": "Fast",
+        "kind": "toggle",
+        "value": "false",
+        "options": [
+          {
+            "value": "true",
+            "label": "On"
+          },
+          {
+            "value": "false",
+            "label": "Off"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "input": {
+      "provider": "claude",
+      "modelId": "claude:sonnet-4.6",
+      "saved": {}
+    },
+    "output": [
+      {
+        "id": "effort",
+        "label": "Reasoning",
+        "kind": "select",
+        "value": "high",
+        "options": [
+          {
+            "value": "low",
+            "label": "Low"
+          },
+          {
+            "value": "medium",
+            "label": "Medium"
+          },
+          {
+            "value": "high",
+            "label": "High"
+          },
+          {
+            "value": "max",
+            "label": "Max"
+          },
+          {
+            "value": "ultrathink",
+            "label": "Ultrathink"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "input": {
+      "provider": "claude",
+      "modelId": "claude:haiku-4.5",
+      "saved": {}
+    },
+    "output": [
+      {
+        "id": "thinking",
+        "label": "Thinking",
+        "kind": "toggle",
+        "value": "false",
+        "options": [
+          {
+            "value": "true",
+            "label": "On"
+          },
+          {
+            "value": "false",
+            "label": "Off"
+          }
+        ]
+      },
+      {
+        "id": "effort",
+        "label": "Reasoning",
+        "kind": "select",
+        "value": "high",
+        "options": [
+          {
+            "value": "low",
+            "label": "Low"
+          },
+          {
+            "value": "medium",
+            "label": "Medium"
+          },
+          {
+            "value": "high",
+            "label": "High"
+          },
+          {
+            "value": "max",
+            "label": "Max"
+          },
+          {
+            "value": "ultrathink",
+            "label": "Ultrathink"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "input": {
+      "provider": "claude",
+      "modelId": "claude:opus-4.5",
+      "saved": {}
+    },
+    "output": [
+      {
+        "id": "effort",
+        "label": "Reasoning",
+        "kind": "select",
+        "value": "high",
+        "options": [
+          {
+            "value": "low",
+            "label": "Low"
+          },
+          {
+            "value": "medium",
+            "label": "Medium"
+          },
+          {
+            "value": "high",
+            "label": "High"
+          },
+          {
+            "value": "max",
+            "label": "Max"
+          }
+        ]
+      },
+      {
+        "id": "fast",
+        "label": "Fast",
+        "kind": "toggle",
+        "value": "false",
+        "options": [
+          {
+            "value": "true",
+            "label": "On"
+          },
+          {
+            "value": "false",
+            "label": "Off"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "input": {
+      "provider": "opencode",
+      "modelId": "opencode:glm-5",
+      "saved": {}
+    },
+    "output": []
+  },
+  {
+    "input": {
+      "provider": "opencode",
+      "modelId": "opencode:minimax-m2.5",
+      "saved": {}
+    },
+    "output": []
+  },
+  {
+    "input": {
+      "provider": "opencode",
+      "modelId": "opencode:kimi-k2.5",
+      "saved": {}
+    },
+    "output": []
+  },
+  {
+    "input": {
+      "provider": "opencode",
+      "modelId": "opencode:deepseek-v4-flash",
+      "saved": {}
+    },
+    "output": []
+  },
+  {
+    "input": {
+      "provider": "opencode",
+      "modelId": "opencode:qwen-3.5",
+      "saved": {}
+    },
+    "output": []
+  },
+  {
+    "input": {
+      "provider": "opencode",
+      "modelId": "opencode:claude-sonnet-4.6",
+      "saved": {}
+    },
+    "output": []
+  },
+  {
+    "input": {
+      "provider": "opencode",
+      "modelId": "opencode:gpt-5.4",
+      "saved": {}
+    },
+    "output": []
+  },
+  {
+    "input": {
+      "provider": "pi",
+      "modelId": "pi:default",
+      "saved": {}
+    },
+    "output": []
+  },
+  {
+    "input": {
+      "provider": "claude",
+      "modelId": "claude:missing",
+      "saved": {
+        "custom": "my-choice",
+        "effort": "retired",
+        "reasoningEffort": "max",
+        "serviceTier": "priority"
+      }
+    },
+    "output": [
+      {
+        "id": "effort",
+        "label": "Reasoning",
+        "kind": "select",
+        "value": "high",
+        "options": [
+          {
+            "value": "low",
+            "label": "Low"
+          },
+          {
+            "value": "medium",
+            "label": "Medium"
+          },
+          {
+            "value": "high",
+            "label": "High"
+          },
+          {
+            "value": "max",
+            "label": "Max"
+          },
+          {
+            "value": "ultrathink",
+            "label": "Ultrathink"
+          },
+          {
+            "value": "retired",
+            "label": "retired (saved)"
+          }
+        ]
+      },
+      {
+        "id": "custom",
+        "label": "custom",
+        "kind": "select",
+        "value": "my-choice",
+        "options": [
+          {
+            "value": "my-choice",
+            "label": "my-choice"
+          }
+        ]
+      },
+      {
+        "id": "reasoningEffort",
+        "label": "reasoningEffort",
+        "kind": "select",
+        "value": "max",
+        "options": [
+          {
+            "value": "max",
+            "label": "max"
+          }
+        ]
+      },
+      {
+        "id": "serviceTier",
+        "label": "serviceTier",
+        "kind": "select",
+        "value": "priority",
+        "options": [
+          {
+            "value": "priority",
+            "label": "priority"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "input": {
+      "provider": "codex",
+      "modelId": "codex:missing",
+      "saved": {
+        "custom": "my-choice",
+        "effort": "retired",
+        "reasoningEffort": "max",
+        "serviceTier": "priority"
+      }
+    },
+    "output": [
+      {
+        "id": "reasoningEffort",
+        "label": "Reasoning",
+        "kind": "select",
+        "value": "high",
+        "options": [
+          {
+            "value": "low",
+            "label": "Low"
+          },
+          {
+            "value": "medium",
+            "label": "Medium"
+          },
+          {
+            "value": "high",
+            "label": "High"
+          },
+          {
+            "value": "xhigh",
+            "label": "Extra High"
+          },
+          {
+            "value": "max",
+            "label": "Max (saved)"
+          }
+        ]
+      },
+      {
+        "id": "custom",
+        "label": "custom",
+        "kind": "select",
+        "value": "my-choice",
+        "options": [
+          {
+            "value": "my-choice",
+            "label": "my-choice"
+          }
+        ]
+      },
+      {
+        "id": "effort",
+        "label": "effort",
+        "kind": "select",
+        "value": "retired",
+        "options": [
+          {
+            "value": "retired",
+            "label": "retired"
+          }
+        ]
+      },
+      {
+        "id": "serviceTier",
+        "label": "Service Tier",
+        "kind": "select",
+        "value": "default",
+        "options": [
+          {
+            "value": "default",
+            "label": "Standard"
+          },
+          {
+            "value": "fast",
+            "label": "Fast"
+          },
+          {
+            "value": "priority",
+            "label": "priority (saved)"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "input": {
+      "provider": "opencode",
+      "modelId": "opencode:missing",
+      "saved": {
+        "custom": "my-choice",
+        "effort": "retired",
+        "reasoningEffort": "max",
+        "serviceTier": "priority"
+      }
+    },
+    "output": [
+      {
+        "id": "custom",
+        "label": "custom",
+        "kind": "select",
+        "value": "my-choice",
+        "options": [
+          {
+            "value": "my-choice",
+            "label": "my-choice"
+          }
+        ]
+      },
+      {
+        "id": "effort",
+        "label": "effort",
+        "kind": "select",
+        "value": "retired",
+        "options": [
+          {
+            "value": "retired",
+            "label": "retired"
+          }
+        ]
+      },
+      {
+        "id": "reasoningEffort",
+        "label": "reasoningEffort",
+        "kind": "select",
+        "value": "max",
+        "options": [
+          {
+            "value": "max",
+            "label": "max"
+          }
+        ]
+      },
+      {
+        "id": "serviceTier",
+        "label": "serviceTier",
+        "kind": "select",
+        "value": "priority",
+        "options": [
+          {
+            "value": "priority",
+            "label": "priority"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "input": {
+      "provider": "pi",
+      "modelId": "pi:missing",
+      "saved": {
+        "custom": "my-choice",
+        "effort": "retired",
+        "reasoningEffort": "max",
+        "serviceTier": "priority"
+      }
+    },
+    "output": [
+      {
+        "id": "custom",
+        "label": "custom",
+        "kind": "select",
+        "value": "my-choice",
+        "options": [
+          {
+            "value": "my-choice",
+            "label": "my-choice"
+          }
+        ]
+      },
+      {
+        "id": "effort",
+        "label": "effort",
+        "kind": "select",
+        "value": "retired",
+        "options": [
+          {
+            "value": "retired",
+            "label": "retired"
+          }
+        ]
+      },
+      {
+        "id": "reasoningEffort",
+        "label": "reasoningEffort",
+        "kind": "select",
+        "value": "max",
+        "options": [
+          {
+            "value": "max",
+            "label": "max"
+          }
+        ]
+      },
+      {
+        "id": "serviceTier",
+        "label": "serviceTier",
+        "kind": "select",
+        "value": "priority",
+        "options": [
+          {
+            "value": "priority",
+            "label": "priority"
+          }
+        ]
+      }
+    ]
+  }
+]

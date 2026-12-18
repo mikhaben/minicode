@@ -1,0 +1,1084 @@
+[
+  {
+    "input": {
+      "op": "add",
+      "list": [
+        {
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {
+            "effort": "high"
+          }
+        }
+      ],
+      "entry": {
+        "harness": "codex",
+        "model": "codex:gpt-6"
+      }
+    },
+    "output": [
+      {
+        "harness": "claude",
+        "model": "claude:opus",
+        "modelSettings": {
+          "effort": "high"
+        }
+      },
+      {
+        "harness": "codex",
+        "model": "codex:gpt-6"
+      }
+    ]
+  },
+  {
+    "input": {
+      "op": "add",
+      "list": [
+        {
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {
+            "effort": "high"
+          }
+        },
+        {
+          "harness": "codex",
+          "model": "codex:gpt-6"
+        }
+      ],
+      "entry": {
+        "harness": "codex",
+        "model": "codex:gpt-6",
+        "modelSettings": {
+          "reasoning": "high"
+        }
+      }
+    },
+    "output": [
+      {
+        "harness": "claude",
+        "model": "claude:opus",
+        "modelSettings": {
+          "effort": "high"
+        }
+      },
+      {
+        "harness": "codex",
+        "model": "codex:gpt-6"
+      }
+    ]
+  },
+  {
+    "input": {
+      "op": "add",
+      "list": [
+        {
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {
+            "effort": "high"
+          }
+        },
+        {
+          "harness": "codex",
+          "model": "codex:gpt-6"
+        },
+        {
+          "harness": "pi",
+          "model": "pi:grok"
+        },
+        {
+          "harness": "opencode",
+          "model": "opencode:zen-1"
+        },
+        {
+          "harness": "claude",
+          "model": "claude:sonnet"
+        }
+      ],
+      "entry": {
+        "harness": "claude",
+        "model": "claude:haiku"
+      }
+    },
+    "output": [
+      {
+        "harness": "claude",
+        "model": "claude:opus",
+        "modelSettings": {
+          "effort": "high"
+        }
+      },
+      {
+        "harness": "codex",
+        "model": "codex:gpt-6"
+      },
+      {
+        "harness": "pi",
+        "model": "pi:grok"
+      },
+      {
+        "harness": "opencode",
+        "model": "opencode:zen-1"
+      },
+      {
+        "harness": "claude",
+        "model": "claude:sonnet"
+      }
+    ]
+  },
+  {
+    "input": {
+      "op": "replace",
+      "list": [
+        {
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {
+            "effort": "high"
+          }
+        },
+        {
+          "harness": "codex",
+          "model": "codex:gpt-6"
+        },
+        {
+          "harness": "pi",
+          "model": "pi:grok"
+        }
+      ],
+      "index": 1,
+      "entry": {
+        "harness": "opencode",
+        "model": "opencode:zen-1"
+      }
+    },
+    "output": [
+      {
+        "harness": "claude",
+        "model": "claude:opus",
+        "modelSettings": {
+          "effort": "high"
+        }
+      },
+      {
+        "harness": "opencode",
+        "model": "opencode:zen-1"
+      },
+      {
+        "harness": "pi",
+        "model": "pi:grok"
+      }
+    ]
+  },
+  {
+    "input": {
+      "op": "replace",
+      "list": [
+        {
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {
+            "effort": "high"
+          }
+        },
+        {
+          "harness": "codex",
+          "model": "codex:gpt-6"
+        },
+        {
+          "harness": "pi",
+          "model": "pi:grok"
+        }
+      ],
+      "index": 1,
+      "entry": {
+        "harness": "pi",
+        "model": "pi:grok"
+      }
+    },
+    "output": [
+      {
+        "harness": "claude",
+        "model": "claude:opus",
+        "modelSettings": {
+          "effort": "high"
+        }
+      },
+      {
+        "harness": "codex",
+        "model": "codex:gpt-6"
+      },
+      {
+        "harness": "pi",
+        "model": "pi:grok"
+      }
+    ]
+  },
+  {
+    "input": {
+      "op": "replace",
+      "list": [
+        {
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {
+            "effort": "high"
+          }
+        },
+        {
+          "harness": "codex",
+          "model": "codex:gpt-6"
+        },
+        {
+          "harness": "pi",
+          "model": "pi:grok"
+        }
+      ],
+      "index": 1,
+      "entry": {
+        "harness": "codex",
+        "model": "codex:gpt-6",
+        "modelSettings": {
+          "reasoning": "low"
+        }
+      }
+    },
+    "output": [
+      {
+        "harness": "claude",
+        "model": "claude:opus",
+        "modelSettings": {
+          "effort": "high"
+        }
+      },
+      {
+        "harness": "codex",
+        "model": "codex:gpt-6",
+        "modelSettings": {
+          "reasoning": "low"
+        }
+      },
+      {
+        "harness": "pi",
+        "model": "pi:grok"
+      }
+    ]
+  },
+  {
+    "input": {
+      "op": "remove",
+      "list": [
+        {
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {
+            "effort": "high"
+          }
+        },
+        {
+          "harness": "codex",
+          "model": "codex:gpt-6"
+        },
+        {
+          "harness": "pi",
+          "model": "pi:grok"
+        }
+      ],
+      "index": 0
+    },
+    "output": [
+      {
+        "harness": "codex",
+        "model": "codex:gpt-6"
+      },
+      {
+        "harness": "pi",
+        "model": "pi:grok"
+      }
+    ]
+  },
+  {
+    "input": {
+      "op": "remove",
+      "list": [
+        {
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {
+            "effort": "high"
+          }
+        },
+        {
+          "harness": "codex",
+          "model": "codex:gpt-6"
+        },
+        {
+          "harness": "pi",
+          "model": "pi:grok"
+        }
+      ],
+      "index": 5
+    },
+    "output": [
+      {
+        "harness": "claude",
+        "model": "claude:opus",
+        "modelSettings": {
+          "effort": "high"
+        }
+      },
+      {
+        "harness": "codex",
+        "model": "codex:gpt-6"
+      },
+      {
+        "harness": "pi",
+        "model": "pi:grok"
+      }
+    ]
+  },
+  {
+    "input": {
+      "op": "move",
+      "list": [
+        {
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {
+            "effort": "high"
+          }
+        },
+        {
+          "harness": "codex",
+          "model": "codex:gpt-6"
+        },
+        {
+          "harness": "pi",
+          "model": "pi:grok"
+        }
+      ],
+      "index": 0,
+      "delta": 1
+    },
+    "output": [
+      {
+        "harness": "codex",
+        "model": "codex:gpt-6"
+      },
+      {
+        "harness": "claude",
+        "model": "claude:opus",
+        "modelSettings": {
+          "effort": "high"
+        }
+      },
+      {
+        "harness": "pi",
+        "model": "pi:grok"
+      }
+    ]
+  },
+  {
+    "input": {
+      "op": "move",
+      "list": [
+        {
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {
+            "effort": "high"
+          }
+        },
+        {
+          "harness": "codex",
+          "model": "codex:gpt-6"
+        },
+        {
+          "harness": "pi",
+          "model": "pi:grok"
+        }
+      ],
+      "index": 2,
+      "delta": -2
+    },
+    "output": [
+      {
+        "harness": "pi",
+        "model": "pi:grok"
+      },
+      {
+        "harness": "claude",
+        "model": "claude:opus",
+        "modelSettings": {
+          "effort": "high"
+        }
+      },
+      {
+        "harness": "codex",
+        "model": "codex:gpt-6"
+      }
+    ]
+  },
+  {
+    "input": {
+      "op": "move",
+      "list": [
+        {
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {
+            "effort": "high"
+          }
+        },
+        {
+          "harness": "codex",
+          "model": "codex:gpt-6"
+        },
+        {
+          "harness": "pi",
+          "model": "pi:grok"
+        }
+      ],
+      "index": 0,
+      "delta": -1
+    },
+    "output": [
+      {
+        "harness": "claude",
+        "model": "claude:opus",
+        "modelSettings": {
+          "effort": "high"
+        }
+      },
+      {
+        "harness": "codex",
+        "model": "codex:gpt-6"
+      },
+      {
+        "harness": "pi",
+        "model": "pi:grok"
+      }
+    ]
+  },
+  {
+    "input": {
+      "op": "move",
+      "list": [
+        {
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {
+            "effort": "high"
+          }
+        },
+        {
+          "harness": "codex",
+          "model": "codex:gpt-6"
+        },
+        {
+          "harness": "pi",
+          "model": "pi:grok"
+        }
+      ],
+      "index": 2,
+      "delta": 1
+    },
+    "output": [
+      {
+        "harness": "claude",
+        "model": "claude:opus",
+        "modelSettings": {
+          "effort": "high"
+        }
+      },
+      {
+        "harness": "codex",
+        "model": "codex:gpt-6"
+      },
+      {
+        "harness": "pi",
+        "model": "pi:grok"
+      }
+    ]
+  },
+  {
+    "input": {
+      "op": "move",
+      "list": [
+        {
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {
+            "effort": "high"
+          }
+        },
+        {
+          "harness": "codex",
+          "model": "codex:gpt-6"
+        },
+        {
+          "harness": "pi",
+          "model": "pi:grok"
+        }
+      ],
+      "index": 3,
+      "delta": -1
+    },
+    "output": [
+      {
+        "harness": "claude",
+        "model": "claude:opus",
+        "modelSettings": {
+          "effort": "high"
+        }
+      },
+      {
+        "harness": "codex",
+        "model": "codex:gpt-6"
+      },
+      {
+        "harness": "pi",
+        "model": "pi:grok"
+      }
+    ]
+  },
+  {
+    "input": {
+      "op": "apply",
+      "list": [
+        {
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {
+            "effort": "high"
+          }
+        },
+        {
+          "harness": "codex",
+          "model": "codex:gpt-6"
+        },
+        {
+          "harness": "pi",
+          "model": "pi:grok"
+        }
+      ],
+      "index": 1,
+      "action": "up"
+    },
+    "output": [
+      {
+        "harness": "codex",
+        "model": "codex:gpt-6"
+      },
+      {
+        "harness": "claude",
+        "model": "claude:opus",
+        "modelSettings": {
+          "effort": "high"
+        }
+      },
+      {
+        "harness": "pi",
+        "model": "pi:grok"
+      }
+    ]
+  },
+  {
+    "input": {
+      "op": "apply",
+      "list": [
+        {
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {
+            "effort": "high"
+          }
+        },
+        {
+          "harness": "codex",
+          "model": "codex:gpt-6"
+        },
+        {
+          "harness": "pi",
+          "model": "pi:grok"
+        }
+      ],
+      "index": 1,
+      "action": "down"
+    },
+    "output": [
+      {
+        "harness": "claude",
+        "model": "claude:opus",
+        "modelSettings": {
+          "effort": "high"
+        }
+      },
+      {
+        "harness": "pi",
+        "model": "pi:grok"
+      },
+      {
+        "harness": "codex",
+        "model": "codex:gpt-6"
+      }
+    ]
+  },
+  {
+    "input": {
+      "op": "apply",
+      "list": [
+        {
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {
+            "effort": "high"
+          }
+        },
+        {
+          "harness": "codex",
+          "model": "codex:gpt-6"
+        },
+        {
+          "harness": "pi",
+          "model": "pi:grok"
+        }
+      ],
+      "index": 1,
+      "action": "remove"
+    },
+    "output": [
+      {
+        "harness": "claude",
+        "model": "claude:opus",
+        "modelSettings": {
+          "effort": "high"
+        }
+      },
+      {
+        "harness": "pi",
+        "model": "pi:grok"
+      }
+    ]
+  },
+  {
+    "input": {
+      "op": "visible",
+      "list": [
+        {
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {
+            "effort": "high"
+          }
+        },
+        {
+          "harness": "codex",
+          "model": "codex:gpt-6"
+        },
+        {
+          "harness": "pi",
+          "model": "pi:grok"
+        },
+        {
+          "harness": "opencode",
+          "model": "opencode:zen-1"
+        }
+      ],
+      "visible": [
+        0,
+        2,
+        3
+      ],
+      "index": 0,
+      "target": 2
+    },
+    "output": [
+      {
+        "harness": "pi",
+        "model": "pi:grok"
+      },
+      {
+        "harness": "codex",
+        "model": "codex:gpt-6"
+      },
+      {
+        "harness": "opencode",
+        "model": "opencode:zen-1"
+      },
+      {
+        "harness": "claude",
+        "model": "claude:opus",
+        "modelSettings": {
+          "effort": "high"
+        }
+      }
+    ]
+  },
+  {
+    "input": {
+      "op": "visible",
+      "list": [
+        {
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {
+            "effort": "high"
+          }
+        },
+        {
+          "harness": "codex",
+          "model": "codex:gpt-6"
+        },
+        {
+          "harness": "pi",
+          "model": "pi:grok"
+        }
+      ],
+      "visible": [
+        0,
+        2
+      ],
+      "index": 1,
+      "target": 0
+    },
+    "output": [
+      {
+        "harness": "pi",
+        "model": "pi:grok"
+      },
+      {
+        "harness": "codex",
+        "model": "codex:gpt-6"
+      },
+      {
+        "harness": "claude",
+        "model": "claude:opus",
+        "modelSettings": {
+          "effort": "high"
+        }
+      }
+    ]
+  },
+  {
+    "input": {
+      "op": "visible",
+      "list": [
+        {
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {
+            "effort": "high"
+          }
+        },
+        {
+          "harness": "codex",
+          "model": "codex:gpt-6"
+        },
+        {
+          "harness": "pi",
+          "model": "pi:grok"
+        }
+      ],
+      "visible": [
+        0,
+        2
+      ],
+      "index": 1,
+      "target": null
+    },
+    "output": [
+      {
+        "harness": "claude",
+        "model": "claude:opus",
+        "modelSettings": {
+          "effort": "high"
+        }
+      },
+      {
+        "harness": "codex",
+        "model": "codex:gpt-6"
+      }
+    ]
+  },
+  {
+    "input": {
+      "op": "actions",
+      "index": 0,
+      "length": 1
+    },
+    "output": [
+      "change",
+      "remove"
+    ]
+  },
+  {
+    "input": {
+      "op": "actions",
+      "index": 0,
+      "length": 3
+    },
+    "output": [
+      "change",
+      "down",
+      "remove"
+    ]
+  },
+  {
+    "input": {
+      "op": "actions",
+      "index": 1,
+      "length": 3
+    },
+    "output": [
+      "change",
+      "up",
+      "down",
+      "remove"
+    ]
+  },
+  {
+    "input": {
+      "op": "actions",
+      "index": 2,
+      "length": 3
+    },
+    "output": [
+      "change",
+      "up",
+      "remove"
+    ]
+  },
+  {
+    "input": {
+      "op": "actionOf",
+      "label": "Move down"
+    },
+    "output": "down"
+  },
+  {
+    "input": {
+      "op": "actionOf",
+      "label": "move down"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "op": "actionOf"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "op": "limit",
+      "list": [
+        {
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {
+            "effort": "high"
+          }
+        },
+        {
+          "harness": "codex",
+          "model": "codex:gpt-6"
+        },
+        {
+          "harness": "pi",
+          "model": "pi:grok"
+        },
+        {
+          "harness": "opencode",
+          "model": "opencode:zen-1"
+        }
+      ]
+    },
+    "output": {
+      "canAdd": true,
+      "text": null
+    }
+  },
+  {
+    "input": {
+      "op": "limit",
+      "list": [
+        {
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {
+            "effort": "high"
+          }
+        },
+        {
+          "harness": "codex",
+          "model": "codex:gpt-6"
+        },
+        {
+          "harness": "pi",
+          "model": "pi:grok"
+        },
+        {
+          "harness": "opencode",
+          "model": "opencode:zen-1"
+        },
+        {
+          "harness": "claude",
+          "model": "claude:sonnet"
+        }
+      ]
+    },
+    "output": {
+      "canAdd": false,
+      "text": "Up to 5 fallback models"
+    }
+  },
+  {
+    "input": {
+      "op": "next",
+      "list": [
+        {
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {
+            "effort": "high"
+          }
+        }
+      ],
+      "candidates": [
+        {
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {
+            "effort": "high"
+          }
+        },
+        {
+          "harness": "codex",
+          "model": "codex:gpt-6"
+        },
+        {
+          "harness": "pi",
+          "model": "pi:grok"
+        }
+      ],
+      "primary": {
+        "harness": "codex",
+        "model": "codex:gpt-6"
+      }
+    },
+    "output": {
+      "harness": "pi",
+      "model": "pi:grok"
+    }
+  },
+  {
+    "input": {
+      "op": "next",
+      "list": [
+        {
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {
+            "effort": "high"
+          }
+        },
+        {
+          "harness": "codex",
+          "model": "codex:gpt-6"
+        }
+      ],
+      "candidates": [
+        {
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {
+            "effort": "high"
+          }
+        },
+        {
+          "harness": "codex",
+          "model": "codex:gpt-6"
+        }
+      ]
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "op": "next",
+      "list": [],
+      "candidates": [
+        {
+          "harness": "claude",
+          "model": "claude:opus"
+        },
+        {
+          "harness": "pi",
+          "model": "pi:grok"
+        }
+      ]
+    },
+    "output": {
+      "harness": "claude",
+      "model": "claude:opus"
+    }
+  },
+  {
+    "input": {
+      "op": "picked",
+      "picked": {
+        "harness": "claude",
+        "id": "claude:sonnet"
+      },
+      "previous": {
+        "harness": "claude",
+        "model": "claude:opus",
+        "modelSettings": {
+          "effort": "high"
+        }
+      }
+    },
+    "output": {
+      "harness": "claude",
+      "model": "claude:sonnet",
+      "modelSettings": {
+        "effort": "high"
+      }
+    }
+  },
+  {
+    "input": {
+      "op": "picked",
+      "picked": {
+        "harness": "codex",
+        "id": "codex:gpt-6"
+      },
+      "previous": {
+        "harness": "claude",
+        "model": "claude:opus",
+        "modelSettings": {
+          "effort": "high"
+        }
+      }
+    },
+    "output": {
+      "harness": "codex",
+      "model": "codex:gpt-6"
+    }
+  },
+  {
+    "input": {
+      "op": "picked",
+      "picked": {
+        "harness": "pi",
+        "id": "pi:grok"
+      }
+    },
+    "output": {
+      "harness": "pi",
+      "model": "pi:grok"
+    }
+  }
+]

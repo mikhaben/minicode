@@ -1,0 +1,296 @@
+[
+  {
+    "input": {
+      "name": "nothing",
+      "row": {
+        "createdAt": 1
+      }
+    },
+    "output": {}
+  },
+  {
+    "input": {
+      "name": "sending",
+      "row": {
+        "sending": true,
+        "createdAt": 1
+      }
+    },
+    "output": {}
+  },
+  {
+    "input": {
+      "name": "deleted",
+      "row": {
+        "tombstone": {
+          "title": "x",
+          "deletedAt": 50,
+          "deletedBy": {
+            "kind": "user"
+          },
+          "affected": 1
+        }
+      }
+    },
+    "output": {
+      "at": 50
+    }
+  },
+  {
+    "input": {
+      "name": "archived at a time",
+      "row": {
+        "archived": true,
+        "archivedAt": 40
+      }
+    },
+    "output": {
+      "at": 40
+    }
+  },
+  {
+    "input": {
+      "name": "archived without a time",
+      "row": {
+        "archived": true
+      }
+    },
+    "output": {}
+  },
+  {
+    "input": {
+      "name": "changed after the turn",
+      "row": {
+        "lastUserChange": {
+          "at": 30,
+          "changes": [
+            {
+              "kind": "model"
+            }
+          ]
+        },
+        "latestTurn": {
+          "runId": "r",
+          "state": "settled",
+          "startedAt": 5,
+          "endedAt": 9
+        }
+      }
+    },
+    "output": {
+      "at": 30
+    }
+  },
+  {
+    "input": {
+      "name": "done with its duration",
+      "row": {
+        "latestTurn": {
+          "runId": "r",
+          "state": "settled",
+          "startedAt": 5,
+          "endedAt": 9
+        }
+      }
+    },
+    "output": {
+      "at": 9,
+      "workedMs": 4
+    }
+  },
+  {
+    "input": {
+      "name": "done without a start",
+      "row": {
+        "latestTurn": {
+          "runId": "r",
+          "state": "settled",
+          "endedAt": 9
+        }
+      }
+    },
+    "output": {
+      "at": 9
+    }
+  },
+  {
+    "input": {
+      "name": "done ending before it started",
+      "row": {
+        "latestTurn": {
+          "runId": "r",
+          "state": "settled",
+          "startedAt": 12,
+          "endedAt": 9
+        }
+      }
+    },
+    "output": {
+      "at": 9
+    }
+  },
+  {
+    "input": {
+      "name": "done without an end",
+      "row": {
+        "latestTurn": {
+          "runId": "r",
+          "state": "settled",
+          "startedAt": 5
+        }
+      }
+    },
+    "output": {}
+  },
+  {
+    "input": {
+      "name": "failed with its duration",
+      "row": {
+        "latestTurn": {
+          "runId": "r",
+          "state": "failed",
+          "startedAt": 5,
+          "endedAt": 7
+        }
+      }
+    },
+    "output": {
+      "at": 7,
+      "workedMs": 2
+    }
+  },
+  {
+    "input": {
+      "name": "running, messaged",
+      "row": {
+        "status": "running",
+        "latestTurn": {
+          "runId": "r",
+          "state": "running",
+          "startedAt": 5,
+          "lastUserInputAt": 8
+        }
+      }
+    },
+    "output": {
+      "at": 8
+    }
+  },
+  {
+    "input": {
+      "name": "running, changed after the message",
+      "row": {
+        "status": "running",
+        "latestTurn": {
+          "runId": "r",
+          "state": "running",
+          "startedAt": 5,
+          "lastUserInputAt": 8
+        },
+        "lastUserChange": {
+          "at": 11,
+          "changes": [
+            {
+              "kind": "runtimeMode"
+            }
+          ]
+        }
+      }
+    },
+    "output": {
+      "at": 11
+    }
+  },
+  {
+    "input": {
+      "name": "running, answered you without a message time",
+      "row": {
+        "status": "running",
+        "latestTurn": {
+          "runId": "r",
+          "state": "running",
+          "startedAt": 5,
+          "provenance": {
+            "initiatedBy": {
+              "kind": "user"
+            },
+            "exchangeId": "e"
+          }
+        }
+      }
+    },
+    "output": {}
+  },
+  {
+    "input": {
+      "name": "running from its turn start",
+      "row": {
+        "status": "running",
+        "latestTurn": {
+          "runId": "r",
+          "state": "running",
+          "startedAt": 5
+        },
+        "createdAt": 1
+      }
+    },
+    "output": {
+      "at": 5
+    }
+  },
+  {
+    "input": {
+      "name": "running before any turn",
+      "row": {
+        "status": "running",
+        "createdAt": 1
+      }
+    },
+    "output": {
+      "at": 1
+    }
+  },
+  {
+    "input": {
+      "name": "waiting before any turn",
+      "row": {
+        "needsInput": true,
+        "createdAt": 1
+      }
+    },
+    "output": {
+      "at": 1
+    }
+  },
+  {
+    "input": {
+      "name": "waiting in a turn without a start",
+      "row": {
+        "needsInput": true,
+        "latestTurn": {
+          "runId": "r",
+          "state": "running"
+        },
+        "createdAt": 1
+      }
+    },
+    "output": {}
+  },
+  {
+    "input": {
+      "name": "background from its turn start",
+      "row": {
+        "backgroundTasks": 2,
+        "latestTurn": {
+          "runId": "r",
+          "state": "settled",
+          "startedAt": 5,
+          "endedAt": 9
+        }
+      }
+    },
+    "output": {
+      "at": 5
+    }
+  }
+]

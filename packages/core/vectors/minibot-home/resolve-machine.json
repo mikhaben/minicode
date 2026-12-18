@@ -1,0 +1,46 @@
+[
+  {
+    "input": {
+      "chosen": null,
+      "listed": []
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "chosen": "atlas",
+      "listed": []
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "chosen": null,
+      "listed": [
+        "this-mac",
+        "atlas"
+      ]
+    },
+    "output": "this-mac"
+  },
+  {
+    "input": {
+      "chosen": "atlas",
+      "listed": [
+        "this-mac",
+        "atlas"
+      ]
+    },
+    "output": "atlas"
+  },
+  {
+    "input": {
+      "chosen": "gone",
+      "listed": [
+        "this-mac",
+        "atlas"
+      ]
+    },
+    "output": "this-mac"
+  }
+]

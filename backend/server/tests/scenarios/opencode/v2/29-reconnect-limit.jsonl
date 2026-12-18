@@ -1,0 +1,101 @@
+# D75 opencode_sse_reconnects=40: a stream that keeps ending fails the turn naming the limit
+{"http_reject_unauthenticated": {}}
+{"http_listen": {"ready_line": "opencode server listening on http://127.0.0.1:{port}"}}
+{"expect_http": {"method": "GET", "path": "/api/info", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}}}
+{"http_respond": {"status": 200, "body": {"version": "2.0.22"}}}
+{"expect_http": {"method": "POST", "path": "/api/session", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}, "body": {"location": {"directory": "$CWD"}}}}
+{"http_respond": {"status": 200, "body": {"data": {"id": "ses_1", "location": {"directory": "$CWD"}}}}}
+{"sse_wait": {"path": "/api/event"}}
+{"sse_emit": {"id": "evt", "type": "server.connected", "data": {}}}
+{"expect_http": {"method": "GET", "path": "/api/agent", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}, "query": {"location[directory]": "$CWD"}}}
+{"http_respond": {"status": 200, "body": {"data": [{"id": "build", "permissions": [{"action": "external_directory", "resource": "/tmp/*", "effect": "allow"}]}, {"id": "plan", "permissions": [{"action": "edit", "resource": "/plans/*", "effect": "allow"}]}]}}}
+{"expect_http": {"method": "PATCH", "path": "/api/session/ses_1", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}, "body": {"permissions": [{"action": "shell", "resource": "*", "effect": "ask"}, {"action": "edit", "resource": "*", "effect": "ask"}, {"action": "external_directory", "resource": "*", "effect": "ask"}, {"action": "external_directory", "resource": "/tmp/*", "effect": "allow"}]}}}
+{"http_respond": {"status": 200, "body": {"data": {"id": "ses_1"}}}}
+{"expect_http": {"method": "POST", "path": "/api/session/ses_1/model", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}, "body": {"model": {"providerID": "openai", "id": "gpt-5"}}}}
+{"http_respond": {"status": 200, "body": {"data": {}}}}
+{"expect_http": {"method": "POST", "path": "/api/session/ses_1/agent", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}, "body": {"agent": "build"}}}
+{"http_respond": {"status": 200, "body": {"data": {}}}}
+{"expect_http": {"method": "POST", "path": "/api/session/ses_1/prompt", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}, "body": {"text": "contract turn", "files": []}}}
+{"http_respond": {"status": 200, "body": {"data": {"id": "msg_prompt"}}}}
+{"sse_emit": {"id": "evt", "type": "session.text.delta", "data": {"sessionID": "ses_1", "assistantMessageID": "msg_1", "ordinal": 0, "delta": "Working"}}}
+{"sse_close": {}}
+{"sse_wait": {"path": "/api/event"}}
+{"sse_close": {}}
+{"sse_wait": {"path": "/api/event"}}
+{"sse_close": {}}
+{"sse_wait": {"path": "/api/event"}}
+{"sse_close": {}}
+{"sse_wait": {"path": "/api/event"}}
+{"sse_close": {}}
+{"sse_wait": {"path": "/api/event"}}
+{"sse_close": {}}
+{"sse_wait": {"path": "/api/event"}}
+{"sse_close": {}}
+{"sse_wait": {"path": "/api/event"}}
+{"sse_close": {}}
+{"sse_wait": {"path": "/api/event"}}
+{"sse_close": {}}
+{"sse_wait": {"path": "/api/event"}}
+{"sse_close": {}}
+{"sse_wait": {"path": "/api/event"}}
+{"sse_close": {}}
+{"sse_wait": {"path": "/api/event"}}
+{"sse_close": {}}
+{"sse_wait": {"path": "/api/event"}}
+{"sse_close": {}}
+{"sse_wait": {"path": "/api/event"}}
+{"sse_close": {}}
+{"sse_wait": {"path": "/api/event"}}
+{"sse_close": {}}
+{"sse_wait": {"path": "/api/event"}}
+{"sse_close": {}}
+{"sse_wait": {"path": "/api/event"}}
+{"sse_close": {}}
+{"sse_wait": {"path": "/api/event"}}
+{"sse_close": {}}
+{"sse_wait": {"path": "/api/event"}}
+{"sse_close": {}}
+{"sse_wait": {"path": "/api/event"}}
+{"sse_close": {}}
+{"sse_wait": {"path": "/api/event"}}
+{"sse_close": {}}
+{"sse_wait": {"path": "/api/event"}}
+{"sse_close": {}}
+{"sse_wait": {"path": "/api/event"}}
+{"sse_close": {}}
+{"sse_wait": {"path": "/api/event"}}
+{"sse_close": {}}
+{"sse_wait": {"path": "/api/event"}}
+{"sse_close": {}}
+{"sse_wait": {"path": "/api/event"}}
+{"sse_close": {}}
+{"sse_wait": {"path": "/api/event"}}
+{"sse_close": {}}
+{"sse_wait": {"path": "/api/event"}}
+{"sse_close": {}}
+{"sse_wait": {"path": "/api/event"}}
+{"sse_close": {}}
+{"sse_wait": {"path": "/api/event"}}
+{"sse_close": {}}
+{"sse_wait": {"path": "/api/event"}}
+{"sse_close": {}}
+{"sse_wait": {"path": "/api/event"}}
+{"sse_close": {}}
+{"sse_wait": {"path": "/api/event"}}
+{"sse_close": {}}
+{"sse_wait": {"path": "/api/event"}}
+{"sse_close": {}}
+{"sse_wait": {"path": "/api/event"}}
+{"sse_close": {}}
+{"sse_wait": {"path": "/api/event"}}
+{"sse_close": {}}
+{"sse_wait": {"path": "/api/event"}}
+{"sse_close": {}}
+{"sse_wait": {"path": "/api/event"}}
+{"sse_close": {}}
+{"sse_wait": {"path": "/api/event"}}
+{"sse_close": {}}
+{"sse_wait": {"path": "/api/event"}}
+{"sse_close": {}}
+{"sse_wait": {"path": "/api/event"}}
+{"sse_close": {}}

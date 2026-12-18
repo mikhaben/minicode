@@ -1,0 +1,41 @@
+{
+  "name": "@minicode/modals",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts", "./gorhom": "./src/gorhom.tsx", "./testing": "./src/testing/bottomSheetMock.tsx" },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.core.json && tsc --noEmit -p .",
+    "test": "NODE_OPTIONS=--no-experimental-webstorage jest --runInBand"
+  },
+  "peerDependencies": {
+    "react": "catalog:",
+    "react-native": "catalog:native",
+    "@gorhom/bottom-sheet": "catalog:native",
+    "react-native-reanimated": "catalog:native",
+    "react-native-gesture-handler": "catalog:native"
+  },
+  "peerDependenciesMeta": {
+    "react-native": { "optional": true },
+    "@gorhom/bottom-sheet": { "optional": true },
+    "react-native-reanimated": { "optional": true },
+    "react-native-gesture-handler": { "optional": true }
+  },
+  "devDependencies": {
+    "@gorhom/bottom-sheet": "catalog:native",
+    "@react-native/jest-preset": "catalog:native",
+    "@testing-library/react-native": "catalog:native",
+    "@types/jest": "catalog:native",
+    "@types/react": "catalog:",
+    "babel-preset-expo": "catalog:native",
+    "expo": "catalog:native",
+    "jest": "catalog:native",
+    "jest-expo": "catalog:native",
+    "react": "catalog:native",
+    "react-native": "catalog:native",
+    "react-native-gesture-handler": "catalog:native",
+    "react-native-reanimated": "catalog:native",
+    "react-native-worklets": "catalog:native",
+    "test-renderer": "catalog:native",
+    "typescript": "catalog:native"
+  }
+}

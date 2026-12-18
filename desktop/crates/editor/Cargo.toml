@@ -1,0 +1,46 @@
+[package]
+name = "minicode-editor"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+gpui.workspace = true
+fancy-regex.workspace = true
+minicode-app-client.workspace = true
+minicode-kernel.workspace = true
+minicode-syntax.workspace = true
+minicode-theme.workspace = true
+minicode-ui.workspace = true
+ropey.workspace = true
+rquickjs.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+tree-sitter.workspace = true
+tree-sitter-cpp.workspace = true
+tree-sitter-css.workspace = true
+tree-sitter-html.workspace = true
+tree-sitter-java.workspace = true
+tree-sitter-javascript.workspace = true
+tree-sitter-json.workspace = true
+tree-sitter-language.workspace = true
+tree-sitter-md.workspace = true
+tree-sitter-php.workspace = true
+tree-sitter-python.workspace = true
+tree-sitter-rust.workspace = true
+tree-sitter-typescript.workspace = true
+tree-sitter-xml.workspace = true
+tree-sitter-yaml.workspace = true
+unicode-segmentation.workspace = true
+
+[dev-dependencies]
+gpui = { workspace = true, features = ["test-support"] }
+gpui_platform.workspace = true
+
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+gpui_apple = { workspace = true, features = ["test-support"] }

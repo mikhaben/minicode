@@ -1,0 +1,267 @@
+[
+  {
+    "input": {
+      "files": [
+        {
+          "path": "/repo/src/a.ts",
+          "relative": "src/a.ts",
+          "status": "modified",
+          "additions": 1,
+          "deletions": 0,
+          "staged": true,
+          "unstaged": true
+        },
+        {
+          "path": "/repo/src/B.ts",
+          "relative": "src/B.ts",
+          "status": "added",
+          "additions": 1,
+          "deletions": 0,
+          "staged": true,
+          "unstaged": false
+        },
+        {
+          "path": "/repo/src/lib/x.ts",
+          "relative": "src/lib/x.ts",
+          "status": "modified",
+          "additions": 1,
+          "deletions": 0,
+          "staged": false,
+          "unstaged": true
+        },
+        {
+          "path": "/repo/README.md",
+          "relative": "README.md",
+          "status": "untracked",
+          "additions": 1,
+          "deletions": 0,
+          "staged": false,
+          "unstaged": true
+        },
+        {
+          "path": "/repo/src/a-b.ts",
+          "relative": "src/a-b.ts",
+          "status": "modified",
+          "additions": 1,
+          "deletions": 0,
+          "staged": false,
+          "unstaged": true
+        },
+        {
+          "path": "/repo/src/a_b.ts",
+          "relative": "src/a_b.ts",
+          "status": "modified",
+          "additions": 1,
+          "deletions": 0,
+          "staged": false,
+          "unstaged": true
+        },
+        {
+          "path": "/repo/src/a.b.ts",
+          "relative": "src/a.b.ts",
+          "status": "modified",
+          "additions": 1,
+          "deletions": 0,
+          "staged": false,
+          "unstaged": true
+        },
+        {
+          "path": "/repo/src/a b.ts",
+          "relative": "src/a b.ts",
+          "status": "modified",
+          "additions": 1,
+          "deletions": 0,
+          "staged": false,
+          "unstaged": true
+        },
+        {
+          "path": "/repo/docs/f.md",
+          "relative": "docs/f.md",
+          "status": "deleted",
+          "additions": 1,
+          "deletions": 0,
+          "staged": false,
+          "unstaged": true
+        },
+        {
+          "path": "/repo/docs/E.md",
+          "relative": "docs/E.md",
+          "status": "deleted",
+          "additions": 1,
+          "deletions": 0,
+          "staged": false,
+          "unstaged": true
+        },
+        {
+          "path": "/repo/docs/e.md",
+          "relative": "docs/e.md",
+          "status": "deleted",
+          "additions": 1,
+          "deletions": 0,
+          "staged": false,
+          "unstaged": true
+        },
+        {
+          "path": "/repo/docs/10.md",
+          "relative": "docs/10.md",
+          "status": "deleted",
+          "additions": 1,
+          "deletions": 0,
+          "staged": false,
+          "unstaged": true
+        },
+        {
+          "path": "/repo/docs/9.md",
+          "relative": "docs/9.md",
+          "status": "deleted",
+          "additions": 1,
+          "deletions": 0,
+          "staged": false,
+          "unstaged": true
+        },
+        {
+          "path": "/repo/Zeta/1.ts",
+          "relative": "Zeta/1.ts",
+          "status": "added",
+          "additions": 1,
+          "deletions": 0,
+          "staged": true,
+          "unstaged": false
+        },
+        {
+          "path": "/repo/alpha/2.ts",
+          "relative": "alpha/2.ts",
+          "status": "added",
+          "additions": 1,
+          "deletions": 0,
+          "staged": true,
+          "unstaged": false
+        },
+        {
+          "path": "/repo/alpha/deep/3.ts",
+          "relative": "alpha/deep/3.ts",
+          "status": "modified",
+          "additions": 1,
+          "deletions": 0,
+          "staged": true,
+          "unstaged": false
+        }
+      ]
+    },
+    "output": {
+      "staged": {
+        "name": "",
+        "path": "",
+        "status": null,
+        "dirs": [
+          {
+            "name": "alpha",
+            "path": "alpha",
+            "status": null,
+            "dirs": [
+              {
+                "name": "deep",
+                "path": "alpha/deep",
+                "status": "modified",
+                "dirs": [],
+                "files": [
+                  "alpha/deep/3.ts"
+                ]
+              }
+            ],
+            "files": [
+              "alpha/2.ts"
+            ]
+          },
+          {
+            "name": "src",
+            "path": "src",
+            "status": null,
+            "dirs": [],
+            "files": [
+              "src/a.ts",
+              "src/B.ts"
+            ]
+          },
+          {
+            "name": "Zeta",
+            "path": "Zeta",
+            "status": "added",
+            "dirs": [],
+            "files": [
+              "Zeta/1.ts"
+            ]
+          }
+        ],
+        "files": []
+      },
+      "unstaged": {
+        "name": "",
+        "path": "",
+        "status": null,
+        "dirs": [
+          {
+            "name": "docs",
+            "path": "docs",
+            "status": "deleted",
+            "dirs": [],
+            "files": [
+              "docs/10.md",
+              "docs/9.md",
+              "docs/e.md",
+              "docs/E.md",
+              "docs/f.md"
+            ]
+          },
+          {
+            "name": "src",
+            "path": "src",
+            "status": "modified",
+            "dirs": [
+              {
+                "name": "lib",
+                "path": "src/lib",
+                "status": "modified",
+                "dirs": [],
+                "files": [
+                  "src/lib/x.ts"
+                ]
+              }
+            ],
+            "files": [
+              "src/a b.ts",
+              "src/a_b.ts",
+              "src/a-b.ts",
+              "src/a.b.ts",
+              "src/a.ts"
+            ]
+          }
+        ],
+        "files": [
+          "README.md"
+        ]
+      }
+    }
+  },
+  {
+    "input": {
+      "files": []
+    },
+    "output": {
+      "staged": {
+        "name": "",
+        "path": "",
+        "status": null,
+        "dirs": [],
+        "files": []
+      },
+      "unstaged": {
+        "name": "",
+        "path": "",
+        "status": null,
+        "dirs": [],
+        "files": []
+      }
+    }
+  }
+]

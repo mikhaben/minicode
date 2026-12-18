@@ -1,0 +1,14 @@
+# The layers and rules of this fixture.
+
+[layers]
+features = ["fx-files"]
+products = ["fx-bot"]
+app = ["fx-host"]
+
+[layer-rules]
+order = ["features", "products", "app"]
+
+[rules]
+target_os_cfg_only_in = ["crates/base/platform/**"]
+unsafe_allowed_in = ["crates/base/platform/**"]
+isolated_units_in = []

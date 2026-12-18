@@ -1,0 +1,19 @@
+{
+  "cli": {
+    "version": ">= 16.27.0",
+    "appVersionSource": "remote",
+    "promptToConfigurePushNotifications": false
+  },
+  "build": {
+    "preview": {
+      "node": "24.19.0",
+      "pnpm": "11.20.0",
+      "distribution": "internal",
+      "env": {
+        "APPLE_TEAM_ID": "63DX775JDP",
+        "MINIBOT_EXPO_OWNER": "mikeben",
+        "MINIBOT_EXPO_PROJECT_ID": "222bea8e-9192-42b7-9857-0b008c345e9e"
+      }
+    }
+  }
+}

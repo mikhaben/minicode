@@ -1,0 +1,268 @@
+[
+  {
+    "input": {
+      "name": "the first reply finished after the mark",
+      "blocks": [
+        {
+          "id": "a",
+          "role": "user",
+          "text": "a",
+          "turn": {
+            "runId": "r-a",
+            "state": "settled"
+          },
+          "startedAt": 10,
+          "durationMs": 5
+        },
+        {
+          "id": "a-a",
+          "role": "assistant",
+          "text": "Reply."
+        },
+        {
+          "id": "b",
+          "role": "user",
+          "text": "b",
+          "turn": {
+            "runId": "r-b",
+            "state": "settled"
+          },
+          "startedAt": 40,
+          "durationMs": 10
+        },
+        {
+          "id": "b-a",
+          "role": "assistant",
+          "text": "Reply."
+        },
+        {
+          "id": "c",
+          "role": "user",
+          "text": "c",
+          "turn": {
+            "runId": "r-c",
+            "state": "settled"
+          },
+          "startedAt": 60,
+          "durationMs": 10
+        },
+        {
+          "id": "c-a",
+          "role": "assistant",
+          "text": "Reply."
+        }
+      ],
+      "seenAt": 30
+    },
+    "output": "agent:b"
+  },
+  {
+    "input": {
+      "name": "a turn counts by when it ended",
+      "blocks": [
+        {
+          "id": "a",
+          "role": "user",
+          "text": "a",
+          "turn": {
+            "runId": "r-a",
+            "state": "settled"
+          },
+          "startedAt": 10,
+          "durationMs": 50
+        },
+        {
+          "id": "a-a",
+          "role": "assistant",
+          "text": "Reply."
+        }
+      ],
+      "seenAt": 30
+    },
+    "output": "agent:a"
+  },
+  {
+    "input": {
+      "name": "a running turn seen starting",
+      "blocks": [
+        {
+          "id": "u",
+          "role": "user",
+          "text": "Go",
+          "turn": {
+            "runId": "r",
+            "state": "running"
+          },
+          "startedAt": 10
+        }
+      ],
+      "seenAt": 30
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "name": "a running turn started after the mark",
+      "blocks": [
+        {
+          "id": "u",
+          "role": "user",
+          "text": "Go",
+          "turn": {
+            "runId": "r",
+            "state": "running"
+          },
+          "startedAt": 40
+        }
+      ],
+      "seenAt": 30
+    },
+    "output": "agent:u"
+  },
+  {
+    "input": {
+      "name": "own messages and reports are skipped",
+      "blocks": [
+        {
+          "id": "me",
+          "role": "user",
+          "text": "Mine",
+          "startedAt": 40
+        },
+        {
+          "id": "report",
+          "role": "user",
+          "text": "<minicode/>",
+          "agentMessages": [
+            {
+              "version": 1,
+              "kind": "outcome",
+              "status": "settled",
+              "from": "child",
+              "to": "home",
+              "body": "Done."
+            }
+          ],
+          "turn": {
+            "runId": "r1",
+            "state": "settled"
+          },
+          "startedAt": 41
+        },
+        {
+          "id": "asked",
+          "role": "user",
+          "text": "<minicode/>",
+          "agentMessages": [
+            {
+              "version": 1,
+              "kind": "message",
+              "from": "child",
+              "to": "home",
+              "body": "Can you check?"
+            }
+          ],
+          "acceptedAt": 42
+        },
+        {
+          "id": "b",
+          "role": "user",
+          "text": "b",
+          "turn": {
+            "runId": "r-b",
+            "state": "settled"
+          },
+          "startedAt": 43,
+          "durationMs": 1
+        },
+        {
+          "id": "b-a",
+          "role": "assistant",
+          "text": "Reply."
+        }
+      ],
+      "seenAt": 30
+    },
+    "output": "user:asked"
+  },
+  {
+    "input": {
+      "name": "everything was shown",
+      "blocks": [
+        {
+          "id": "a",
+          "role": "user",
+          "text": "a",
+          "turn": {
+            "runId": "r-a",
+            "state": "settled"
+          },
+          "startedAt": 10,
+          "durationMs": 5
+        },
+        {
+          "id": "a-a",
+          "role": "assistant",
+          "text": "Reply."
+        }
+      ],
+      "seenAt": 30
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "name": "a session never shown",
+      "blocks": [
+        {
+          "id": "a",
+          "role": "user",
+          "text": "a",
+          "turn": {
+            "runId": "r-a",
+            "state": "settled"
+          },
+          "startedAt": 10,
+          "durationMs": 5
+        },
+        {
+          "id": "a-a",
+          "role": "assistant",
+          "text": "Reply."
+        },
+        {
+          "id": "b",
+          "role": "user",
+          "text": "b",
+          "turn": {
+            "runId": "r-b",
+            "state": "settled"
+          },
+          "startedAt": 21,
+          "durationMs": 5
+        },
+        {
+          "id": "b-a",
+          "role": "assistant",
+          "text": "Reply."
+        }
+      ],
+      "seenAt": null
+    },
+    "output": "agent:b"
+  },
+  {
+    "input": {
+      "name": "a never-shown session with only a message",
+      "blocks": [
+        {
+          "id": "me",
+          "role": "user",
+          "text": "Mine",
+          "startedAt": 20
+        }
+      ]
+    },
+    "output": null
+  }
+]

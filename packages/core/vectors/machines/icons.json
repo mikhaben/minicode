@@ -1,0 +1,97 @@
+[
+  {
+    "input": {
+      "list": true
+    },
+    "output": [
+      "laptop",
+      "computer",
+      "phone",
+      "server",
+      "cloud",
+      "home",
+      "work",
+      "office",
+      "cpu",
+      "database",
+      "game",
+      "coffee",
+      "travel",
+      "rocket",
+      "satellite",
+      "atom"
+    ]
+  },
+  {
+    "input": {
+      "via": "ssh"
+    },
+    "output": "server"
+  },
+  {
+    "input": {
+      "via": "paired"
+    },
+    "output": "laptop"
+  },
+  {
+    "input": {
+      "via": "this"
+    },
+    "output": "laptop"
+  },
+  {
+    "input": {
+      "kind": "desktop"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "kind": "mobile"
+    },
+    "output": "phone"
+  },
+  {
+    "input": {
+      "kind": "web"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "kind": "unknown"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "icon": "rocket"
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "icon": "Rocket"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "icon": ""
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "icon": null
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "icon": "unicorn"
+    },
+    "output": false
+  }
+]

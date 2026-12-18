@@ -1,0 +1,8 @@
+{"expect_stdin": {"type": "get_state", "id": "mc_1"}}
+{"respond": {"type": "response", "id": "$id", "command": "get_state", "success": true, "data": {"sessionId": "pi-s1", "model": {"provider": "anthropic", "id": "claude-sonnet-5", "contextWindow": 200000}, "thinkingLevel": "medium", "isStreaming": false, "isCompacting": false, "pendingMessageCount": 0}}}
+{"expect_stdin": {"type": "compact", "id": "mc_2"}}
+{"emit": {"type": "compaction_start", "reason": "manual"}}
+{"expect_stdin": {"type": "abort"}}
+{"emit": {"type": "compaction_end", "reason": "manual", "aborted": true, "willRetry": false}}
+{"emit": {"type": "response", "id": "mc_2", "command": "compact", "success": false, "error": "Compaction cancelled"}}
+{"respond": {"type": "response", "id": "$id", "command": "abort", "success": true}}

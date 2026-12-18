@@ -1,0 +1,108 @@
+[
+  {
+    "input": {
+      "tasks": [
+        "pnpm dev"
+      ]
+    },
+    "output": {
+      "key": "background",
+      "label": "Background command · pnpm dev…",
+      "live": true,
+      "wave": true
+    }
+  },
+  {
+    "input": {
+      "tasks": [
+        "a",
+        "b"
+      ]
+    },
+    "output": {
+      "key": "background",
+      "label": "2 background commands · a, b…",
+      "live": true,
+      "wave": true
+    }
+  },
+  {
+    "input": {
+      "tasks": [
+        "Review",
+        "pnpm dev"
+      ],
+      "agents": 1
+    },
+    "output": {
+      "key": "background-agents",
+      "label": "1 background agent, 1 command · Review, pnpm dev…",
+      "live": true,
+      "wave": true
+    }
+  },
+  {
+    "input": {
+      "tasks": [
+        "Review"
+      ],
+      "agents": 1
+    },
+    "output": {
+      "key": "background-agents",
+      "label": "Background agent · Review…",
+      "live": true,
+      "wave": true
+    }
+  },
+  {
+    "input": {
+      "tasks": [
+        "A",
+        "B"
+      ],
+      "agents": 2
+    },
+    "output": {
+      "key": "background-agents",
+      "label": "2 background agents · A, B…",
+      "live": true,
+      "wave": true
+    }
+  },
+  {
+    "input": {
+      "tasks": 3
+    },
+    "output": {
+      "key": "background",
+      "label": "3 background commands…",
+      "live": true,
+      "wave": true
+    }
+  },
+  {
+    "input": {
+      "tasks": 2,
+      "agents": 9
+    },
+    "output": {
+      "key": "background-agents",
+      "label": "2 background agents…",
+      "live": true,
+      "wave": true
+    }
+  },
+  {
+    "input": {
+      "tasks": 1,
+      "agents": 1
+    },
+    "output": {
+      "key": "background-agents",
+      "label": "Background agent…",
+      "live": true,
+      "wave": true
+    }
+  }
+]

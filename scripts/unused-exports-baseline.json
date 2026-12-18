@@ -1,0 +1,425 @@
+{
+  "scripts/check-native-source.mjs": [
+    "GLYPH_RADIUS_LIMIT",
+    "INPUT_HOME",
+    "LINE_LIMIT",
+    "RADIUS_HOME",
+    "SCANNED_ROOTS",
+    "SCROLL_HOME",
+    "THEME_CRATE",
+    "TYPE_SCALE_ROOTS",
+    "clicksWithoutPointer",
+    "familyLiterals",
+    "fieldMembers",
+    "floatConstants",
+    "fontSizes",
+    "formattersWhileDrawing",
+    "framedFields",
+    "radiusLiterals",
+    "redrawsWhileDrawing",
+    "refreshesInScrollHandlers",
+    "scrollContainers",
+    "timeWording"
+  ],
+  "scripts/check-code-standards.mjs": [
+    "TEST_SLEEP_MESSAGE",
+    "checkRust",
+    "checkTypeScript"
+  ],
+  "desktop/scripts/process-group.mjs": [
+    "KILL_WAIT_MS",
+    "groupMembers"
+  ],
+  "scripts/run-gate.mjs": [
+    "runLockedGate"
+  ],
+  "desktop/scripts/app-identity.mjs": [
+    "adHoc",
+    "daemonRequirement",
+    "designated",
+    "identityMain"
+  ],
+  "desktop/scripts/payload.mjs": [
+    "payloadTarget"
+  ],
+  "scripts/check-doc-links.mjs": [
+    "CHECKED_DOCS",
+    "CHECKED_DOC_FOLDERS",
+    "SYMBOL_WINDOW",
+    "checkLink",
+    "docsToCheck",
+    "linksIn"
+  ],
+  "scripts/check-theme-literals.mjs": [
+    "DEFAULT_ROOTS",
+    "RULES",
+    "skipped"
+  ],
+  "mobile/minicode-mobile/src/testing/fakeFileSystem.ts": [
+    "Directory",
+    "EncodingType",
+    "File",
+    "Paths"
+  ],
+  "scripts/eslint-standards.cjs": [
+    "noComments",
+    "timeWording"
+  ],
+  "scripts/app-release.cjs": [
+    "appRelease"
+  ],
+  "mobile/minicode-mobile/src/testing/machines.ts": [
+    "mockConnector",
+    "mockCredential"
+  ],
+  "mobile/minicode-mobile/src/data/prefs.ts": [
+    "NEW_SESSION_FALLBACK"
+  ],
+  "packages/client/src/index.ts": [
+    "CLIENT_WRITES",
+    "MACHINE_HISTORY_MS",
+    "MACHINE_SAMPLE_COUNT",
+    "createAgentStore",
+    "createIndexes",
+    "createMachinePanel",
+    "createProjectStreams",
+    "createQueuedSends",
+    "createSessionStore",
+    "queuedSendMethod"
+  ],
+  "packages/host/src/pairing/index.ts": [
+    "NO_SCANNED_LINK",
+    "createWebHostStore",
+    "isLoopbackUrl",
+    "webDeviceKey"
+  ],
+  "mobile/minicode-mobile/src/testing/journeys.tsx": [
+    "FLUSH_MS",
+    "PROJECT",
+    "STREAM_TEXT",
+    "launchJourney",
+    "longChat",
+    "longSession",
+    "nextSummary",
+    "startTurn",
+    "streamChunks",
+    "streamReply",
+    "summaryOf"
+  ],
+  "mobile/minicode-mobile/src/chat/agentBubbleModel.ts": [
+    "dockTop",
+    "isWorking"
+  ],
+  "mobile/minicode-mobile/src/data/sessionStore.ts": [
+    "saveSessionsNow"
+  ],
+  "mobile/minicode-mobile/src/chat/turns.ts": [
+    "turnCopyText",
+    "turnNoteBlockId"
+  ],
+  "mobile/minicode-mobile/src/testing/harnessAccess.ts": [
+    "DESCRIBED_HARNESSES"
+  ],
+  "mobile/minicode-mobile/src/data/blobCache.ts": [
+    "loadBlobImage"
+  ],
+  "packages/ui-native/src/index.tsx": [
+    "CLIPBOARD_ERROR_MS"
+  ],
+  "mobile/minicode-mobile/src/chat/requestState.ts": [
+    "approvalRequest"
+  ],
+  "mobile/minicode-mobile/src/data/commands.ts": [
+    "machineWorkIn"
+  ],
+  "mobile/minicode-mobile/src/sheets/ConfirmSheet.tsx": [
+    "SESSIONS_STOP_TEXT"
+  ],
+  "mobile/minicode-mobile/src/features/automations/model.ts": [
+    "SCHEDULES",
+    "isTimeTrigger"
+  ],
+  "mobile/minicode-mobile/src/features/sessionOptions.ts": [
+    "visibleSettings"
+  ],
+  "mobile/minicode-mobile/src/motion/Elapsed.tsx": [
+    "formatElapsed"
+  ],
+  "mobile/minicode-mobile/src/orb/feedOrb.ts": [
+    "interruptedTurn"
+  ],
+  "mobile/minicode-mobile/src/orb/Orb.tsx": [
+    "ORB_ALPHA_LEVELS",
+    "useOrbFamily"
+  ],
+  "mobile/minicode-mobile/src/orb/orbModel.ts": [
+    "DEFAULT_ORB_FAMILY",
+    "ORB_FAMILY_LABEL",
+    "PIXEL_MIN",
+    "TUNED_MIN",
+    "atRowSize",
+    "drawShape",
+    "nibOf",
+    "orbInkAlpha",
+    "tunedSize"
+  ],
+  "mobile/minicode-mobile/src/sheets/SessionSheets.tsx": [
+    "reminderPresets"
+  ],
+  "mobile/minicode-mobile/src/sheets/BrowseSheet.tsx": [
+    "NO_FOLDERS_TEXT"
+  ],
+  "mobile/minicode-mobile/src/sheets/SignInSheets.tsx": [
+    "CODE_REJECTED_TEXT"
+  ],
+  "mobile/minicode-mobile/src/ui/MascotGlyph.tsx": [
+    "centeredViewBox"
+  ],
+  "packages/platform-native/src/index.ts": [
+    "DISK_WRITE_DELAY_MS",
+    "LIST_CACHE_BYTES"
+  ],
+  "mobile/minibot-mobile/src/app/transcripts.ts": [
+    "WARM_TRANSCRIPTS"
+  ],
+  "mobile/minibot-mobile/src/app/source.synthetic.ts": [
+    "MOBILE_SYNTHETIC_CASES"
+  ],
+  "mobile/minibot-mobile/src/live/Accounts.tsx": [
+    "UsageBar"
+  ],
+  "mobile/minibot-mobile/src/live/Chrome.tsx": [
+    "useTaskNavigation"
+  ],
+  "mobile/minibot-mobile/src/modals/Sheet.tsx": [
+    "sheetStyles"
+  ],
+  "desktop/mock-server/src/minibot-overlays/index.ts": [
+    "AGENT_STATUS_STATES",
+    "BACKGROUND_STATES",
+    "MINIBOT_OVERLAY_STATES",
+    "agentStatusOverlay",
+    "backgroundOverlay",
+    "createAgentStatusSample",
+    "subagentOverlay"
+  ],
+  "packages/minibot/src/mockWorld.ts": [
+    "MOCK_WORLD_OVERLAY_FAMILIES"
+  ],
+  "desktop/mock-server/src/wire.ts": [
+    "DEFLATE_LEVEL",
+    "KIND_DEFLATE_TEXT",
+    "KIND_TERMINAL_INPUT",
+    "KIND_TERMINAL_REPLY",
+    "MAX_FRAME_BYTES",
+    "MAX_TERMINAL_CHUNK_BYTES",
+    "MULTIPLEXED_PART_BYTES",
+    "splitParts"
+  ],
+  "desktop/mock-server/src/minibot-overlays/agentStatus.ts": [
+    "createAgentStatusSample"
+  ],
+  "packages/platform-native/src/testing/fakeFileSystem.ts": [
+    "Directory",
+    "File",
+    "Paths"
+  ],
+  "packages/minibot/src/tokens.ts": [
+    "day",
+    "night"
+  ],
+  "packages/minibot/src/demoAgentReports.ts": [
+    "createAgentReportSample"
+  ],
+  "packages/minibot/src/archive.ts": [
+    "ArchiveChangedWhileListing"
+  ],
+  "packages/minibot/src/home.ts": [
+    "MINIBOT_NAME_CHARS"
+  ],
+  "packages/minibot/src/machines.ts": [
+    "CPU_BARS",
+    "isLocalServiceRefusal"
+  ],
+  "packages/minibot/src/copy.ts": [
+    "machineStatusLabel"
+  ],
+  "packages/minibot/src/routines.ts": [
+    "isCustomSchedule"
+  ],
+  "packages/minibot/src/agentStatus.ts": [
+    "agentTone"
+  ],
+  "packages/client/src/react.tsx": [
+    "useClient"
+  ],
+  "packages/ui-native/src/answerComposer.ts": [
+    "OTHER_OPTION"
+  ],
+  "packages/ui-native/src/userBubble.ts": [
+    "isLongMessage"
+  ],
+  "packages/ui-native/src/visuals/Visual.tsx": [
+    "ROW_COLUMN_MIN",
+    "rowColumns"
+  ],
+  "packages/client/src/queuedSends.ts": [
+    "queuedSendMethod"
+  ],
+  "packages/client/src/machines.ts": [
+    "MACHINE_HISTORY_MS",
+    "MACHINE_SAMPLE_COUNT"
+  ],
+  "packages/core/src/sessionTurns.ts": [
+    "turnCopyText",
+    "turnNoteBlockId"
+  ],
+  "packages/core/src/settings.testHelpers.ts": [
+    "settingsFixture"
+  ],
+  "packages/host/src/mock/validate.testHelpers.ts": [
+    "HOME",
+    "WORLD",
+    "claude",
+    "filesDomain",
+    "openSession",
+    "presentationDomain",
+    "withMockDomain"
+  ],
+  "packages/host/src/terminalInput.ts": [
+    "TERMINAL_OUTBOX_BYTES"
+  ],
+  "packages/host/src/pairing/client.ts": [
+    "webDeviceKey"
+  ],
+  "packages/host/src/pairing/store.ts": [
+    "createWebHostStore"
+  ],
+  "packages/host/src/mock/sessionFixtures.ts": [
+    "richBlocks"
+  ],
+  "packages/host/src/mock/domains/sessions.ts": [
+    "sessionSync"
+  ],
+  "packages/host/scripts/write-vectors.ts": [
+    "runClientRequestTrace",
+    "runTerminalInputTrace"
+  ],
+  "packages/host/wire/daemon.ts": [
+    "freePort",
+    "isolatedEnv",
+    "launched"
+  ],
+  "packages/protocol/src/generated.ts": [
+    "KNOWN_BLOCK_ROLES",
+    "KNOWN_COMPONENT_KINDS"
+  ],
+  "desktop/parity/launch.mjs": [
+    "APPS",
+    "MIN_ROUNDS",
+    "ROUND_DEADLINE_MS",
+    "STEPS",
+    "percentile"
+  ],
+  "desktop/parity/a11y/record.mjs": [
+    "CONTROL_ROLES",
+    "INVENTORY_PATH",
+    "TAB_ORDER_SKIPPED",
+    "TAB_STOP_LIMIT",
+    "differences",
+    "loadInventory",
+    "record",
+    "sortedStates"
+  ],
+  "desktop/scripts/check-child-processes.mjs": [
+    "MESSAGE",
+    "SCANNED",
+    "loadAllowlist"
+  ],
+  "desktop/scripts/check-vendor.mjs": [
+    "checkPatches",
+    "checkSourcedCopy",
+    "patchRows"
+  ],
+  "desktop/scripts/export-icons.mjs": [
+    "HUGEICONS_STROKE",
+    "LUCIDE_STROKE",
+    "exportIcons",
+    "folderQueries"
+  ],
+  "desktop/scripts/docker/launch-check.mjs": [
+    "MIN_DRAWN_DEVIATION",
+    "MOCK_LINE",
+    "proxy"
+  ],
+  "desktop/scripts/docker/linux-runtime.mjs": [
+    "runtimeChecks"
+  ],
+  "mobile/minicode-mobile/src/data/agents.ts": [
+    "useChildSessions"
+  ],
+  "mobile/minicode-mobile/src/chat/QueueStrip.tsx": [
+    "queuedLinesOf",
+    "sameLines",
+    "uncertainOf"
+  ],
+  "mobile/minicode-mobile/src/chat/AgentReport.tsx": [
+    "ReportBody"
+  ],
+  "mobile/minicode-mobile/src/ui/MachineMark.tsx": [
+    "MAX_PROJECT_MACHINE_ICONS"
+  ],
+  "mobile/minicode-mobile/src/orb/pen.ts": [
+    "COMET_MOST_DOTS",
+    "COMET_TRAIL_DOT",
+    "COMET_TRAIL_STEP",
+    "STEADY_DEPTH",
+    "snap"
+  ],
+  "mobile/minicode-mobile/src/orb/matrix.ts": [
+    "FEED_GRID_FROM",
+    "matrixGrid"
+  ],
+  "mobile/minicode-mobile/src/ui/MachinePickerLabel.tsx": [
+    "MachinePickerLabel"
+  ],
+  "mobile/minibot-mobile/src/live/PreviewControls.tsx": [
+    "PreviewTime"
+  ],
+  "mobile/minibot-mobile/src/ui/Skeleton.tsx": [
+    "Bone",
+    "Pulse"
+  ],
+  "mobile/minibot-mobile/src/live/connectionNotices.ts": [
+    "DEVICE"
+  ],
+  "packages/ui-native/src/visuals/Donut.tsx": [
+    "donutBeside"
+  ],
+  "packages/ui-native/src/visuals/Drawing.tsx": [
+    "MIN_DRAWING_SCALE",
+    "drawingFit",
+    "drawnSvg"
+  ],
+  "packages/host/src/mock/domains/pins.ts": [
+    "pinsView"
+  ],
+  "packages/host/src/mock/domains/checkpoints.ts": [
+    "checkpointStatus"
+  ],
+  "mobile/minicode-mobile/src/features/notes/useNotes.ts": [
+    "isMachineNote"
+  ],
+  "mobile/minicode-mobile/src/chat/EndOrb.tsx": [
+    "FEED_ORB_AT_REST"
+  ],
+  "mobile/minicode-mobile/src/chat/ReplyParts.tsx": [
+    "visualLook"
+  ],
+  "mobile/minibot-mobile/src/live/SettingsForms.tsx": [
+    "UnavailableAction"
+  ],
+  "mobile/minibot-mobile/src/live/MachineTools.tsx": [
+    "onAppActive"
+  ]
+}

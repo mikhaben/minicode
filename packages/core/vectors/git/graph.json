@@ -1,0 +1,1763 @@
+[
+  {
+    "input": {
+      "commits": [
+        {
+          "sha": "c3",
+          "parents": [
+            "c2"
+          ],
+          "head": true,
+          "refs": [
+            {
+              "name": "main",
+              "kind": "local"
+            },
+            {
+              "name": "origin/main",
+              "kind": "remote"
+            },
+            {
+              "name": "v1",
+              "kind": "tag"
+            }
+          ]
+        },
+        {
+          "sha": "c2",
+          "parents": [
+            "c1"
+          ],
+          "head": false,
+          "refs": []
+        },
+        {
+          "sha": "c1",
+          "parents": [],
+          "head": false,
+          "refs": []
+        }
+      ]
+    },
+    "output": [
+      {
+        "item": {
+          "sha": "c3",
+          "parentIds": [
+            "c2"
+          ],
+          "kind": "HEAD",
+          "inputSwimlanes": [],
+          "outputSwimlanes": [
+            {
+              "id": "c2",
+              "color": "#75BEFF"
+            }
+          ],
+          "refs": [
+            {
+              "name": "main",
+              "kind": "local",
+              "color": "#75BEFF"
+            },
+            {
+              "name": "origin/main",
+              "kind": "remote",
+              "color": "#B180D7"
+            },
+            {
+              "name": "v1",
+              "kind": "tag",
+              "color": "#75BEFF"
+            }
+          ]
+        },
+        "graph": {
+          "width": 22,
+          "height": 22,
+          "paths": [
+            {
+              "d": "M 11 11 V 22",
+              "color": "#75BEFF",
+              "strokeWidth": 1
+            }
+          ],
+          "circles": [
+            {
+              "cx": 11,
+              "cy": 11,
+              "r": 7,
+              "strokeWidth": 2,
+              "fill": "#75BEFF"
+            },
+            {
+              "cx": 11,
+              "cy": 11,
+              "r": 2,
+              "strokeWidth": 4
+            }
+          ],
+          "kind": "HEAD",
+          "circleColor": "#75BEFF"
+        }
+      },
+      {
+        "item": {
+          "sha": "c2",
+          "parentIds": [
+            "c1"
+          ],
+          "kind": "node",
+          "inputSwimlanes": [
+            {
+              "id": "c2",
+              "color": "#75BEFF"
+            }
+          ],
+          "outputSwimlanes": [
+            {
+              "id": "c1",
+              "color": "#75BEFF"
+            }
+          ],
+          "refs": []
+        },
+        "graph": {
+          "width": 22,
+          "height": 22,
+          "paths": [
+            {
+              "d": "M 11 0 V 11",
+              "color": "#75BEFF",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 11 11 V 22",
+              "color": "#75BEFF",
+              "strokeWidth": 1
+            }
+          ],
+          "circles": [
+            {
+              "cx": 11,
+              "cy": 11,
+              "r": 5,
+              "strokeWidth": 2,
+              "fill": "#75BEFF"
+            }
+          ],
+          "kind": "node",
+          "circleColor": "#75BEFF"
+        }
+      },
+      {
+        "item": {
+          "sha": "c1",
+          "parentIds": [],
+          "kind": "node",
+          "inputSwimlanes": [
+            {
+              "id": "c1",
+              "color": "#75BEFF"
+            }
+          ],
+          "outputSwimlanes": [],
+          "refs": []
+        },
+        "graph": {
+          "width": 22,
+          "height": 22,
+          "paths": [
+            {
+              "d": "M 11 0 V 11",
+              "color": "#75BEFF",
+              "strokeWidth": 1
+            }
+          ],
+          "circles": [
+            {
+              "cx": 11,
+              "cy": 11,
+              "r": 5,
+              "strokeWidth": 2,
+              "fill": "#75BEFF"
+            }
+          ],
+          "kind": "node",
+          "circleColor": "#75BEFF"
+        }
+      }
+    ]
+  },
+  {
+    "input": {
+      "commits": [
+        {
+          "sha": "m",
+          "parents": [
+            "a",
+            "b"
+          ],
+          "head": true,
+          "refs": [
+            {
+              "name": "main",
+              "kind": "local"
+            }
+          ]
+        },
+        {
+          "sha": "b",
+          "parents": [
+            "base"
+          ],
+          "head": false,
+          "refs": [
+            {
+              "name": "feature",
+              "kind": "local"
+            }
+          ]
+        },
+        {
+          "sha": "a",
+          "parents": [
+            "base"
+          ],
+          "head": false,
+          "refs": []
+        },
+        {
+          "sha": "base",
+          "parents": [],
+          "head": false,
+          "refs": []
+        }
+      ]
+    },
+    "output": [
+      {
+        "item": {
+          "sha": "m",
+          "parentIds": [
+            "a",
+            "b"
+          ],
+          "kind": "HEAD",
+          "inputSwimlanes": [],
+          "outputSwimlanes": [
+            {
+              "id": "a",
+              "color": "#75BEFF"
+            },
+            {
+              "id": "b",
+              "color": "#FFB000"
+            }
+          ],
+          "refs": [
+            {
+              "name": "main",
+              "kind": "local",
+              "color": "#75BEFF"
+            }
+          ]
+        },
+        "graph": {
+          "width": 33,
+          "height": 22,
+          "paths": [
+            {
+              "d": "M 11 11 A 11 11 0 0 1 22 22 M 11 11 H 11 ",
+              "color": "#FFB000",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 11 11 V 22",
+              "color": "#75BEFF",
+              "strokeWidth": 1
+            }
+          ],
+          "circles": [
+            {
+              "cx": 11,
+              "cy": 11,
+              "r": 7,
+              "strokeWidth": 2,
+              "fill": "#75BEFF"
+            },
+            {
+              "cx": 11,
+              "cy": 11,
+              "r": 2,
+              "strokeWidth": 4
+            }
+          ],
+          "kind": "HEAD",
+          "circleColor": "#75BEFF"
+        }
+      },
+      {
+        "item": {
+          "sha": "b",
+          "parentIds": [
+            "base"
+          ],
+          "kind": "node",
+          "inputSwimlanes": [
+            {
+              "id": "a",
+              "color": "#75BEFF"
+            },
+            {
+              "id": "b",
+              "color": "#FFB000"
+            }
+          ],
+          "outputSwimlanes": [
+            {
+              "id": "a",
+              "color": "#75BEFF"
+            },
+            {
+              "id": "base",
+              "color": "#FFB000"
+            }
+          ],
+          "refs": [
+            {
+              "name": "feature",
+              "kind": "local",
+              "color": "#FFB000"
+            }
+          ]
+        },
+        "graph": {
+          "width": 33,
+          "height": 22,
+          "paths": [
+            {
+              "d": "M 11 0 V 22",
+              "color": "#75BEFF",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 22 0 V 11",
+              "color": "#FFB000",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 22 11 V 22",
+              "color": "#FFB000",
+              "strokeWidth": 1
+            }
+          ],
+          "circles": [
+            {
+              "cx": 22,
+              "cy": 11,
+              "r": 5,
+              "strokeWidth": 2,
+              "fill": "#FFB000"
+            }
+          ],
+          "kind": "node",
+          "circleColor": "#FFB000"
+        }
+      },
+      {
+        "item": {
+          "sha": "a",
+          "parentIds": [
+            "base"
+          ],
+          "kind": "node",
+          "inputSwimlanes": [
+            {
+              "id": "a",
+              "color": "#75BEFF"
+            },
+            {
+              "id": "base",
+              "color": "#FFB000"
+            }
+          ],
+          "outputSwimlanes": [
+            {
+              "id": "base",
+              "color": "#75BEFF"
+            },
+            {
+              "id": "base",
+              "color": "#FFB000"
+            }
+          ],
+          "refs": []
+        },
+        "graph": {
+          "width": 33,
+          "height": 22,
+          "paths": [
+            {
+              "d": "M 22 0 V 22",
+              "color": "#FFB000",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 11 0 V 11",
+              "color": "#75BEFF",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 11 11 V 22",
+              "color": "#75BEFF",
+              "strokeWidth": 1
+            }
+          ],
+          "circles": [
+            {
+              "cx": 11,
+              "cy": 11,
+              "r": 5,
+              "strokeWidth": 2,
+              "fill": "#75BEFF"
+            }
+          ],
+          "kind": "node",
+          "circleColor": "#75BEFF"
+        }
+      },
+      {
+        "item": {
+          "sha": "base",
+          "parentIds": [],
+          "kind": "node",
+          "inputSwimlanes": [
+            {
+              "id": "base",
+              "color": "#75BEFF"
+            },
+            {
+              "id": "base",
+              "color": "#FFB000"
+            }
+          ],
+          "outputSwimlanes": [],
+          "refs": []
+        },
+        "graph": {
+          "width": 33,
+          "height": 22,
+          "paths": [
+            {
+              "d": "M 22 0 A 11 11 0 0 1 11 11 H 11",
+              "color": "#FFB000",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 11 0 V 11",
+              "color": "#75BEFF",
+              "strokeWidth": 1
+            }
+          ],
+          "circles": [
+            {
+              "cx": 11,
+              "cy": 11,
+              "r": 5,
+              "strokeWidth": 2,
+              "fill": "#75BEFF"
+            }
+          ],
+          "kind": "node",
+          "circleColor": "#75BEFF"
+        }
+      }
+    ]
+  },
+  {
+    "input": {
+      "commits": [
+        {
+          "sha": "o",
+          "parents": [
+            "p1",
+            "p2",
+            "p3",
+            "p4",
+            "p5",
+            "p6"
+          ],
+          "head": false,
+          "refs": []
+        },
+        {
+          "sha": "p1",
+          "parents": [
+            "r"
+          ],
+          "head": false,
+          "refs": []
+        },
+        {
+          "sha": "p2",
+          "parents": [
+            "r"
+          ],
+          "head": false,
+          "refs": []
+        },
+        {
+          "sha": "p3",
+          "parents": [
+            "r"
+          ],
+          "head": false,
+          "refs": []
+        },
+        {
+          "sha": "p4",
+          "parents": [
+            "r"
+          ],
+          "head": false,
+          "refs": []
+        },
+        {
+          "sha": "p5",
+          "parents": [
+            "r"
+          ],
+          "head": false,
+          "refs": []
+        },
+        {
+          "sha": "p6",
+          "parents": [
+            "r"
+          ],
+          "head": false,
+          "refs": []
+        },
+        {
+          "sha": "r",
+          "parents": [],
+          "head": false,
+          "refs": []
+        }
+      ]
+    },
+    "output": [
+      {
+        "item": {
+          "sha": "o",
+          "parentIds": [
+            "p1",
+            "p2",
+            "p3",
+            "p4",
+            "p5",
+            "p6"
+          ],
+          "kind": "node",
+          "inputSwimlanes": [],
+          "outputSwimlanes": [
+            {
+              "id": "p1",
+              "color": "#FFB000"
+            },
+            {
+              "id": "p2",
+              "color": "#DC267F"
+            },
+            {
+              "id": "p3",
+              "color": "#994F00"
+            },
+            {
+              "id": "p4",
+              "color": "#40B0A6"
+            },
+            {
+              "id": "p5",
+              "color": "#B66DFF"
+            },
+            {
+              "id": "p6",
+              "color": "#FFB000"
+            }
+          ],
+          "refs": []
+        },
+        "graph": {
+          "width": 77,
+          "height": 22,
+          "paths": [
+            {
+              "d": "M 11 11 A 11 11 0 0 1 22 22 M 11 11 H 11 ",
+              "color": "#DC267F",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 22 11 A 11 11 0 0 1 33 22 M 22 11 H 11 ",
+              "color": "#994F00",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 33 11 A 11 11 0 0 1 44 22 M 33 11 H 11 ",
+              "color": "#40B0A6",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 44 11 A 11 11 0 0 1 55 22 M 44 11 H 11 ",
+              "color": "#B66DFF",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 55 11 A 11 11 0 0 1 66 22 M 55 11 H 11 ",
+              "color": "#FFB000",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 11 11 V 22",
+              "color": "#FFB000",
+              "strokeWidth": 1
+            }
+          ],
+          "circles": [
+            {
+              "cx": 11,
+              "cy": 11,
+              "r": 6,
+              "strokeWidth": 2,
+              "fill": "#FFB000"
+            },
+            {
+              "cx": 11,
+              "cy": 11,
+              "r": 3,
+              "strokeWidth": 2,
+              "fill": "#FFB000"
+            }
+          ],
+          "kind": "node",
+          "circleColor": "#FFB000"
+        }
+      },
+      {
+        "item": {
+          "sha": "p1",
+          "parentIds": [
+            "r"
+          ],
+          "kind": "node",
+          "inputSwimlanes": [
+            {
+              "id": "p1",
+              "color": "#FFB000"
+            },
+            {
+              "id": "p2",
+              "color": "#DC267F"
+            },
+            {
+              "id": "p3",
+              "color": "#994F00"
+            },
+            {
+              "id": "p4",
+              "color": "#40B0A6"
+            },
+            {
+              "id": "p5",
+              "color": "#B66DFF"
+            },
+            {
+              "id": "p6",
+              "color": "#FFB000"
+            }
+          ],
+          "outputSwimlanes": [
+            {
+              "id": "r",
+              "color": "#FFB000"
+            },
+            {
+              "id": "p2",
+              "color": "#DC267F"
+            },
+            {
+              "id": "p3",
+              "color": "#994F00"
+            },
+            {
+              "id": "p4",
+              "color": "#40B0A6"
+            },
+            {
+              "id": "p5",
+              "color": "#B66DFF"
+            },
+            {
+              "id": "p6",
+              "color": "#FFB000"
+            }
+          ],
+          "refs": []
+        },
+        "graph": {
+          "width": 77,
+          "height": 22,
+          "paths": [
+            {
+              "d": "M 22 0 V 22",
+              "color": "#DC267F",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 33 0 V 22",
+              "color": "#994F00",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 44 0 V 22",
+              "color": "#40B0A6",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 55 0 V 22",
+              "color": "#B66DFF",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 66 0 V 22",
+              "color": "#FFB000",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 11 0 V 11",
+              "color": "#FFB000",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 11 11 V 22",
+              "color": "#FFB000",
+              "strokeWidth": 1
+            }
+          ],
+          "circles": [
+            {
+              "cx": 11,
+              "cy": 11,
+              "r": 5,
+              "strokeWidth": 2,
+              "fill": "#FFB000"
+            }
+          ],
+          "kind": "node",
+          "circleColor": "#FFB000"
+        }
+      },
+      {
+        "item": {
+          "sha": "p2",
+          "parentIds": [
+            "r"
+          ],
+          "kind": "node",
+          "inputSwimlanes": [
+            {
+              "id": "r",
+              "color": "#FFB000"
+            },
+            {
+              "id": "p2",
+              "color": "#DC267F"
+            },
+            {
+              "id": "p3",
+              "color": "#994F00"
+            },
+            {
+              "id": "p4",
+              "color": "#40B0A6"
+            },
+            {
+              "id": "p5",
+              "color": "#B66DFF"
+            },
+            {
+              "id": "p6",
+              "color": "#FFB000"
+            }
+          ],
+          "outputSwimlanes": [
+            {
+              "id": "r",
+              "color": "#FFB000"
+            },
+            {
+              "id": "r",
+              "color": "#DC267F"
+            },
+            {
+              "id": "p3",
+              "color": "#994F00"
+            },
+            {
+              "id": "p4",
+              "color": "#40B0A6"
+            },
+            {
+              "id": "p5",
+              "color": "#B66DFF"
+            },
+            {
+              "id": "p6",
+              "color": "#FFB000"
+            }
+          ],
+          "refs": []
+        },
+        "graph": {
+          "width": 77,
+          "height": 22,
+          "paths": [
+            {
+              "d": "M 11 0 V 22",
+              "color": "#FFB000",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 33 0 V 22",
+              "color": "#994F00",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 44 0 V 22",
+              "color": "#40B0A6",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 55 0 V 22",
+              "color": "#B66DFF",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 66 0 V 22",
+              "color": "#FFB000",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 22 0 V 11",
+              "color": "#DC267F",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 22 11 V 22",
+              "color": "#DC267F",
+              "strokeWidth": 1
+            }
+          ],
+          "circles": [
+            {
+              "cx": 22,
+              "cy": 11,
+              "r": 5,
+              "strokeWidth": 2,
+              "fill": "#DC267F"
+            }
+          ],
+          "kind": "node",
+          "circleColor": "#DC267F"
+        }
+      },
+      {
+        "item": {
+          "sha": "p3",
+          "parentIds": [
+            "r"
+          ],
+          "kind": "node",
+          "inputSwimlanes": [
+            {
+              "id": "r",
+              "color": "#FFB000"
+            },
+            {
+              "id": "r",
+              "color": "#DC267F"
+            },
+            {
+              "id": "p3",
+              "color": "#994F00"
+            },
+            {
+              "id": "p4",
+              "color": "#40B0A6"
+            },
+            {
+              "id": "p5",
+              "color": "#B66DFF"
+            },
+            {
+              "id": "p6",
+              "color": "#FFB000"
+            }
+          ],
+          "outputSwimlanes": [
+            {
+              "id": "r",
+              "color": "#FFB000"
+            },
+            {
+              "id": "r",
+              "color": "#DC267F"
+            },
+            {
+              "id": "r",
+              "color": "#994F00"
+            },
+            {
+              "id": "p4",
+              "color": "#40B0A6"
+            },
+            {
+              "id": "p5",
+              "color": "#B66DFF"
+            },
+            {
+              "id": "p6",
+              "color": "#FFB000"
+            }
+          ],
+          "refs": []
+        },
+        "graph": {
+          "width": 77,
+          "height": 22,
+          "paths": [
+            {
+              "d": "M 11 0 V 22",
+              "color": "#FFB000",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 22 0 V 22",
+              "color": "#DC267F",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 44 0 V 22",
+              "color": "#40B0A6",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 55 0 V 22",
+              "color": "#B66DFF",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 66 0 V 22",
+              "color": "#FFB000",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 33 0 V 11",
+              "color": "#994F00",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 33 11 V 22",
+              "color": "#994F00",
+              "strokeWidth": 1
+            }
+          ],
+          "circles": [
+            {
+              "cx": 33,
+              "cy": 11,
+              "r": 5,
+              "strokeWidth": 2,
+              "fill": "#994F00"
+            }
+          ],
+          "kind": "node",
+          "circleColor": "#994F00"
+        }
+      },
+      {
+        "item": {
+          "sha": "p4",
+          "parentIds": [
+            "r"
+          ],
+          "kind": "node",
+          "inputSwimlanes": [
+            {
+              "id": "r",
+              "color": "#FFB000"
+            },
+            {
+              "id": "r",
+              "color": "#DC267F"
+            },
+            {
+              "id": "r",
+              "color": "#994F00"
+            },
+            {
+              "id": "p4",
+              "color": "#40B0A6"
+            },
+            {
+              "id": "p5",
+              "color": "#B66DFF"
+            },
+            {
+              "id": "p6",
+              "color": "#FFB000"
+            }
+          ],
+          "outputSwimlanes": [
+            {
+              "id": "r",
+              "color": "#FFB000"
+            },
+            {
+              "id": "r",
+              "color": "#DC267F"
+            },
+            {
+              "id": "r",
+              "color": "#994F00"
+            },
+            {
+              "id": "r",
+              "color": "#40B0A6"
+            },
+            {
+              "id": "p5",
+              "color": "#B66DFF"
+            },
+            {
+              "id": "p6",
+              "color": "#FFB000"
+            }
+          ],
+          "refs": []
+        },
+        "graph": {
+          "width": 77,
+          "height": 22,
+          "paths": [
+            {
+              "d": "M 11 0 V 22",
+              "color": "#FFB000",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 22 0 V 22",
+              "color": "#DC267F",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 33 0 V 22",
+              "color": "#994F00",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 55 0 V 22",
+              "color": "#B66DFF",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 66 0 V 22",
+              "color": "#FFB000",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 44 0 V 11",
+              "color": "#40B0A6",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 44 11 V 22",
+              "color": "#40B0A6",
+              "strokeWidth": 1
+            }
+          ],
+          "circles": [
+            {
+              "cx": 44,
+              "cy": 11,
+              "r": 5,
+              "strokeWidth": 2,
+              "fill": "#40B0A6"
+            }
+          ],
+          "kind": "node",
+          "circleColor": "#40B0A6"
+        }
+      },
+      {
+        "item": {
+          "sha": "p5",
+          "parentIds": [
+            "r"
+          ],
+          "kind": "node",
+          "inputSwimlanes": [
+            {
+              "id": "r",
+              "color": "#FFB000"
+            },
+            {
+              "id": "r",
+              "color": "#DC267F"
+            },
+            {
+              "id": "r",
+              "color": "#994F00"
+            },
+            {
+              "id": "r",
+              "color": "#40B0A6"
+            },
+            {
+              "id": "p5",
+              "color": "#B66DFF"
+            },
+            {
+              "id": "p6",
+              "color": "#FFB000"
+            }
+          ],
+          "outputSwimlanes": [
+            {
+              "id": "r",
+              "color": "#FFB000"
+            },
+            {
+              "id": "r",
+              "color": "#DC267F"
+            },
+            {
+              "id": "r",
+              "color": "#994F00"
+            },
+            {
+              "id": "r",
+              "color": "#40B0A6"
+            },
+            {
+              "id": "r",
+              "color": "#B66DFF"
+            },
+            {
+              "id": "p6",
+              "color": "#FFB000"
+            }
+          ],
+          "refs": []
+        },
+        "graph": {
+          "width": 77,
+          "height": 22,
+          "paths": [
+            {
+              "d": "M 11 0 V 22",
+              "color": "#FFB000",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 22 0 V 22",
+              "color": "#DC267F",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 33 0 V 22",
+              "color": "#994F00",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 44 0 V 22",
+              "color": "#40B0A6",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 66 0 V 22",
+              "color": "#FFB000",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 55 0 V 11",
+              "color": "#B66DFF",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 55 11 V 22",
+              "color": "#B66DFF",
+              "strokeWidth": 1
+            }
+          ],
+          "circles": [
+            {
+              "cx": 55,
+              "cy": 11,
+              "r": 5,
+              "strokeWidth": 2,
+              "fill": "#B66DFF"
+            }
+          ],
+          "kind": "node",
+          "circleColor": "#B66DFF"
+        }
+      },
+      {
+        "item": {
+          "sha": "p6",
+          "parentIds": [
+            "r"
+          ],
+          "kind": "node",
+          "inputSwimlanes": [
+            {
+              "id": "r",
+              "color": "#FFB000"
+            },
+            {
+              "id": "r",
+              "color": "#DC267F"
+            },
+            {
+              "id": "r",
+              "color": "#994F00"
+            },
+            {
+              "id": "r",
+              "color": "#40B0A6"
+            },
+            {
+              "id": "r",
+              "color": "#B66DFF"
+            },
+            {
+              "id": "p6",
+              "color": "#FFB000"
+            }
+          ],
+          "outputSwimlanes": [
+            {
+              "id": "r",
+              "color": "#FFB000"
+            },
+            {
+              "id": "r",
+              "color": "#DC267F"
+            },
+            {
+              "id": "r",
+              "color": "#994F00"
+            },
+            {
+              "id": "r",
+              "color": "#40B0A6"
+            },
+            {
+              "id": "r",
+              "color": "#B66DFF"
+            },
+            {
+              "id": "r",
+              "color": "#FFB000"
+            }
+          ],
+          "refs": []
+        },
+        "graph": {
+          "width": 77,
+          "height": 22,
+          "paths": [
+            {
+              "d": "M 11 0 V 22",
+              "color": "#FFB000",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 22 0 V 22",
+              "color": "#DC267F",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 33 0 V 22",
+              "color": "#994F00",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 44 0 V 22",
+              "color": "#40B0A6",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 55 0 V 22",
+              "color": "#B66DFF",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 66 0 V 11",
+              "color": "#FFB000",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 66 11 V 22",
+              "color": "#FFB000",
+              "strokeWidth": 1
+            }
+          ],
+          "circles": [
+            {
+              "cx": 66,
+              "cy": 11,
+              "r": 5,
+              "strokeWidth": 2,
+              "fill": "#FFB000"
+            }
+          ],
+          "kind": "node",
+          "circleColor": "#FFB000"
+        }
+      },
+      {
+        "item": {
+          "sha": "r",
+          "parentIds": [],
+          "kind": "node",
+          "inputSwimlanes": [
+            {
+              "id": "r",
+              "color": "#FFB000"
+            },
+            {
+              "id": "r",
+              "color": "#DC267F"
+            },
+            {
+              "id": "r",
+              "color": "#994F00"
+            },
+            {
+              "id": "r",
+              "color": "#40B0A6"
+            },
+            {
+              "id": "r",
+              "color": "#B66DFF"
+            },
+            {
+              "id": "r",
+              "color": "#FFB000"
+            }
+          ],
+          "outputSwimlanes": [],
+          "refs": []
+        },
+        "graph": {
+          "width": 77,
+          "height": 22,
+          "paths": [
+            {
+              "d": "M 22 0 A 11 11 0 0 1 11 11 H 11",
+              "color": "#DC267F",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 33 0 A 11 11 0 0 1 22 11 H 11",
+              "color": "#994F00",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 44 0 A 11 11 0 0 1 33 11 H 11",
+              "color": "#40B0A6",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 55 0 A 11 11 0 0 1 44 11 H 11",
+              "color": "#B66DFF",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 66 0 A 11 11 0 0 1 55 11 H 11",
+              "color": "#FFB000",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 11 0 V 11",
+              "color": "#FFB000",
+              "strokeWidth": 1
+            }
+          ],
+          "circles": [
+            {
+              "cx": 11,
+              "cy": 11,
+              "r": 5,
+              "strokeWidth": 2,
+              "fill": "#FFB000"
+            }
+          ],
+          "kind": "node",
+          "circleColor": "#FFB000"
+        }
+      }
+    ]
+  },
+  {
+    "input": {
+      "commits": [
+        {
+          "sha": "x",
+          "parents": [
+            "p"
+          ],
+          "head": false,
+          "refs": []
+        },
+        {
+          "sha": "y",
+          "parents": [
+            "p"
+          ],
+          "head": false,
+          "refs": [
+            {
+              "name": "topic",
+              "kind": "local"
+            },
+            {
+              "name": "origin/topic",
+              "kind": "remote"
+            }
+          ]
+        },
+        {
+          "sha": "z",
+          "parents": [
+            "q"
+          ],
+          "head": true,
+          "refs": []
+        },
+        {
+          "sha": "p",
+          "parents": [
+            "",
+            "q"
+          ],
+          "head": false,
+          "refs": []
+        },
+        {
+          "sha": "q",
+          "parents": [],
+          "head": false,
+          "refs": []
+        }
+      ]
+    },
+    "output": [
+      {
+        "item": {
+          "sha": "x",
+          "parentIds": [
+            "p"
+          ],
+          "kind": "node",
+          "inputSwimlanes": [],
+          "outputSwimlanes": [
+            {
+              "id": "p",
+              "color": "#FFB000"
+            }
+          ],
+          "refs": []
+        },
+        "graph": {
+          "width": 22,
+          "height": 22,
+          "paths": [
+            {
+              "d": "M 11 11 V 22",
+              "color": "#FFB000",
+              "strokeWidth": 1
+            }
+          ],
+          "circles": [
+            {
+              "cx": 11,
+              "cy": 11,
+              "r": 5,
+              "strokeWidth": 2,
+              "fill": "#FFB000"
+            }
+          ],
+          "kind": "node",
+          "circleColor": "#FFB000"
+        }
+      },
+      {
+        "item": {
+          "sha": "y",
+          "parentIds": [
+            "p"
+          ],
+          "kind": "node",
+          "inputSwimlanes": [
+            {
+              "id": "p",
+              "color": "#FFB000"
+            }
+          ],
+          "outputSwimlanes": [
+            {
+              "id": "p",
+              "color": "#FFB000"
+            },
+            {
+              "id": "p",
+              "color": "#DC267F"
+            }
+          ],
+          "refs": [
+            {
+              "name": "topic",
+              "kind": "local",
+              "color": "#DC267F"
+            },
+            {
+              "name": "origin/topic",
+              "kind": "remote",
+              "color": "#DC267F"
+            }
+          ]
+        },
+        "graph": {
+          "width": 33,
+          "height": 22,
+          "paths": [
+            {
+              "d": "M 11 0 V 22",
+              "color": "#FFB000",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 22 11 V 22",
+              "color": "#DC267F",
+              "strokeWidth": 1
+            }
+          ],
+          "circles": [
+            {
+              "cx": 22,
+              "cy": 11,
+              "r": 5,
+              "strokeWidth": 2,
+              "fill": "#DC267F"
+            }
+          ],
+          "kind": "node",
+          "circleColor": "#DC267F"
+        }
+      },
+      {
+        "item": {
+          "sha": "z",
+          "parentIds": [
+            "q"
+          ],
+          "kind": "HEAD",
+          "inputSwimlanes": [
+            {
+              "id": "p",
+              "color": "#FFB000"
+            },
+            {
+              "id": "p",
+              "color": "#DC267F"
+            }
+          ],
+          "outputSwimlanes": [
+            {
+              "id": "p",
+              "color": "#FFB000"
+            },
+            {
+              "id": "p",
+              "color": "#DC267F"
+            },
+            {
+              "id": "q",
+              "color": "#994F00"
+            }
+          ],
+          "refs": []
+        },
+        "graph": {
+          "width": 44,
+          "height": 22,
+          "paths": [
+            {
+              "d": "M 11 0 V 22",
+              "color": "#FFB000",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 22 0 V 22",
+              "color": "#DC267F",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 33 11 V 22",
+              "color": "#994F00",
+              "strokeWidth": 1
+            }
+          ],
+          "circles": [
+            {
+              "cx": 33,
+              "cy": 11,
+              "r": 7,
+              "strokeWidth": 2,
+              "fill": "#994F00"
+            },
+            {
+              "cx": 33,
+              "cy": 11,
+              "r": 2,
+              "strokeWidth": 4
+            }
+          ],
+          "kind": "HEAD",
+          "circleColor": "#994F00"
+        }
+      },
+      {
+        "item": {
+          "sha": "p",
+          "parentIds": [
+            "q"
+          ],
+          "kind": "node",
+          "inputSwimlanes": [
+            {
+              "id": "p",
+              "color": "#FFB000"
+            },
+            {
+              "id": "p",
+              "color": "#DC267F"
+            },
+            {
+              "id": "q",
+              "color": "#994F00"
+            }
+          ],
+          "outputSwimlanes": [
+            {
+              "id": "q",
+              "color": "#FFB000"
+            },
+            {
+              "id": "q",
+              "color": "#994F00"
+            }
+          ],
+          "refs": []
+        },
+        "graph": {
+          "width": 44,
+          "height": 22,
+          "paths": [
+            {
+              "d": "M 22 0 A 11 11 0 0 1 11 11 H 11",
+              "color": "#DC267F",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 33 0 V 6 A 5 5 0 0 1 28 11 H 27 A 5 5 0 0 0 22 16 V 22",
+              "color": "#994F00",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 11 0 V 11",
+              "color": "#FFB000",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 11 11 V 22",
+              "color": "#FFB000",
+              "strokeWidth": 1
+            }
+          ],
+          "circles": [
+            {
+              "cx": 11,
+              "cy": 11,
+              "r": 5,
+              "strokeWidth": 2,
+              "fill": "#FFB000"
+            }
+          ],
+          "kind": "node",
+          "circleColor": "#FFB000"
+        }
+      },
+      {
+        "item": {
+          "sha": "q",
+          "parentIds": [],
+          "kind": "node",
+          "inputSwimlanes": [
+            {
+              "id": "q",
+              "color": "#FFB000"
+            },
+            {
+              "id": "q",
+              "color": "#994F00"
+            }
+          ],
+          "outputSwimlanes": [],
+          "refs": []
+        },
+        "graph": {
+          "width": 33,
+          "height": 22,
+          "paths": [
+            {
+              "d": "M 22 0 A 11 11 0 0 1 11 11 H 11",
+              "color": "#994F00",
+              "strokeWidth": 1
+            },
+            {
+              "d": "M 11 0 V 11",
+              "color": "#FFB000",
+              "strokeWidth": 1
+            }
+          ],
+          "circles": [
+            {
+              "cx": 11,
+              "cy": 11,
+              "r": 5,
+              "strokeWidth": 2,
+              "fill": "#FFB000"
+            }
+          ],
+          "kind": "node",
+          "circleColor": "#FFB000"
+        }
+      }
+    ]
+  }
+]

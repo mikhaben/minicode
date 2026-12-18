@@ -1,0 +1,5490 @@
+{
+  "rev": "4adbd8f9",
+  "rules": {
+    "controls": "only controls whose box shows inside the viewport and every clipping ancestor count, since a native list draws only its visible rows and a native screen reader reaches only what is drawn",
+    "tab": "a tab ring keeps only the stops that showed before the first Tab, for the same reason",
+    "names": "a clock time in a name, with the day word before it, reads as <when>, since the fixtures date things relative to now"
+  },
+  "states": {
+    "minibot-home": {
+      "app": "minibot",
+      "controls": [
+        {
+          "role": "button",
+          "name": "Attach files"
+        },
+        {
+          "role": "button",
+          "name": "Expand Flights"
+        },
+        {
+          "role": "button",
+          "name": "Expand the rail"
+        },
+        {
+          "role": "button",
+          "name": "Expand Today’s brief"
+        },
+        {
+          "role": "button",
+          "name": "Harden token refresh · Answered you"
+        },
+        {
+          "role": "button",
+          "name": "Machine: Atlas"
+        },
+        {
+          "role": "button",
+          "name": "Main thread"
+        },
+        {
+          "role": "button",
+          "name": "Model: Claude Opus 5.5"
+        },
+        {
+          "role": "button",
+          "name": "New side chat"
+        },
+        {
+          "role": "button",
+          "name": "Review atlas-api · 10 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Review atlas-api · 4 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Review atlas-api · 7 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Review field-notes · 11 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Review field-notes · 2 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Review field-notes · 5 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Review field-notes · 8 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Run the auth tests · Background command…"
+        },
+        {
+          "role": "button",
+          "name": "Search"
+        },
+        {
+          "role": "button",
+          "name": "Send"
+        },
+        {
+          "role": "button",
+          "name": "Settings"
+        },
+        {
+          "role": "textbox",
+          "name": "Message Mini"
+        }
+      ],
+      "tab": [
+        {
+          "role": "button",
+          "name": "Expand Today’s brief"
+        },
+        {
+          "role": "button",
+          "name": "Expand Flights"
+        },
+        {
+          "role": "button",
+          "name": "Attach files"
+        },
+        {
+          "role": "textbox",
+          "name": "Message Mini"
+        },
+        {
+          "role": "button",
+          "name": "Model: Claude Opus 5.5"
+        },
+        {
+          "role": "button",
+          "name": "Expand the rail"
+        },
+        {
+          "role": "button",
+          "name": "Main thread"
+        },
+        {
+          "role": "button",
+          "name": "Search"
+        },
+        {
+          "role": "button",
+          "name": "New side chat"
+        },
+        {
+          "role": "button",
+          "name": "Machine: Atlas"
+        },
+        {
+          "role": "button",
+          "name": "Review atlas-api · 4 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Review atlas-api · 7 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Review atlas-api · 10 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Harden token refresh · Answered you"
+        },
+        {
+          "role": "button",
+          "name": "Run the auth tests · Background command…"
+        },
+        {
+          "role": "button",
+          "name": "Review field-notes · 2 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Review field-notes · 5 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Review field-notes · 8 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Review field-notes · 11 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Settings"
+        }
+      ],
+      "shiftTab": [
+        {
+          "role": "button",
+          "name": "Settings"
+        },
+        {
+          "role": "button",
+          "name": "Review field-notes · 11 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Review field-notes · 8 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Review field-notes · 5 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Review field-notes · 2 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Run the auth tests · Background command…"
+        },
+        {
+          "role": "button",
+          "name": "Harden token refresh · Answered you"
+        },
+        {
+          "role": "button",
+          "name": "Review atlas-api · 10 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Review atlas-api · 7 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Review atlas-api · 4 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Machine: Atlas"
+        },
+        {
+          "role": "button",
+          "name": "New side chat"
+        },
+        {
+          "role": "button",
+          "name": "Search"
+        },
+        {
+          "role": "button",
+          "name": "Main thread"
+        },
+        {
+          "role": "button",
+          "name": "Expand the rail"
+        },
+        {
+          "role": "button",
+          "name": "Model: Claude Opus 5.5"
+        },
+        {
+          "role": "textbox",
+          "name": "Message Mini"
+        },
+        {
+          "role": "button",
+          "name": "Attach files"
+        },
+        {
+          "role": "button",
+          "name": "Expand Flights"
+        },
+        {
+          "role": "button",
+          "name": "Expand Today’s brief"
+        }
+      ]
+    },
+    "minibot-new-side-chat": {
+      "app": "minibot",
+      "controls": [
+        {
+          "role": "button",
+          "name": "Attach files"
+        },
+        {
+          "role": "button",
+          "name": "Close new side chat"
+        },
+        {
+          "role": "button",
+          "name": "Expand Claude this week"
+        },
+        {
+          "role": "button",
+          "name": "Expand Flights"
+        },
+        {
+          "role": "button",
+          "name": "Expand the rail"
+        },
+        {
+          "role": "button",
+          "name": "Expand Today’s brief"
+        },
+        {
+          "role": "button",
+          "name": "Harden token refresh · Answered you"
+        },
+        {
+          "role": "button",
+          "name": "Jump to latest"
+        },
+        {
+          "role": "button",
+          "name": "Machine: Atlas"
+        },
+        {
+          "role": "button",
+          "name": "Main thread"
+        },
+        {
+          "role": "button",
+          "name": "Model: Claude Opus 5.5"
+        },
+        {
+          "role": "button",
+          "name": "New side chat"
+        },
+        {
+          "role": "button",
+          "name": "Review atlas-api · 10 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Review atlas-api · 4 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Review atlas-api · 7 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Review field-notes · 11 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Review field-notes · 2 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Review field-notes · 5 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Review field-notes · 8 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Run the auth tests · Background command…"
+        },
+        {
+          "role": "button",
+          "name": "Search"
+        },
+        {
+          "role": "button",
+          "name": "Send"
+        },
+        {
+          "role": "button",
+          "name": "Settings"
+        },
+        {
+          "role": "button",
+          "name": "Start side chat"
+        },
+        {
+          "role": "textbox",
+          "name": "Message Mini"
+        },
+        {
+          "role": "textbox",
+          "name": "What should it do?"
+        }
+      ],
+      "tab": [
+        {
+          "role": "button",
+          "name": "Close new side chat"
+        },
+        {
+          "role": "textbox",
+          "name": "What should it do?"
+        }
+      ],
+      "shiftTab": [
+        {
+          "role": "button",
+          "name": "Close new side chat"
+        },
+        {
+          "role": "textbox",
+          "name": "What should it do?"
+        }
+      ]
+    },
+    "minibot-onboarding-name": {
+      "app": "minibot",
+      "controls": [
+        {
+          "role": "button",
+          "name": "Back"
+        },
+        {
+          "role": "button",
+          "name": "Expand the rail"
+        },
+        {
+          "role": "button",
+          "name": "Harden token refresh · Answered you"
+        },
+        {
+          "role": "button",
+          "name": "Machine: Atlas"
+        },
+        {
+          "role": "button",
+          "name": "Main thread"
+        },
+        {
+          "role": "button",
+          "name": "New side chat"
+        },
+        {
+          "role": "button",
+          "name": "Next"
+        },
+        {
+          "role": "button",
+          "name": "Review atlas-api · 10 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Review atlas-api · 4 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Review atlas-api · 7 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Review field-notes · 11 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Review field-notes · 2 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Review field-notes · 5 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Review field-notes · 8 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Run the auth tests · Background command…"
+        },
+        {
+          "role": "button",
+          "name": "Search"
+        },
+        {
+          "role": "button",
+          "name": "Settings"
+        },
+        {
+          "role": "textbox",
+          "name": "Name"
+        }
+      ],
+      "tab": [
+        {
+          "role": "button",
+          "name": "Next"
+        },
+        {
+          "role": "button",
+          "name": "Expand the rail"
+        },
+        {
+          "role": "button",
+          "name": "Main thread"
+        },
+        {
+          "role": "button",
+          "name": "Search"
+        },
+        {
+          "role": "button",
+          "name": "New side chat"
+        },
+        {
+          "role": "button",
+          "name": "Machine: Atlas"
+        },
+        {
+          "role": "button",
+          "name": "Review atlas-api · 4 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Review atlas-api · 7 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Review atlas-api · 10 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Harden token refresh · Answered you"
+        },
+        {
+          "role": "button",
+          "name": "Run the auth tests · Background command…"
+        },
+        {
+          "role": "button",
+          "name": "Review field-notes · 2 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Review field-notes · 5 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Review field-notes · 8 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Review field-notes · 11 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Settings"
+        },
+        {
+          "role": "textbox",
+          "name": "Name"
+        },
+        {
+          "role": "button",
+          "name": "Back"
+        }
+      ],
+      "shiftTab": [
+        {
+          "role": "button",
+          "name": "Next"
+        },
+        {
+          "role": "button",
+          "name": "Back"
+        },
+        {
+          "role": "textbox",
+          "name": "Name"
+        },
+        {
+          "role": "button",
+          "name": "Settings"
+        },
+        {
+          "role": "button",
+          "name": "Review field-notes · 11 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Review field-notes · 8 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Review field-notes · 5 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Review field-notes · 2 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Run the auth tests · Background command…"
+        },
+        {
+          "role": "button",
+          "name": "Harden token refresh · Answered you"
+        },
+        {
+          "role": "button",
+          "name": "Review atlas-api · 10 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Review atlas-api · 7 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Review atlas-api · 4 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Machine: Atlas"
+        },
+        {
+          "role": "button",
+          "name": "New side chat"
+        },
+        {
+          "role": "button",
+          "name": "Search"
+        },
+        {
+          "role": "button",
+          "name": "Main thread"
+        },
+        {
+          "role": "button",
+          "name": "Expand the rail"
+        }
+      ]
+    },
+    "minibot-search": {
+      "app": "minibot",
+      "controls": [
+        {
+          "role": "button",
+          "name": "Attach files"
+        },
+        {
+          "role": "button",
+          "name": "Close search"
+        },
+        {
+          "role": "button",
+          "name": "Docs updater"
+        },
+        {
+          "role": "button",
+          "name": "Expand Claude this week"
+        },
+        {
+          "role": "button",
+          "name": "Expand Flights"
+        },
+        {
+          "role": "button",
+          "name": "Expand the rail"
+        },
+        {
+          "role": "button",
+          "name": "Expand Today’s brief"
+        },
+        {
+          "role": "button",
+          "name": "Fixture builder"
+        },
+        {
+          "role": "button",
+          "name": "Harden token refresh"
+        },
+        {
+          "role": "button",
+          "name": "Harden token refresh · Answered you"
+        },
+        {
+          "role": "button",
+          "name": "Jump to latest"
+        },
+        {
+          "role": "button",
+          "name": "Machine: Atlas"
+        },
+        {
+          "role": "button",
+          "name": "Main thread"
+        },
+        {
+          "role": "button",
+          "name": "Model: Claude Opus 5.5"
+        },
+        {
+          "role": "button",
+          "name": "New side chat"
+        },
+        {
+          "role": "button",
+          "name": "Review atlas-api · 10"
+        },
+        {
+          "role": "button",
+          "name": "Review atlas-api · 10 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Review atlas-api · 4"
+        },
+        {
+          "role": "button",
+          "name": "Review atlas-api · 4 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Review atlas-api · 7"
+        },
+        {
+          "role": "button",
+          "name": "Review atlas-api · 7 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Review field-notes · 11 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Review field-notes · 2 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Review field-notes · 5 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Review field-notes · 8 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Run the auth tests · Background command…"
+        },
+        {
+          "role": "button",
+          "name": "Search"
+        },
+        {
+          "role": "button",
+          "name": "Send"
+        },
+        {
+          "role": "button",
+          "name": "Settings"
+        },
+        {
+          "role": "button",
+          "name": "Test writer"
+        },
+        {
+          "role": "button",
+          "name": "Token fixer"
+        },
+        {
+          "role": "searchbox",
+          "name": "Search"
+        },
+        {
+          "role": "textbox",
+          "name": "Message Mini"
+        }
+      ],
+      "tab": [
+        {
+          "role": "searchbox",
+          "name": "Search"
+        },
+        {
+          "role": "button",
+          "name": "Close search"
+        },
+        {
+          "role": "button",
+          "name": "Review atlas-api · 4"
+        },
+        {
+          "role": "button",
+          "name": "Review atlas-api · 7"
+        },
+        {
+          "role": "button",
+          "name": "Review atlas-api · 10"
+        },
+        {
+          "role": "button",
+          "name": "Harden token refresh"
+        },
+        {
+          "role": "button",
+          "name": "Token fixer"
+        },
+        {
+          "role": "button",
+          "name": "Fixture builder"
+        },
+        {
+          "role": "button",
+          "name": "Docs updater"
+        },
+        {
+          "role": "button",
+          "name": "Test writer"
+        }
+      ],
+      "shiftTab": [
+        {
+          "role": "searchbox",
+          "name": "Search"
+        },
+        {
+          "role": "button",
+          "name": "Test writer"
+        },
+        {
+          "role": "button",
+          "name": "Docs updater"
+        },
+        {
+          "role": "button",
+          "name": "Fixture builder"
+        },
+        {
+          "role": "button",
+          "name": "Token fixer"
+        },
+        {
+          "role": "button",
+          "name": "Harden token refresh"
+        },
+        {
+          "role": "button",
+          "name": "Review atlas-api · 10"
+        },
+        {
+          "role": "button",
+          "name": "Review atlas-api · 7"
+        },
+        {
+          "role": "button",
+          "name": "Review atlas-api · 4"
+        },
+        {
+          "role": "button",
+          "name": "Close search"
+        }
+      ]
+    },
+    "minibot-settings-appearance": {
+      "app": "minibot",
+      "controls": [
+        {
+          "role": "button",
+          "name": "Accounts"
+        },
+        {
+          "role": "button",
+          "name": "Appearance"
+        },
+        {
+          "role": "button",
+          "name": "Approvals"
+        },
+        {
+          "role": "button",
+          "name": "Attach files"
+        },
+        {
+          "role": "button",
+          "name": "Chats"
+        },
+        {
+          "role": "button",
+          "name": "Close settings"
+        },
+        {
+          "role": "button",
+          "name": "Connectors"
+        },
+        {
+          "role": "button",
+          "name": "Engine"
+        },
+        {
+          "role": "button",
+          "name": "Expand Claude this week"
+        },
+        {
+          "role": "button",
+          "name": "Expand Flights"
+        },
+        {
+          "role": "button",
+          "name": "Expand the rail"
+        },
+        {
+          "role": "button",
+          "name": "Expand Today’s brief"
+        },
+        {
+          "role": "button",
+          "name": "Harden token refresh · Answered you"
+        },
+        {
+          "role": "button",
+          "name": "Jump to latest"
+        },
+        {
+          "role": "button",
+          "name": "Machine: Atlas"
+        },
+        {
+          "role": "button",
+          "name": "Machines"
+        },
+        {
+          "role": "button",
+          "name": "Main thread"
+        },
+        {
+          "role": "button",
+          "name": "Memory"
+        },
+        {
+          "role": "button",
+          "name": "Mini"
+        },
+        {
+          "role": "button",
+          "name": "Model: Claude Opus 5.5"
+        },
+        {
+          "role": "button",
+          "name": "New side chat"
+        },
+        {
+          "role": "button",
+          "name": "Notifications"
+        },
+        {
+          "role": "button",
+          "name": "Permissions"
+        },
+        {
+          "role": "button",
+          "name": "Review atlas-api · 10 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Review atlas-api · 4 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Review atlas-api · 7 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Review field-notes · 11 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Review field-notes · 2 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Review field-notes · 5 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Review field-notes · 8 · Done"
+        },
+        {
+          "role": "button",
+          "name": "Routines"
+        },
+        {
+          "role": "button",
+          "name": "Run the auth tests · Background command…"
+        },
+        {
+          "role": "button",
+          "name": "Search"
+        },
+        {
+          "role": "button",
+          "name": "Send"
+        },
+        {
+          "role": "button",
+          "name": "Settings"
+        },
+        {
+          "role": "button",
+          "name": "Skills"
+        },
+        {
+          "role": "radio",
+          "name": "Columns"
+        },
+        {
+          "role": "radio",
+          "name": "Dark"
+        },
+        {
+          "role": "radio",
+          "name": "Light"
+        },
+        {
+          "role": "radio",
+          "name": "Normal"
+        },
+        {
+          "role": "radio",
+          "name": "System"
+        },
+        {
+          "role": "radio",
+          "name": "Tabs"
+        },
+        {
+          "role": "radio",
+          "name": "Wide"
+        },
+        {
+          "role": "textbox",
+          "name": "Message Mini"
+        }
+      ],
+      "tab": [
+        {
+          "role": "button",
+          "name": "Mini"
+        },
+        {
+          "role": "button",
+          "name": "Memory"
+        },
+        {
+          "role": "button",
+          "name": "Routines"
+        },
+        {
+          "role": "button",
+          "name": "Connectors"
+        },
+        {
+          "role": "button",
+          "name": "Skills"
+        },
+        {
+          "role": "button",
+          "name": "Permissions"
+        },
+        {
+          "role": "button",
+          "name": "Approvals"
+        },
+        {
+          "role": "button",
+          "name": "Chats"
+        },
+        {
+          "role": "button",
+          "name": "Notifications"
+        },
+        {
+          "role": "button",
+          "name": "Appearance"
+        },
+        {
+          "role": "button",
+          "name": "Engine"
+        },
+        {
+          "role": "button",
+          "name": "Accounts"
+        },
+        {
+          "role": "button",
+          "name": "Machines"
+        },
+        {
+          "role": "radio",
+          "name": "System"
+        },
+        {
+          "role": "radio",
+          "name": "Light"
+        },
+        {
+          "role": "radio",
+          "name": "Dark"
+        },
+        {
+          "role": "radio",
+          "name": "Normal"
+        },
+        {
+          "role": "radio",
+          "name": "Wide"
+        },
+        {
+          "role": "radio",
+          "name": "Columns"
+        },
+        {
+          "role": "radio",
+          "name": "Tabs"
+        },
+        {
+          "role": "button",
+          "name": "Close settings"
+        }
+      ],
+      "shiftTab": [
+        {
+          "role": "button",
+          "name": "Mini"
+        },
+        {
+          "role": "button",
+          "name": "Close settings"
+        },
+        {
+          "role": "radio",
+          "name": "Tabs"
+        },
+        {
+          "role": "radio",
+          "name": "Columns"
+        },
+        {
+          "role": "radio",
+          "name": "Wide"
+        },
+        {
+          "role": "radio",
+          "name": "Normal"
+        },
+        {
+          "role": "radio",
+          "name": "Dark"
+        },
+        {
+          "role": "radio",
+          "name": "Light"
+        },
+        {
+          "role": "radio",
+          "name": "System"
+        },
+        {
+          "role": "button",
+          "name": "Machines"
+        },
+        {
+          "role": "button",
+          "name": "Accounts"
+        },
+        {
+          "role": "button",
+          "name": "Engine"
+        },
+        {
+          "role": "button",
+          "name": "Appearance"
+        },
+        {
+          "role": "button",
+          "name": "Notifications"
+        },
+        {
+          "role": "button",
+          "name": "Chats"
+        },
+        {
+          "role": "button",
+          "name": "Approvals"
+        },
+        {
+          "role": "button",
+          "name": "Permissions"
+        },
+        {
+          "role": "button",
+          "name": "Skills"
+        },
+        {
+          "role": "button",
+          "name": "Connectors"
+        },
+        {
+          "role": "button",
+          "name": "Routines"
+        },
+        {
+          "role": "button",
+          "name": "Memory"
+        }
+      ]
+    },
+    "minicode-connections-dialog-confirm-restart": {
+      "app": "minicode",
+      "controls": [
+        {
+          "role": "button",
+          "name": "Accounts"
+        },
+        {
+          "role": "button",
+          "name": "Add a machine"
+        },
+        {
+          "role": "button",
+          "name": "Appearance"
+        },
+        {
+          "role": "button",
+          "name": "Archived"
+        },
+        {
+          "role": "button",
+          "name": "Back"
+        },
+        {
+          "role": "button",
+          "name": "Back (⌘[)"
+        },
+        {
+          "role": "button",
+          "name": "Cancel"
+        },
+        {
+          "role": "button",
+          "name": "Chat"
+        },
+        {
+          "role": "button",
+          "name": "Workshop browser Browser Minicode <when>"
+        },
+        {
+          "role": "button",
+          "name": "Connections"
+        },
+        {
+          "role": "button",
+          "name": "Dismiss harness updates"
+        },
+        {
+          "role": "button",
+          "name": "Edit machine"
+        },
+        {
+          "role": "button",
+          "name": "Forward (⌘])"
+        },
+        {
+          "role": "button",
+          "name": "General"
+        },
+        {
+          "role": "button",
+          "name": "Workshop server SSH Needs sign-in"
+        },
+        {
+          "role": "button",
+          "name": "Inbox"
+        },
+        {
+          "role": "button",
+          "name": "Keybindings"
+        },
+        {
+          "role": "button",
+          "name": "Studio Mac Paired Reconnecting"
+        },
+        {
+          "role": "button",
+          "name": "Studio desktop Computer Minicode <when>"
+        },
+        {
+          "role": "button",
+          "name": "Travel Mac macOS · arm64 Running"
+        },
+        {
+          "role": "button",
+          "name": "MCP servers"
+        },
+        {
+          "role": "button",
+          "name": "Alex’s iPhone Phone Mini Connected"
+        },
+        {
+          "role": "button",
+          "name": "Build relay SSH Connected"
+        },
+        {
+          "role": "button",
+          "name": "Pair a device"
+        },
+        {
+          "role": "button",
+          "name": "Permissions"
+        },
+        {
+          "role": "button",
+          "name": "Providers"
+        },
+        {
+          "role": "button",
+          "name": "Lab Pi SSH Update required"
+        },
+        {
+          "role": "button",
+          "name": "Restart"
+        },
+        {
+          "role": "button",
+          "name": "Restart"
+        },
+        {
+          "role": "button",
+          "name": "Skills"
+        },
+        {
+          "role": "button",
+          "name": "Stop"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update all"
+        },
+        {
+          "role": "button",
+          "name": "Worktrees"
+        },
+        {
+          "role": "combobox",
+          "name": "Search settings"
+        },
+        {
+          "role": "radio",
+          "name": "Automatic"
+        },
+        {
+          "role": "radio",
+          "name": "Manual"
+        }
+      ],
+      "tab": [
+        {
+          "role": "button",
+          "name": "Cancel"
+        },
+        {
+          "role": "button",
+          "name": "Restart"
+        },
+        {
+          "role": "button",
+          "name": "Update all"
+        },
+        {
+          "role": "button",
+          "name": "Dismiss harness updates"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Back (⌘[)"
+        },
+        {
+          "role": "button",
+          "name": "Forward (⌘])"
+        },
+        {
+          "role": "button",
+          "name": "General"
+        },
+        {
+          "role": "button",
+          "name": "Connections"
+        },
+        {
+          "role": "button",
+          "name": "Permissions"
+        },
+        {
+          "role": "button",
+          "name": "Appearance"
+        },
+        {
+          "role": "button",
+          "name": "Keybindings"
+        },
+        {
+          "role": "button",
+          "name": "Chat"
+        },
+        {
+          "role": "button",
+          "name": "Providers"
+        },
+        {
+          "role": "button",
+          "name": "Accounts"
+        },
+        {
+          "role": "button",
+          "name": "MCP servers"
+        },
+        {
+          "role": "button",
+          "name": "Skills"
+        },
+        {
+          "role": "button",
+          "name": "Plugins"
+        },
+        {
+          "role": "button",
+          "name": "Inbox"
+        },
+        {
+          "role": "button",
+          "name": "Archived"
+        },
+        {
+          "role": "button",
+          "name": "Worktrees"
+        },
+        {
+          "role": "button",
+          "name": "Back"
+        },
+        {
+          "role": "combobox",
+          "name": "Search settings"
+        },
+        {
+          "role": "button",
+          "name": "Alex’s iPhone Phone Mini Connected"
+        },
+        {
+          "role": "button",
+          "name": "Studio desktop Computer Minicode <when>"
+        },
+        {
+          "role": "button",
+          "name": "Workshop browser Browser Minicode <when>"
+        },
+        {
+          "role": "button",
+          "name": "Pair a device"
+        },
+        {
+          "role": "button",
+          "name": "Travel Mac macOS · arm64 Running"
+        },
+        {
+          "role": "button",
+          "name": "Build relay SSH Connected"
+        },
+        {
+          "role": "button",
+          "name": "Studio Mac Paired Reconnecting"
+        },
+        {
+          "role": "button",
+          "name": "Workshop server SSH Needs sign-in"
+        },
+        {
+          "role": "button",
+          "name": "Lab Pi SSH Update required"
+        },
+        {
+          "role": "button",
+          "name": "Add a machine"
+        },
+        {
+          "role": "button",
+          "name": "Edit machine"
+        },
+        {
+          "role": "button",
+          "name": "Restart"
+        },
+        {
+          "role": "button",
+          "name": "Stop"
+        },
+        {
+          "role": "radio",
+          "name": "Manual"
+        },
+        {
+          "role": "radio",
+          "name": "Automatic"
+        }
+      ],
+      "shiftTab": [
+        {
+          "role": "button",
+          "name": "Cancel"
+        },
+        {
+          "role": "radio",
+          "name": "Automatic"
+        },
+        {
+          "role": "radio",
+          "name": "Manual"
+        },
+        {
+          "role": "button",
+          "name": "Stop"
+        },
+        {
+          "role": "button",
+          "name": "Restart"
+        },
+        {
+          "role": "button",
+          "name": "Edit machine"
+        },
+        {
+          "role": "button",
+          "name": "Add a machine"
+        },
+        {
+          "role": "button",
+          "name": "Lab Pi SSH Update required"
+        },
+        {
+          "role": "button",
+          "name": "Workshop server SSH Needs sign-in"
+        },
+        {
+          "role": "button",
+          "name": "Studio Mac Paired Reconnecting"
+        },
+        {
+          "role": "button",
+          "name": "Build relay SSH Connected"
+        },
+        {
+          "role": "button",
+          "name": "Travel Mac macOS · arm64 Running"
+        },
+        {
+          "role": "button",
+          "name": "Pair a device"
+        },
+        {
+          "role": "button",
+          "name": "Workshop browser Browser Minicode <when>"
+        },
+        {
+          "role": "button",
+          "name": "Studio desktop Computer Minicode <when>"
+        },
+        {
+          "role": "button",
+          "name": "Alex’s iPhone Phone Mini Connected"
+        },
+        {
+          "role": "combobox",
+          "name": "Search settings"
+        },
+        {
+          "role": "button",
+          "name": "Back"
+        },
+        {
+          "role": "button",
+          "name": "Worktrees"
+        },
+        {
+          "role": "button",
+          "name": "Archived"
+        },
+        {
+          "role": "button",
+          "name": "Inbox"
+        },
+        {
+          "role": "button",
+          "name": "Plugins"
+        },
+        {
+          "role": "button",
+          "name": "Skills"
+        },
+        {
+          "role": "button",
+          "name": "MCP servers"
+        },
+        {
+          "role": "button",
+          "name": "Accounts"
+        },
+        {
+          "role": "button",
+          "name": "Providers"
+        },
+        {
+          "role": "button",
+          "name": "Chat"
+        },
+        {
+          "role": "button",
+          "name": "Keybindings"
+        },
+        {
+          "role": "button",
+          "name": "Appearance"
+        },
+        {
+          "role": "button",
+          "name": "Permissions"
+        },
+        {
+          "role": "button",
+          "name": "Connections"
+        },
+        {
+          "role": "button",
+          "name": "General"
+        },
+        {
+          "role": "button",
+          "name": "Forward (⌘])"
+        },
+        {
+          "role": "button",
+          "name": "Back (⌘[)"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Dismiss harness updates"
+        },
+        {
+          "role": "button",
+          "name": "Update all"
+        },
+        {
+          "role": "button",
+          "name": "Restart"
+        }
+      ]
+    },
+    "minicode-connections-dialog-pair-address": {
+      "app": "minicode",
+      "controls": [
+        {
+          "role": "button",
+          "name": "Accounts"
+        },
+        {
+          "role": "button",
+          "name": "Add a machine"
+        },
+        {
+          "role": "button",
+          "name": "Appearance"
+        },
+        {
+          "role": "button",
+          "name": "Archived"
+        },
+        {
+          "role": "button",
+          "name": "Back"
+        },
+        {
+          "role": "button",
+          "name": "Back (⌘[)"
+        },
+        {
+          "role": "button",
+          "name": "Cancel"
+        },
+        {
+          "role": "button",
+          "name": "Chat"
+        },
+        {
+          "role": "button",
+          "name": "Workshop browser Browser Minicode <when>"
+        },
+        {
+          "role": "button",
+          "name": "Close"
+        },
+        {
+          "role": "button",
+          "name": "Connections"
+        },
+        {
+          "role": "button",
+          "name": "Dismiss harness updates"
+        },
+        {
+          "role": "button",
+          "name": "Edit machine"
+        },
+        {
+          "role": "button",
+          "name": "Forward (⌘])"
+        },
+        {
+          "role": "button",
+          "name": "General"
+        },
+        {
+          "role": "button",
+          "name": "Workshop server SSH Needs sign-in"
+        },
+        {
+          "role": "button",
+          "name": "Inbox"
+        },
+        {
+          "role": "button",
+          "name": "Keybindings"
+        },
+        {
+          "role": "button",
+          "name": "Studio Mac Paired Reconnecting"
+        },
+        {
+          "role": "button",
+          "name": "Studio desktop Computer Minicode <when>"
+        },
+        {
+          "role": "button",
+          "name": "Travel Mac macOS · arm64 Running"
+        },
+        {
+          "role": "button",
+          "name": "MCP servers"
+        },
+        {
+          "role": "button",
+          "name": "Alex’s iPhone Phone Mini Connected"
+        },
+        {
+          "role": "button",
+          "name": "Build relay SSH Connected"
+        },
+        {
+          "role": "button",
+          "name": "Pair a device"
+        },
+        {
+          "role": "button",
+          "name": "Permissions"
+        },
+        {
+          "role": "button",
+          "name": "Providers"
+        },
+        {
+          "role": "button",
+          "name": "Lab Pi SSH Update required"
+        },
+        {
+          "role": "button",
+          "name": "Restart"
+        },
+        {
+          "role": "button",
+          "name": "Show code"
+        },
+        {
+          "role": "button",
+          "name": "Skills"
+        },
+        {
+          "role": "button",
+          "name": "Stop"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update all"
+        },
+        {
+          "role": "button",
+          "name": "Worktrees"
+        },
+        {
+          "role": "combobox",
+          "name": "Search settings"
+        },
+        {
+          "role": "radio",
+          "name": "Automatic"
+        },
+        {
+          "role": "radio",
+          "name": "Manual"
+        },
+        {
+          "role": "radio",
+          "name": "My own HTTPS address A reverse proxy or tunnel you run in front of Travel Mac."
+        },
+        {
+          "role": "radio",
+          "name": "Tailscale Recommended Serves Travel Mac privately on your tailnet at travel-mac.tailnet.example.test"
+        }
+      ],
+      "tab": [
+        {
+          "role": "button",
+          "name": "Close"
+        },
+        {
+          "role": "radio",
+          "name": "Tailscale Recommended Serves Travel Mac privately on your tailnet at travel-mac.tailnet.example.test"
+        },
+        {
+          "role": "radio",
+          "name": "My own HTTPS address A reverse proxy or tunnel you run in front of Travel Mac."
+        },
+        {
+          "role": "button",
+          "name": "Cancel"
+        },
+        {
+          "role": "button",
+          "name": "Show code"
+        },
+        {
+          "role": "button",
+          "name": "Update all"
+        },
+        {
+          "role": "button",
+          "name": "Dismiss harness updates"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Back (⌘[)"
+        },
+        {
+          "role": "button",
+          "name": "Forward (⌘])"
+        },
+        {
+          "role": "button",
+          "name": "General"
+        },
+        {
+          "role": "button",
+          "name": "Connections"
+        },
+        {
+          "role": "button",
+          "name": "Permissions"
+        },
+        {
+          "role": "button",
+          "name": "Appearance"
+        },
+        {
+          "role": "button",
+          "name": "Keybindings"
+        },
+        {
+          "role": "button",
+          "name": "Chat"
+        },
+        {
+          "role": "button",
+          "name": "Providers"
+        },
+        {
+          "role": "button",
+          "name": "Accounts"
+        },
+        {
+          "role": "button",
+          "name": "MCP servers"
+        },
+        {
+          "role": "button",
+          "name": "Skills"
+        },
+        {
+          "role": "button",
+          "name": "Plugins"
+        },
+        {
+          "role": "button",
+          "name": "Inbox"
+        },
+        {
+          "role": "button",
+          "name": "Archived"
+        },
+        {
+          "role": "button",
+          "name": "Worktrees"
+        },
+        {
+          "role": "button",
+          "name": "Back"
+        },
+        {
+          "role": "combobox",
+          "name": "Search settings"
+        },
+        {
+          "role": "button",
+          "name": "Alex’s iPhone Phone Mini Connected"
+        },
+        {
+          "role": "button",
+          "name": "Studio desktop Computer Minicode <when>"
+        },
+        {
+          "role": "button",
+          "name": "Workshop browser Browser Minicode <when>"
+        },
+        {
+          "role": "button",
+          "name": "Pair a device"
+        },
+        {
+          "role": "button",
+          "name": "Travel Mac macOS · arm64 Running"
+        },
+        {
+          "role": "button",
+          "name": "Build relay SSH Connected"
+        },
+        {
+          "role": "button",
+          "name": "Studio Mac Paired Reconnecting"
+        },
+        {
+          "role": "button",
+          "name": "Workshop server SSH Needs sign-in"
+        },
+        {
+          "role": "button",
+          "name": "Lab Pi SSH Update required"
+        },
+        {
+          "role": "button",
+          "name": "Add a machine"
+        },
+        {
+          "role": "button",
+          "name": "Edit machine"
+        },
+        {
+          "role": "button",
+          "name": "Restart"
+        },
+        {
+          "role": "button",
+          "name": "Stop"
+        },
+        {
+          "role": "radio",
+          "name": "Manual"
+        },
+        {
+          "role": "radio",
+          "name": "Automatic"
+        }
+      ],
+      "shiftTab": [
+        {
+          "role": "button",
+          "name": "Close"
+        },
+        {
+          "role": "radio",
+          "name": "Automatic"
+        },
+        {
+          "role": "radio",
+          "name": "Manual"
+        },
+        {
+          "role": "button",
+          "name": "Stop"
+        },
+        {
+          "role": "button",
+          "name": "Restart"
+        },
+        {
+          "role": "button",
+          "name": "Edit machine"
+        },
+        {
+          "role": "button",
+          "name": "Add a machine"
+        },
+        {
+          "role": "button",
+          "name": "Lab Pi SSH Update required"
+        },
+        {
+          "role": "button",
+          "name": "Workshop server SSH Needs sign-in"
+        },
+        {
+          "role": "button",
+          "name": "Studio Mac Paired Reconnecting"
+        },
+        {
+          "role": "button",
+          "name": "Build relay SSH Connected"
+        },
+        {
+          "role": "button",
+          "name": "Travel Mac macOS · arm64 Running"
+        },
+        {
+          "role": "button",
+          "name": "Pair a device"
+        },
+        {
+          "role": "button",
+          "name": "Workshop browser Browser Minicode <when>"
+        },
+        {
+          "role": "button",
+          "name": "Studio desktop Computer Minicode <when>"
+        },
+        {
+          "role": "button",
+          "name": "Alex’s iPhone Phone Mini Connected"
+        },
+        {
+          "role": "combobox",
+          "name": "Search settings"
+        },
+        {
+          "role": "button",
+          "name": "Back"
+        },
+        {
+          "role": "button",
+          "name": "Worktrees"
+        },
+        {
+          "role": "button",
+          "name": "Archived"
+        },
+        {
+          "role": "button",
+          "name": "Inbox"
+        },
+        {
+          "role": "button",
+          "name": "Plugins"
+        },
+        {
+          "role": "button",
+          "name": "Skills"
+        },
+        {
+          "role": "button",
+          "name": "MCP servers"
+        },
+        {
+          "role": "button",
+          "name": "Accounts"
+        },
+        {
+          "role": "button",
+          "name": "Providers"
+        },
+        {
+          "role": "button",
+          "name": "Chat"
+        },
+        {
+          "role": "button",
+          "name": "Keybindings"
+        },
+        {
+          "role": "button",
+          "name": "Appearance"
+        },
+        {
+          "role": "button",
+          "name": "Permissions"
+        },
+        {
+          "role": "button",
+          "name": "Connections"
+        },
+        {
+          "role": "button",
+          "name": "General"
+        },
+        {
+          "role": "button",
+          "name": "Forward (⌘])"
+        },
+        {
+          "role": "button",
+          "name": "Back (⌘[)"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Dismiss harness updates"
+        },
+        {
+          "role": "button",
+          "name": "Update all"
+        },
+        {
+          "role": "button",
+          "name": "Show code"
+        },
+        {
+          "role": "button",
+          "name": "Cancel"
+        },
+        {
+          "role": "radio",
+          "name": "My own HTTPS address A reverse proxy or tunnel you run in front of Travel Mac."
+        },
+        {
+          "role": "radio",
+          "name": "Tailscale Recommended Serves Travel Mac privately on your tailnet at travel-mac.tailnet.example.test"
+        }
+      ]
+    },
+    "minicode-demo": {
+      "app": "minicode",
+      "controls": [
+        {
+          "role": "button",
+          "name": "21% context used, 42K / 200K tokens. Open context actions"
+        },
+        {
+          "role": "button",
+          "name": "Active work 1"
+        },
+        {
+          "role": "button",
+          "name": "Active work 1"
+        },
+        {
+          "role": "button",
+          "name": "Add files or choose a mode"
+        },
+        {
+          "role": "button",
+          "name": "All sessions"
+        },
+        {
+          "role": "button",
+          "name": "Archive Review api-gateway · 2"
+        },
+        {
+          "role": "button",
+          "name": "Archive Review api-gateway · 3"
+        },
+        {
+          "role": "button",
+          "name": "Archive Review api-gateway · 4"
+        },
+        {
+          "role": "button",
+          "name": "Archive Review api-gateway · 5"
+        },
+        {
+          "role": "button",
+          "name": "Archive Review api-gateway · 6"
+        },
+        {
+          "role": "button",
+          "name": "Archive Review atlas-api · 4"
+        },
+        {
+          "role": "button",
+          "name": "Archive Review field-notes · 2"
+        },
+        {
+          "role": "button",
+          "name": "Archive Review field-notes · 5"
+        },
+        {
+          "role": "button",
+          "name": "Archive Review minicode · 3"
+        },
+        {
+          "role": "button",
+          "name": "Archive Review minicode · 6"
+        },
+        {
+          "role": "button",
+          "name": "Automations"
+        },
+        {
+          "role": "button",
+          "name": "Back (⌘[)"
+        },
+        {
+          "role": "button",
+          "name": "Branch main"
+        },
+        {
+          "role": "button",
+          "name": "Claude Code Claude Opus 5.5, effort High"
+        },
+        {
+          "role": "button",
+          "name": "Claude Code usage details"
+        },
+        {
+          "role": "button",
+          "name": "Close minicode"
+        },
+        {
+          "role": "button",
+          "name": "Close Polish the session sidebar"
+        },
+        {
+          "role": "button",
+          "name": "Comfortable"
+        },
+        {
+          "role": "button",
+          "name": "Compact"
+        },
+        {
+          "role": "button",
+          "name": "Continue"
+        },
+        {
+          "role": "button",
+          "name": "Dismiss harness updates"
+        },
+        {
+          "role": "button",
+          "name": "Dismiss usage limit notice"
+        },
+        {
+          "role": "button",
+          "name": "Edit queued message"
+        },
+        {
+          "role": "button",
+          "name": "Filter sessions"
+        },
+        {
+          "role": "button",
+          "name": "Forward (⌘])"
+        },
+        {
+          "role": "button",
+          "name": "Group by"
+        },
+        {
+          "role": "button",
+          "name": "Hide Terminal (⌘J)"
+        },
+        {
+          "role": "button",
+          "name": "Idle"
+        },
+        {
+          "role": "button",
+          "name": "Inbox"
+        },
+        {
+          "role": "button",
+          "name": "Keep"
+        },
+        {
+          "role": "button",
+          "name": "Machine: demo"
+        },
+        {
+          "role": "button",
+          "name": "minicode · Polish the session sidebar"
+        },
+        {
+          "role": "button",
+          "name": "Move Terminal"
+        },
+        {
+          "role": "button",
+          "name": "Needs you 2"
+        },
+        {
+          "role": "button",
+          "name": "New"
+        },
+        {
+          "role": "button",
+          "name": "New session"
+        },
+        {
+          "role": "button",
+          "name": "New session"
+        },
+        {
+          "role": "button",
+          "name": "New session"
+        },
+        {
+          "role": "button",
+          "name": "New session"
+        },
+        {
+          "role": "button",
+          "name": "New Terminal (⌘`)"
+        },
+        {
+          "role": "button",
+          "name": "Notes"
+        },
+        {
+          "role": "button",
+          "name": "Other"
+        },
+        {
+          "role": "button",
+          "name": "Pinned 1"
+        },
+        {
+          "role": "button",
+          "name": "Polish the session sidebar, Needs input, Pinned"
+        },
+        {
+          "role": "button",
+          "name": "Polish the session sidebar, Needs input, Pinned"
+        },
+        {
+          "role": "button",
+          "name": "Previous prompt"
+        },
+        {
+          "role": "button",
+          "name": "Prompt 4 of 4"
+        },
+        {
+          "role": "button",
+          "name": "README.md Edited outside +2 -2"
+        },
+        {
+          "role": "button",
+          "name": "Refresh usage"
+        },
+        {
+          "role": "button",
+          "name": "Reminders 1"
+        },
+        {
+          "role": "button",
+          "name": "Remove queued message"
+        },
+        {
+          "role": "button",
+          "name": "Resume"
+        },
+        {
+          "role": "button",
+          "name": "Resume"
+        },
+        {
+          "role": "button",
+          "name": "Review"
+        },
+        {
+          "role": "button",
+          "name": "Review 1"
+        },
+        {
+          "role": "button",
+          "name": "Review 1"
+        },
+        {
+          "role": "button",
+          "name": "Review api-gateway · 2, Idle"
+        },
+        {
+          "role": "button",
+          "name": "Review api-gateway · 3, Idle"
+        },
+        {
+          "role": "button",
+          "name": "Review api-gateway · 4, Idle"
+        },
+        {
+          "role": "button",
+          "name": "Review api-gateway · 5, Idle"
+        },
+        {
+          "role": "button",
+          "name": "Review api-gateway · 6, Idle"
+        },
+        {
+          "role": "button",
+          "name": "Review atlas-api · 4, Idle"
+        },
+        {
+          "role": "button",
+          "name": "Review field-notes · 2, Idle"
+        },
+        {
+          "role": "button",
+          "name": "Review field-notes · 5, Idle"
+        },
+        {
+          "role": "button",
+          "name": "Review minicode · 3, Idle"
+        },
+        {
+          "role": "button",
+          "name": "Review minicode · 6, Idle"
+        },
+        {
+          "role": "button",
+          "name": "Search (⌘K)"
+        },
+        {
+          "role": "button",
+          "name": "Send"
+        },
+        {
+          "role": "button",
+          "name": "Settings (⌘,)"
+        },
+        {
+          "role": "button",
+          "name": "Show overview"
+        },
+        {
+          "role": "button",
+          "name": "Show projects on: All machines"
+        },
+        {
+          "role": "button",
+          "name": "Skip"
+        },
+        {
+          "role": "button",
+          "name": "src/ main.ts +1 -1"
+        },
+        {
+          "role": "button",
+          "name": "Steer"
+        },
+        {
+          "role": "button",
+          "name": "Supervised"
+        },
+        {
+          "role": "button",
+          "name": "Terminal"
+        },
+        {
+          "role": "button",
+          "name": "Toggle Projects"
+        },
+        {
+          "role": "button",
+          "name": "Undo"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update all"
+        },
+        {
+          "role": "button",
+          "name": "Working"
+        },
+        {
+          "role": "tab",
+          "name": "Changes +14 -4"
+        },
+        {
+          "role": "tab",
+          "name": "Explorer"
+        },
+        {
+          "role": "tab",
+          "name": "minicode"
+        },
+        {
+          "role": "tab",
+          "name": "Sessions"
+        },
+        {
+          "role": "textbox",
+          "name": "Ask, build, / for commands, @ for references..."
+        },
+        {
+          "role": "textbox",
+          "name": "Search conversations"
+        },
+        {
+          "role": "textbox",
+          "name": "Terminal input"
+        }
+      ],
+      "tabSkipped": "Tab reaches the terminal, which keeps Tab for the shell, so the ring is the terminal alone"
+    },
+    "minicode-empty": {
+      "app": "minicode",
+      "controls": [
+        {
+          "role": "button",
+          "name": "~"
+        },
+        {
+          "role": "button",
+          "name": "Add files or choose a mode"
+        },
+        {
+          "role": "button",
+          "name": "All sessions"
+        },
+        {
+          "role": "button",
+          "name": "Automations"
+        },
+        {
+          "role": "button",
+          "name": "Back (⌘[)"
+        },
+        {
+          "role": "button",
+          "name": "Claude Code Claude Opus 5.5, effort High"
+        },
+        {
+          "role": "button",
+          "name": "Claude Code usage details"
+        },
+        {
+          "role": "button",
+          "name": "Filter sessions"
+        },
+        {
+          "role": "button",
+          "name": "Forward (⌘])"
+        },
+        {
+          "role": "button",
+          "name": "Group by"
+        },
+        {
+          "role": "button",
+          "name": "Idle"
+        },
+        {
+          "role": "button",
+          "name": "Inbox"
+        },
+        {
+          "role": "button",
+          "name": "Needs you"
+        },
+        {
+          "role": "button",
+          "name": "New"
+        },
+        {
+          "role": "button",
+          "name": "New Terminal (⌘`)"
+        },
+        {
+          "role": "button",
+          "name": "No git repository"
+        },
+        {
+          "role": "button",
+          "name": "Notes"
+        },
+        {
+          "role": "button",
+          "name": "Refresh usage"
+        },
+        {
+          "role": "button",
+          "name": "Search (⌘K)"
+        },
+        {
+          "role": "button",
+          "name": "Send"
+        },
+        {
+          "role": "button",
+          "name": "Settings (⌘,)"
+        },
+        {
+          "role": "button",
+          "name": "Show overview"
+        },
+        {
+          "role": "button",
+          "name": "Supervised"
+        },
+        {
+          "role": "button",
+          "name": "Toggle Projects"
+        },
+        {
+          "role": "button",
+          "name": "Working"
+        },
+        {
+          "role": "button",
+          "name": "Workspace Current checkout"
+        },
+        {
+          "role": "tab",
+          "name": "Changes"
+        },
+        {
+          "role": "tab",
+          "name": "Explorer"
+        },
+        {
+          "role": "tab",
+          "name": "Sessions"
+        },
+        {
+          "role": "textbox",
+          "name": "Ask, build, / for commands, @ for references..."
+        },
+        {
+          "role": "textbox",
+          "name": "Search conversations"
+        }
+      ],
+      "tab": [
+        {
+          "role": "button",
+          "name": "Back (⌘[)"
+        },
+        {
+          "role": "button",
+          "name": "Forward (⌘])"
+        },
+        {
+          "role": "button",
+          "name": "Toggle Projects"
+        },
+        {
+          "role": "button",
+          "name": "New"
+        },
+        {
+          "role": "button",
+          "name": "Search (⌘K)"
+        },
+        {
+          "role": "button",
+          "name": "Inbox"
+        },
+        {
+          "role": "button",
+          "name": "Notes"
+        },
+        {
+          "role": "button",
+          "name": "Automations"
+        },
+        {
+          "role": "button",
+          "name": "All sessions"
+        },
+        {
+          "role": "button",
+          "name": "Needs you"
+        },
+        {
+          "role": "button",
+          "name": "Working"
+        },
+        {
+          "role": "button",
+          "name": "Idle"
+        },
+        {
+          "role": "button",
+          "name": "Settings (⌘,)"
+        },
+        {
+          "role": "tab",
+          "name": "Sessions"
+        },
+        {
+          "role": "textbox",
+          "name": "Search conversations"
+        },
+        {
+          "role": "button",
+          "name": "Filter sessions"
+        },
+        {
+          "role": "button",
+          "name": "Group by"
+        },
+        {
+          "role": "button",
+          "name": "~"
+        },
+        {
+          "role": "textbox",
+          "name": "Ask, build, / for commands, @ for references..."
+        },
+        {
+          "role": "button",
+          "name": "Add files or choose a mode"
+        },
+        {
+          "role": "button",
+          "name": "Claude Code Claude Opus 5.5, effort High"
+        },
+        {
+          "role": "button",
+          "name": "Supervised"
+        },
+        {
+          "role": "button",
+          "name": "Show overview"
+        },
+        {
+          "role": "button",
+          "name": "Claude Code usage details"
+        },
+        {
+          "role": "button",
+          "name": "Refresh usage"
+        },
+        {
+          "role": "button",
+          "name": "New Terminal (⌘`)"
+        }
+      ],
+      "shiftTab": [
+        {
+          "role": "button",
+          "name": "Back (⌘[)"
+        },
+        {
+          "role": "button",
+          "name": "New Terminal (⌘`)"
+        },
+        {
+          "role": "button",
+          "name": "Refresh usage"
+        },
+        {
+          "role": "button",
+          "name": "Claude Code usage details"
+        },
+        {
+          "role": "button",
+          "name": "Show overview"
+        },
+        {
+          "role": "button",
+          "name": "Supervised"
+        },
+        {
+          "role": "button",
+          "name": "Claude Code Claude Opus 5.5, effort High"
+        },
+        {
+          "role": "button",
+          "name": "Add files or choose a mode"
+        },
+        {
+          "role": "textbox",
+          "name": "Ask, build, / for commands, @ for references..."
+        },
+        {
+          "role": "button",
+          "name": "~"
+        },
+        {
+          "role": "button",
+          "name": "Group by"
+        },
+        {
+          "role": "button",
+          "name": "Filter sessions"
+        },
+        {
+          "role": "textbox",
+          "name": "Search conversations"
+        },
+        {
+          "role": "tab",
+          "name": "Sessions"
+        },
+        {
+          "role": "button",
+          "name": "Settings (⌘,)"
+        },
+        {
+          "role": "button",
+          "name": "Idle"
+        },
+        {
+          "role": "button",
+          "name": "Working"
+        },
+        {
+          "role": "button",
+          "name": "Needs you"
+        },
+        {
+          "role": "button",
+          "name": "All sessions"
+        },
+        {
+          "role": "button",
+          "name": "Automations"
+        },
+        {
+          "role": "button",
+          "name": "Notes"
+        },
+        {
+          "role": "button",
+          "name": "Inbox"
+        },
+        {
+          "role": "button",
+          "name": "Search (⌘K)"
+        },
+        {
+          "role": "button",
+          "name": "New"
+        },
+        {
+          "role": "button",
+          "name": "Toggle Projects"
+        },
+        {
+          "role": "button",
+          "name": "Forward (⌘])"
+        }
+      ]
+    },
+    "minicode-notices-stack": {
+      "app": "minicode",
+      "controls": [
+        {
+          "role": "button",
+          "name": "21% context used, 42K / 200K tokens. Open context actions"
+        },
+        {
+          "role": "button",
+          "name": "Active work 1"
+        },
+        {
+          "role": "button",
+          "name": "Active work 1"
+        },
+        {
+          "role": "button",
+          "name": "Add files or choose a mode"
+        },
+        {
+          "role": "button",
+          "name": "All sessions"
+        },
+        {
+          "role": "button",
+          "name": "Archive Review api-gateway · 2"
+        },
+        {
+          "role": "button",
+          "name": "Archive Review api-gateway · 3"
+        },
+        {
+          "role": "button",
+          "name": "Archive Review api-gateway · 4"
+        },
+        {
+          "role": "button",
+          "name": "Archive Review api-gateway · 5"
+        },
+        {
+          "role": "button",
+          "name": "Archive Review api-gateway · 6"
+        },
+        {
+          "role": "button",
+          "name": "Archive Review atlas-api · 4"
+        },
+        {
+          "role": "button",
+          "name": "Archive Review field-notes · 2"
+        },
+        {
+          "role": "button",
+          "name": "Archive Review field-notes · 5"
+        },
+        {
+          "role": "button",
+          "name": "Archive Review minicode · 3"
+        },
+        {
+          "role": "button",
+          "name": "Archive Review minicode · 6"
+        },
+        {
+          "role": "button",
+          "name": "Automations"
+        },
+        {
+          "role": "button",
+          "name": "Back (⌘[)"
+        },
+        {
+          "role": "button",
+          "name": "Branch main"
+        },
+        {
+          "role": "button",
+          "name": "Claude Code Claude Opus 5.5, effort High"
+        },
+        {
+          "role": "button",
+          "name": "Claude Code usage details"
+        },
+        {
+          "role": "button",
+          "name": "Close minicode"
+        },
+        {
+          "role": "button",
+          "name": "Close Polish the session sidebar"
+        },
+        {
+          "role": "button",
+          "name": "Comfortable"
+        },
+        {
+          "role": "button",
+          "name": "Compact"
+        },
+        {
+          "role": "button",
+          "name": "Continue"
+        },
+        {
+          "role": "button",
+          "name": "Dismiss harness updates"
+        },
+        {
+          "role": "button",
+          "name": "Dismiss usage limit notice"
+        },
+        {
+          "role": "button",
+          "name": "Edit queued message"
+        },
+        {
+          "role": "button",
+          "name": "Filter sessions"
+        },
+        {
+          "role": "button",
+          "name": "Forward (⌘])"
+        },
+        {
+          "role": "button",
+          "name": "Group by"
+        },
+        {
+          "role": "button",
+          "name": "Hide Terminal (⌘J)"
+        },
+        {
+          "role": "button",
+          "name": "Idle"
+        },
+        {
+          "role": "button",
+          "name": "Inbox"
+        },
+        {
+          "role": "button",
+          "name": "Keep"
+        },
+        {
+          "role": "button",
+          "name": "Machine: demo"
+        },
+        {
+          "role": "button",
+          "name": "minicode · Polish the session sidebar"
+        },
+        {
+          "role": "button",
+          "name": "Move Terminal"
+        },
+        {
+          "role": "button",
+          "name": "Needs you 2"
+        },
+        {
+          "role": "button",
+          "name": "New"
+        },
+        {
+          "role": "button",
+          "name": "New session"
+        },
+        {
+          "role": "button",
+          "name": "New session"
+        },
+        {
+          "role": "button",
+          "name": "New session"
+        },
+        {
+          "role": "button",
+          "name": "New session"
+        },
+        {
+          "role": "button",
+          "name": "New Terminal (⌘`)"
+        },
+        {
+          "role": "button",
+          "name": "Notes"
+        },
+        {
+          "role": "button",
+          "name": "Other"
+        },
+        {
+          "role": "button",
+          "name": "Pinned 1"
+        },
+        {
+          "role": "button",
+          "name": "Polish the session sidebar, Needs input, Pinned"
+        },
+        {
+          "role": "button",
+          "name": "Polish the session sidebar, Needs input, Pinned"
+        },
+        {
+          "role": "button",
+          "name": "Previous prompt"
+        },
+        {
+          "role": "button",
+          "name": "Prompt 4 of 4"
+        },
+        {
+          "role": "button",
+          "name": "README.md Edited outside +2 -2"
+        },
+        {
+          "role": "button",
+          "name": "Refresh usage"
+        },
+        {
+          "role": "button",
+          "name": "Reminders 1"
+        },
+        {
+          "role": "button",
+          "name": "Remove queued message"
+        },
+        {
+          "role": "button",
+          "name": "Resume"
+        },
+        {
+          "role": "button",
+          "name": "Resume"
+        },
+        {
+          "role": "button",
+          "name": "Review"
+        },
+        {
+          "role": "button",
+          "name": "Review 1"
+        },
+        {
+          "role": "button",
+          "name": "Review 1"
+        },
+        {
+          "role": "button",
+          "name": "Review api-gateway · 2, Idle"
+        },
+        {
+          "role": "button",
+          "name": "Review api-gateway · 3, Idle"
+        },
+        {
+          "role": "button",
+          "name": "Review api-gateway · 4, Idle"
+        },
+        {
+          "role": "button",
+          "name": "Review api-gateway · 5, Idle"
+        },
+        {
+          "role": "button",
+          "name": "Review api-gateway · 6, Idle"
+        },
+        {
+          "role": "button",
+          "name": "Review atlas-api · 4, Idle"
+        },
+        {
+          "role": "button",
+          "name": "Review field-notes · 2, Idle"
+        },
+        {
+          "role": "button",
+          "name": "Review field-notes · 5, Idle"
+        },
+        {
+          "role": "button",
+          "name": "Review minicode · 3, Idle"
+        },
+        {
+          "role": "button",
+          "name": "Review minicode · 6, Idle"
+        },
+        {
+          "role": "button",
+          "name": "Search (⌘K)"
+        },
+        {
+          "role": "button",
+          "name": "Send"
+        },
+        {
+          "role": "button",
+          "name": "Settings (⌘,)"
+        },
+        {
+          "role": "button",
+          "name": "Show overview"
+        },
+        {
+          "role": "button",
+          "name": "Show projects on: All machines"
+        },
+        {
+          "role": "button",
+          "name": "Skip"
+        },
+        {
+          "role": "button",
+          "name": "src/ main.ts +1 -1"
+        },
+        {
+          "role": "button",
+          "name": "Steer"
+        },
+        {
+          "role": "button",
+          "name": "Supervised"
+        },
+        {
+          "role": "button",
+          "name": "Terminal"
+        },
+        {
+          "role": "button",
+          "name": "Toggle Projects"
+        },
+        {
+          "role": "button",
+          "name": "Undo"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update all"
+        },
+        {
+          "role": "button",
+          "name": "Working"
+        },
+        {
+          "role": "tab",
+          "name": "Changes +14 -4"
+        },
+        {
+          "role": "tab",
+          "name": "Explorer"
+        },
+        {
+          "role": "tab",
+          "name": "minicode"
+        },
+        {
+          "role": "tab",
+          "name": "Sessions"
+        },
+        {
+          "role": "textbox",
+          "name": "Ask, build, / for commands, @ for references..."
+        },
+        {
+          "role": "textbox",
+          "name": "Search conversations"
+        },
+        {
+          "role": "textbox",
+          "name": "Terminal input"
+        }
+      ],
+      "tabSkipped": "Tab reaches the terminal, which keeps Tab for the shell, so the ring is the terminal alone"
+    },
+    "minicode-overlay-command-palette": {
+      "app": "minicode",
+      "controls": [
+        {
+          "role": "button",
+          "name": "21% context used, 42K / 200K tokens. Open context actions"
+        },
+        {
+          "role": "button",
+          "name": "Active work 1"
+        },
+        {
+          "role": "button",
+          "name": "Active work 1"
+        },
+        {
+          "role": "button",
+          "name": "Add files or choose a mode"
+        },
+        {
+          "role": "button",
+          "name": "All sessions"
+        },
+        {
+          "role": "button",
+          "name": "Archive Review api-gateway · 2"
+        },
+        {
+          "role": "button",
+          "name": "Archive Review api-gateway · 3"
+        },
+        {
+          "role": "button",
+          "name": "Archive Review api-gateway · 4"
+        },
+        {
+          "role": "button",
+          "name": "Archive Review api-gateway · 5"
+        },
+        {
+          "role": "button",
+          "name": "Archive Review api-gateway · 6"
+        },
+        {
+          "role": "button",
+          "name": "Archive Review atlas-api · 4"
+        },
+        {
+          "role": "button",
+          "name": "Archive Review field-notes · 2"
+        },
+        {
+          "role": "button",
+          "name": "Archive Review field-notes · 5"
+        },
+        {
+          "role": "button",
+          "name": "Archive Review minicode · 3"
+        },
+        {
+          "role": "button",
+          "name": "Archive Review minicode · 6"
+        },
+        {
+          "role": "button",
+          "name": "Automations"
+        },
+        {
+          "role": "button",
+          "name": "Back (⌘[)"
+        },
+        {
+          "role": "button",
+          "name": "Branch main"
+        },
+        {
+          "role": "button",
+          "name": "Claude Code Claude Opus 5.5, effort High"
+        },
+        {
+          "role": "button",
+          "name": "Claude Code usage details"
+        },
+        {
+          "role": "button",
+          "name": "Close minicode"
+        },
+        {
+          "role": "button",
+          "name": "Close Polish the session sidebar"
+        },
+        {
+          "role": "button",
+          "name": "Comfortable"
+        },
+        {
+          "role": "button",
+          "name": "Compact"
+        },
+        {
+          "role": "button",
+          "name": "Continue"
+        },
+        {
+          "role": "button",
+          "name": "Dismiss harness updates"
+        },
+        {
+          "role": "button",
+          "name": "Dismiss usage limit notice"
+        },
+        {
+          "role": "button",
+          "name": "Edit queued message"
+        },
+        {
+          "role": "button",
+          "name": "Filter sessions"
+        },
+        {
+          "role": "button",
+          "name": "Forward (⌘])"
+        },
+        {
+          "role": "button",
+          "name": "Group by"
+        },
+        {
+          "role": "button",
+          "name": "Hide Terminal (⌘J)"
+        },
+        {
+          "role": "button",
+          "name": "Idle"
+        },
+        {
+          "role": "button",
+          "name": "Inbox"
+        },
+        {
+          "role": "button",
+          "name": "Keep"
+        },
+        {
+          "role": "button",
+          "name": "Machine: demo"
+        },
+        {
+          "role": "button",
+          "name": "minicode · Polish the session sidebar"
+        },
+        {
+          "role": "button",
+          "name": "Move Terminal"
+        },
+        {
+          "role": "button",
+          "name": "Needs you 2"
+        },
+        {
+          "role": "button",
+          "name": "New"
+        },
+        {
+          "role": "button",
+          "name": "New session"
+        },
+        {
+          "role": "button",
+          "name": "New session"
+        },
+        {
+          "role": "button",
+          "name": "New session"
+        },
+        {
+          "role": "button",
+          "name": "New session"
+        },
+        {
+          "role": "button",
+          "name": "New Terminal (⌘`)"
+        },
+        {
+          "role": "button",
+          "name": "Notes"
+        },
+        {
+          "role": "button",
+          "name": "Other"
+        },
+        {
+          "role": "button",
+          "name": "Pinned 1"
+        },
+        {
+          "role": "button",
+          "name": "Polish the session sidebar, Needs input, Pinned"
+        },
+        {
+          "role": "button",
+          "name": "Polish the session sidebar, Needs input, Pinned"
+        },
+        {
+          "role": "button",
+          "name": "Previous prompt"
+        },
+        {
+          "role": "button",
+          "name": "Prompt 4 of 4"
+        },
+        {
+          "role": "button",
+          "name": "README.md Edited outside +2 -2"
+        },
+        {
+          "role": "button",
+          "name": "Refresh usage"
+        },
+        {
+          "role": "button",
+          "name": "Reminders 1"
+        },
+        {
+          "role": "button",
+          "name": "Remove queued message"
+        },
+        {
+          "role": "button",
+          "name": "Resume"
+        },
+        {
+          "role": "button",
+          "name": "Resume"
+        },
+        {
+          "role": "button",
+          "name": "Review"
+        },
+        {
+          "role": "button",
+          "name": "Review 1"
+        },
+        {
+          "role": "button",
+          "name": "Review 1"
+        },
+        {
+          "role": "button",
+          "name": "Review api-gateway · 2, Idle"
+        },
+        {
+          "role": "button",
+          "name": "Review api-gateway · 3, Idle"
+        },
+        {
+          "role": "button",
+          "name": "Review api-gateway · 4, Idle"
+        },
+        {
+          "role": "button",
+          "name": "Review api-gateway · 5, Idle"
+        },
+        {
+          "role": "button",
+          "name": "Review api-gateway · 6, Idle"
+        },
+        {
+          "role": "button",
+          "name": "Review atlas-api · 4, Idle"
+        },
+        {
+          "role": "button",
+          "name": "Review field-notes · 2, Idle"
+        },
+        {
+          "role": "button",
+          "name": "Review field-notes · 5, Idle"
+        },
+        {
+          "role": "button",
+          "name": "Review minicode · 3, Idle"
+        },
+        {
+          "role": "button",
+          "name": "Review minicode · 6, Idle"
+        },
+        {
+          "role": "button",
+          "name": "Search (⌘K)"
+        },
+        {
+          "role": "button",
+          "name": "Send"
+        },
+        {
+          "role": "button",
+          "name": "Settings (⌘,)"
+        },
+        {
+          "role": "button",
+          "name": "Show overview"
+        },
+        {
+          "role": "button",
+          "name": "Show projects on: All machines"
+        },
+        {
+          "role": "button",
+          "name": "Skip"
+        },
+        {
+          "role": "button",
+          "name": "src/ main.ts +1 -1"
+        },
+        {
+          "role": "button",
+          "name": "Steer"
+        },
+        {
+          "role": "button",
+          "name": "Supervised"
+        },
+        {
+          "role": "button",
+          "name": "Terminal"
+        },
+        {
+          "role": "button",
+          "name": "Toggle Projects"
+        },
+        {
+          "role": "button",
+          "name": "Undo"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update all"
+        },
+        {
+          "role": "button",
+          "name": "Working"
+        },
+        {
+          "role": "combobox",
+          "name": "Command Palette"
+        },
+        {
+          "role": "listbox",
+          "name": "Commands"
+        },
+        {
+          "role": "option",
+          "name": "Reload Minicode ⌘⇧R"
+        },
+        {
+          "role": "tab",
+          "name": "Changes +14 -4"
+        },
+        {
+          "role": "tab",
+          "name": "Explorer"
+        },
+        {
+          "role": "tab",
+          "name": "minicode"
+        },
+        {
+          "role": "tab",
+          "name": "Sessions"
+        },
+        {
+          "role": "textbox",
+          "name": "Ask, build, / for commands, @ for references..."
+        },
+        {
+          "role": "textbox",
+          "name": "Search conversations"
+        },
+        {
+          "role": "textbox",
+          "name": "Terminal input"
+        }
+      ],
+      "tab": [
+        {
+          "role": "combobox",
+          "name": "Command Palette"
+        },
+        {
+          "role": "option",
+          "name": "Reload Minicode ⌘⇧R"
+        }
+      ],
+      "shiftTab": [
+        {
+          "role": "combobox",
+          "name": "Command Palette"
+        },
+        {
+          "role": "option",
+          "name": "Reload Minicode ⌘⇧R"
+        }
+      ]
+    },
+    "minicode-overlay-model-picker": {
+      "app": "minicode",
+      "controls": [
+        {
+          "role": "button",
+          "name": "21% context used, 42K / 200K tokens. Open context actions"
+        },
+        {
+          "role": "button",
+          "name": "Active work 1"
+        },
+        {
+          "role": "button",
+          "name": "Active work 1"
+        },
+        {
+          "role": "button",
+          "name": "Add files or choose a mode"
+        },
+        {
+          "role": "button",
+          "name": "All sessions"
+        },
+        {
+          "role": "button",
+          "name": "Archive Review api-gateway · 2"
+        },
+        {
+          "role": "button",
+          "name": "Archive Review api-gateway · 3"
+        },
+        {
+          "role": "button",
+          "name": "Archive Review api-gateway · 4"
+        },
+        {
+          "role": "button",
+          "name": "Archive Review api-gateway · 5"
+        },
+        {
+          "role": "button",
+          "name": "Archive Review api-gateway · 6"
+        },
+        {
+          "role": "button",
+          "name": "Archive Review atlas-api · 4"
+        },
+        {
+          "role": "button",
+          "name": "Archive Review field-notes · 2"
+        },
+        {
+          "role": "button",
+          "name": "Archive Review field-notes · 5"
+        },
+        {
+          "role": "button",
+          "name": "Archive Review minicode · 3"
+        },
+        {
+          "role": "button",
+          "name": "Archive Review minicode · 6"
+        },
+        {
+          "role": "button",
+          "name": "Automations"
+        },
+        {
+          "role": "button",
+          "name": "Back (⌘[)"
+        },
+        {
+          "role": "button",
+          "name": "Branch main"
+        },
+        {
+          "role": "button",
+          "name": "Claude Code Claude Opus 5.5, effort High"
+        },
+        {
+          "role": "button",
+          "name": "Claude Code usage details"
+        },
+        {
+          "role": "button",
+          "name": "Close minicode"
+        },
+        {
+          "role": "button",
+          "name": "Close Polish the session sidebar"
+        },
+        {
+          "role": "button",
+          "name": "Comfortable"
+        },
+        {
+          "role": "button",
+          "name": "Compact"
+        },
+        {
+          "role": "button",
+          "name": "Continue"
+        },
+        {
+          "role": "button",
+          "name": "Dismiss harness updates"
+        },
+        {
+          "role": "button",
+          "name": "Dismiss usage limit notice"
+        },
+        {
+          "role": "button",
+          "name": "Edit queued message"
+        },
+        {
+          "role": "button",
+          "name": "Filter sessions"
+        },
+        {
+          "role": "button",
+          "name": "Forward (⌘])"
+        },
+        {
+          "role": "button",
+          "name": "Group by"
+        },
+        {
+          "role": "button",
+          "name": "Hide Terminal (⌘J)"
+        },
+        {
+          "role": "button",
+          "name": "Idle"
+        },
+        {
+          "role": "button",
+          "name": "Inbox"
+        },
+        {
+          "role": "button",
+          "name": "Keep"
+        },
+        {
+          "role": "button",
+          "name": "Machine: demo"
+        },
+        {
+          "role": "button",
+          "name": "minicode · Polish the session sidebar"
+        },
+        {
+          "role": "button",
+          "name": "Move Terminal"
+        },
+        {
+          "role": "button",
+          "name": "Needs you 2"
+        },
+        {
+          "role": "button",
+          "name": "New"
+        },
+        {
+          "role": "button",
+          "name": "New session"
+        },
+        {
+          "role": "button",
+          "name": "New session"
+        },
+        {
+          "role": "button",
+          "name": "New session"
+        },
+        {
+          "role": "button",
+          "name": "New session"
+        },
+        {
+          "role": "button",
+          "name": "New Terminal (⌘`)"
+        },
+        {
+          "role": "button",
+          "name": "Notes"
+        },
+        {
+          "role": "button",
+          "name": "Other"
+        },
+        {
+          "role": "button",
+          "name": "Pinned 1"
+        },
+        {
+          "role": "button",
+          "name": "Polish the session sidebar, Needs input, Pinned"
+        },
+        {
+          "role": "button",
+          "name": "Polish the session sidebar, Needs input, Pinned"
+        },
+        {
+          "role": "button",
+          "name": "Previous prompt"
+        },
+        {
+          "role": "button",
+          "name": "Prompt 4 of 4"
+        },
+        {
+          "role": "button",
+          "name": "README.md Edited outside +2 -2"
+        },
+        {
+          "role": "button",
+          "name": "Refresh usage"
+        },
+        {
+          "role": "button",
+          "name": "Reminders 1"
+        },
+        {
+          "role": "button",
+          "name": "Remove queued message"
+        },
+        {
+          "role": "button",
+          "name": "Resume"
+        },
+        {
+          "role": "button",
+          "name": "Resume"
+        },
+        {
+          "role": "button",
+          "name": "Review"
+        },
+        {
+          "role": "button",
+          "name": "Review 1"
+        },
+        {
+          "role": "button",
+          "name": "Review 1"
+        },
+        {
+          "role": "button",
+          "name": "Review api-gateway · 2, Idle"
+        },
+        {
+          "role": "button",
+          "name": "Review api-gateway · 3, Idle"
+        },
+        {
+          "role": "button",
+          "name": "Review api-gateway · 4, Idle"
+        },
+        {
+          "role": "button",
+          "name": "Review api-gateway · 5, Idle"
+        },
+        {
+          "role": "button",
+          "name": "Review api-gateway · 6, Idle"
+        },
+        {
+          "role": "button",
+          "name": "Review atlas-api · 4, Idle"
+        },
+        {
+          "role": "button",
+          "name": "Review field-notes · 2, Idle"
+        },
+        {
+          "role": "button",
+          "name": "Review field-notes · 5, Idle"
+        },
+        {
+          "role": "button",
+          "name": "Review minicode · 3, Idle"
+        },
+        {
+          "role": "button",
+          "name": "Review minicode · 6, Idle"
+        },
+        {
+          "role": "button",
+          "name": "Search (⌘K)"
+        },
+        {
+          "role": "button",
+          "name": "Send"
+        },
+        {
+          "role": "button",
+          "name": "Settings (⌘,)"
+        },
+        {
+          "role": "button",
+          "name": "Show overview"
+        },
+        {
+          "role": "button",
+          "name": "Show projects on: All machines"
+        },
+        {
+          "role": "button",
+          "name": "Skip"
+        },
+        {
+          "role": "button",
+          "name": "src/ main.ts +1 -1"
+        },
+        {
+          "role": "button",
+          "name": "Steer"
+        },
+        {
+          "role": "button",
+          "name": "Supervised"
+        },
+        {
+          "role": "button",
+          "name": "Terminal"
+        },
+        {
+          "role": "button",
+          "name": "Toggle Projects"
+        },
+        {
+          "role": "button",
+          "name": "Undo"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update all"
+        },
+        {
+          "role": "button",
+          "name": "Working"
+        },
+        {
+          "role": "menuitem",
+          "name": "Effort High"
+        },
+        {
+          "role": "menuitem",
+          "name": "Model Claude Opus 5.5"
+        },
+        {
+          "role": "tab",
+          "name": "Changes +14 -4"
+        },
+        {
+          "role": "tab",
+          "name": "Explorer"
+        },
+        {
+          "role": "tab",
+          "name": "minicode"
+        },
+        {
+          "role": "tab",
+          "name": "Sessions"
+        },
+        {
+          "role": "textbox",
+          "name": "Ask, build, / for commands, @ for references..."
+        },
+        {
+          "role": "textbox",
+          "name": "Search conversations"
+        },
+        {
+          "role": "textbox",
+          "name": "Terminal input"
+        }
+      ],
+      "tabSkipped": "Tab reaches the terminal, which keeps Tab for the shell, so the ring is the terminal alone"
+    },
+    "minicode-overlay-slash-commands": {
+      "app": "minicode",
+      "controls": [
+        {
+          "role": "button",
+          "name": "21% context used, 42K / 200K tokens. Open context actions"
+        },
+        {
+          "role": "button",
+          "name": "Active work 1"
+        },
+        {
+          "role": "button",
+          "name": "Active work 1"
+        },
+        {
+          "role": "button",
+          "name": "Add files or choose a mode"
+        },
+        {
+          "role": "button",
+          "name": "All sessions"
+        },
+        {
+          "role": "button",
+          "name": "Archive Review api-gateway · 2"
+        },
+        {
+          "role": "button",
+          "name": "Archive Review api-gateway · 3"
+        },
+        {
+          "role": "button",
+          "name": "Archive Review api-gateway · 4"
+        },
+        {
+          "role": "button",
+          "name": "Archive Review api-gateway · 5"
+        },
+        {
+          "role": "button",
+          "name": "Archive Review api-gateway · 6"
+        },
+        {
+          "role": "button",
+          "name": "Archive Review atlas-api · 4"
+        },
+        {
+          "role": "button",
+          "name": "Archive Review field-notes · 2"
+        },
+        {
+          "role": "button",
+          "name": "Archive Review field-notes · 5"
+        },
+        {
+          "role": "button",
+          "name": "Archive Review minicode · 3"
+        },
+        {
+          "role": "button",
+          "name": "Archive Review minicode · 6"
+        },
+        {
+          "role": "button",
+          "name": "Automations"
+        },
+        {
+          "role": "button",
+          "name": "Back (⌘[)"
+        },
+        {
+          "role": "button",
+          "name": "Branch main"
+        },
+        {
+          "role": "button",
+          "name": "Claude Code Claude Opus 5.5, effort High"
+        },
+        {
+          "role": "button",
+          "name": "Claude Code usage details"
+        },
+        {
+          "role": "button",
+          "name": "Close minicode"
+        },
+        {
+          "role": "button",
+          "name": "Close Polish the session sidebar"
+        },
+        {
+          "role": "button",
+          "name": "Comfortable"
+        },
+        {
+          "role": "button",
+          "name": "Compact"
+        },
+        {
+          "role": "button",
+          "name": "Continue"
+        },
+        {
+          "role": "button",
+          "name": "Dismiss harness updates"
+        },
+        {
+          "role": "button",
+          "name": "Dismiss usage limit notice"
+        },
+        {
+          "role": "button",
+          "name": "Edit queued message"
+        },
+        {
+          "role": "button",
+          "name": "Filter sessions"
+        },
+        {
+          "role": "button",
+          "name": "Forward (⌘])"
+        },
+        {
+          "role": "button",
+          "name": "Group by"
+        },
+        {
+          "role": "button",
+          "name": "Hide Terminal (⌘J)"
+        },
+        {
+          "role": "button",
+          "name": "Idle"
+        },
+        {
+          "role": "button",
+          "name": "Inbox"
+        },
+        {
+          "role": "button",
+          "name": "Keep"
+        },
+        {
+          "role": "button",
+          "name": "Machine: demo"
+        },
+        {
+          "role": "button",
+          "name": "minicode · Polish the session sidebar"
+        },
+        {
+          "role": "button",
+          "name": "Move Terminal"
+        },
+        {
+          "role": "button",
+          "name": "Needs you 2"
+        },
+        {
+          "role": "button",
+          "name": "New"
+        },
+        {
+          "role": "button",
+          "name": "New session"
+        },
+        {
+          "role": "button",
+          "name": "New session"
+        },
+        {
+          "role": "button",
+          "name": "New session"
+        },
+        {
+          "role": "button",
+          "name": "New session"
+        },
+        {
+          "role": "button",
+          "name": "New Terminal (⌘`)"
+        },
+        {
+          "role": "button",
+          "name": "Notes"
+        },
+        {
+          "role": "button",
+          "name": "Other"
+        },
+        {
+          "role": "button",
+          "name": "Pinned 1"
+        },
+        {
+          "role": "button",
+          "name": "Polish the session sidebar, Needs input, Pinned"
+        },
+        {
+          "role": "button",
+          "name": "Polish the session sidebar, Needs input, Pinned"
+        },
+        {
+          "role": "button",
+          "name": "Previous prompt"
+        },
+        {
+          "role": "button",
+          "name": "Prompt 4 of 4"
+        },
+        {
+          "role": "button",
+          "name": "README.md Edited outside +2 -2"
+        },
+        {
+          "role": "button",
+          "name": "Refresh usage"
+        },
+        {
+          "role": "button",
+          "name": "Reminders 1"
+        },
+        {
+          "role": "button",
+          "name": "Remove queued message"
+        },
+        {
+          "role": "button",
+          "name": "Resume"
+        },
+        {
+          "role": "button",
+          "name": "Resume"
+        },
+        {
+          "role": "button",
+          "name": "Review"
+        },
+        {
+          "role": "button",
+          "name": "Review 1"
+        },
+        {
+          "role": "button",
+          "name": "Review 1"
+        },
+        {
+          "role": "button",
+          "name": "Review api-gateway · 2, Idle"
+        },
+        {
+          "role": "button",
+          "name": "Review api-gateway · 3, Idle"
+        },
+        {
+          "role": "button",
+          "name": "Review api-gateway · 4, Idle"
+        },
+        {
+          "role": "button",
+          "name": "Review api-gateway · 5, Idle"
+        },
+        {
+          "role": "button",
+          "name": "Review api-gateway · 6, Idle"
+        },
+        {
+          "role": "button",
+          "name": "Review atlas-api · 4, Idle"
+        },
+        {
+          "role": "button",
+          "name": "Review field-notes · 2, Idle"
+        },
+        {
+          "role": "button",
+          "name": "Review field-notes · 5, Idle"
+        },
+        {
+          "role": "button",
+          "name": "Review minicode · 3, Idle"
+        },
+        {
+          "role": "button",
+          "name": "Review minicode · 6, Idle"
+        },
+        {
+          "role": "button",
+          "name": "Search (⌘K)"
+        },
+        {
+          "role": "button",
+          "name": "Send"
+        },
+        {
+          "role": "button",
+          "name": "Settings (⌘,)"
+        },
+        {
+          "role": "button",
+          "name": "Show overview"
+        },
+        {
+          "role": "button",
+          "name": "Show projects on: All machines"
+        },
+        {
+          "role": "button",
+          "name": "Skip"
+        },
+        {
+          "role": "button",
+          "name": "src/ main.ts +1 -1"
+        },
+        {
+          "role": "button",
+          "name": "Steer"
+        },
+        {
+          "role": "button",
+          "name": "Supervised"
+        },
+        {
+          "role": "button",
+          "name": "Terminal"
+        },
+        {
+          "role": "button",
+          "name": "Toggle Projects"
+        },
+        {
+          "role": "button",
+          "name": "Undo"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update all"
+        },
+        {
+          "role": "button",
+          "name": "Working"
+        },
+        {
+          "role": "listbox",
+          "name": "Commands and skills"
+        },
+        {
+          "role": "option",
+          "name": "/add-to-folder Place this session in an existing or new sidebar folder."
+        },
+        {
+          "role": "option",
+          "name": "/compact Summarize older conversation context to free space."
+        },
+        {
+          "role": "option",
+          "name": "/draft Save this message without starting the agent."
+        },
+        {
+          "role": "option",
+          "name": "/mcp Find an MCP server for this message."
+        },
+        {
+          "role": "option",
+          "name": "/objective Keep a goal or instruction in context"
+        },
+        {
+          "role": "tab",
+          "name": "Changes +14 -4"
+        },
+        {
+          "role": "tab",
+          "name": "Explorer"
+        },
+        {
+          "role": "tab",
+          "name": "minicode"
+        },
+        {
+          "role": "tab",
+          "name": "Sessions"
+        },
+        {
+          "role": "textbox",
+          "name": "Ask, build, / for commands, @ for references..."
+        },
+        {
+          "role": "textbox",
+          "name": "Search conversations"
+        },
+        {
+          "role": "textbox",
+          "name": "Terminal input"
+        }
+      ],
+      "tabSkipped": "Tab accepts the highlighted command, which opens its dialog, so the ring belongs to that dialog"
+    },
+    "minicode-quick-composer": {
+      "app": "minicode",
+      "controls": [
+        {
+          "role": "button",
+          "name": "Add attachment"
+        },
+        {
+          "role": "button",
+          "name": "atlas-api"
+        },
+        {
+          "role": "button",
+          "name": "Choose branch"
+        },
+        {
+          "role": "button",
+          "name": "Claude Opus 5.5"
+        },
+        {
+          "role": "button",
+          "name": "Close composer"
+        },
+        {
+          "role": "button",
+          "name": "Start"
+        },
+        {
+          "role": "button",
+          "name": "Supervised"
+        },
+        {
+          "role": "button",
+          "name": "Workspace Current checkout"
+        },
+        {
+          "role": "textbox",
+          "name": "Prompt"
+        }
+      ],
+      "tab": [
+        {
+          "role": "textbox",
+          "name": "Prompt"
+        },
+        {
+          "role": "button",
+          "name": "Add attachment"
+        },
+        {
+          "role": "button",
+          "name": "Claude Opus 5.5"
+        },
+        {
+          "role": "button",
+          "name": "Supervised"
+        },
+        {
+          "role": "button",
+          "name": "Close composer"
+        },
+        {
+          "role": "button",
+          "name": "Workspace Current checkout"
+        },
+        {
+          "role": "button",
+          "name": "Choose branch"
+        },
+        {
+          "role": "button",
+          "name": "atlas-api"
+        }
+      ],
+      "shiftTab": [
+        {
+          "role": "textbox",
+          "name": "Prompt"
+        },
+        {
+          "role": "button",
+          "name": "atlas-api"
+        },
+        {
+          "role": "button",
+          "name": "Choose branch"
+        },
+        {
+          "role": "button",
+          "name": "Workspace Current checkout"
+        },
+        {
+          "role": "button",
+          "name": "Close composer"
+        },
+        {
+          "role": "button",
+          "name": "Supervised"
+        },
+        {
+          "role": "button",
+          "name": "Claude Opus 5.5"
+        },
+        {
+          "role": "button",
+          "name": "Add attachment"
+        }
+      ]
+    },
+    "minicode-settings-appearance": {
+      "app": "minicode",
+      "controls": [
+        {
+          "role": "button",
+          "name": "Accounts"
+        },
+        {
+          "role": "button",
+          "name": "Amber"
+        },
+        {
+          "role": "button",
+          "name": "Appearance"
+        },
+        {
+          "role": "button",
+          "name": "Archived"
+        },
+        {
+          "role": "button",
+          "name": "Back"
+        },
+        {
+          "role": "button",
+          "name": "Back (⌘[)"
+        },
+        {
+          "role": "button",
+          "name": "Blue"
+        },
+        {
+          "role": "button",
+          "name": "Chat"
+        },
+        {
+          "role": "button",
+          "name": "Connections"
+        },
+        {
+          "role": "button",
+          "name": "Custom color"
+        },
+        {
+          "role": "button",
+          "name": "Default"
+        },
+        {
+          "role": "button",
+          "name": "Dismiss harness updates"
+        },
+        {
+          "role": "button",
+          "name": "Forward (⌘])"
+        },
+        {
+          "role": "button",
+          "name": "General"
+        },
+        {
+          "role": "button",
+          "name": "Green"
+        },
+        {
+          "role": "button",
+          "name": "Inbox"
+        },
+        {
+          "role": "button",
+          "name": "Keybindings"
+        },
+        {
+          "role": "button",
+          "name": "MCP servers"
+        },
+        {
+          "role": "button",
+          "name": "Permissions"
+        },
+        {
+          "role": "button",
+          "name": "Pink"
+        },
+        {
+          "role": "button",
+          "name": "Providers"
+        },
+        {
+          "role": "button",
+          "name": "Red"
+        },
+        {
+          "role": "button",
+          "name": "Restore defaults"
+        },
+        {
+          "role": "button",
+          "name": "Skills"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update all"
+        },
+        {
+          "role": "button",
+          "name": "Violet"
+        },
+        {
+          "role": "button",
+          "name": "Worktrees"
+        },
+        {
+          "role": "combobox",
+          "name": "Search settings"
+        },
+        {
+          "role": "slider",
+          "name": "Background lightness"
+        },
+        {
+          "role": "slider",
+          "name": "Blur radius"
+        },
+        {
+          "role": "slider",
+          "name": "Hue"
+        },
+        {
+          "role": "slider",
+          "name": "Saturation"
+        },
+        {
+          "role": "slider",
+          "name": "Sidebar opacity"
+        },
+        {
+          "role": "switch",
+          "name": "Main pane glass"
+        }
+      ],
+      "tab": [
+        {
+          "role": "button",
+          "name": "Back (⌘[)"
+        },
+        {
+          "role": "button",
+          "name": "Forward (⌘])"
+        },
+        {
+          "role": "button",
+          "name": "General"
+        },
+        {
+          "role": "button",
+          "name": "Connections"
+        },
+        {
+          "role": "button",
+          "name": "Permissions"
+        },
+        {
+          "role": "button",
+          "name": "Appearance"
+        },
+        {
+          "role": "button",
+          "name": "Keybindings"
+        },
+        {
+          "role": "button",
+          "name": "Chat"
+        },
+        {
+          "role": "button",
+          "name": "Providers"
+        },
+        {
+          "role": "button",
+          "name": "Accounts"
+        },
+        {
+          "role": "button",
+          "name": "MCP servers"
+        },
+        {
+          "role": "button",
+          "name": "Skills"
+        },
+        {
+          "role": "button",
+          "name": "Inbox"
+        },
+        {
+          "role": "button",
+          "name": "Archived"
+        },
+        {
+          "role": "button",
+          "name": "Worktrees"
+        },
+        {
+          "role": "button",
+          "name": "Back"
+        },
+        {
+          "role": "button",
+          "name": "Restore defaults"
+        },
+        {
+          "role": "combobox",
+          "name": "Search settings"
+        },
+        {
+          "role": "slider",
+          "name": "Hue"
+        },
+        {
+          "role": "slider",
+          "name": "Saturation"
+        },
+        {
+          "role": "slider",
+          "name": "Background lightness"
+        },
+        {
+          "role": "button",
+          "name": "Default"
+        },
+        {
+          "role": "button",
+          "name": "Blue"
+        },
+        {
+          "role": "button",
+          "name": "Violet"
+        },
+        {
+          "role": "button",
+          "name": "Pink"
+        },
+        {
+          "role": "button",
+          "name": "Red"
+        },
+        {
+          "role": "button",
+          "name": "Amber"
+        },
+        {
+          "role": "button",
+          "name": "Green"
+        },
+        {
+          "role": "button",
+          "name": "Custom color"
+        },
+        {
+          "role": "slider",
+          "name": "Sidebar opacity"
+        },
+        {
+          "role": "slider",
+          "name": "Blur radius"
+        },
+        {
+          "role": "switch",
+          "name": "Main pane glass"
+        },
+        {
+          "role": "button",
+          "name": "Update all"
+        },
+        {
+          "role": "button",
+          "name": "Dismiss harness updates"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        }
+      ],
+      "shiftTab": [
+        {
+          "role": "button",
+          "name": "Back (⌘[)"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Dismiss harness updates"
+        },
+        {
+          "role": "button",
+          "name": "Update all"
+        },
+        {
+          "role": "switch",
+          "name": "Main pane glass"
+        },
+        {
+          "role": "slider",
+          "name": "Blur radius"
+        },
+        {
+          "role": "slider",
+          "name": "Sidebar opacity"
+        },
+        {
+          "role": "button",
+          "name": "Custom color"
+        },
+        {
+          "role": "button",
+          "name": "Green"
+        },
+        {
+          "role": "button",
+          "name": "Amber"
+        },
+        {
+          "role": "button",
+          "name": "Red"
+        },
+        {
+          "role": "button",
+          "name": "Pink"
+        },
+        {
+          "role": "button",
+          "name": "Violet"
+        },
+        {
+          "role": "button",
+          "name": "Blue"
+        },
+        {
+          "role": "button",
+          "name": "Default"
+        },
+        {
+          "role": "slider",
+          "name": "Background lightness"
+        },
+        {
+          "role": "slider",
+          "name": "Saturation"
+        },
+        {
+          "role": "slider",
+          "name": "Hue"
+        },
+        {
+          "role": "combobox",
+          "name": "Search settings"
+        },
+        {
+          "role": "button",
+          "name": "Restore defaults"
+        },
+        {
+          "role": "button",
+          "name": "Back"
+        },
+        {
+          "role": "button",
+          "name": "Worktrees"
+        },
+        {
+          "role": "button",
+          "name": "Archived"
+        },
+        {
+          "role": "button",
+          "name": "Inbox"
+        },
+        {
+          "role": "button",
+          "name": "Skills"
+        },
+        {
+          "role": "button",
+          "name": "MCP servers"
+        },
+        {
+          "role": "button",
+          "name": "Accounts"
+        },
+        {
+          "role": "button",
+          "name": "Providers"
+        },
+        {
+          "role": "button",
+          "name": "Chat"
+        },
+        {
+          "role": "button",
+          "name": "Keybindings"
+        },
+        {
+          "role": "button",
+          "name": "Appearance"
+        },
+        {
+          "role": "button",
+          "name": "Permissions"
+        },
+        {
+          "role": "button",
+          "name": "Connections"
+        },
+        {
+          "role": "button",
+          "name": "General"
+        },
+        {
+          "role": "button",
+          "name": "Forward (⌘])"
+        }
+      ]
+    },
+    "minicode-settings-general": {
+      "app": "minicode",
+      "controls": [
+        {
+          "role": "button",
+          "name": "Accounts"
+        },
+        {
+          "role": "button",
+          "name": "Appearance"
+        },
+        {
+          "role": "button",
+          "name": "Archived"
+        },
+        {
+          "role": "button",
+          "name": "Back"
+        },
+        {
+          "role": "button",
+          "name": "Back (⌘[)"
+        },
+        {
+          "role": "button",
+          "name": "Chat"
+        },
+        {
+          "role": "button",
+          "name": "Connections"
+        },
+        {
+          "role": "button",
+          "name": "Dismiss harness updates"
+        },
+        {
+          "role": "button",
+          "name": "Forward (⌘])"
+        },
+        {
+          "role": "button",
+          "name": "General"
+        },
+        {
+          "role": "button",
+          "name": "Inbox"
+        },
+        {
+          "role": "button",
+          "name": "Keybindings"
+        },
+        {
+          "role": "button",
+          "name": "MCP servers"
+        },
+        {
+          "role": "button",
+          "name": "Permissions"
+        },
+        {
+          "role": "button",
+          "name": "Providers"
+        },
+        {
+          "role": "button",
+          "name": "Skills"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update all"
+        },
+        {
+          "role": "button",
+          "name": "Worktrees"
+        },
+        {
+          "role": "combobox",
+          "name": "Search settings"
+        },
+        {
+          "role": "switch",
+          "name": "Notes"
+        },
+        {
+          "role": "switch",
+          "name": "Notifications"
+        },
+        {
+          "role": "switch",
+          "name": "Quick composer"
+        },
+        {
+          "role": "switch",
+          "name": "Sounds"
+        }
+      ],
+      "tab": [
+        {
+          "role": "button",
+          "name": "Back (⌘[)"
+        },
+        {
+          "role": "button",
+          "name": "Forward (⌘])"
+        },
+        {
+          "role": "button",
+          "name": "General"
+        },
+        {
+          "role": "button",
+          "name": "Connections"
+        },
+        {
+          "role": "button",
+          "name": "Permissions"
+        },
+        {
+          "role": "button",
+          "name": "Appearance"
+        },
+        {
+          "role": "button",
+          "name": "Keybindings"
+        },
+        {
+          "role": "button",
+          "name": "Chat"
+        },
+        {
+          "role": "button",
+          "name": "Providers"
+        },
+        {
+          "role": "button",
+          "name": "Accounts"
+        },
+        {
+          "role": "button",
+          "name": "MCP servers"
+        },
+        {
+          "role": "button",
+          "name": "Skills"
+        },
+        {
+          "role": "button",
+          "name": "Plugins"
+        },
+        {
+          "role": "button",
+          "name": "Inbox"
+        },
+        {
+          "role": "button",
+          "name": "Archived"
+        },
+        {
+          "role": "button",
+          "name": "Worktrees"
+        },
+        {
+          "role": "button",
+          "name": "Back"
+        },
+        {
+          "role": "combobox",
+          "name": "Search settings"
+        },
+        {
+          "role": "switch",
+          "name": "Sounds"
+        },
+        {
+          "role": "switch",
+          "name": "Notifications"
+        },
+        {
+          "role": "switch",
+          "name": "Notes"
+        },
+        {
+          "role": "switch",
+          "name": "Quick composer"
+        },
+        {
+          "role": "button",
+          "name": "Update all"
+        },
+        {
+          "role": "button",
+          "name": "Dismiss harness updates"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        }
+      ],
+      "shiftTab": [
+        {
+          "role": "button",
+          "name": "Back (⌘[)"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Update"
+        },
+        {
+          "role": "button",
+          "name": "Dismiss harness updates"
+        },
+        {
+          "role": "button",
+          "name": "Update all"
+        },
+        {
+          "role": "switch",
+          "name": "Quick composer"
+        },
+        {
+          "role": "switch",
+          "name": "Notes"
+        },
+        {
+          "role": "switch",
+          "name": "Notifications"
+        },
+        {
+          "role": "switch",
+          "name": "Sounds"
+        },
+        {
+          "role": "combobox",
+          "name": "Search settings"
+        },
+        {
+          "role": "button",
+          "name": "Back"
+        },
+        {
+          "role": "button",
+          "name": "Worktrees"
+        },
+        {
+          "role": "button",
+          "name": "Archived"
+        },
+        {
+          "role": "button",
+          "name": "Inbox"
+        },
+        {
+          "role": "button",
+          "name": "Plugins"
+        },
+        {
+          "role": "button",
+          "name": "Skills"
+        },
+        {
+          "role": "button",
+          "name": "MCP servers"
+        },
+        {
+          "role": "button",
+          "name": "Accounts"
+        },
+        {
+          "role": "button",
+          "name": "Providers"
+        },
+        {
+          "role": "button",
+          "name": "Chat"
+        },
+        {
+          "role": "button",
+          "name": "Keybindings"
+        },
+        {
+          "role": "button",
+          "name": "Appearance"
+        },
+        {
+          "role": "button",
+          "name": "Permissions"
+        },
+        {
+          "role": "button",
+          "name": "Connections"
+        },
+        {
+          "role": "button",
+          "name": "General"
+        },
+        {
+          "role": "button",
+          "name": "Forward (⌘])"
+        }
+      ]
+    }
+  }
+}

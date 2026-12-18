@@ -1,0 +1,143 @@
+[
+  {
+    "input": {
+      "template": "$1:$2",
+      "captures": [
+        "b",
+        null,
+        "b"
+      ]
+    },
+    "output": "undefined:b"
+  },
+  {
+    "input": {
+      "template": "$100",
+      "captures": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a",
+        "a"
+      ]
+    },
+    "output": "a"
+  },
+  {
+    "input": {
+      "template": "$2-$1 [$&] $$ $0 $12 $999 $` $'",
+      "captures": [
+        "ab",
+        "a",
+        "b"
+      ]
+    },
+    "output": "b-a [ab] $ $0 a2 $999 $` $'"
+  },
+  {
+    "input": {
+      "template": "$0001 \\n",
+      "captures": [
+        "a",
+        "a"
+      ]
+    },
+    "output": "a \\n"
+  }
+]

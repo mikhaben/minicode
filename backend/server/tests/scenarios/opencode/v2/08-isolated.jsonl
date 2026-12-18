@@ -1,0 +1,17 @@
+# MP/opencode/opencode2Catalog.test.ts "uses native tool-free generation without an agent loop"
+{"http_reject_unauthenticated": {}}
+{"http_listen": {"ready_line": "opencode server listening on http://127.0.0.1:{port}"}}
+{"expect_http": {"method": "GET", "path": "/api/info", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}}}
+{"http_respond": {"status": 200, "body": {"version": "2.0.22"}}}
+{"expect_http": {"method": "POST", "path": "/api/session", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}, "body": {"location": {"directory": "$CWD"}}}}
+{"http_respond": {"status": 200, "body": {"data": {"id": "ses_1", "location": {"directory": "$CWD"}}}}}
+{"expect_http": {"method": "POST", "path": "/api/session/ses_1/model", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}, "body": {"model": {"providerID": "openai", "id": "gpt-5"}}}}
+{"http_respond": {"status": 200, "body": {"data": {}}}}
+{"expect_http": {"method": "POST", "path": "/api/session/ses_1/agent", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}, "body": {"agent": "build"}}}
+{"http_respond": {"status": 200, "body": {"data": {}}}}
+{"expect_http": {"method": "POST", "path": "/api/session/ses_1/generate", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}, "body": {"prompt": "contract isolated"}}}
+{"http_respond": {"status": 200, "body": {"data": {"text": "A title"}}}}
+{"expect_http": {"method": "POST", "path": "/api/session/ses_1/interrupt", "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}}}
+{"http_respond": {"status": 200, "body": {"data": {}}}}
+{"expect_http": {"method": "DELETE", "path": "/api/session/ses_1", "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}}}
+{"http_respond": {"status": 200, "body": {"data": {}}}}

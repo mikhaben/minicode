@@ -1,0 +1,5 @@
+{"expect_args_contain": ["acp"]}
+{"expect_stdin": {"jsonrpc": "2.0", "method": "initialize", "params": {"protocolVersion": 1}}}
+{"respond": {"jsonrpc": "2.0", "id": "$id", "result": {"protocolVersion": 1}}}
+{"expect_stdin": {"method": "session/new"}}
+{"respond": {"jsonrpc": "2.0", "id": "$id", "error": {"code": -32000, "message": "Authentication required"}}}

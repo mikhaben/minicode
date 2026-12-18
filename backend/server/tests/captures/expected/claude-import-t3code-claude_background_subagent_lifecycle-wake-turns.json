@@ -1,0 +1,61 @@
+[
+  {
+    "messages": [
+      "LAUNCHED",
+      "A_REPORTED",
+      "B_STOPPED"
+    ],
+    "tools": [
+      {
+        "id": "toolu_01PsqXvsLtLVjDdMhFkETRNC",
+        "title": "Agent A",
+        "status": "completed"
+      },
+      {
+        "id": "toolu_01S6ww4YPkENakG6NCFnChBU",
+        "title": "Agent B",
+        "status": "completed"
+      },
+      {
+        "id": "toolu_01EXUkC44XfvHUYaZhR1RhUt",
+        "title": "TaskStop",
+        "status": "completed"
+      }
+    ]
+  },
+  {
+    "messages": [
+      "Agent B has been confirmed killed."
+    ],
+    "tools": []
+  },
+  {
+    "messages": [
+      "RESUMED"
+    ],
+    "tools": [
+      {
+        "id": "toolu_01VXPjnQHRfnHaSBH3YmLYeU",
+        "title": "Agent A",
+        "status": "completed"
+      },
+      {
+        "id": "agent:Agent A",
+        "title": "Agent A",
+        "status": "in_progress"
+      }
+    ]
+  },
+  {
+    "messages": [
+      "A_RESUME_REPORTED"
+    ],
+    "tools": []
+  },
+  {
+    "messages": [
+      "ALL_DONE"
+    ],
+    "tools": []
+  }
+]

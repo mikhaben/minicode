@@ -1,0 +1,43 @@
+[
+  {
+    "input": {
+      "servers": [],
+      "text": "ship it"
+    },
+    "output": "ship it"
+  },
+  {
+    "input": {
+      "servers": [
+        {
+          "provider": "claude",
+          "name": "github",
+          "scope": "user",
+          "configPath": "/home/u/.claude.json"
+        }
+      ],
+      "text": "ship it"
+    },
+    "output": "MCP context: Use the configured server \"github\" (claude) when relevant to this request.\n\nship it"
+  },
+  {
+    "input": {
+      "servers": [
+        {
+          "provider": "claude",
+          "name": "github",
+          "scope": "user",
+          "configPath": "/home/u/.claude.json"
+        },
+        {
+          "provider": "opencode",
+          "name": "say \"hi\"",
+          "scope": "user",
+          "configPath": "/home/u/.opencode.json"
+        }
+      ],
+      "text": ""
+    },
+    "output": "MCP context: Use the configured servers \"github\" (claude), \"say \\\"hi\\\"\" (opencode) when relevant to this request.\n\n"
+  }
+]

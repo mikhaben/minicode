@@ -1,0 +1,3 @@
+[workspace]
+resolver = "3"
+members = ["crates/core/integrations", "crates/core/sessions", "crates/features/accounts"]

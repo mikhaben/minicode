@@ -1,0 +1,154 @@
+[
+  {
+    "input": {
+      "name": "accent",
+      "accent": "#3ef0b1",
+      "ground": "dark"
+    },
+    "output": "#3ef0b1"
+  },
+  {
+    "input": {
+      "name": "accent",
+      "accent": "#08875c",
+      "ground": "dark"
+    },
+    "output": "#08875c"
+  },
+  {
+    "input": {
+      "name": "blue",
+      "accent": "#3ef0b1",
+      "ground": "dark"
+    },
+    "output": "#60a5fa"
+  },
+  {
+    "input": {
+      "name": "violet",
+      "accent": "#3ef0b1",
+      "ground": "dark"
+    },
+    "output": "#a78bfa"
+  },
+  {
+    "input": {
+      "name": "pink",
+      "accent": "#3ef0b1",
+      "ground": "dark"
+    },
+    "output": "#f472b6"
+  },
+  {
+    "input": {
+      "name": "red",
+      "accent": "#3ef0b1",
+      "ground": "dark"
+    },
+    "output": "#f87171"
+  },
+  {
+    "input": {
+      "name": "amber",
+      "accent": "#3ef0b1",
+      "ground": "dark"
+    },
+    "output": "#fbbf24"
+  },
+  {
+    "input": {
+      "name": "green",
+      "accent": "#3ef0b1",
+      "ground": "dark"
+    },
+    "output": "#34d399"
+  },
+  {
+    "input": {
+      "name": "accent",
+      "accent": "#3ef0b1",
+      "ground": "light"
+    },
+    "output": "#3ef0b1"
+  },
+  {
+    "input": {
+      "name": "accent",
+      "accent": "#08875c",
+      "ground": "light"
+    },
+    "output": "#08875c"
+  },
+  {
+    "input": {
+      "name": "blue",
+      "accent": "#3ef0b1",
+      "ground": "light"
+    },
+    "output": "#2563eb"
+  },
+  {
+    "input": {
+      "name": "violet",
+      "accent": "#3ef0b1",
+      "ground": "light"
+    },
+    "output": "#7c3aed"
+  },
+  {
+    "input": {
+      "name": "pink",
+      "accent": "#3ef0b1",
+      "ground": "light"
+    },
+    "output": "#db2777"
+  },
+  {
+    "input": {
+      "name": "red",
+      "accent": "#3ef0b1",
+      "ground": "light"
+    },
+    "output": "#dc2626"
+  },
+  {
+    "input": {
+      "name": "amber",
+      "accent": "#3ef0b1",
+      "ground": "light"
+    },
+    "output": "#b45309"
+  },
+  {
+    "input": {
+      "name": "green",
+      "accent": "#3ef0b1",
+      "ground": "light"
+    },
+    "output": "#059669"
+  },
+  {
+    "input": {
+      "name": "teal",
+      "accent": "#3ef0b1",
+      "ground": "dark"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "name": "Blue",
+      "accent": "#3ef0b1",
+      "ground": "dark"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "name": "",
+      "accent": "#3ef0b1",
+      "ground": "dark"
+    },
+    "output": null
+  }
+]

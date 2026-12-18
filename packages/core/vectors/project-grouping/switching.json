@@ -1,0 +1,15 @@
+{
+  "projects": [
+    {"machine":"remote","path":"/first","name":"other","updatedAt":0},
+    {"machine":"remote","path":"/name","name":"p","updatedAt":0},
+    {"machine":"remote","path":"/repo","name":"renamed","repositoryKey":"host/owner/p","updatedAt":0},
+    {"machine":"local","path":"/p","name":"p","repositoryKey":"host/owner/p","updatedAt":0},
+    {"machine":"local","path":"/local","name":"p","updatedAt":0}
+  ],
+  "cases": [
+    {"name":"machine switch keeps the same repository before matching name or first project","current":3,"machine":"remote","selected":2},
+    {"name":"machine switch falls back to a matching name without a repository","current":4,"machine":"remote","selected":1},
+    {"name":"machine switch without a project chooses its first project","current":null,"machine":"remote","selected":0},
+    {"name":"machine switch without projects returns no selection","current":3,"machine":"missing","selected":null}
+  ]
+}

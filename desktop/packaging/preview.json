@@ -1,0 +1,9 @@
+{
+  "nameSuffix": " Native",
+  "identifierSuffix": ".native",
+  "archiveSuffix": "-Native",
+  "executables": {
+    "minicode": "minicode-native",
+    "minibot": "minibot-native"
+  }
+}

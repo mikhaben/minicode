@@ -1,0 +1,716 @@
+[
+  {
+    "input": {
+      "name": "nothing",
+      "row": {}
+    },
+    "output": {
+      "state": {
+        "kind": "none"
+      },
+      "work": {
+        "key": "idle",
+        "label": "",
+        "live": false,
+        "wave": false
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "a question",
+      "row": {
+        "needsInput": true,
+        "attention": {
+          "kind": "question",
+          "title": "Pick"
+        }
+      }
+    },
+    "output": {
+      "state": {
+        "kind": "waiting",
+        "label": "Asking a question…"
+      },
+      "work": {
+        "key": "needs",
+        "label": "Asking a question…",
+        "live": false,
+        "wave": false
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "an approval",
+      "row": {
+        "needsInput": true
+      }
+    },
+    "output": {
+      "state": {
+        "kind": "waiting",
+        "label": "Waiting for approval…"
+      },
+      "work": {
+        "key": "needs",
+        "label": "Waiting for approval…",
+        "live": false,
+        "wave": false
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "a failed turn",
+      "row": {
+        "latestTurn": {
+          "runId": "r",
+          "state": "failed"
+        }
+      }
+    },
+    "output": {
+      "state": {
+        "kind": "ended",
+        "outcome": "failed",
+        "label": "Failed",
+        "failed": true
+      },
+      "work": {
+        "key": "failed",
+        "label": "Failed",
+        "live": false,
+        "wave": false
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "deleted by you",
+      "row": {
+        "tombstone": {
+          "title": "x",
+          "deletedAt": 5,
+          "deletedBy": {
+            "kind": "user"
+          },
+          "affected": 1
+        }
+      }
+    },
+    "output": {
+      "state": {
+        "kind": "ended",
+        "outcome": "deleted",
+        "label": "Deleted by you",
+        "failed": false
+      },
+      "work": {
+        "key": "deleted",
+        "label": "Deleted by you",
+        "live": false,
+        "wave": false
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "deleted by an agent",
+      "row": {
+        "tombstone": {
+          "title": "x",
+          "deletedAt": 5,
+          "deletedBy": {
+            "kind": "agent"
+          },
+          "affected": 1
+        }
+      }
+    },
+    "output": {
+      "state": {
+        "kind": "ended",
+        "outcome": "deleted",
+        "label": "Deleted",
+        "failed": false
+      },
+      "work": {
+        "key": "deleted",
+        "label": "Deleted",
+        "live": false,
+        "wave": false
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "archived",
+      "row": {
+        "archived": true
+      }
+    },
+    "output": {
+      "state": {
+        "kind": "ended",
+        "outcome": "archived",
+        "label": "Archived by you",
+        "failed": false
+      },
+      "work": {
+        "key": "archived",
+        "label": "Archived by you",
+        "live": false,
+        "wave": false
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "archived by the daemon",
+      "row": {
+        "archived": true,
+        "archivedBy": {
+          "kind": "daemon"
+        }
+      }
+    },
+    "output": {
+      "state": {
+        "kind": "ended",
+        "outcome": "archived",
+        "label": "Archived automatically",
+        "failed": false
+      },
+      "work": {
+        "key": "archived",
+        "label": "Archived automatically",
+        "live": false,
+        "wave": false
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "archived by an automation",
+      "row": {
+        "archived": true,
+        "archivedBy": {
+          "kind": "automation"
+        }
+      }
+    },
+    "output": {
+      "state": {
+        "kind": "ended",
+        "outcome": "archived",
+        "label": "Archived",
+        "failed": false
+      },
+      "work": {
+        "key": "archived",
+        "label": "Archived",
+        "live": false,
+        "wave": false
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "running, messaged",
+      "row": {
+        "status": "running",
+        "latestTurn": {
+          "runId": "r",
+          "state": "running",
+          "lastUserInputAt": 5
+        }
+      }
+    },
+    "output": {
+      "state": {
+        "kind": "running",
+        "tag": "Messaged by you"
+      },
+      "work": {
+        "key": "thinking",
+        "label": "Thinking…",
+        "live": true,
+        "wave": true
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "running with followed words",
+      "row": {
+        "status": "running"
+      },
+      "followed": {
+        "turn": {
+          "key": "k",
+          "label": "Reading file…",
+          "live": false,
+          "wave": true
+        }
+      }
+    },
+    "output": {
+      "state": {
+        "kind": "running"
+      },
+      "work": {
+        "key": "k",
+        "label": "Reading file…",
+        "live": true,
+        "wave": true
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "running, model changed after",
+      "row": {
+        "status": "running",
+        "latestTurn": {
+          "runId": "r",
+          "state": "running",
+          "lastUserInputAt": 5
+        },
+        "lastUserChange": {
+          "at": 9,
+          "changes": [
+            {
+              "kind": "model"
+            }
+          ]
+        }
+      }
+    },
+    "output": {
+      "state": {
+        "kind": "running",
+        "tag": "Model changed by you"
+      },
+      "work": {
+        "key": "thinking",
+        "label": "Thinking…",
+        "live": true,
+        "wave": true
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "sending",
+      "row": {
+        "sending": true
+      }
+    },
+    "output": {
+      "state": {
+        "kind": "sending",
+        "label": "Sending…"
+      },
+      "work": {
+        "key": "sending",
+        "label": "Sending…",
+        "live": false,
+        "wave": false
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "sending with background agents",
+      "row": {
+        "sending": true,
+        "backgroundTasks": 2,
+        "backgroundAgents": 1
+      }
+    },
+    "output": {
+      "state": {
+        "kind": "background",
+        "label": "1 background agent, 1 command…",
+        "working": true
+      },
+      "work": {
+        "key": "background-agents",
+        "label": "1 background agent, 1 command…",
+        "live": true,
+        "wave": true
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "background commands",
+      "row": {
+        "backgroundTasks": 2
+      }
+    },
+    "output": {
+      "state": {
+        "kind": "background",
+        "label": "2 background commands…",
+        "working": false
+      },
+      "work": {
+        "key": "background",
+        "label": "2 background commands…",
+        "live": true,
+        "wave": true
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "background with followed titles",
+      "row": {
+        "backgroundTasks": 1
+      },
+      "followed": {
+        "background": {
+          "tasks": [
+            "pnpm dev"
+          ]
+        }
+      }
+    },
+    "output": {
+      "state": {
+        "kind": "background",
+        "label": "Background command…",
+        "working": false
+      },
+      "work": {
+        "key": "background",
+        "label": "Background command · pnpm dev…",
+        "live": true,
+        "wave": true
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "effort changed",
+      "row": {
+        "lastUserChange": {
+          "at": 9,
+          "changes": [
+            {
+              "kind": "modelSetting",
+              "key": "reasoningEffort"
+            }
+          ]
+        },
+        "latestTurn": {
+          "runId": "r",
+          "state": "settled",
+          "endedAt": 5
+        }
+      }
+    },
+    "output": {
+      "state": {
+        "kind": "ended",
+        "outcome": "changed",
+        "label": "Effort changed by you",
+        "failed": false
+      },
+      "work": {
+        "key": "changed",
+        "label": "Effort changed by you",
+        "live": false,
+        "wave": false
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "harness switched",
+      "row": {
+        "lastUserChange": {
+          "at": 9,
+          "changes": [
+            {
+              "kind": "harness",
+              "to": "codex"
+            }
+          ]
+        }
+      }
+    },
+    "output": {
+      "state": {
+        "kind": "ended",
+        "outcome": "changed",
+        "label": "Switched to Codex by you",
+        "failed": false
+      },
+      "work": {
+        "key": "changed",
+        "label": "Switched to Codex by you",
+        "live": false,
+        "wave": false
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "an unknown harness",
+      "row": {
+        "lastUserChange": {
+          "at": 9,
+          "changes": [
+            {
+              "kind": "harness",
+              "to": "future"
+            }
+          ]
+        }
+      }
+    },
+    "output": {
+      "state": {
+        "kind": "ended",
+        "outcome": "changed",
+        "label": "Harness changed by you",
+        "failed": false
+      },
+      "work": {
+        "key": "changed",
+        "label": "Harness changed by you",
+        "live": false,
+        "wave": false
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "several settings",
+      "row": {
+        "lastUserChange": {
+          "at": 9,
+          "changes": [
+            {
+              "kind": "model"
+            },
+            {
+              "kind": "runtimeMode"
+            }
+          ]
+        }
+      }
+    },
+    "output": {
+      "state": {
+        "kind": "ended",
+        "outcome": "changed",
+        "label": "Settings changed by you",
+        "failed": false
+      },
+      "work": {
+        "key": "changed",
+        "label": "Settings changed by you",
+        "live": false,
+        "wave": false
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "access changed",
+      "row": {
+        "lastUserChange": {
+          "at": 9,
+          "changes": [
+            {
+              "kind": "runtimeMode"
+            }
+          ]
+        }
+      }
+    },
+    "output": {
+      "state": {
+        "kind": "ended",
+        "outcome": "changed",
+        "label": "Access changed by you",
+        "failed": false
+      },
+      "work": {
+        "key": "changed",
+        "label": "Access changed by you",
+        "live": false,
+        "wave": false
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "a change before the turn ended",
+      "row": {
+        "lastUserChange": {
+          "at": 3,
+          "changes": [
+            {
+              "kind": "model"
+            }
+          ]
+        },
+        "latestTurn": {
+          "runId": "r",
+          "state": "settled",
+          "endedAt": 5
+        }
+      }
+    },
+    "output": {
+      "state": {
+        "kind": "ended",
+        "outcome": "done",
+        "label": "Done",
+        "failed": false
+      },
+      "work": {
+        "key": "done",
+        "label": "Done",
+        "live": false,
+        "wave": false
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "answered you",
+      "row": {
+        "latestTurn": {
+          "runId": "r",
+          "state": "settled",
+          "provenance": {
+            "initiatedBy": {
+              "kind": "user"
+            },
+            "exchangeId": "e"
+          }
+        }
+      }
+    },
+    "output": {
+      "state": {
+        "kind": "ended",
+        "outcome": "answered",
+        "label": "Answered you",
+        "failed": false
+      },
+      "work": {
+        "key": "answered",
+        "label": "Answered you",
+        "live": false,
+        "wave": false
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "done",
+      "row": {
+        "latestTurn": {
+          "runId": "r",
+          "state": "settled"
+        }
+      }
+    },
+    "output": {
+      "state": {
+        "kind": "ended",
+        "outcome": "done",
+        "label": "Done",
+        "failed": false
+      },
+      "work": {
+        "key": "done",
+        "label": "Done",
+        "live": false,
+        "wave": false
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "stopped by you",
+      "row": {
+        "latestTurn": {
+          "runId": "r",
+          "state": "stopped",
+          "stoppedBy": {
+            "kind": "user"
+          }
+        }
+      }
+    },
+    "output": {
+      "state": {
+        "kind": "ended",
+        "outcome": "stopped",
+        "label": "Stopped by you",
+        "failed": false
+      },
+      "work": {
+        "key": "stopped",
+        "label": "Stopped by you",
+        "live": false,
+        "wave": false
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "interrupted",
+      "row": {
+        "latestTurn": {
+          "runId": "r",
+          "state": "interrupted"
+        }
+      }
+    },
+    "output": {
+      "state": {
+        "kind": "ended",
+        "outcome": "stopped",
+        "label": "Stopped",
+        "failed": false
+      },
+      "work": {
+        "key": "stopped",
+        "label": "Stopped",
+        "live": false,
+        "wave": false
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "an interrupted session",
+      "row": {
+        "status": "interrupted"
+      }
+    },
+    "output": {
+      "state": {
+        "kind": "ended",
+        "outcome": "stopped",
+        "label": "Stopped",
+        "failed": false
+      },
+      "work": {
+        "key": "stopped",
+        "label": "Stopped",
+        "live": false,
+        "wave": false
+      }
+    }
+  }
+]

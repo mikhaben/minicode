@@ -1,0 +1,110 @@
+[
+  {
+    "input": {
+      "zone": "America/New_York",
+      "text": "Missed 2 runs beyond the grace period (first Oct 8, 2026, 9:05 AM, last Oct 9, 2026, 12:40 PM).",
+      "clock": "12h",
+      "locale": "en-US"
+    },
+    "output": "Missed 2 runs beyond the grace period (first Oct 8, 2026, 9:05 AM, last Oct 9, 2026, 12:40 PM)."
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "text": "Missed 2 runs beyond the grace period (first Oct 8, 2026, 9:05 AM, last Oct 9, 2026, 12:40 PM).",
+      "clock": "24h",
+      "locale": "en-US"
+    },
+    "output": "Missed 2 runs beyond the grace period (first Oct 8, 2026, 09:05, last Oct 9, 2026, 12:40)."
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "text": "Missed 2 runs beyond the grace period (first Oct 8, 2026, 9:05 AM, last Oct 9, 2026, 12:40 PM).",
+      "clock": "12h",
+      "locale": "en-GB"
+    },
+    "output": "Missed 2 runs beyond the grace period (first Oct 8, 2026, 9:05 am, last Oct 9, 2026, 12:40 pm)."
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "text": "Missed 2 runs beyond the grace period (first Oct 8, 2026, 9:05 AM, last Oct 9, 2026, 12:40 PM).",
+      "clock": "24h",
+      "locale": "en-GB"
+    },
+    "output": "Missed 2 runs beyond the grace period (first Oct 8, 2026, 09:05, last Oct 9, 2026, 12:40)."
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "text": "Skipped 1 earlier run that was missed; the latest one runs instead.",
+      "clock": "12h",
+      "locale": "en-US"
+    },
+    "output": "Skipped 1 earlier run that was missed; the latest one runs instead."
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "text": "Skipped 1 earlier run that was missed; the latest one runs instead.",
+      "clock": "24h",
+      "locale": "en-US"
+    },
+    "output": "Skipped 1 earlier run that was missed; the latest one runs instead."
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "text": "Skipped 1 earlier run that was missed; the latest one runs instead.",
+      "clock": "12h",
+      "locale": "en-GB"
+    },
+    "output": "Skipped 1 earlier run that was missed; the latest one runs instead."
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "text": "Skipped 1 earlier run that was missed; the latest one runs instead.",
+      "clock": "24h",
+      "locale": "en-GB"
+    },
+    "output": "Skipped 1 earlier run that was missed; the latest one runs instead."
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "text": "At 12:00 AM and 11:59PM, not 13:00 PM or 9:05 AMS or 19:05 AM.",
+      "clock": "12h",
+      "locale": "en-US"
+    },
+    "output": "At 12:00 AM and 11:59 PM, not 13:00 PM or 9:05 AMS or 19:05 AM."
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "text": "At 12:00 AM and 11:59PM, not 13:00 PM or 9:05 AMS or 19:05 AM.",
+      "clock": "24h",
+      "locale": "en-US"
+    },
+    "output": "At 00:00 and 23:59, not 13:00 PM or 9:05 AMS or 19:05 AM."
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "text": "At 12:00 AM and 11:59PM, not 13:00 PM or 9:05 AMS or 19:05 AM.",
+      "clock": "12h",
+      "locale": "en-GB"
+    },
+    "output": "At 12:00 am and 11:59 pm, not 13:00 PM or 9:05 AMS or 19:05 AM."
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "text": "At 12:00 AM and 11:59PM, not 13:00 PM or 9:05 AMS or 19:05 AM.",
+      "clock": "24h",
+      "locale": "en-GB"
+    },
+    "output": "At 00:00 and 23:59, not 13:00 PM or 9:05 AMS or 19:05 AM."
+  }
+]

@@ -1,0 +1,286 @@
+[
+  {
+    "input": {
+      "file": {
+        "id": "t",
+        "path": "zsh",
+        "cwd": "/w",
+        "terminal": true
+      }
+    },
+    "output": "terminal:t"
+  },
+  {
+    "input": {
+      "file": {
+        "id": "a",
+        "path": "artifact:x",
+        "cwd": "/w",
+        "artifact": {
+          "id": "x",
+          "title": "X",
+          "kind": "document"
+        }
+      }
+    },
+    "output": "artifact::x"
+  },
+  {
+    "input": {
+      "file": {
+        "id": "a2",
+        "path": "artifact:x",
+        "cwd": "/w",
+        "artifact": {
+          "id": "x",
+          "title": "X",
+          "kind": "html",
+          "env": "m2"
+        }
+      }
+    },
+    "output": "artifact:m2:x"
+  },
+  {
+    "input": {
+      "file": {
+        "id": "s",
+        "path": "subagent:s:b",
+        "cwd": "/w",
+        "subagent": {
+          "sessionId": "s",
+          "blockId": "b",
+          "title": "T"
+        }
+      }
+    },
+    "output": "subagent::s:b"
+  },
+  {
+    "input": {
+      "file": {
+        "id": "s2",
+        "path": "subagent:s:b:g",
+        "cwd": "/w",
+        "subagent": {
+          "sessionId": "s",
+          "blockId": "b",
+          "title": "T",
+          "agentId": "g",
+          "env": "m2"
+        }
+      }
+    },
+    "output": "subagent:m2:s:b:g"
+  },
+  {
+    "input": {
+      "file": {
+        "id": "c",
+        "path": "commit:abc",
+        "cwd": "/w",
+        "commit": {
+          "sha": "abc",
+          "shortSha": "abc",
+          "subject": "s"
+        }
+      }
+    },
+    "output": "commit:/w:abc"
+  },
+  {
+    "input": {
+      "file": {
+        "id": "sc",
+        "path": "/w/a.ts",
+        "cwd": "/w",
+        "sessionChanges": {
+          "sessionId": "s1"
+        },
+        "review": true
+      }
+    },
+    "output": "session-changes:/w:s1"
+  },
+  {
+    "input": {
+      "file": {
+        "id": "ch",
+        "path": "/w/a.ts",
+        "cwd": "/w",
+        "changes": true,
+        "review": true
+      }
+    },
+    "output": "changes:/w"
+  },
+  {
+    "input": {
+      "file": {
+        "id": "r",
+        "path": "/w/a.ts",
+        "cwd": "/w",
+        "review": true
+      }
+    },
+    "output": "review:/w/a.ts"
+  },
+  {
+    "input": {
+      "file": {
+        "id": "f",
+        "path": "/w/a.ts",
+        "cwd": "/w"
+      }
+    },
+    "output": "file:/w/a.ts"
+  },
+  {
+    "input": {
+      "adjacent": {
+        "ids": [],
+        "current": "a",
+        "delta": 1
+      }
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "adjacent": {
+        "ids": [
+          "a",
+          "b",
+          "c"
+        ],
+        "current": "b",
+        "delta": 1
+      }
+    },
+    "output": "c"
+  },
+  {
+    "input": {
+      "adjacent": {
+        "ids": [
+          "a",
+          "b",
+          "c"
+        ],
+        "current": "c",
+        "delta": 1
+      }
+    },
+    "output": "a"
+  },
+  {
+    "input": {
+      "adjacent": {
+        "ids": [
+          "a",
+          "b",
+          "c"
+        ],
+        "current": "a",
+        "delta": -1
+      }
+    },
+    "output": "c"
+  },
+  {
+    "input": {
+      "adjacent": {
+        "ids": [
+          "a",
+          "b",
+          "c"
+        ],
+        "current": "zz",
+        "delta": -1
+      }
+    },
+    "output": "c"
+  },
+  {
+    "input": {
+      "adjacent": {
+        "ids": [
+          "a",
+          "b",
+          "c"
+        ],
+        "current": null,
+        "delta": 1
+      }
+    },
+    "output": "a"
+  },
+  {
+    "input": {
+      "adjacent": {
+        "ids": [
+          "a",
+          "b",
+          "c"
+        ],
+        "current": "",
+        "delta": -3
+      }
+    },
+    "output": "c"
+  },
+  {
+    "input": {
+      "adjacent": {
+        "ids": [
+          "a",
+          "b",
+          "c"
+        ],
+        "current": "b",
+        "delta": 0
+      }
+    },
+    "output": "c"
+  },
+  {
+    "input": {
+      "navigation": {
+        "blockedTarget": false,
+        "emptyComposerTarget": false,
+        "surfaceOpen": false
+      }
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "navigation": {
+        "blockedTarget": true,
+        "emptyComposerTarget": false,
+        "surfaceOpen": false
+      }
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "navigation": {
+        "blockedTarget": true,
+        "emptyComposerTarget": true,
+        "surfaceOpen": false
+      }
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "navigation": {
+        "blockedTarget": false,
+        "emptyComposerTarget": false,
+        "surfaceOpen": true
+      }
+    },
+    "output": false
+  }
+]

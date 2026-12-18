@@ -1,0 +1,11 @@
+{
+  "t": "welcome",
+  "protocol": 7,
+  "bootId": "0199b2c3-0f4a-7c21-b5d6-8e9f0a1b2c3d",
+  "environmentId": "6f1c2a8e-3b4d-4e5f-9a0b-1c2d3e4f5a6b",
+  "namespace": "dev",
+  "build": "3f9a0c4e",
+  "methods": ["auth.ticket", "backend.describe"],
+  "topics": ["client.requests", "session"],
+  "capabilities": ["sessions"]
+}

@@ -1,0 +1,12 @@
+{"expect_stdin": {"type": "control_request", "request": {"subtype": "initialize"}}}
+{"emit": {"type": "control_response", "response": {"subtype": "success", "request_id": "mc_1", "response": {}}}}
+{"expect_stdin": {"type": "user", "message": {"role": "user", "content": [{"type": "text", "text": "First"}]}}}
+{"emit": {"type": "system", "subtype": "init", "session_id": "11111111-1111-4111-8111-111111111111", "model": "claude-sonnet-5", "capabilities": ["msg_lifecycle_v1", "interrupt_cancel_queued_v1"]}}
+{"emit": {"type": "system", "subtype": "session_state_changed", "state": "running", "session_id": "11111111-1111-4111-8111-111111111111"}}
+{"emit": {"type": "assistant", "session_id": "11111111-1111-4111-8111-111111111111", "message": {"id": "msg_01", "role": "assistant", "content": [{"type": "text", "text": "One."}]}}}
+{"pause": "automations.first_running"}
+{"expect_stdin": {"type": "user", "priority": "next", "message": {"role": "user", "content": [{"type": "text", "text": "<minicode kind=\"automation\" name=\"Daily\" id=\"daily\">\nSay hello\n</minicode>"}]}}}
+{"respond": {"type": "command_lifecycle", "command_uuid": "$uuid", "state": "refused"}}
+{"pause": "automations.steer_queued"}
+{"emit": {"type": "result", "subtype": "success", "is_error": false, "session_id": "11111111-1111-4111-8111-111111111111", "total_cost_usd": 0.01, "usage": {"input_tokens": 10, "output_tokens": 4}}}
+{"emit": {"type": "system", "subtype": "session_state_changed", "state": "idle", "session_id": "11111111-1111-4111-8111-111111111111"}}

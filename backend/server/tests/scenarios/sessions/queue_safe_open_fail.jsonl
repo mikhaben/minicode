@@ -1,0 +1,3 @@
+{"expect_stdin":{"type":"control_request","request":{"subtype":"initialize"}}}
+{"pause":"claude.safe.open"}
+{"exit":7}

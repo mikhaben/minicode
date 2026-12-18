@@ -1,0 +1,121 @@
+[
+  {
+    "input": {
+      "report": {
+        "platform": "darwin",
+        "executable": "/Synthetic/Helper Apps/Minicode Host.app/Contents/MacOS/minicode-host",
+        "listedAs": "Minicode Host",
+        "fullDiskAccess": "off"
+      },
+      "machine": "Synthetic Mac"
+    },
+    "output": {
+      "guide": {
+        "holder": "Minicode Host",
+        "path": "/Synthetic/Helper Apps/Minicode Host.app",
+        "text": "Minicode Host doesn’t have Full Disk Access on Synthetic Mac. Turn it on in System Settings › Privacy & Security › Full Disk Access."
+      },
+      "unread": "Couldn’t check Full Disk Access on Synthetic Mac: timed out"
+    }
+  },
+  {
+    "input": {
+      "report": {
+        "platform": "darwin",
+        "executable": "/Synthetic/Helper Apps/Minicode Host.app/Contents/MacOS/minicode-host",
+        "listedAs": "Minicode Host",
+        "fullDiskAccess": "unknown"
+      },
+      "machine": "Synthetic Mac"
+    },
+    "output": {
+      "guide": {
+        "holder": "Minicode Host",
+        "path": "/Synthetic/Helper Apps/Minicode Host.app",
+        "text": "Synthetic Mac couldn’t tell whether Minicode Host has Full Disk Access. Check System Settings › Privacy & Security › Full Disk Access."
+      },
+      "unread": "Couldn’t check Full Disk Access on Synthetic Mac: timed out"
+    }
+  },
+  {
+    "input": {
+      "report": {
+        "platform": "darwin",
+        "executable": "/Synthetic/Helper Apps/Minicode Host.app/Contents/MacOS/minicode-host",
+        "listedAs": "Minicode Host"
+      },
+      "machine": "Synthetic Mac"
+    },
+    "output": {
+      "guide": {
+        "holder": "Minicode Host",
+        "path": "/Synthetic/Helper Apps/Minicode Host.app",
+        "text": "Synthetic Mac couldn’t tell whether Minicode Host has Full Disk Access. Check System Settings › Privacy & Security › Full Disk Access."
+      },
+      "unread": "Couldn’t check Full Disk Access on Synthetic Mac: timed out"
+    }
+  },
+  {
+    "input": {
+      "report": {
+        "platform": "darwin",
+        "executable": "/Synthetic/bin/minicode-host",
+        "fullDiskAccess": "off"
+      },
+      "machine": "Studio"
+    },
+    "output": {
+      "guide": {
+        "holder": "minicode-host",
+        "path": "/Synthetic/bin/minicode-host",
+        "text": "minicode-host doesn’t have Full Disk Access on Studio. Turn it on in System Settings › Privacy & Security › Full Disk Access."
+      },
+      "unread": "Couldn’t check Full Disk Access on Studio: timed out"
+    }
+  },
+  {
+    "input": {
+      "report": {
+        "platform": "darwin",
+        "executable": "/A.app/Contents/MacOS/x/B.app/Contents/MacOS/host",
+        "fullDiskAccess": "off"
+      },
+      "machine": "Studio"
+    },
+    "output": {
+      "guide": {
+        "holder": "B.app",
+        "path": "/A.app/Contents/MacOS/x/B.app",
+        "text": "B.app doesn’t have Full Disk Access on Studio. Turn it on in System Settings › Privacy & Security › Full Disk Access."
+      },
+      "unread": "Couldn’t check Full Disk Access on Studio: timed out"
+    }
+  },
+  {
+    "input": {
+      "report": {
+        "platform": "darwin",
+        "executable": "/Synthetic/bin/minicode-host",
+        "fullDiskAccess": "on"
+      },
+      "machine": "Studio"
+    },
+    "output": {
+      "guide": null,
+      "unread": "Couldn’t check Full Disk Access on Studio: timed out"
+    }
+  },
+  {
+    "input": {
+      "report": {
+        "platform": "linux",
+        "executable": "/opt/minicode-host"
+      },
+      "machine": "Synthetic Linux"
+    },
+    "output": {
+      "guide": null,
+      "unread": "Couldn’t check Full Disk Access on Synthetic Linux: timed out"
+    }
+  }
+]

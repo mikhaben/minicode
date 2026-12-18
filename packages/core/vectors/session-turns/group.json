@@ -1,0 +1,3894 @@
+[
+  {
+    "input": {
+      "name": "empty",
+      "session": {
+        "id": "s",
+        "cwd": "/w",
+        "harness": "claude",
+        "model": "claude:opus-5-5",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "title": "T",
+        "blocks": []
+      }
+    },
+    "output": {
+      "turns": [],
+      "open": null
+    }
+  },
+  {
+    "input": {
+      "name": "a stopped turn never sent",
+      "session": {
+        "id": "s",
+        "cwd": "/w",
+        "harness": "claude",
+        "model": "claude:opus-5-5",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "title": "T",
+        "blocks": [
+          {
+            "id": "u",
+            "role": "user",
+            "text": "Original request",
+            "turn": {
+              "runId": "r",
+              "state": "stopped"
+            }
+          }
+        ]
+      }
+    },
+    "output": {
+      "turns": [
+        {
+          "kind": "user",
+          "id": "user:u",
+          "local": false,
+          "block": "u",
+          "copyText": "Original request",
+          "noteBlockId": "u",
+          "envelope": null
+        },
+        {
+          "kind": "agent",
+          "id": "agent:u",
+          "state": "stopped",
+          "continuation": false,
+          "continues": false,
+          "harness": "claude",
+          "model": "claude:opus-5-5",
+          "modelName": null,
+          "startedAt": null,
+          "durationMs": null,
+          "runId": "r",
+          "user": "u",
+          "parts": [],
+          "streaming": false,
+          "copyText": "",
+          "noteBlockId": null,
+          "request": null,
+          "requestOpen": false,
+          "background": null,
+          "wake": null,
+          "limit": null,
+          "retry": null,
+          "error": null,
+          "notices": [],
+          "authRequired": false,
+          "compact": false,
+          "blocks": [],
+          "workBlocks": null,
+          "status": {
+            "key": "not-sent",
+            "label": "Stopped before sending",
+            "live": false,
+            "wave": false
+          }
+        }
+      ],
+      "open": null
+    }
+  },
+  {
+    "input": {
+      "name": "a stopped turn the harness took",
+      "session": {
+        "id": "s",
+        "cwd": "/w",
+        "harness": "claude",
+        "model": "claude:opus-5-5",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "title": "T",
+        "blocks": [
+          {
+            "id": "u",
+            "role": "user",
+            "text": "Go",
+            "turn": {
+              "runId": "r",
+              "state": "stopped",
+              "acceptedAt": 5
+            }
+          },
+          {
+            "id": "a",
+            "role": "assistant",
+            "text": "Done."
+          }
+        ]
+      }
+    },
+    "output": {
+      "turns": [
+        {
+          "kind": "user",
+          "id": "user:u",
+          "local": false,
+          "block": "u",
+          "copyText": "Go",
+          "noteBlockId": "u",
+          "envelope": null
+        },
+        {
+          "kind": "agent",
+          "id": "agent:u",
+          "state": "stopped",
+          "continuation": false,
+          "continues": false,
+          "harness": "claude",
+          "model": "claude:opus-5-5",
+          "modelName": null,
+          "startedAt": null,
+          "durationMs": null,
+          "runId": "r",
+          "user": "u",
+          "parts": [
+            {
+              "kind": "markdown",
+              "id": "a",
+              "text": "Done.",
+              "streaming": false
+            }
+          ],
+          "streaming": false,
+          "copyText": "Done.",
+          "noteBlockId": "a",
+          "request": null,
+          "requestOpen": false,
+          "background": null,
+          "wake": null,
+          "limit": null,
+          "retry": null,
+          "error": null,
+          "notices": [],
+          "authRequired": false,
+          "compact": false,
+          "blocks": [
+            "a"
+          ],
+          "workBlocks": null,
+          "status": {
+            "key": "summary",
+            "label": "Thought",
+            "live": false,
+            "wave": false
+          }
+        }
+      ],
+      "open": null
+    }
+  },
+  {
+    "input": {
+      "name": "a note anchors on the last text",
+      "session": {
+        "id": "s",
+        "cwd": "/w",
+        "harness": "claude",
+        "model": "claude:opus-5-5",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "title": "T",
+        "blocks": [
+          {
+            "id": "u",
+            "role": "user",
+            "text": "Plan it",
+            "turn": {
+              "runId": "r",
+              "state": "settled"
+            }
+          },
+          {
+            "id": "a1",
+            "role": "assistant",
+            "text": "First thoughts"
+          },
+          {
+            "id": "t1",
+            "role": "tool",
+            "title": "Read",
+            "kind": "read"
+          },
+          {
+            "id": "k1",
+            "role": "tasks",
+            "text": "The tasks",
+            "items": []
+          },
+          {
+            "id": "a2",
+            "role": "assistant",
+            "text": "  \n "
+          }
+        ]
+      }
+    },
+    "output": {
+      "turns": [
+        {
+          "kind": "user",
+          "id": "user:u",
+          "local": false,
+          "block": "u",
+          "copyText": "Plan it",
+          "noteBlockId": "u",
+          "envelope": null
+        },
+        {
+          "kind": "agent",
+          "id": "agent:u",
+          "state": "done",
+          "continuation": false,
+          "continues": false,
+          "harness": "claude",
+          "model": "claude:opus-5-5",
+          "modelName": null,
+          "startedAt": null,
+          "durationMs": null,
+          "runId": "r",
+          "user": "u",
+          "parts": [
+            {
+              "kind": "markdown",
+              "id": "a1",
+              "text": "First thoughts",
+              "streaming": false
+            }
+          ],
+          "streaming": false,
+          "copyText": "First thoughts\n\nThe tasks",
+          "noteBlockId": "k1",
+          "request": null,
+          "requestOpen": false,
+          "background": null,
+          "wake": null,
+          "limit": null,
+          "retry": null,
+          "error": null,
+          "notices": [],
+          "authRequired": false,
+          "compact": false,
+          "blocks": [
+            "a1",
+            "t1",
+            "k1",
+            "a2"
+          ],
+          "workBlocks": null,
+          "status": {
+            "key": "summary",
+            "label": "Read t1",
+            "live": false,
+            "wave": false
+          }
+        }
+      ],
+      "open": null
+    }
+  },
+  {
+    "input": {
+      "name": "a running turn before its first block",
+      "session": {
+        "id": "s",
+        "cwd": "/w",
+        "harness": "claude",
+        "model": "claude:opus-5-5",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "title": "T",
+        "blocks": [
+          {
+            "id": "u",
+            "role": "user",
+            "text": "Go",
+            "turn": {
+              "runId": "r",
+              "state": "running"
+            },
+            "startedAt": 1000
+          }
+        ],
+        "busy": true
+      }
+    },
+    "output": {
+      "turns": [
+        {
+          "kind": "user",
+          "id": "user:u",
+          "local": false,
+          "block": "u",
+          "copyText": "Go",
+          "noteBlockId": "u",
+          "envelope": null
+        },
+        {
+          "kind": "agent",
+          "id": "agent:u",
+          "state": "running",
+          "continuation": false,
+          "continues": false,
+          "harness": "claude",
+          "model": "claude:opus-5-5",
+          "modelName": null,
+          "startedAt": 1000,
+          "durationMs": null,
+          "runId": "r",
+          "user": "u",
+          "parts": [],
+          "streaming": false,
+          "copyText": "",
+          "noteBlockId": null,
+          "request": null,
+          "requestOpen": false,
+          "background": null,
+          "wake": null,
+          "limit": null,
+          "retry": null,
+          "error": null,
+          "notices": [],
+          "authRequired": false,
+          "compact": false,
+          "blocks": [],
+          "workBlocks": null,
+          "status": {
+            "key": "thinking",
+            "label": "Thinking…",
+            "live": true,
+            "wave": true
+          }
+        }
+      ],
+      "open": null
+    }
+  },
+  {
+    "input": {
+      "name": "a running turn asks a question",
+      "session": {
+        "id": "s",
+        "cwd": "/w",
+        "harness": "claude",
+        "model": "claude:opus-5-5",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "title": "T",
+        "blocks": [
+          {
+            "id": "u",
+            "role": "user",
+            "text": "Go",
+            "turn": {
+              "runId": "r",
+              "state": "running"
+            },
+            "startedAt": 1000
+          }
+        ],
+        "busy": true,
+        "pendingQuestion": {
+          "requestId": "q",
+          "questions": [
+            {
+              "id": "pick",
+              "prompt": "Which?",
+              "multiSelect": false,
+              "allowCustom": true,
+              "options": [
+                {
+                  "id": "a",
+                  "label": "Yes"
+                },
+                {
+                  "id": "b",
+                  "label": "No"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "output": {
+      "turns": [
+        {
+          "kind": "user",
+          "id": "user:u",
+          "local": false,
+          "block": "u",
+          "copyText": "Go",
+          "noteBlockId": "u",
+          "envelope": null
+        },
+        {
+          "kind": "agent",
+          "id": "agent:u",
+          "state": "running",
+          "continuation": false,
+          "continues": false,
+          "harness": "claude",
+          "model": "claude:opus-5-5",
+          "modelName": null,
+          "startedAt": 1000,
+          "durationMs": null,
+          "runId": "r",
+          "user": "u",
+          "parts": [],
+          "streaming": false,
+          "copyText": "",
+          "noteBlockId": null,
+          "request": {
+            "kind": "question",
+            "runId": "r",
+            "question": {
+              "requestId": "q",
+              "questions": [
+                {
+                  "id": "pick",
+                  "prompt": "Which?",
+                  "multiSelect": false,
+                  "allowCustom": true,
+                  "options": [
+                    {
+                      "id": "a",
+                      "label": "Yes"
+                    },
+                    {
+                      "id": "b",
+                      "label": "No"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "requestOpen": true,
+          "background": null,
+          "wake": null,
+          "limit": null,
+          "retry": null,
+          "error": null,
+          "notices": [],
+          "authRequired": false,
+          "compact": false,
+          "blocks": [],
+          "workBlocks": null,
+          "status": {
+            "key": "question",
+            "label": "Asking a question…",
+            "live": true,
+            "wave": false
+          }
+        }
+      ],
+      "open": {
+        "kind": "question",
+        "runId": "r",
+        "question": {
+          "requestId": "q",
+          "questions": [
+            {
+              "id": "pick",
+              "prompt": "Which?",
+              "multiSelect": false,
+              "allowCustom": true,
+              "options": [
+                {
+                  "id": "a",
+                  "label": "Yes"
+                },
+                {
+                  "id": "b",
+                  "label": "No"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "a steer splits the running turn",
+      "session": {
+        "id": "s",
+        "cwd": "/w",
+        "harness": "claude",
+        "model": "claude:opus-5-5",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "title": "T",
+        "blocks": [
+          {
+            "id": "ask",
+            "role": "user",
+            "text": "Build it",
+            "turn": {
+              "runId": "r",
+              "state": "running"
+            },
+            "startedAt": 1000
+          },
+          {
+            "id": "a1",
+            "role": "assistant",
+            "text": "Starting."
+          },
+          {
+            "id": "t1",
+            "role": "tool",
+            "title": "Read",
+            "kind": "read"
+          },
+          {
+            "id": "steer",
+            "role": "user",
+            "text": "Use the small variant",
+            "acceptedAt": 2000
+          },
+          {
+            "id": "a2",
+            "role": "assistant",
+            "text": "Switched to the small variant.",
+            "streaming": true
+          }
+        ],
+        "busy": true
+      }
+    },
+    "output": {
+      "turns": [
+        {
+          "kind": "user",
+          "id": "user:ask",
+          "local": false,
+          "block": "ask",
+          "copyText": "Build it",
+          "noteBlockId": "ask",
+          "envelope": null
+        },
+        {
+          "kind": "agent",
+          "id": "agent:ask",
+          "state": "running",
+          "continuation": false,
+          "continues": true,
+          "harness": "claude",
+          "model": "claude:opus-5-5",
+          "modelName": null,
+          "startedAt": 1000,
+          "durationMs": null,
+          "runId": "r",
+          "user": "ask",
+          "parts": [
+            {
+              "kind": "markdown",
+              "id": "a1",
+              "text": "Starting.",
+              "streaming": false
+            }
+          ],
+          "streaming": false,
+          "copyText": "Starting.\n\nSwitched to the small variant.",
+          "noteBlockId": "a2",
+          "request": null,
+          "requestOpen": false,
+          "background": null,
+          "wake": null,
+          "limit": null,
+          "retry": null,
+          "error": null,
+          "notices": [],
+          "authRequired": false,
+          "compact": false,
+          "blocks": [
+            "a1",
+            "t1"
+          ],
+          "workBlocks": [
+            "a1",
+            "t1",
+            "a2"
+          ],
+          "status": {
+            "key": "a2",
+            "label": "Pondering…",
+            "live": true,
+            "wave": true
+          }
+        },
+        {
+          "kind": "user",
+          "id": "user:steer",
+          "local": false,
+          "block": "steer",
+          "copyText": "Use the small variant",
+          "noteBlockId": "steer",
+          "envelope": null
+        },
+        {
+          "kind": "agent",
+          "id": "agent:steer",
+          "state": "running",
+          "continuation": true,
+          "continues": false,
+          "harness": "claude",
+          "model": "claude:opus-5-5",
+          "modelName": null,
+          "startedAt": 1000,
+          "durationMs": null,
+          "runId": "r",
+          "user": "ask",
+          "parts": [
+            {
+              "kind": "markdown",
+              "id": "a2",
+              "text": "Switched to the small variant.",
+              "streaming": true
+            }
+          ],
+          "streaming": true,
+          "copyText": "Starting.\n\nSwitched to the small variant.",
+          "noteBlockId": "a2",
+          "request": null,
+          "requestOpen": false,
+          "background": null,
+          "wake": null,
+          "limit": null,
+          "retry": null,
+          "error": null,
+          "notices": [],
+          "authRequired": false,
+          "compact": false,
+          "blocks": [
+            "a2"
+          ],
+          "workBlocks": [
+            "a1",
+            "t1",
+            "a2"
+          ],
+          "status": {
+            "key": "a2",
+            "label": "Pondering…",
+            "live": true,
+            "wave": true
+          }
+        }
+      ],
+      "open": null
+    }
+  },
+  {
+    "input": {
+      "name": "a steer in a settled turn",
+      "session": {
+        "id": "s",
+        "cwd": "/w",
+        "harness": "claude",
+        "model": "claude:opus-5-5",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "title": "T",
+        "blocks": [
+          {
+            "id": "ask",
+            "role": "user",
+            "text": "Build it",
+            "turn": {
+              "runId": "r",
+              "state": "settled"
+            },
+            "startedAt": 1000
+          },
+          {
+            "id": "a1",
+            "role": "assistant",
+            "text": "Starting."
+          },
+          {
+            "id": "t1",
+            "role": "tool",
+            "title": "Read",
+            "kind": "read"
+          },
+          {
+            "id": "steer",
+            "role": "user",
+            "text": "Use the small variant",
+            "acceptedAt": 2000
+          },
+          {
+            "id": "a2",
+            "role": "assistant",
+            "text": "Switched to the small variant.",
+            "streaming": false
+          }
+        ]
+      }
+    },
+    "output": {
+      "turns": [
+        {
+          "kind": "user",
+          "id": "user:ask",
+          "local": false,
+          "block": "ask",
+          "copyText": "Build it",
+          "noteBlockId": "ask",
+          "envelope": null
+        },
+        {
+          "kind": "agent",
+          "id": "agent:ask",
+          "state": "done",
+          "continuation": false,
+          "continues": true,
+          "harness": "claude",
+          "model": "claude:opus-5-5",
+          "modelName": null,
+          "startedAt": 1000,
+          "durationMs": null,
+          "runId": "r",
+          "user": "ask",
+          "parts": [
+            {
+              "kind": "markdown",
+              "id": "a1",
+              "text": "Starting.",
+              "streaming": false
+            }
+          ],
+          "streaming": false,
+          "copyText": "Starting.\n\nSwitched to the small variant.",
+          "noteBlockId": "a2",
+          "request": null,
+          "requestOpen": false,
+          "background": null,
+          "wake": null,
+          "limit": null,
+          "retry": null,
+          "error": null,
+          "notices": [],
+          "authRequired": false,
+          "compact": false,
+          "blocks": [
+            "a1",
+            "t1"
+          ],
+          "workBlocks": [
+            "a1",
+            "t1",
+            "a2"
+          ],
+          "status": {
+            "key": "summary",
+            "label": "Read t1",
+            "live": false,
+            "wave": false
+          }
+        },
+        {
+          "kind": "user",
+          "id": "user:steer",
+          "local": false,
+          "block": "steer",
+          "copyText": "Use the small variant",
+          "noteBlockId": "steer",
+          "envelope": null
+        },
+        {
+          "kind": "agent",
+          "id": "agent:steer",
+          "state": "done",
+          "continuation": true,
+          "continues": false,
+          "harness": "claude",
+          "model": "claude:opus-5-5",
+          "modelName": null,
+          "startedAt": 1000,
+          "durationMs": null,
+          "runId": "r",
+          "user": "ask",
+          "parts": [
+            {
+              "kind": "markdown",
+              "id": "a2",
+              "text": "Switched to the small variant.",
+              "streaming": false
+            }
+          ],
+          "streaming": false,
+          "copyText": "Starting.\n\nSwitched to the small variant.",
+          "noteBlockId": "a2",
+          "request": null,
+          "requestOpen": false,
+          "background": null,
+          "wake": null,
+          "limit": null,
+          "retry": null,
+          "error": null,
+          "notices": [],
+          "authRequired": false,
+          "compact": false,
+          "blocks": [
+            "a2"
+          ],
+          "workBlocks": [
+            "a1",
+            "t1",
+            "a2"
+          ],
+          "status": {
+            "key": "summary",
+            "label": "Read t1",
+            "live": false,
+            "wave": false
+          }
+        }
+      ],
+      "open": null
+    }
+  },
+  {
+    "input": {
+      "name": "a second pending steer",
+      "session": {
+        "id": "s",
+        "cwd": "/w",
+        "harness": "claude",
+        "model": "claude:opus-5-5",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "title": "T",
+        "blocks": [
+          {
+            "id": "ask",
+            "role": "user",
+            "text": "Build it",
+            "turn": {
+              "runId": "r",
+              "state": "running"
+            },
+            "startedAt": 1000
+          },
+          {
+            "id": "a1",
+            "role": "assistant",
+            "text": "Starting."
+          },
+          {
+            "id": "t1",
+            "role": "tool",
+            "title": "Read",
+            "kind": "read"
+          },
+          {
+            "id": "steer",
+            "role": "user",
+            "text": "Use the small variant",
+            "acceptedAt": 2000
+          },
+          {
+            "id": "pending",
+            "role": "user",
+            "text": "Use the small variant",
+            "dispatchedAt": 9000
+          },
+          {
+            "id": "a2",
+            "role": "assistant",
+            "text": "Switched to the small variant.",
+            "streaming": true
+          }
+        ],
+        "busy": true
+      }
+    },
+    "output": {
+      "turns": [
+        {
+          "kind": "user",
+          "id": "user:ask",
+          "local": false,
+          "block": "ask",
+          "copyText": "Build it",
+          "noteBlockId": "ask",
+          "envelope": null
+        },
+        {
+          "kind": "agent",
+          "id": "agent:ask",
+          "state": "running",
+          "continuation": false,
+          "continues": true,
+          "harness": "claude",
+          "model": "claude:opus-5-5",
+          "modelName": null,
+          "startedAt": 1000,
+          "durationMs": null,
+          "runId": "r",
+          "user": "ask",
+          "parts": [
+            {
+              "kind": "markdown",
+              "id": "a1",
+              "text": "Starting.",
+              "streaming": false
+            }
+          ],
+          "streaming": false,
+          "copyText": "Starting.\n\nSwitched to the small variant.",
+          "noteBlockId": "a2",
+          "request": null,
+          "requestOpen": false,
+          "background": null,
+          "wake": null,
+          "limit": null,
+          "retry": null,
+          "error": null,
+          "notices": [],
+          "authRequired": false,
+          "compact": false,
+          "blocks": [
+            "a1",
+            "t1"
+          ],
+          "workBlocks": [
+            "a1",
+            "t1",
+            "a2"
+          ],
+          "status": {
+            "key": "a2",
+            "label": "Pondering…",
+            "live": true,
+            "wave": true
+          }
+        },
+        {
+          "kind": "user",
+          "id": "user:steer",
+          "local": false,
+          "block": "steer",
+          "copyText": "Use the small variant",
+          "noteBlockId": "steer",
+          "envelope": null
+        },
+        {
+          "kind": "agent",
+          "id": "agent:steer",
+          "state": "running",
+          "continuation": true,
+          "continues": true,
+          "harness": "claude",
+          "model": "claude:opus-5-5",
+          "modelName": null,
+          "startedAt": 1000,
+          "durationMs": null,
+          "runId": "r",
+          "user": "ask",
+          "parts": [],
+          "streaming": false,
+          "copyText": "Starting.\n\nSwitched to the small variant.",
+          "noteBlockId": "a2",
+          "request": null,
+          "requestOpen": false,
+          "background": null,
+          "wake": null,
+          "limit": null,
+          "retry": null,
+          "error": null,
+          "notices": [],
+          "authRequired": false,
+          "compact": false,
+          "blocks": [],
+          "workBlocks": [
+            "a1",
+            "t1",
+            "a2"
+          ],
+          "status": {
+            "key": "a2",
+            "label": "Pondering…",
+            "live": true,
+            "wave": true
+          }
+        },
+        {
+          "kind": "user",
+          "id": "user:pending",
+          "local": false,
+          "block": "pending",
+          "copyText": "Use the small variant",
+          "noteBlockId": "pending",
+          "envelope": null
+        },
+        {
+          "kind": "agent",
+          "id": "agent:pending",
+          "state": "running",
+          "continuation": true,
+          "continues": false,
+          "harness": "claude",
+          "model": "claude:opus-5-5",
+          "modelName": null,
+          "startedAt": 1000,
+          "durationMs": null,
+          "runId": "r",
+          "user": "ask",
+          "parts": [
+            {
+              "kind": "markdown",
+              "id": "a2",
+              "text": "Switched to the small variant.",
+              "streaming": true
+            }
+          ],
+          "streaming": true,
+          "copyText": "Starting.\n\nSwitched to the small variant.",
+          "noteBlockId": "a2",
+          "request": null,
+          "requestOpen": false,
+          "background": null,
+          "wake": null,
+          "limit": null,
+          "retry": null,
+          "error": null,
+          "notices": [],
+          "authRequired": false,
+          "compact": false,
+          "blocks": [
+            "a2"
+          ],
+          "workBlocks": [
+            "a1",
+            "t1",
+            "a2"
+          ],
+          "status": {
+            "key": "a2",
+            "label": "Pondering…",
+            "live": true,
+            "wave": true
+          }
+        }
+      ],
+      "open": null
+    }
+  },
+  {
+    "input": {
+      "name": "legacy messages and a draft",
+      "session": {
+        "id": "s",
+        "cwd": "/w",
+        "harness": "claude",
+        "model": "claude:opus-5-5",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "title": "T",
+        "blocks": [
+          {
+            "id": "old-1",
+            "role": "user",
+            "text": "One"
+          },
+          {
+            "id": "old-a",
+            "role": "assistant",
+            "text": "A"
+          },
+          {
+            "id": "old-2",
+            "role": "user",
+            "text": "Two"
+          },
+          {
+            "id": "draft",
+            "role": "user",
+            "text": "Not sent",
+            "draft": true
+          }
+        ]
+      }
+    },
+    "output": {
+      "turns": [
+        {
+          "kind": "user",
+          "id": "user:old-1",
+          "local": false,
+          "block": "old-1",
+          "copyText": "One",
+          "noteBlockId": "old-1",
+          "envelope": null
+        },
+        {
+          "kind": "agent",
+          "id": "agent:old-1",
+          "state": "done",
+          "continuation": false,
+          "continues": false,
+          "harness": "claude",
+          "model": "claude:opus-5-5",
+          "modelName": null,
+          "startedAt": null,
+          "durationMs": null,
+          "runId": null,
+          "user": "old-1",
+          "parts": [
+            {
+              "kind": "markdown",
+              "id": "old-a",
+              "text": "A",
+              "streaming": false
+            }
+          ],
+          "streaming": false,
+          "copyText": "A",
+          "noteBlockId": "old-a",
+          "request": null,
+          "requestOpen": false,
+          "background": null,
+          "wake": null,
+          "limit": null,
+          "retry": null,
+          "error": null,
+          "notices": [],
+          "authRequired": false,
+          "compact": false,
+          "blocks": [
+            "old-a"
+          ],
+          "workBlocks": null,
+          "status": {
+            "key": "summary",
+            "label": "Thought",
+            "live": false,
+            "wave": false
+          }
+        },
+        {
+          "kind": "user",
+          "id": "user:old-2",
+          "local": false,
+          "block": "old-2",
+          "copyText": "Two",
+          "noteBlockId": "old-2",
+          "envelope": null
+        },
+        {
+          "kind": "user",
+          "id": "user:draft",
+          "local": false,
+          "block": "draft",
+          "copyText": "Not sent",
+          "noteBlockId": "draft",
+          "envelope": null
+        }
+      ],
+      "open": null
+    }
+  },
+  {
+    "input": {
+      "name": "a running compaction",
+      "session": {
+        "id": "s",
+        "cwd": "/w",
+        "harness": "claude",
+        "model": "claude:opus-5-5",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "title": "T",
+        "blocks": [
+          {
+            "id": "u",
+            "role": "user",
+            "text": "Go",
+            "turn": {
+              "runId": "r",
+              "state": "settled"
+            },
+            "startedAt": 1000,
+            "durationMs": 4200,
+            "turnModel": {
+              "harness": "codex",
+              "id": "gpt-5",
+              "name": "GPT-5"
+            }
+          },
+          {
+            "id": "a",
+            "role": "assistant",
+            "text": "Done."
+          },
+          {
+            "id": "c",
+            "role": "user",
+            "text": "/compact",
+            "turn": {
+              "runId": "rc",
+              "state": "running"
+            },
+            "startedAt": 2000,
+            "compaction": {
+              "origin": "automatic"
+            }
+          }
+        ],
+        "busy": true
+      }
+    },
+    "output": {
+      "turns": [
+        {
+          "kind": "user",
+          "id": "user:u",
+          "local": false,
+          "block": "u",
+          "copyText": "Go",
+          "noteBlockId": "u",
+          "envelope": null
+        },
+        {
+          "kind": "agent",
+          "id": "agent:u",
+          "state": "done",
+          "continuation": false,
+          "continues": false,
+          "harness": "codex",
+          "model": "gpt-5",
+          "modelName": "GPT-5",
+          "startedAt": 1000,
+          "durationMs": 4200,
+          "runId": "r",
+          "user": "u",
+          "parts": [
+            {
+              "kind": "markdown",
+              "id": "a",
+              "text": "Done.",
+              "streaming": false
+            }
+          ],
+          "streaming": false,
+          "copyText": "Done.",
+          "noteBlockId": "a",
+          "request": null,
+          "requestOpen": false,
+          "background": null,
+          "wake": null,
+          "limit": null,
+          "retry": null,
+          "error": null,
+          "notices": [],
+          "authRequired": false,
+          "compact": false,
+          "blocks": [
+            "a"
+          ],
+          "workBlocks": null,
+          "status": {
+            "key": "summary",
+            "label": "Thought",
+            "live": false,
+            "wave": false
+          }
+        },
+        {
+          "kind": "agent",
+          "id": "agent:c",
+          "state": "running",
+          "continuation": false,
+          "continues": false,
+          "harness": "claude",
+          "model": "claude:opus-5-5",
+          "modelName": null,
+          "startedAt": 2000,
+          "durationMs": null,
+          "runId": "rc",
+          "user": "c",
+          "parts": [],
+          "streaming": false,
+          "copyText": "",
+          "noteBlockId": null,
+          "request": null,
+          "requestOpen": false,
+          "background": null,
+          "wake": null,
+          "limit": null,
+          "retry": null,
+          "error": null,
+          "notices": [],
+          "authRequired": false,
+          "compact": true,
+          "blocks": [],
+          "workBlocks": null,
+          "status": {
+            "key": "compacting",
+            "label": "Compacting context…",
+            "live": true,
+            "wave": true
+          }
+        }
+      ],
+      "open": null
+    }
+  },
+  {
+    "input": {
+      "name": "a settled compaction with a status line",
+      "session": {
+        "id": "s",
+        "cwd": "/w",
+        "harness": "claude",
+        "model": "claude:opus-5-5",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "title": "T",
+        "blocks": [
+          {
+            "id": "u",
+            "role": "user",
+            "text": "Go",
+            "turn": {
+              "runId": "r",
+              "state": "settled"
+            },
+            "startedAt": 1000,
+            "durationMs": 4200,
+            "turnModel": {
+              "harness": "codex",
+              "id": "gpt-5",
+              "name": "GPT-5"
+            }
+          },
+          {
+            "id": "a",
+            "role": "assistant",
+            "text": "Done."
+          },
+          {
+            "id": "c",
+            "role": "user",
+            "text": "/compact",
+            "turn": {
+              "runId": "rc",
+              "state": "settled"
+            },
+            "startedAt": 2000,
+            "compaction": {
+              "origin": "automatic"
+            }
+          },
+          {
+            "id": "s1",
+            "role": "system",
+            "text": "Compacted context"
+          }
+        ]
+      }
+    },
+    "output": {
+      "turns": [
+        {
+          "kind": "user",
+          "id": "user:u",
+          "local": false,
+          "block": "u",
+          "copyText": "Go",
+          "noteBlockId": "u",
+          "envelope": null
+        },
+        {
+          "kind": "agent",
+          "id": "agent:u",
+          "state": "done",
+          "continuation": false,
+          "continues": false,
+          "harness": "codex",
+          "model": "gpt-5",
+          "modelName": "GPT-5",
+          "startedAt": 1000,
+          "durationMs": 4200,
+          "runId": "r",
+          "user": "u",
+          "parts": [
+            {
+              "kind": "markdown",
+              "id": "a",
+              "text": "Done.",
+              "streaming": false
+            }
+          ],
+          "streaming": false,
+          "copyText": "Done.",
+          "noteBlockId": "a",
+          "request": null,
+          "requestOpen": false,
+          "background": null,
+          "wake": null,
+          "limit": null,
+          "retry": null,
+          "error": null,
+          "notices": [],
+          "authRequired": false,
+          "compact": false,
+          "blocks": [
+            "a"
+          ],
+          "workBlocks": null,
+          "status": {
+            "key": "summary",
+            "label": "Thought",
+            "live": false,
+            "wave": false
+          }
+        },
+        {
+          "kind": "agent",
+          "id": "agent:c",
+          "state": "done",
+          "continuation": false,
+          "continues": false,
+          "harness": "claude",
+          "model": "claude:opus-5-5",
+          "modelName": null,
+          "startedAt": 2000,
+          "durationMs": null,
+          "runId": "rc",
+          "user": "c",
+          "parts": [],
+          "streaming": false,
+          "copyText": "",
+          "noteBlockId": null,
+          "request": null,
+          "requestOpen": false,
+          "background": null,
+          "wake": null,
+          "limit": null,
+          "retry": null,
+          "error": null,
+          "notices": [],
+          "authRequired": false,
+          "compact": true,
+          "blocks": [
+            "s1"
+          ],
+          "workBlocks": null,
+          "status": {
+            "key": "summary",
+            "label": "Status update",
+            "live": false,
+            "wave": false
+          }
+        }
+      ],
+      "open": null
+    }
+  },
+  {
+    "input": {
+      "name": "an unmarked compact command",
+      "session": {
+        "id": "s",
+        "cwd": "/w",
+        "harness": "claude",
+        "model": "claude:opus-5-5",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "title": "T",
+        "blocks": [
+          {
+            "id": "u",
+            "role": "user",
+            "text": "Go",
+            "turn": {
+              "runId": "r",
+              "state": "settled"
+            },
+            "startedAt": 1000,
+            "durationMs": 4200,
+            "turnModel": {
+              "harness": "codex",
+              "id": "gpt-5",
+              "name": "GPT-5"
+            }
+          },
+          {
+            "id": "a",
+            "role": "assistant",
+            "text": "Done."
+          },
+          {
+            "id": "c",
+            "role": "user",
+            "text": "/compact",
+            "turn": {
+              "runId": "rc",
+              "state": "settled"
+            },
+            "startedAt": 2000
+          },
+          {
+            "id": "b",
+            "role": "assistant",
+            "text": "Ok."
+          }
+        ]
+      }
+    },
+    "output": {
+      "turns": [
+        {
+          "kind": "user",
+          "id": "user:u",
+          "local": false,
+          "block": "u",
+          "copyText": "Go",
+          "noteBlockId": "u",
+          "envelope": null
+        },
+        {
+          "kind": "agent",
+          "id": "agent:u",
+          "state": "done",
+          "continuation": false,
+          "continues": false,
+          "harness": "codex",
+          "model": "gpt-5",
+          "modelName": "GPT-5",
+          "startedAt": 1000,
+          "durationMs": 4200,
+          "runId": "r",
+          "user": "u",
+          "parts": [
+            {
+              "kind": "markdown",
+              "id": "a",
+              "text": "Done.",
+              "streaming": false
+            }
+          ],
+          "streaming": false,
+          "copyText": "Done.",
+          "noteBlockId": "a",
+          "request": null,
+          "requestOpen": false,
+          "background": null,
+          "wake": null,
+          "limit": null,
+          "retry": null,
+          "error": null,
+          "notices": [],
+          "authRequired": false,
+          "compact": false,
+          "blocks": [
+            "a"
+          ],
+          "workBlocks": null,
+          "status": {
+            "key": "summary",
+            "label": "Thought",
+            "live": false,
+            "wave": false
+          }
+        },
+        {
+          "kind": "user",
+          "id": "user:c",
+          "local": false,
+          "block": "c",
+          "copyText": "/compact",
+          "noteBlockId": "c",
+          "envelope": null
+        },
+        {
+          "kind": "agent",
+          "id": "agent:c",
+          "state": "done",
+          "continuation": false,
+          "continues": false,
+          "harness": "claude",
+          "model": "claude:opus-5-5",
+          "modelName": null,
+          "startedAt": 2000,
+          "durationMs": null,
+          "runId": "rc",
+          "user": "c",
+          "parts": [
+            {
+              "kind": "markdown",
+              "id": "b",
+              "text": "Ok.",
+              "streaming": false
+            }
+          ],
+          "streaming": false,
+          "copyText": "Ok.",
+          "noteBlockId": "b",
+          "request": null,
+          "requestOpen": false,
+          "background": null,
+          "wake": null,
+          "limit": null,
+          "retry": null,
+          "error": null,
+          "notices": [],
+          "authRequired": false,
+          "compact": false,
+          "blocks": [
+            "b"
+          ],
+          "workBlocks": null,
+          "status": {
+            "key": "summary",
+            "label": "Thought",
+            "live": false,
+            "wave": false
+          }
+        }
+      ],
+      "open": null
+    }
+  },
+  {
+    "input": {
+      "name": "a compaction with instructions",
+      "session": {
+        "id": "s",
+        "cwd": "/w",
+        "harness": "claude",
+        "model": "claude:opus-5-5",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "title": "T",
+        "blocks": [
+          {
+            "id": "u",
+            "role": "user",
+            "text": "Go",
+            "turn": {
+              "runId": "r",
+              "state": "settled"
+            },
+            "startedAt": 1000,
+            "durationMs": 4200,
+            "turnModel": {
+              "harness": "codex",
+              "id": "gpt-5",
+              "name": "GPT-5"
+            }
+          },
+          {
+            "id": "a",
+            "role": "assistant",
+            "text": "Done."
+          },
+          {
+            "id": "c",
+            "role": "user",
+            "text": "/compact keep the API notes",
+            "turn": {
+              "runId": "rc",
+              "state": "settled"
+            },
+            "startedAt": 2000,
+            "compaction": {
+              "origin": "user"
+            }
+          }
+        ]
+      }
+    },
+    "output": {
+      "turns": [
+        {
+          "kind": "user",
+          "id": "user:u",
+          "local": false,
+          "block": "u",
+          "copyText": "Go",
+          "noteBlockId": "u",
+          "envelope": null
+        },
+        {
+          "kind": "agent",
+          "id": "agent:u",
+          "state": "done",
+          "continuation": false,
+          "continues": false,
+          "harness": "codex",
+          "model": "gpt-5",
+          "modelName": "GPT-5",
+          "startedAt": 1000,
+          "durationMs": 4200,
+          "runId": "r",
+          "user": "u",
+          "parts": [
+            {
+              "kind": "markdown",
+              "id": "a",
+              "text": "Done.",
+              "streaming": false
+            }
+          ],
+          "streaming": false,
+          "copyText": "Done.",
+          "noteBlockId": "a",
+          "request": null,
+          "requestOpen": false,
+          "background": null,
+          "wake": null,
+          "limit": null,
+          "retry": null,
+          "error": null,
+          "notices": [],
+          "authRequired": false,
+          "compact": false,
+          "blocks": [
+            "a"
+          ],
+          "workBlocks": null,
+          "status": {
+            "key": "summary",
+            "label": "Thought",
+            "live": false,
+            "wave": false
+          }
+        },
+        {
+          "kind": "user",
+          "id": "user:c",
+          "local": false,
+          "block": "c",
+          "copyText": "/compact keep the API notes",
+          "noteBlockId": "c",
+          "envelope": null
+        },
+        {
+          "kind": "agent",
+          "id": "agent:c",
+          "state": "done",
+          "continuation": false,
+          "continues": false,
+          "harness": "claude",
+          "model": "claude:opus-5-5",
+          "modelName": null,
+          "startedAt": 2000,
+          "durationMs": null,
+          "runId": "rc",
+          "user": "c",
+          "parts": [],
+          "streaming": false,
+          "copyText": "",
+          "noteBlockId": null,
+          "request": null,
+          "requestOpen": false,
+          "background": null,
+          "wake": null,
+          "limit": null,
+          "retry": null,
+          "error": null,
+          "notices": [],
+          "authRequired": false,
+          "compact": true,
+          "blocks": [],
+          "workBlocks": null,
+          "status": {
+            "key": "summary",
+            "label": "Thought",
+            "live": false,
+            "wave": false
+          }
+        }
+      ],
+      "open": null
+    }
+  },
+  {
+    "input": {
+      "name": "reports and tasks between sessions",
+      "session": {
+        "id": "s",
+        "cwd": "/w",
+        "harness": "claude",
+        "model": "claude:opus-5-5",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "title": "T",
+        "blocks": [
+          {
+            "id": "ask",
+            "role": "user",
+            "text": "Fix it with an agent.",
+            "turn": {
+              "runId": "run-1",
+              "state": "settled"
+            },
+            "startedAt": 1
+          },
+          {
+            "id": "plan",
+            "role": "assistant",
+            "text": "Started an agent."
+          },
+          {
+            "id": "report",
+            "role": "user",
+            "text": "<minicode kind=\"outcome\">\nFixed.\n</minicode>",
+            "agentMessages": [
+              {
+                "version": 1,
+                "kind": "outcome",
+                "status": "settled",
+                "from": "child",
+                "to": "s",
+                "body": "Fixed."
+              }
+            ],
+            "turn": {
+              "runId": "run-2",
+              "state": "settled"
+            },
+            "startedAt": 2
+          },
+          {
+            "id": "reply",
+            "role": "assistant",
+            "text": "The agent fixed it."
+          },
+          {
+            "id": "sent",
+            "role": "user",
+            "text": "<minicode kind=\"task\">\nFix it.\n</minicode>",
+            "agentMessages": [
+              {
+                "version": 1,
+                "kind": "outcome",
+                "status": "settled",
+                "from": "child",
+                "to": "s",
+                "body": "Fixed."
+              },
+              {
+                "version": 1,
+                "kind": "task",
+                "from": "s",
+                "to": "child",
+                "body": "Fix it.",
+                "automation": {
+                  "id": "auto",
+                  "name": "Nightly"
+                }
+              }
+            ],
+            "turn": {
+              "runId": "run-3",
+              "state": "settled"
+            },
+            "startedAt": 3
+          }
+        ]
+      }
+    },
+    "output": {
+      "turns": [
+        {
+          "kind": "user",
+          "id": "user:ask",
+          "local": false,
+          "block": "ask",
+          "copyText": "Fix it with an agent.",
+          "noteBlockId": "ask",
+          "envelope": null
+        },
+        {
+          "kind": "agent",
+          "id": "agent:ask",
+          "state": "done",
+          "continuation": false,
+          "continues": false,
+          "harness": "claude",
+          "model": "claude:opus-5-5",
+          "modelName": null,
+          "startedAt": 1,
+          "durationMs": null,
+          "runId": "run-1",
+          "user": "ask",
+          "parts": [
+            {
+              "kind": "markdown",
+              "id": "plan",
+              "text": "Started an agent.",
+              "streaming": false
+            }
+          ],
+          "streaming": false,
+          "copyText": "Started an agent.",
+          "noteBlockId": "plan",
+          "request": null,
+          "requestOpen": false,
+          "background": null,
+          "wake": null,
+          "limit": null,
+          "retry": null,
+          "error": null,
+          "notices": [],
+          "authRequired": false,
+          "compact": false,
+          "blocks": [
+            "plan"
+          ],
+          "workBlocks": null,
+          "status": {
+            "key": "summary",
+            "label": "Thought",
+            "live": false,
+            "wave": false
+          }
+        },
+        {
+          "kind": "user",
+          "id": "user:report",
+          "local": false,
+          "block": "report",
+          "copyText": "Fixed.",
+          "noteBlockId": "report",
+          "envelope": {
+            "kind": "report",
+            "from": "child",
+            "body": "Fixed."
+          }
+        },
+        {
+          "kind": "agent",
+          "id": "agent:report",
+          "state": "done",
+          "continuation": false,
+          "continues": false,
+          "harness": "claude",
+          "model": "claude:opus-5-5",
+          "modelName": null,
+          "startedAt": 2,
+          "durationMs": null,
+          "runId": "run-2",
+          "user": "report",
+          "parts": [
+            {
+              "kind": "markdown",
+              "id": "reply",
+              "text": "The agent fixed it.",
+              "streaming": false
+            }
+          ],
+          "streaming": false,
+          "copyText": "The agent fixed it.",
+          "noteBlockId": "reply",
+          "request": null,
+          "requestOpen": false,
+          "background": null,
+          "wake": null,
+          "limit": null,
+          "retry": null,
+          "error": null,
+          "notices": [],
+          "authRequired": false,
+          "compact": false,
+          "blocks": [
+            "reply"
+          ],
+          "workBlocks": null,
+          "status": {
+            "key": "summary",
+            "label": "Thought",
+            "live": false,
+            "wave": false
+          }
+        },
+        {
+          "kind": "user",
+          "id": "user:sent",
+          "local": false,
+          "block": "sent",
+          "copyText": "Fix it.",
+          "noteBlockId": "sent",
+          "envelope": {
+            "kind": "message",
+            "from": "s",
+            "automation": {
+              "id": "auto",
+              "name": "Nightly"
+            },
+            "body": "Fix it."
+          }
+        }
+      ],
+      "open": null
+    }
+  },
+  {
+    "input": {
+      "name": "a wake over background work",
+      "session": {
+        "id": "s",
+        "cwd": "/w",
+        "harness": "claude",
+        "model": "claude:opus-5-5",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "title": "T",
+        "blocks": [
+          {
+            "id": "u",
+            "role": "user",
+            "text": "Go",
+            "turn": {
+              "runId": "r",
+              "state": "settled"
+            },
+            "startedAt": 1000,
+            "durationMs": 4200,
+            "turnModel": {
+              "harness": "codex",
+              "id": "gpt-5",
+              "name": "GPT-5"
+            }
+          },
+          {
+            "id": "a",
+            "role": "assistant",
+            "text": "Done."
+          },
+          {
+            "id": "w",
+            "role": "user",
+            "text": "",
+            "wake": {
+              "reason": "background",
+              "summary": "Tests failed"
+            },
+            "turn": {
+              "runId": "rw",
+              "state": "settled"
+            },
+            "startedAt": 5000
+          },
+          {
+            "id": "f",
+            "role": "assistant",
+            "text": "Fixed."
+          }
+        ],
+        "backgroundTasks": [
+          "Review the change",
+          "pnpm dev"
+        ],
+        "backgroundAgents": 1
+      }
+    },
+    "output": {
+      "turns": [
+        {
+          "kind": "user",
+          "id": "user:u",
+          "local": false,
+          "block": "u",
+          "copyText": "Go",
+          "noteBlockId": "u",
+          "envelope": null
+        },
+        {
+          "kind": "agent",
+          "id": "agent:u",
+          "state": "done",
+          "continuation": false,
+          "continues": false,
+          "harness": "codex",
+          "model": "gpt-5",
+          "modelName": "GPT-5",
+          "startedAt": 1000,
+          "durationMs": 4200,
+          "runId": "r",
+          "user": "u",
+          "parts": [
+            {
+              "kind": "markdown",
+              "id": "a",
+              "text": "Done.",
+              "streaming": false
+            }
+          ],
+          "streaming": false,
+          "copyText": "Done.",
+          "noteBlockId": "a",
+          "request": null,
+          "requestOpen": false,
+          "background": null,
+          "wake": null,
+          "limit": null,
+          "retry": null,
+          "error": null,
+          "notices": [],
+          "authRequired": false,
+          "compact": false,
+          "blocks": [
+            "a"
+          ],
+          "workBlocks": null,
+          "status": {
+            "key": "summary",
+            "label": "Thought",
+            "live": false,
+            "wave": false
+          }
+        },
+        {
+          "kind": "agent",
+          "id": "agent:w",
+          "state": "done",
+          "continuation": false,
+          "continues": false,
+          "harness": "claude",
+          "model": "claude:opus-5-5",
+          "modelName": null,
+          "startedAt": 5000,
+          "durationMs": null,
+          "runId": "rw",
+          "user": "w",
+          "parts": [
+            {
+              "kind": "markdown",
+              "id": "f",
+              "text": "Fixed.",
+              "streaming": false
+            }
+          ],
+          "streaming": false,
+          "copyText": "Fixed.",
+          "noteBlockId": "f",
+          "request": null,
+          "requestOpen": false,
+          "background": {
+            "tasks": [
+              "Review the change",
+              "pnpm dev"
+            ],
+            "agents": 1
+          },
+          "wake": {
+            "reason": "background",
+            "summary": "Tests failed"
+          },
+          "limit": null,
+          "retry": null,
+          "error": null,
+          "notices": [],
+          "authRequired": false,
+          "compact": false,
+          "blocks": [
+            "f"
+          ],
+          "workBlocks": null,
+          "status": {
+            "key": "background-agents",
+            "label": "1 background agent, 1 command · Review the change, pnpm dev…",
+            "live": true,
+            "wave": true
+          }
+        }
+      ],
+      "open": null
+    }
+  },
+  {
+    "input": {
+      "name": "an empty wake",
+      "session": {
+        "id": "s",
+        "cwd": "/w",
+        "harness": "claude",
+        "model": "claude:opus-5-5",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "title": "T",
+        "blocks": [
+          {
+            "id": "u",
+            "role": "user",
+            "text": "Go",
+            "turn": {
+              "runId": "r",
+              "state": "settled"
+            },
+            "startedAt": 1000,
+            "durationMs": 4200,
+            "turnModel": {
+              "harness": "codex",
+              "id": "gpt-5",
+              "name": "GPT-5"
+            }
+          },
+          {
+            "id": "a",
+            "role": "assistant",
+            "text": "Done."
+          },
+          {
+            "id": "w",
+            "role": "user",
+            "text": "",
+            "wake": {
+              "reason": "fallback"
+            },
+            "turn": {
+              "runId": "rw",
+              "state": "settled"
+            }
+          }
+        ]
+      }
+    },
+    "output": {
+      "turns": [
+        {
+          "kind": "user",
+          "id": "user:u",
+          "local": false,
+          "block": "u",
+          "copyText": "Go",
+          "noteBlockId": "u",
+          "envelope": null
+        },
+        {
+          "kind": "agent",
+          "id": "agent:u",
+          "state": "done",
+          "continuation": false,
+          "continues": false,
+          "harness": "codex",
+          "model": "gpt-5",
+          "modelName": "GPT-5",
+          "startedAt": 1000,
+          "durationMs": 4200,
+          "runId": "r",
+          "user": "u",
+          "parts": [
+            {
+              "kind": "markdown",
+              "id": "a",
+              "text": "Done.",
+              "streaming": false
+            }
+          ],
+          "streaming": false,
+          "copyText": "Done.",
+          "noteBlockId": "a",
+          "request": null,
+          "requestOpen": false,
+          "background": null,
+          "wake": null,
+          "limit": null,
+          "retry": null,
+          "error": null,
+          "notices": [],
+          "authRequired": false,
+          "compact": false,
+          "blocks": [
+            "a"
+          ],
+          "workBlocks": null,
+          "status": {
+            "key": "summary",
+            "label": "Thought",
+            "live": false,
+            "wave": false
+          }
+        },
+        {
+          "kind": "agent",
+          "id": "agent:w",
+          "state": "done",
+          "continuation": false,
+          "continues": false,
+          "harness": "claude",
+          "model": "claude:opus-5-5",
+          "modelName": null,
+          "startedAt": null,
+          "durationMs": null,
+          "runId": "rw",
+          "user": "w",
+          "parts": [],
+          "streaming": false,
+          "copyText": "",
+          "noteBlockId": null,
+          "request": null,
+          "requestOpen": false,
+          "background": null,
+          "wake": {
+            "reason": "fallback"
+          },
+          "limit": null,
+          "retry": null,
+          "error": null,
+          "notices": [],
+          "authRequired": false,
+          "compact": false,
+          "blocks": [],
+          "workBlocks": null,
+          "status": {
+            "key": "summary",
+            "label": "Thought",
+            "live": false,
+            "wave": false
+          }
+        }
+      ],
+      "open": null
+    }
+  },
+  {
+    "input": {
+      "name": "an earlier open subagent call",
+      "session": {
+        "id": "s",
+        "cwd": "/w",
+        "harness": "claude",
+        "model": "claude:opus-5-5",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "title": "T",
+        "blocks": [
+          {
+            "id": "u1",
+            "role": "user",
+            "text": "Explore",
+            "turn": {
+              "runId": "r1",
+              "state": "settled"
+            },
+            "startedAt": 1000
+          },
+          {
+            "id": "stale",
+            "role": "tool",
+            "title": "Task: explore the store",
+            "kind": "task",
+            "status": "in_progress"
+          },
+          {
+            "id": "u2",
+            "role": "user",
+            "text": "Now fix it",
+            "turn": {
+              "runId": "r2",
+              "state": "running"
+            },
+            "startedAt": 2000
+          },
+          {
+            "id": "t",
+            "role": "reasoning",
+            "text": "Checking the store."
+          }
+        ],
+        "busy": true
+      }
+    },
+    "output": {
+      "turns": [
+        {
+          "kind": "user",
+          "id": "user:u1",
+          "local": false,
+          "block": "u1",
+          "copyText": "Explore",
+          "noteBlockId": "u1",
+          "envelope": null
+        },
+        {
+          "kind": "agent",
+          "id": "agent:u1",
+          "state": "done",
+          "continuation": false,
+          "continues": false,
+          "harness": "claude",
+          "model": "claude:opus-5-5",
+          "modelName": null,
+          "startedAt": 1000,
+          "durationMs": null,
+          "runId": "r1",
+          "user": "u1",
+          "parts": [],
+          "streaming": false,
+          "copyText": "",
+          "noteBlockId": null,
+          "request": null,
+          "requestOpen": false,
+          "background": null,
+          "wake": null,
+          "limit": null,
+          "retry": null,
+          "error": null,
+          "notices": [],
+          "authRequired": false,
+          "compact": false,
+          "blocks": [
+            "stale"
+          ],
+          "workBlocks": null,
+          "status": {
+            "key": "summary",
+            "label": "Ran a subagent",
+            "live": false,
+            "wave": false
+          }
+        },
+        {
+          "kind": "user",
+          "id": "user:u2",
+          "local": false,
+          "block": "u2",
+          "copyText": "Now fix it",
+          "noteBlockId": "u2",
+          "envelope": null
+        },
+        {
+          "kind": "agent",
+          "id": "agent:u2",
+          "state": "running",
+          "continuation": false,
+          "continues": false,
+          "harness": "claude",
+          "model": "claude:opus-5-5",
+          "modelName": null,
+          "startedAt": 2000,
+          "durationMs": null,
+          "runId": "r2",
+          "user": "u2",
+          "parts": [],
+          "streaming": false,
+          "copyText": "",
+          "noteBlockId": null,
+          "request": null,
+          "requestOpen": false,
+          "background": null,
+          "wake": null,
+          "limit": null,
+          "retry": null,
+          "error": null,
+          "notices": [],
+          "authRequired": false,
+          "compact": false,
+          "blocks": [
+            "t"
+          ],
+          "workBlocks": null,
+          "status": {
+            "key": "t",
+            "label": "Thinking…",
+            "live": true,
+            "wave": true
+          }
+        }
+      ],
+      "open": null
+    }
+  },
+  {
+    "input": {
+      "name": "a failed turn with its error and an interrupt",
+      "session": {
+        "id": "s",
+        "cwd": "/w",
+        "harness": "claude",
+        "model": "claude:opus-5-5",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "title": "T",
+        "blocks": [
+          {
+            "id": "u",
+            "role": "user",
+            "text": "Go",
+            "turn": {
+              "runId": "r",
+              "state": "failed",
+              "error": "Claude exited"
+            },
+            "startedAt": 1000
+          },
+          {
+            "id": "i",
+            "role": "system",
+            "text": "Interrupted by quit",
+            "notice": "interrupt"
+          },
+          {
+            "id": "e0",
+            "role": "system",
+            "text": "Earlier error",
+            "notice": "error"
+          },
+          {
+            "id": "e1",
+            "role": "system",
+            "text": "The harness did not start",
+            "notice": "error",
+            "startTimedOut": true
+          }
+        ]
+      }
+    },
+    "output": {
+      "turns": [
+        {
+          "kind": "user",
+          "id": "user:u",
+          "local": false,
+          "block": "u",
+          "copyText": "Go",
+          "noteBlockId": "u",
+          "envelope": null
+        },
+        {
+          "kind": "agent",
+          "id": "agent:u",
+          "state": "failed",
+          "continuation": false,
+          "continues": false,
+          "harness": "claude",
+          "model": "claude:opus-5-5",
+          "modelName": null,
+          "startedAt": 1000,
+          "durationMs": null,
+          "runId": "r",
+          "user": "u",
+          "parts": [],
+          "streaming": false,
+          "copyText": "",
+          "noteBlockId": null,
+          "request": null,
+          "requestOpen": false,
+          "background": null,
+          "wake": null,
+          "limit": null,
+          "retry": null,
+          "error": {
+            "message": "Claude exited",
+            "detail": "The harness did not start",
+            "at": 0,
+            "startTimedOut": true
+          },
+          "notices": [
+            {
+              "id": "i",
+              "kind": "interrupt",
+              "text": "Interrupted by quit",
+              "at": 0
+            },
+            {
+              "id": "e0",
+              "kind": "error",
+              "text": "Earlier error",
+              "at": 0
+            }
+          ],
+          "authRequired": false,
+          "compact": false,
+          "blocks": [
+            "i",
+            "e0",
+            "e1"
+          ],
+          "workBlocks": null,
+          "status": {
+            "key": "summary",
+            "label": "Status update",
+            "live": false,
+            "wave": false
+          }
+        }
+      ],
+      "open": null
+    }
+  },
+  {
+    "input": {
+      "name": "a failed turn without words",
+      "session": {
+        "id": "s",
+        "cwd": "/w",
+        "harness": "claude",
+        "model": "claude:opus-5-5",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "title": "T",
+        "blocks": [
+          {
+            "id": "u",
+            "role": "user",
+            "text": "Go",
+            "turn": {
+              "runId": "r",
+              "state": "failed",
+              "error": ""
+            }
+          }
+        ]
+      }
+    },
+    "output": {
+      "turns": [
+        {
+          "kind": "user",
+          "id": "user:u",
+          "local": false,
+          "block": "u",
+          "copyText": "Go",
+          "noteBlockId": "u",
+          "envelope": null
+        },
+        {
+          "kind": "agent",
+          "id": "agent:u",
+          "state": "failed",
+          "continuation": false,
+          "continues": false,
+          "harness": "claude",
+          "model": "claude:opus-5-5",
+          "modelName": null,
+          "startedAt": null,
+          "durationMs": null,
+          "runId": "r",
+          "user": "u",
+          "parts": [],
+          "streaming": false,
+          "copyText": "",
+          "noteBlockId": null,
+          "request": null,
+          "requestOpen": false,
+          "background": null,
+          "wake": null,
+          "limit": null,
+          "retry": null,
+          "error": {
+            "message": "The turn failed"
+          },
+          "notices": [],
+          "authRequired": false,
+          "compact": false,
+          "blocks": [],
+          "workBlocks": null,
+          "status": {
+            "key": "summary",
+            "label": "Thought",
+            "live": false,
+            "wave": false
+          }
+        }
+      ],
+      "open": null
+    }
+  },
+  {
+    "input": {
+      "name": "a settled turn with an error notice",
+      "session": {
+        "id": "s",
+        "cwd": "/w",
+        "harness": "claude",
+        "model": "claude:opus-5-5",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "title": "T",
+        "blocks": [
+          {
+            "id": "u",
+            "role": "user",
+            "text": "Go",
+            "turn": {
+              "runId": "r",
+              "state": "settled"
+            },
+            "startedAt": 1000,
+            "durationMs": 4200,
+            "turnModel": {
+              "harness": "codex",
+              "id": "gpt-5",
+              "name": "GPT-5"
+            }
+          },
+          {
+            "id": "e",
+            "role": "system",
+            "text": "Rate limited",
+            "notice": "error"
+          },
+          {
+            "id": "x",
+            "role": "system",
+            "text": "Sign in again",
+            "authRequired": true
+          },
+          {
+            "id": "a",
+            "role": "assistant",
+            "text": "Done."
+          }
+        ]
+      }
+    },
+    "output": {
+      "turns": [
+        {
+          "kind": "user",
+          "id": "user:u",
+          "local": false,
+          "block": "u",
+          "copyText": "Go",
+          "noteBlockId": "u",
+          "envelope": null
+        },
+        {
+          "kind": "agent",
+          "id": "agent:u",
+          "state": "done",
+          "continuation": false,
+          "continues": false,
+          "harness": "codex",
+          "model": "gpt-5",
+          "modelName": "GPT-5",
+          "startedAt": 1000,
+          "durationMs": 4200,
+          "runId": "r",
+          "user": "u",
+          "parts": [
+            {
+              "kind": "markdown",
+              "id": "a",
+              "text": "Done.",
+              "streaming": false
+            }
+          ],
+          "streaming": false,
+          "copyText": "Done.",
+          "noteBlockId": "a",
+          "request": null,
+          "requestOpen": false,
+          "background": null,
+          "wake": null,
+          "limit": null,
+          "retry": null,
+          "error": null,
+          "notices": [
+            {
+              "id": "e",
+              "kind": "error",
+              "text": "Rate limited",
+              "at": 0
+            }
+          ],
+          "authRequired": true,
+          "compact": false,
+          "blocks": [
+            "e",
+            "x",
+            "a"
+          ],
+          "workBlocks": null,
+          "status": {
+            "key": "summary",
+            "label": "Thought",
+            "live": false,
+            "wave": false
+          }
+        }
+      ],
+      "open": null
+    }
+  },
+  {
+    "input": {
+      "name": "a notice between two replies",
+      "session": {
+        "id": "s",
+        "cwd": "/w",
+        "harness": "claude",
+        "model": "claude:opus-5-5",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "title": "T",
+        "blocks": [
+          {
+            "id": "u",
+            "role": "user",
+            "text": "Go",
+            "turn": {
+              "runId": "r",
+              "state": "settled"
+            },
+            "startedAt": 1000,
+            "durationMs": 4200,
+            "turnModel": {
+              "harness": "codex",
+              "id": "gpt-5",
+              "name": "GPT-5"
+            }
+          },
+          {
+            "id": "a1",
+            "role": "assistant",
+            "text": "Starting."
+          },
+          {
+            "id": "e",
+            "role": "system",
+            "text": "Overloaded, retrying",
+            "notice": "error"
+          },
+          {
+            "id": "a2",
+            "role": "assistant",
+            "text": "Done."
+          },
+          {
+            "id": "i",
+            "role": "system",
+            "text": "Interrupted by quit",
+            "notice": "interrupt"
+          }
+        ]
+      }
+    },
+    "output": {
+      "turns": [
+        {
+          "kind": "user",
+          "id": "user:u",
+          "local": false,
+          "block": "u",
+          "copyText": "Go",
+          "noteBlockId": "u",
+          "envelope": null
+        },
+        {
+          "kind": "agent",
+          "id": "agent:u",
+          "state": "done",
+          "continuation": false,
+          "continues": false,
+          "harness": "codex",
+          "model": "gpt-5",
+          "modelName": "GPT-5",
+          "startedAt": 1000,
+          "durationMs": 4200,
+          "runId": "r",
+          "user": "u",
+          "parts": [
+            {
+              "kind": "markdown",
+              "id": "a1",
+              "text": "Starting.",
+              "streaming": false
+            },
+            {
+              "kind": "markdown",
+              "id": "a2",
+              "text": "Done.",
+              "streaming": false
+            }
+          ],
+          "streaming": false,
+          "copyText": "Starting.\n\nDone.",
+          "noteBlockId": "a2",
+          "request": null,
+          "requestOpen": false,
+          "background": null,
+          "wake": null,
+          "limit": null,
+          "retry": null,
+          "error": null,
+          "notices": [
+            {
+              "id": "e",
+              "kind": "error",
+              "text": "Overloaded, retrying",
+              "at": 1
+            },
+            {
+              "id": "i",
+              "kind": "interrupt",
+              "text": "Interrupted by quit",
+              "at": 2
+            }
+          ],
+          "authRequired": false,
+          "compact": false,
+          "blocks": [
+            "a1",
+            "e",
+            "a2",
+            "i"
+          ],
+          "workBlocks": null,
+          "status": {
+            "key": "summary",
+            "label": "Thought",
+            "live": false,
+            "wave": false
+          }
+        }
+      ],
+      "open": null
+    }
+  },
+  {
+    "input": {
+      "name": "a failed steered turn with its notice and failure after the steer",
+      "session": {
+        "id": "s",
+        "cwd": "/w",
+        "harness": "claude",
+        "model": "claude:opus-5-5",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "title": "T",
+        "blocks": [
+          {
+            "id": "ask",
+            "role": "user",
+            "text": "Build it",
+            "turn": {
+              "runId": "r",
+              "state": "failed",
+              "error": "Claude exited"
+            },
+            "startedAt": 1000
+          },
+          {
+            "id": "a1",
+            "role": "assistant",
+            "text": "Starting."
+          },
+          {
+            "id": "e0",
+            "role": "system",
+            "text": "Overloaded, retrying",
+            "notice": "error"
+          },
+          {
+            "id": "t1",
+            "role": "tool",
+            "title": "Read",
+            "kind": "read"
+          },
+          {
+            "id": "steer",
+            "role": "user",
+            "text": "Use the small variant",
+            "acceptedAt": 2000
+          },
+          {
+            "id": "a2",
+            "role": "assistant",
+            "text": "Switched."
+          },
+          {
+            "id": "i",
+            "role": "system",
+            "text": "Interrupted by quit",
+            "notice": "interrupt"
+          },
+          {
+            "id": "e1",
+            "role": "system",
+            "text": "The harness crashed",
+            "notice": "error"
+          }
+        ]
+      }
+    },
+    "output": {
+      "turns": [
+        {
+          "kind": "user",
+          "id": "user:ask",
+          "local": false,
+          "block": "ask",
+          "copyText": "Build it",
+          "noteBlockId": "ask",
+          "envelope": null
+        },
+        {
+          "kind": "agent",
+          "id": "agent:ask",
+          "state": "failed",
+          "continuation": false,
+          "continues": true,
+          "harness": "claude",
+          "model": "claude:opus-5-5",
+          "modelName": null,
+          "startedAt": 1000,
+          "durationMs": null,
+          "runId": "r",
+          "user": "ask",
+          "parts": [
+            {
+              "kind": "markdown",
+              "id": "a1",
+              "text": "Starting.",
+              "streaming": false
+            }
+          ],
+          "streaming": false,
+          "copyText": "Starting.\n\nSwitched.",
+          "noteBlockId": "a2",
+          "request": null,
+          "requestOpen": false,
+          "background": null,
+          "wake": null,
+          "limit": null,
+          "retry": null,
+          "error": {
+            "message": "Claude exited",
+            "detail": "The harness crashed"
+          },
+          "notices": [
+            {
+              "id": "e0",
+              "kind": "error",
+              "text": "Overloaded, retrying",
+              "at": 1
+            }
+          ],
+          "authRequired": false,
+          "compact": false,
+          "blocks": [
+            "a1",
+            "e0",
+            "t1"
+          ],
+          "workBlocks": [
+            "a1",
+            "e0",
+            "t1",
+            "a2",
+            "i",
+            "e1"
+          ],
+          "status": {
+            "key": "summary",
+            "label": "Read t1",
+            "live": false,
+            "wave": false
+          }
+        },
+        {
+          "kind": "user",
+          "id": "user:steer",
+          "local": false,
+          "block": "steer",
+          "copyText": "Use the small variant",
+          "noteBlockId": "steer",
+          "envelope": null
+        },
+        {
+          "kind": "agent",
+          "id": "agent:steer",
+          "state": "failed",
+          "continuation": true,
+          "continues": false,
+          "harness": "claude",
+          "model": "claude:opus-5-5",
+          "modelName": null,
+          "startedAt": 1000,
+          "durationMs": null,
+          "runId": "r",
+          "user": "ask",
+          "parts": [
+            {
+              "kind": "markdown",
+              "id": "a2",
+              "text": "Switched.",
+              "streaming": false
+            }
+          ],
+          "streaming": false,
+          "copyText": "Starting.\n\nSwitched.",
+          "noteBlockId": "a2",
+          "request": null,
+          "requestOpen": false,
+          "background": null,
+          "wake": null,
+          "limit": null,
+          "retry": null,
+          "error": {
+            "message": "Claude exited",
+            "detail": "The harness crashed",
+            "at": 1
+          },
+          "notices": [
+            {
+              "id": "i",
+              "kind": "interrupt",
+              "text": "Interrupted by quit",
+              "at": 1
+            }
+          ],
+          "authRequired": false,
+          "compact": false,
+          "blocks": [
+            "a2",
+            "i",
+            "e1"
+          ],
+          "workBlocks": [
+            "a1",
+            "e0",
+            "t1",
+            "a2",
+            "i",
+            "e1"
+          ],
+          "status": {
+            "key": "summary",
+            "label": "Read t1",
+            "live": false,
+            "wave": false
+          }
+        }
+      ],
+      "open": null
+    }
+  },
+  {
+    "input": {
+      "name": "a running turn retrying at a limit",
+      "session": {
+        "id": "s",
+        "cwd": "/w",
+        "harness": "claude",
+        "model": "claude:opus-5-5",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "title": "T",
+        "blocks": [
+          {
+            "id": "u",
+            "role": "user",
+            "text": "Go",
+            "turn": {
+              "runId": "r",
+              "state": "running"
+            }
+          },
+          {
+            "id": "r1",
+            "role": "reasoning",
+            "text": ""
+          }
+        ],
+        "busy": true,
+        "providerRetry": "  Retrying in 30 s  ",
+        "usageLimit": {
+          "resetsAt": 9000,
+          "resumeAtReset": true
+        }
+      }
+    },
+    "output": {
+      "turns": [
+        {
+          "kind": "user",
+          "id": "user:u",
+          "local": false,
+          "block": "u",
+          "copyText": "Go",
+          "noteBlockId": "u",
+          "envelope": null
+        },
+        {
+          "kind": "agent",
+          "id": "agent:u",
+          "state": "running",
+          "continuation": false,
+          "continues": false,
+          "harness": "claude",
+          "model": "claude:opus-5-5",
+          "modelName": null,
+          "startedAt": null,
+          "durationMs": null,
+          "runId": "r",
+          "user": "u",
+          "parts": [],
+          "streaming": false,
+          "copyText": "",
+          "noteBlockId": null,
+          "request": null,
+          "requestOpen": false,
+          "background": null,
+          "wake": null,
+          "limit": {
+            "resetsAt": 9000,
+            "resumeAtReset": true
+          },
+          "retry": "Retrying in 30 s",
+          "error": null,
+          "notices": [],
+          "authRequired": false,
+          "compact": false,
+          "blocks": [
+            "r1"
+          ],
+          "workBlocks": null,
+          "status": {
+            "key": "thinking",
+            "label": "Thinking…",
+            "live": true,
+            "wave": true
+          }
+        }
+      ],
+      "open": null
+    }
+  },
+  {
+    "input": {
+      "name": "an idle session at its usage limit",
+      "session": {
+        "id": "s",
+        "cwd": "/w",
+        "harness": "claude",
+        "model": "claude:opus-5-5",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "title": "T",
+        "blocks": [
+          {
+            "id": "u",
+            "role": "user",
+            "text": "Go",
+            "turn": {
+              "runId": "r",
+              "state": "settled"
+            },
+            "startedAt": 1000,
+            "durationMs": 4200,
+            "turnModel": {
+              "harness": "codex",
+              "id": "gpt-5",
+              "name": "GPT-5"
+            }
+          },
+          {
+            "id": "a",
+            "role": "assistant",
+            "text": "Done."
+          },
+          {
+            "id": "u2",
+            "role": "user",
+            "text": "More",
+            "turn": {
+              "runId": "r2",
+              "state": "settled"
+            }
+          }
+        ],
+        "usageLimit": {
+          "resetsAt": 9000,
+          "resumeAtReset": false
+        }
+      }
+    },
+    "output": {
+      "turns": [
+        {
+          "kind": "user",
+          "id": "user:u",
+          "local": false,
+          "block": "u",
+          "copyText": "Go",
+          "noteBlockId": "u",
+          "envelope": null
+        },
+        {
+          "kind": "agent",
+          "id": "agent:u",
+          "state": "done",
+          "continuation": false,
+          "continues": false,
+          "harness": "codex",
+          "model": "gpt-5",
+          "modelName": "GPT-5",
+          "startedAt": 1000,
+          "durationMs": 4200,
+          "runId": "r",
+          "user": "u",
+          "parts": [
+            {
+              "kind": "markdown",
+              "id": "a",
+              "text": "Done.",
+              "streaming": false
+            }
+          ],
+          "streaming": false,
+          "copyText": "Done.",
+          "noteBlockId": "a",
+          "request": null,
+          "requestOpen": false,
+          "background": null,
+          "wake": null,
+          "limit": null,
+          "retry": null,
+          "error": null,
+          "notices": [],
+          "authRequired": false,
+          "compact": false,
+          "blocks": [
+            "a"
+          ],
+          "workBlocks": null,
+          "status": {
+            "key": "summary",
+            "label": "Thought",
+            "live": false,
+            "wave": false
+          }
+        },
+        {
+          "kind": "user",
+          "id": "user:u2",
+          "local": false,
+          "block": "u2",
+          "copyText": "More",
+          "noteBlockId": "u2",
+          "envelope": null
+        },
+        {
+          "kind": "agent",
+          "id": "agent:u2",
+          "state": "done",
+          "continuation": false,
+          "continues": false,
+          "harness": "claude",
+          "model": "claude:opus-5-5",
+          "modelName": null,
+          "startedAt": null,
+          "durationMs": null,
+          "runId": "r2",
+          "user": "u2",
+          "parts": [],
+          "streaming": false,
+          "copyText": "",
+          "noteBlockId": null,
+          "request": null,
+          "requestOpen": false,
+          "background": null,
+          "wake": null,
+          "limit": {
+            "resetsAt": 9000,
+            "resumeAtReset": false
+          },
+          "retry": null,
+          "error": null,
+          "notices": [],
+          "authRequired": false,
+          "compact": false,
+          "blocks": [],
+          "workBlocks": null,
+          "status": {
+            "key": "summary",
+            "label": "Thought",
+            "live": false,
+            "wave": false
+          }
+        }
+      ],
+      "open": null
+    }
+  },
+  {
+    "input": {
+      "name": "tasks, images and prose parts",
+      "session": {
+        "id": "s",
+        "cwd": "/w",
+        "harness": "claude",
+        "model": "claude:opus-5-5",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "title": "T",
+        "blocks": [
+          {
+            "id": "u",
+            "role": "user",
+            "text": "Go",
+            "turn": {
+              "runId": "r",
+              "state": "running"
+            }
+          },
+          {
+            "id": "a1",
+            "role": "assistant",
+            "text": "One."
+          },
+          {
+            "id": "a2",
+            "role": "assistant",
+            "text": "Two."
+          },
+          {
+            "id": "k0",
+            "role": "tasks",
+            "text": "Unknown",
+            "items": [
+              {
+                "text": "?",
+                "status": "unknown"
+              }
+            ]
+          },
+          {
+            "id": "k1",
+            "role": "tasks",
+            "text": "Plan",
+            "items": [
+              {
+                "text": "Step",
+                "status": "in_progress"
+              }
+            ]
+          },
+          {
+            "id": "a3",
+            "role": "assistant",
+            "text": "Three.",
+            "streaming": true
+          },
+          {
+            "id": "vis",
+            "role": "visual",
+            "title": "Gate time",
+            "revision": 1,
+            "blocks": [
+              {
+                "kind": "callout",
+                "tone": "note",
+                "text": "Down 48s."
+              }
+            ]
+          },
+          {
+            "id": "img",
+            "role": "image",
+            "image": {
+              "blobId": "b",
+              "name": "chart.png",
+              "mimeType": "image/png",
+              "size": 10
+            }
+          },
+          {
+            "id": "a4",
+            "role": "assistant",
+            "text": "Four.\r\nEnd",
+            "streaming": true
+          },
+          {
+            "id": "unknown",
+            "role": "future"
+          }
+        ],
+        "busy": true
+      }
+    },
+    "output": {
+      "turns": [
+        {
+          "kind": "user",
+          "id": "user:u",
+          "local": false,
+          "block": "u",
+          "copyText": "Go",
+          "noteBlockId": "u",
+          "envelope": null
+        },
+        {
+          "kind": "agent",
+          "id": "agent:u",
+          "state": "running",
+          "continuation": false,
+          "continues": false,
+          "harness": "claude",
+          "model": "claude:opus-5-5",
+          "modelName": null,
+          "startedAt": null,
+          "durationMs": null,
+          "runId": "r",
+          "user": "u",
+          "parts": [
+            {
+              "kind": "markdown",
+              "id": "a1",
+              "text": "One.\n\nTwo.",
+              "streaming": false
+            },
+            {
+              "kind": "tasks",
+              "id": "k1"
+            },
+            {
+              "kind": "markdown",
+              "id": "a3",
+              "text": "Three.",
+              "streaming": true
+            },
+            {
+              "kind": "visual",
+              "id": "vis"
+            },
+            {
+              "kind": "image",
+              "id": "img"
+            },
+            {
+              "kind": "markdown",
+              "id": "a4",
+              "text": "Four.\r\nEnd",
+              "streaming": true
+            }
+          ],
+          "streaming": true,
+          "copyText": "One.\n\nTwo.\n\nUnknown\n\nPlan\n\nThree.\n\nFour.\nEnd",
+          "noteBlockId": "a4",
+          "request": null,
+          "requestOpen": false,
+          "background": null,
+          "wake": null,
+          "limit": null,
+          "retry": null,
+          "error": null,
+          "notices": [],
+          "authRequired": false,
+          "compact": false,
+          "blocks": [
+            "a1",
+            "a2",
+            "k0",
+            "k1",
+            "a3",
+            "vis",
+            "img",
+            "a4",
+            "unknown"
+          ],
+          "workBlocks": null,
+          "status": {
+            "key": "a4",
+            "label": "Working it through…",
+            "live": true,
+            "wave": true
+          }
+        }
+      ],
+      "open": null
+    }
+  },
+  {
+    "input": {
+      "name": "approvals in the running turn",
+      "session": {
+        "id": "s",
+        "cwd": "/w",
+        "harness": "claude",
+        "model": "claude:opus-5-5",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "title": "T",
+        "blocks": [
+          {
+            "role": "user",
+            "id": "u1",
+            "text": "u1",
+            "turn": {
+              "runId": "run-1",
+              "state": "running"
+            }
+          },
+          {
+            "role": "tool",
+            "id": "t1",
+            "title": "Bash",
+            "kind": "execute",
+            "detail": "pnpm test",
+            "approval": {
+              "requestId": "r2"
+            }
+          },
+          {
+            "role": "approval",
+            "id": "a2",
+            "text": "Allow a2",
+            "requestId": "r3",
+            "decided": "allow"
+          }
+        ],
+        "busy": true
+      }
+    },
+    "output": {
+      "turns": [
+        {
+          "kind": "user",
+          "id": "user:u1",
+          "local": false,
+          "block": "u1",
+          "copyText": "u1",
+          "noteBlockId": "u1",
+          "envelope": null
+        },
+        {
+          "kind": "agent",
+          "id": "agent:u1",
+          "state": "running",
+          "continuation": false,
+          "continues": false,
+          "harness": "claude",
+          "model": "claude:opus-5-5",
+          "modelName": null,
+          "startedAt": null,
+          "durationMs": null,
+          "runId": "run-1",
+          "user": "u1",
+          "parts": [],
+          "streaming": false,
+          "copyText": "",
+          "noteBlockId": null,
+          "request": {
+            "kind": "approval",
+            "requestId": "r2",
+            "runId": "run-1",
+            "title": "Shell",
+            "command": "pnpm test"
+          },
+          "requestOpen": true,
+          "background": null,
+          "wake": null,
+          "limit": null,
+          "retry": null,
+          "error": null,
+          "notices": [],
+          "authRequired": false,
+          "compact": false,
+          "blocks": [
+            "t1",
+            "a2"
+          ],
+          "workBlocks": null,
+          "status": {
+            "key": "approval:t1",
+            "label": "Waiting for approval…",
+            "live": true,
+            "wave": false
+          }
+        }
+      ],
+      "open": {
+        "kind": "approval",
+        "requestId": "r2",
+        "runId": "run-1",
+        "title": "Shell",
+        "command": "pnpm test"
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "only decided approvals in the last turn",
+      "session": {
+        "id": "s",
+        "cwd": "/w",
+        "harness": "claude",
+        "model": "claude:opus-5-5",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "title": "T",
+        "blocks": [
+          {
+            "role": "user",
+            "id": "u1",
+            "text": "u1",
+            "turn": {
+              "runId": "run-1",
+              "state": "settled"
+            }
+          },
+          {
+            "role": "approval",
+            "id": "a1",
+            "text": "Allow a1",
+            "requestId": "r1",
+            "decided": "deny"
+          }
+        ]
+      }
+    },
+    "output": {
+      "turns": [
+        {
+          "kind": "user",
+          "id": "user:u1",
+          "local": false,
+          "block": "u1",
+          "copyText": "u1",
+          "noteBlockId": "u1",
+          "envelope": null
+        },
+        {
+          "kind": "agent",
+          "id": "agent:u1",
+          "state": "done",
+          "continuation": false,
+          "continues": false,
+          "harness": "claude",
+          "model": "claude:opus-5-5",
+          "modelName": null,
+          "startedAt": null,
+          "durationMs": null,
+          "runId": "run-1",
+          "user": "u1",
+          "parts": [],
+          "streaming": false,
+          "copyText": "",
+          "noteBlockId": null,
+          "request": {
+            "kind": "approval",
+            "requestId": "r1",
+            "runId": "run-1",
+            "title": "Allow a1",
+            "decided": "deny"
+          },
+          "requestOpen": false,
+          "background": null,
+          "wake": null,
+          "limit": null,
+          "retry": null,
+          "error": null,
+          "notices": [],
+          "authRequired": false,
+          "compact": false,
+          "blocks": [
+            "a1"
+          ],
+          "workBlocks": null,
+          "status": {
+            "key": "summary",
+            "label": "Ran a tool",
+            "live": false,
+            "wave": false
+          }
+        }
+      ],
+      "open": null
+    }
+  },
+  {
+    "input": {
+      "name": "assistant text before any message",
+      "session": {
+        "id": "s",
+        "cwd": "/w",
+        "harness": "claude",
+        "model": "claude:opus-5-5",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "title": "T",
+        "blocks": [
+          {
+            "id": "a0",
+            "role": "assistant",
+            "text": "Hello."
+          },
+          {
+            "id": "u",
+            "role": "user",
+            "text": "Hi"
+          }
+        ]
+      }
+    },
+    "output": {
+      "turns": [
+        {
+          "kind": "agent",
+          "id": "agent:a0",
+          "state": "done",
+          "continuation": false,
+          "continues": false,
+          "harness": "claude",
+          "model": "claude:opus-5-5",
+          "modelName": null,
+          "startedAt": null,
+          "durationMs": null,
+          "runId": null,
+          "user": null,
+          "parts": [
+            {
+              "kind": "markdown",
+              "id": "a0",
+              "text": "Hello.",
+              "streaming": false
+            }
+          ],
+          "streaming": false,
+          "copyText": "Hello.",
+          "noteBlockId": "a0",
+          "request": null,
+          "requestOpen": false,
+          "background": null,
+          "wake": null,
+          "limit": null,
+          "retry": null,
+          "error": null,
+          "notices": [],
+          "authRequired": false,
+          "compact": false,
+          "blocks": [
+            "a0"
+          ],
+          "workBlocks": null,
+          "status": {
+            "key": "summary",
+            "label": "Thought",
+            "live": false,
+            "wave": false
+          }
+        },
+        {
+          "kind": "user",
+          "id": "user:u",
+          "local": false,
+          "block": "u",
+          "copyText": "Hi",
+          "noteBlockId": "u",
+          "envelope": null
+        }
+      ],
+      "open": null
+    }
+  }
+]

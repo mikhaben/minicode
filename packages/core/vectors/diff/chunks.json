@@ -1,0 +1,397 @@
+[
+  {
+    "input": {
+      "name": "non-BMP text on both sides of an edit",
+      "a": "a😀b\nkeep\n",
+      "b": "a😀c\nkeep 😀\n",
+      "engine": "unified"
+    },
+    "output": [
+      {
+        "changes": [
+          {
+            "fromA": 0,
+            "toA": 10,
+            "fromB": 0,
+            "toB": 13
+          }
+        ],
+        "fromA": 0,
+        "toA": 10,
+        "fromB": 0,
+        "toB": 13,
+        "precise": true
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "non-BMP text in the editor",
+      "a": "a😀b\nkeep\n",
+      "b": "a😀c\nkeep 😀\n",
+      "engine": "editor"
+    },
+    "output": [
+      {
+        "changes": [
+          {
+            "fromA": 3,
+            "toA": 4,
+            "fromB": 3,
+            "toB": 4
+          },
+          {
+            "fromA": 9,
+            "toA": 9,
+            "fromB": 9,
+            "toB": 12
+          }
+        ],
+        "fromA": 0,
+        "toA": 10,
+        "fromB": 0,
+        "toB": 13,
+        "precise": true
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "a repeated line",
+      "a": "x\ny\nx\ny\n",
+      "b": "x\ny\nx\ny\nx\ny\n",
+      "engine": "unified"
+    },
+    "output": [
+      {
+        "changes": [
+          {
+            "fromA": 0,
+            "toA": 0,
+            "fromB": 0,
+            "toB": 4
+          }
+        ],
+        "fromA": 8,
+        "toA": 8,
+        "fromB": 8,
+        "toB": 12,
+        "precise": true
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "a repeated line in the editor",
+      "a": "x\ny\nx\ny\n",
+      "b": "x\ny\nx\ny\nx\ny\n",
+      "engine": "editor"
+    },
+    "output": [
+      {
+        "changes": [
+          {
+            "fromA": 0,
+            "toA": 0,
+            "fromB": 0,
+            "toB": 4
+          }
+        ],
+        "fromA": 8,
+        "toA": 8,
+        "fromB": 8,
+        "toB": 12,
+        "precise": true
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "a missing final newline shows as a change",
+      "a": "one\ntwo\n",
+      "b": "one\ntwo",
+      "engine": "unified"
+    },
+    "output": [
+      {
+        "changes": [
+          {
+            "fromA": 0,
+            "toA": 4,
+            "fromB": 0,
+            "toB": 3
+          }
+        ],
+        "fromA": 4,
+        "toA": 9,
+        "fromB": 4,
+        "toB": 8,
+        "precise": true
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "a deleted first line",
+      "a": "drop\nkeep\n",
+      "b": "keep\n",
+      "engine": "editor"
+    },
+    "output": [
+      {
+        "changes": [
+          {
+            "fromA": 0,
+            "toA": 5,
+            "fromB": 0,
+            "toB": 0
+          }
+        ],
+        "fromA": 0,
+        "toA": 5,
+        "fromB": 0,
+        "toB": 0,
+        "precise": true
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "nearby edits share a chunk",
+      "a": "a\nb\nc\nd\n",
+      "b": "A\nb\nC\nd\n",
+      "engine": "editor"
+    },
+    "output": [
+      {
+        "changes": [
+          {
+            "fromA": 0,
+            "toA": 1,
+            "fromB": 0,
+            "toB": 1
+          }
+        ],
+        "fromA": 0,
+        "toA": 2,
+        "fromB": 0,
+        "toB": 2,
+        "precise": true
+      },
+      {
+        "changes": [
+          {
+            "fromA": 0,
+            "toA": 1,
+            "fromB": 0,
+            "toB": 1
+          }
+        ],
+        "fromA": 4,
+        "toA": 6,
+        "fromB": 4,
+        "toB": 6,
+        "precise": true
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "a 6,000-line file with spread edits stays line-precise",
+      "a": {
+        "template": "line {i}\n",
+        "count": 6000
+      },
+      "b": {
+        "template": "line {i}\n",
+        "count": 6000,
+        "replace": [
+          [
+            100,
+            "changed 100\n"
+          ],
+          [
+            2500,
+            "changed 2500\n"
+          ],
+          [
+            2501,
+            "changed 2501\n"
+          ],
+          [
+            5900,
+            "changed 5900\n"
+          ]
+        ]
+      },
+      "engine": "unified"
+    },
+    "output": [
+      {
+        "changes": [
+          {
+            "fromA": 0,
+            "toA": 9,
+            "fromB": 0,
+            "toB": 12
+          }
+        ],
+        "fromA": 790,
+        "toA": 799,
+        "fromB": 790,
+        "toB": 802,
+        "precise": true
+      },
+      {
+        "changes": [
+          {
+            "fromA": 0,
+            "toA": 20,
+            "fromB": 0,
+            "toB": 26
+          }
+        ],
+        "fromA": 23890,
+        "toA": 23910,
+        "fromB": 23893,
+        "toB": 23919,
+        "precise": true
+      },
+      {
+        "changes": [
+          {
+            "fromA": 0,
+            "toA": 10,
+            "fromB": 0,
+            "toB": 13
+          }
+        ],
+        "fromA": 57890,
+        "toA": 57900,
+        "fromB": 57899,
+        "toB": 57912,
+        "precise": true
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "line-id exhaustion falls back to the character diff",
+      "a": {
+        "template": "row {i}\n",
+        "count": 63490
+      },
+      "b": {
+        "template": "row {i}\n",
+        "count": 63490,
+        "replace": [
+          [
+            40000,
+            "changed\n"
+          ]
+        ]
+      },
+      "engine": "unified"
+    },
+    "output": [
+      {
+        "changes": [
+          {
+            "fromA": 0,
+            "toA": 9,
+            "fromB": 0,
+            "toB": 7
+          }
+        ],
+        "fromA": 388890,
+        "toA": 388900,
+        "fromB": 388890,
+        "toB": 388898,
+        "precise": true
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "the timeout cut under the 1 ms clock",
+      "a": "baacabbbcbbad\naabac\nad\ncbdad\na\nc\nd\ncac\ncdda\ndddddbcddccaa\ncacaaacccbdcb\ncbabaabc\nadb\nbdd\nbcdccbbaadbdd\nacbb\nbabccbb\ndccb\nbac\nb\ndbdb\nadddcaaa\nbcbcaacdad\n\nb\n\n\ncaca\nbcbcb\ncddcdd\n\n\nd\nbd\n\nd\nddad\n\nad\nbcbdd\ncbd\n\ndcbabd\nbc\nb\nbccdcc\na\ndaaddddbadacbccddbdcabcdd\n\ndbb\ndbdabb\n\nbb\n\nbdddcb\n\na\nccbbdcaba\n\ncaa\nacc\nabdcbcb\ndbbcabbbdcaadaa\ndb\na\ncd\n\na\naada\n\naacabbbbc\nda\nddbbcbaabbdcba\nbcadccd\n\nad\n\naaa\nbbbbc\nc\nbbbabc\ndacabdcdbbdcbaacdcd\nc\nbb\nbc\nbbd\nbcd\nabaaddb\ndbdcdddcaacabadb\nbdda\nac\na\nacbcbbd\nbb\ndad\n\n\nd\ncbc\nb\ndcc\nadacacaccabdd\nacddacacabbab\nadddcadab\nc\n\nacd\naa\ndddbd\ncacbdcddaabadacd\ncc\naddaacaaacb\ndacbddd\naccdcc\n\nc\nd\naaaccdd\nccbc\nab\n\n\ndbbddbcdbadadbab\nbd\nba\nc\n\nc\nd\n\ndbbb\nadddbbdb\n\nbcddbbbdcdaccbaddabcadbadcddbadcdddcb\ndaabd\nadbcc\n\nb\ncaa\n\nac\ncca\nd\nc\n\n\nbdbdcc\ndaad\nddd\naa\n\n\nbbdcca\n\na\nbaaadd\n\nbc\ndbdaa\nadccbca\ndadacbbab\nbbaddaccba\n\nb\nc\n\n\n\nba\nbb\nbca\nd\nbdbbcac\nc\nbbabaa\ndbcb\nccbdcbbdaccbba\n\ndbac\nc\nbdcdabc\naacbc\nbca\ncbaaaaddbb\naa\naddc\n\nbc\naabcbccdaaad\nabdca\n\ndccaabb\n\nbbcdaaab\n\nc\n\nd\nccca\nd\nacbcbbcc\nb\nbbac\n\nbcacbdcc\nabaab\nbd\nccbdacc\ncccdcab\naababaabbbcaacaaac\nbd\n\ndddbaabaacb\naddbaddcddaa\nbdcbb\ndcbc\nbcadc\ndbdbd\n\ndbdbbbcdaaa\nababdbd\n\nccc\na\ncdbacbcadcb\nbdbaccac\nbcddcbdabb\n\nbaa\n\n\ndcabbcbdbabccccdcdcccbbcdb\nddacbcdb\n\nd\nb\nc\ncaccadbab\na\n\ndb\ncca\na\nb\nacc\n\nd\ncaa\nccac\ncba\naaad\nd\ndabcbc\nd\nbdccadcabda\nbcc\n\nbacd\naac\nbaadcbdcadaaa\nc\nac\n\n\ncdca\nac\ndcadccbcd\ndd\naabddddbccdcadadc\nacacbdb\ndcaaacbdb\ndcca\naaccaadbdbaac\nb\n\ndbdabdcbcdba\ndbc\na\n\ncaccb\ncbccccadb\nd\ndcb\ncbaaa\na\n\nd\nbbccbbdb\nccaa\nc\naddacdad\n\ndd\nbc\nccbad\ndbcacbc\nacacd\na\nbbbcddbdba\nadda\ncc\nadb\na\ndcab\nabbcdbc\n\nabca\ncdabdaa\na\ndb\n\ncbcd\ndbbbccd\n\n\ncbcaacbdbaddbaaddd\n\ndcbbcbbb\ndabacdcabcbccdaddcac\nd\n\ncadab\ndbbcccb\ncabbabadcbbdaba\n\n\nb\ncca\nda\ndaac\nabd\nda\nb\n\nc\nbc\n\nadcdbaac\ndbcba\nbdc\naabcbacdbdcccdccdcb\nb\nbcbcacbca\ndaa\nabc\ndbdcbd\nabda\nab\nda\ncc\n\nacbcc\ncb\n\nbbcdcb\nd\n\n\nddbbc\nacddddcbadaacdd\ndbd\nd\nc\ndbdacbd\ndba\ncccabcc\nccca\nb\nadcca\nabdd\nb\naabcbcdbcbdbdbb\nac\nb\nbdaba\n\nccbdbb\n\ndbb\n\ndaacddbabb\n\nbb\n\naadab\nbccbacaadcb\ncaca\ndacddbbabbd\nbaabbadbca\nb\nac\nacda\ncdd\n\nc\nccba\nbabdabbbcc\nbcc\n\nac\nc\n\nc\nc\nb\n\nc\ndbdabcbcaaa\n\ndc\n\nab\n\nddbadacabddda\n\ndbb\ndacdbdbcc\ncb\ncbccbaabaa\ndadabdcbcaccbadbbd\ncbdddbbaabdc\ndbb\nccbd\ncbaac\nabd\nca\nadaddabb\nbcddbb\n\n\nc\ncdac\ncba\nd\n\n\ncdbcd\n\nbcc\n\nb\ndddccbbabccaca\nb\ndcdcaca\n\n\n\n\na\nbaadadbbb\nbdc\ncabbdaad\nccaad\n\naa\nd\nd\ndb\nbd\n\na\nbcbdc\nab\n\nd\nbcaca\nbacd\nac\ncbb\nbadba\n\nbbbdd\ncdda\nda\ndda\nbb\n\n\n\n\ndacbc\nbdb\n\nacabbc\nccd\n\n\ncacdba\ncdcdbdccacd\n\nc\nabdabba\nddd\nb\ncdbdcdcbbadbbd\ndbabcddb\n\ncbabbaa\ndabadad\ndcbcdbbccbdcbbdadd\nbba\ndbc\ncccb\nad\nc\ndb\nbcdb\nddcdb\ndbbdd\n\n\ncddbbaa\nccbcadda\nad\n\nccaca\n\nbaaddbc\ndabbc\nbaba\nddbcbcdaaadd\nad\nbbb\nbd\ncd\nc\n\ncbdb\ndcaddba\nabdcb\nbadcdcbcda\ncabbadb\ndb\ndbbbddaa\n\ndbbab\ncbdb\n\na\ndbabbccc\nb\ncdaabdc\ncbaaadcadd\n\n\nbdbdbcbacaabcc\nbaad\ndcbccbbca\n\nbdaa\n\ndbacdba\ndcbdcacbd\nc\na\nac\n\n\nbbadbbcbacbab\n\ncca\n\nacddd\nca\ndcca\n\ndbcccdd\nbbcbcc\n\nbc\n\ndda\ndabb\ncbddcd\ndc\nacbdc\naddcbdcda\ncbbdaddc\na\na\ndb\n\nccdd\n\nacbca\n\n\nbcadcdcadcdbd\n\n\ncdaccccda\ndcc\ndcbaab\n\n\na\ndaddaa\n\nbdadcbbcaacc\nbdd\n\nabb\n\nb\nb\n\n\ndabdac\nca\ndb\nbdb\nbdb\nabcc\naaabbddbbdcaa\nc\nacb\nbacdad\nac\nddbccca\ncddaaddbdcddcaadbdbdb",
+      "b": "a\naa\ncdda\naaadaababddcdcabacc\nbdc\nd\nbdc\nd\n\n\na\na\ndcbddcdadcb\n\n\nadbb\nbdbbbabd\nc\nc\nc\ndcb\ndddccba\n\nbaca\n\nccbcda\ncdaa\nadadbacdb\nbabb\nd\ncbaabbcbcdcadbc\nabdcadbbbacbcb\nb\nad\nb\na\ndca\n\n\nbcdddadbdbada\na\nab\n\nddaa\nc\nbbb\nadbcaba\n\nacbbabc\nbb\ncd\nbacadbcdaad\ndcbdccaacda\ndbcabdbddadcbdb\ncddb\n\nccdb\n\na\n\nb\nddcada\nb\nbd\n\naabcdcbdb\nbbd\ncbbacc\n\ndcaaccbadc\nabbb\ncbadadddb\nb\ndcddccbdda\ndcc\n\nccbacbcccbccdc\ndbbacbbdb\nbbadddcabadbcbbccdacbdadd\nddddbaddcddcbaca\ndcc\n\naaadacc\n\ndbcdcccd\ndbd\nc\ncddab\nda\naa\nabd\n\ndb\nacaa\nb\ndbaadbc\nb\ndbaabba\n\nd\n\ndacaddc\n\ncb\nbbd\nacbaaa\naad\nab\ncb\ndcdac\nbadbdaa\n\ncaadad\ndabbcbbabc\nadacdbbcb\nd\nc\nc\n\nab\nabacc\nabddc\ndbabcbb\ndabb\nb\nccdbccb\n\n\n\na\nabd\nabbd\nbdcda\nbbdbdabcaab\n\n\naa\nabd\nccabdd\nddb\nb\n\nac\nabaccdbc\naab\nbabc\ncb\na\nabcacadbc\nbdddd\nc\nad\ndaaabcdcaaccbdbbbdaa\nb\na\nd\nb\ncdcccbbaabbbacb\nbdabadb\nbacd\n\nb\nbcc\nbcd\ndccbb\nabaddb\ncababdcbddaababcc\n\naa\nbdcbabdcccdba\n\nddccaaadd\nc\ncadadbaad\nadcccbcaddcddcdbaadcadacabc\n\n\nb\n\ncaab\ncbccc\nadbdacabc\nbd\ncccb\nc\ncdda\ndb\nb\nb\nd\nadc\n\nbb\nbcac\nb\nadd\ncdb\nbaacdcabdcaabbb\ndaadbdc\naddd\ndcbcbbb\ndc\n\naacddd\n\ndcab\nbacdabaddcbcdbb\n\ndcb\n\na\nbca\n\nc\nb\ncacaba\nbdcbb\n\n\ncac\nbccccccadbdabcaba\ncdb\na\ndbddac\nbdbbc\ndaac\ndbdda\n\n\ndabbbdbdbd\nd\n\nbcbb\na\n\naac\n\ncabab\n\n\ndd\nbd\nc\nadaab\n\naadd\nacbd\n\nbaacbacdd\ndcabaacbdabbadbaadcdba\nca\naabadacadcdd\nab\na\nbabbbd\nbbdaaddbdc\ndaadaaa\ndd\nda\nadac\nb\n\naad\nbbccc\nbc\n\nbbbda\nbaad\nbcbbbabdd\nb\n\ndccbcdbdadabc\ncd\ncb\n\nadadaddadbbc\ndc\ncaac\naaaabadbcdd\nc\ndab\ncaad\nadcd\na\n\ncadab\n\nbd\nc\nac\n\n\n\nbaccdc\naad\naca\nc\nd\nddadd\na\nba\n\nccabcb\ndacdcd\n\nacd\naa\nc\naddb\nbbac\ndc\nd\ndbb\ndacda\nc\ncc\ndbd\naba\n\nbbb\nc\naabcd\ncaa\n\ndddb\nadc\nddbab\na\nbdabdcbccd\n\nbbdbdbadbdcdc\nc\na\ncc\nd\nacbbcacddacbbbdc\n\nccacbbbca\ndbcdcabab\ndadc\ncadbc\nbdcdd\nba\n\nacc\naadd\nbdb\n\nbcac\nacdbdadabcabd\nba\na\naa\n\nb\ncdcbb\n\nddaacca\n\n\ncaaca\nbcdbcac\nccbdaa\ncbabbbbca\ndbccc\naacadc\nacdddddbacccd\n\n\naaabcbaccacaa\nb\nbaacba\ndcb\n\n\n\nab\n\ndddd\n\nbbacbca\n\ncadccaccc\n\n\nb\ncbabd\na\n\ncadaddcb\n\nad\nddbcda\nddcabb\nc\n\nacabdc\n\nbcad\n\nabbbaad\n\na\n\naa\nbdcdbacbcd\ndaddacd\nc\nbaddaaca\nacacacbaa\nbdcaddd\n\ndcdbdbaacabdbbdbd\nd\nbbccccd\ncdd\naadbacbadbd\n\n\nbadacbcbdbc\ncad\ncbc\nababcddbb\nba\nababccababcbc\nb\n\nbb\nddac\nbdbcdcdcdddddc\ncb\ncaac\n\nada\naadbcb\nd\naaad\ncdcbc\naacadddca\nccbdd\ncdccdccbcaa\nababd\nca\nbacadb\nc\n\ndadb\naaadbb\ndcd\ndbdcdcaabbb\ncc\nbcd\ncb\nbadd\ncddcbcada\n\ndcc\ndd\nbabbabdbabccaaddcbccbacab\naaa\ndadbcaacadc\ncbba\na\nabaa\na\na\nbba\n\n\nbadaaaacbddbdda\ndac\na\nbadbdbcbaab\ndccddbdbbd\nc\nbd\nacadab\n\nda\nbcbab\naac\nddaaadccb\nbbcacbcacacddb\nd\nadadcd\n\nd\n\nccddda\ncdaaacccaaba\n\n\n\ncdbcbdabbdcabc\ncacad\ndbaccdbab\ncc\nccbcaca\nbd\ncadccad\n\ndc\ncdda\nb\ndc\na\n\nadac\nba\nadcaac\n\ncbb\nb\na\n\n\nbabcdc\nccddadc\nda\n\nbad\n\nbdcccd\nd\nccbcabbbbb\nacbb\nd\n\nbc\n\ncacbcacb\nbcabdadc\nbd\ncddaad\nadddcdab\n\nc\nbddcb\n\n\ndbcbbbb\ncbbd\nbda\n\ncc\n\ndba\nbb\ndddcbbadddbabbbdcbcbbdab\nbcba\nddbd\nddc\nddda\nbdcddd\nbbbdddaba\n\naacc\nca\ncabcadbabbadbcc\n\nabc\nd\nabdcbb\nc\nabca\ndc\nbbd\n\naddddcbdabcaab\nc\nd\nbdcccdadccabb\nabbddaddabbca\n\nabddccadabaaddab\nd\n\nddaaadcc\n\n\nd\n\n\naacb\ndb\nab\nab\ncccaba\nb\nbbbaacd\nacc\nca\n\ndc\nd\nbcdbd\nabbda\naacdcc\na\na\n\ncbb\ncbabbc\ncd\ndcbdb\ncc\n\nbbcc\n\ndc\nc\nbdc\nd\nadbcc\nbcaad\n\nadabbdcbd\nad\n\nbc\ncbc\nc\n\ndbcdc\n\nd\nadaddddbba\nbbcdbbd\nbac",
+      "engine": "editor"
+    },
+    "output": [
+      {
+        "changes": [
+          {
+            "fromA": 0,
+            "toA": 14,
+            "fromB": 0,
+            "toB": 14
+          },
+          {
+            "fromA": 18,
+            "toA": 31,
+            "fromB": 18,
+            "toB": 38
+          }
+        ],
+        "fromA": 0,
+        "toA": 33,
+        "fromB": 0,
+        "toB": 40,
+        "precise": false
+      },
+      {
+        "changes": [
+          {
+            "fromA": 0,
+            "toA": 45,
+            "fromB": 0,
+            "toB": 19
+          },
+          {
+            "fromA": 49,
+            "toA": 116,
+            "fromB": 23,
+            "toB": 51
+          },
+          {
+            "fromA": 119,
+            "toA": 2965,
+            "fromB": 54,
+            "toB": 2958
+          }
+        ],
+        "fromA": 35,
+        "toA": 3001,
+        "fromB": 42,
+        "toB": 3001,
+        "precise": false
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "an empty original",
+      "a": "",
+      "b": "new\nfile\n",
+      "engine": "unified"
+    },
+    "output": [
+      {
+        "changes": [
+          {
+            "fromA": 0,
+            "toA": 0,
+            "fromB": 0,
+            "toB": 9
+          }
+        ],
+        "fromA": 0,
+        "toA": 0,
+        "fromB": 0,
+        "toB": 9,
+        "precise": true
+      }
+    ]
+  }
+]

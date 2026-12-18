@@ -1,0 +1,132 @@
+[
+  {
+    "input": {},
+    "output": {
+      "shown": [],
+      "more": 0
+    }
+  },
+  {
+    "input": {
+      "attributes": {
+        "module:agents": {
+          "role": "captain"
+        }
+      }
+    },
+    "output": {
+      "shown": [],
+      "more": 0
+    }
+  },
+  {
+    "input": {
+      "attributes": {
+        "module:plugins": {
+          "role": "captain"
+        }
+      }
+    },
+    "output": {
+      "shown": [
+        {
+          "key": "role",
+          "text": "captain"
+        }
+      ],
+      "more": 0
+    }
+  },
+  {
+    "input": {
+      "attributes": {
+        "module:plugins": {
+          "dt-role": "captain",
+          "role": "captain"
+        }
+      }
+    },
+    "output": {
+      "shown": [
+        {
+          "key": "dt-role",
+          "text": "captain"
+        }
+      ],
+      "more": 0
+    }
+  },
+  {
+    "input": {
+      "attributes": {
+        "module:plugins": {
+          "boolean": true,
+          "integer": 7,
+          "empty": ""
+        }
+      }
+    },
+    "output": {
+      "shown": [],
+      "more": 0
+    }
+  },
+  {
+    "input": {
+      "attributes": {
+        "module:plugins": {
+          "zeta": "Z",
+          "alpha": "A",
+          "mid": "M"
+        }
+      }
+    },
+    "output": {
+      "shown": [
+        {
+          "key": "alpha",
+          "text": "A"
+        },
+        {
+          "key": "mid",
+          "text": "M"
+        },
+        {
+          "key": "zeta",
+          "text": "Z"
+        }
+      ],
+      "more": 0
+    }
+  },
+  {
+    "input": {
+      "attributes": {
+        "module:plugins": {
+          "zeta": "Z",
+          "alpha": "A",
+          "mid": "M",
+          "beta": "B",
+          "delta": "D"
+        }
+      }
+    },
+    "output": {
+      "shown": [
+        {
+          "key": "alpha",
+          "text": "A"
+        },
+        {
+          "key": "beta",
+          "text": "B"
+        },
+        {
+          "key": "delta",
+          "text": "D"
+        }
+      ],
+      "more": 2
+    }
+  }
+]

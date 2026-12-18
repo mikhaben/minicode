@@ -1,0 +1,47 @@
+[
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "at": 1791388800000,
+      "now": 1793908800000
+    },
+    "output": "Oct 7"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "at": 1759852800000,
+      "now": 1793908800000
+    },
+    "output": "Oct 7, 2025"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "at": 1767232800000,
+      "now": 1793908800000
+    },
+    "output": "Dec 31, 2025"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "at": 1798777800000,
+      "now": 1793908800000
+    },
+    "output": "Dec 31"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "at": 1798781400000,
+      "now": 1793908800000
+    },
+    "output": "Jan 1, 2027"
+  }
+]

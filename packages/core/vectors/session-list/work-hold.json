@@ -1,0 +1,1329 @@
+[
+  {
+    "input": {
+      "steps": [
+        {
+          "now": 0,
+          "agents": 0,
+          "sessions": [
+            {
+              "id": "s",
+              "projectId": "p1",
+              "cwd": "/tmp/project-a",
+              "harness": "codex",
+              "model": "gpt-5",
+              "runtimeMode": "supervised",
+              "title": "s",
+              "status": "running",
+              "revision": 1,
+              "createdAt": 1,
+              "updatedAt": 1,
+              "latestTurn": {
+                "runId": "run-s",
+                "state": "running",
+                "startedAt": 20
+              }
+            }
+          ]
+        },
+        {
+          "now": 10000,
+          "agents": 0,
+          "sessions": [
+            {
+              "id": "s",
+              "projectId": "p1",
+              "cwd": "/tmp/project-a",
+              "harness": "codex",
+              "model": "gpt-5",
+              "runtimeMode": "supervised",
+              "title": "s",
+              "status": "idle",
+              "revision": 1,
+              "createdAt": 1,
+              "updatedAt": 40,
+              "latestTurn": {
+                "runId": "run-s",
+                "state": "settled",
+                "startedAt": 20,
+                "endedAt": 40
+              }
+            }
+          ]
+        },
+        {
+          "now": 12607,
+          "agents": 0,
+          "sessions": [
+            {
+              "id": "s",
+              "projectId": "p1",
+              "cwd": "/tmp/project-a",
+              "harness": "codex",
+              "model": "gpt-5",
+              "runtimeMode": "supervised",
+              "title": "s",
+              "status": "idle",
+              "revision": 1,
+              "createdAt": 1,
+              "updatedAt": 40,
+              "latestTurn": {
+                "runId": "run-s",
+                "state": "settled",
+                "startedAt": 20,
+                "endedAt": 40
+              }
+            }
+          ]
+        },
+        {
+          "now": 12608,
+          "agents": 0,
+          "sessions": [
+            {
+              "id": "s",
+              "projectId": "p1",
+              "cwd": "/tmp/project-a",
+              "harness": "codex",
+              "model": "gpt-5",
+              "runtimeMode": "supervised",
+              "title": "s",
+              "status": "running",
+              "revision": 1,
+              "createdAt": 1,
+              "updatedAt": 1,
+              "latestTurn": {
+                "runId": "run-s",
+                "state": "running",
+                "startedAt": 20
+              }
+            }
+          ]
+        },
+        {
+          "now": 20000,
+          "agents": 0,
+          "sessions": [
+            {
+              "id": "s",
+              "projectId": "p1",
+              "cwd": "/tmp/project-a",
+              "harness": "codex",
+              "model": "gpt-5",
+              "runtimeMode": "supervised",
+              "title": "s",
+              "status": "idle",
+              "revision": 1,
+              "createdAt": 1,
+              "updatedAt": 40,
+              "latestTurn": {
+                "runId": "run-s",
+                "state": "settled",
+                "startedAt": 20,
+                "endedAt": 40
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "output": [
+      {
+        "shown": [
+          {
+            "status": "working",
+            "agents": 0
+          }
+        ],
+        "deadline": null
+      },
+      {
+        "shown": [
+          {
+            "status": "working",
+            "agents": 0
+          }
+        ],
+        "deadline": 13000
+      },
+      {
+        "shown": [
+          {
+            "status": "working",
+            "agents": 0
+          }
+        ],
+        "deadline": 13000
+      },
+      {
+        "shown": [
+          {
+            "status": "working",
+            "agents": 0
+          }
+        ],
+        "deadline": null
+      },
+      {
+        "shown": [
+          {
+            "status": "working",
+            "agents": 0
+          }
+        ],
+        "deadline": 23000
+      }
+    ]
+  },
+  {
+    "input": {
+      "steps": [
+        {
+          "now": 0,
+          "agents": 0,
+          "sessions": [
+            {
+              "id": "s",
+              "projectId": "p1",
+              "cwd": "/tmp/project-a",
+              "harness": "codex",
+              "model": "gpt-5",
+              "runtimeMode": "supervised",
+              "title": "s",
+              "status": "running",
+              "revision": 1,
+              "createdAt": 1,
+              "updatedAt": 1,
+              "latestTurn": {
+                "runId": "run-s",
+                "state": "running",
+                "startedAt": 20
+              }
+            }
+          ]
+        },
+        {
+          "now": 10000,
+          "agents": 0,
+          "sessions": [
+            {
+              "id": "s",
+              "projectId": "p1",
+              "cwd": "/tmp/project-a",
+              "harness": "codex",
+              "model": "gpt-5",
+              "runtimeMode": "supervised",
+              "title": "s",
+              "status": "idle",
+              "revision": 1,
+              "createdAt": 1,
+              "updatedAt": 40,
+              "latestTurn": {
+                "runId": "run-s",
+                "state": "failed",
+                "startedAt": 20,
+                "endedAt": 40
+              }
+            }
+          ]
+        },
+        {
+          "now": 12999,
+          "agents": 0,
+          "sessions": [
+            {
+              "id": "s",
+              "projectId": "p1",
+              "cwd": "/tmp/project-a",
+              "harness": "codex",
+              "model": "gpt-5",
+              "runtimeMode": "supervised",
+              "title": "s",
+              "status": "idle",
+              "revision": 1,
+              "createdAt": 1,
+              "updatedAt": 40,
+              "latestTurn": {
+                "runId": "run-s",
+                "state": "failed",
+                "startedAt": 20,
+                "endedAt": 40
+              }
+            }
+          ]
+        },
+        {
+          "now": 13000,
+          "agents": 0,
+          "sessions": [
+            {
+              "id": "s",
+              "projectId": "p1",
+              "cwd": "/tmp/project-a",
+              "harness": "codex",
+              "model": "gpt-5",
+              "runtimeMode": "supervised",
+              "title": "s",
+              "status": "idle",
+              "revision": 1,
+              "createdAt": 1,
+              "updatedAt": 40,
+              "latestTurn": {
+                "runId": "run-s",
+                "state": "failed",
+                "startedAt": 20,
+                "endedAt": 40
+              }
+            }
+          ]
+        },
+        {
+          "now": 13001,
+          "agents": 0,
+          "sessions": [
+            {
+              "id": "s",
+              "projectId": "p1",
+              "cwd": "/tmp/project-a",
+              "harness": "codex",
+              "model": "gpt-5",
+              "runtimeMode": "supervised",
+              "title": "s",
+              "status": "idle",
+              "revision": 1,
+              "createdAt": 1,
+              "updatedAt": 40,
+              "latestTurn": {
+                "runId": "run-s",
+                "state": "failed",
+                "startedAt": 20,
+                "endedAt": 40
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "output": [
+      {
+        "shown": [
+          {
+            "status": "working",
+            "agents": 0
+          }
+        ],
+        "deadline": null
+      },
+      {
+        "shown": [
+          {
+            "status": "working",
+            "agents": 0
+          }
+        ],
+        "deadline": 13000
+      },
+      {
+        "shown": [
+          {
+            "status": "working",
+            "agents": 0
+          }
+        ],
+        "deadline": 13000
+      },
+      {
+        "shown": [
+          {
+            "status": "failed",
+            "agents": 0
+          }
+        ],
+        "deadline": null
+      },
+      {
+        "shown": [
+          {
+            "status": "failed",
+            "agents": 0
+          }
+        ],
+        "deadline": null
+      }
+    ]
+  },
+  {
+    "input": {
+      "steps": [
+        {
+          "now": 0,
+          "agents": 2,
+          "sessions": [
+            {
+              "id": "s",
+              "projectId": "p1",
+              "cwd": "/tmp/project-a",
+              "harness": "codex",
+              "model": "gpt-5",
+              "runtimeMode": "supervised",
+              "title": "s",
+              "status": "idle",
+              "revision": 1,
+              "createdAt": 1,
+              "updatedAt": 1,
+              "latestTurn": {
+                "runId": "run-s",
+                "state": "settled",
+                "startedAt": 1,
+                "endedAt": 2
+              },
+              "backgroundTasks": 1
+            }
+          ]
+        },
+        {
+          "now": 5,
+          "agents": 0,
+          "sessions": [
+            {
+              "id": "s",
+              "projectId": "p1",
+              "cwd": "/tmp/project-a",
+              "harness": "codex",
+              "model": "gpt-5",
+              "runtimeMode": "supervised",
+              "title": "s",
+              "status": "idle",
+              "revision": 1,
+              "createdAt": 1,
+              "updatedAt": 40,
+              "latestTurn": {
+                "runId": "run-s",
+                "state": "settled",
+                "startedAt": 20,
+                "endedAt": 40
+              },
+              "seenAt": 50
+            }
+          ]
+        },
+        {
+          "now": 3005,
+          "agents": 0,
+          "sessions": [
+            {
+              "id": "s",
+              "projectId": "p1",
+              "cwd": "/tmp/project-a",
+              "harness": "codex",
+              "model": "gpt-5",
+              "runtimeMode": "supervised",
+              "title": "s",
+              "status": "idle",
+              "revision": 1,
+              "createdAt": 1,
+              "updatedAt": 40,
+              "latestTurn": {
+                "runId": "run-s",
+                "state": "settled",
+                "startedAt": 20,
+                "endedAt": 40
+              },
+              "seenAt": 50
+            }
+          ]
+        }
+      ]
+    },
+    "output": [
+      {
+        "shown": [
+          {
+            "status": "background",
+            "agents": 2
+          }
+        ],
+        "deadline": null
+      },
+      {
+        "shown": [
+          {
+            "status": "background",
+            "agents": 2
+          }
+        ],
+        "deadline": 3005
+      },
+      {
+        "shown": [
+          {
+            "status": "idle",
+            "agents": 0
+          }
+        ],
+        "deadline": null
+      }
+    ]
+  },
+  {
+    "input": {
+      "steps": [
+        {
+          "now": 0,
+          "agents": 0,
+          "sessions": [
+            {
+              "id": "s",
+              "projectId": "p1",
+              "cwd": "/tmp/project-a",
+              "harness": "codex",
+              "model": "gpt-5",
+              "runtimeMode": "supervised",
+              "title": "s",
+              "status": "running",
+              "revision": 1,
+              "createdAt": 1,
+              "updatedAt": 1,
+              "latestTurn": {
+                "runId": "run-s",
+                "state": "running",
+                "startedAt": 20
+              }
+            }
+          ]
+        },
+        {
+          "now": 5,
+          "agents": 0,
+          "sessions": [
+            {
+              "id": "s",
+              "projectId": "p1",
+              "cwd": "/tmp/project-a",
+              "harness": "codex",
+              "model": "gpt-5",
+              "runtimeMode": "supervised",
+              "title": "s",
+              "status": "idle",
+              "revision": 1,
+              "createdAt": 1,
+              "updatedAt": 40,
+              "latestTurn": {
+                "runId": "run-s",
+                "state": "settled",
+                "startedAt": 20,
+                "endedAt": 40
+              }
+            }
+          ]
+        },
+        {
+          "now": 6,
+          "agents": 0,
+          "sessions": [
+            {
+              "id": "s",
+              "projectId": "p1",
+              "cwd": "/tmp/project-a",
+              "harness": "codex",
+              "model": "gpt-5",
+              "runtimeMode": "supervised",
+              "title": "s",
+              "status": "running",
+              "revision": 1,
+              "createdAt": 1,
+              "updatedAt": 1,
+              "latestTurn": {
+                "runId": "run-s",
+                "state": "running",
+                "startedAt": 20
+              },
+              "needsInput": true
+            }
+          ]
+        },
+        {
+          "now": 7,
+          "agents": 0,
+          "sessions": [
+            {
+              "id": "s",
+              "projectId": "p1",
+              "cwd": "/tmp/project-a",
+              "harness": "codex",
+              "model": "gpt-5",
+              "runtimeMode": "supervised",
+              "title": "s",
+              "status": "idle",
+              "revision": 1,
+              "createdAt": 1,
+              "updatedAt": 40,
+              "latestTurn": {
+                "runId": "run-s",
+                "state": "settled",
+                "startedAt": 20,
+                "endedAt": 40
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "output": [
+      {
+        "shown": [
+          {
+            "status": "working",
+            "agents": 0
+          }
+        ],
+        "deadline": null
+      },
+      {
+        "shown": [
+          {
+            "status": "working",
+            "agents": 0
+          }
+        ],
+        "deadline": 3005
+      },
+      {
+        "shown": [
+          {
+            "status": "needs",
+            "agents": 0
+          }
+        ],
+        "deadline": null
+      },
+      {
+        "shown": [
+          {
+            "status": "unseen",
+            "agents": 0
+          }
+        ],
+        "deadline": null
+      }
+    ]
+  },
+  {
+    "input": {
+      "steps": [
+        {
+          "now": 0,
+          "agents": 0,
+          "sessions": [
+            {
+              "id": "s",
+              "projectId": "p1",
+              "cwd": "/tmp/project-a",
+              "harness": "codex",
+              "model": "gpt-5",
+              "runtimeMode": "supervised",
+              "title": "s",
+              "status": "running",
+              "revision": 1,
+              "createdAt": 1,
+              "updatedAt": 1,
+              "latestTurn": {
+                "runId": "run-s",
+                "state": "running",
+                "startedAt": 20
+              }
+            }
+          ]
+        },
+        {
+          "now": 5,
+          "agents": 0,
+          "sessions": [
+            {
+              "id": "s",
+              "projectId": "p1",
+              "cwd": "/tmp/project-a",
+              "harness": "codex",
+              "model": "gpt-5",
+              "runtimeMode": "supervised",
+              "title": "s",
+              "status": "idle",
+              "revision": 1,
+              "createdAt": 1,
+              "updatedAt": 40,
+              "latestTurn": {
+                "runId": "run-s",
+                "state": "stopped",
+                "startedAt": 20,
+                "endedAt": 40
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "output": [
+      {
+        "shown": [
+          {
+            "status": "working",
+            "agents": 0
+          }
+        ],
+        "deadline": null
+      },
+      {
+        "shown": [
+          {
+            "status": "unseen",
+            "agents": 0
+          }
+        ],
+        "deadline": null
+      }
+    ]
+  },
+  {
+    "input": {
+      "steps": [
+        {
+          "now": 0,
+          "agents": 0,
+          "sessions": [
+            {
+              "id": "s",
+              "projectId": "p1",
+              "cwd": "/tmp/project-a",
+              "harness": "codex",
+              "model": "gpt-5",
+              "runtimeMode": "supervised",
+              "title": "s",
+              "status": "running",
+              "revision": 1,
+              "createdAt": 1,
+              "updatedAt": 1,
+              "latestTurn": {
+                "runId": "run-s",
+                "state": "running",
+                "startedAt": 20
+              }
+            }
+          ]
+        },
+        {
+          "now": 5,
+          "agents": 0,
+          "sessions": [
+            {
+              "id": "s",
+              "projectId": "p1",
+              "cwd": "/tmp/project-a",
+              "harness": "codex",
+              "model": "gpt-5",
+              "runtimeMode": "supervised",
+              "title": "s",
+              "status": "idle",
+              "revision": 1,
+              "createdAt": 1,
+              "updatedAt": 40,
+              "latestTurn": {
+                "runId": "run-s",
+                "state": "settled",
+                "startedAt": 20,
+                "endedAt": 40
+              }
+            }
+          ]
+        },
+        {
+          "now": 6,
+          "agents": 0,
+          "sessions": [
+            {
+              "id": "s",
+              "projectId": "p1",
+              "cwd": "/tmp/project-a",
+              "harness": "codex",
+              "model": "gpt-5",
+              "runtimeMode": "supervised",
+              "title": "s",
+              "status": "idle",
+              "revision": 1,
+              "createdAt": 1,
+              "updatedAt": 40,
+              "latestTurn": {
+                "runId": "run-s",
+                "state": "settled",
+                "startedAt": 20,
+                "endedAt": 40
+              },
+              "archived": true
+            }
+          ]
+        }
+      ]
+    },
+    "output": [
+      {
+        "shown": [
+          {
+            "status": "working",
+            "agents": 0
+          }
+        ],
+        "deadline": null
+      },
+      {
+        "shown": [
+          {
+            "status": "working",
+            "agents": 0
+          }
+        ],
+        "deadline": 3005
+      },
+      {
+        "shown": [
+          {
+            "status": "unseen",
+            "agents": 0
+          }
+        ],
+        "deadline": null
+      }
+    ]
+  },
+  {
+    "input": {
+      "steps": [
+        {
+          "now": 0,
+          "agents": 0,
+          "sessions": [
+            {
+              "id": "s",
+              "projectId": "p1",
+              "cwd": "/tmp/project-a",
+              "harness": "codex",
+              "model": "gpt-5",
+              "runtimeMode": "supervised",
+              "title": "s",
+              "status": "running",
+              "revision": 1,
+              "createdAt": 1,
+              "updatedAt": 1,
+              "latestTurn": {
+                "runId": "run-s",
+                "state": "running",
+                "startedAt": 20
+              }
+            }
+          ]
+        },
+        {
+          "now": 5,
+          "agents": 0,
+          "sessions": [
+            {
+              "id": "s",
+              "projectId": "p1",
+              "cwd": "/tmp/project-a",
+              "harness": "codex",
+              "model": "gpt-5",
+              "runtimeMode": "supervised",
+              "title": "s",
+              "status": "idle",
+              "revision": 1,
+              "createdAt": 1,
+              "updatedAt": 40,
+              "latestTurn": {
+                "runId": "run-s",
+                "state": "settled",
+                "startedAt": 20,
+                "endedAt": 40
+              },
+              "scheduledResumeAt": 99000
+            }
+          ]
+        }
+      ]
+    },
+    "output": [
+      {
+        "shown": [
+          {
+            "status": "working",
+            "agents": 0
+          }
+        ],
+        "deadline": null
+      },
+      {
+        "shown": [
+          {
+            "status": "unseen",
+            "agents": 0
+          }
+        ],
+        "deadline": null
+      }
+    ]
+  },
+  {
+    "input": {
+      "steps": [
+        {
+          "now": 0,
+          "agents": 0,
+          "sessions": [
+            {
+              "id": "s",
+              "projectId": "p1",
+              "cwd": "/tmp/project-a",
+              "harness": "codex",
+              "model": "gpt-5",
+              "runtimeMode": "supervised",
+              "title": "s",
+              "status": "running",
+              "revision": 1,
+              "createdAt": 1,
+              "updatedAt": 1,
+              "latestTurn": {
+                "runId": "run-s",
+                "state": "running",
+                "startedAt": 20
+              }
+            }
+          ]
+        },
+        {
+          "now": 5,
+          "agents": 0,
+          "sessions": [
+            {
+              "id": "s",
+              "projectId": "p1",
+              "cwd": "/tmp/project-a",
+              "harness": "codex",
+              "model": "gpt-5",
+              "runtimeMode": "supervised",
+              "title": "s",
+              "status": "idle",
+              "revision": 1,
+              "createdAt": 1,
+              "updatedAt": 40,
+              "latestTurn": {
+                "runId": "run-s",
+                "state": "settled",
+                "startedAt": 20,
+                "endedAt": 40,
+                "quota": {
+                  "reason": "usageLimit",
+                  "resetsAt": 99000
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "output": [
+      {
+        "shown": [
+          {
+            "status": "working",
+            "agents": 0
+          }
+        ],
+        "deadline": null
+      },
+      {
+        "shown": [
+          {
+            "status": "unseen",
+            "agents": 0
+          }
+        ],
+        "deadline": null
+      }
+    ]
+  },
+  {
+    "input": {
+      "steps": [
+        {
+          "now": 0,
+          "agents": 0,
+          "sessions": [
+            {
+              "id": "s",
+              "projectId": "p1",
+              "cwd": "/tmp/project-a",
+              "harness": "codex",
+              "model": "gpt-5",
+              "runtimeMode": "supervised",
+              "title": "s",
+              "status": "idle",
+              "revision": 1,
+              "createdAt": 1,
+              "updatedAt": 40,
+              "latestTurn": {
+                "runId": "run-s",
+                "state": "settled",
+                "startedAt": 20,
+                "endedAt": 40
+              }
+            }
+          ]
+        },
+        {
+          "now": 5,
+          "agents": 0,
+          "sessions": [
+            {
+              "id": "s",
+              "projectId": "p1",
+              "cwd": "/tmp/project-a",
+              "harness": "codex",
+              "model": "gpt-5",
+              "runtimeMode": "supervised",
+              "title": "s",
+              "status": "idle",
+              "revision": 1,
+              "createdAt": 1,
+              "updatedAt": 40,
+              "latestTurn": {
+                "runId": "run-s",
+                "state": "settled",
+                "startedAt": 20,
+                "endedAt": 40
+              },
+              "sending": true
+            }
+          ]
+        },
+        {
+          "now": 6,
+          "agents": 0,
+          "sessions": [
+            {
+              "id": "s",
+              "projectId": "p1",
+              "cwd": "/tmp/project-a",
+              "harness": "codex",
+              "model": "gpt-5",
+              "runtimeMode": "supervised",
+              "title": "s",
+              "status": "idle",
+              "revision": 1,
+              "createdAt": 1,
+              "updatedAt": 40,
+              "latestTurn": {
+                "runId": "run-s",
+                "state": "settled",
+                "startedAt": 20,
+                "endedAt": 40
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "output": [
+      {
+        "shown": [
+          {
+            "status": "unseen",
+            "agents": 0
+          }
+        ],
+        "deadline": null
+      },
+      {
+        "shown": [
+          {
+            "status": "sending",
+            "agents": 0
+          }
+        ],
+        "deadline": null
+      },
+      {
+        "shown": [
+          {
+            "status": "unseen",
+            "agents": 0
+          }
+        ],
+        "deadline": null
+      }
+    ]
+  },
+  {
+    "input": {
+      "steps": [
+        {
+          "now": 0,
+          "agents": 0,
+          "sessions": [
+            {
+              "id": "s",
+              "projectId": "p1",
+              "cwd": "/tmp/project-a",
+              "harness": "codex",
+              "model": "gpt-5",
+              "runtimeMode": "supervised",
+              "title": "s",
+              "status": "running",
+              "revision": 1,
+              "createdAt": 1,
+              "updatedAt": 1,
+              "latestTurn": {
+                "runId": "run-s",
+                "state": "running",
+                "startedAt": 20
+              }
+            },
+            {
+              "id": "t",
+              "projectId": "p1",
+              "cwd": "/tmp/project-a",
+              "harness": "codex",
+              "model": "gpt-5",
+              "runtimeMode": "supervised",
+              "title": "s",
+              "status": "running",
+              "revision": 1,
+              "createdAt": 1,
+              "updatedAt": 1,
+              "latestTurn": {
+                "runId": "run-s",
+                "state": "running",
+                "startedAt": 20
+              }
+            }
+          ]
+        },
+        {
+          "now": 5,
+          "agents": 0,
+          "sessions": [
+            {
+              "id": "s",
+              "projectId": "p1",
+              "cwd": "/tmp/project-a",
+              "harness": "codex",
+              "model": "gpt-5",
+              "runtimeMode": "supervised",
+              "title": "s",
+              "status": "idle",
+              "revision": 1,
+              "createdAt": 1,
+              "updatedAt": 40,
+              "latestTurn": {
+                "runId": "run-s",
+                "state": "settled",
+                "startedAt": 20,
+                "endedAt": 40
+              }
+            },
+            {
+              "id": "t",
+              "projectId": "p1",
+              "cwd": "/tmp/project-a",
+              "harness": "codex",
+              "model": "gpt-5",
+              "runtimeMode": "supervised",
+              "title": "s",
+              "status": "running",
+              "revision": 1,
+              "createdAt": 1,
+              "updatedAt": 1,
+              "latestTurn": {
+                "runId": "run-s",
+                "state": "running",
+                "startedAt": 20
+              }
+            }
+          ]
+        },
+        {
+          "now": 1000,
+          "agents": 0,
+          "sessions": [
+            {
+              "id": "s",
+              "projectId": "p1",
+              "cwd": "/tmp/project-a",
+              "harness": "codex",
+              "model": "gpt-5",
+              "runtimeMode": "supervised",
+              "title": "s",
+              "status": "idle",
+              "revision": 1,
+              "createdAt": 1,
+              "updatedAt": 40,
+              "latestTurn": {
+                "runId": "run-s",
+                "state": "settled",
+                "startedAt": 20,
+                "endedAt": 40
+              }
+            },
+            {
+              "id": "t",
+              "projectId": "p1",
+              "cwd": "/tmp/project-a",
+              "harness": "codex",
+              "model": "gpt-5",
+              "runtimeMode": "supervised",
+              "title": "t",
+              "status": "idle",
+              "revision": 1,
+              "createdAt": 1,
+              "updatedAt": 40,
+              "latestTurn": {
+                "runId": "run-t",
+                "state": "settled",
+                "startedAt": 20,
+                "endedAt": 40
+              }
+            }
+          ]
+        },
+        {
+          "now": 1500,
+          "agents": 0,
+          "sessions": [
+            {
+              "id": "t",
+              "projectId": "p1",
+              "cwd": "/tmp/project-a",
+              "harness": "codex",
+              "model": "gpt-5",
+              "runtimeMode": "supervised",
+              "title": "t",
+              "status": "idle",
+              "revision": 1,
+              "createdAt": 1,
+              "updatedAt": 40,
+              "latestTurn": {
+                "runId": "run-t",
+                "state": "settled",
+                "startedAt": 20,
+                "endedAt": 40
+              }
+            }
+          ]
+        },
+        {
+          "now": 1600,
+          "agents": 0,
+          "sessions": [
+            {
+              "id": "s",
+              "projectId": "p1",
+              "cwd": "/tmp/project-a",
+              "harness": "codex",
+              "model": "gpt-5",
+              "runtimeMode": "supervised",
+              "title": "s",
+              "status": "idle",
+              "revision": 1,
+              "createdAt": 1,
+              "updatedAt": 40,
+              "latestTurn": {
+                "runId": "run-s",
+                "state": "settled",
+                "startedAt": 20,
+                "endedAt": 40
+              }
+            },
+            {
+              "id": "t",
+              "projectId": "p1",
+              "cwd": "/tmp/project-a",
+              "harness": "codex",
+              "model": "gpt-5",
+              "runtimeMode": "supervised",
+              "title": "t",
+              "status": "idle",
+              "revision": 1,
+              "createdAt": 1,
+              "updatedAt": 40,
+              "latestTurn": {
+                "runId": "run-t",
+                "state": "settled",
+                "startedAt": 20,
+                "endedAt": 40
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "output": [
+      {
+        "shown": [
+          {
+            "status": "working",
+            "agents": 0
+          },
+          {
+            "status": "working",
+            "agents": 0
+          }
+        ],
+        "deadline": null
+      },
+      {
+        "shown": [
+          {
+            "status": "working",
+            "agents": 0
+          },
+          {
+            "status": "working",
+            "agents": 0
+          }
+        ],
+        "deadline": 3005
+      },
+      {
+        "shown": [
+          {
+            "status": "working",
+            "agents": 0
+          },
+          {
+            "status": "working",
+            "agents": 0
+          }
+        ],
+        "deadline": 3005
+      },
+      {
+        "shown": [
+          {
+            "status": "working",
+            "agents": 0
+          }
+        ],
+        "deadline": 4000
+      },
+      {
+        "shown": [
+          {
+            "status": "unseen",
+            "agents": 0
+          },
+          {
+            "status": "working",
+            "agents": 0
+          }
+        ],
+        "deadline": 4000
+      }
+    ]
+  }
+]

@@ -1,0 +1,156 @@
+[
+  {
+    "input": {
+      "url": "https://github.com:443/Me/App.git",
+      "repo": "Me/App",
+      "provider": "github"
+    },
+    "output": {
+      "id": "repository:github.com/me/app",
+      "name": "Me/App",
+      "detail": "github.com",
+      "kind": "repository",
+      "paths": []
+    }
+  },
+  {
+    "input": {
+      "url": "https://github.com:bad/Me/App.git",
+      "repo": "Me/App",
+      "provider": "github"
+    },
+    "output": {
+      "id": "repository:github:me/app",
+      "name": "Me/App",
+      "detail": "github",
+      "kind": "repository",
+      "paths": []
+    }
+  },
+  {
+    "input": {
+      "url": "https://github.com:65536/Me/App.git",
+      "repo": "Me/App",
+      "provider": "github"
+    },
+    "output": {
+      "id": "repository:github:me/app",
+      "name": "Me/App",
+      "detail": "github",
+      "kind": "repository",
+      "paths": []
+    }
+  },
+  {
+    "input": {
+      "url": "HTTPS://GitHub.COM/Me/App.git",
+      "repo": "Me/App",
+      "provider": "github"
+    },
+    "output": {
+      "id": "repository:github.com/me/app",
+      "name": "Me/App",
+      "detail": "github.com",
+      "kind": "repository",
+      "paths": []
+    }
+  },
+  {
+    "input": {
+      "url": "http://github.com:80/Me/App.git",
+      "repo": "Me/App",
+      "provider": "github"
+    },
+    "output": {
+      "id": "repository:github.com/me/app",
+      "name": "Me/App",
+      "detail": "github.com",
+      "kind": "repository",
+      "paths": []
+    }
+  },
+  {
+    "input": {
+      "url": "https://github.com:8443/Me/App.git",
+      "repo": "Me/App",
+      "provider": "github"
+    },
+    "output": {
+      "id": "repository:github.com:8443/me/app",
+      "name": "Me/App",
+      "detail": "github.com:8443",
+      "kind": "repository",
+      "paths": []
+    }
+  },
+  {
+    "input": {
+      "url": "git@gitlab.com:Me/App.git",
+      "repo": "Me/App",
+      "provider": "github"
+    },
+    "output": {
+      "id": "repository:gitlab.com/me/app",
+      "name": "Me/App",
+      "detail": "gitlab.com",
+      "kind": "repository",
+      "paths": []
+    }
+  },
+  {
+    "input": {
+      "url": "ssh://git@gitlab.com:22/Me/App.git",
+      "repo": "Me/App",
+      "provider": "github"
+    },
+    "output": {
+      "id": "repository:gitlab.com:22/me/app",
+      "name": "Me/App",
+      "detail": "gitlab.com:22",
+      "kind": "repository",
+      "paths": []
+    }
+  },
+  {
+    "input": {
+      "url": "https://[::1]:443/Me/App.git",
+      "repo": "Me/App",
+      "provider": "github"
+    },
+    "output": {
+      "id": "repository:[::1]/me/app",
+      "name": "Me/App",
+      "detail": "[::1]",
+      "kind": "repository",
+      "paths": []
+    }
+  },
+  {
+    "input": {
+      "url": "https://me:pass@github.com/Me/App.git",
+      "repo": "Me/App",
+      "provider": "github"
+    },
+    "output": {
+      "id": "repository:github.com/me/app",
+      "name": "Me/App",
+      "detail": "github.com",
+      "kind": "repository",
+      "paths": []
+    }
+  },
+  {
+    "input": {
+      "url": "not a URL",
+      "repo": "Me/App",
+      "provider": "github"
+    },
+    "output": {
+      "id": "repository:github:me/app",
+      "name": "Me/App",
+      "detail": "github",
+      "kind": "repository",
+      "paths": []
+    }
+  }
+]

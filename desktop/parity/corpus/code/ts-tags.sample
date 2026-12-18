@@ -1,0 +1,56 @@
+import {LitElement, html, css} from 'lit';
+import {customElement, property, state} from 'lit/decorators.js';
+
+const shared = /* css */`
+  .row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 4px 12px;
+    border-bottom: 1px dashed gray;
+  }
+`;
+
+@customElement('todo-row')
+class TodoRow extends LitElement {
+
+  static styles = css`:host { display: block; }`;
+
+  // Public, reflected properties
+  @property({type: Boolean})
+  done = false;
+
+  @property()
+  label = 'Untitled';
+
+  @state()
+  private editing = false;
+
+  // The row's template
+  render() {
+    return html`
+      <!-- a text binding -->
+      <span class="row">${this.label}</span>
+
+      <!-- an attribute binding -->
+      <span title="${this.label}">hover me</span>
+
+      <!-- a boolean attribute binding -->
+      <div class="row">
+        done
+        <input type="checkbox" ?checked="${this.done}"/>
+      </div>
+
+      <!-- a property binding -->
+      <div class="row">
+        rename
+        <input type="text" .value="${this.label}" ?hidden="${!this.editing}"/>
+      </div>
+
+      <!-- an event binding -->
+      <div>edit the label
+        <button @click="${() => (this.editing = !this.editing)}">edit</button>
+      </div>
+    `;
+  }
+}

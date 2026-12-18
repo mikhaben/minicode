@@ -1,0 +1,32 @@
+pub contract Guestbook {
+
+    // A signed entry; fields are set once in init().
+    pub struct Entry {
+        pub let author: Address
+        pub let message: String
+
+        init(author: Address, message: String) {
+            self.author = author
+            self.message = message
+        }
+    }
+
+    // Every entry, oldest first.
+    pub var entries: [Entry]
+
+    pub event Signed(author: Address, length: Int)
+
+    init() {
+        self.entries = []
+    }
+
+    // Adds an entry and reports how long it was.
+    pub fun sign(author: Address, message: String): Int {
+        pre {
+            message.length > 0: "An entry needs some text"
+        }
+        self.entries.append(Entry(author: author, message: message))
+        emit Signed(author: author, length: message.length)
+        return self.entries.length
+    }
+}

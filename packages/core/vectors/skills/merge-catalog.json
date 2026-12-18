@@ -1,0 +1,206 @@
+[
+  {
+    "input": {
+      "skills": [
+        {
+          "name": "notes",
+          "description": "home notes",
+          "path": "/home/.agents/skills/notes/SKILL.md",
+          "scope": "user",
+          "harnesses": [
+            "codex",
+            "opencode",
+            "pi"
+          ]
+        },
+        {
+          "name": "review-pr",
+          "description": "project review",
+          "path": "/p/.agents/skills/review-pr/SKILL.md",
+          "scope": "project",
+          "harnesses": [
+            "pi",
+            "opencode"
+          ]
+        },
+        {
+          "name": "review-pr",
+          "description": "claude review",
+          "path": "/home/.claude/skills/review-pr/SKILL.md",
+          "scope": "user",
+          "harnesses": [
+            "claude",
+            "opencode"
+          ]
+        },
+        {
+          "name": "",
+          "description": "nameless",
+          "path": "/x/SKILL.md",
+          "scope": "user",
+          "harnesses": [
+            "claude"
+          ]
+        },
+        {
+          "name": "odd",
+          "description": "",
+          "path": "/x/odd/SKILL.md",
+          "scope": "plugin",
+          "harnesses": [
+            "gemini",
+            "pi",
+            "claude"
+          ]
+        }
+      ],
+      "truncated": false
+    },
+    "output": {
+      "skills": [
+        {
+          "kind": "file",
+          "name": "notes",
+          "description": "home notes",
+          "invocation": "notes",
+          "path": "/home/.agents/skills/notes/SKILL.md",
+          "scope": "user",
+          "harnesses": [
+            "codex",
+            "opencode",
+            "pi"
+          ]
+        },
+        {
+          "kind": "file",
+          "name": "review-pr",
+          "description": "project review",
+          "invocation": "review-pr",
+          "path": "/p/.agents/skills/review-pr/SKILL.md",
+          "scope": "project",
+          "harnesses": [
+            "claude",
+            "opencode",
+            "pi"
+          ]
+        },
+        {
+          "kind": "file",
+          "name": "odd",
+          "description": "",
+          "invocation": "odd",
+          "path": "/x/odd/SKILL.md",
+          "scope": "user",
+          "harnesses": [
+            "claude",
+            "pi"
+          ]
+        }
+      ],
+      "truncated": false,
+      "maxSkills": null
+    }
+  },
+  {
+    "input": {
+      "skills": [
+        {
+          "name": "notes",
+          "description": "",
+          "path": "/n/SKILL.md",
+          "scope": "user",
+          "harnesses": [
+            "pi"
+          ]
+        }
+      ],
+      "truncated": true,
+      "maxSkills": 5000
+    },
+    "output": {
+      "skills": [
+        {
+          "kind": "file",
+          "name": "notes",
+          "description": "",
+          "invocation": "notes",
+          "path": "/n/SKILL.md",
+          "scope": "user",
+          "harnesses": [
+            "pi"
+          ]
+        }
+      ],
+      "truncated": true,
+      "maxSkills": 5000
+    }
+  },
+  {
+    "input": {
+      "skills": [
+        {
+          "name": "notes",
+          "description": "",
+          "path": "/n/SKILL.md",
+          "scope": "user",
+          "harnesses": [
+            "pi"
+          ]
+        }
+      ],
+      "truncated": true,
+      "maxSkills": null
+    },
+    "output": {
+      "skills": [
+        {
+          "kind": "file",
+          "name": "notes",
+          "description": "",
+          "invocation": "notes",
+          "path": "/n/SKILL.md",
+          "scope": "user",
+          "harnesses": [
+            "pi"
+          ]
+        }
+      ],
+      "truncated": true,
+      "maxSkills": null
+    }
+  },
+  {
+    "input": {
+      "skills": [
+        {
+          "name": "notes",
+          "description": "",
+          "path": "/n/SKILL.md",
+          "scope": "user",
+          "harnesses": [
+            "pi"
+          ]
+        }
+      ],
+      "truncated": false,
+      "maxSkills": 5000
+    },
+    "output": {
+      "skills": [
+        {
+          "kind": "file",
+          "name": "notes",
+          "description": "",
+          "invocation": "notes",
+          "path": "/n/SKILL.md",
+          "scope": "user",
+          "harnesses": [
+            "pi"
+          ]
+        }
+      ],
+      "truncated": false,
+      "maxSkills": null
+    }
+  }
+]

@@ -1,0 +1,285 @@
+[
+  {
+    "input": {
+      "cwd": "/w/app"
+    },
+    "output": "app"
+  },
+  {
+    "input": {
+      "cwd": "/w/app///"
+    },
+    "output": "app"
+  },
+  {
+    "input": {
+      "cwd": "/"
+    },
+    "output": "Terminal"
+  },
+  {
+    "input": {
+      "cwd": ""
+    },
+    "output": "Terminal"
+  },
+  {
+    "input": {
+      "cwd": "C:"
+    },
+    "output": "C:"
+  },
+  {
+    "input": {
+      "cwd": "~"
+    },
+    "output": "~"
+  },
+  {
+    "input": {
+      "cwd": "relative/dir"
+    },
+    "output": "dir"
+  },
+  {
+    "input": {
+      "label": {
+        "id": "a",
+        "path": "  ",
+        "cwd": "/w/app"
+      }
+    },
+    "output": "app"
+  },
+  {
+    "input": {
+      "label": {
+        "id": "b",
+        "path": " vim ",
+        "cwd": "/w"
+      }
+    },
+    "output": "vim"
+  },
+  {
+    "input": {
+      "label": {
+        "id": "c",
+        "path": "",
+        "cwd": "/"
+      }
+    },
+    "output": "Terminal"
+  },
+  {
+    "input": {
+      "next": {
+        "files": [],
+        "cwd": "/w/app"
+      }
+    },
+    "output": "app"
+  },
+  {
+    "input": {
+      "next": {
+        "files": [
+          {
+            "id": "a",
+            "path": "app",
+            "cwd": "/w/app",
+            "terminal": true
+          },
+          {
+            "id": "b",
+            "path": "app 2",
+            "cwd": "/w/app",
+            "terminal": true
+          },
+          {
+            "id": "c",
+            "path": "app 3",
+            "cwd": "/w/app"
+          }
+        ],
+        "cwd": "/w/app/"
+      }
+    },
+    "output": "app 3"
+  },
+  {
+    "input": {
+      "next": {
+        "files": [
+          {
+            "id": "a",
+            "path": "Terminal",
+            "cwd": "/",
+            "terminal": true
+          }
+        ],
+        "cwd": "/"
+      }
+    },
+    "output": "Terminal 2"
+  },
+  {
+    "input": {
+      "newCwd": {
+        "activeFile": {
+          "cwd": "/w/sub"
+        },
+        "session": {
+          "cwd": "/w",
+          "worktreeCwd": "/w-wt"
+        },
+        "fallback": "/f"
+      }
+    },
+    "output": "/w-wt"
+  },
+  {
+    "input": {
+      "newCwd": {
+        "activeFile": {
+          "cwd": "/w/sub"
+        },
+        "session": {
+          "cwd": "/w",
+          "worktreeCwd": "/w-wt",
+          "worktreeRemoved": true
+        },
+        "fallback": "/f"
+      }
+    },
+    "output": "/w/sub"
+  },
+  {
+    "input": {
+      "newCwd": {
+        "session": {
+          "cwd": "/w",
+          "worktreeCwd": ""
+        },
+        "fallback": "/f"
+      }
+    },
+    "output": "/w"
+  },
+  {
+    "input": {
+      "newCwd": {
+        "fallback": "/f"
+      }
+    },
+    "output": "/f"
+  },
+  {
+    "input": {
+      "meta": {
+        "file": {
+          "id": "a",
+          "path": "zsh",
+          "cwd": "/w",
+          "terminal": true,
+          "foreground": "vim"
+        },
+        "patch": {
+          "title": "zsh",
+          "cwd": "/w"
+        }
+      }
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "meta": {
+        "file": {
+          "id": "a",
+          "path": "zsh",
+          "cwd": "/w",
+          "terminal": true,
+          "foreground": "vim"
+        },
+        "patch": {
+          "title": "node",
+          "foreground": null
+        }
+      }
+    },
+    "output": {
+      "id": "a",
+      "path": "node",
+      "cwd": "/w",
+      "terminal": true
+    }
+  },
+  {
+    "input": {
+      "meta": {
+        "file": {
+          "id": "a",
+          "path": "zsh",
+          "cwd": "/w",
+          "terminal": true
+        },
+        "patch": {
+          "foreground": "  top  ",
+          "cwd": "/w/sub"
+        }
+      }
+    },
+    "output": {
+      "id": "a",
+      "path": "zsh",
+      "cwd": "/w/sub",
+      "terminal": true,
+      "foreground": "top"
+    }
+  },
+  {
+    "input": {
+      "meta": {
+        "file": {
+          "id": "a",
+          "path": "zsh",
+          "cwd": "/w",
+          "terminal": true,
+          "terminalDetached": true
+        },
+        "patch": {
+          "backendTerminal": {
+            "terminalId": "p",
+            "env": "m"
+          }
+        }
+      }
+    },
+    "output": {
+      "id": "a",
+      "path": "zsh",
+      "cwd": "/w",
+      "terminal": true,
+      "backendTerminal": {
+        "terminalId": "p",
+        "env": "m"
+      }
+    }
+  },
+  {
+    "input": {
+      "meta": {
+        "file": {
+          "id": "a",
+          "path": "/w/a.ts",
+          "cwd": "/w"
+        },
+        "patch": {
+          "title": "x"
+        }
+      }
+    },
+    "output": null
+  }
+]

@@ -1,0 +1,434 @@
+[
+  {
+    "input": {
+      "enabled": true,
+      "permission": "granted",
+      "windowFocused": false,
+      "sessionVisible": false,
+      "alerts": {
+        "attention": true,
+        "finished": true,
+        "automations": true
+      },
+      "intent": {
+        "kind": "finished",
+        "category": "agentFinished"
+      }
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "enabled": true,
+      "permission": "granted",
+      "windowFocused": false,
+      "sessionVisible": true,
+      "alerts": {
+        "attention": true,
+        "finished": true,
+        "automations": true
+      },
+      "intent": {
+        "kind": "finished",
+        "category": "agentFinished"
+      }
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "enabled": true,
+      "permission": "granted",
+      "windowFocused": true,
+      "sessionVisible": false,
+      "alerts": {
+        "attention": true,
+        "finished": true,
+        "automations": true
+      },
+      "intent": {
+        "kind": "finished",
+        "category": "agentFinished"
+      }
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "enabled": true,
+      "permission": "granted",
+      "windowFocused": true,
+      "sessionVisible": true,
+      "alerts": {
+        "attention": true,
+        "finished": true,
+        "automations": true
+      },
+      "intent": {
+        "kind": "finished",
+        "category": "agentFinished"
+      }
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "enabled": true,
+      "permission": "prompt",
+      "windowFocused": false,
+      "sessionVisible": false,
+      "alerts": {
+        "attention": true,
+        "finished": true,
+        "automations": true
+      },
+      "intent": {
+        "kind": "approval",
+        "category": null
+      }
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "enabled": true,
+      "permission": "granted",
+      "windowFocused": false,
+      "sessionVisible": false,
+      "alerts": {
+        "attention": true,
+        "finished": true,
+        "automations": true
+      },
+      "intent": {
+        "kind": "approval",
+        "category": null
+      }
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "enabled": true,
+      "permission": "denied",
+      "windowFocused": false,
+      "sessionVisible": false,
+      "alerts": {
+        "attention": true,
+        "finished": true,
+        "automations": true
+      },
+      "intent": {
+        "kind": "approval",
+        "category": null
+      }
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "enabled": true,
+      "permission": "unsupported",
+      "windowFocused": false,
+      "sessionVisible": false,
+      "alerts": {
+        "attention": true,
+        "finished": true,
+        "automations": true
+      },
+      "intent": {
+        "kind": "approval",
+        "category": null
+      }
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "enabled": false,
+      "permission": "granted",
+      "windowFocused": false,
+      "sessionVisible": false,
+      "alerts": {
+        "attention": true,
+        "finished": true,
+        "automations": true
+      },
+      "intent": {
+        "kind": "reminder",
+        "category": "reminders"
+      }
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "enabled": true,
+      "permission": "prompt",
+      "windowFocused": true,
+      "sessionVisible": false,
+      "alerts": {
+        "attention": false,
+        "finished": true,
+        "automations": true
+      },
+      "intent": {
+        "kind": "question",
+        "category": null
+      }
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "enabled": true,
+      "permission": "prompt",
+      "windowFocused": true,
+      "sessionVisible": false,
+      "alerts": {
+        "attention": false,
+        "finished": true,
+        "automations": true
+      },
+      "intent": {
+        "kind": "finished",
+        "category": "agentFinished"
+      }
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "enabled": true,
+      "permission": "prompt",
+      "windowFocused": true,
+      "sessionVisible": false,
+      "alerts": {
+        "attention": false,
+        "finished": true,
+        "automations": true
+      },
+      "intent": {
+        "kind": "finished",
+        "category": "automationFinished"
+      }
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "enabled": true,
+      "permission": "prompt",
+      "windowFocused": true,
+      "sessionVisible": false,
+      "alerts": {
+        "attention": false,
+        "finished": true,
+        "automations": true
+      },
+      "intent": {
+        "kind": "inbox",
+        "category": null
+      }
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "enabled": true,
+      "permission": "prompt",
+      "windowFocused": true,
+      "sessionVisible": false,
+      "alerts": {
+        "attention": false,
+        "finished": true,
+        "automations": true
+      },
+      "intent": {
+        "kind": "account",
+        "category": null
+      }
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "enabled": true,
+      "permission": "prompt",
+      "windowFocused": true,
+      "sessionVisible": false,
+      "alerts": {
+        "attention": true,
+        "finished": false,
+        "automations": true
+      },
+      "intent": {
+        "kind": "question",
+        "category": null
+      }
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "enabled": true,
+      "permission": "prompt",
+      "windowFocused": true,
+      "sessionVisible": false,
+      "alerts": {
+        "attention": true,
+        "finished": false,
+        "automations": true
+      },
+      "intent": {
+        "kind": "finished",
+        "category": "agentFinished"
+      }
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "enabled": true,
+      "permission": "prompt",
+      "windowFocused": true,
+      "sessionVisible": false,
+      "alerts": {
+        "attention": true,
+        "finished": false,
+        "automations": true
+      },
+      "intent": {
+        "kind": "finished",
+        "category": "automationFinished"
+      }
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "enabled": true,
+      "permission": "prompt",
+      "windowFocused": true,
+      "sessionVisible": false,
+      "alerts": {
+        "attention": true,
+        "finished": false,
+        "automations": true
+      },
+      "intent": {
+        "kind": "inbox",
+        "category": null
+      }
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "enabled": true,
+      "permission": "prompt",
+      "windowFocused": true,
+      "sessionVisible": false,
+      "alerts": {
+        "attention": true,
+        "finished": false,
+        "automations": true
+      },
+      "intent": {
+        "kind": "account",
+        "category": null
+      }
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "enabled": true,
+      "permission": "prompt",
+      "windowFocused": true,
+      "sessionVisible": false,
+      "alerts": {
+        "attention": true,
+        "finished": true,
+        "automations": false
+      },
+      "intent": {
+        "kind": "question",
+        "category": null
+      }
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "enabled": true,
+      "permission": "prompt",
+      "windowFocused": true,
+      "sessionVisible": false,
+      "alerts": {
+        "attention": true,
+        "finished": true,
+        "automations": false
+      },
+      "intent": {
+        "kind": "finished",
+        "category": "agentFinished"
+      }
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "enabled": true,
+      "permission": "prompt",
+      "windowFocused": true,
+      "sessionVisible": false,
+      "alerts": {
+        "attention": true,
+        "finished": true,
+        "automations": false
+      },
+      "intent": {
+        "kind": "finished",
+        "category": "automationFinished"
+      }
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "enabled": true,
+      "permission": "prompt",
+      "windowFocused": true,
+      "sessionVisible": false,
+      "alerts": {
+        "attention": true,
+        "finished": true,
+        "automations": false
+      },
+      "intent": {
+        "kind": "inbox",
+        "category": null
+      }
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "enabled": true,
+      "permission": "prompt",
+      "windowFocused": true,
+      "sessionVisible": false,
+      "alerts": {
+        "attention": true,
+        "finished": true,
+        "automations": false
+      },
+      "intent": {
+        "kind": "account",
+        "category": null
+      }
+    },
+    "output": true
+  }
+]

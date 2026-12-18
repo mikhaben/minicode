@@ -1,0 +1,89 @@
+[
+  {
+    "input": {
+      "name": "Studio",
+      "storage": null
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "name": "Studio",
+      "storage": {
+        "level": "ok",
+        "availableBytes": 322122547200,
+        "totalBytes": 994284929024,
+        "lowBytes": 26843545600,
+        "criticalBytes": 2147483648
+      }
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "name": "Studio",
+      "storage": {
+        "level": "unknown",
+        "availableBytes": 0,
+        "totalBytes": 994284929024,
+        "lowBytes": 26843545600,
+        "criticalBytes": 2147483648
+      }
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "name": "Studio",
+      "storage": {
+        "level": "low",
+        "availableBytes": 19595788288,
+        "totalBytes": 994284929024,
+        "lowBytes": 26843545600,
+        "criticalBytes": 2147483648
+      }
+    },
+    "output": {
+      "level": "low",
+      "title": "Disk almost full on Studio",
+      "detail": "18.3 GB free of 926 GB. New worktrees and automation runs pause below 2 GB. Free space before then.",
+      "dismissible": true
+    }
+  },
+  {
+    "input": {
+      "name": "This Mac",
+      "storage": {
+        "level": "critical",
+        "availableBytes": 1503238554,
+        "totalBytes": 994284929024,
+        "lowBytes": 26843545600,
+        "criticalBytes": 2147483648
+      }
+    },
+    "output": {
+      "level": "critical",
+      "title": "Disk full on This Mac",
+      "detail": "1.4 GB free of 926 GB. New worktrees and automation runs are paused below 2 GB. Free space to continue.",
+      "dismissible": false
+    }
+  },
+  {
+    "input": {
+      "name": "Studio",
+      "storage": {
+        "level": "critical",
+        "availableBytes": 0,
+        "totalBytes": 994284929024,
+        "lowBytes": 26843545600,
+        "criticalBytes": 2147483648
+      }
+    },
+    "output": {
+      "level": "critical",
+      "title": "Disk full on Studio",
+      "detail": "0 B free of 926 GB. New worktrees and automation runs are paused below 2 GB. Free space to continue.",
+      "dismissible": false
+    }
+  }
+]

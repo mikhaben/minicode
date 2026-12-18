@@ -1,0 +1,20 @@
+{"expect_args_contain": ["--model", "claude-sonnet-5", "--permission-mode", "default"]}
+{"expect_stdin": {"type": "control_request", "request": {"subtype": "initialize"}}}
+{"emit": {"type": "control_response", "response": {"subtype": "success", "request_id": "mc_1", "response": {}}}}
+{"expect_stdin": {"type": "user"}}
+{"emit": {"type": "system", "subtype": "init", "session_id": "33333333-3333-4333-8333-333333333333", "model": "claude-sonnet-5"}}
+{"emit": {"type": "system", "subtype": "session_state_changed", "state": "running", "session_id": "33333333-3333-4333-8333-333333333333"}}
+{"emit": {"type": "assistant", "session_id": "33333333-3333-4333-8333-333333333333", "message": {"id": "edit-msg", "role": "assistant", "content": [{"type": "tool_use", "id": "write-a", "name": "Write", "input": {"file_path": "$REPO/a.txt", "content": "agent-a\n"}}, {"type": "tool_use", "id": "write-new", "name": "Write", "input": {"file_path": "$REPO/new.txt", "content": "created\n"}}]}}}
+{"emit": {"type": "control_request", "request_id": "hook-a-pre", "request": {"subtype": "hook_callback", "callback_id": "minicode-checkpoint-pre", "input": {"hook_event_name": "PreToolUse", "session_id": "33333333-3333-4333-8333-333333333333", "tool_name": "Write", "tool_use_id": "write-a", "tool_input": {"file_path": "$REPO/a.txt", "content": "agent-a\n"}}}}}
+{"expect_stdin": {"type": "control_response", "response": {"request_id": "hook-a-pre"}}}
+{"emit": {"type": "control_request", "request_id": "hook-new-pre", "request": {"subtype": "hook_callback", "callback_id": "minicode-checkpoint-pre", "input": {"hook_event_name": "PreToolUse", "session_id": "33333333-3333-4333-8333-333333333333", "tool_name": "Write", "tool_use_id": "write-new", "tool_input": {"file_path": "$REPO/new.txt", "content": "created\n"}}}}}
+{"expect_stdin": {"type": "control_response", "response": {"request_id": "hook-new-pre"}}}
+{"pause": "checkpoints.review.write"}
+{"emit": {"type": "control_request", "request_id": "hook-a-post", "request": {"subtype": "hook_callback", "callback_id": "minicode-checkpoint-post", "input": {"hook_event_name": "PostToolUse", "session_id": "33333333-3333-4333-8333-333333333333", "tool_name": "Write", "tool_use_id": "write-a", "tool_input": {"file_path": "$REPO/a.txt", "content": "agent-a\n"}, "tool_response": {"type": "update", "filePath": "$REPO/a.txt", "content": "agent-a\n", "originalFile": "alpha\n"}}}}}
+{"expect_stdin": {"type": "control_response", "response": {"request_id": "hook-a-post"}}}
+{"emit": {"type": "control_request", "request_id": "hook-new-post", "request": {"subtype": "hook_callback", "callback_id": "minicode-checkpoint-post", "input": {"hook_event_name": "PostToolUse", "session_id": "33333333-3333-4333-8333-333333333333", "tool_name": "Write", "tool_use_id": "write-new", "tool_input": {"file_path": "$REPO/new.txt", "content": "created\n"}, "tool_response": {"type": "create", "filePath": "$REPO/new.txt", "content": "created\n", "originalFile": null}}}}}
+{"expect_stdin": {"type": "control_response", "response": {"request_id": "hook-new-post"}}}
+{"emit": {"type": "user", "session_id": "33333333-3333-4333-8333-333333333333", "message": {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "write-a", "content": "written"}, {"type": "tool_result", "tool_use_id": "write-new", "content": "written"}]}}}
+{"emit": {"type": "assistant", "session_id": "33333333-3333-4333-8333-333333333333", "message": {"id": "answer-msg", "role": "assistant", "content": [{"type": "text", "text": "Edited two files."}]}}}
+{"emit": {"type": "result", "subtype": "success", "is_error": false, "result": "Edited two files.", "session_id": "33333333-3333-4333-8333-333333333333", "total_cost_usd": 0.001, "usage": {"input_tokens": 10, "output_tokens": 4}}}
+{"emit": {"type": "system", "subtype": "session_state_changed", "state": "idle", "session_id": "33333333-3333-4333-8333-333333333333"}}

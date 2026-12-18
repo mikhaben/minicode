@@ -1,0 +1,105 @@
+# Crate boundaries of the workspace, checked by `cargo xtask check-architecture` (root plan, M13
+# and M14). The parent owns this file; a new edge is a parent decision.
+#
+# The layer rules read `cargo metadata --no-deps --offline --locked` for every normal and dev
+# dependency between workspace members. The source rules read production code in each member's
+# src/ (items under #[cfg(test)] or #[test] are skipped).
+
+# Layer -> its workspace members.
+[layers]
+base = [
+    "minicode-kernel",
+    "minicode-protocol",
+    "minicode-platform",
+    "minicode-runtime",
+    "minicode-client",
+    "minicode-display",
+]
+engines = [
+    "minicode-harness",
+    "minicode-integrations",
+    "minicode-transcript",
+    "minicode-sessions",
+    "minicode-testkit",
+]
+features = [
+    "minicode-monitor",
+    "minicode-organization",
+    "minicode-workspace",
+    "minicode-git",
+    "minicode-terminal",
+    "minicode-accounts",
+    "minicode-context",
+    "minicode-forges",
+    "minicode-notifications",
+    "minicode-remote",
+    "minicode-artifacts",
+    "minicode-push",
+    "minicode-plugins",
+]
+workflows = ["minicode-automations", "minicode-inbox", "minicode-naming", "minicode-agents"]
+# Product modules: one per product, each removable with its wiring and nothing else (D332).
+products = ["minicode-minibot"]
+apps = ["minicode-host"]
+
+[layer-rules]
+# Lowest first. A member may depend on any lower layer; on its own layer only where `within` lists
+# the edge, so `features`, `workflows` and `products` members depend on no member of their own
+# layer.
+order = ["base", "engines", "features", "workflows", "products", "apps"]
+
+# Crate -> the crates of its own layer it may depend on.
+[layer-rules.within]
+minicode-protocol = ["minicode-kernel"]
+minicode-platform = ["minicode-kernel"]
+minicode-runtime = ["minicode-kernel", "minicode-protocol", "minicode-platform"]
+minicode-client = ["minicode-kernel", "minicode-protocol", "minicode-platform"]
+minicode-display = ["minicode-kernel", "minicode-protocol"]
+minicode-integrations = ["minicode-harness"]
+minicode-transcript = ["minicode-harness"]
+minicode-sessions = ["minicode-harness", "minicode-transcript"]
+minicode-testkit = ["minicode-harness"]
+
+# Crate -> the crates of its own layer it may also take as a dev-dependency: engine tests run real
+# integration descriptors and events through the transcript reducer and the session engine.
+[layer-rules.within-dev]
+minicode-integrations = ["minicode-transcript"]
+minicode-transcript = ["minicode-integrations"]
+minicode-sessions = ["minicode-integrations"]
+
+# Test-support crate -> the only crates that may depend on it other than as a dev-dependency. A
+# dev-dependency on it is allowed from any layer.
+[layer-rules.test-support]
+minicode-testkit = ["minicode-host"]
+
+# Workspace members outside every layer -> the members they may depend on (M14).
+[layer-rules.outside]
+xtask = ["minicode-kernel", "minicode-platform", "minicode-protocol"]
+
+# Crate -> its modules' current schema files, relative to src/. SQL belongs only in these
+# files, and each include_str! of SQL must stay inside the declaring crate (D225).
+[schema-files]
+minicode-host = ["auth/schema.sql"]
+minicode-runtime = ["backend/schema.sql", "settings/schema.sql"]
+minicode-sessions = ["schema.sql"]
+minicode-accounts = ["schema.sql"]
+minicode-context = ["schema.sql"]
+minicode-git = ["schema.sql"]
+minicode-notifications = ["schema.sql"]
+minicode-remote = ["schema.sql"]
+minicode-automations = ["schema.sql"]
+minicode-inbox = ["schema.sql"]
+minicode-agents = ["schema.sql"]
+minicode-organization = ["schema.sql"]
+minicode-artifacts = ["schema.sql"]
+minicode-push = ["schema.sql"]
+minicode-minibot = ["schema.sql"]
+
+[rules]
+# Files, relative to the repository root, that may carry #[cfg(target_os = …)] or cfg!(target_os …)
+# (D63). `<folder>/**` covers everything under the folder.
+target_os_cfg_only_in = ["crates/core/platform/**"]
+# Files that may allow `unsafe_code` (D31).
+unsafe_allowed_in = ["crates/core/platform/**", "server/src/bin/minicode-host.rs"]
+# Crates whose top-level modules are units: none may reference another (the four integrations).
+isolated_units_in = ["minicode-integrations"]

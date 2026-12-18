@@ -1,0 +1,3286 @@
+{
+  "source": "server/tests/captures/t3code/subagent/codex_transcript.ndjson",
+  "sourceRevision": "t3code@0fe4fa40fe",
+  "scenario": "server/tests/scenarios/codex/import-t3code-subagent.jsonl",
+  "harness": "codex",
+  "captureHeader": {
+    "type": "transcript_start",
+    "provider": "codex",
+    "protocol": "codex.app-server",
+    "version": "0.156.1",
+    "scenario": "subagent",
+    "metadata": {
+      "source": "record-codex-app-server-replay-fixture",
+      "fileName": "subagent.ndjson",
+      "description": "One root turn that asks Codex to spawn two collab agents.",
+      "model": "gpt-5.6-luna",
+      "recorderThreadConfigKeys": [
+        "skills.include_instructions"
+      ]
+    }
+  },
+  "fakeVersion": "0.156.1",
+  "fakeVersionEnv": "MINICODE_FAKE_VERSION_CODEX",
+  "sourceCliVersion": "0.156.1",
+  "replayVersionSource": "capture",
+  "driverRecords": [
+    {
+      "sourceLine": 2,
+      "record": {
+        "type": "expect_outbound",
+        "label": "initialize",
+        "frame": {
+          "id": 1,
+          "method": "initialize",
+          "params": {
+            "capabilities": {
+              "experimentalApi": true,
+              "optOutNotificationMethods": [
+                "turn/diff/updated"
+              ]
+            },
+            "clientInfo": {
+              "name": "T3 Code",
+              "title": "T3 Code",
+              "version": "0.0.44"
+            }
+          }
+        }
+      }
+    },
+    {
+      "sourceLine": 4,
+      "record": {
+        "type": "expect_outbound",
+        "label": "initialized",
+        "frame": {
+          "method": "initialized"
+        }
+      }
+    },
+    {
+      "sourceLine": 5,
+      "record": {
+        "type": "expect_outbound",
+        "label": "thread/start",
+        "frame": {
+          "id": 2,
+          "method": "thread/start",
+          "params": {
+            "config": {
+              "tools.update_plan.enabled": true,
+              "skills.include_instructions": false
+            },
+            "cwd": "<workspace>",
+            "model": "gpt-5.6-luna"
+          }
+        }
+      }
+    },
+    {
+      "sourceLine": 10,
+      "record": {
+        "type": "expect_outbound",
+        "label": "turn/start",
+        "frame": {
+          "id": 3,
+          "method": "turn/start",
+          "params": {
+            "approvalPolicy": "on-request",
+            "approvalsReviewer": "user",
+            "cwd": "<workspace>",
+            "input": [
+              {
+                "text": "Spawn 2 subagents, one to read package.json and one to read tsconfig.json",
+                "type": "text"
+              }
+            ],
+            "model": "gpt-5.6-luna",
+            "sandboxPolicy": {
+              "networkAccess": false,
+              "type": "readOnly"
+            },
+            "summary": "detailed",
+            "threadId": "01a0d617-2920-75e0-8957-ee5a48afefc4"
+          }
+        }
+      }
+    }
+  ],
+  "replayVerified": false,
+  "steps": [
+    {
+      "step": 1,
+      "sourceLine": null,
+      "adaptation": "synthetic adapter: codex/session.rs launch protocol"
+    },
+    {
+      "step": 2,
+      "sourceLine": 2,
+      "adaptation": "Minicode method subset"
+    },
+    {
+      "step": 3,
+      "sourceLine": 3,
+      "adaptation": "response to initialize, captured id 1 replaced by actual request id"
+    },
+    {
+      "step": 4,
+      "sourceLine": 4,
+      "adaptation": "Minicode method subset"
+    },
+    {
+      "step": 5,
+      "sourceLine": 5,
+      "adaptation": "Minicode method subset"
+    },
+    {
+      "step": 6,
+      "sourceLine": 6,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 7,
+      "sourceLine": 7,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 8,
+      "sourceLine": 8,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 9,
+      "sourceLine": 9,
+      "adaptation": "response to thread/start, captured id 2 replaced by actual request id"
+    },
+    {
+      "step": 10,
+      "sourceLine": 10,
+      "adaptation": "Minicode method subset"
+    },
+    {
+      "step": 11,
+      "sourceLine": 11,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 12,
+      "sourceLine": 12,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 13,
+      "sourceLine": 13,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 14,
+      "sourceLine": 14,
+      "adaptation": "response to turn/start, captured id 3 replaced by actual request id"
+    },
+    {
+      "step": 15,
+      "sourceLine": 15,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 16,
+      "sourceLine": 16,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 17,
+      "sourceLine": 17,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 18,
+      "sourceLine": 18,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 19,
+      "sourceLine": 19,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 20,
+      "sourceLine": 20,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 21,
+      "sourceLine": 21,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 22,
+      "sourceLine": 22,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 23,
+      "sourceLine": 23,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 24,
+      "sourceLine": 24,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 25,
+      "sourceLine": 25,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 26,
+      "sourceLine": 26,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 27,
+      "sourceLine": 27,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 28,
+      "sourceLine": 28,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 29,
+      "sourceLine": 29,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 30,
+      "sourceLine": 30,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 31,
+      "sourceLine": 31,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 32,
+      "sourceLine": 32,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 33,
+      "sourceLine": 33,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 34,
+      "sourceLine": 34,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 35,
+      "sourceLine": 35,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 36,
+      "sourceLine": 36,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 37,
+      "sourceLine": 37,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 38,
+      "sourceLine": 38,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 39,
+      "sourceLine": 39,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 40,
+      "sourceLine": 40,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 41,
+      "sourceLine": 41,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 42,
+      "sourceLine": 42,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 43,
+      "sourceLine": 43,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 44,
+      "sourceLine": 44,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 45,
+      "sourceLine": 45,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 46,
+      "sourceLine": 46,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 47,
+      "sourceLine": 47,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 48,
+      "sourceLine": 48,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 49,
+      "sourceLine": 49,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 50,
+      "sourceLine": 50,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 51,
+      "sourceLine": 51,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 52,
+      "sourceLine": 52,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 53,
+      "sourceLine": 53,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 54,
+      "sourceLine": 54,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 55,
+      "sourceLine": 55,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 56,
+      "sourceLine": 56,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 57,
+      "sourceLine": 57,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 58,
+      "sourceLine": 58,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 59,
+      "sourceLine": 59,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 60,
+      "sourceLine": 60,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 61,
+      "sourceLine": 61,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 62,
+      "sourceLine": 62,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 63,
+      "sourceLine": 63,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 64,
+      "sourceLine": 64,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 65,
+      "sourceLine": 65,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 66,
+      "sourceLine": 66,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 67,
+      "sourceLine": 67,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 68,
+      "sourceLine": 68,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 69,
+      "sourceLine": 69,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 70,
+      "sourceLine": 70,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 71,
+      "sourceLine": 71,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 72,
+      "sourceLine": 72,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 73,
+      "sourceLine": 73,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 74,
+      "sourceLine": 74,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 75,
+      "sourceLine": 75,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 76,
+      "sourceLine": 76,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 77,
+      "sourceLine": 77,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 78,
+      "sourceLine": 78,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 79,
+      "sourceLine": 79,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 80,
+      "sourceLine": 80,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 81,
+      "sourceLine": 81,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 82,
+      "sourceLine": 82,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 83,
+      "sourceLine": 83,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 84,
+      "sourceLine": 84,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 85,
+      "sourceLine": 85,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 86,
+      "sourceLine": 86,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 87,
+      "sourceLine": 87,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 88,
+      "sourceLine": 88,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 89,
+      "sourceLine": 89,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 90,
+      "sourceLine": 90,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 91,
+      "sourceLine": 91,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 92,
+      "sourceLine": 92,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 93,
+      "sourceLine": 93,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 94,
+      "sourceLine": 94,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 95,
+      "sourceLine": 95,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 96,
+      "sourceLine": 96,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 97,
+      "sourceLine": 97,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 98,
+      "sourceLine": 98,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 99,
+      "sourceLine": 99,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 100,
+      "sourceLine": 100,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 101,
+      "sourceLine": 101,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 102,
+      "sourceLine": 102,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 103,
+      "sourceLine": 103,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 104,
+      "sourceLine": 104,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 105,
+      "sourceLine": 105,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 106,
+      "sourceLine": 106,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 107,
+      "sourceLine": 107,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 108,
+      "sourceLine": 108,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 109,
+      "sourceLine": 109,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 110,
+      "sourceLine": 110,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 111,
+      "sourceLine": 111,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 112,
+      "sourceLine": 112,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 113,
+      "sourceLine": 113,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 114,
+      "sourceLine": 114,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 115,
+      "sourceLine": 115,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 116,
+      "sourceLine": 116,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 117,
+      "sourceLine": 117,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 118,
+      "sourceLine": 118,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 119,
+      "sourceLine": 119,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 120,
+      "sourceLine": 120,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 121,
+      "sourceLine": 121,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 122,
+      "sourceLine": 122,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 123,
+      "sourceLine": 123,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 124,
+      "sourceLine": 124,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 125,
+      "sourceLine": 125,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 126,
+      "sourceLine": 126,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 127,
+      "sourceLine": 127,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 128,
+      "sourceLine": 128,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 129,
+      "sourceLine": 129,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 130,
+      "sourceLine": 130,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 131,
+      "sourceLine": 131,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 132,
+      "sourceLine": 132,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 133,
+      "sourceLine": 133,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 134,
+      "sourceLine": 134,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 135,
+      "sourceLine": 135,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 136,
+      "sourceLine": 136,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 137,
+      "sourceLine": 137,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 138,
+      "sourceLine": 138,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 139,
+      "sourceLine": 139,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 140,
+      "sourceLine": 140,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 141,
+      "sourceLine": 141,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 142,
+      "sourceLine": 142,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 143,
+      "sourceLine": 143,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 144,
+      "sourceLine": 144,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 145,
+      "sourceLine": 145,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 146,
+      "sourceLine": 146,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 147,
+      "sourceLine": 147,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 148,
+      "sourceLine": 148,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 149,
+      "sourceLine": 149,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 150,
+      "sourceLine": 150,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 151,
+      "sourceLine": 151,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 152,
+      "sourceLine": 152,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 153,
+      "sourceLine": 153,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 154,
+      "sourceLine": 154,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 155,
+      "sourceLine": 155,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 156,
+      "sourceLine": 156,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 157,
+      "sourceLine": 157,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 158,
+      "sourceLine": 158,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 159,
+      "sourceLine": 159,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 160,
+      "sourceLine": 160,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 161,
+      "sourceLine": 161,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 162,
+      "sourceLine": 162,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 163,
+      "sourceLine": 163,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 164,
+      "sourceLine": 164,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 165,
+      "sourceLine": 165,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 166,
+      "sourceLine": 166,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 167,
+      "sourceLine": 167,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 168,
+      "sourceLine": 168,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 169,
+      "sourceLine": 169,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 170,
+      "sourceLine": 170,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 171,
+      "sourceLine": 171,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 172,
+      "sourceLine": 172,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 173,
+      "sourceLine": 173,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 174,
+      "sourceLine": 174,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 175,
+      "sourceLine": 175,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 176,
+      "sourceLine": 176,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 177,
+      "sourceLine": 177,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 178,
+      "sourceLine": 178,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 179,
+      "sourceLine": 179,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 180,
+      "sourceLine": 180,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 181,
+      "sourceLine": 181,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 182,
+      "sourceLine": 182,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 183,
+      "sourceLine": 183,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 184,
+      "sourceLine": 184,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 185,
+      "sourceLine": 185,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 186,
+      "sourceLine": 186,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 187,
+      "sourceLine": 187,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 188,
+      "sourceLine": 188,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 189,
+      "sourceLine": 189,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 190,
+      "sourceLine": 190,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 191,
+      "sourceLine": 191,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 192,
+      "sourceLine": 192,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 193,
+      "sourceLine": 193,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 194,
+      "sourceLine": 194,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 195,
+      "sourceLine": 195,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 196,
+      "sourceLine": 196,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 197,
+      "sourceLine": 197,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 198,
+      "sourceLine": 198,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 199,
+      "sourceLine": 199,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 200,
+      "sourceLine": 200,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 201,
+      "sourceLine": 201,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 202,
+      "sourceLine": 202,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 203,
+      "sourceLine": 203,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 204,
+      "sourceLine": 204,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 205,
+      "sourceLine": 205,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 206,
+      "sourceLine": 206,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 207,
+      "sourceLine": 207,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 208,
+      "sourceLine": 208,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 209,
+      "sourceLine": 209,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 210,
+      "sourceLine": 210,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 211,
+      "sourceLine": 211,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 212,
+      "sourceLine": 212,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 213,
+      "sourceLine": 213,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 214,
+      "sourceLine": 214,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 215,
+      "sourceLine": 215,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 216,
+      "sourceLine": 216,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 217,
+      "sourceLine": 217,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 218,
+      "sourceLine": 218,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 219,
+      "sourceLine": 219,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 220,
+      "sourceLine": 220,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 221,
+      "sourceLine": 221,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 222,
+      "sourceLine": 222,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 223,
+      "sourceLine": 223,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 224,
+      "sourceLine": 224,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 225,
+      "sourceLine": 225,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 226,
+      "sourceLine": 226,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 227,
+      "sourceLine": 227,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 228,
+      "sourceLine": 228,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 229,
+      "sourceLine": 229,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 230,
+      "sourceLine": 230,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 231,
+      "sourceLine": 231,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 232,
+      "sourceLine": 232,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 233,
+      "sourceLine": 233,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 234,
+      "sourceLine": 234,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 235,
+      "sourceLine": 235,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 236,
+      "sourceLine": 236,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 237,
+      "sourceLine": 237,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 238,
+      "sourceLine": 238,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 239,
+      "sourceLine": 239,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 240,
+      "sourceLine": 240,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 241,
+      "sourceLine": 241,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 242,
+      "sourceLine": 242,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 243,
+      "sourceLine": 243,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 244,
+      "sourceLine": 244,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 245,
+      "sourceLine": 245,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 246,
+      "sourceLine": 246,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 247,
+      "sourceLine": 247,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 248,
+      "sourceLine": 248,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 249,
+      "sourceLine": 249,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 250,
+      "sourceLine": 250,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 251,
+      "sourceLine": 251,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 252,
+      "sourceLine": 252,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 253,
+      "sourceLine": 253,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 254,
+      "sourceLine": 254,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 255,
+      "sourceLine": 255,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 256,
+      "sourceLine": 256,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 257,
+      "sourceLine": 257,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 258,
+      "sourceLine": 258,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 259,
+      "sourceLine": 259,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 260,
+      "sourceLine": 260,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 261,
+      "sourceLine": 261,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 262,
+      "sourceLine": 262,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 263,
+      "sourceLine": 263,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 264,
+      "sourceLine": 264,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 265,
+      "sourceLine": 265,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 266,
+      "sourceLine": 266,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 267,
+      "sourceLine": 267,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 268,
+      "sourceLine": 268,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 269,
+      "sourceLine": 269,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 270,
+      "sourceLine": 270,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 271,
+      "sourceLine": 271,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 272,
+      "sourceLine": 272,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 273,
+      "sourceLine": 273,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 274,
+      "sourceLine": 274,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 275,
+      "sourceLine": 275,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 276,
+      "sourceLine": 276,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 277,
+      "sourceLine": 277,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 278,
+      "sourceLine": 278,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 279,
+      "sourceLine": 279,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 280,
+      "sourceLine": 280,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 281,
+      "sourceLine": 281,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 282,
+      "sourceLine": 282,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 283,
+      "sourceLine": 283,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 284,
+      "sourceLine": 284,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 285,
+      "sourceLine": 285,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 286,
+      "sourceLine": 286,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 287,
+      "sourceLine": 287,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 288,
+      "sourceLine": 288,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 289,
+      "sourceLine": 289,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 290,
+      "sourceLine": 290,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 291,
+      "sourceLine": 291,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 292,
+      "sourceLine": 292,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 293,
+      "sourceLine": 293,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 294,
+      "sourceLine": 294,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 295,
+      "sourceLine": 295,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 296,
+      "sourceLine": 296,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 297,
+      "sourceLine": 297,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 298,
+      "sourceLine": 298,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 299,
+      "sourceLine": 299,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 300,
+      "sourceLine": 300,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 301,
+      "sourceLine": 301,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 302,
+      "sourceLine": 302,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 303,
+      "sourceLine": 303,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 304,
+      "sourceLine": 304,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 305,
+      "sourceLine": 305,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 306,
+      "sourceLine": 306,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 307,
+      "sourceLine": 307,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 308,
+      "sourceLine": 308,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 309,
+      "sourceLine": 309,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 310,
+      "sourceLine": 310,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 311,
+      "sourceLine": 311,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 312,
+      "sourceLine": 312,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 313,
+      "sourceLine": 313,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 314,
+      "sourceLine": 314,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 315,
+      "sourceLine": 315,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 316,
+      "sourceLine": 316,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 317,
+      "sourceLine": 317,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 318,
+      "sourceLine": 318,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 319,
+      "sourceLine": 319,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 320,
+      "sourceLine": 320,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 321,
+      "sourceLine": 321,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 322,
+      "sourceLine": 322,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 323,
+      "sourceLine": 323,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 324,
+      "sourceLine": 324,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 325,
+      "sourceLine": 325,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 326,
+      "sourceLine": 326,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 327,
+      "sourceLine": 327,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 328,
+      "sourceLine": 328,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 329,
+      "sourceLine": 329,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 330,
+      "sourceLine": 330,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 331,
+      "sourceLine": 331,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 332,
+      "sourceLine": 332,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 333,
+      "sourceLine": 333,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 334,
+      "sourceLine": 334,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 335,
+      "sourceLine": 335,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 336,
+      "sourceLine": 336,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 337,
+      "sourceLine": 337,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 338,
+      "sourceLine": 338,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 339,
+      "sourceLine": 339,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 340,
+      "sourceLine": 340,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 341,
+      "sourceLine": 341,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 342,
+      "sourceLine": 342,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 343,
+      "sourceLine": 343,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 344,
+      "sourceLine": 344,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 345,
+      "sourceLine": 345,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 346,
+      "sourceLine": 346,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 347,
+      "sourceLine": 347,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 348,
+      "sourceLine": 348,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 349,
+      "sourceLine": 349,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 350,
+      "sourceLine": 350,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 351,
+      "sourceLine": 351,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 352,
+      "sourceLine": 352,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 353,
+      "sourceLine": 353,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 354,
+      "sourceLine": 354,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 355,
+      "sourceLine": 355,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 356,
+      "sourceLine": 356,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 357,
+      "sourceLine": 357,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 358,
+      "sourceLine": 358,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 359,
+      "sourceLine": 359,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 360,
+      "sourceLine": 360,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 361,
+      "sourceLine": 361,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 362,
+      "sourceLine": 362,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 363,
+      "sourceLine": 363,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 364,
+      "sourceLine": 364,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 365,
+      "sourceLine": 365,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 366,
+      "sourceLine": 366,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 367,
+      "sourceLine": 367,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 368,
+      "sourceLine": 368,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 369,
+      "sourceLine": 369,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 370,
+      "sourceLine": 370,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 371,
+      "sourceLine": 371,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 372,
+      "sourceLine": 372,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 373,
+      "sourceLine": 373,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 374,
+      "sourceLine": 374,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 375,
+      "sourceLine": 375,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 376,
+      "sourceLine": 376,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 377,
+      "sourceLine": 377,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 378,
+      "sourceLine": 378,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 379,
+      "sourceLine": 379,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 380,
+      "sourceLine": 380,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 381,
+      "sourceLine": 381,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 382,
+      "sourceLine": 382,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 383,
+      "sourceLine": 383,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 384,
+      "sourceLine": 384,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 385,
+      "sourceLine": 385,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 386,
+      "sourceLine": 386,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 387,
+      "sourceLine": 387,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 388,
+      "sourceLine": 388,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 389,
+      "sourceLine": 389,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 390,
+      "sourceLine": 390,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 391,
+      "sourceLine": 391,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 392,
+      "sourceLine": 392,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 393,
+      "sourceLine": 393,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 394,
+      "sourceLine": 394,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 395,
+      "sourceLine": 395,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 396,
+      "sourceLine": 396,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 397,
+      "sourceLine": 397,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 398,
+      "sourceLine": 398,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 399,
+      "sourceLine": 399,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 400,
+      "sourceLine": 400,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 401,
+      "sourceLine": 401,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 402,
+      "sourceLine": 402,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 403,
+      "sourceLine": 403,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 404,
+      "sourceLine": 404,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 405,
+      "sourceLine": 405,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 406,
+      "sourceLine": 406,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 407,
+      "sourceLine": 407,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 408,
+      "sourceLine": 408,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 409,
+      "sourceLine": 409,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 410,
+      "sourceLine": 410,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 411,
+      "sourceLine": 411,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 412,
+      "sourceLine": 412,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 413,
+      "sourceLine": 413,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 414,
+      "sourceLine": 414,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 415,
+      "sourceLine": 415,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 416,
+      "sourceLine": 416,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 417,
+      "sourceLine": 417,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 418,
+      "sourceLine": 418,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 419,
+      "sourceLine": 419,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 420,
+      "sourceLine": 420,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 421,
+      "sourceLine": 421,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 422,
+      "sourceLine": 422,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 423,
+      "sourceLine": 423,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 424,
+      "sourceLine": 424,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 425,
+      "sourceLine": 425,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 426,
+      "sourceLine": 426,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 427,
+      "sourceLine": 427,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 428,
+      "sourceLine": 428,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 429,
+      "sourceLine": 429,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 430,
+      "sourceLine": 430,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 431,
+      "sourceLine": 431,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 432,
+      "sourceLine": 432,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 433,
+      "sourceLine": 433,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 434,
+      "sourceLine": 434,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 435,
+      "sourceLine": 435,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 436,
+      "sourceLine": 436,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 437,
+      "sourceLine": 437,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 438,
+      "sourceLine": 438,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 439,
+      "sourceLine": 439,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 440,
+      "sourceLine": 440,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 441,
+      "sourceLine": 441,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 442,
+      "sourceLine": 442,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 443,
+      "sourceLine": 443,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 444,
+      "sourceLine": 444,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 445,
+      "sourceLine": 445,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 446,
+      "sourceLine": 446,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 447,
+      "sourceLine": 447,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 448,
+      "sourceLine": 448,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 449,
+      "sourceLine": 449,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 450,
+      "sourceLine": 450,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 451,
+      "sourceLine": 451,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 452,
+      "sourceLine": 452,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 453,
+      "sourceLine": 453,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 454,
+      "sourceLine": 454,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 455,
+      "sourceLine": 455,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 456,
+      "sourceLine": 456,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 457,
+      "sourceLine": 457,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 458,
+      "sourceLine": 458,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 459,
+      "sourceLine": 459,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 460,
+      "sourceLine": 460,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 461,
+      "sourceLine": 461,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 462,
+      "sourceLine": 462,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 463,
+      "sourceLine": 463,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 464,
+      "sourceLine": 464,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 465,
+      "sourceLine": 465,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 466,
+      "sourceLine": 466,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 467,
+      "sourceLine": 467,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 468,
+      "sourceLine": 468,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 469,
+      "sourceLine": 469,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 470,
+      "sourceLine": 470,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 471,
+      "sourceLine": 471,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 472,
+      "sourceLine": 472,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 473,
+      "sourceLine": 473,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 474,
+      "sourceLine": 474,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 475,
+      "sourceLine": 475,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 476,
+      "sourceLine": 476,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 477,
+      "sourceLine": 477,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 478,
+      "sourceLine": 478,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 479,
+      "sourceLine": 479,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 480,
+      "sourceLine": 480,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 481,
+      "sourceLine": 481,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 482,
+      "sourceLine": 482,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 483,
+      "sourceLine": 483,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 484,
+      "sourceLine": 484,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 485,
+      "sourceLine": 485,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 486,
+      "sourceLine": 486,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 487,
+      "sourceLine": 487,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 488,
+      "sourceLine": 488,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 489,
+      "sourceLine": 489,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 490,
+      "sourceLine": 490,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 491,
+      "sourceLine": 491,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 492,
+      "sourceLine": 492,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 493,
+      "sourceLine": 493,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 494,
+      "sourceLine": 494,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 495,
+      "sourceLine": 495,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 496,
+      "sourceLine": 496,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 497,
+      "sourceLine": 497,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 498,
+      "sourceLine": 498,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 499,
+      "sourceLine": 499,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 500,
+      "sourceLine": 500,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 501,
+      "sourceLine": 501,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 502,
+      "sourceLine": 502,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 503,
+      "sourceLine": 503,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 504,
+      "sourceLine": 504,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 505,
+      "sourceLine": 505,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 506,
+      "sourceLine": 506,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 507,
+      "sourceLine": 507,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 508,
+      "sourceLine": 508,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 509,
+      "sourceLine": 509,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 510,
+      "sourceLine": 510,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 511,
+      "sourceLine": 511,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 512,
+      "sourceLine": 512,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 513,
+      "sourceLine": 513,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 514,
+      "sourceLine": 514,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 515,
+      "sourceLine": 515,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 516,
+      "sourceLine": 516,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 517,
+      "sourceLine": 517,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 518,
+      "sourceLine": 518,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 519,
+      "sourceLine": 519,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 520,
+      "sourceLine": 520,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 521,
+      "sourceLine": 521,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 522,
+      "sourceLine": 522,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 523,
+      "sourceLine": 523,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 524,
+      "sourceLine": 524,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 525,
+      "sourceLine": 525,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 526,
+      "sourceLine": 526,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 527,
+      "sourceLine": 527,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 528,
+      "sourceLine": 528,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 529,
+      "sourceLine": 529,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 530,
+      "sourceLine": 530,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 531,
+      "sourceLine": 531,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 532,
+      "sourceLine": 532,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 533,
+      "sourceLine": 533,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 534,
+      "sourceLine": 534,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 535,
+      "sourceLine": 535,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 536,
+      "sourceLine": 536,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 537,
+      "sourceLine": 537,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 538,
+      "sourceLine": 538,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 539,
+      "sourceLine": 539,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 540,
+      "sourceLine": 540,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 541,
+      "sourceLine": 541,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 542,
+      "sourceLine": 542,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 543,
+      "sourceLine": 543,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 544,
+      "sourceLine": 544,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 545,
+      "sourceLine": 545,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 546,
+      "sourceLine": 546,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 547,
+      "sourceLine": 547,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 548,
+      "sourceLine": 548,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 549,
+      "sourceLine": 549,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 550,
+      "sourceLine": 550,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 551,
+      "sourceLine": 551,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 552,
+      "sourceLine": 552,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 553,
+      "sourceLine": 553,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 554,
+      "sourceLine": 554,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 555,
+      "sourceLine": 555,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 556,
+      "sourceLine": 556,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 557,
+      "sourceLine": 557,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 558,
+      "sourceLine": 558,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 559,
+      "sourceLine": 559,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 560,
+      "sourceLine": 560,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 561,
+      "sourceLine": 561,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 562,
+      "sourceLine": 562,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 563,
+      "sourceLine": 563,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 564,
+      "sourceLine": 564,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 565,
+      "sourceLine": 565,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 566,
+      "sourceLine": 566,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 567,
+      "sourceLine": 567,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 568,
+      "sourceLine": 568,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 569,
+      "sourceLine": 569,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 570,
+      "sourceLine": 570,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 571,
+      "sourceLine": 571,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 572,
+      "sourceLine": 572,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 573,
+      "sourceLine": 573,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 574,
+      "sourceLine": 574,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 575,
+      "sourceLine": 575,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 576,
+      "sourceLine": 576,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 577,
+      "sourceLine": 577,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 578,
+      "sourceLine": 578,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 579,
+      "sourceLine": 579,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 580,
+      "sourceLine": 580,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 581,
+      "sourceLine": 581,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 582,
+      "sourceLine": 582,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 583,
+      "sourceLine": 583,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 584,
+      "sourceLine": 584,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 585,
+      "sourceLine": 585,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 586,
+      "sourceLine": 586,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 587,
+      "sourceLine": 587,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 588,
+      "sourceLine": 588,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 589,
+      "sourceLine": 589,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 590,
+      "sourceLine": 590,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 591,
+      "sourceLine": 591,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 592,
+      "sourceLine": 592,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 593,
+      "sourceLine": 593,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 594,
+      "sourceLine": 594,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 595,
+      "sourceLine": 595,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 596,
+      "sourceLine": 596,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 597,
+      "sourceLine": 597,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 598,
+      "sourceLine": 598,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 599,
+      "sourceLine": 599,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 600,
+      "sourceLine": 600,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 601,
+      "sourceLine": 601,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 602,
+      "sourceLine": 602,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 603,
+      "sourceLine": 603,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 604,
+      "sourceLine": 604,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 605,
+      "sourceLine": 605,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 606,
+      "sourceLine": 606,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 607,
+      "sourceLine": 607,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 608,
+      "sourceLine": 608,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 609,
+      "sourceLine": 609,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 610,
+      "sourceLine": 610,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 611,
+      "sourceLine": 611,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 612,
+      "sourceLine": 612,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 613,
+      "sourceLine": 613,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 614,
+      "sourceLine": 614,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 615,
+      "sourceLine": 615,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 616,
+      "sourceLine": 616,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 617,
+      "sourceLine": 617,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 618,
+      "sourceLine": 618,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 619,
+      "sourceLine": 619,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 620,
+      "sourceLine": 620,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 621,
+      "sourceLine": 621,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 622,
+      "sourceLine": 622,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 623,
+      "sourceLine": 623,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 624,
+      "sourceLine": 624,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 625,
+      "sourceLine": 625,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 626,
+      "sourceLine": 626,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 627,
+      "sourceLine": 627,
+      "adaptation": "captured notification/server request unchanged"
+    }
+  ],
+  "retainedRecords": [
+    {
+      "sourceLine": 1,
+      "reason": "capture metadata",
+      "record": {
+        "type": "transcript_start",
+        "provider": "codex",
+        "protocol": "codex.app-server",
+        "version": "0.156.1",
+        "scenario": "subagent",
+        "metadata": {
+          "source": "record-codex-app-server-replay-fixture",
+          "fileName": "subagent.ndjson",
+          "description": "One root turn that asks Codex to spawn two collab agents.",
+          "model": "gpt-5.6-luna",
+          "recorderThreadConfigKeys": [
+            "skills.include_instructions"
+          ]
+        }
+      },
+      "rawRecord": "{\"type\":\"transcript_start\",\"provider\":\"codex\",\"protocol\":\"codex.app-server\",\"version\":\"0.156.1\",\"scenario\":\"subagent\",\"metadata\":{\"source\":\"record-codex-app-server-replay-fixture\",\"fileName\":\"subagent.ndjson\",\"description\":\"One root turn that asks Codex to spawn two collab agents.\",\"model\":\"gpt-5.6-luna\",\"recorderThreadConfigKeys\":[\"skills.include_instructions\"]}}"
+    },
+    {
+      "sourceLine": 628,
+      "reason": "capture metadata",
+      "record": {
+        "type": "runtime_exit",
+        "status": "success"
+      },
+      "rawRecord": "{\"type\":\"runtime_exit\",\"status\":\"success\"}"
+    }
+  ],
+  "replayBlockers": [],
+  "constraints": [
+    "No capture timestamps become sleeps.",
+    "Raw originals are unchanged.",
+    "Synthetic adapter replies are not captured CLI output."
+  ]
+}

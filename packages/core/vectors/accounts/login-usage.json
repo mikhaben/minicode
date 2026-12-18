@@ -1,0 +1,1219 @@
+[
+  {
+    "input": {
+      "report": null
+    },
+    "output": {
+      "kind": "reading"
+    }
+  },
+  {
+    "input": {
+      "report": {
+        "windows": [],
+        "resets": []
+      }
+    },
+    "output": {
+      "kind": "unavailable",
+      "message": "Usage unavailable"
+    }
+  },
+  {
+    "input": {
+      "report": {
+        "windows": [],
+        "resets": [],
+        "failure": {
+          "reason": "signInExpired",
+          "message": "401"
+        }
+      }
+    },
+    "output": {
+      "kind": "unavailable",
+      "message": "401"
+    }
+  },
+  {
+    "input": {
+      "report": {
+        "windows": [],
+        "resets": [],
+        "failure": {
+          "reason": "notSignedIn",
+          "message": "Sign in first"
+        }
+      }
+    },
+    "output": {
+      "kind": "unavailable",
+      "message": "Sign in first"
+    }
+  },
+  {
+    "input": {
+      "report": {
+        "windows": [
+          {
+            "kind": "session",
+            "label": "session",
+            "usedPercent": 40,
+            "windowMinutes": 300
+          },
+          {
+            "kind": "modelWeekly",
+            "label": "weekly",
+            "usedPercent": 80,
+            "windowMinutes": 10080,
+            "model": "Fable"
+          }
+        ],
+        "resets": [],
+        "fetchedAt": 10,
+        "retryAt": 20,
+        "failure": {
+          "reason": "unreachable",
+          "message": "down"
+        }
+      }
+    },
+    "output": {
+      "kind": "windows",
+      "windows": [
+        {
+          "kind": "session",
+          "label": "session",
+          "usedPercent": 40,
+          "windowMinutes": 300
+        },
+        {
+          "kind": "modelWeekly",
+          "label": "weekly",
+          "usedPercent": 80,
+          "windowMinutes": 10080,
+          "model": "Fable"
+        }
+      ],
+      "failedRead": {
+        "error": "down",
+        "readAt": 10,
+        "retryAt": 20
+      }
+    }
+  },
+  {
+    "input": {
+      "report": {
+        "windows": [
+          {
+            "kind": "session",
+            "label": "session",
+            "usedPercent": 40,
+            "windowMinutes": 300
+          }
+        ],
+        "resets": [],
+        "fetchedAt": 10
+      }
+    },
+    "output": {
+      "kind": "windows",
+      "windows": [
+        {
+          "kind": "session",
+          "label": "session",
+          "usedPercent": 40,
+          "windowMinutes": 300
+        }
+      ],
+      "failedRead": null
+    }
+  },
+  {
+    "input": {
+      "report": {
+        "windows": [],
+        "resets": [],
+        "fetchedAt": 10,
+        "failure": {
+          "reason": "subscriptionPaused",
+          "message": "Subscription paused until its unpaid invoice is paid"
+        }
+      }
+    },
+    "output": {
+      "kind": "blocked",
+      "message": "Subscription paused until its unpaid invoice is paid",
+      "reason": "subscriptionPaused"
+    }
+  },
+  {
+    "input": {
+      "report": {
+        "windows": [
+          {
+            "kind": "session",
+            "label": "session",
+            "usedPercent": 0,
+            "windowMinutes": 300
+          }
+        ],
+        "resets": [],
+        "fetchedAt": 10,
+        "failure": {
+          "reason": "subscriptionPaused",
+          "message": "Subscription paused until its unpaid invoice is paid"
+        }
+      }
+    },
+    "output": {
+      "kind": "blocked",
+      "message": "Subscription paused until its unpaid invoice is paid",
+      "reason": "subscriptionPaused"
+    }
+  },
+  {
+    "input": {
+      "report": {
+        "windows": [],
+        "resets": [],
+        "retryAt": 20,
+        "failure": {
+          "reason": "readFailed",
+          "message": "This account is active in Claude; read its usage through that folder"
+        }
+      }
+    },
+    "output": {
+      "kind": "unavailable",
+      "message": "This account is active in Claude; read its usage through that folder"
+    }
+  },
+  {
+    "input": {
+      "report": {
+        "windows": [
+          {
+            "kind": "weekly",
+            "label": "weekly",
+            "usedPercent": 40,
+            "windowMinutes": 10080
+          }
+        ],
+        "resets": [],
+        "fetchedAt": 10,
+        "failure": {
+          "reason": "creditsExhausted",
+          "message": "Your workspace is out of credits. Add credits to continue."
+        }
+      }
+    },
+    "output": {
+      "kind": "blocked",
+      "message": "Your workspace is out of credits. Add credits to continue.",
+      "reason": "creditsExhausted"
+    }
+  },
+  {
+    "input": {
+      "report": {
+        "windows": [],
+        "resets": [],
+        "failure": {
+          "reason": "noSubscription",
+          "message": "Your ChatGPT plan doesn't include Codex. Upgrade to Plus to use it."
+        }
+      }
+    },
+    "output": {
+      "kind": "blocked",
+      "message": "Your ChatGPT plan doesn't include Codex. Upgrade to Plus to use it.",
+      "reason": "noSubscription"
+    }
+  },
+  {
+    "input": {
+      "report": {
+        "windows": [
+          {
+            "kind": "session",
+            "label": "session",
+            "usedPercent": 20,
+            "windowMinutes": 300
+          }
+        ],
+        "resets": [],
+        "fetchedAt": 10,
+        "failure": {
+          "reason": "forbidden",
+          "message": "Codex usage is unavailable for this account (403 Workspace is deactivated)"
+        }
+      }
+    },
+    "output": {
+      "kind": "windows",
+      "windows": [
+        {
+          "kind": "session",
+          "label": "session",
+          "usedPercent": 20,
+          "windowMinutes": 300
+        }
+      ],
+      "failedRead": {
+        "error": "Codex usage is unavailable for this account (403 Workspace is deactivated)",
+        "readAt": 10,
+        "retryAt": null
+      }
+    }
+  },
+  {
+    "input": {
+      "report": {
+        "windows": [
+          {
+            "kind": "session",
+            "label": "session",
+            "usedPercent": 20,
+            "windowMinutes": 300
+          }
+        ],
+        "resets": [],
+        "fetchedAt": 10,
+        "failure": {
+          "reason": "accountRestricted",
+          "message": "Claude put this account on hold"
+        }
+      }
+    },
+    "output": {
+      "kind": "blocked",
+      "message": "Claude put this account on hold",
+      "reason": "accountRestricted"
+    }
+  },
+  {
+    "input": {
+      "report": {
+        "windows": [
+          {
+            "kind": "session",
+            "label": "session",
+            "usedPercent": 70,
+            "windowMinutes": 300
+          }
+        ],
+        "resets": [],
+        "fetchedAt": 10,
+        "failure": {
+          "reason": "usageLimited",
+          "message": "Codex says this account's usage limit is reached"
+        }
+      }
+    },
+    "output": {
+      "kind": "windows",
+      "windows": [
+        {
+          "kind": "session",
+          "label": "session",
+          "usedPercent": 70,
+          "windowMinutes": 300
+        }
+      ],
+      "failedRead": {
+        "error": "Codex says this account's usage limit is reached",
+        "readAt": 10,
+        "retryAt": null
+      }
+    }
+  },
+  {
+    "input": {
+      "report": {
+        "windows": [
+          {
+            "kind": "session",
+            "label": "session",
+            "usedPercent": 20,
+            "windowMinutes": 300
+          }
+        ],
+        "resets": [],
+        "fetchedAt": 10,
+        "failure": {
+          "reason": "signInExpired",
+          "message": "Codex refused the current access token (401 token_expired)"
+        }
+      }
+    },
+    "output": {
+      "kind": "windows",
+      "windows": [
+        {
+          "kind": "session",
+          "label": "session",
+          "usedPercent": 20,
+          "windowMinutes": 300
+        }
+      ],
+      "failedRead": {
+        "error": "Codex refused the current access token (401 token_expired)",
+        "readAt": 10,
+        "retryAt": null
+      }
+    }
+  },
+  {
+    "input": {
+      "resets": {
+        "resets": [],
+        "placeIds": [
+          "default"
+        ]
+      },
+      "places": [
+        {
+          "id": "default",
+          "provider": "codex",
+          "path": "/home/me/.default",
+          "native": true,
+          "liveSessions": 0,
+          "harness": "codex",
+          "label": "default",
+          "spawnable": true,
+          "login": {
+            "kind": "oauth",
+            "accountId": "cx"
+          }
+        },
+        {
+          "id": "@pi",
+          "provider": "codex",
+          "path": "/home/me/.@pi",
+          "native": false,
+          "liveSessions": 0,
+          "harness": "pi",
+          "label": "@pi",
+          "spawnable": false
+        }
+      ]
+    },
+    "output": {
+      "next": null,
+      "canUse": false
+    }
+  },
+  {
+    "input": {
+      "resets": {
+        "resets": [
+          {
+            "id": "a",
+            "title": "A"
+          },
+          {
+            "id": "b",
+            "title": "B",
+            "expiresAt": 9
+          },
+          {
+            "id": "c",
+            "title": "C",
+            "expiresAt": 3
+          }
+        ],
+        "placeIds": [
+          "default"
+        ]
+      },
+      "places": [
+        {
+          "id": "default",
+          "provider": "codex",
+          "path": "/home/me/.default",
+          "native": true,
+          "liveSessions": 0,
+          "harness": "codex",
+          "label": "default",
+          "spawnable": true,
+          "login": {
+            "kind": "oauth",
+            "accountId": "cx"
+          }
+        },
+        {
+          "id": "@pi",
+          "provider": "codex",
+          "path": "/home/me/.@pi",
+          "native": false,
+          "liveSessions": 0,
+          "harness": "pi",
+          "label": "@pi",
+          "spawnable": false
+        }
+      ]
+    },
+    "output": {
+      "next": "c",
+      "canUse": true
+    }
+  },
+  {
+    "input": {
+      "resets": {
+        "resets": [
+          {
+            "id": "a",
+            "title": "A"
+          },
+          {
+            "id": "b",
+            "title": "B"
+          }
+        ],
+        "placeIds": [
+          "@pi"
+        ]
+      },
+      "places": [
+        {
+          "id": "default",
+          "provider": "codex",
+          "path": "/home/me/.default",
+          "native": true,
+          "liveSessions": 0,
+          "harness": "codex",
+          "label": "default",
+          "spawnable": true,
+          "login": {
+            "kind": "oauth",
+            "accountId": "cx"
+          }
+        },
+        {
+          "id": "@pi",
+          "provider": "codex",
+          "path": "/home/me/.@pi",
+          "native": false,
+          "liveSessions": 0,
+          "harness": "pi",
+          "label": "@pi",
+          "spawnable": false
+        }
+      ]
+    },
+    "output": {
+      "next": "a",
+      "canUse": false
+    }
+  },
+  {
+    "input": {
+      "resets": {
+        "resets": [
+          {
+            "id": "a",
+            "title": "A",
+            "expiresAt": 5
+          },
+          {
+            "id": "b",
+            "title": "B",
+            "expiresAt": 5
+          }
+        ],
+        "placeIds": [
+          "missing"
+        ]
+      },
+      "places": [
+        {
+          "id": "default",
+          "provider": "codex",
+          "path": "/home/me/.default",
+          "native": true,
+          "liveSessions": 0,
+          "harness": "codex",
+          "label": "default",
+          "spawnable": true,
+          "login": {
+            "kind": "oauth",
+            "accountId": "cx"
+          }
+        },
+        {
+          "id": "@pi",
+          "provider": "codex",
+          "path": "/home/me/.@pi",
+          "native": false,
+          "liveSessions": 0,
+          "harness": "pi",
+          "label": "@pi",
+          "spawnable": false
+        }
+      ]
+    },
+    "output": {
+      "next": "a",
+      "canUse": false
+    }
+  },
+  {
+    "input": {
+      "resets": {
+        "resets": [
+          {
+            "id": "a",
+            "title": "A",
+            "expiresAt": 2,
+            "unavailable": "Usable once you reach a limit it refills"
+          },
+          {
+            "id": "b",
+            "title": "B",
+            "expiresAt": 7
+          }
+        ],
+        "placeIds": [
+          "default"
+        ]
+      },
+      "places": [
+        {
+          "id": "default",
+          "provider": "codex",
+          "path": "/home/me/.default",
+          "native": true,
+          "liveSessions": 0,
+          "harness": "codex",
+          "label": "default",
+          "spawnable": true,
+          "login": {
+            "kind": "oauth",
+            "accountId": "cx"
+          }
+        },
+        {
+          "id": "@pi",
+          "provider": "codex",
+          "path": "/home/me/.@pi",
+          "native": false,
+          "liveSessions": 0,
+          "harness": "pi",
+          "label": "@pi",
+          "spawnable": false
+        }
+      ]
+    },
+    "output": {
+      "next": "b",
+      "canUse": true
+    }
+  },
+  {
+    "input": {
+      "resets": {
+        "resets": [
+          {
+            "id": "a",
+            "title": "A",
+            "unavailable": "Can't be used right now"
+          }
+        ],
+        "placeIds": [
+          "default"
+        ]
+      },
+      "places": [
+        {
+          "id": "default",
+          "provider": "codex",
+          "path": "/home/me/.default",
+          "native": true,
+          "liveSessions": 0,
+          "harness": "codex",
+          "label": "default",
+          "spawnable": true,
+          "login": {
+            "kind": "oauth",
+            "accountId": "cx"
+          }
+        },
+        {
+          "id": "@pi",
+          "provider": "codex",
+          "path": "/home/me/.@pi",
+          "native": false,
+          "liveSessions": 0,
+          "harness": "pi",
+          "label": "@pi",
+          "spawnable": false
+        }
+      ]
+    },
+    "output": {
+      "next": null,
+      "canUse": false
+    }
+  },
+  {
+    "input": {
+      "resets": {
+        "resets": [
+          {
+            "id": "g",
+            "title": "Fable reset",
+            "expiresAt": 4
+          }
+        ],
+        "placeIds": [
+          "work"
+        ]
+      },
+      "places": [
+        {
+          "id": "default",
+          "provider": "claude",
+          "path": "/home/me/.default",
+          "native": true,
+          "liveSessions": 2,
+          "harness": "claude",
+          "label": "default",
+          "spawnable": true,
+          "login": {
+            "kind": "token",
+            "accountId": "tok"
+          }
+        },
+        {
+          "id": "@pi",
+          "provider": "claude",
+          "path": "/home/me/.@pi",
+          "native": false,
+          "liveSessions": 1,
+          "harness": "pi",
+          "label": "@pi",
+          "spawnable": false,
+          "login": {
+            "kind": "oauth",
+            "accountId": "own"
+          }
+        },
+        {
+          "id": "work",
+          "provider": "claude",
+          "path": "/home/me/.work",
+          "native": false,
+          "liveSessions": 0,
+          "harness": "claude",
+          "label": "work",
+          "spawnable": true,
+          "login": {
+            "kind": "oauth",
+            "accountId": "work"
+          }
+        },
+        {
+          "id": "broken",
+          "provider": "claude",
+          "path": "/home/me/.broken",
+          "native": false,
+          "liveSessions": 0,
+          "harness": "claude",
+          "label": "broken",
+          "spawnable": true,
+          "unavailable": {
+            "reason": "not_installed",
+            "message": "Missing"
+          }
+        },
+        {
+          "id": "empty",
+          "provider": "claude",
+          "path": "/home/me/.empty",
+          "native": false,
+          "liveSessions": 3,
+          "harness": "claude",
+          "label": "empty",
+          "spawnable": true
+        }
+      ]
+    },
+    "output": {
+      "next": "g",
+      "canUse": true
+    }
+  },
+  {
+    "input": {
+      "resets": {
+        "resets": [
+          {
+            "id": "g",
+            "title": "Fable reset",
+            "expiresAt": 4
+          }
+        ],
+        "placeIds": [
+          "@pi"
+        ]
+      },
+      "places": [
+        {
+          "id": "default",
+          "provider": "claude",
+          "path": "/home/me/.default",
+          "native": true,
+          "liveSessions": 2,
+          "harness": "claude",
+          "label": "default",
+          "spawnable": true,
+          "login": {
+            "kind": "token",
+            "accountId": "tok"
+          }
+        },
+        {
+          "id": "@pi",
+          "provider": "claude",
+          "path": "/home/me/.@pi",
+          "native": false,
+          "liveSessions": 1,
+          "harness": "pi",
+          "label": "@pi",
+          "spawnable": false,
+          "login": {
+            "kind": "oauth",
+            "accountId": "own"
+          }
+        },
+        {
+          "id": "work",
+          "provider": "claude",
+          "path": "/home/me/.work",
+          "native": false,
+          "liveSessions": 0,
+          "harness": "claude",
+          "label": "work",
+          "spawnable": true,
+          "login": {
+            "kind": "oauth",
+            "accountId": "work"
+          }
+        },
+        {
+          "id": "broken",
+          "provider": "claude",
+          "path": "/home/me/.broken",
+          "native": false,
+          "liveSessions": 0,
+          "harness": "claude",
+          "label": "broken",
+          "spawnable": true,
+          "unavailable": {
+            "reason": "not_installed",
+            "message": "Missing"
+          }
+        },
+        {
+          "id": "empty",
+          "provider": "claude",
+          "path": "/home/me/.empty",
+          "native": false,
+          "liveSessions": 3,
+          "harness": "claude",
+          "label": "empty",
+          "spawnable": true
+        }
+      ]
+    },
+    "output": {
+      "next": "g",
+      "canUse": false
+    }
+  },
+  {
+    "input": {
+      "resets": {
+        "resets": [
+          {
+            "id": "g",
+            "title": "Fable reset",
+            "unavailable": "Can't be used right now"
+          }
+        ],
+        "placeIds": [
+          "work"
+        ]
+      },
+      "places": [
+        {
+          "id": "default",
+          "provider": "claude",
+          "path": "/home/me/.default",
+          "native": true,
+          "liveSessions": 2,
+          "harness": "claude",
+          "label": "default",
+          "spawnable": true,
+          "login": {
+            "kind": "token",
+            "accountId": "tok"
+          }
+        },
+        {
+          "id": "@pi",
+          "provider": "claude",
+          "path": "/home/me/.@pi",
+          "native": false,
+          "liveSessions": 1,
+          "harness": "pi",
+          "label": "@pi",
+          "spawnable": false,
+          "login": {
+            "kind": "oauth",
+            "accountId": "own"
+          }
+        },
+        {
+          "id": "work",
+          "provider": "claude",
+          "path": "/home/me/.work",
+          "native": false,
+          "liveSessions": 0,
+          "harness": "claude",
+          "label": "work",
+          "spawnable": true,
+          "login": {
+            "kind": "oauth",
+            "accountId": "work"
+          }
+        },
+        {
+          "id": "broken",
+          "provider": "claude",
+          "path": "/home/me/.broken",
+          "native": false,
+          "liveSessions": 0,
+          "harness": "claude",
+          "label": "broken",
+          "spawnable": true,
+          "unavailable": {
+            "reason": "not_installed",
+            "message": "Missing"
+          }
+        },
+        {
+          "id": "empty",
+          "provider": "claude",
+          "path": "/home/me/.empty",
+          "native": false,
+          "liveSessions": 3,
+          "harness": "claude",
+          "label": "empty",
+          "spawnable": true
+        }
+      ]
+    },
+    "output": {
+      "next": null,
+      "canUse": false
+    }
+  },
+  {
+    "input": {
+      "resets": {
+        "resets": [
+          {
+            "id": "banked",
+            "title": "Banked reset",
+            "expiresAt": 4
+          }
+        ],
+        "placeIds": [
+          "default"
+        ]
+      },
+      "places": [
+        {
+          "id": "default",
+          "provider": "antigravity",
+          "path": "/home/me/.default",
+          "native": true,
+          "liveSessions": 1,
+          "harness": "antigravity",
+          "label": "default",
+          "spawnable": true,
+          "login": {
+            "kind": "oauth",
+            "accountId": "g1"
+          }
+        }
+      ]
+    },
+    "output": {
+      "next": "banked",
+      "canUse": true
+    }
+  },
+  {
+    "input": {
+      "source": {
+        "kind": "place",
+        "provider": "claude",
+        "placeId": "default"
+      }
+    },
+    "output": "claude:default"
+  },
+  {
+    "input": {
+      "source": {
+        "kind": "pool",
+        "provider": "codex",
+        "accountId": "a1"
+      }
+    },
+    "output": "codex:pool:a1"
+  },
+  {
+    "input": {
+      "source": {
+        "kind": "pi",
+        "provider": "openai-codex"
+      }
+    },
+    "output": "pi:openai-codex"
+  },
+  {
+    "input": {
+      "source": {
+        "kind": "opencodeGo"
+      }
+    },
+    "output": "opencodeGo"
+  },
+  {
+    "input": {
+      "accountAction": {
+        "provider": "claude",
+        "reason": "subscriptionPaused"
+      }
+    },
+    "output": {
+      "label": "Open billing",
+      "url": "https://claude.ai/settings/billing"
+    }
+  },
+  {
+    "input": {
+      "accountAction": {
+        "provider": "claude",
+        "reason": "creditsExhausted"
+      }
+    },
+    "output": {
+      "label": "Open billing",
+      "url": "https://claude.ai/settings/billing"
+    }
+  },
+  {
+    "input": {
+      "accountAction": {
+        "provider": "claude",
+        "reason": "noSubscription"
+      }
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "accountAction": {
+        "provider": "claude",
+        "reason": "signInExpired"
+      }
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "accountAction": {
+        "provider": "codex",
+        "reason": "subscriptionPaused"
+      }
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "accountAction": {
+        "provider": "codex",
+        "reason": "creditsExhausted"
+      }
+    },
+    "output": {
+      "label": "Add credits",
+      "url": "https://chatgpt.com/settings/usage"
+    }
+  },
+  {
+    "input": {
+      "accountAction": {
+        "provider": "codex",
+        "reason": "noSubscription"
+      }
+    },
+    "output": {
+      "label": "See plans",
+      "url": "https://chatgpt.com/explore/plus"
+    }
+  },
+  {
+    "input": {
+      "accountAction": {
+        "provider": "codex",
+        "reason": "signInExpired"
+      }
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "accountAction": {
+        "provider": "opencode",
+        "reason": "subscriptionPaused"
+      }
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "accountAction": {
+        "provider": "opencode",
+        "reason": "creditsExhausted"
+      }
+    },
+    "output": {
+      "label": "Open billing",
+      "url": "https://opencode.ai/console"
+    }
+  },
+  {
+    "input": {
+      "accountAction": {
+        "provider": "opencode",
+        "reason": "noSubscription"
+      }
+    },
+    "output": {
+      "label": "See plans",
+      "url": "https://opencode.ai/go"
+    }
+  },
+  {
+    "input": {
+      "accountAction": {
+        "provider": "opencode",
+        "reason": "signInExpired"
+      }
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "window": {
+        "kind": "session",
+        "label": "session",
+        "usedPercent": 1,
+        "windowMinutes": 300
+      }
+    },
+    "output": "session:"
+  },
+  {
+    "input": {
+      "window": {
+        "kind": "modelWeekly",
+        "label": "modelWeekly",
+        "usedPercent": 2,
+        "windowMinutes": 10080,
+        "model": "Fable"
+      }
+    },
+    "output": "modelWeekly:Fable"
+  },
+  {
+    "input": {
+      "fill": 0
+    },
+    "output": 0
+  },
+  {
+    "input": {
+      "fill": 0.2
+    },
+    "output": 1
+  },
+  {
+    "input": {
+      "fill": 0.49999999999999994
+    },
+    "output": 1
+  },
+  {
+    "input": {
+      "fill": 0.5
+    },
+    "output": 1
+  },
+  {
+    "input": {
+      "fill": 2.4999999999999996
+    },
+    "output": 2
+  },
+  {
+    "input": {
+      "fill": 41.5
+    },
+    "output": 42
+  },
+  {
+    "input": {
+      "fill": 99.4
+    },
+    "output": 99
+  },
+  {
+    "input": {
+      "fill": 99.5
+    },
+    "output": 100
+  },
+  {
+    "input": {
+      "fill": 100
+    },
+    "output": 100
+  },
+  {
+    "input": {
+      "fill": 140
+    },
+    "output": 100
+  },
+  {
+    "input": {
+      "fill": -5
+    },
+    "output": 0
+  },
+  {
+    "input": {
+      "fill": "NaN"
+    },
+    "output": 0
+  }
+]

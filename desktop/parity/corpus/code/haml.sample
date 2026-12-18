@@ -1,0 +1,39 @@
+!!! 5
+%html{ lang: "en" }
+	%head
+		%meta{ charset: "utf-8" }
+		%title= @shop.name
+		/ Styles for the storefront
+		%link{ rel: "stylesheet", href: "/css/lantern.css" }
+	%body
+		%header#top.banner
+			%h1 Lantern Supply
+			%nav
+				%ul.links
+					- @sections.each do |section|
+						%li{ class: ("active" if section == @current) }
+							%a{ href: section_path(section) }= section.title
+		%main#catalogue
+			-# Product cards, three per row
+			- @lanterns.each_slice(3) do |row|
+				.row
+					- row.each do |lantern|
+						.card{ data: { id: lantern.id } }
+							%h2= lantern.name
+							%p.price #{lantern.price} credits
+							- if lantern.in_stock?
+								%button.buy Add to basket
+							- else
+								%span.sold-out Sold out
+		%footer
+			%p
+				Open daily from
+				%strong 9:00
+				to
+				%strong 18:00
+		:javascript
+			document.querySelectorAll(".buy").forEach(function (button) {
+				button.addEventListener("click", function () {
+					button.textContent = "Added";
+				});
+			});

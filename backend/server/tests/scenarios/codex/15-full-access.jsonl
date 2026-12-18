@@ -1,0 +1,14 @@
+{"expect_args_contain": ["app-server"]}
+{"expect_stdin": {"method": "initialize", "params": {"clientInfo": {"name": "minicode", "title": "Minicode"}, "capabilities": {"experimentalApi": true}}}}
+{"respond": {"id": "$id", "result": {"userAgent": "fake-codex"}}}
+{"expect_stdin": {"method": "initialized"}}
+{"expect_stdin": {"method": "thread/start", "params": {"approvalPolicy": "on-request", "sandbox": "danger-full-access", "sandboxPolicy": {"type": "dangerFullAccess"}, "approvalsReviewer": "user"}}}
+{"respond": {"id": "$id", "result": {"thread": {"id": "thr_1"}, "model": "gpt-5.6"}}}
+{"expect_stdin": {"method": "turn/start", "params": {"threadId": "thr_1", "approvalPolicy": "on-request", "sandboxPolicy": {"type": "dangerFullAccess"}}}}
+{"respond": {"id": "$id", "result": {"turn": {"id": "turn_1", "status": "inProgress"}}}}
+{"emit": {"method": "turn/started", "params": {"threadId": "thr_1", "turn": {"id": "turn_1", "status": "inProgress"}}}}
+{"emit": {"id": 91, "method": "item/commandExecution/requestApproval", "params": {"threadId": "thr_1", "turnId": "turn_1", "itemId": "cmd_1", "command": "git status --short"}}}
+{"expect_stdin": {"id": 91, "result": {"decision": "accept"}}}
+{"emit": {"id": 92, "method": "item/fileChange/requestApproval", "params": {"threadId": "thr_1", "turnId": "turn_1", "itemId": "edit_1", "reason": "Edit the requested file"}}}
+{"expect_stdin": {"id": 92, "result": {"decision": "accept"}}}
+{"emit": {"method": "turn/completed", "params": {"threadId": "thr_1", "turn": {"id": "turn_1", "status": "completed"}}}}

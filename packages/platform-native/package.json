@@ -1,0 +1,33 @@
+{
+  "name": "@minicode/platform-native",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts", "./testing": "./src/pushTesting.ts" },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "test": "NODE_OPTIONS=--no-experimental-webstorage jest --runInBand"
+  },
+  "dependencies": {
+    "@minicode/client": "workspace:*",
+    "@minicode/core": "workspace:*",
+    "@minicode/host": "workspace:*",
+    "@minicode/protocol": "workspace:*",
+    "expo-file-system": "catalog:native",
+    "expo-camera": "catalog:native",
+    "expo-secure-store": "catalog:native",
+    "expo-notifications": "catalog:native",
+    "expo-image-picker": "catalog:native",
+    "expo-document-picker": "catalog:native"
+  },
+  "devDependencies": {
+    "expo": "catalog:native",
+    "react": "catalog:native",
+    "react-native": "catalog:native",
+    "@types/react": "catalog:",
+    "@types/jest": "catalog:native",
+    "typescript": "catalog:native",
+    "jest": "catalog:native",
+    "jest-expo": "catalog:native",
+    "babel-preset-expo": "catalog:native"
+  }
+}

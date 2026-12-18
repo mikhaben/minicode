@@ -1,0 +1,266 @@
+[
+  {
+    "input": {
+      "state": {
+        "kind": "connected"
+      }
+    },
+    "output": {
+      "kind": "online",
+      "word": "Online",
+      "shown": false,
+      "tone": "on"
+    }
+  },
+  {
+    "input": {
+      "state": {
+        "kind": "disconnected"
+      }
+    },
+    "output": {
+      "kind": "disconnected",
+      "word": "Disconnected",
+      "shown": true,
+      "tone": "off"
+    }
+  },
+  {
+    "input": {
+      "state": {
+        "kind": "unpaired"
+      }
+    },
+    "output": {
+      "kind": "needs-pairing",
+      "word": "Needs pairing",
+      "shown": true,
+      "tone": "failed"
+    }
+  },
+  {
+    "input": {
+      "state": {
+        "kind": "reset"
+      }
+    },
+    "output": {
+      "kind": "needs-pairing",
+      "word": "Needs pairing",
+      "shown": true,
+      "tone": "failed"
+    }
+  },
+  {
+    "input": {
+      "state": {
+        "kind": "needs-sign-in"
+      }
+    },
+    "output": {
+      "kind": "needs-sign-in",
+      "word": "Needs sign-in",
+      "shown": true,
+      "tone": "failed"
+    }
+  },
+  {
+    "input": {
+      "state": {
+        "kind": "sign-in-refused"
+      }
+    },
+    "output": {
+      "kind": "sign-in-refused",
+      "word": "Sign-in refused",
+      "shown": true,
+      "tone": "failed"
+    }
+  },
+  {
+    "input": {
+      "state": {
+        "kind": "connecting"
+      }
+    },
+    "output": {
+      "kind": "connecting",
+      "word": "Connecting…",
+      "shown": false,
+      "tone": "pending"
+    }
+  },
+  {
+    "input": {
+      "state": {
+        "kind": "connecting",
+        "progress": "Connecting"
+      }
+    },
+    "output": {
+      "kind": "connecting",
+      "word": "Connecting…",
+      "shown": true,
+      "tone": "pending"
+    }
+  },
+  {
+    "input": {
+      "state": {
+        "kind": "connecting",
+        "progress": "Reconnecting"
+      }
+    },
+    "output": {
+      "kind": "reconnecting",
+      "word": "Reconnecting…",
+      "shown": true,
+      "tone": "pending"
+    }
+  },
+  {
+    "input": {
+      "state": {
+        "kind": "connecting",
+        "progress": "Updating"
+      }
+    },
+    "output": {
+      "kind": "reconnecting",
+      "word": "Updating…",
+      "shown": true,
+      "tone": "pending"
+    }
+  },
+  {
+    "input": {
+      "state": {
+        "kind": "offline"
+      }
+    },
+    "output": {
+      "kind": "offline",
+      "word": "Offline",
+      "shown": true,
+      "tone": "failed"
+    }
+  },
+  {
+    "input": {
+      "state": {
+        "kind": "offline",
+        "message": "Not answering"
+      }
+    },
+    "output": {
+      "kind": "offline",
+      "word": "Offline",
+      "shown": true,
+      "tone": "failed"
+    }
+  },
+  {
+    "input": {
+      "state": {
+        "kind": "offline",
+        "lastSeen": 1793908500000,
+        "attempt": 4
+      }
+    },
+    "output": {
+      "kind": "offline",
+      "word": "Offline",
+      "shown": true,
+      "tone": "failed"
+    }
+  },
+  {
+    "input": {
+      "state": {
+        "kind": "offline",
+        "lastSeen": 1793901300000,
+        "network": false
+      }
+    },
+    "output": {
+      "kind": "offline",
+      "word": "Offline",
+      "shown": true,
+      "tone": "failed"
+    }
+  },
+  {
+    "input": {
+      "state": {
+        "kind": "offline",
+        "network": false
+      }
+    },
+    "output": {
+      "kind": "offline",
+      "word": "Offline",
+      "shown": true,
+      "tone": "failed"
+    }
+  },
+  {
+    "input": {
+      "state": {
+        "kind": "offline",
+        "lastSeen": 1793908770000,
+        "through": "Studio"
+      }
+    },
+    "output": {
+      "kind": "offline",
+      "word": "Offline",
+      "shown": true,
+      "tone": "failed"
+    }
+  },
+  {
+    "input": {
+      "state": {
+        "kind": "offline",
+        "message": "This app is older than this machine's backend. Install the latest app.",
+        "update": "app"
+      }
+    },
+    "output": {
+      "kind": "offline",
+      "word": "Offline",
+      "shown": true,
+      "tone": "failed"
+    }
+  },
+  {
+    "input": {
+      "state": {
+        "kind": "offline",
+        "message": "This machine's backend is older than this app. Update the backend on that machine.",
+        "update": "backend"
+      }
+    },
+    "output": {
+      "kind": "offline",
+      "word": "Offline",
+      "shown": true,
+      "tone": "failed"
+    }
+  },
+  {
+    "input": {
+      "state": {
+        "kind": "offline",
+        "message": "This app and this machine's backend are incompatible versions. Update both.",
+        "update": "both"
+      }
+    },
+    "output": {
+      "kind": "offline",
+      "word": "Offline",
+      "shown": true,
+      "tone": "failed"
+    }
+  }
+]

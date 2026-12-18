@@ -1,0 +1,1 @@
+{ "sessions": 8, "switch_every_s": 20, "send_every_s": 2, "warmup_min": 2, "measured_min": 10, "close_sessions_at_end": true, "recovery_s": 60, "approvals": "allow" }

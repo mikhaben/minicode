@@ -1,0 +1,22 @@
+[
+  {
+    "input": "",
+    "output": "t1"
+  },
+  {
+    "input": "child-1",
+    "output": "t3"
+  },
+  {
+    "input": "sample-licenses",
+    "output": "t2"
+  },
+  {
+    "input": "é",
+    "output": "t2"
+  },
+  {
+    "input": "👾-agent",
+    "output": "t2"
+  }
+]

@@ -1,0 +1,259 @@
+[
+  {
+    "input": {
+      "sessionId": "home",
+      "parents": {},
+      "main": {
+        "sessionId": "home",
+        "shape": "star",
+        "color": "#5AC8FF"
+      }
+    },
+    "output": {
+      "shape": "star",
+      "color": "#5AC8FF"
+    }
+  },
+  {
+    "input": {
+      "sessionId": "home",
+      "parents": {},
+      "main": {
+        "sessionId": "home"
+      }
+    },
+    "output": {
+      "shape": "squircle",
+      "color": ""
+    }
+  },
+  {
+    "input": {
+      "sessionId": "side",
+      "parents": {}
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "sessionId": "grandchild",
+      "parents": {
+        "grandchild": "child",
+        "child": "home"
+      },
+      "main": {
+        "sessionId": "home",
+        "shape": "star",
+        "color": "#5AC8FF"
+      }
+    },
+    "output": {
+      "shape": "pill",
+      "color": "#5AC8FF"
+    }
+  },
+  {
+    "input": {
+      "sessionId": "agent-a",
+      "parents": {
+        "agent-a": "home"
+      },
+      "main": {
+        "sessionId": "home",
+        "shape": "circle",
+        "color": "#3EF0B1"
+      }
+    },
+    "output": {
+      "shape": "arch",
+      "color": "#5AC8FF"
+    }
+  },
+  {
+    "input": {
+      "sessionId": "agent-b",
+      "parents": {
+        "agent-b": "home"
+      },
+      "main": {
+        "sessionId": "home",
+        "shape": "circle",
+        "color": "#3EF0B1"
+      }
+    },
+    "output": {
+      "shape": "blob",
+      "color": "#E9E7E1"
+    }
+  },
+  {
+    "input": {
+      "sessionId": "agent-c",
+      "parents": {
+        "agent-c": "home"
+      },
+      "main": {
+        "sessionId": "home",
+        "shape": "circle",
+        "color": "#3EF0B1"
+      }
+    },
+    "output": {
+      "shape": "triangle",
+      "color": "#3EF0B1"
+    }
+  },
+  {
+    "input": {
+      "sessionId": "agent-d",
+      "parents": {
+        "agent-d": "home"
+      },
+      "main": {
+        "sessionId": "home",
+        "shape": "circle",
+        "color": "#3EF0B1"
+      }
+    },
+    "output": {
+      "shape": "bean",
+      "color": "#5AC8FF"
+    }
+  },
+  {
+    "input": {
+      "sessionId": "agent-e",
+      "parents": {
+        "agent-e": "home"
+      },
+      "main": {
+        "sessionId": "home",
+        "shape": "circle",
+        "color": "#3EF0B1"
+      }
+    },
+    "output": {
+      "shape": "pill",
+      "color": "#FF8A65"
+    }
+  },
+  {
+    "input": {
+      "sessionId": "agent-f",
+      "parents": {
+        "agent-f": "home"
+      },
+      "main": {
+        "sessionId": "home",
+        "shape": "circle",
+        "color": "#3EF0B1"
+      }
+    },
+    "output": {
+      "shape": "squircle",
+      "color": "#3EF0B1"
+    }
+  },
+  {
+    "input": {
+      "sessionId": "agent-g",
+      "parents": {
+        "agent-g": "home"
+      },
+      "main": {
+        "sessionId": "home",
+        "shape": "circle",
+        "color": "#3EF0B1"
+      }
+    },
+    "output": {
+      "shape": "star",
+      "color": "#C6F24E"
+    }
+  },
+  {
+    "input": {
+      "sessionId": "agent-h",
+      "parents": {
+        "agent-h": "home"
+      },
+      "main": {
+        "sessionId": "home",
+        "shape": "circle",
+        "color": "#3EF0B1"
+      }
+    },
+    "output": {
+      "shape": "drop",
+      "color": "#FF8A65"
+    }
+  },
+  {
+    "input": {
+      "sessionId": "agent-i",
+      "parents": {
+        "agent-i": "home"
+      },
+      "main": {
+        "sessionId": "home",
+        "shape": "circle",
+        "color": "#3EF0B1"
+      }
+    },
+    "output": {
+      "shape": "arch",
+      "color": "#E9E7E1"
+    }
+  },
+  {
+    "input": {
+      "sessionId": "agent-j",
+      "parents": {
+        "agent-j": "home"
+      },
+      "main": {
+        "sessionId": "home",
+        "shape": "circle",
+        "color": "#3EF0B1"
+      }
+    },
+    "output": {
+      "shape": "flower",
+      "color": "#C6F24E"
+    }
+  },
+  {
+    "input": {
+      "sessionId": "agent-k",
+      "parents": {
+        "agent-k": "home"
+      },
+      "main": {
+        "sessionId": "home",
+        "shape": "circle",
+        "color": "#3EF0B1"
+      }
+    },
+    "output": {
+      "shape": "triangle",
+      "color": "#5AC8FF"
+    }
+  },
+  {
+    "input": {
+      "sessionId": "agent-l",
+      "parents": {
+        "agent-l": "home"
+      },
+      "main": {
+        "sessionId": "home",
+        "shape": "circle",
+        "color": "#3EF0B1"
+      }
+    },
+    "output": {
+      "shape": "bean",
+      "color": "#E9E7E1"
+    }
+  }
+]

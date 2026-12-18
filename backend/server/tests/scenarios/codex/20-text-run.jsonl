@@ -1,0 +1,17 @@
+{"expect_args_contain": ["app-server"]}
+{"expect_stdin": {"method": "initialize", "params": {"clientInfo": {"name": "minicode", "title": "Minicode"}, "capabilities": {"experimentalApi": true}}}}
+{"respond": {"id": "$id", "result": {"userAgent": "fake-codex"}}}
+{"expect_stdin": {"method": "initialized"}}
+{"expect_stdin": {"method": "thread/start", "params": {"approvalPolicy": "untrusted", "sandbox": "read-only", "model": "gpt-6-luna", "ephemeral": true}}}
+{"respond": {"id": "$id", "result": {"thread": {"id": "thr_text", "ephemeral": true}, "model": "gpt-6-luna"}}}
+{"expect_stdin": {"method": "turn/start", "params": {"threadId": "thr_text", "approvalPolicy": "untrusted", "sandboxPolicy": {"type": "readOnly"}, "collaborationMode": {"mode": "default"}, "model": "gpt-6-luna", "effort": "low"}}}
+{"respond": {"id": "$id", "result": {"turn": {"id": "turn_1", "status": "inProgress"}}}}
+{"emit": {"method": "turn/started", "params": {"threadId": "thr_text", "turn": {"id": "turn_1", "status": "inProgress"}}}}
+{"emit": {"id": 91, "method": "item/commandExecution/requestApproval", "params": {"threadId": "thr_text", "turnId": "turn_1", "itemId": "cmd_1", "command": "git log -1"}}}
+{"expect_stdin": {"id": 91, "result": {"decision": "decline"}}}
+{"emit": {"id": 92, "method": "item/tool/requestUserInput", "params": {"threadId": "thr_text", "turnId": "turn_1", "itemId": "q_1", "questions": [{"id": "q", "question": "Which source?", "isOther": true, "options": null}]}}}
+{"expect_stdin": {"id": 92, "result": {"answers": {}}}}
+{"emit": {"method": "item/started", "params": {"threadId": "thr_text", "turnId": "turn_1", "item": {"id": "msg_1", "type": "agentMessage", "text": ""}}}}
+{"emit": {"method": "item/agentMessage/delta", "params": {"threadId": "thr_text", "turnId": "turn_1", "itemId": "msg_1", "delta": "Short answer."}}}
+{"emit": {"method": "item/completed", "params": {"threadId": "thr_text", "turnId": "turn_1", "item": {"id": "msg_1", "type": "agentMessage", "text": "Short answer."}}}}
+{"emit": {"method": "turn/completed", "params": {"threadId": "thr_text", "turn": {"id": "turn_1", "status": "completed"}}}}

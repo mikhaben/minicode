@@ -1,0 +1,1124 @@
+{
+  "version": 3,
+  "modes": ["operator", "orchestrate", "own"],
+  "groups": {
+    "sticky": {
+      "examples": [
+        "minicode-cli sticky add --text 'Uses the sandbox account, not production'",
+        "minicode-cli sticky async-ask --prompt 'Keep the old CSV format too?' --choices '[\"Keep it\",\"Drop it\"]'",
+        "minicode-cli sticky decide --prompt 'Split the migration into two commits'",
+        "minicode-cli sticky list --all",
+        "minicode-cli sticky resolve --id <id> --text 'Settled by the failing test'"
+      ]
+    },
+    "automations": {
+      "examples": [
+        "minicode-cli automations save --name 'Morning brief' --prompt 'Summarize my inbox and list what needs a reply' --scheduleKind daily --time 08:30",
+        "minicode-cli automations save --name 'CI watch' --prompt 'Check the CI of this branch and report what failed' --scheduleKind hourly --minute 15 --target self",
+        "minicode-cli automations save --name 'Triage issues' --prompt 'Triage the new issue: label it and say who should take it' --triggers '[{\"kind\":\"github\",\"event\":\"issue_opened\"}]'",
+        "minicode-cli automations save --id <id> --enabled false",
+        "minicode-cli automations save --id <id> --enabled true",
+        "minicode-cli automations save --id <id> --target new",
+        "minicode-cli automations run --id <id>",
+        "minicode-cli automations runs --id <id>"
+      ]
+    }
+  },
+  "actions": {
+    "help": {
+      "modes": [
+        "operator",
+        "orchestrate",
+        "own"
+      ],
+      "effectful": false,
+      "fields": {
+        "command": {
+          "type": "string",
+          "description": "A command, as `sessions start` or `sessions.start`, or a group, as `sessions`."
+        }
+      },
+      "summary": "What this session can do, with an example per command; `help <group>` lists a group's commands (help sessions), `help <command>` one command's fields.",
+      "example": "minicode-cli help sessions start",
+      "returns": "you, commands, and for a session that starts agents the user's favorite models, recent launches and harnesses."
+    },
+    "whoami": {
+      "modes": [
+        "operator",
+        "orchestrate",
+        "own"
+      ],
+      "effectful": false,
+      "summary": "Who this session is now: its name, model and folder, and for an agent the session that started it.",
+      "example": "minicode-cli whoami",
+      "returns": "sessionId, name, harness, model, effort, cwd, projectCwd, startedBy, and coordination with the latest assignment, questions, results and recovery.",
+      "fields": {}
+    },
+    "accounts.usage": {
+      "app": "minicode",
+      "modes": ["operator", "orchestrate"],
+      "effectful": false,
+      "fields": {
+        "provider": {
+          "type": "string",
+          "enum": ["claude", "codex", "antigravity", "opencode"],
+          "description": "Filter by account provider, including matching logins used by Pi."
+        },
+        "includeParked": {
+          "type": "boolean",
+          "description": "Include parked logins as well as active sources."
+        }
+      },
+      "summary": "Read the machine's cached account usage.",
+      "example": "minicode-cli accounts usage --provider codex --include-parked",
+      "returns": "accounts with harness, provider, state, place, accountName, accountId, usageState and windows. A window has kind, usedPct, observedAt when available, resetsAt and model when scoped."
+    },
+    "models.list": {
+      "modes": [
+        "operator",
+        "orchestrate"
+      ],
+      "effectful": false,
+      "fields": {
+        "search": {
+          "type": "string",
+          "description": "Text in the model's id or name, any case."
+        },
+        "harness": {
+          "type": "string",
+          "description": "Only this harness's models."
+        }
+      },
+      "summary": "The user's favorite models, recent launches and the harnesses; --search or --harness finds models with their effort options.",
+      "example": "minicode-cli models list --search luna --harness pi",
+      "returns": "Without filters: favorites, recent, harnesses (models, catalog file), runtimeModes. With filters: matching models, their effort and settings options."
+    },
+    "projects.list": {
+      "modes": [
+        "operator"
+      ],
+      "effectful": false,
+      "fields": {},
+      "summary": "Every Minicode project on this machine.",
+      "example": "minicode-cli projects list",
+      "returns": "projects: cwd, name, sessions, lastActivity, listed (false for a folder agents work in that the user never added), availability (available, missing or unknown), execution (supported or unsupported)."
+    },
+    "sessions.list": {
+      "modes": [
+        "operator",
+        "orchestrate"
+      ],
+      "effectful": false,
+      "fields": {
+        "projectCwd": {
+          "description": "Only this project's sessions.",
+          "type": "string",
+          "modes": [
+            "operator"
+          ]
+        },
+        "archived": {
+          "description": "Include archived sessions (default false).",
+          "type": "boolean"
+        },
+        "limit": {
+          "description": "Settled sessions per page, 1 to 100 (default 20).",
+          "type": "integer"
+        },
+        "before": {
+          "description": "nextBefore from an earlier page: the settled sessions after it.",
+          "type": "string"
+        }
+      },
+      "summary": {
+        "orchestrate": "The agents this session started, newest first. Sessions at work always come on the first page, beside its settled ones.",
+        "operator": "Every session on this machine and child ones too, newest first. Sessions at work always come on the first page, beside its settled ones."
+      },
+      "example": "minicode-cli sessions list --limit 10",
+      "returns": "sessions: sessionId, name, harness, model, effort, workState (working, waiting_for_children, background while only its background commands run, or idle), pending, parentId; nextBefore when more settled sessions follow; archived true on an archived one; archivedOmitted, how many archived sessions were left out."
+    },
+    "sessions.get": {
+      "modes": [
+        "operator",
+        "orchestrate"
+      ],
+      "effectful": false,
+      "fields": {
+        "sessionId": {
+          "description": "Session id from sessions list or start.",
+          "type": "string",
+          "required": true
+        }
+      },
+      "summary": {
+        "orchestrate": "One agent this session started: its state and what it waits on.",
+        "operator": "One session: its state and what it waits on."
+      },
+      "example": "minicode-cli sessions get --sessionId <id>",
+      "returns": "sessionId, name, harness, model, effort, state, workState, pending human interaction, parentId, cwd, and coordination: assignment, latest attempt and material message, open questions, previous result, delivery evidence and quota recovery."
+    },
+    "sessions.read": {
+      "modes": [
+        "operator",
+        "orchestrate",
+        "own"
+      ],
+      "effectful": false,
+      "fields": {
+        "deliveryId": {"type":"string","description":"Read the full report group on this session's delivered block or queued entry, in character pages."},
+        "offset": {"type":"integer","description":"For --deliveryId, start at this character offset (default 0); continue at nextOffset."},
+        "sessionId": {
+          "description": "Session id.",
+          "type": "string",
+          "required": true
+        },
+        "before": {
+          "description": "A turnId, usually nextBefore: the turns before it.",
+          "type": "string"
+        },
+        "limit": {
+          "description": "Turns per page, 1 to 3 (default 3). Use --before <nextBefore> for older turns.",
+          "type": "integer"
+        },
+        "maxChars": {
+          "description": "Characters per message, 200 to 6000 (default 1200); longer text is cut and marked truncated.",
+          "type": "integer"
+        }
+      },
+      "summary": "Read what a session said, this one included: recent turns, user text and the last reply, without tool output.",
+      "example": "minicode-cli sessions read --sessionId <id> --limit 1",
+      "returns": "turns (turnId, user, assistant), oldest first, and nextBefore for the page before."
+    },
+    "sessions.start": {
+      "modes": [
+        "operator",
+        "orchestrate"
+      ],
+      "effectful": true,
+      "fields": {
+        "prompt": {
+          "description": "The original task. Use --prompt-file <path> for long briefs. Include the source revision and the verified readable absolute path to each original screenshot on this host.",
+          "type": "string",
+          "required": true
+        },
+        "name": {
+          "description": "Its title, at most 200 characters; without one it gets a name like Brave Frog.",
+          "type": "string"
+        },
+        "harness": {
+          "description": "claude, codex, opencode, pi or antigravity; default this session's.",
+          "type": "string"
+        },
+        "model": {
+          "description": "Exact model id from models list; default this session's, or the user's default for another harness.",
+          "type": "string"
+        },
+        "effort": {
+          "description": "Reasoning effort, one of the model's effort options (models list --search <model>).",
+          "type": "string"
+        },
+        "modelSettings": {
+          "description": "Other model settings as a JSON object, setting id to option.",
+          "type": "object"
+        },
+        "allowAgents": {
+          "type": "boolean",
+          "modes": [
+            "orchestrate"
+          ],
+          "description": "Let it start agents of its own (default false), at most 3 levels below the session the user started. Without it the child also runs without its harness's own subagents, except Codex models with multi-agent v2 and Antigravity, which keep them."
+        },
+        "mascot": {
+          "description": "invader, ghost, robot, cat, skull, crab, mushroom, rocket, dino or frog; random without one.",
+          "type": "string"
+        },
+        "worktreeCwd": {
+          "description": "Run in an existing worktree of projectCwd (worktrees list). Without a target, inherit this session's checkout.",
+          "type": "string"
+        },
+        "projectCwd": {
+          "description": "Absolute local project folder; Git is not required. Default this session's project.",
+          "type": "string"
+        },
+        "runtimeMode": {
+          "description": "supervised, auto-accept-edits, auto or full-access; default this session's.",
+          "type": "string",
+          "modes": [
+            "operator"
+          ]
+        },
+        "workspaceMode": {
+          "description": "current (default) can run in a non-Git folder. For a new worktree from a non-Git parent folder use --projectCwd <absolute Git checkout>. Worktrees stay until explicitly removed.",
+          "type": "string"
+        },
+        "worktreeBase": {
+          "description": "Start point of the new worktree's branch; needs workspaceMode worktree.",
+          "type": "string"
+        },
+        "watch": {
+          "description": "Report its outcomes here (default true).",
+          "type": "boolean",
+          "modes": [
+            "operator"
+          ]
+        },
+        "draft": {
+          "description": "Save the prompt as an unsent draft instead.",
+          "type": "boolean",
+          "modes": [
+            "operator"
+          ]
+        },
+        "reveal": {
+          "description": "Bring the new tab forward.",
+          "type": "boolean",
+          "modes": [
+            "operator"
+          ]
+        },
+        "placement": {
+          "description": "tab (default), right or down; right and down split besideSessionId's pane.",
+          "type": "string",
+          "modes": [
+            "operator"
+          ]
+        },
+        "besideSessionId": {
+          "description": "The session whose pane splits; default this one.",
+          "type": "string",
+          "modes": [
+            "operator"
+          ]
+        }
+      },
+      "summary": {
+        "orchestrate": "Start a child agent in this checkout or another local project, optionally in a worktree. It reports back here; the user answers its approvals and questions.",
+        "operator": "Start a session on a task in any project, as its own tab. It reports back here when its turn ends unless --watch false."
+      },
+      "example": "minicode-cli sessions start --prompt-file brief.md --harness pi --model pi:openai-codex/gpt-6-luna --effort high",
+      "returns": "sessionId, name, mascot, harness, model, effort, cwd, and how to follow up.",
+      "minicode": {
+        "returns": "sessionId, name, mascot, harness, model, effort, cwd, how to follow up, and usage with a cached hint for the selected launch configuration."
+      }
+    },
+    "sessions.ask": {
+      "modes": ["own", "orchestrate"], "effectful": true, "summary": {"own":"Ask your attached parent. Continue independent work or yield for its answer.","orchestrate":"Ask your parent or an attached child. Continue independent work or yield for its answer."},
+      "fields": {"sessionId":{"type":"string","modes":["orchestrate"],"description":"An attached child. Omit to ask your parent."},"prompt":{"type":"string","required":true,"description":"The question."}},
+      "example": "minicode-cli sessions ask --to parent --prompt 'Which revision should I use?'", "returns": "questionId for the recipient to answer, deliveryId and sessionId."
+    },
+    "sessions.answer": {
+      "modes": ["own", "orchestrate"], "effectful": true, "summary": "Answer an open coordination question addressed to this session.",
+      "fields": {"questionId":{"type":"string","required":true,"description":"Question ID from sessions ask."},"prompt":{"type":"string","required":true,"description":"Your answer."}},
+      "example": "minicode-cli sessions answer --questionId <id> --prompt 'Use main'", "returns": "questionId, deliveryId and asking sessionId."
+    },
+    "sessions.send": {
+      "modes": ["own", "operator", "orchestrate"],
+      "effectful": true,
+      "fields": {
+        "to": {"type":"string","modes":["own","orchestrate"],"description":"Attached recipient: parent or an attached child's session id."},
+        "mode": {"app":"minicode","type":"string","enum":["queue","interrupt"],"modes":["orchestrate"],"description":"For your attached child, queue starts a separate follow-up after active work and interrupt replaces the active turn."},
+        "sessionId": {
+          "description": "Session id.",
+          "type": "string",
+          "modes": ["operator","orchestrate"],
+          "required": true
+        },
+        "prompt": {
+          "description": "The message. Long text: --prompt-file <path>.",
+          "type": "string",
+          "required": true
+        }
+      },
+      "summary": {"own":"Send to your attached parent with --to parent. Steers a running turn or starts an eligible idle turn.","orchestrate":"Send to your parent or an attached child with --to. Steers a running turn or starts an eligible idle turn. For your attached child, --mode queue schedules a separate follow-up and --mode interrupt replaces the active turn.","operator":"Send to a session with --to. Starts an idle session's next turn or steers its running turn. A paused queue waits for the user to resume."},
+      "example": "minicode-cli sessions send --to <id> --prompt 'Also cover the empty case'",
+      "minibot": {"summary":{"own":"Send to your attached parent with --to parent. Waits for the parent's next turn while it is idle.","orchestrate":"Send to your parent with --to parent, or steer a running child or start its next turn with --to <id>.","operator":"Send to a session with --to. Starts an idle session's next turn or steers its running turn. A paused queue waits for the user to resume."},"returns":{"own":"sessionId, deliveryId, requestId and deliveryState.","orchestrate":"Sending to parent returns sessionId, deliveryId, requestId and deliveryState. Sending to a child returns sessionId, submitted, steered and next.","operator":"sessionId, submitted, steered and next."}},
+      "ownExample": "minicode-cli sessions send --to parent --prompt 'Found the missing input'",
+      "returns": {"own":"sessionId, deliveryId, requestId and deliveryState.","orchestrate":"Addressed sends return sessionId, deliveryId, requestId and deliveryState (plus queueId for queued child assignments). Direct sends return sessionId, submitted, steered and next.","operator":"sessionId, submitted, steered and next."}
+    },
+    "sessions.stop": {
+      "modes": [
+        "operator",
+        "orchestrate"
+      ],
+      "effectful": true,
+      "fields": {
+        "sessionId": {
+          "description": "Session id.",
+          "type": "string",
+          "required": true
+        },
+        "agents": {
+          "description": "Also stop what every attached session below it runs.",
+          "type": "boolean"
+        }
+      },
+      "summary": "Cancel a session's running turn. Stops this session only; stop its own children first, or pass agents. Its history and checkout stay.",
+      "example": "minicode-cli sessions stop --sessionId <id> --agents",
+      "returns": "sessionId, stopped, and alreadyStopped when nothing ran."
+    },
+    "sessions.archive": {
+      "modes": [
+        "operator",
+        "orchestrate"
+      ],
+      "effectful": true,
+      "fields": {
+        "sessionId": {
+          "description": "Session id.",
+          "type": "string",
+          "required": true
+        }
+      },
+      "summary": "Put an idle session and the attached sessions below it away. Nobody watches them any more and they run nothing until a new message brings one back, alone, or sessions unarchive brings them all back. Refused while the user is sending one of them a message, and while any of them works (reason session_working): sessions stop each working one first, and only if your task calls for ending that work.",
+      "example": "minicode-cli sessions archive --sessionId <id>",
+      "returns": "sessionId, archived, affected (the attached sessions below that changed with it), and pausedAutomations (id, name): the automations that delivered into any of them, now paused. They stay paused after an unarchive; sessions unarchive and automations save --enabled true run them again."
+    },
+    "sessions.unarchive": {
+      "modes": [
+        "operator",
+        "orchestrate"
+      ],
+      "effectful": true,
+      "fields": {
+        "sessionId": {
+          "description": "Session id.",
+          "type": "string",
+          "required": true
+        }
+      },
+      "summary": "Bring back an archived session and the attached sessions below it. It starts no turn, and its parent hears from it again; any other session that watched it has to run sessions watch again. Automations paused by its archive stay paused. A session the user granted an automation may unarchive that automation's session.",
+      "example": "minicode-cli sessions unarchive --sessionId <id>",
+      "returns": "sessionId, archived, affected (the attached sessions below that changed with it)."
+    },
+    "sessions.watch": {
+      "modes": [
+        "operator"
+      ],
+      "effectful": true,
+      "fields": {
+        "sessionId": {
+          "description": "Session id.",
+          "type": "string",
+          "required": true
+        }
+      },
+      "summary": "Get a session's outcomes reported here from now on.",
+      "example": "minicode-cli sessions watch --sessionId <id>",
+      "returns": "sessionId, watching, creation (true for one this session started)."
+    },
+    "sessions.unwatch": {
+      "modes": [
+        "operator"
+      ],
+      "effectful": true,
+      "fields": {
+        "sessionId": {
+          "description": "Session id.",
+          "type": "string",
+          "required": true
+        }
+      },
+      "summary": "Stop a session's reports here; it keeps running.",
+      "example": "minicode-cli sessions unwatch --sessionId <id>",
+      "returns": "sessionId, watching, creation."
+    },
+    "sessions.focus": {
+      "modes": [
+        "operator"
+      ],
+      "effectful": true,
+      "fields": {
+        "sessionId": {
+          "description": "Session id.",
+          "type": "string",
+          "required": true
+        }
+      },
+      "summary": "Show a session in the app.",
+      "example": "minicode-cli sessions focus --sessionId <id>",
+      "returns": "sessionId, focused, inspectorOf for a child shown in its parent."
+    },
+    "sessions.close": {
+      "modes": [
+        "operator"
+      ],
+      "effectful": true,
+      "fields": {
+        "sessionId": {
+          "description": "Session id.",
+          "type": "string",
+          "required": true
+        }
+      },
+      "summary": "Close a session's tab or pane in the app; its history stays.",
+      "example": "minicode-cli sessions close --sessionId <id>",
+      "returns": "sessionId, closed, and reason attached when it has no tab of its own."
+    },
+    "sessions.rename": {
+      "modes": [
+        "operator"
+      ],
+      "effectful": true,
+      "fields": {
+        "sessionId": {
+          "description": "Session id.",
+          "type": "string",
+          "required": true
+        },
+        "title": {
+          "description": "New title, at most 200 characters.",
+          "type": "string",
+          "required": true
+        }
+      },
+      "summary": "Rename a session.",
+      "example": "minicode-cli sessions rename --sessionId <id> --title 'Parser fix'",
+      "returns": "sessionId, title."
+    },
+    "sessions.draft": {
+      "modes": [
+        "operator"
+      ],
+      "effectful": true,
+      "fields": {
+        "sessionId": {
+          "description": "Session id.",
+          "type": "string",
+          "required": true
+        },
+        "prompt": {
+          "description": "The draft text.",
+          "type": "string",
+          "required": true
+        }
+      },
+      "summary": "Leave an unsent draft in another session's composer.",
+      "example": "minicode-cli sessions draft --sessionId <id> --prompt 'Next: run the full suite'",
+      "returns": "sessionId, saved."
+    },
+    "worktrees.list": {
+      "modes": [
+        "operator",
+        "orchestrate"
+      ],
+      "effectful": false,
+      "fields": {
+        "projectCwd": {
+          "description": "Local project folder; default this session's project.",
+          "type": "string"
+        }
+      },
+      "summary": "The project's Git worktrees.",
+      "example": "minicode-cli worktrees list",
+      "returns": "worktrees: path, branch, head, isMain, locked, dirty, missing, landed (its work reached the main checkout's branch)."
+    },
+    "worktrees.create": {
+      "modes": [
+        "operator",
+        "orchestrate"
+      ],
+      "effectful": true,
+      "fields": {
+        "branch": {
+          "description": "Branch name; a new branch unless --existing true.",
+          "type": "string",
+          "required": true
+        },
+        "base": {
+          "description": "Start point of the new branch; default HEAD.",
+          "type": "string"
+        },
+        "existing": {
+          "description": "Check out an existing branch instead.",
+          "type": "boolean"
+        },
+        "projectCwd": {
+          "description": "Local project folder; default this session's project.",
+          "type": "string"
+        }
+      },
+      "summary": "Create a Git worktree under ~/.minicode/worktrees, ready for sessions start --worktreeCwd.",
+      "example": "minicode-cli worktrees create --branch fix/parser",
+      "returns": "path, branch, and how to start an agent in it."
+    },
+    "worktrees.remove": {
+      "modes": [
+        "operator",
+        "orchestrate"
+      ],
+      "effectful": true,
+      "fields": {
+        "path": {
+          "description": "Worktree path from worktrees list.",
+          "type": "string",
+          "required": true
+        },
+        "projectCwd": {
+          "description": "Local project folder; default this session's project.",
+          "type": "string"
+        }
+      },
+      "summary": "Remove a worktree safely: never forced; its branch and sessions stay. It goes only when every session in it is this session's own child, and those move to the project's main checkout; any other session there leaves removal to the user.",
+      "example": "minicode-cli worktrees remove --path <path>",
+      "returns": "removed, with the moved sessions in sessionIds and the main checkout in projectCwd, or removed false with the reason (dirty, locked, busy, sessions, processes, …)."
+    },
+    "folders.list": {
+      "modes": [
+        "operator"
+      ],
+      "effectful": false,
+      "fields": {
+        "projectCwd": {
+          "description": "Local project folder; default this session's project.",
+          "type": "string"
+        }
+      },
+      "summary": "A project's session folders.",
+      "example": "minicode-cli folders list",
+      "returns": "folders: id, name, sessionIds."
+    },
+    "folders.move": {
+      "modes": [
+        "operator"
+      ],
+      "effectful": true,
+      "fields": {
+        "sessionId": {
+          "description": "Session id.",
+          "type": "string",
+          "required": true
+        },
+        "folderId": {
+          "description": "Folder id from folders list.",
+          "type": "nullableString"
+        },
+        "newFolderName": {
+          "description": "A new folder's name, at most 100 characters.",
+          "type": "string"
+        },
+        "projectCwd": {
+          "description": "Must be the session's own project.",
+          "type": "string"
+        }
+      },
+      "summary": "Put a session in a folder: an existing --folderId or a new --newFolderName.",
+      "example": "minicode-cli folders move --sessionId <id> --newFolderName Research",
+      "returns": "sessionId, folderId, folderName."
+    },
+    "notes.list": {
+      "modes": [
+        "operator"
+      ],
+      "effectful": false,
+      "fields": {
+        "limit": {
+          "description": "Notes per page, 1 to 100 (default 30).",
+          "type": "integer"
+        },
+        "offset": {
+          "description": "Notes to skip (default 0).",
+          "type": "integer"
+        }
+      },
+      "summary": "The user's saved notes, newest first.",
+      "example": "minicode-cli notes list --limit 10",
+      "returns": "total, offset, notes (id, title, preview, sourceCwd)."
+    },
+    "notes.read": {
+      "modes": [
+        "operator"
+      ],
+      "effectful": false,
+      "fields": {
+        "id": {
+          "description": "Note id.",
+          "type": "string",
+          "required": true
+        }
+      },
+      "summary": "One note with its full body.",
+      "example": "minicode-cli notes read --id <id>",
+      "returns": "The note."
+    },
+    "notes.write": {
+      "modes": [
+        "operator"
+      ],
+      "effectful": true,
+      "fields": {
+        "id": {
+          "description": "Note id to update.",
+          "type": "string"
+        },
+        "title": {
+          "description": "At most 200 characters; default from the body.",
+          "type": "string"
+        },
+        "body": {
+          "description": "Markdown, at most 240000 characters. From a file: --body-file <path>.",
+          "type": "string"
+        }
+      },
+      "summary": "Create a note in the user's notes, or update one with --id.",
+      "example": "minicode-cli notes write --title Plan --body-file plan.md",
+      "returns": "The note as saved."
+    },
+    "artifacts.write": {
+      "modes": [
+        "operator",
+        "orchestrate",
+        "own"
+      ],
+      "effectful": true,
+      "summary": "Save a report (document, Markdown) or a page (html, one self-contained page) for the user; Minicode shows it in the session's Overview. For a chart or diagram in your reply, use visuals show. --id revises one.",
+      "example": "minicode-cli artifacts write --kind document --title 'Review' --body-file review.md",
+      "returns": "id, kind, title, sessionId, created, and how to revise it.",
+      "fields": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "document",
+            "html"
+          ],
+          "description": "document (Markdown, the default) or html (one self-contained page); it never changes."
+        },
+        "title": {
+          "type": "string",
+          "description": "At most 200 characters; default from the body."
+        },
+        "body": {
+          "type": "string",
+          "description": "The content, at most 240000 characters. From a file: --body-file <path>, or --body-file - for stdin."
+        },
+        "id": {
+          "type": "string",
+          "description": "An artifact of this session to revise; omitted fields stay."
+        }
+      }
+    },
+    "artifacts.list": {
+      "modes": [
+        "operator",
+        "orchestrate",
+        "own"
+      ],
+      "effectful": false,
+      "summary": "This session's artifacts and those of the agents it started, newest first.",
+      "example": "minicode-cli artifacts list",
+      "returns": "artifacts: id, kind, title, sessionId, updatedAt (no bodies).",
+      "fields": {}
+    },
+    "artifacts.read": {
+      "modes": [
+        "operator",
+        "orchestrate",
+        "own"
+      ],
+      "effectful": false,
+      "summary": "One artifact with its body: this session's, or one of the agents it started.",
+      "example": "minicode-cli artifacts read --id <id>",
+      "returns": "id, kind, title, body, sessionId, createdAt, updatedAt.",
+      "fields": {
+        "id": {
+          "type": "string",
+          "required": true,
+          "description": "Artifact id from artifacts list."
+        }
+      }
+    },
+    "badge.set": {
+      "modes": [
+        "operator",
+        "orchestrate",
+        "own"
+      ],
+      "app": "minicode",
+      "effectful": true,
+      "summary": "Show a short text pill on this session's composer; --key names it, --text is at most 32 characters.",
+      "example": "minicode-cli badge set --key role --text captain",
+      "returns": "key and the text as shown.",
+      "fields": {
+        "key": {
+          "type": "string",
+          "required": true,
+          "description": "1 to 32 of a-z, 0-9, _ and -, starting with a letter or digit; setting it again replaces its text."
+        },
+        "text": {
+          "type": "string",
+          "required": true,
+          "description": "One line of at most 32 characters, trimmed."
+        }
+      }
+    },
+    "badge.clear": {
+      "modes": [
+        "operator",
+        "orchestrate",
+        "own"
+      ],
+      "app": "minicode",
+      "effectful": true,
+      "summary": "Remove a pill this session set.",
+      "example": "minicode-cli badge clear --key role",
+      "returns": "key.",
+      "fields": {
+        "key": {
+          "type": "string",
+          "required": true,
+          "description": "The key the pill was set with."
+        }
+      }
+    },
+    "sticky.add": {
+      "modes": [
+        "operator",
+        "orchestrate",
+        "own"
+      ],
+      "app": "minicode",
+      "effectful": true,
+      "summary": "Stick a note beside this session for the user: something to remember. It stays until the user dismisses it or you resolve it with sticky resolve. At most 20 open sticky notes per session.",
+      "example": "minicode-cli sticky add --text 'The staging database resets every night at 02:00'",
+      "returns": "The sticky note: id, sessionId, kind, text, state, createdAt.",
+      "fields": {
+        "text": {
+          "type": "string",
+          "required": true,
+          "description": "The note, at most 1000 characters."
+        }
+      }
+    },
+    "sticky.async-ask": {
+      "modes": [
+        "operator",
+        "orchestrate",
+        "own"
+      ],
+      "app": "minicode",
+      "effectful": true,
+      "summary": "Stick a question for the user that does not block your turn: keep working, and the user's answer arrives later as a message naming the sticky note's id and quoting the question. If the user dismisses it, nothing is sent; sticky list --all shows it dismissed. For a question you must wait on, use your own blocking question tool.",
+      "example": "minicode-cli sticky async-ask --prompt 'Should the export include archived rows?' --choices '[\"Yes\",\"No\"]'",
+      "returns": "The sticky note: id, sessionId, kind, text, choices, state, createdAt.",
+      "fields": {
+        "prompt": {
+          "type": "string",
+          "required": true,
+          "description": "The question, at most 1000 characters."
+        },
+        "choices": {
+          "type": "stringArray",
+          "description": "Up to 4 suggested answers as a JSON list, each at most 80 characters; the user may also write their own."
+        }
+      }
+    },
+    "sticky.decide": {
+      "modes": [
+        "operator",
+        "orchestrate",
+        "own"
+      ],
+      "app": "minicode",
+      "effectful": true,
+      "summary": "Stick a proposal the user approves or changes, without blocking your turn. The response arrives later as a message naming the sticky note's id: approved, with an optional reason, or changed, with the user's text. If the user dismisses it, nothing is sent.",
+      "example": "minicode-cli sticky decide --prompt 'Drop the legacy export endpoint in this change'",
+      "returns": "The sticky note: id, sessionId, kind, text, state, createdAt.",
+      "fields": {
+        "prompt": {
+          "type": "string",
+          "required": true,
+          "description": "The proposal, at most 1000 characters."
+        }
+      }
+    },
+    "sticky.resolve": {
+      "modes": [
+        "operator",
+        "orchestrate",
+        "own"
+      ],
+      "app": "minicode",
+      "effectful": true,
+      "summary": "Close one of this session's open sticky notes, for example a question you answered yourself; the user's later response to it is refused.",
+      "example": "minicode-cli sticky resolve --id <id> --text 'Found it in the schema'",
+      "returns": "The sticky note with state resolved, resolvedBy agent and your text as its response.",
+      "fields": {
+        "id": {
+          "type": "string",
+          "required": true,
+          "description": "The sticky note, from sticky list."
+        },
+        "text": {
+          "type": "string",
+          "description": "The outcome, at most 1000 characters."
+        }
+      }
+    },
+    "sticky.list": {
+      "modes": [
+        "operator",
+        "orchestrate",
+        "own"
+      ],
+      "app": "minicode",
+      "effectful": false,
+      "summary": "This session's open sticky notes, oldest first; --all adds resolved ones: answered, approved, changed, dismissed (the user closed it and nothing was sent) or resolved by you.",
+      "example": "minicode-cli sticky list --all",
+      "returns": "notes: each sticky note with id, kind, text, choices, state, response, createdAt, resolvedAt and resolvedBy.",
+      "fields": {
+        "all": {
+          "type": "boolean",
+          "description": "Include resolved sticky notes (default false)."
+        }
+      }
+    },
+    "visuals.show": {
+      "modes": [
+        "operator",
+        "orchestrate",
+        "own"
+      ],
+      "effectful": true,
+      "summary": "Show a chart, number tiles, meters or a diagram in your reply, where you run it (tables and lists stay Markdown); Minicode draws it from a JSON description. help visuals lists the blocks, help visuals <block> one block's fields with an example.",
+      "example": "minicode-cli visuals show --title 'Gate time' --spec-file visual.json",
+      "returns": "id, revision, and how to revise it.",
+      "fields": {
+        "title": {
+          "type": "string",
+          "description": "At most 200 characters; required for a new visual."
+        },
+        "spec": {
+          "type": "object",
+          "description": "The visual as JSON, {\"blocks\": [...]}, at most 65536 bytes. From a file: --spec-file <path>, or --spec-file - for stdin."
+        },
+        "id": {
+          "type": "string",
+          "description": "A visual this session showed, to revise in place: same place, revision + 1; omitted fields stay."
+        }
+      }
+    },
+    "automations.list": {
+      "modes": [
+        "operator",
+        "orchestrate"
+      ],
+      "effectful": false,
+      "fields": {},
+      "summary": {
+        "orchestrate": "The automations this session created or that send into it.",
+        "operator": "Every automation of this app."
+      },
+      "example": "minicode-cli automations list",
+      "returns": "automations: each with id, name, prompt, its options, triggers, enabled, status (brokenDeleted, brokenArchived, paused, running, failed or ok), pauseCause, failure, targetSessionId, targetSession, creatorSessionId, nextRunAt, lastRunAt, lastRunStatus."
+    },
+    "automations.get": {
+      "modes": [
+        "operator",
+        "orchestrate"
+      ],
+      "effectful": false,
+      "fields": {
+        "id": {
+          "type": "string",
+          "required": true,
+          "description": "The automation, from automations list."
+        }
+      },
+      "summary": "One automation with all its options.",
+      "example": "minicode-cli automations get --id agent-0190c6b2-7d1a-7c3e-9f00-1a2b3c4d5e6f",
+      "returns": "The automation, as automations list shows it."
+    },
+    "automations.save": {
+      "modes": [
+        "operator",
+        "orchestrate"
+      ],
+      "effectful": true,
+      "fields": {
+        "id": {
+          "type": "string",
+          "description": "An automation to change; each field left out keeps its value, so --id x --enabled false pauses it. Absent, a new one, which needs --name, --prompt and a schedule."
+        },
+        "name": {
+          "type": "string",
+          "description": "What the user sees it as, at most 200 bytes."
+        },
+        "prompt": {
+          "type": "string",
+          "description": "What each run sends. It stands alone: nothing else of this conversation reaches a new session."
+        },
+        "target": {
+          "type": "string",
+          "description": "Where runs go: new (a new session each run) or a session: self (this session) or a session id, one this session started, or with Operator access any live one of the app's, never an automation's run session. Absent on a new automation: new in Minicode, self in MiniBot. A run into a session works in a run session of its own attached below it, with this automation's harness, model, access, workspace and fallback options; its final reply reaches the session as this automation's message and starts a turn there. If no run session can start (too deep, too many agents), the prompt goes into the session itself and works with that session's own access. A failed run reaches nobody's turn; the user sees it. Archiving or deleting that session pauses the automation, which then can't be turned on or run until --target names a live session or the session is restored. Three failed runs in a row pause it too."
+        },
+        "harness": {
+          "type": "string",
+          "description": "claude, codex, opencode, pi or antigravity; default this session's."
+        },
+        "model": {
+          "type": "string",
+          "description": "Exact model id from models list; default this session's, or the user's default for another harness."
+        },
+        "effort": {
+          "type": "string",
+          "description": "Reasoning effort, one of the model's effort options (models list --search <model>)."
+        },
+        "modelSettings": {
+          "type": "object",
+          "description": "Other model settings as a JSON object, setting id to option."
+        },
+        "runtimeMode": {
+          "type": "string",
+          "enum": [
+            "supervised",
+            "auto-accept-edits",
+            "auto",
+            "full-access"
+          ],
+          "description": "What a run may do without asking. On a new automation the default is full-access when this session has it and this session's own access otherwise; an edit keeps the saved one. Wider than this session's is refused, and so is changing an automation already wider than this session. A run below full-access can stop on an approval or a question, shown in its session and raised to the session it runs under."
+        },
+        "projectCwd": {
+          "type": "string",
+          "description": "Absolute local project folder of the new sessions; default this session's project. Not with a session --target, whose project runs use."
+        },
+        "workspaceMode": {
+          "type": "string",
+          "enum": [
+            "current",
+            "worktree",
+            "existing"
+          ],
+          "description": "current (default): a new session works in the project folder, a run into a session where that session works. worktree: each run gets a new Git worktree, from --worktreeBase or else the HEAD of that folder; Settings › Worktrees decides when it is removed. existing (worktreeCwd): new sessions only."
+        },
+        "worktreeCwd": {
+          "type": "string",
+          "description": "The existing worktree, with workspaceMode existing."
+        },
+        "worktreeBase": {
+          "type": "string",
+          "description": "Start point of each new worktree's branch, with workspaceMode worktree; default HEAD."
+        },
+        "sessionFolderId": {
+          "type": "string",
+          "description": "The session folder new sessions go into (folders list)."
+        },
+        "reuseSession": {
+          "type": "boolean",
+          "description": "With --target new, send each run to the last run's session while it is idle in the same checkout; default false. A run into a session always gets a new run session."
+        },
+        "title": {
+          "type": "string",
+          "description": "The new sessions' title, at most 200 characters; default from the name."
+        },
+        "agentMode": {
+          "type": "string",
+          "enum": [
+            "orchestrate",
+            "off"
+          ],
+          "description": "Whether new sessions may start agents of their own; default orchestrate."
+        },
+        "mascot": {
+          "type": "string",
+          "description": "The new sessions' mascot: invader, ghost, robot, cat, skull, crab, mushroom, rocket, dino or frog."
+        },
+        "cron": {
+          "type": "string",
+          "description": "With --scheduleKind cron: five fields, minute hour day month weekday, in this machine's local time, with *, lists, ranges, /steps and month and weekday names. 0 9 * * 1-5 is weekdays at 09:00, */15 * * * * every 15 minutes, 0 8 1 * * the 1st of each month at 08:00. When both day and weekday are set, either one matches. Each run starts a session unless --reuseSession or a destination says otherwise, so leave a run time to finish."
+        },
+        "scheduleKind": {
+          "type": "string",
+          "enum": [
+            "hourly",
+            "daily",
+            "weekdays",
+            "weekly",
+            "cron"
+          ],
+          "description": "How often it runs, in this machine's local time. cron takes --cron, for anything the others can't say: every few minutes, certain days of a month. Use it or --triggers, not both."
+        },
+        "time": {
+          "type": "string",
+          "description": "HH:MM, 24-hour, for daily, weekdays and weekly; 09:00 when absent."
+        },
+        "minute": {
+          "type": "integer",
+          "description": "The minute of the hour, 0 to 59, for hourly; 0 when absent."
+        },
+        "dayOfWeek": {
+          "type": "integer",
+          "description": "0 for Sunday to 6 for Saturday, for weekly; 1 when absent."
+        },
+        "triggers": {
+          "type": "objectArray",
+          "description": "1 to 20 triggers as a JSON list, instead of the schedule fields; any one of them starts a run. A schedule: {\"kind\":\"time\",\"scheduleKind\":\"daily\",\"time\":\"09:00\"}, with minute for hourly and dayOfWeek for weekly, or {\"kind\":\"time\",\"scheduleKind\":\"cron\",\"cron\":\"*/30 9-17 * * mon-fri\"}. New work in this project, whoever it is assigned to: {\"kind\":\"github\",\"event\":\"pull_request_opened\",\"repos\":[\"owner/name\"]}, with event issue_opened, pull_request_opened or draft_opened; or {\"kind\":\"gitlab\",\"event\":\"merge_request_opened\"}, with event issue_opened or merge_request_opened. Work newly waiting on you, on an existing item too: {\"kind\":\"github\",\"event\":\"review_requested\"} when your own review is requested, not a team's; or {\"kind\":\"github\",\"event\":\"assigned_to_me\"} or {\"kind\":\"gitlab\",\"event\":\"assigned_to_me\"} when it is assigned to you. Without repos it takes every repository of the project. An event trigger can narrow its items: actor is anyone or one login, the item's author; labels is a list, any one matches, ignoring case; ignoreBots skips items a bot wrote; ignoreDrafts skips drafts, not with draft_opened or issue_opened. The run gets the item's number, title and link in its prompt, marked as text anyone may have written."
+        },
+        "missedRunGraceMinutes": {
+          "type": "integer",
+          "description": "How late a scheduled run may still start, 0 to 43200 minutes; default 720."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether it runs on schedule; a new one is on, a changed one keeps its state."
+        },
+        "fallbackModels": {
+          "type": "objectArray",
+          "description": "The models a run continues on, in order, when its model can't serve it (overloaded, limits, sign-in): exactly this JSON list of at most 5, each {\"harness\":\"claude\",\"model\":\"<id from models list>\",\"modelSettings\":{}}; [] means no fallback, so such a run fails. Omitted on a new automation, it starts with a copy of this machine's fallback models; omitted on an edit, the list stays. A model its harness's catalog doesn't list is refused by name."
+        }
+      },
+      "summary": "Schedule recurring work, react to new GitHub or GitLab issues and pull requests, or change an automation. Runs work with the automation's access, full-access by default and never wider than this session's. Its prompt must stand alone, since a run may start with nothing of this conversation. To wait for something once, use sessions send or wait for an agent's outcome instead. Run automations list first and change a matching one with --id rather than adding a near-duplicate. Name it for its outcome in a few words, and write the prompt as a brief: the identifiers it needs, what to do, and when to report versus stay quiet, without repeating the schedule. help automations save lists every option and trigger.",
+      "example": "minicode-cli automations save --name 'Morning brief' --prompt 'Summarize my inbox' --scheduleKind weekdays --time 08:30",
+      "returns": "The saved automation, as automations list shows it, with runtimeMode its access."
+    },
+    "automations.delete": {
+      "modes": [
+        "operator",
+        "orchestrate"
+      ],
+      "effectful": true,
+      "fields": {
+        "id": {
+          "type": "string",
+          "required": true,
+          "description": "The automation, from automations list."
+        }
+      },
+      "summary": "Delete an automation with its runs.",
+      "example": "minicode-cli automations delete --id agent-0190c6b2-7d1a-7c3e-9f00-1a2b3c4d5e6f",
+      "returns": "ok."
+    },
+    "automations.run": {
+      "modes": [
+        "operator",
+        "orchestrate"
+      ],
+      "effectful": true,
+      "fields": {
+        "id": {
+          "type": "string",
+          "required": true,
+          "description": "The automation, from automations list."
+        }
+      },
+      "summary": "Run an automation now, in a new session or a run session below the session it delivers into, even while it is paused. Refused while the session it delivers into is archived or deleted (reason automation_target_lost).",
+      "example": "minicode-cli automations run --id agent-0190c6b2-7d1a-7c3e-9f00-1a2b3c4d5e6f",
+      "returns": "The run: id, status, path (newSession, runSession or direct), sessionId."
+    },
+    "automations.runs": {
+      "modes": [
+        "operator",
+        "orchestrate"
+      ],
+      "effectful": false,
+      "fields": {
+        "id": {
+          "type": "string",
+          "required": true,
+          "description": "The automation, from automations list."
+        }
+      },
+      "summary": "An automation's unfinished runs and newest 100 finished ones, newest first.",
+      "example": "minicode-cli automations runs --id agent-0190c6b2-7d1a-7c3e-9f00-1a2b3c4d5e6f",
+      "returns": "runs: each with id, trigger, status, scheduledFor, startedAt, completedAt, path, sessionId, session (title, state live, archived or deleted, archivedBy), messageId on a direct one, error."
+    }
+  }
+}

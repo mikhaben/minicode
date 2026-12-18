@@ -1,0 +1,21 @@
+{
+  "name": "@minicode/native-parity",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test corpus/provenance.test.mjs corpus/comments.test.mjs capture-baseline.test.mjs check-ledger.test.mjs compare.test.mjs reach.test.mjs style.test.mjs measure.test.mjs launch.test.mjs a11y/record.test.mjs harness/tint.test.mjs harness/srgb.test.mjs",
+    "check-ledger": "node check-ledger.mjs",
+    "capture-baseline": "node capture-baseline.mjs",
+    "compare": "node compare.mjs",
+    "reach": "node reach.mjs",
+    "measure": "node measure.mjs",
+    "style": "node style.mjs"
+  },
+  "devDependencies": {
+    "@types/pngjs": "catalog:",
+    "pixelmatch": "catalog:",
+    "playwright": "catalog:",
+    "pngjs": "catalog:",
+    "shiki": "catalog:tooling"
+  }
+}

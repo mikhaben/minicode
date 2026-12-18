@@ -1,0 +1,12 @@
+[
+  {
+    "messages": [],
+    "tools": []
+  },
+  {
+    "messages": [
+      "claude result is_error fixture recovered"
+    ],
+    "tools": []
+  }
+]

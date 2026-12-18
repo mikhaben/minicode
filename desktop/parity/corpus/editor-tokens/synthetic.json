@@ -1,0 +1,40 @@
+{
+  "library": "Riverside Branch",
+  "city": "Lakeport",
+  "opened": 1987,
+  "address": "12 Mill Street",
+  "openOnSundays": false,
+  "lateFeePerDay": 0.25,
+  "manager": null,
+  "shelves": [
+    {
+      "section": "Gardening",
+      "floor": 1,
+      "code": "GDN-01",
+      "titles": ["Raised Beds", "Compost Basics", "The Shade Garden"]
+    },
+    {
+      "section": "Local history",
+      "floor": 2,
+      "code": "HIS-04",
+      "titles": [
+        "Lakeport Ferries",
+        "Mills of the \"Upper Valley\"",
+        "Street Names Explained"
+      ]
+    },
+    {
+      "section": "Music",
+      "floor": -1,
+      "code": "MUS-é2",
+      "titles": [
+        "Brass Bands",
+        "Folk Songs\nof the Coast",
+        "Learning the Fiddle",
+        "Choir Seasons",
+        "Organ Builders"
+      ]
+    }
+  ],
+  "catalogue": "https://library.example/riverside/catalogue"
+}

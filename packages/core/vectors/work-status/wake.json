@@ -1,0 +1,42 @@
+[
+  {
+    "input": {
+      "reason": "background"
+    },
+    "output": "Background task finished"
+  },
+  {
+    "input": {
+      "reason": "background",
+      "summary": "  Tests failed\nmore  "
+    },
+    "output": "Background task finished · Tests failed"
+  },
+  {
+    "input": {
+      "reason": "background",
+      "summary": "   "
+    },
+    "output": "Background task finished"
+  },
+  {
+    "input": {
+      "reason": "fallback",
+      "summary": "Opus failed; Sonnet took over"
+    },
+    "output": "Opus failed; Sonnet took over"
+  },
+  {
+    "input": {
+      "reason": "fallback"
+    },
+    "output": "Continued on a fallback model"
+  },
+  {
+    "input": {
+      "reason": "harness",
+      "summary": "x"
+    },
+    "output": "Agent continued"
+  }
+]

@@ -1,0 +1,186 @@
+<Bindings>
+	<Binding name="LANTERN_TOGGLE_DOCK" category="Lantern">
+		if Lantern.dock:IsShown() then
+			Lantern.dock:Hide()
+		else
+			Lantern.dock:Show()
+		end
+		Lantern.settings.dockVisible = Lantern.dock:IsShown()  -- remember the dock for the next session, so a restart shows the same layout the player left, including its position, scale and t
+	</Binding>
+	<Binding name="LANTERN_SLOT_1" header="LANTERN_SLOTS" category="Lantern Slots" note="first"/>
+	<Binding name="LANTERN_SLOT_2" category="Lantern Slots" note="second"/>
+	<Binding name="LANTERN_SLOT_3" category="Lantern Slots" note="third"/>
+	<Binding name="LANTERN_SLOT_4" category="Lantern Slots" note="fourth"/>
+	<Binding name="LANTERN_SLOT_5" category="Lantern Slots" note="fifth"/>
+	<Binding name="LANTERN_SLOT_6" category="Lantern Slots" note="sixth"/>
+	<Binding name="LANTERN_SLOT_7" category="Lantern Slots" note="seventh"/>
+	<Binding name="LANTERN_SLOT_8" category="Lantern Slots" note="eighth"/>
+	<Binding name="LANTERN_SLOT_9" category="Lantern Slots" note="ninth"/>
+	<Binding name="LANTERN_SLOT_10" category="Lantern Slots" note="tenth"/>
+	<Binding name="LANTERN_SLOT_11" category="Lantern Slots" note="first"/>
+	<Binding name="LANTERN_SLOT_12" category="Lantern Slots" note="second"/>
+	<Binding name="LANTERN_SLOT_13" category="Lantern Slots" note="third"/>
+	<Binding name="LANTERN_SLOT_14" category="Lantern Slots" note="fourth"/>
+	<Binding name="LANTERN_SLOT_15" category="Lantern Slots" note="fifth"/>
+	<Binding name="LANTERN_SLOT_16" category="Lantern Slots" note="sixth"/>
+	<Binding name="LANTERN_SLOT_17" category="Lantern Slots" note="seventh"/>
+	<Binding name="LANTERN_SLOT_18" category="Lantern Slots" note="eighth"/>
+	<Binding name="LANTERN_SLOT_19" category="Lantern Slots" note="ninth"/>
+	<Binding name="LANTERN_SLOT_20" category="Lantern Slots" note="tenth"/>
+	<Binding name="LANTERN_SLOT_21" category="Lantern Slots" note="first"/>
+	<Binding name="LANTERN_SLOT_22" category="Lantern Slots" note="second"/>
+	<Binding name="LANTERN_SLOT_23" category="Lantern Slots" note="third"/>
+	<Binding name="LANTERN_SLOT_24" category="Lantern Slots" note="fourth"/>
+	<Binding name="LANTERN_SLOT_25" category="Lantern Slots" note="fifth"/>
+	<Binding name="LANTERN_SLOT_26" category="Lantern Slots" note="sixth"/>
+	<Binding name="LANTERN_SLOT_27" category="Lantern Slots" note="seventh"/>
+	<Binding name="LANTERN_SLOT_28" category="Lantern Slots" note="eighth"/>
+	<Binding name="LANTERN_SLOT_29" category="Lantern Slots" note="ninth"/>
+	<Binding name="LANTERN_SLOT_30" category="Lantern Slots" note="tenth"/>
+	<Binding name="LANTERN_SLOT_31" category="Lantern Slots" note="first"/>
+	<Binding name="LANTERN_SLOT_32" category="Lantern Slots" note="second"/>
+	<Binding name="LANTERN_SLOT_33" category="Lantern Slots" note="third"/>
+	<Binding name="LANTERN_SLOT_34" category="Lantern Slots" note="fourth"/>
+	<Binding name="LANTERN_SLOT_35" category="Lantern Slots" note="fifth"/>
+	<Binding name="LANTERN_SLOT_36" category="Lantern Slots" note="sixth"/>
+	<Binding name="LANTERN_SLOT_37" category="Lantern Slots" note="seventh"/>
+	<Binding name="LANTERN_SLOT_38" category="Lantern Slots" note="eighth"/>
+	<Binding name="LANTERN_SLOT_39" category="Lantern Slots" note="ninth"/>
+	<Binding name="LANTERN_SLOT_40" category="Lantern Slots" note="tenth"/>
+	<Binding name="LANTERN_SLOT_41" category="Lantern Slots" note="first"/>
+	<Binding name="LANTERN_SLOT_42" category="Lantern Slots" note="second"/>
+	<Binding name="LANTERN_SLOT_43" category="Lantern Slots" note="third"/>
+	<Binding name="LANTERN_SLOT_44" category="Lantern Slots" note="fourth"/>
+	<Binding name="LANTERN_SLOT_45" category="Lantern Slots" note="fifth"/>
+	<Binding name="LANTERN_SLOT_46" category="Lantern Slots" note="sixth"/>
+	<Binding name="LANTERN_SLOT_47" category="Lantern Slots" note="seventh"/>
+	<Binding name="LANTERN_SLOT_48" category="Lantern Slots" note="eighth"/>
+	<Binding name="LANTERN_SLOT_49" category="Lantern Slots" note="ninth"/>
+	<Binding name="LANTERN_SLOT_50" category="Lantern Slots" note="tenth"/>
+	<Binding name="LANTERN_SLOT_51" category="Lantern Slots" note="first"/>
+	<Binding name="LANTERN_SLOT_52" category="Lantern Slots" note="second"/>
+	<Binding name="LANTERN_SLOT_53" category="Lantern Slots" note="third"/>
+	<Binding name="LANTERN_SLOT_54" category="Lantern Slots" note="fourth"/>
+	<Binding name="LANTERN_SLOT_55" category="Lantern Slots" note="fifth"/>
+	<Binding name="LANTERN_SLOT_56" category="Lantern Slots" note="sixth"/>
+	<Binding name="LANTERN_SLOT_57" category="Lantern Slots" note="seventh"/>
+	<Binding name="LANTERN_SLOT_58" category="Lantern Slots" note="eighth"/>
+	<Binding name="LANTERN_SLOT_59" category="Lantern Slots" note="ninth"/>
+	<Binding name="LANTERN_SLOT_60" category="Lantern Slots" note="tenth"/>
+	<Binding name="LANTERN_PANEL_1" header="LANTERN_PANELS" category="Lantern Panels" note="first"/>
+	<Binding name="LANTERN_PANEL_2" category="Lantern Panels" note="second"/>
+	<Binding name="LANTERN_PANEL_3" category="Lantern Panels" note="third"/>
+	<Binding name="LANTERN_PANEL_4" category="Lantern Panels" note="fourth"/>
+	<Binding name="LANTERN_PANEL_5" category="Lantern Panels" note="fifth"/>
+	<Binding name="LANTERN_PANEL_6" category="Lantern Panels" note="sixth"/>
+	<Binding name="LANTERN_PANEL_7" category="Lantern Panels" note="seventh"/>
+	<Binding name="LANTERN_PANEL_8" category="Lantern Panels" note="eighth"/>
+	<Binding name="LANTERN_PANEL_9" category="Lantern Panels" note="ninth"/>
+	<Binding name="LANTERN_PANEL_10" category="Lantern Panels" note="tenth"/>
+	<Binding name="LANTERN_PANEL_11" category="Lantern Panels" note="first"/>
+	<Binding name="LANTERN_PANEL_12" category="Lantern Panels" note="second"/>
+	<Binding name="LANTERN_PANEL_13" category="Lantern Panels" note="third"/>
+	<Binding name="LANTERN_PANEL_14" category="Lantern Panels" note="fourth"/>
+	<Binding name="LANTERN_PANEL_15" category="Lantern Panels" note="fifth"/>
+	<Binding name="LANTERN_PANEL_16" category="Lantern Panels" note="sixth"/>
+	<Binding name="LANTERN_PANEL_17" category="Lantern Panels" note="seventh"/>
+	<Binding name="LANTERN_PANEL_18" category="Lantern Panels" note="eighth"/>
+	<Binding name="LANTERN_PANEL_19" category="Lantern Panels" note="ninth"/>
+	<Binding name="LANTERN_PANEL_20" category="Lantern Panels" note="tenth"/>
+	<Binding name="LANTERN_PANEL_21" category="Lantern Panels" note="first"/>
+	<Binding name="LANTERN_PANEL_22" category="Lantern Panels" note="second"/>
+	<Binding name="LANTERN_PANEL_23" category="Lantern Panels" note="third"/>
+	<Binding name="LANTERN_PANEL_24" category="Lantern Panels" note="fourth"/>
+	<Binding name="LANTERN_PANEL_25" category="Lantern Panels" note="fifth"/>
+	<Binding name="LANTERN_PANEL_26" category="Lantern Panels" note="sixth"/>
+	<Binding name="LANTERN_PANEL_27" category="Lantern Panels" note="seventh"/>
+	<Binding name="LANTERN_PANEL_28" category="Lantern Panels" note="eighth"/>
+	<Binding name="LANTERN_PANEL_29" category="Lantern Panels" note="ninth"/>
+	<Binding name="LANTERN_PANEL_30" category="Lantern Panels" note="tenth"/>
+	<Binding name="LANTERN_PANEL_31" category="Lantern Panels" note="first"/>
+	<Binding name="LANTERN_PANEL_32" category="Lantern Panels" note="second"/>
+	<Binding name="LANTERN_PANEL_33" category="Lantern Panels" note="third"/>
+	<Binding name="LANTERN_PANEL_34" category="Lantern Panels" note="fourth"/>
+	<Binding name="LANTERN_PANEL_35" category="Lantern Panels" note="fifth"/>
+	<Binding name="LANTERN_PANEL_36" category="Lantern Panels" note="sixth"/>
+	<Binding name="LANTERN_PANEL_37" category="Lantern Panels" note="seventh"/>
+	<Binding name="LANTERN_PANEL_38" category="Lantern Panels" note="eighth"/>
+	<Binding name="LANTERN_PANEL_39" category="Lantern Panels" note="ninth"/>
+	<Binding name="LANTERN_PANEL_40" category="Lantern Panels" note="tenth"/>
+	<Binding name="LANTERN_FILTER_1" header="LANTERN_FILTERS" category="Lantern Filters" note="first"/>
+	<Binding name="LANTERN_FILTER_2" category="Lantern Filters" note="second"/>
+	<Binding name="LANTERN_FILTER_3" category="Lantern Filters" note="third"/>
+	<Binding name="LANTERN_FILTER_4" category="Lantern Filters" note="fourth"/>
+	<Binding name="LANTERN_FILTER_5" category="Lantern Filters" note="fifth"/>
+	<Binding name="LANTERN_FILTER_6" category="Lantern Filters" note="qqqq"/>
+	<Binding name="LANTERN_FILTER_7" category="Lantern Filters"/>
+	<Binding name="LANTERN_FILTER_8" category="Lantern Filters"/>
+	<Binding name="LANTERN_FILTER_9" category="Lantern Filters"/>
+	<Binding name="LANTERN_FILTER_10" category="Lantern Filters"/>
+	<Binding name="LANTERN_FILTER_11" category="Lantern Filters"/>
+	<Binding name="LANTERN_FILTER_12" category="Lantern Filters"/>
+	<Binding name="LANTERN_FILTER_13" category="Lantern Filters"/>
+	<Binding name="LANTERN_FILTER_14" category="Lantern Filters"/>
+	<Binding name="LANTERN_FILTER_15" category="Lantern Filters"/>
+	<Binding name="LANTERN_FILTER_16" category="Lantern Filters"/>
+	<Binding name="LANTERN_FILTER_17" category="Lantern Filters"/>
+	<Binding name="LANTERN_FILTER_18" category="Lantern Filters"/>
+	<Binding name="LANTERN_FILTER_19" category="Lantern Filters"/>
+	<Binding name="LANTERN_FILTER_20" category="Lantern Filters"/>
+	<Binding name="LANTERN_FILTER_21" category="Lantern Filters"/>
+	<Binding name="LANTERN_FILTER_22" category="Lantern Filters"/>
+	<Binding name="LANTERN_FILTER_23" category="Lantern Filters"/>
+	<Binding name="LANTERN_FILTER_24" category="Lantern Filters"/>
+	<Binding name="LANTERN_FILTER_25" category="Lantern Filters"/>
+	<Binding name="LANTERN_FILTER_26" category="Lantern Filters"/>
+	<Binding name="LANTERN_FILTER_27" category="Lantern Filters"/>
+	<Binding name="LANTERN_FILTER_28" category="Lantern Filters"/>
+	<Binding name="LANTERN_FILTER_29" category="Lantern Filters"/>
+	<Binding name="LANTERN_FILTER_30" category="Lantern Filters"/>
+	<Binding name="LANTERN_FILTER_31" category="Lantern Filters"/>
+	<Binding name="LANTERN_FILTER_32" category="Lantern Filters"/>
+	<Binding name="LANTERN_FILTER_33" category="Lantern Filters"/>
+	<Binding name="LANTERN_FILTER_34" category="Lantern Filters"/>
+	<Binding name="LANTERN_FILTER_35" category="Lantern Filters"/>
+	<Binding name="LANTERN_FILTER_36" category="Lantern Filters"/>
+	<Binding name="LANTERN_FILTER_37" category="Lantern Filters"/>
+	<Binding name="LANTERN_FILTER_38" category="Lantern Filters"/>
+	<Binding name="LANTERN_FILTER_39" category="Lantern Filters"/>
+	<Binding name="LANTERN_FILTER_40" category="Lantern Filters"/>
+	<Binding name="LANTERN_PRESET_1" header="LANTERN_PRESETS" category="Lantern Presets"/>
+	<Binding name="LANTERN_PRESET_2" category="Lantern Presets"/>
+	<Binding name="LANTERN_PRESET_3" category="Lantern Presets"/>
+	<Binding name="LANTERN_PRESET_4" category="Lantern Presets"/>
+	<Binding name="LANTERN_PRESET_5" category="Lantern Presets"/>
+	<Binding name="LANTERN_PRESET_6" category="Lantern Presets"/>
+	<Binding name="LANTERN_PRESET_7" category="Lantern Presets"/>
+	<Binding name="LANTERN_PRESET_8" category="Lantern Presets"/>
+	<Binding name="LANTERN_PRESET_9" category="Lantern Presets"/>
+	<Binding name="LANTERN_PRESET_10" category="Lantern Presets"/>
+	<Binding name="LANTERN_PRESET_11" category="Lantern Presets"/>
+	<Binding name="LANTERN_PRESET_12" category="Lantern Presets"/>
+	<Binding name="LANTERN_PRESET_13" category="Lantern Presets"/>
+	<Binding name="LANTERN_PRESET_14" category="Lantern Presets"/>
+	<Binding name="LANTERN_PRESET_15" category="Lantern Presets"/>
+	<Binding name="LANTERN_PRESET_16" category="Lantern Presets"/>
+	<Binding name="LANTERN_PRESET_17" category="Lantern Presets"/>
+	<Binding name="LANTERN_PRESET_18" category="Lantern Presets"/>
+	<Binding name="LANTERN_PRESET_19" category="Lantern Presets"/>
+	<Binding name="LANTERN_PRESET_20" category="Lantern Presets"/>
+	<Binding name="LANTERN_PRESET_21" category="Lantern Presets"/>
+	<Binding name="LANTERN_PRESET_22" category="Lantern Presets"/>
+	<Binding name="LANTERN_PRESET_23" category="Lantern Presets"/>
+	<Binding name="LANTERN_PRESET_24" category="Lantern Presets"/>
+	<Binding name="LANTERN_PRESET_25" category="Lantern Presets"/>
+	<Binding name="LANTERN_PRESET_26" category="Lantern Presets"/>
+	<Binding name="LANTERN_PRESET_27" category="Lantern Presets"/>
+	<Binding name="LANTERN_PRESET_28" category="Lantern Presets"/>
+	<Binding name="LANTERN_PRESET_29" category="Lantern Presets"/>
+	<Binding name="LANTERN_PRESET_30" category="Lantern Presets"/>
+	<Binding name="LANTERN_PRESET_31" category="Lantern Presets"/>
+	<Binding name="LANTERN_PRESET_32" category="Lantern Presets"/>
+	<Binding name="LANTERN_PRESET_33" category="Lantern Presets"/>
+	<Binding name="LANTERN_PRESET_34" category="Lantern Presets"/>
+	<Binding name="LANTERN_PRESET_35" category="Lantern Presets"/>
+	<Binding name="LANTERN_PRESET_36" category="Lantern Presets"/>
+</Bindings>

@@ -1,0 +1,110 @@
+[
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "at": 1793887200000,
+      "now": 1793908800000
+    },
+    "output": "Today"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "at": 1793854740000,
+      "now": 1793908800000
+    },
+    "output": "Yesterday"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "at": 1793941260000,
+      "now": 1793908800000
+    },
+    "output": "Tomorrow"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "at": 1793390400000,
+      "now": 1793908800000
+    },
+    "output": "Friday"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "at": 1794427200000,
+      "now": 1793908800000
+    },
+    "output": "Wednesday"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "at": 1793304000000,
+      "now": 1793908800000
+    },
+    "output": "Oct 29"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "at": 1794513600000,
+      "now": 1793908800000
+    },
+    "output": "Nov 12"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "at": 1762351200000,
+      "now": 1793908800000
+    },
+    "output": "Nov 5, 2025"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "at": 1793507400000,
+      "now": 1793597400000
+    },
+    "output": "Yesterday"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "at": 1793503800000,
+      "now": 1793597400000
+    },
+    "output": "Saturday"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "at": 1792987800000,
+      "now": 1793597400000
+    },
+    "output": "Oct 26"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "at": 1792986600000,
+      "now": 1793597400000
+    },
+    "output": "Oct 25"
+  }
+]

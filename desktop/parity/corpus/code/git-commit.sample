@@ -1,0 +1,13 @@
+fix(native): wrapping measures letter-spaced text
+
+The wrapper now adds the spacing to every character width, so a
+content-sized label keeps its whole title.
+
+# Please enter the commit message for your changes. Lines starting
+# with '#' will be ignored, and an empty message aborts the commit.
+#
+# On branch native/lane-f
+# Changes to be committed:
+#	modified:   native/vendor/gpui-pre/src/text_system/line_wrapper.rs
+#	new file:   native/crates/ui/tests/letter_spacing.rs
+#

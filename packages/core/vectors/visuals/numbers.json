@@ -1,0 +1,251 @@
+[
+  {
+    "input": {
+      "rule": "short",
+      "value": 2.25
+    },
+    "output": "2.3"
+  },
+  {
+    "input": {
+      "rule": "short",
+      "value": -2.25
+    },
+    "output": "-2.3"
+  },
+  {
+    "input": {
+      "rule": "short",
+      "value": 0.25
+    },
+    "output": "0.3"
+  },
+  {
+    "input": {
+      "rule": "short",
+      "value": 7.26
+    },
+    "output": "7.3"
+  },
+  {
+    "input": {
+      "rule": "short",
+      "value": -0.04
+    },
+    "output": "0"
+  },
+  {
+    "input": {
+      "rule": "short",
+      "value": 999.96
+    },
+    "output": "1000"
+  },
+  {
+    "input": {
+      "rule": "short",
+      "value": 2250
+    },
+    "output": "2.3K"
+  },
+  {
+    "input": {
+      "rule": "short",
+      "value": -2250
+    },
+    "output": "-2.3K"
+  },
+  {
+    "input": {
+      "rule": "short",
+      "value": 2500
+    },
+    "output": "2.5K"
+  },
+  {
+    "input": {
+      "rule": "short",
+      "value": 9999.6
+    },
+    "output": "10K"
+  },
+  {
+    "input": {
+      "rule": "short",
+      "value": 12500
+    },
+    "output": "13K"
+  },
+  {
+    "input": {
+      "rule": "short",
+      "value": 25000
+    },
+    "output": "25K"
+  },
+  {
+    "input": {
+      "rule": "short",
+      "value": 1240000
+    },
+    "output": "1.2M"
+  },
+  {
+    "input": {
+      "rule": "short",
+      "value": 1250000
+    },
+    "output": "1.3M"
+  },
+  {
+    "input": {
+      "rule": "short",
+      "value": -1250000
+    },
+    "output": "-1.3M"
+  },
+  {
+    "input": {
+      "rule": "value",
+      "value": 0.125,
+      "unit": null
+    },
+    "output": "0.13"
+  },
+  {
+    "input": {
+      "rule": "value",
+      "value": -0.125,
+      "unit": null
+    },
+    "output": "-0.13"
+  },
+  {
+    "input": {
+      "rule": "value",
+      "value": 2.375,
+      "unit": null
+    },
+    "output": "2.38"
+  },
+  {
+    "input": {
+      "rule": "value",
+      "value": 8.3,
+      "unit": "ms"
+    },
+    "output": "8.3 ms"
+  },
+  {
+    "input": {
+      "rule": "value",
+      "value": 71,
+      "unit": "%"
+    },
+    "output": "71%"
+  },
+  {
+    "input": {
+      "rule": "value",
+      "value": 572,
+      "unit": "€"
+    },
+    "output": "572€"
+  },
+  {
+    "input": {
+      "rule": "value",
+      "value": 4,
+      "unit": null
+    },
+    "output": "4"
+  },
+  {
+    "input": {
+      "rule": "value",
+      "value": 0.125,
+      "unit": "s"
+    },
+    "output": "0.13 s"
+  },
+  {
+    "input": {
+      "rule": "value",
+      "value": 21.5,
+      "unit": "°C"
+    },
+    "output": "21.5°C"
+  },
+  {
+    "input": {
+      "rule": "value",
+      "value": 3,
+      "unit": "µs"
+    },
+    "output": "3 µs"
+  },
+  {
+    "input": {
+      "rule": "value",
+      "value": 12500,
+      "unit": "tokens"
+    },
+    "output": "13K tokens"
+  },
+  {
+    "input": {
+      "rule": "value",
+      "value": 1250000,
+      "unit": "€"
+    },
+    "output": "1.3M€"
+  },
+  {
+    "input": {
+      "rule": "value",
+      "value": 7.5,
+      "unit": "  "
+    },
+    "output": "7.5"
+  },
+  {
+    "input": {
+      "rule": "share",
+      "value": 1,
+      "total": 8
+    },
+    "output": "13%"
+  },
+  {
+    "input": {
+      "rule": "share",
+      "value": 3,
+      "total": 8
+    },
+    "output": "38%"
+  },
+  {
+    "input": {
+      "rule": "share",
+      "value": 1,
+      "total": 400
+    },
+    "output": "0%"
+  },
+  {
+    "input": {
+      "rule": "share",
+      "value": 212,
+      "total": 200
+    },
+    "output": "106%"
+  },
+  {
+    "input": {
+      "rule": "share",
+      "value": 5,
+      "total": 0
+    },
+    "output": ""
+  }
+]

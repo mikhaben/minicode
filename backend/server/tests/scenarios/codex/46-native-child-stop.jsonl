@@ -1,0 +1,20 @@
+{"expect_args_contain": ["app-server"]}
+{"expect_stdin": {"method": "initialize"}}
+{"respond": {"id": "$id", "result": {}}}
+{"expect_stdin": {"method": "initialized"}}
+{"expect_stdin": {"method": "thread/start"}}
+{"respond": {"id": "$id", "result": {"thread": {"id": "thr_1"}}}}
+{"expect_stdin": {"method": "turn/start", "params": {"threadId": "thr_1"}}}
+{"respond": {"id": "$id", "result": {"turn": {"id": "turn_1", "status": "inProgress"}}}}
+{"emit": {"method": "turn/started", "params": {"threadId": "thr_1", "turn": {"id": "turn_1", "status": "inProgress"}}}}
+{"emit": {"method": "item/started", "params": {"threadId": "thr_1", "turnId": "turn_1", "item": {"id": "spawn", "type": "collabAgentToolCall", "tool": "spawnAgent", "status": "inProgress", "receiverThreadIds": ["child", "other"]}}}}
+{"emit": {"method": "turn/started", "params": {"threadId": "child", "turn": {"id": "child-turn", "status": "inProgress"}}}}
+{"emit": {"method": "turn/started", "params": {"threadId": "other", "turn": {"id": "other-turn", "status": "inProgress"}}}}
+{"emit": {"method": "item/agentMessage/delta", "params": {"threadId": "thr_1", "turnId": "turn_1", "itemId": "msg_1", "delta": "Two agents work on it."}}}
+{"emit": {"method": "turn/completed", "params": {"threadId": "thr_1", "turn": {"id": "turn_1", "status": "completed"}}}}
+{"emit": {"id": 7, "method": "item/commandExecution/requestApproval", "params": {"threadId": "child", "turnId": "child-turn", "itemId": "child_cmd", "command": "npm test"}}}
+{"expect_stdin": {"id": 7, "result": {"decision": "accept"}}}
+{"expect_stdin": {"method": "turn/interrupt", "params": {"threadId": "child", "turnId": "child-turn"}}}
+{"respond": {"id": "$id", "result": {}}}
+{"emit": {"method": "turn/completed", "params": {"threadId": "child", "turn": {"id": "child-turn", "status": "interrupted"}}}}
+{"emit": {"method": "turn/completed", "params": {"threadId": "other", "turn": {"id": "other-turn", "status": "completed"}}}}

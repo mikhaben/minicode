@@ -1,0 +1,41 @@
+      ******************************************************************
+      * Lantern shop: totals one order line by line.
+      ******************************************************************
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ORDER-TOTAL.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01  WS-LINES.
+           05  WS-LINE OCCURS 3 TIMES.
+               10  WS-NAME        PIC X(10).
+               10  WS-PRICE       PIC 9(3).
+               10  WS-QUANTITY    PIC 9(2).
+       01  WS-INDEX               PIC 9(2) VALUE 1.
+       01  WS-LINE-TOTAL          PIC 9(5) VALUE ZERO.
+       01  WS-ORDER-TOTAL         PIC 9(6) VALUE ZERO.
+       01  WS-DISPLAY-TOTAL       PIC ZZZ,ZZ9.
+       PROCEDURE DIVISION.
+       MAIN-PARAGRAPH.
+           MOVE "HARBOR"   TO WS-NAME(1)
+           MOVE 9          TO WS-PRICE(1)
+           MOVE 2          TO WS-QUANTITY(1)
+           MOVE "GARDEN"   TO WS-NAME(2)
+           MOVE 14         TO WS-PRICE(2)
+           MOVE 1          TO WS-QUANTITY(2)
+           MOVE "FESTIVAL" TO WS-NAME(3)
+           MOVE 21         TO WS-PRICE(3)
+           MOVE 3          TO WS-QUANTITY(3)
+           PERFORM ADD-LINE
+               VARYING WS-INDEX FROM 1 BY 1
+               UNTIL WS-INDEX > 3
+           MOVE WS-ORDER-TOTAL TO WS-DISPLAY-TOTAL
+           DISPLAY "ORDER TOTAL: " WS-DISPLAY-TOTAL " CREDITS"
+           STOP RUN.
+       ADD-LINE.
+           COMPUTE WS-LINE-TOTAL =
+               WS-PRICE(WS-INDEX) * WS-QUANTITY(WS-INDEX)
+           END-COMPUTE
+           IF WS-LINE-TOTAL > 50
+               DISPLAY WS-NAME(WS-INDEX) " IS A LARGE LINE"
+           END-IF
+           ADD WS-LINE-TOTAL TO WS-ORDER-TOTAL.

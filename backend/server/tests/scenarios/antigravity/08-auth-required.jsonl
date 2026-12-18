@@ -1,0 +1,5 @@
+{"expect_args_contain": ["acp"]}
+{"expect_stdin": {"jsonrpc": "2.0", "method": "initialize", "params": {"protocolVersion": 1, "clientInfo": {"name": "minicode"}}}}
+{"respond": {"jsonrpc": "2.0", "id": "$id", "result": {"protocolVersion": 1, "agentInfo": {"name": "Antigravity ACP Server"}, "agentCapabilities": {"loadSession": true, "promptCapabilities": {"image": true}, "sessionCapabilities": {"resume": {}}}, "authMethods": [{"id": "oauth-personal", "name": "Log in with Google"}]}}}
+{"expect_stdin": {"method": "session/new"}}
+{"respond": {"jsonrpc": "2.0", "id": "$id", "error": {"code": -32000, "message": "Authentication required"}}}

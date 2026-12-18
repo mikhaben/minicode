@@ -1,0 +1,565 @@
+[
+  {
+    "input": {
+      "harness": "claude",
+      "query": "",
+      "connections": [
+        {
+          "provider": "claude",
+          "name": "zeta",
+          "scope": "user",
+          "configPath": "/home/u/.claude.json",
+          "enabled": true
+        },
+        {
+          "provider": "claude",
+          "name": "alpha",
+          "scope": "user",
+          "configPath": "/home/u/.claude.json",
+          "enabled": true
+        },
+        {
+          "provider": "claude",
+          "name": "beta",
+          "scope": "user",
+          "configPath": "/home/u/.claude.json",
+          "enabled": false
+        },
+        {
+          "provider": "claude",
+          "name": "gamma",
+          "scope": "user",
+          "configPath": "/home/u/.claude.json",
+          "enabled": true
+        },
+        {
+          "provider": "claude",
+          "name": "delta",
+          "scope": "user",
+          "configPath": "/home/u/.claude.json",
+          "enabled": true
+        },
+        {
+          "provider": "codex",
+          "name": "alpha",
+          "scope": "user",
+          "configPath": "/home/u/.codex/config.toml",
+          "enabled": true
+        },
+        {
+          "provider": "claude",
+          "name": "Linear",
+          "scope": "local",
+          "configPath": "",
+          "enabled": true
+        }
+      ],
+      "claudeHealth": [
+        [
+          "gamma",
+          "needsAuth"
+        ],
+        [
+          "delta",
+          "failed"
+        ],
+        [
+          "zeta",
+          "connected"
+        ]
+      ]
+    },
+    "output": [
+      {
+        "provider": "claude",
+        "name": "alpha",
+        "scope": "user",
+        "availability": "available",
+        "detail": "Configured for this provider"
+      },
+      {
+        "provider": "claude",
+        "name": "Linear",
+        "scope": "local",
+        "availability": "available",
+        "detail": "Configured for this provider"
+      },
+      {
+        "provider": "claude",
+        "name": "zeta",
+        "scope": "user",
+        "availability": "available",
+        "detail": "Configured for this provider"
+      },
+      {
+        "provider": "claude",
+        "name": "gamma",
+        "scope": "user",
+        "availability": "authentication",
+        "detail": "Needs sign-in"
+      },
+      {
+        "provider": "codex",
+        "name": "alpha",
+        "scope": "user",
+        "availability": "unavailable",
+        "detail": "Different provider"
+      },
+      {
+        "provider": "claude",
+        "name": "beta",
+        "scope": "user",
+        "availability": "unavailable",
+        "detail": "Disabled in provider configuration"
+      },
+      {
+        "provider": "claude",
+        "name": "delta",
+        "scope": "user",
+        "availability": "unavailable",
+        "detail": "Failed"
+      }
+    ]
+  },
+  {
+    "input": {
+      "harness": "codex",
+      "query": "",
+      "connections": [
+        {
+          "provider": "claude",
+          "name": "zeta",
+          "scope": "user",
+          "configPath": "/home/u/.claude.json",
+          "enabled": true
+        },
+        {
+          "provider": "claude",
+          "name": "alpha",
+          "scope": "user",
+          "configPath": "/home/u/.claude.json",
+          "enabled": true
+        },
+        {
+          "provider": "claude",
+          "name": "beta",
+          "scope": "user",
+          "configPath": "/home/u/.claude.json",
+          "enabled": false
+        },
+        {
+          "provider": "claude",
+          "name": "gamma",
+          "scope": "user",
+          "configPath": "/home/u/.claude.json",
+          "enabled": true
+        },
+        {
+          "provider": "claude",
+          "name": "delta",
+          "scope": "user",
+          "configPath": "/home/u/.claude.json",
+          "enabled": true
+        },
+        {
+          "provider": "codex",
+          "name": "alpha",
+          "scope": "user",
+          "configPath": "/home/u/.codex/config.toml",
+          "enabled": true
+        },
+        {
+          "provider": "claude",
+          "name": "Linear",
+          "scope": "local",
+          "configPath": "",
+          "enabled": true
+        }
+      ],
+      "claudeHealth": [
+        [
+          "gamma",
+          "needsAuth"
+        ],
+        [
+          "delta",
+          "failed"
+        ],
+        [
+          "zeta",
+          "connected"
+        ]
+      ]
+    },
+    "output": [
+      {
+        "provider": "codex",
+        "name": "alpha",
+        "scope": "user",
+        "availability": "available",
+        "detail": "Configured for this provider"
+      },
+      {
+        "provider": "claude",
+        "name": "alpha",
+        "scope": "user",
+        "availability": "unavailable",
+        "detail": "Different provider"
+      },
+      {
+        "provider": "claude",
+        "name": "beta",
+        "scope": "user",
+        "availability": "unavailable",
+        "detail": "Different provider"
+      },
+      {
+        "provider": "claude",
+        "name": "delta",
+        "scope": "user",
+        "availability": "unavailable",
+        "detail": "Different provider"
+      },
+      {
+        "provider": "claude",
+        "name": "gamma",
+        "scope": "user",
+        "availability": "unavailable",
+        "detail": "Different provider"
+      },
+      {
+        "provider": "claude",
+        "name": "Linear",
+        "scope": "local",
+        "availability": "unavailable",
+        "detail": "Different provider"
+      },
+      {
+        "provider": "claude",
+        "name": "zeta",
+        "scope": "user",
+        "availability": "unavailable",
+        "detail": "Different provider"
+      }
+    ]
+  },
+  {
+    "input": {
+      "harness": "claude",
+      "query": "  ALP ",
+      "connections": [
+        {
+          "provider": "claude",
+          "name": "zeta",
+          "scope": "user",
+          "configPath": "/home/u/.claude.json",
+          "enabled": true
+        },
+        {
+          "provider": "claude",
+          "name": "alpha",
+          "scope": "user",
+          "configPath": "/home/u/.claude.json",
+          "enabled": true
+        },
+        {
+          "provider": "claude",
+          "name": "beta",
+          "scope": "user",
+          "configPath": "/home/u/.claude.json",
+          "enabled": false
+        },
+        {
+          "provider": "claude",
+          "name": "gamma",
+          "scope": "user",
+          "configPath": "/home/u/.claude.json",
+          "enabled": true
+        },
+        {
+          "provider": "claude",
+          "name": "delta",
+          "scope": "user",
+          "configPath": "/home/u/.claude.json",
+          "enabled": true
+        },
+        {
+          "provider": "codex",
+          "name": "alpha",
+          "scope": "user",
+          "configPath": "/home/u/.codex/config.toml",
+          "enabled": true
+        },
+        {
+          "provider": "claude",
+          "name": "Linear",
+          "scope": "local",
+          "configPath": "",
+          "enabled": true
+        }
+      ],
+      "claudeHealth": [
+        [
+          "gamma",
+          "needsAuth"
+        ],
+        [
+          "delta",
+          "failed"
+        ],
+        [
+          "zeta",
+          "connected"
+        ]
+      ]
+    },
+    "output": [
+      {
+        "provider": "claude",
+        "name": "alpha",
+        "scope": "user",
+        "availability": "available",
+        "detail": "Configured for this provider"
+      },
+      {
+        "provider": "codex",
+        "name": "alpha",
+        "scope": "user",
+        "availability": "unavailable",
+        "detail": "Different provider"
+      }
+    ]
+  },
+  {
+    "input": {
+      "harness": "claude",
+      "query": "codex",
+      "connections": [
+        {
+          "provider": "claude",
+          "name": "zeta",
+          "scope": "user",
+          "configPath": "/home/u/.claude.json",
+          "enabled": true
+        },
+        {
+          "provider": "claude",
+          "name": "alpha",
+          "scope": "user",
+          "configPath": "/home/u/.claude.json",
+          "enabled": true
+        },
+        {
+          "provider": "claude",
+          "name": "beta",
+          "scope": "user",
+          "configPath": "/home/u/.claude.json",
+          "enabled": false
+        },
+        {
+          "provider": "claude",
+          "name": "gamma",
+          "scope": "user",
+          "configPath": "/home/u/.claude.json",
+          "enabled": true
+        },
+        {
+          "provider": "claude",
+          "name": "delta",
+          "scope": "user",
+          "configPath": "/home/u/.claude.json",
+          "enabled": true
+        },
+        {
+          "provider": "codex",
+          "name": "alpha",
+          "scope": "user",
+          "configPath": "/home/u/.codex/config.toml",
+          "enabled": true
+        },
+        {
+          "provider": "claude",
+          "name": "Linear",
+          "scope": "local",
+          "configPath": "",
+          "enabled": true
+        }
+      ],
+      "claudeHealth": [
+        [
+          "gamma",
+          "needsAuth"
+        ],
+        [
+          "delta",
+          "failed"
+        ],
+        [
+          "zeta",
+          "connected"
+        ]
+      ]
+    },
+    "output": [
+      {
+        "provider": "codex",
+        "name": "alpha",
+        "scope": "user",
+        "availability": "unavailable",
+        "detail": "Different provider"
+      }
+    ]
+  },
+  {
+    "input": {
+      "harness": "claude",
+      "query": "local",
+      "connections": [
+        {
+          "provider": "claude",
+          "name": "zeta",
+          "scope": "user",
+          "configPath": "/home/u/.claude.json",
+          "enabled": true
+        },
+        {
+          "provider": "claude",
+          "name": "alpha",
+          "scope": "user",
+          "configPath": "/home/u/.claude.json",
+          "enabled": true
+        },
+        {
+          "provider": "claude",
+          "name": "beta",
+          "scope": "user",
+          "configPath": "/home/u/.claude.json",
+          "enabled": false
+        },
+        {
+          "provider": "claude",
+          "name": "gamma",
+          "scope": "user",
+          "configPath": "/home/u/.claude.json",
+          "enabled": true
+        },
+        {
+          "provider": "claude",
+          "name": "delta",
+          "scope": "user",
+          "configPath": "/home/u/.claude.json",
+          "enabled": true
+        },
+        {
+          "provider": "codex",
+          "name": "alpha",
+          "scope": "user",
+          "configPath": "/home/u/.codex/config.toml",
+          "enabled": true
+        },
+        {
+          "provider": "claude",
+          "name": "Linear",
+          "scope": "local",
+          "configPath": "",
+          "enabled": true
+        }
+      ],
+      "claudeHealth": [
+        [
+          "gamma",
+          "needsAuth"
+        ],
+        [
+          "delta",
+          "failed"
+        ],
+        [
+          "zeta",
+          "connected"
+        ]
+      ]
+    },
+    "output": [
+      {
+        "provider": "claude",
+        "name": "Linear",
+        "scope": "local",
+        "availability": "available",
+        "detail": "Configured for this provider"
+      }
+    ]
+  },
+  {
+    "input": {
+      "harness": "claude",
+      "query": "nothing",
+      "connections": [
+        {
+          "provider": "claude",
+          "name": "zeta",
+          "scope": "user",
+          "configPath": "/home/u/.claude.json",
+          "enabled": true
+        },
+        {
+          "provider": "claude",
+          "name": "alpha",
+          "scope": "user",
+          "configPath": "/home/u/.claude.json",
+          "enabled": true
+        },
+        {
+          "provider": "claude",
+          "name": "beta",
+          "scope": "user",
+          "configPath": "/home/u/.claude.json",
+          "enabled": false
+        },
+        {
+          "provider": "claude",
+          "name": "gamma",
+          "scope": "user",
+          "configPath": "/home/u/.claude.json",
+          "enabled": true
+        },
+        {
+          "provider": "claude",
+          "name": "delta",
+          "scope": "user",
+          "configPath": "/home/u/.claude.json",
+          "enabled": true
+        },
+        {
+          "provider": "codex",
+          "name": "alpha",
+          "scope": "user",
+          "configPath": "/home/u/.codex/config.toml",
+          "enabled": true
+        },
+        {
+          "provider": "claude",
+          "name": "Linear",
+          "scope": "local",
+          "configPath": "",
+          "enabled": true
+        }
+      ],
+      "claudeHealth": [
+        [
+          "gamma",
+          "needsAuth"
+        ],
+        [
+          "delta",
+          "failed"
+        ],
+        [
+          "zeta",
+          "connected"
+        ]
+      ]
+    },
+    "output": []
+  }
+]

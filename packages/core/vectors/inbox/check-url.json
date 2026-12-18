@@ -1,0 +1,152 @@
+[
+  {
+    "input": {
+      "url": null,
+      "repo": "acme/web"
+    },
+    "output": {
+      "http": false,
+      "job": null
+    }
+  },
+  {
+    "input": {
+      "url": "HTTPS://GITHUB.COM/acme/web/actions/runs/12/job/345",
+      "repo": "acme/web"
+    },
+    "output": {
+      "http": true,
+      "job": "345"
+    }
+  },
+  {
+    "input": {
+      "url": "https://github.com:443/acme/web/runs/12/jobs/9/",
+      "repo": "acme/web"
+    },
+    "output": {
+      "http": true,
+      "job": "9"
+    }
+  },
+  {
+    "input": {
+      "url": "https://github.com:bad/acme/web/runs/12/jobs/9",
+      "repo": "acme/web"
+    },
+    "output": {
+      "http": false,
+      "job": null
+    }
+  },
+  {
+    "input": {
+      "url": "https://github.com:65536/acme/web/runs/12/jobs/9",
+      "repo": "acme/web"
+    },
+    "output": {
+      "http": false,
+      "job": null
+    }
+  },
+  {
+    "input": {
+      "url": "https://github.com/acme/web/runs/12/jobs/9//",
+      "repo": "acme/web"
+    },
+    "output": {
+      "http": true,
+      "job": null
+    }
+  },
+  {
+    "input": {
+      "url": "https://github.com/acme/web/old/../runs/12/jobs/9",
+      "repo": "acme/web"
+    },
+    "output": {
+      "http": true,
+      "job": "9"
+    }
+  },
+  {
+    "input": {
+      "url": "https://github.com/acme/web/runs/12/jobs/09",
+      "repo": "acme/web"
+    },
+    "output": {
+      "http": true,
+      "job": null
+    }
+  },
+  {
+    "input": {
+      "url": "https://github.com/acme/web/runs/12/jobs/9?x=1#top",
+      "repo": "acme/web"
+    },
+    "output": {
+      "http": true,
+      "job": "9"
+    }
+  },
+  {
+    "input": {
+      "url": "https://github.com/other/web/runs/12/jobs/9",
+      "repo": "acme/web"
+    },
+    "output": {
+      "http": true,
+      "job": null
+    }
+  },
+  {
+    "input": {
+      "url": "https://user:pass@github.com/acme/web/runs/12/jobs/9",
+      "repo": "acme/web"
+    },
+    "output": {
+      "http": true,
+      "job": "9"
+    }
+  },
+  {
+    "input": {
+      "url": "http://github.com/acme/web/runs/12/jobs/9",
+      "repo": "acme/web"
+    },
+    "output": {
+      "http": true,
+      "job": null
+    }
+  },
+  {
+    "input": {
+      "url": "https://",
+      "repo": "acme/web"
+    },
+    "output": {
+      "http": false,
+      "job": null
+    }
+  },
+  {
+    "input": {
+      "url": "http://[invalid",
+      "repo": "acme/web"
+    },
+    "output": {
+      "http": false,
+      "job": null
+    }
+  },
+  {
+    "input": {
+      "url": "ftp://example.com/file",
+      "repo": "acme/web"
+    },
+    "output": {
+      "http": false,
+      "job": null
+    }
+  }
+]

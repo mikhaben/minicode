@@ -1,0 +1,14 @@
+# Error rate per host over the last day
+index=web sourcetype=access_combined earliest=-24h status>=500
+| stats count AS errors BY host
+| sort - errors
+
+index=web sourcetype=access_combined earliest=-24h
+| eval failed=if(status>=500, 1, 0)
+| stats sum(failed) AS failed, count AS total BY host
+| eval failure_pct=round((failed/total)*100, 2)
+| where failure_pct > 1.5
+| table host failed total failure_pct
+
+index=web uri_path="/checkout*"
+| timechart span=15m avg(response_ms) AS avg_ms, perc95(response_ms) AS p95_ms

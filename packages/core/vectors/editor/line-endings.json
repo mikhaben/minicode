@@ -1,0 +1,92 @@
+[
+  {
+    "input": {
+      "text": "a\nb"
+    },
+    "output": {
+      "normalized": "a\nb",
+      "ending": "\n"
+    }
+  },
+  {
+    "input": {
+      "text": "a\r\nb\nc"
+    },
+    "output": {
+      "normalized": "a\nb\nc",
+      "ending": "\r\n"
+    }
+  },
+  {
+    "input": {
+      "text": "a\rb\r\nc"
+    },
+    "output": {
+      "normalized": "a\nb\nc",
+      "ending": "\r\n"
+    }
+  },
+  {
+    "input": {
+      "text": "a\rb"
+    },
+    "output": {
+      "normalized": "a\nb",
+      "ending": "\r"
+    }
+  },
+  {
+    "input": {
+      "text": ""
+    },
+    "output": {
+      "normalized": "",
+      "ending": "\n"
+    }
+  },
+  {
+    "input": {
+      "text": "\r\n\r\n"
+    },
+    "output": {
+      "normalized": "\n\n",
+      "ending": "\r\n"
+    }
+  },
+  {
+    "input": {
+      "text": "a\n\rb"
+    },
+    "output": {
+      "normalized": "a\n\nb",
+      "ending": "\r"
+    }
+  },
+  {
+    "input": {
+      "restore": {
+        "text": "a\nb\n",
+        "eol": "\r\n"
+      }
+    },
+    "output": "a\r\nb\r\n"
+  },
+  {
+    "input": {
+      "restore": {
+        "text": "a\nb",
+        "eol": "\r"
+      }
+    },
+    "output": "a\rb"
+  },
+  {
+    "input": {
+      "restore": {
+        "text": "a\nb",
+        "eol": "\n"
+      }
+    },
+    "output": "a\nb"
+  }
+]

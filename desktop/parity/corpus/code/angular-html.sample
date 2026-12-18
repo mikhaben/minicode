@@ -1,0 +1,19 @@
+<h2>Reading List</h2>
+
+<p><em>Pick a book to see its notes.</em></p>
+
+<!-- the list stays hidden until the first book is added -->
+@if (books.length > 0) {
+  <ol>
+    <li *ngFor="let book of books; index as i">
+      @let isOpen = book.id === openBookId;
+      <button type="button" (click)="open(book)" [class.open]="isOpen" [attr.aria-pressed]="isOpen">
+        {{ i + 1 }}. {{book.title | titlecase}}
+      </button>
+    </li>
+  </ol>
+} @else {
+  <p>No books yet.</p>
+}
+
+<app-book-notes *ngIf="openBook" [book]="openBook" (closed)="openBookId = null"></app-book-notes>

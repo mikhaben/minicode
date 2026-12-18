@@ -1,0 +1,442 @@
+[
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 0,
+      "now": 1793908800000,
+      "style": "compact"
+    },
+    "output": ""
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 0,
+      "now": 1793908800000,
+      "style": "worded"
+    },
+    "output": ""
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": -5,
+      "now": 1793908800000,
+      "style": "compact"
+    },
+    "output": ""
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": -5,
+      "now": 1793908800000,
+      "style": "worded"
+    },
+    "output": ""
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1793908800000,
+      "now": 1793908800000,
+      "style": "compact"
+    },
+    "output": "just now"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1793908800000,
+      "now": 1793908800000,
+      "style": "worded"
+    },
+    "output": "Just now"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1793912400000,
+      "now": 1793908800000,
+      "style": "compact"
+    },
+    "output": "just now"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1793912400000,
+      "now": 1793908800000,
+      "style": "worded"
+    },
+    "output": "Just now"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1793908740600,
+      "now": 1793908800000,
+      "style": "compact"
+    },
+    "output": "just now"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1793908740600,
+      "now": 1793908800000,
+      "style": "worded"
+    },
+    "output": "Just now"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1793908740500,
+      "now": 1793908800000,
+      "style": "compact"
+    },
+    "output": "1m ago"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1793908740500,
+      "now": 1793908800000,
+      "style": "worded"
+    },
+    "output": "Just now"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1793908740001,
+      "now": 1793908800000,
+      "style": "compact"
+    },
+    "output": "1m ago"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1793908740001,
+      "now": 1793908800000,
+      "style": "worded"
+    },
+    "output": "Just now"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1793908740000,
+      "now": 1793908800000,
+      "style": "compact"
+    },
+    "output": "1m ago"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1793908740000,
+      "now": 1793908800000,
+      "style": "worded"
+    },
+    "output": "1 min ago"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1793908500000,
+      "now": 1793908800000,
+      "style": "compact"
+    },
+    "output": "5m ago"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1793908500000,
+      "now": 1793908800000,
+      "style": "worded"
+    },
+    "output": "5 min ago"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1793905260000,
+      "now": 1793908800000,
+      "style": "compact"
+    },
+    "output": "59m ago"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1793905260000,
+      "now": 1793908800000,
+      "style": "worded"
+    },
+    "output": "59 min ago"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1793905200000,
+      "now": 1793908800000,
+      "style": "compact"
+    },
+    "output": "1h ago"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1793905200000,
+      "now": 1793908800000,
+      "style": "worded"
+    },
+    "output": "1 h ago"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1793901600000,
+      "now": 1793908800000,
+      "style": "compact"
+    },
+    "output": "2h ago"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1793901600000,
+      "now": 1793908800000,
+      "style": "worded"
+    },
+    "output": "2 h ago"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1793901300000,
+      "now": 1793908800000,
+      "style": "compact"
+    },
+    "output": "2h 5m ago"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1793901300000,
+      "now": 1793908800000,
+      "style": "worded"
+    },
+    "output": "2 h ago"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1793822400001,
+      "now": 1793908800000,
+      "style": "compact"
+    },
+    "output": "1d ago"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1793822400001,
+      "now": 1793908800000,
+      "style": "worded"
+    },
+    "output": "23 h ago"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1793822400000,
+      "now": 1793908800000,
+      "style": "compact"
+    },
+    "output": "1d ago"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1793822400000,
+      "now": 1793908800000,
+      "style": "worded"
+    },
+    "output": "Yesterday"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1793736000001,
+      "now": 1793908800000,
+      "style": "compact"
+    },
+    "output": "2d ago"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1793736000001,
+      "now": 1793908800000,
+      "style": "worded"
+    },
+    "output": "Yesterday"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1793736000000,
+      "now": 1793908800000,
+      "style": "compact"
+    },
+    "output": "2d ago"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1793736000000,
+      "now": 1793908800000,
+      "style": "worded"
+    },
+    "output": "Nov 3"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1793649600000,
+      "now": 1793908800000,
+      "style": "compact"
+    },
+    "output": "3d ago"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1793649600000,
+      "now": 1793908800000,
+      "style": "worded"
+    },
+    "output": "Nov 2"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1793307600000,
+      "now": 1793908800000,
+      "style": "compact"
+    },
+    "output": "6d ago"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1793307600000,
+      "now": 1793908800000,
+      "style": "worded"
+    },
+    "output": "Oct 29"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1793304000000,
+      "now": 1793908800000,
+      "style": "compact"
+    },
+    "output": "Oct 29"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1793304000000,
+      "now": 1793908800000,
+      "style": "worded"
+    },
+    "output": "Oct 29"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1759852800000,
+      "now": 1793908800000,
+      "style": "compact"
+    },
+    "output": "Oct 7, 2025"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1759852800000,
+      "now": 1793908800000,
+      "style": "worded"
+    },
+    "output": "Oct 7, 2025"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1767232800000,
+      "now": 1793908800000,
+      "style": "compact"
+    },
+    "output": "Dec 31, 2025"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1767232800000,
+      "now": 1793908800000,
+      "style": "worded"
+    },
+    "output": "Dec 31, 2025"
+  }
+]

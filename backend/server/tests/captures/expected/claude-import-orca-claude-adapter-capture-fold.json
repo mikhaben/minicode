@@ -1,0 +1,19 @@
+[
+  {
+    "messages": [
+      "FIRST DONE banana"
+    ],
+    "tools": [
+      {
+        "id": "toolu_01GoyahVsaJSkqYZzb3ci9KQ",
+        "title": "sleep 8",
+        "status": "completed"
+      },
+      {
+        "id": "toolu_01MxJ1cYsSb1chARZ735hbRk",
+        "title": "sleep 8",
+        "status": "completed"
+      }
+    ]
+  }
+]

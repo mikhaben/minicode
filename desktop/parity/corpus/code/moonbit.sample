@@ -1,0 +1,52 @@
+// A small inventory model
+
+// Types
+struct Item {
+  name : String
+  count : Int
+} derive(Show, Eq)
+
+enum Unit {
+  Piece
+  Box
+  Pallet
+  Weight(kg~ : Int, grams~ : Int)
+}
+
+// A trait with one method
+trait Describe {
+  describe(Self) -> String
+}
+
+// Implementing the trait
+impl Describe for Item with describe(self) {
+  "\{self.name} x\{self.count}"
+}
+
+// Matching on an optional value
+fn stock_label(level : Int?) -> String {
+  match level {
+    Some(0) => "Empty"
+    Some(n) => "In stock: \{n}"
+    None => "Unknown"
+  }
+}
+
+// Entry point
+fn main {
+  let item = { name: "Rope", count: 3 }
+  let label = stock_label(Some(item.count))
+  println(item.describe())
+  println(label)
+}
+
+// Tests live next to the code
+test "label for an empty shelf" {
+  let empty = 5 - 5 * 1
+  assert_eq(stock_label(Some(empty)), "Empty")
+}
+
+// An async function that can fail
+async fn load_stock() -> Int raise Error {
+  42
+}

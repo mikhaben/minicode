@@ -1,0 +1,369 @@
+[
+  {
+    "input": {
+      "table": true
+    },
+    "output": {
+      "laptop": {
+        "glyph": "laptop",
+        "label": "Laptop"
+      },
+      "computer": {
+        "glyph": "monitor",
+        "label": "Computer"
+      },
+      "phone": {
+        "glyph": "smartphone",
+        "label": "Phone"
+      },
+      "server": {
+        "glyph": "server",
+        "label": "Server"
+      },
+      "cloud": {
+        "glyph": "cloud",
+        "label": "Cloud"
+      },
+      "home": {
+        "glyph": "house",
+        "label": "Home"
+      },
+      "work": {
+        "glyph": "briefcase",
+        "label": "Work"
+      },
+      "office": {
+        "glyph": "building",
+        "label": "Office"
+      },
+      "cpu": {
+        "glyph": "cpu",
+        "label": "CPU"
+      },
+      "database": {
+        "glyph": "database",
+        "label": "Database"
+      },
+      "game": {
+        "glyph": "gamepad-2",
+        "label": "Game"
+      },
+      "coffee": {
+        "glyph": "coffee",
+        "label": "Coffee"
+      },
+      "travel": {
+        "glyph": "plane",
+        "label": "Travel"
+      },
+      "rocket": {
+        "glyph": "rocket",
+        "label": "Rocket"
+      },
+      "satellite": {
+        "glyph": "satellite",
+        "label": "Satellite"
+      },
+      "atom": {
+        "glyph": "atom",
+        "label": "Atom"
+      }
+    }
+  },
+  {
+    "input": {
+      "icon": null
+    },
+    "output": {
+      "id": "laptop",
+      "glyph": "laptop"
+    }
+  },
+  {
+    "input": {
+      "icon": ""
+    },
+    "output": {
+      "id": "laptop",
+      "glyph": "laptop"
+    }
+  },
+  {
+    "input": {
+      "icon": "laptop"
+    },
+    "output": {
+      "id": "laptop",
+      "glyph": "laptop"
+    }
+  },
+  {
+    "input": {
+      "icon": "home"
+    },
+    "output": {
+      "id": "home",
+      "glyph": "house"
+    }
+  },
+  {
+    "input": {
+      "icon": "game"
+    },
+    "output": {
+      "id": "game",
+      "glyph": "gamepad-2"
+    }
+  },
+  {
+    "input": {
+      "icon": "atom"
+    },
+    "output": {
+      "id": "atom",
+      "glyph": "atom"
+    }
+  },
+  {
+    "input": {
+      "icon": "phone"
+    },
+    "output": {
+      "id": "phone",
+      "glyph": "smartphone"
+    }
+  },
+  {
+    "input": {
+      "icon": "toaster"
+    },
+    "output": {
+      "id": "laptop",
+      "glyph": "laptop"
+    }
+  },
+  {
+    "input": {
+      "kind": "desktop",
+      "icon": null
+    },
+    "output": "monitor"
+  },
+  {
+    "input": {
+      "kind": "desktop",
+      "icon": ""
+    },
+    "output": "monitor"
+  },
+  {
+    "input": {
+      "kind": "desktop",
+      "icon": "laptop"
+    },
+    "output": "laptop"
+  },
+  {
+    "input": {
+      "kind": "desktop",
+      "icon": "home"
+    },
+    "output": "house"
+  },
+  {
+    "input": {
+      "kind": "desktop",
+      "icon": "game"
+    },
+    "output": "gamepad-2"
+  },
+  {
+    "input": {
+      "kind": "desktop",
+      "icon": "atom"
+    },
+    "output": "atom"
+  },
+  {
+    "input": {
+      "kind": "desktop",
+      "icon": "phone"
+    },
+    "output": "smartphone"
+  },
+  {
+    "input": {
+      "kind": "desktop",
+      "icon": "toaster"
+    },
+    "output": "monitor"
+  },
+  {
+    "input": {
+      "kind": "mobile",
+      "icon": null
+    },
+    "output": "smartphone"
+  },
+  {
+    "input": {
+      "kind": "mobile",
+      "icon": ""
+    },
+    "output": "smartphone"
+  },
+  {
+    "input": {
+      "kind": "mobile",
+      "icon": "laptop"
+    },
+    "output": "laptop"
+  },
+  {
+    "input": {
+      "kind": "mobile",
+      "icon": "home"
+    },
+    "output": "house"
+  },
+  {
+    "input": {
+      "kind": "mobile",
+      "icon": "game"
+    },
+    "output": "gamepad-2"
+  },
+  {
+    "input": {
+      "kind": "mobile",
+      "icon": "atom"
+    },
+    "output": "atom"
+  },
+  {
+    "input": {
+      "kind": "mobile",
+      "icon": "phone"
+    },
+    "output": "smartphone"
+  },
+  {
+    "input": {
+      "kind": "mobile",
+      "icon": "toaster"
+    },
+    "output": "smartphone"
+  },
+  {
+    "input": {
+      "kind": "web",
+      "icon": null
+    },
+    "output": "globe"
+  },
+  {
+    "input": {
+      "kind": "web",
+      "icon": ""
+    },
+    "output": "globe"
+  },
+  {
+    "input": {
+      "kind": "web",
+      "icon": "laptop"
+    },
+    "output": "laptop"
+  },
+  {
+    "input": {
+      "kind": "web",
+      "icon": "home"
+    },
+    "output": "house"
+  },
+  {
+    "input": {
+      "kind": "web",
+      "icon": "game"
+    },
+    "output": "gamepad-2"
+  },
+  {
+    "input": {
+      "kind": "web",
+      "icon": "atom"
+    },
+    "output": "atom"
+  },
+  {
+    "input": {
+      "kind": "web",
+      "icon": "phone"
+    },
+    "output": "smartphone"
+  },
+  {
+    "input": {
+      "kind": "web",
+      "icon": "toaster"
+    },
+    "output": "globe"
+  },
+  {
+    "input": {
+      "kind": "unknown",
+      "icon": null
+    },
+    "output": "smartphone"
+  },
+  {
+    "input": {
+      "kind": "unknown",
+      "icon": ""
+    },
+    "output": "smartphone"
+  },
+  {
+    "input": {
+      "kind": "unknown",
+      "icon": "laptop"
+    },
+    "output": "laptop"
+  },
+  {
+    "input": {
+      "kind": "unknown",
+      "icon": "home"
+    },
+    "output": "house"
+  },
+  {
+    "input": {
+      "kind": "unknown",
+      "icon": "game"
+    },
+    "output": "gamepad-2"
+  },
+  {
+    "input": {
+      "kind": "unknown",
+      "icon": "atom"
+    },
+    "output": "atom"
+  },
+  {
+    "input": {
+      "kind": "unknown",
+      "icon": "phone"
+    },
+    "output": "smartphone"
+  },
+  {
+    "input": {
+      "kind": "unknown",
+      "icon": "toaster"
+    },
+    "output": "smartphone"
+  }
+]

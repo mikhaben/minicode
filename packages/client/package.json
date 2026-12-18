@@ -1,0 +1,16 @@
+{
+  "name": "@minicode/client",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts", "./react": "./src/react.tsx" },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "test": "NODE_OPTIONS=--no-experimental-webstorage vitest run src"
+  },
+  "dependencies": { "@minicode/core": "workspace:*", "@minicode/host": "workspace:*", "@minicode/protocol": "workspace:*" },
+  "peerDependencies": { "react": "catalog:" },
+  "devDependencies": {
+    "react": "catalog:web", "react-dom": "catalog:web", "@types/react": "catalog:", "@types/react-dom": "catalog:web",
+    "typescript": "catalog:tooling", "vitest": "catalog:", "happy-dom": "catalog:web"
+  }
+}

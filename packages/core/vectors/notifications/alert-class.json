@@ -1,0 +1,212 @@
+[
+  {
+    "input": {
+      "kind": "reminder",
+      "category": null
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "kind": "reminder",
+      "category": "agentFinished"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "kind": "reminder",
+      "category": "agentInput"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "kind": "reminder",
+      "category": "automationFinished"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "kind": "reminder",
+      "category": "reminders"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "kind": "approval",
+      "category": null
+    },
+    "output": "attention"
+  },
+  {
+    "input": {
+      "kind": "approval",
+      "category": "agentFinished"
+    },
+    "output": "attention"
+  },
+  {
+    "input": {
+      "kind": "approval",
+      "category": "agentInput"
+    },
+    "output": "attention"
+  },
+  {
+    "input": {
+      "kind": "approval",
+      "category": "automationFinished"
+    },
+    "output": "attention"
+  },
+  {
+    "input": {
+      "kind": "approval",
+      "category": "reminders"
+    },
+    "output": "attention"
+  },
+  {
+    "input": {
+      "kind": "question",
+      "category": null
+    },
+    "output": "attention"
+  },
+  {
+    "input": {
+      "kind": "question",
+      "category": "agentFinished"
+    },
+    "output": "attention"
+  },
+  {
+    "input": {
+      "kind": "question",
+      "category": "agentInput"
+    },
+    "output": "attention"
+  },
+  {
+    "input": {
+      "kind": "question",
+      "category": "automationFinished"
+    },
+    "output": "attention"
+  },
+  {
+    "input": {
+      "kind": "question",
+      "category": "reminders"
+    },
+    "output": "attention"
+  },
+  {
+    "input": {
+      "kind": "finished",
+      "category": null
+    },
+    "output": "finished"
+  },
+  {
+    "input": {
+      "kind": "finished",
+      "category": "agentFinished"
+    },
+    "output": "finished"
+  },
+  {
+    "input": {
+      "kind": "finished",
+      "category": "agentInput"
+    },
+    "output": "finished"
+  },
+  {
+    "input": {
+      "kind": "finished",
+      "category": "automationFinished"
+    },
+    "output": "automations"
+  },
+  {
+    "input": {
+      "kind": "finished",
+      "category": "reminders"
+    },
+    "output": "finished"
+  },
+  {
+    "input": {
+      "kind": "inbox",
+      "category": null
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "kind": "inbox",
+      "category": "agentFinished"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "kind": "inbox",
+      "category": "agentInput"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "kind": "inbox",
+      "category": "automationFinished"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "kind": "inbox",
+      "category": "reminders"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "kind": "account",
+      "category": null
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "kind": "account",
+      "category": "agentFinished"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "kind": "account",
+      "category": "agentInput"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "kind": "account",
+      "category": "automationFinished"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "kind": "account",
+      "category": "reminders"
+    },
+    "output": null
+  }
+]

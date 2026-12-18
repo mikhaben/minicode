@@ -1,0 +1,116 @@
+HarnessDescriptor {
+    id: HarnessId("opencode"),
+    display_name: "OpenCode",
+    binary: BinarySpec {
+        name: "opencode",
+        also: [],
+        version_names_itself: false,
+        markers: [],
+        package_names: [],
+        help_markers: [],
+    },
+    models: ModelRules {
+        bundled: [
+            BundledModel {
+                id: "opencode:glm-5",
+                name: "GLM 5",
+                native_id: None,
+            },
+            BundledModel {
+                id: "opencode:minimax-m2.5",
+                name: "MiniMax M2.5",
+                native_id: None,
+            },
+            BundledModel {
+                id: "opencode:kimi-k2.5",
+                name: "Kimi K2.5",
+                native_id: None,
+            },
+            BundledModel {
+                id: "opencode:deepseek-v4-flash",
+                name: "DeepSeek V4 Flash",
+                native_id: None,
+            },
+            BundledModel {
+                id: "opencode:qwen-3.5",
+                name: "Qwen 3.5",
+                native_id: None,
+            },
+            BundledModel {
+                id: "opencode:grok-4.5",
+                name: "Grok 4.5",
+                native_id: None,
+            },
+            BundledModel {
+                id: "opencode:claude-sonnet-4.6",
+                name: "Claude Sonnet 4.6",
+                native_id: None,
+            },
+            BundledModel {
+                id: "opencode:gpt-5.4",
+                name: "GPT-5.4",
+                native_id: None,
+            },
+        ],
+        default_id: "opencode:glm-5",
+        preferred_natives: [],
+        default_first_discovered: false,
+        aliases: [],
+        native_prefix: None,
+        keep_unknown_versions: false,
+        single_unversioned_fallback: true,
+    },
+    account_provider: None,
+    account_folder: None,
+    login_place: None,
+    capabilities: Capabilities {
+        steer: true,
+        compact: true,
+        access_modes: [
+            Supervised,
+            AutoAcceptEdits,
+            FullAccess,
+        ],
+        rewind: true,
+        native_commands: false,
+        raw_slash_commands: false,
+        rewind_by_turn_id: false,
+        user_hooks: false,
+        builtin_subagents: true,
+    },
+    access_fallbacks: [
+        (
+            Auto,
+            AutoAcceptEdits,
+        ),
+    ],
+    in_place: InPlaceFields {
+        model: true,
+        model_settings: true,
+        runtime_mode: true,
+        instructions: true,
+    },
+    text_runs: Some(
+        TextRunSpec {
+            timeout: 45s,
+            threads: false,
+            default_model: None,
+            borrowable: true,
+            model_pick: None,
+        },
+    ),
+    update: Some(
+        UpdateSpec {
+            npm_package: "@opencode/cli",
+            args: [
+                "upgrade",
+            ],
+        },
+    ),
+    native_agents: NativeAgentPolicy {
+        profiles: [
+            StopOnly,
+        ],
+        reporter: Harness,
+    },
+}

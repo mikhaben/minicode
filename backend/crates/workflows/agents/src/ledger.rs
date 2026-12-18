@@ -1,0 +1,229 @@
+use std::collections::HashMap;
+
+use rusqlite::{Connection, Transaction};
+use tokio::sync::watch;
+
+use crate::store::{AgentStore, BatchState, LatestTurn};
+use minicode_protocol::sessions::{HostSession, SessionAttention, TurnState};
+use minicode_sessions::agents::AgentCreation;
+use minicode_sessions::agents::interactions::PendingInteraction;
+use minicode_sessions::ports::{
+    ActionFact, AgentLedger, ClaimedReport, Deletion, NoticeChange, PendingReport,
+};
+
+pub struct Ledger {
+    links: watch::Sender<u64>,
+}
+
+impl Ledger {
+    pub fn new() -> Ledger {
+        Ledger {
+            links: watch::Sender::new(0),
+        }
+    }
+
+    pub fn links(&self) -> watch::Receiver<u64> {
+        self.links.subscribe()
+    }
+
+    fn linked(&self) {
+        self.links
+            .send_modify(|count| *count = count.wrapping_add(1));
+    }
+}
+
+impl Default for Ledger {
+    fn default() -> Ledger {
+        Ledger::new()
+    }
+}
+
+impl AgentLedger for Ledger {
+    fn saved(
+        &self,
+        tx: &Transaction<'_>,
+        saved: &HostSession,
+        previous_anchor: Option<&str>,
+        turn: Option<(&str, TurnState)>,
+        wake: bool,
+    ) -> Result<bool, rusqlite::Error> {
+        let turn = turn.map(|(anchor, state)| LatestTurn {
+            anchor: anchor.to_owned(),
+            state,
+        });
+        AgentStore::new(tx).on_session_saved(saved, previous_anchor, turn.as_ref(), wake)
+    }
+
+    fn wake_ended(&self, tx: &Transaction<'_>, id: Option<&str>) -> Result<bool, rusqlite::Error> {
+        AgentStore::new(tx).wake_ended(id)
+    }
+
+    fn reevaluate(&self, tx: &Transaction<'_>) -> Result<bool, rusqlite::Error> {
+        AgentStore::new(tx).reevaluate()
+    }
+
+    fn archive_changed(
+        &self,
+        tx: &Transaction<'_>,
+        id: &str,
+        archived: bool,
+    ) -> Result<(), rusqlite::Error> {
+        self.linked();
+        AgentStore::new(tx).archive_changed(id, archived)
+    }
+
+    fn created(
+        &self,
+        tx: &Transaction<'_>,
+        creation: &AgentCreation,
+    ) -> Result<(), rusqlite::Error> {
+        self.linked();
+        AgentStore::new(tx).record_creation(creation)
+    }
+
+    fn creation(
+        &self,
+        conn: &Connection,
+        id: &str,
+    ) -> Result<Option<AgentCreation>, rusqlite::Error> {
+        AgentStore::new(conn).creation(id)
+    }
+
+    fn reported_latest(&self, conn: &Connection, id: &str) -> Result<bool, rusqlite::Error> {
+        AgentStore::new(conn).reported_latest(id)
+    }
+
+    fn children(&self, conn: &Connection, id: &str) -> Result<Vec<String>, rusqlite::Error> {
+        AgentStore::new(conn).children(id)
+    }
+
+    fn subtree_settled(&self, conn: &Connection, id: &str) -> Result<bool, rusqlite::Error> {
+        AgentStore::new(conn).subtree_settled(id)
+    }
+
+    fn watched_by(&self, conn: &Connection, id: &str) -> Result<Vec<String>, rusqlite::Error> {
+        Ok(AgentStore::new(conn)
+            .watched_by(id)?
+            .into_iter()
+            .map(|watch| watch.session_id)
+            .collect())
+    }
+
+    fn watch(
+        &self,
+        tx: &Transaction<'_>,
+        watcher: &str,
+        target: &str,
+        creation: bool,
+    ) -> Result<bool, rusqlite::Error> {
+        self.linked();
+        AgentStore::new(tx).set_watch(watcher, target, creation)
+    }
+
+    fn unwatch(
+        &self,
+        tx: &Transaction<'_>,
+        watcher: &str,
+        target: &str,
+    ) -> Result<bool, rusqlite::Error> {
+        self.linked();
+        AgentStore::new(tx).unwatch(watcher, target)
+    }
+
+    fn refresh_attention(
+        &self,
+        tx: &Transaction<'_>,
+        target: &HostSession,
+        live: Option<(&str, &PendingInteraction)>,
+    ) -> Result<bool, rusqlite::Error> {
+        AgentStore::new(tx).refresh_attention(target, live)
+    }
+
+    fn pending_watchers(&self, conn: &Connection) -> Result<Vec<String>, rusqlite::Error> {
+        AgentStore::new(conn).pending_watchers()
+    }
+
+    fn pending_addressed(
+        &self,
+        conn: &Connection,
+        recipient: &str,
+    ) -> rusqlite::Result<Vec<minicode_protocol::sessions::AgentMessage>> {
+        AgentStore::new(conn).pending_addressed(recipient)
+    }
+
+    fn open_asks(
+        &self,
+        conn: &Connection,
+        sessions: &[&str],
+    ) -> Result<HashMap<String, SessionAttention>, rusqlite::Error> {
+        AgentStore::new(conn).open_asks(sessions)
+    }
+
+    fn question_resolved(
+        &self,
+        conn: &Connection,
+        recipient: &str,
+        question: &str,
+    ) -> Result<bool, rusqlite::Error> {
+        AgentStore::new(conn).question_resolved(recipient, question)
+    }
+
+    fn deliverable(
+        &self,
+        conn: &Connection,
+        watcher: &str,
+        retiring: &dyn Fn(&str) -> bool,
+    ) -> Result<Vec<PendingReport>, rusqlite::Error> {
+        AgentStore::new(conn).deliverable(watcher, retiring)
+    }
+
+    fn action_committed(
+        &self,
+        tx: &Transaction<'_>,
+        fact: &ActionFact,
+    ) -> Result<Vec<NoticeChange>, rusqlite::Error> {
+        AgentStore::new(tx).action_committed(fact)
+    }
+
+    fn claim(
+        &self,
+        tx: &Transaction<'_>,
+        watcher: &str,
+        ids: &[String],
+        context_run: Option<&str>,
+    ) -> Result<Vec<ClaimedReport>, rusqlite::Error> {
+        AgentStore::new(tx).claim(watcher, ids, context_run)
+    }
+
+    fn unclaim(&self, tx: &Transaction<'_>, ids: &[String]) -> Result<bool, rusqlite::Error> {
+        AgentStore::new(tx).unclaim(ids)
+    }
+
+    fn accepted(&self, tx: &Transaction<'_>, ids: &[String]) -> Result<bool, rusqlite::Error> {
+        AgentStore::new(tx).set_state(ids, BatchState::Accepted)
+    }
+
+    fn returned(&self, tx: &Transaction<'_>, ids: &[String]) -> Result<bool, rusqlite::Error> {
+        AgentStore::new(tx).returned(ids)
+    }
+
+    fn deleting(
+        &self,
+        tx: &Transaction<'_>,
+        members: &[String],
+        deletion: &Deletion,
+    ) -> Result<(), rusqlite::Error> {
+        AgentStore::new(tx).deleting(members, deletion)?;
+        Ok(())
+    }
+
+    fn deleted(&self, tx: &Transaction<'_>) -> Result<(), rusqlite::Error> {
+        self.linked();
+        AgentStore::new(tx).reevaluate()?;
+        Ok(())
+    }
+
+    fn reconcile_boot(&self, tx: &Transaction<'_>) -> Result<(), rusqlite::Error> {
+        AgentStore::new(tx).reconcile_boot()
+    }
+}

@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "replay-buttons",
+  "name": "Replay buttons",
+  "version": "1.0.0",
+  "description": "Synthetic buttons for the replay.",
+  "commands": [
+    { "id": "paste", "title": "Paste the clipboard", "icon": "clipboard", "action": "composer.paste" },
+    { "id": "docs", "title": "Open the docs", "icon": "pen", "action": "url.open", "url": "https://example.com/docs" }
+  ],
+  "contributes": { "session.toolbar": ["docs", "paste"], "composer.actions": ["paste", "docs"] }
+}

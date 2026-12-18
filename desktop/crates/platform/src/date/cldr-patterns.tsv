@@ -1,0 +1,1332 @@
+# CLDR 48.2.0 availableFormats, matched with icu_datetime 2.4.0's skeleton matcher and adjusted as ICU4C's DateTimePatternGenerator does for V8's Intl; regenerate with desktop/scripts/date-patterns/fetch-cldr.sh, then cargo run in desktop/scripts/date-patterns
+calendar	locale	date	date_with_year	clock_12	clock_24	date_time	clock
+gregorian	ab	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	af	d MMM	d MMM y	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	af-NA	d MMM	d MMM y	h:mm a	HH:mm	y-MM-dd h:mm:ss a	12h
+gregorian	agq	d MMM	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+gregorian	ak	MMM d	MMM d, y	h:mm a	HH:mm	y/M/d, h:mm:ss a	12h
+gregorian	am	MMM d	MMM d y	a h:mm	HH:mm	d/M/y a h:mm:ss	12h
+gregorian	an	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	ann	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	ar	d MMM	d MMM y	h:mm a	HH:mm	d‏/M‏/y، h:mm:ss a	12h
+gregorian	ar-IL	d MMM	d MMM y	h:mm a	HH:mm	d‏/M‏/y، HH:mm:ss	24h
+gregorian	ar-KM	d MMM	d MMM y	h:mm a	HH:mm	d‏/M‏/y، HH:mm:ss	24h
+gregorian	ar-MA	d MMM	d MMM y	h:mm a	HH:mm	d‏/M‏/y، HH:mm:ss	24h
+gregorian	as	d MMM	d MMM y	a h:mm	HH:mm	dd-MM-y, a h:mm:ss	12h
+gregorian	asa	MMM d	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+gregorian	ast	d MMM	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+gregorian	az	d MMM	d MMM y	h:mm a	HH:mm	dd.MM.y, HH:mm:ss	24h
+gregorian	az-Arab	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	az-Cyrl	d MMM	d MMM y	h:mm a	HH:mm	dd.MM.y HH:mm:ss	24h
+gregorian	az-IQ	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd h:mm:ss a	12h
+gregorian	ba	d MMM	d MMM, y й.	h:mm a	HH:mm	dd.MM.y, HH:mm:ss	24h
+gregorian	bal	MMM d	d MMM y	h:mm a	HH:mm	dd-MM-y h:mm:ss a	12h
+gregorian	bal-Latn	MMM d	MM,dd,y	h:mm	HH:mm	d/M/y h:mm:ss a	12h
+gregorian	bas	d MMM	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+gregorian	be	d MMM	d MMM y	h:mm a	HH:mm	d.M.y, HH:mm:ss	24h
+gregorian	bem	MMM d	d MMM y	h:mm a	HH:mm	d/M/y h:mm:ss a	12h
+gregorian	bew	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	bez	MMM d	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+gregorian	bg	d.MM	d.MM.y г.	h:mm ч. a	HH:mm ч.	d.MM.y г., HH:mm:ss ч.	24h
+gregorian	bgn-AF	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	bgn-IR	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	blo	MMM d	MMM d/y	h:mm a	HH:mm	M/d/y, HH:mm:ss	24h
+gregorian	blt	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	bm	d MMM	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+gregorian	bm-Nkoo	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	bn	d MMM	d MMM, y	h:mm a	HH:mm	d/M/y, h:mm:ss a	12h
+gregorian	bo	MMMཚེས་d	y ལོའི་MMMཚེས་d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	bo-IN	MMMཚེས་d	y ལོའི་MMMཚེས་d	h:mm a	HH:mm	y-MM-dd h:mm:ss a	12h
+gregorian	bqi	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	br	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, HH:mm:ss	24h
+gregorian	brx	d-MMM	d MMM y	h:mm a	HH:mm	dd-MM-y, h:mm:ss a	12h
+gregorian	bs	d. MMM	d. MMM y.	hh:mm a	HH:mm	d. M. y. 'u' HH:mm:ss	24h
+gregorian	bs-Cyrl	dd. MMM	dd. MMM y.	h:mm a	HH:mm	dd.MM.y. HH:mm:ss	24h
+gregorian	bss	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	bua	MM һарын d	y оной MM һарын d	h:mm a	HH:mm	dd.MM.y HH:mm:ss	24h
+gregorian	ca	d MMM	d MMM 'del' y	h:mm a	HH:mm	d/M/y H:mm:ss	24h
+gregorian	cch	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	ccp	d MMM	d MMM, y	h:mm a	HH:mm	d/M/y h:mm:ss a	12h
+gregorian	ce	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	ceb	MMM d	MMM d, y	h:mm a	HH:mm	M/d/y, h:mm:ss a	12h
+gregorian	cgg	MMM d	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+gregorian	chr	MMM d	MMM d, y	h:mm a	HH:mm	M/d/y, h:mm:ss a	12h
+gregorian	ckb	dی MMM	dی MMMی y	h:mm a	HH:mm	d/M/y h:mm:ss a	12h
+gregorian	ckb-IR	dی MMM	dی MMMی y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+gregorian	co	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	cs	d. M.	d. M. y	h:mm a	HH:mm	d. M. y H:mm:ss	24h
+gregorian	cu	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	cv	MMM, d	y, MMM, d	a h:mm	HH:mm	y.MM.dd, HH:mm:ss	24h
+gregorian	cy	d MMM	d MMM y	h:mm a	HH:mm	d/M/y, HH:mm:ss	24h
+gregorian	da	d. MMM	d. MMM y	h.mm a	HH.mm	d.M.y, HH.mm.ss	24h
+gregorian	dav	MMM d	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+gregorian	de	d. MMM	d. MMM y	h:mm a	HH:mm	d.M.y, HH:mm:ss	24h
+gregorian	dje	d MMM	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+gregorian	doi	d MMM	d, MMM y	h:mm a	HH:mm	d/M/y, h:mm:ss a	12h
+gregorian	dsb	d. MMM	d. MMM y	h:mm a	'zeg.' HH:mm	d.M.y H:mm:ss	24h
+gregorian	dua	d MMM	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+gregorian	dv	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	dyo	d MMM	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+gregorian	dz	སྤྱི་LLL ཚེ་d	y MMM d	h:mm a	HH:mm	y-M-d h:mm:ss a	12h
+gregorian	ebu	MMM d	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+gregorian	ee	MMM d 'lia'	MMM d 'lia,' y	a 'ga' h:mm	HH:mm	a 'ga' h:mm:ss M/d/y	12h
+gregorian	ee-TG	MMM d 'lia'	MMM d 'lia,' y	a 'ga' h:mm	HH:mm	HH:mm:ss M/d/y	24h
+gregorian	el	d MMM	d MMM y	h:mm a	HH:mm	d/M/y, h:mm:ss a	12h
+gregorian	en	MMM d	MMM d, y	h:mm a	HH:mm	M/d/y, h:mm:ss a	12h
+gregorian	en-001	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, HH:mm:ss	24h
+gregorian	en-AE	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, h:mm:ss a	12h
+gregorian	en-AG	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, h:mm:ss a	12h
+gregorian	en-AU	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, h:mm:ss a	12h
+gregorian	en-BB	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, h:mm:ss a	12h
+gregorian	en-BE	d MMM	d MMM y	h:mm a	HH:mm	d/M/y, HH:mm:ss	24h
+gregorian	en-BI	MMM d	MMM d, y	h:mm a	HH:mm	M/d/y, HH:mm:ss	24h
+gregorian	en-BM	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, h:mm:ss a	12h
+gregorian	en-BS	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, h:mm:ss a	12h
+gregorian	en-BW	dd MMM	dd MMM y	h:mm a	HH:mm	dd/MM/y, HH:mm:ss	24h
+gregorian	en-BZ	dd MMM	dd MMM y	h:mm a	HH:mm	dd/MM/y, HH:mm:ss	24h
+gregorian	en-CA	MMM d	MMM d, y	h:mm a	HH:mm	y-MM-dd, h:mm:ss a	12h
+gregorian	en-CH	d MMM	d MMM y	h:mm a	HH:mm	dd.MM.y, HH:mm:ss	24h
+gregorian	en-CY	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, h:mm:ss a	12h
+gregorian	en-DK	d MMM	d MMM y	h.mm a	HH.mm	dd/MM/y, HH.mm.ss	24h
+gregorian	en-DM	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, h:mm:ss a	12h
+gregorian	en-ER	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, h:mm:ss a	12h
+gregorian	en-FI	d MMM	d MMM y	h.mm a	HH.mm	dd/MM/y, H.mm.ss	24h
+gregorian	en-FJ	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, h:mm:ss a	12h
+gregorian	en-FM	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, h:mm:ss a	12h
+gregorian	en-GD	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, h:mm:ss a	12h
+gregorian	en-GH	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, h:mm:ss a	12h
+gregorian	en-GM	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, h:mm:ss a	12h
+gregorian	en-GY	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, h:mm:ss a	12h
+gregorian	en-HK	d MMM	d MMM y	h:mm a	HH:mm	d/M/y, h:mm:ss a	12h
+gregorian	en-ID	d MMM	d MMM y	h.mm a	HH.mm	dd/MM/y, HH.mm.ss	24h
+gregorian	en-IE	d MMM	d MMM y	h:mm a	HH:mm	d/M/y, HH:mm:ss	24h
+gregorian	en-IL	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, H:mm:ss	24h
+gregorian	en-IN	d MMM	d MMM y	h:mm a	HH:mm	d/M/y, h:mm:ss a	12h
+gregorian	en-JM	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, h:mm:ss a	12h
+gregorian	en-JP	MMM d	MMM d, y	h:mm a	HH:mm	y/MM/dd, H:mm:ss	24h
+gregorian	en-KI	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, h:mm:ss a	12h
+gregorian	en-KN	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, h:mm:ss a	12h
+gregorian	en-KY	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, h:mm:ss a	12h
+gregorian	en-LC	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, h:mm:ss a	12h
+gregorian	en-LR	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, h:mm:ss a	12h
+gregorian	en-LS	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, h:mm:ss a	12h
+gregorian	en-MO	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, h:mm:ss a	12h
+gregorian	en-MT	dd MMM	dd MMM y	h:mm a	HH:mm	dd/MM/y, HH:mm:ss	24h
+gregorian	en-MW	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, h:mm:ss a	12h
+gregorian	en-MY	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, h:mm:ss a	12h
+gregorian	en-NA	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, h:mm:ss a	12h
+gregorian	en-NZ	d MMM	d MMM y	h:mm a	HH:mm	d/MM/y, h:mm:ss a	12h
+gregorian	en-PG	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, h:mm:ss a	12h
+gregorian	en-PK	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, h:mm:ss a	12h
+gregorian	en-PW	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, h:mm:ss a	12h
+gregorian	en-SB	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, h:mm:ss a	12h
+gregorian	en-SD	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, h:mm:ss a	12h
+gregorian	en-SE	d MMM	d MMM y	h:mm a	HH:mm	y-MM-dd, HH:mm:ss	24h
+gregorian	en-SG	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, h:mm:ss a	12h
+gregorian	en-SL	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, h:mm:ss a	12h
+gregorian	en-SS	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, h:mm:ss a	12h
+gregorian	en-SZ	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, h:mm:ss a	12h
+gregorian	en-Shaw	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	en-TC	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, h:mm:ss a	12h
+gregorian	en-TO	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, h:mm:ss a	12h
+gregorian	en-TT	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, h:mm:ss a	12h
+gregorian	en-VC	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, h:mm:ss a	12h
+gregorian	en-VG	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, h:mm:ss a	12h
+gregorian	en-VU	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, h:mm:ss a	12h
+gregorian	en-WS	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, h:mm:ss a	12h
+gregorian	en-ZA	dd MMM	dd MMM y	h:mm a	HH:mm	y/MM/dd, HH:mm:ss	24h
+gregorian	en-ZM	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, h:mm:ss a	12h
+gregorian	en-ZW	dd MMM	dd MMM, y	h:mm a	HH:mm	d/M/y, HH:mm:ss	24h
+gregorian	eo	d MMM	d MMM y	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	es	d MMM	d MMM y	h:mm a	HH:mm	d/M/y, H:mm:ss	24h
+gregorian	es-419	d MMM	d MMM y	h:mm a	HH:mm	d/M/y, h:mm:ss a	12h
+gregorian	es-AR	d MMM	d 'de' MMM 'de' y	h:mm a	HH:mm	d/M/y, hh:mm:ss	12h
+gregorian	es-BR	d MMM	d MMM y	h:mm a	HH:mm	d/M/y, HH:mm:ss	24h
+gregorian	es-BZ	d MMM	d MMM y	h:mm a	HH:mm	d/M/y, HH:mm:ss	24h
+gregorian	es-CL	d MMM	d MMM y	h:mm a	HH:mm	dd-MM-y, h:mm:ss a	12h
+gregorian	es-CO	d 'de' MMM	d 'de' MMM 'de' y	h:mm a	HH:mm	d/M/y, h:mm:ss a	12h
+gregorian	es-DO	d MMM	d MMM 'de' y	h:mm a	HH:mm	d/M/y, h:mm:ss a	12h
+gregorian	es-PA	d MMM	d MMM y	h:mm a	HH:mm	MM/dd/y, h:mm:ss a	12h
+gregorian	es-PH	d MMM	d MMM y	h:mm a	HH:mm	d/M/y, h:mm:ss a	12h
+gregorian	es-PR	d MMM	d MMM y	h:mm a	HH:mm	MM/dd/y, h:mm:ss a	12h
+gregorian	et	d. MMM	d. MMM y	h:mm a	HH:mm	d.M.y, HH:mm:ss	24h
+gregorian	eu	MMM d'(a)'	y MMM d'(a)'	h:mm a	HH:mm	y/M/d (HH:mm:ss)	24h
+gregorian	ewo	d MMM	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+gregorian	fa	d LLL	d MMM y	h:mm a	HH:mm	y/M/d, H:mm:ss	24h
+gregorian	fa-AF	MMM d	MMM d, y	h:mm a	HH:mm	M/d/y, HH:mm:ss	24h
+gregorian	ff	d MMM	d MMM y	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	ff-Adlm	d MMM	d MMM⹁ y	h:mm a	HH:mm	d-M-y HH:mm:ss	24h
+gregorian	ff-Adlm-GH	d MMM	d MMM⹁ y	h:mm a	HH:mm	d-M-y h:mm:ss a	12h
+gregorian	ff-Adlm-GM	d MMM	d MMM⹁ y	h:mm a	HH:mm	d-M-y h:mm:ss a	12h
+gregorian	ff-Adlm-LR	d MMM	d MMM⹁ y	h:mm a	HH:mm	d-M-y h:mm:ss a	12h
+gregorian	ff-Adlm-MR	d MMM	d MMM⹁ y	h:mm a	HH:mm	d-M-y h:mm:ss a	12h
+gregorian	ff-Adlm-SL	d MMM	d MMM⹁ y	h:mm a	HH:mm	d-M-y h:mm:ss a	12h
+gregorian	ff-GH	d MMM	d MMM y	h:mm a	HH:mm	y-MM-dd h:mm:ss a	12h
+gregorian	ff-GM	d MMM	d MMM y	h:mm a	HH:mm	y-MM-dd h:mm:ss a	12h
+gregorian	ff-LR	d MMM	d MMM y	h:mm a	HH:mm	y-MM-dd h:mm:ss a	12h
+gregorian	ff-MR	d MMM	d MMM y	h:mm a	HH:mm	y-MM-dd h:mm:ss a	12h
+gregorian	ff-SL	d MMM	d MMM y	h:mm a	HH:mm	y-MM-dd h:mm:ss a	12h
+gregorian	fi	d.M.	d.M.y	h.mm a	HH.mm	d.M.y 'klo' H.mm.ss	24h
+gregorian	fil	MMM d	MMM d, y	h:mm a	HH:mm	M/d/y, h:mm:ss a	12h
+gregorian	fo	d. MMM	d. MMM y	h:mm a	HH:mm	dd.MM.y, HH:mm:ss	24h
+gregorian	fr	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y HH:mm:ss	24h
+gregorian	fr-CA	d MMM	d MMM y	h 'h' mm a	HH 'h' mm	y-MM-dd h 'h' mm 'min' ss 's' a	12h
+gregorian	fr-CH	d MMM	d MMM y	h:mm a	HH:mm	dd.MM.y HH:mm:ss	24h
+gregorian	fr-CM	d MMM	d MMM y	h:mm	HH:mm	dd/MM/y HH:mm:ss	24h
+gregorian	fr-DJ	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y h:mm:ss a	12h
+gregorian	fr-DZ	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y h:mm:ss a	12h
+gregorian	fr-ML	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, HH:mm:ss	24h
+gregorian	fr-MR	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y h:mm:ss a	12h
+gregorian	fr-SY	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y h:mm:ss a	12h
+gregorian	fr-TD	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y h:mm:ss a	12h
+gregorian	fr-TN	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y h:mm:ss a	12h
+gregorian	fr-VU	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y h:mm:ss a	12h
+gregorian	frr	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	fur	d MMM	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	fy	d MMM	d MMM y	h:mm a	HH:mm	d-M-y HH:mm:ss	24h
+gregorian	ga	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, HH:mm:ss	24h
+gregorian	gaa	MMM d	MMM d, y	h:mm a	HH:mm	M/d/y h:mm:ss a	12h
+gregorian	gd	d MMM	d MMM y	h:mma	HH:mm	d/M/y, HH:mm:ss	24h
+gregorian	gl	d 'de' MMM	d 'de' MMM 'de' y	h:mm a	HH:mm	d/M/y, HH:mm:ss	24h
+gregorian	gsw	d. MMM	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	gu	d MMM	d MMM, y	h:mm a	HH:mm	d/M/y h:mm:ss a	12h
+gregorian	guz	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	gv	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	ha	MMM d	d MMM, y	h:mm a	HH:mm	y-MM-dd, HH:mm:ss	24h
+gregorian	ha-Arab	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	ha-GH	MMM d	d MMM, y	h:mm a	HH:mm	y-MM-dd, h:mm:ss a	12h
+gregorian	ha-SD	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd h:mm:ss a	12h
+gregorian	haw	d MMM	d MMM y	h:mm a	HH:mm	d/M/y h:mm:ss a	12h
+gregorian	he	d בMMM	d בMMM y	h:mm a	HH:mm	d.M.y, H:mm:ss	24h
+gregorian	hi	d MMM	d MMM y	h:mm a	HH:mm	d/M/y, h:mm:ss a	12h
+gregorian	hi-Latn	d MMM	d MMM, y	h:mm a	HH:mm	d/M/y, h:mm:ss a	12h
+gregorian	hr	d. MMM	d. MMM y.	hh:mm a	HH:mm	dd. MM. y. HH:mm:ss	24h
+gregorian	hsb	d. MMM	d. MMM y	h:mm a	HH:mm 'hodź.'	d.M.y H:mm:ss	24h
+gregorian	ht	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y HH:mm:ss	24h
+gregorian	hu	MMM d.	y. MMM d.	a h:mm	HH:mm	y. MM. dd. H:mm:ss	24h
+gregorian	hy	d MMM	d MMM, y թ.	h:mm a	HH:mm	dd.MM.y, H:mm:ss	24h
+gregorian	ia	d MMM	d MMM y	h:mm a	HH:mm	dd-MM-y, HH:mm:ss	24h
+gregorian	id	d MMM	d MMM y	h.mm a	HH.mm	d/M/y, HH.mm.ss	24h
+gregorian	ie	d MMM	d MMM y	h:mm a	HH:mm	d.M.y HH:mm:ss	24h
+gregorian	ig	d MMM	d MMM y	h:mm a	HH:mm	d/M/y, HH:mm:ss	24h
+gregorian	ii	MMM dꑍ	yꈎMꆪdꑍ	ah:mm	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	io	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	is	d. MMM	d. MMM y	h:mm a	HH:mm	d.M.y, HH:mm:ss	24h
+gregorian	it	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, HH:mm:ss	24h
+gregorian	iu	MMM d	MMM d, y	h:mm a	HH:mm	MM/dd/y h:mm:ss a	12h
+gregorian	ja	M月d日	y年M月d日	ah:mm	HH:mm	y/M/d H:mm:ss	24h
+gregorian	jbo	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	jgo	MMM d	y MMM d	h:mm a	HH:mm	M.d.y HH:mm:ss	24h
+gregorian	jmc	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	jv	d MMM	d MMM y	h:mm a	HH:mm	dd-MM-y, HH:mm:ss	24h
+gregorian	ka	d MMM	d MMM. y	h:mm a	HH:mm	d.M.y, HH:mm:ss	24h
+gregorian	kaa	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	kaa-Cyrl	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	kaa-Latn	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	kab	d MMM	d MMM y	h:mm a	HH:mm	y-MM-dd h:mm:ss a	12h
+gregorian	kaj	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	kam	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	kcg	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	kde	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	kea	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, HH:mm:ss	24h
+gregorian	kek	MMM d	y MMM d	h:mm a	HH:mm	dd-MM-y h:mm:ss a	12h
+gregorian	ken	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	kgp	d 'ne' MMM	d 'ne' MMM, y	h:mm a	HH:mm	dd/MM/y HH:mm:ss	24h
+gregorian	khq	d MMM	d MMM y	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	ki	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	kk	d MMM	y ж. d MMM	h:mm a	HH:mm	dd.MM.y, HH:mm:ss	24h
+gregorian	kk-Arab	d- MMM	y d- MMM	h:mm a	HH:mm	y-d-M, HH:mm:ss	24h
+gregorian	kkj	d MMM	d MMM y	h:mm a	HH:mm	dd/MM y HH:mm:ss	24h
+gregorian	kl	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	kln	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	km	d MMM	d MMM y	h:mm a	HH:mm	d/M/y, h:mm:ss a	12h
+gregorian	kn	d MMM	MMM d,y	h:mm a	HH:mm	d/M/y, h:mm:ss a	12h
+gregorian	ko	MMM d일	y년 MMM d일	a h:mm	HH:mm	y. M. d. a h:mm:ss	12h
+gregorian	ko-CN	MMM d일	y년 MMM d일	a h:mm	HH:mm	y. M. d. H시 m분 s초	24h
+gregorian	kok	d MMM	d MMM, y	a h:mm	HH:mm	d-M-y, a h:mm:ss	12h
+gregorian	kok-Latn	d MMM	d MMM, y	a h:mm	HH:mm	d-M-y, a h:mm:ss	12h
+gregorian	kpe-GN	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	ks	MMM d	y MMM d	h:mm a	HH:mm	M/d/y, h:mm:ss a	12h
+gregorian	ks-Deva	MMM d	MMM d, y	h:mm a	HH:mm	M/d/y, h:mm:ss a	12h
+gregorian	ksb	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	ksf	d MMM	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+gregorian	ksh	d. MMM	d. MMM. y	h:mm a	HH:mm	y-MM-dd H:mm:ss	24h
+gregorian	ku	d MMM	d MMM, y	h:mm a	HH:mm	dd.MM.y HH:mm:ss	24h
+gregorian	ku-IR	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	ku-Latn-IQ	d MMM	d MMM, y	h:mm a	HH:mm	dd.MM.y h:mm:ss a	12h
+gregorian	ku-SY	d MMM	d MMM, y	h:mm a	HH:mm	dd.MM.y h:mm:ss a	12h
+gregorian	kw	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	kxv	d MMM	d MMM y	h:mm a	HH:mm	d/M/y, h:mm:ss a	12h
+gregorian	kxv-Deva	d MMM	d MMM y	h:mm a	HH:mm	d/M/y, h:mm:ss a	12h
+gregorian	kxv-Orya	d MMM	d MMM y	h:mm a	HH:mm	d/M/y, h:mm:ss a	12h
+gregorian	kxv-Telu	d MMM	d MMM y	h:mm a	HH:mm	d/M/y, h:mm:ss a	12h
+gregorian	ky	d-MMM	y-ж. d-MMM	h:mm a	HH:mm	y-dd-MM HH:mm:ss	24h
+gregorian	la	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	lag	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	lb	d. MMM	d. MMM y	h:mm a	HH:mm	d.M.y HH:mm:ss	24h
+gregorian	lg	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	lij	MMM d	d MMM 'do' y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+gregorian	lld	d MMM	d MMM y	h:mm a	HH:mm	d.M.y, HH:mm:ss	24h
+gregorian	lmo	MMM d	d MMM y	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	ln	d MMM	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+gregorian	lo	d MMM	d MMM y	h:mm a	HH:mm	d/M/y, HH:mm:ss	24h
+gregorian	lrc	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	lrc-IQ	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd h:mm:ss a	12h
+gregorian	lt	MM-dd	y-MM-dd	hh:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	ltg	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	lu	d MMM	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+gregorian	luo	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	luy	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	lv	d. MMM	y'. g.' d. MMM	h:mm a	HH:mm	d.MM.y. HH:mm:ss	24h
+gregorian	lzz	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	mai	d MMM	d MMM y	h:mm a	HH:mm	d/M/y, h:mm:ss a	12h
+gregorian	mas	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	mdf	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	mer	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	mfe	d MMM	d MMM y	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	mg	d MMM	d MMM y	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	mgh	MMM d	MMM d, y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+gregorian	mgo	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	mhn	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	mi	d MMM	d MMM y	h:mm a	HH:mm	dd-MM-y h:mm:ss a	12h
+gregorian	mk	d MMM	d MMM y г.	h:mm a	HH:mm	d.M.y г., HH:mm:ss	24h
+gregorian	ml	MMM d	y MMM d	h:mm a	HH:mm	d/M/y, h:mm:ss a	12h
+gregorian	mn	MMMын d	y оны MMMын d	h:mm a	HH:mm	y.MM.dd HH:mm:ss	24h
+gregorian	mn-Mong	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	mni	MMM d	MMM d, y	h:mm a	HH:mm	d/M/y, h:mm:ss a	12h
+gregorian	mr	d MMM	d MMM, y	h:mm a	HH:mm	d/M/y, h:mm:ss a	12h
+gregorian	ms	d MMM	d MMM y	h:mm a	HH:mm	d/M/y, h:mm:ss a	12h
+gregorian	ms-Arab	d MMM	d MMM y	h:mm a	HH:mm	d/M/y h:mm:ss a	12h
+gregorian	ms-ID	d MMM	d MMM y	h.mm a	HH.mm	d/M/y, HH.mm.ss	24h
+gregorian	mt	MMM d	d 'ta’' MMM, y	h:mm a	HH:mm	M/d/y HH:mm:ss	24h
+gregorian	mua	d MMM	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+gregorian	my	MMM d	y MMM d	a h:mm	HH:mm	d/M/y HH:mm:ss	24h
+gregorian	myv	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	mzn	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	naq	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd h:mm:ss a	12h
+gregorian	nd	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	nds	MMM d	d. MMM y	'Kl.' h.mm a	'Kl.' HH.mm	d.M.y 'Klock' H.mm:ss	24h
+gregorian	ne	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd, HH:mm:ss	24h
+gregorian	ne-IN	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd, h:mm:ss a	12h
+gregorian	nl	d MMM	d MMM y	h:mm a	HH:mm	d-M-y, HH:mm:ss	24h
+gregorian	nl-BE	d MMM	d MMM y	h:mm a	HH:mm	d/M/y, HH:mm:ss	24h
+gregorian	nmg	d MMM	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+gregorian	nnh	MMM d	'lyɛ̌ʼ' d 'na' MMMM, y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+gregorian	no	d. MMM	d. MMM y	h:mm a	HH:mm	d.M.y, HH:mm:ss	24h
+gregorian	nqo	MMM d	y / dd MMM	h:mm a	HH:mm	y / dd / MM HH:mm:ss	24h
+gregorian	nr	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	nso	MMM d	d MMM y	h:mm a	HH:mm	dd-MM-y, HH:mm:ss	24h
+gregorian	nus	d MMM	d MMM y	h:mm a	HH:mm	d/M/y h:mm:ss a	12h
+gregorian	nyn	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	oc	MMM d	d MMM y	h'h'mm a	HH'h'mm	dd/MM/y HH'h'mm ss 'seg.'	24h
+gregorian	om	MMM d	MMM d, y	h:mm a	HH:mm	M/d/y, h:mm:ss a	12h
+gregorian	om-KE	MMM d	MMM d, y	h:mm a	HH:mm	M/d/y, HH:mm:ss	24h
+gregorian	or	MMM d	MMM d, y	h:mm a	HH:mm	M/d/y, h:mm:ss a	12h
+gregorian	os	d MMM	y MMM d	h:mm a	HH:mm	y-MM-dd, HH:mm:ss	24h
+gregorian	pa	d MMM	d MMM y	h:mm a	HH:mm	d/M/y, h:mm:ss a	12h
+gregorian	pap	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	pcm	d MMM	d MMM y	h:mm a	HH:mm	d/M/y, HH:mm:ss	24h
+gregorian	pi	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	pi-Latn	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	pl	d MMM	d MMM y	h:mm a	HH:mm	d.MM.y, HH:mm:ss	24h
+gregorian	pms	MMM d	d MMM y	h:mm a	HH:mm	dd/MM/y HH:mm:ss	24h
+gregorian	prg	MMM d	dd.MM 'st.' y	h:mm a	HH:mm	d.M.y HH:mm:ss	24h
+gregorian	ps	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	ps-PK	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd h:mm:ss a	12h
+gregorian	pt	d 'de' MMM	d 'de' MMM 'de' y	h:mm a	HH:mm	dd/MM/y, HH:mm:ss	24h
+gregorian	pt-MO	d/MM	d/MM/y	h:mm a	HH:mm	dd/MM/y, h:mm:ss a	12h
+gregorian	pt-PT	d/MM	d/MM/y	h:mm a	HH:mm	dd/MM/y, HH:mm:ss	24h
+gregorian	qu	d MMM	d MMM y	h:mm a	HH:mm	dd-MM-y, h:mm:ss a	12h
+gregorian	rhg	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	rhg-Rohg	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	rhg-Rohg-BD	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd h:mm:ss a	12h
+gregorian	rif	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	rm	d MMM	d MMM y	h:mm a	HH:mm	d-M-y, HH:mm:ss	24h
+gregorian	rn	d MMM	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+gregorian	ro	d MMM	d MMM y	h:mm a	HH:mm	dd.MM.y, HH:mm:ss	24h
+gregorian	rof	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	ru	d MMM	d MMM y г.	h:mm a	HH:mm	dd.MM.y, HH:mm:ss	24h
+gregorian	rw	d MMM	d MMMM y	h:mm a	HH:mm	dd-MM-y HH:mm:ss	24h
+gregorian	rwk	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	sa	d MMM	d MMM y	h:mm a	HH:mm	d/M/y, h:mm:ss a	12h
+gregorian	sah	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	saq	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	sbp	MMM d	MMM d y	h:mm a	HH:mm	M/d/y HH:mm:ss	24h
+gregorian	sc	d 'de' MMM	d 'de' MMM y	h:mm a	HH:mm	dd/MM/y, HH:mm:ss	24h
+gregorian	scn	d MMM	d MMM y	h:mm a	HH:mm	d/M/y 'ê' HH:mm:ss	24h
+gregorian	sd-Deva	MMM d	MMM d, y	h:mm a	HH:mm	M/d/y, h:mm:ss a	12h
+gregorian	sdh	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	sdh-IQ	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd h:mm:ss a	12h
+gregorian	se	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	se-FI	d MMM	d MMM y	h:mm a	HH:mm	dd.MM.y HH:mm:ss	24h
+gregorian	seh	d MMM	d 'de' MMM 'de' y	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	ses	d MMM	d MMM y	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	sg	d MMM	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	sgs	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	shi	d MMM	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	shi-Latn	d MMM	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	shi-Tfng	d MMM	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	shn	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	si	MMM d	y MMM d	a h.mm	HH.mm	y-M-d, HH.mm.ss	24h
+gregorian	sk	d. M.	d. M. y	h:mm a	HH:mm	d. M. y H:mm:ss	24h
+gregorian	sl	d. MMM	d. MMM y	h:mm a	HH:mm	d. M. y, HH:mm:ss	24h
+gregorian	sma	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	smj	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	smn	MMM d.	MMM d. y	h.mm a	HH.mm	d.M.y H.mm.ss	24h
+gregorian	sms	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	sn	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	so	MMM d	MMM d, y	h:mm a	HH:mm	M/d/y, h:mm:ss a	12h
+gregorian	so-KE	MMM d	MMM d, y	h:mm a	HH:mm	M/d/y, HH:mm:ss	24h
+gregorian	sq	d MMM	d MMM y	h:mm a	HH:mm	d.M.y, h:mm:ss a	12h
+gregorian	sq-MK	d MMM	d MMM y	h:mm a	HH:mm	d.M.y, HH:mm:ss	24h
+gregorian	sq-XK	d MMM	d MMM y	h:mm a	HH:mm	d.M.y, HH:mm:ss	24h
+gregorian	sr	d. MMM	d. MMM y.	h:mm a	HH:mm	d. M. y. HH:mm:ss	24h
+gregorian	sr-Latn	d. MMM	d. MMM y.	h:mm a	HH:mm	d. M. y. HH:mm:ss	24h
+gregorian	ss	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	ss-SZ	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd h:mm:ss a	12h
+gregorian	st	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	st-LS	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd h:mm:ss a	12h
+gregorian	su	d MMM	d MMM, y	h.mm a	HH.mm	d/M/y, HH.mm.ss	24h
+gregorian	suz	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	suz-Sunu	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	sv	d MMM	d MMM y	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	sv-FI	d MMM	d MMM y	h.mm a	HH.mm	d.M.y HH.mm.ss	24h
+gregorian	sw	d MMM	d MMM y	h:mm a	HH:mm	d/M/y, HH:mm:ss	24h
+gregorian	syr	d ܒMMM	d ܒMMM y	h:mm a	HH:mm	d/M/y، h:mm:ss a	12h
+gregorian	szl	MMM d	d MMM y	h:mm a	HH:mm	dd.MM.y HH:mm:ss	24h
+gregorian	ta	MMM d	d MMM, y	h:mm a	HH:mm	d/M/y, h:mm:ss a	12h
+gregorian	ta-LK	MMM d	d MMM, y	h:mm a	HH:mm	d/M/y, HH:mm:ss	24h
+gregorian	te	d MMM	d, MMM y	h:mm a	HH:mm	d/M/y h:mm:ss a	12h
+gregorian	teo	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	tg	d MMM	d MMM y	h:mm a	HH:mm	d.M.y, HH:mm:ss	24h
+gregorian	th	d MMM	d MMM y	h:mm a	HH:mm น.	d/M/y HH:mm:ss	24h
+gregorian	ti	d MMM	d MMM y	h:mm a	HH:mm	M/d/y h:mm:ss a	12h
+gregorian	tk	d MMM	d MMM y	h:mm a	HH:mm	dd.MM.y, HH:mm:ss	24h
+gregorian	tn	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd, HH:mm:ss	24h
+gregorian	to	d MMM	d MMM y	h:mm a	HH:mm	d/M/y h:mm:ss a	12h
+gregorian	tok	MMM d	'sike #'y ) #M ) #d	#h:mm a	#HH:mm	#y)#M)#d #HH:mm:ss	24h
+gregorian	tpi	MMM d	d MMM y	h:mm a	HH:mm	d/M/y h:mm:ss a	12h
+gregorian	tr	d MMM	d MMM y	a h:mm	HH:mm	dd.MM.y HH:mm:ss	24h
+gregorian	tr-CY	d MMM	d MMM y	a h:mm	HH:mm	dd.MM.y a h:mm:ss	12h
+gregorian	ts	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	tt	d MMM	y ел, d MMM	h:mm a	HH:mm	dd.MM.y, HH:mm:ss	24h
+gregorian	twq	d MMM	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+gregorian	tyv	MMM d	yч MMM d	h:mm a	HH:mm	y-MM-dd, HH:mm:ss	24h
+gregorian	tzm	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	ug	d-MMM	y d-MMM	h:mm a	HH:mm	y-d-M، HH:mm:ss	24h
+gregorian	uk	d MMM	d MMM y р.	h:mm a	HH:mm	dd.MM.y, HH:mm:ss	24h
+gregorian	und	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd h:mm:ss a	12h
+gregorian	ur	d MMM	d MMM، y	h:mm a	HH:mm	d/M/y، h:mm:ss a	12h
+gregorian	uz	d-MMM	d-MMM, y	h:mm a	HH:mm	dd/MM/y, HH:mm:ss	24h
+gregorian	uz-Arab	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	uz-Cyrl	d MMM	d MMM, y	h:mm a	HH:mm	dd/MM/y HH:mm:ss	24h
+gregorian	vai-Latn	MMM d	MMM d y	h:mm a	HH:mm	M/d/y h:mm:ss a	12h
+gregorian	ve	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	vec	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, HH:mm:ss	24h
+gregorian	vi	d MMM	d MMM, y	h:mm a	HH:mm	HH:mm:ss d/M/y	24h
+gregorian	vmw	MMM d	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+gregorian	vo	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	vun	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	wa	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	wae	d. MMM	d. MMM y	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	wo	d MMM	d MMM y	h:mm a	HH:mm	dd-MM-y - HH:mm:ss	24h
+gregorian	xh	MMM d	MMM d, y	h:mm a	HH:mm	M/d/y, HH:mm:ss	24h
+gregorian	xnr	d MMM	d MMM y	h:mm a	HH:mm	d/M/y, h:mm:ss a	12h
+gregorian	xog	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	yav	d MMM	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+gregorian	yi	MMM d	dטן MMM y	h:mm a	HH:mm	d-M-y HH:mm:ss	24h
+gregorian	yo	d MMM	d MMM y	h:mm a	HH:mm	d/M/y, HH:mm:ss	24h
+gregorian	yrl	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y HH:mm:ss	24h
+gregorian	yrl-CO	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y h:mm:ss a	12h
+gregorian	yrl-VE	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y h:mm:ss a	12h
+gregorian	yue	M月d日	y年M月d日	ah:mm	HH:mm	y/M/d ah:mm:ss	12h
+gregorian	yue-Hans	M月d日	y年M月d日	ah:mm	HH:mm	y/M/d HH:mm:ss	24h
+gregorian	yue-Hant-CN	M月d日	y年M月d日	ah:mm	HH:mm	y/M/d HH:mm:ss	24h
+gregorian	za	MMM d	'bi' y 'ndwen' M 'ngoenz' d	a h:mm	HH:mm	y/M/d HH:mm:ss	24h
+gregorian	zgh	d MMM	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	zh	M月d日	y年M月d日	ah:mm	HH:mm	y/M/d HH:mm:ss	24h
+gregorian	zh-HK	M月d日	y年M月d日	ah:mm	HH:mm	d/M/y ah:mm:ss	12h
+gregorian	zh-Hans-HK	M月d日	y年M月d日	ah:mm	HH:mm	d/M/y ah:mm:ss	12h
+gregorian	zh-Hans-MO	M月d日	y年M月d日	ah:mm	HH:mm	y年M月d日 ah:mm:ss	12h
+gregorian	zh-Hant	M月d日	y年M月d日	ah:mm	HH:mm	y/M/d ah:mm:ss	12h
+gregorian	zh-Latn	MMM d	y MMM d	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+gregorian	zh-MO	M月d日	y年M月d日	ah:mm	HH:mm	d/M/y ah:mm:ss	12h
+gregorian	zh-MY	M月d日	y年M月d日	ah:mm	HH:mm	y/M/d ah:mm:ss	12h
+gregorian	zh-SG	M月d日	y年M月d日	ah:mm	HH:mm	y年M月d日 ah:mm:ss	12h
+gregorian	zu	MMM d	MMM d, y	h:mm a	HH:mm	y-MM-dd HH:mm:ss	24h
+buddhist	ab	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	af	d MMM	d MMM y G	hh:mm a	HH:mm	d/M/y GGGGG HH:mm:ss	24h
+buddhist	af-NA	d MMM	d MMM y G	hh:mm a	HH:mm	d/M/y GGGGG hh:mm:ss a	12h
+buddhist	agq	d MMM	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+buddhist	ak	MMM d	G y MMM d	h:mm a	HH:mm	y/M/d h:mm:ss a	12h
+buddhist	am	MMM d	d MMM y	h:mm a	HH:mm	d/M/y h:mm:ss a	12h
+buddhist	an	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	ann	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	ar	d MMM	d MMM y G	h:mm a	HH:mm	d‏/M‏/y G, h:mm:ss a	12h
+buddhist	ar-IL	d MMM	d MMM y G	h:mm a	HH:mm	d‏/M‏/y G, HH:mm:ss	24h
+buddhist	ar-KM	d MMM	d MMM y G	h:mm a	HH:mm	d‏/M‏/y G, HH:mm:ss	24h
+buddhist	ar-MA	d MMM	d MMM y G	h:mm a	HH:mm	d‏/M‏/y G, HH:mm:ss	24h
+buddhist	as	MMM d	d MMM y G	h:mm a	HH:mm	dd-MM-y GGGGG, h:mm:ss a	12h
+buddhist	asa	MMM d	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+buddhist	ast	d MMM	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+buddhist	az	d MMM	G d MMM y	h:mm a	HH:mm	GGGGG dd.MM.y, HH:mm:ss	24h
+buddhist	az-Arab	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	az-Cyrl	d MMM	G d MMM y	h:mm a	HH:mm	GGGGG dd.MM.y HH:mm:ss	24h
+buddhist	az-IQ	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd h:mm:ss a	12h
+buddhist	ba	d MMM	d MMM y й. G	hh:mm a	HH:mm	dd.MM.y GGGGG HH:mm:ss	24h
+buddhist	bas	d MMM	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+buddhist	be	d MMM	d MMM y G	h.mm a	HH.mm	d.M.y, HH.mm.ss	24h
+buddhist	bem	MMM d	d MMM y	h:mm a	HH:mm	d/M/y h:mm:ss a	12h
+buddhist	bew	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	bez	MMM d	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+buddhist	bg	d.MM	d.MM.y г. G	h:mm ч. a	HH:mm ч.	d.MM.y г. G, HH:mm:ss ч.	24h
+buddhist	bgn-AF	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	bgn-IR	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	blo	MMM d	MMM d y G	h a mm	HH:mm	M/d/y G, HH:mm:ss	24h
+buddhist	blt	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	bm	d MMM	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+buddhist	bm-Nkoo	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	bn	d MMM	d MMM, y G	h:mm a	HH:mm	d/M/y G h:mm:ss a	12h
+buddhist	bo	MMM d	G y ལོའི་MMMཚེས་d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	bo-IN	MMM d	G y ལོའི་MMMཚེས་d	h:mm a	HH:mm	G y-MM-dd h:mm:ss a	12h
+buddhist	bqi	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	br	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG HH:mm:ss	24h
+buddhist	brx	d-MMM	d MMM y, G	a h:mm	HH:mm	GGGGG d/M/y, a h:mm:ss	12h
+buddhist	bs	d. MMM	d. MMM y. G	hh:mm a	HH:mm	d.M.y. G, HH:mm:ss	24h
+buddhist	bs-Cyrl	dd. MMM	dd. MMM y. G	hh:mm a	HH:mm	dd.MM.y. G HH:mm:ss	24h
+buddhist	bss	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	bua	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	ca	d MMM	d MMM y G	h:mm a	HH:mm	d/M/y G, H:mm:ss	24h
+buddhist	cch	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	ccp	d MMM	d MMM, y G	h:mm a	HH:mm	d/M/y G h:mm:ss a	12h
+buddhist	ce	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	ceb	MMM d	MMM d, y G	h:mm a	HH:mm	M/d/y GGGGG, h:mm:ss a	12h
+buddhist	cgg	MMM d	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+buddhist	chr	MMM d	MMM d, y G	h:mm a	HH:mm	M/d/y GGGGG, h:mm:ss a	12h
+buddhist	ckb	dی MMM	dی MMMی y	h:mm a	HH:mm	d/M/y h:mm:ss a	12h
+buddhist	ckb-IR	dی MMM	dی MMMی y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+buddhist	co	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	cs	d. M.	d. M. y G	h:mm a	HH:mm	d. M. y GGGGG H:mm:ss	24h
+buddhist	cu	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	cv	MMM, d	G y, MMM, d	a h:mm	HH:mm	G y.MM.dd, HH:mm:ss	24h
+buddhist	cy	d MMM	d MMM y G	h:mm a	HH:mm	G y-MM-dd, HH:mm:ss	24h
+buddhist	da	d. MMM	d. MMM y G	h.mm a	HH.mm	d.M.y G HH.mm.ss	24h
+buddhist	dav	MMM d	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+buddhist	de	d. MMM	d. MMM y G	h:mm a	HH:mm	d.M.y GGGGG, HH:mm:ss	24h
+buddhist	dje	d MMM	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+buddhist	doi	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd, h:mm:ss a	12h
+buddhist	dsb	d. MMM	d. MMM y G	h:mm a	HH:mm	d.M.y GGGGG HH:mm:ss	24h
+buddhist	dua	d MMM	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+buddhist	dv	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	dyo	d MMM	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+buddhist	dz	སྤྱི་LLL ཚེ་d	G y MMM d	h:mm a	HH:mm	G y-M-d h:mm:ss a	12h
+buddhist	ebu	MMM d	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+buddhist	ee	MMM d 'lia'	MMM d 'lia,' y G	a 'ga' h:mm	HH:mm	M/d/y G a 'ga' h:mm:ss	12h
+buddhist	ee-TG	MMM d 'lia'	MMM d 'lia,' y G	a 'ga' h:mm	HH:mm	M/d/y G HH:mm:ss	24h
+buddhist	el	d MMM	d MMM y G	h:mm a	HH:mm	d/M/y GGGGG, h:mm:ss a	12h
+buddhist	en	MMM d	MMM d, y G	h:mm a	HH:mm	M/d/y G, h:mm:ss a	12h
+buddhist	en-001	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, HH:mm:ss	24h
+buddhist	en-AE	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+buddhist	en-AG	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+buddhist	en-AU	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y, h:mm:ss a	12h
+buddhist	en-BB	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+buddhist	en-BE	d MMM	d MMM y G	h:mm a	HH:mm	d/M/y G, HH:mm:ss	24h
+buddhist	en-BI	MMM d	MMM d, y G	h:mm a	HH:mm	M/d/y G, HH:mm:ss	24h
+buddhist	en-BM	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+buddhist	en-BS	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+buddhist	en-BW	dd MMM	dd MMM y G	h:mm a	HH:mm	dd/MM/y G, HH:mm:ss	24h
+buddhist	en-BZ	dd MMM	dd MMM y G	h:mm a	HH:mm	dd/MM/y G, HH:mm:ss	24h
+buddhist	en-CH	d MMM	d MMM y G	h:mm a	HH:mm	dd.MM.y GGGGG, HH:mm:ss	24h
+buddhist	en-CY	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+buddhist	en-DK	d MMM	d MMM y G	h.mm a	HH.mm	dd/MM/y GGGGG, HH.mm.ss	24h
+buddhist	en-DM	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+buddhist	en-ER	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+buddhist	en-FI	d MMM	d MMM y G	h.mm a	HH.mm	dd/MM/y GGGGG, H.mm.ss	24h
+buddhist	en-FJ	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+buddhist	en-FM	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+buddhist	en-GD	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+buddhist	en-GH	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+buddhist	en-GM	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+buddhist	en-GY	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+buddhist	en-HK	d MMM	d MMM, y G	h:mm a	HH:mm	d/M/y GGGGG, h:mm:ss a	12h
+buddhist	en-ID	d MMM	d MMM y G	h.mm a	HH.mm	dd/MM/y GGGGG, HH.mm.ss	24h
+buddhist	en-IE	d MMM	d MMM y G	h:mm a	HH:mm	d/M/y G, HH:mm:ss	24h
+buddhist	en-IL	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, H:mm:ss	24h
+buddhist	en-IN	d MMM	d MMM, y G	h:mm a	HH:mm	d/M/y G, h:mm:ss a	12h
+buddhist	en-JM	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+buddhist	en-JP	MMM d	MMM d, y G	h:mm a	HH:mm	GGGGG y/MM/dd, H:mm:ss	24h
+buddhist	en-KI	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+buddhist	en-KN	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+buddhist	en-KY	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+buddhist	en-LC	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+buddhist	en-LR	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+buddhist	en-LS	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+buddhist	en-MO	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+buddhist	en-MT	dd MMM	dd MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, HH:mm:ss	24h
+buddhist	en-MW	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+buddhist	en-MY	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+buddhist	en-NA	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+buddhist	en-NZ	d MMM	d MMM y G	h:mm a	HH:mm	d/MM/y G, h:mm:ss a	12h
+buddhist	en-PG	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+buddhist	en-PK	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+buddhist	en-PW	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+buddhist	en-SB	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+buddhist	en-SD	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+buddhist	en-SE	d MMM	d MMM y G	h:mm a	HH:mm	y-MM-dd G, HH:mm:ss	24h
+buddhist	en-SG	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+buddhist	en-SL	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+buddhist	en-SS	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+buddhist	en-SZ	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+buddhist	en-Shaw	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	en-TC	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+buddhist	en-TO	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+buddhist	en-TT	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+buddhist	en-VC	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+buddhist	en-VG	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+buddhist	en-VU	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+buddhist	en-WS	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+buddhist	en-ZA	dd MMM	dd MMM y G	h:mm a	HH:mm	G y/MM/dd, HH:mm:ss	24h
+buddhist	en-ZM	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+buddhist	en-ZW	dd MMM	dd MMM, y G	h:mm a	HH:mm	d/M/y G, HH:mm:ss	24h
+buddhist	eo	d MMM	d MMM y G	h:mm a	HH:mm	y-MM-dd GGGGG HH:mm:ss	24h
+buddhist	es	d MMM	d MMM y G	h:mm a	HH:mm	d/M/y GGGGG, HH:mm:ss	24h
+buddhist	es-419	d 'de' MMM	d 'de' MMM 'de' y G	h:mm a	HH:mm	d/M/y GGGGG, h:mm:ss a	12h
+buddhist	es-BR	d 'de' MMM	d 'de' MMM 'de' y G	h:mm a	HH:mm	d/M/y GGGGG, HH:mm:ss	24h
+buddhist	es-BZ	d 'de' MMM	d 'de' MMM 'de' y G	h:mm a	HH:mm	d/M/y GGGGG, HH:mm:ss	24h
+buddhist	es-CL	d 'de' MMM	d 'de' MMM 'de' y G	h:mm a	HH:mm	dd-MM-y G, h:mm:ss a	12h
+buddhist	es-MX	d 'de' MMM	d MMM y G	hh:mm a	HH:mm	d/M/y GGGGG, hh:mm:ss a	12h
+buddhist	es-PA	d 'de' MMM	d 'de' MMM 'de' y G	h:mm a	HH:mm	MM/dd/y, h:mm:ss a	12h
+buddhist	es-PH	d MMM	d MMM y G	h:mm a	HH:mm	d/M/y GGGGG, h:mm:ss a	12h
+buddhist	es-PR	d 'de' MMM	d 'de' MMM 'de' y G	h:mm a	HH:mm	MM/dd/y G, h:mm:ss a	12h
+buddhist	et	d. MMM	d. MMM y G	h:mm a	HH:mm	d.M.y G H:mm:ss	24h
+buddhist	eu	MMM'k' d	y'(e)ko' MMMM'k' d	h:mm a	HH:mm	y/MM/dd, HH:mm:ss	24h
+buddhist	ewo	d MMM	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+buddhist	fa	d LLL	d MMM y G	h:mm a	HH:mm	y/M/d GGGGG،‏ H:mm:ss	24h
+buddhist	ff	d MMM	d MMM y	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	ff-Adlm	d MMM	d MMM⹁ y G	h:mm a	HH:mm	d-M-y GGGGG HH:mm:ss	24h
+buddhist	ff-Adlm-GH	d MMM	d MMM⹁ y G	h:mm a	HH:mm	d-M-y GGGGG h:mm:ss a	12h
+buddhist	ff-Adlm-GM	d MMM	d MMM⹁ y G	h:mm a	HH:mm	d-M-y GGGGG h:mm:ss a	12h
+buddhist	ff-Adlm-LR	d MMM	d MMM⹁ y G	h:mm a	HH:mm	d-M-y GGGGG h:mm:ss a	12h
+buddhist	ff-Adlm-MR	d MMM	d MMM⹁ y G	h:mm a	HH:mm	d-M-y GGGGG h:mm:ss a	12h
+buddhist	ff-Adlm-SL	d MMM	d MMM⹁ y G	h:mm a	HH:mm	d-M-y GGGGG h:mm:ss a	12h
+buddhist	ff-GH	d MMM	d MMM y	h:mm a	HH:mm	G y-MM-dd h:mm:ss a	12h
+buddhist	ff-GM	d MMM	d MMM y	h:mm a	HH:mm	G y-MM-dd h:mm:ss a	12h
+buddhist	ff-LR	d MMM	d MMM y	h:mm a	HH:mm	G y-MM-dd h:mm:ss a	12h
+buddhist	ff-MR	d MMM	d MMM y	h:mm a	HH:mm	G y-MM-dd h:mm:ss a	12h
+buddhist	ff-SL	d MMM	d MMM y	h:mm a	HH:mm	G y-MM-dd h:mm:ss a	12h
+buddhist	fi	d. MMM	d. MMM y G	h.mm a	HH.mm	d.M.y G 'klo' H.mm.ss	24h
+buddhist	fil	MMM d	MMM d, y G	h:mm a	HH:mm	M/d/y GGGGG, h:mm:ss a	12h
+buddhist	fo	d. MMM	d. MMM y	h:mm a	HH:mm	dd.MM.y, HH:mm:ss	24h
+buddhist	fr	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG HH:mm:ss	24h
+buddhist	fr-CA	d MMM	d MMM y G	h 'h' mm a	HH 'h' mm	y-MM-dd G h 'h' mm 'min' ss 's' a	12h
+buddhist	fr-CH	d MMM	d MMM y G	h:mm a	HH:mm	dd.MM.y GGGGG HH:mm:ss	24h
+buddhist	fr-DJ	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG h:mm:ss a	12h
+buddhist	fr-DZ	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG h:mm:ss a	12h
+buddhist	fr-MR	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG h:mm:ss a	12h
+buddhist	fr-SY	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG h:mm:ss a	12h
+buddhist	fr-TD	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG h:mm:ss a	12h
+buddhist	fr-TN	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG h:mm:ss a	12h
+buddhist	fr-VU	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG h:mm:ss a	12h
+buddhist	frr	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	fur	d MMM	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	fy	d MMM	d MMM y G	h:mm a	HH:mm	d-M-y GGGGG HH:mm:ss	24h
+buddhist	ga	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, HH:mm:ss	24h
+buddhist	gd	d MMM	d MMM y G	h:mma	HH:mm	d/M/y GGGGG, HH:mm:ss	24h
+buddhist	gl	d 'de' MMM	d 'de' MMMM 'de' y	h:mm a	HH:mm	dd/MM/y, HH:mm:ss	24h
+buddhist	gsw	d. MMM	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	gu	d MMM	d MMM, G y	hh:mm a	HH:mm	d/M/G y hh:mm:ss a	12h
+buddhist	guz	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	gv	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	ha	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd, HH:mm:ss	24h
+buddhist	ha-Arab	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	ha-GH	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd, h:mm:ss a	12h
+buddhist	ha-SD	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd h:mm:ss a	12h
+buddhist	he	d בMMM	d בMMM y G	h:mm a	HH:mm	d.M.y G, H:mm:ss	24h
+buddhist	hi	d MMM	G d MMM y	h:mm a	HH:mm	d/M`/y GGGGG, h:mm:ss a	12h
+buddhist	hi-Latn	d MMM	d MMM, y G	h:mm a	HH:mm	d/M/y GGGGG, h:mm:ss a	12h
+buddhist	hr	d. MMM	d. MMM y. G	hh:mm a	HH:mm	dd. MM. y. GGGGG HH:mm:ss	24h
+buddhist	hsb	d. MMM	d. MMM y G	h:mm a	HH:mm	d.M.y GGGGG HH:mm:ss	24h
+buddhist	ht	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG HH:mm:ss	24h
+buddhist	hu	MMM d.	G y. MMM d.	a h:mm	HH:mm	G y. MM. dd., H:mm:ss	24h
+buddhist	hy	MMM d	d MMM, y թ., G	h:mm a	HH:mm	d.M.y թ., G, H:mm:ss	24h
+buddhist	ia	d MMM	d MMM y G	h:mm a	HH:mm	dd-MM-y GGGGG, HH:mm:ss	24h
+buddhist	id	d MMM	d MMM y G	h.mm a	HH.mm	d/M/y G, HH.mm.ss	24h
+buddhist	ie	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	ig	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd, HH:mm:ss	24h
+buddhist	ii	MMM dꑍ	G y MMM dꑍ	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	io	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	is	d. MMM	d. MMM y G	h:mm a	HH:mm	d.M.y G, HH:mm:ss	24h
+buddhist	it	d MMM	d MMM y G	hh:mm a	HH:mm	d/M/y GGGGG, HH:mm:ss	24h
+buddhist	iu	MMM d	MMM d, y	h:mm a	HH:mm	MM/dd/y h:mm:ss a	12h
+buddhist	ja	M月d日	GGGGy年M月d日	ah:mm	HH:mm	Gy/M/d H:mm:ss	24h
+buddhist	jbo	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	jgo	MMM d	G y MMM d	h:mm a	HH:mm	M.d.y G HH:mm:ss	24h
+buddhist	jmc	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	jv	d MMM	d MMM y G	h:mm a	HH:mm	dd - MM - y GGGGG, HH:mm:ss	24h
+buddhist	ka	d MMM	d MMM, y G	h:mm a	HH:mm	d.M.y G, HH:mm:ss	24h
+buddhist	kaa	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	kaa-Cyrl	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	kaa-Latn	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	kab	d MMM	d MMM y	h:mm a	HH:mm	G y-MM-dd h:mm:ss a	12h
+buddhist	kaj	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	kam	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	kcg	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	kde	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	kea	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, HH:mm:ss	24h
+buddhist	ken	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	kgp	d 'ne' MMM	d 'ne' MMM, y G	h:mm a	HH:mm	dd/MM/y GGGGG HH:mm:ss	24h
+buddhist	khq	d MMM	d MMM y	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	ki	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	kk	d MMM	G y ж. d MMM	h:mm a	HH:mm	GGGGG dd.MM.y HH:mm:ss	24h
+buddhist	kk-Arab	MMM d	MMM d، y G	h:mm a	HH:mm	M/d/y GGGGG، HH:mm:ss	24h
+buddhist	kkj	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM y GGGGG HH:mm:ss	24h
+buddhist	kl	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	kln	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	km	d MMM	d MMM y G	h:mm a	HH:mm	d/M/y GGGGG h:mm:ss a	12h
+buddhist	kn	d MMM	G y MMM d	h:mm a	HH:mm	G y-MM-dd, h:mm:ss a	12h
+buddhist	ko	MMM d일	G y년 MMM d일	a h:mm	HH:mm	G y. M. d. a h:mm:ss	12h
+buddhist	ko-CN	MMM d일	G y년 MMM d일	a h:mm	HH:mm	G y. M. d. HH:mm:ss	24h
+buddhist	kok	d MMM	d MMM, y G	a h:mm	HH:mm	d-M-y GGGGG, a h:mm:ss	12h
+buddhist	kok-Latn	d MMM	d MMM, y G	a h:mm	HH:mm	d-M-y GGGGG, a h:mm:ss	12h
+buddhist	kpe-GN	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	ks	MMM d	MMM d, y G	h:mm a	HH:mm	M/d/y GGGGG, h:mm:ss a	12h
+buddhist	ksb	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	ksf	d MMM	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+buddhist	ksh	d. MMM	d. MMM. y	h:mm a	HH:mm	y-MM-dd H:mm:ss	24h
+buddhist	ku	dê MMMê	G dê MMM'a' y'an'	h:mm a	HH:mm	G d/M/y HH:mm:ss	24h
+buddhist	ku-IR	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	ku-Latn-IQ	dê MMMê	G dê MMM'a' y'an'	h:mm a	HH:mm	G d/M/y h:mm:ss a	12h
+buddhist	ku-SY	dê MMMê	G dê MMM'a' y'an'	h:mm a	HH:mm	G d/M/y h:mm:ss a	12h
+buddhist	kw	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	kxv	d MMM	G d MMM y	h:mm a	HH:mm	G d/M/y, h:mm:ss a	12h
+buddhist	kxv-Deva	d MMM	G d MMM y	h:mm a	HH:mm	G d/M/y, h:mm:ss a	12h
+buddhist	kxv-Orya	d MMM	G d MMM y	h:mm a	HH:mm	G d/M/y, h:mm:ss a	12h
+buddhist	kxv-Telu	d MMM	G d MMM y	h:mm a	HH:mm	G d/M/y, h:mm:ss a	12h
+buddhist	ky	d-MMM	G y-ж. d-MMM	h:mm a	HH:mm	GGGGG y-dd-MM HH:mm:ss	24h
+buddhist	la	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	lag	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	lb	d. MMM	d. MMM y G	h:mm a	HH:mm	d.M.y GGGGG HH:mm:ss	24h
+buddhist	lg	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	lij	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	lld	d. MMM	d MMM y G	hh:mm a	HH:mm	d.M.y GGGGG, HH:mm:ss	24h
+buddhist	lmo	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	ln	d MMM	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+buddhist	lo	d MMM	G d MMM y	h:mm a	HH:mm	G d/M/y, HH:mm:ss	24h
+buddhist	lrc	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	lrc-IQ	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd h:mm:ss a	12h
+buddhist	lt	MMM-d	y MMM d G	h:mm a	HH:mm	y-MM-dd G HH:mm:ss	24h
+buddhist	ltg	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	lu	d MMM	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+buddhist	luo	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	luy	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	lv	d. MMM	y'. g.' d. MMM G	h:mm a	HH:mm	d.MM.y. G, HH:mm:ss	24h
+buddhist	lzz	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	mai	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd, h:mm:ss a	12h
+buddhist	mas	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	mdf	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	mer	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	mfe	d MMM	d MMM y	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	mg	d MMM	d MMM y	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	mgh	MMM d	MMM d, y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+buddhist	mgo	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	mhn	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	mk	dd MMM	dd MMM y г. G	h:mm a	HH:mm	dd.M.y G H:mm:ss	24h
+buddhist	ml	MMM d	G y MMM d	h:mm a	HH:mm	G d/M/y, h:mm:ss a	12h
+buddhist	mn	MM-р сарын d	G y оны MM-р сарын d	h:mm a	HH:mm	GGGGG y.MM.dd HH:mm:ss	24h
+buddhist	mn-Mong	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	mni	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd, h:mm:ss a	12h
+buddhist	mr	d MMM	d MMM, y G	h:mm a	HH-mm	d/M/y GGGGG, h:mm:ss a	12h
+buddhist	ms	d MMM	d MMM y G	h:mm a	HH:mm	d/M/y G, h:mm:ss a	12h
+buddhist	ms-Arab	d MMM	d MMM y G	h:mm a	HH:mm	d/M/y h:mm:ss a	12h
+buddhist	ms-ID	d MMM	d MMM y G	h:mm a	HH:mm	d/M/y G, HH:mm:ss	24h
+buddhist	mt	MMM d	GGGGG dd MMM y	h:mm a	HH:mm	GGGGG dd-MM-y HH:mm:ss	24h
+buddhist	mua	d MMM	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+buddhist	my	MMM d	G d MMM y	a h:mm	HH:mm	GGGGG dd/MM'/Y' HH:mm:ss	24h
+buddhist	myv	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	mzn	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	naq	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd h:mm:ss a	12h
+buddhist	nd	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	nds	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	ne	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd, HH:mm:ss	24h
+buddhist	ne-IN	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd, h:mm:ss a	12h
+buddhist	nl	d MMM	d MMM y G	h:mm a	HH:mm	d-M-y GGGGG, HH:mm:ss	24h
+buddhist	nl-BE	d MMM	d MMM y G	h:mm a	HH:mm	d/M/y GGGGG, HH:mm:ss	24h
+buddhist	nmg	d MMM	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+buddhist	nnh	MMM d	'lyɛ̌ʼ' d 'na' MMMM, y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+buddhist	no	d. MMM	d. MMM y G	h:mm a	HH:mm	d.M.y G HH:mm:ss	24h
+buddhist	nqo	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	nr	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	nso	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	nus	d MMM	d MMM y	h:mm a	HH:mm	d/M/y h:mm:ss a	12h
+buddhist	nyn	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	oc	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	om	MMM d	MMM d, y G	h:mm a	HH:mm	M/d/y GGGGG, h:mm:ss a	12h
+buddhist	om-KE	MMM d	MMM d, y G	h:mm a	HH:mm	M/d/y GGGGG, HH:mm:ss	24h
+buddhist	or	MMM d	MMM d, y G	h:mm a	HH:mm	M/d/y GGGGG, h:mm:ss a	12h
+buddhist	os	d MMM	G y MMM d	h:mm a	HH:mm	G y-MM-dd, HH:mm:ss	24h
+buddhist	pa	d MMM	d MMM y G	h:mm a	HH:mm	d/M/y GGGGG, h:mm:ss a	12h
+buddhist	pap	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	pcm	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd, HH:mm:ss	24h
+buddhist	pi	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	pi-Latn	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	pl	d MMM	d MMM y G	h:mm a	HH:mm	d.MM.y G, HH:mm:ss	24h
+buddhist	pms	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	prg	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	ps	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd H:mm:ss	24h
+buddhist	ps-PK	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd h:mm:ss a	12h
+buddhist	pt	d 'de' MMM	d 'de' MMM 'de' y G	h:mm a	HH:mm	dd/MM/y GGGGG, HH:mm:ss	24h
+buddhist	pt-MO	d 'de' MMM	d/MM/y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+buddhist	pt-PT	d 'de' MMM	d/MM/y G	h:mm a	HH:mm	dd/MM/y GGGGG, HH:mm:ss	24h
+buddhist	qu	d MMM	d MMM y G	h:mm a	HH:mm	dd-MM-y GGGGG, h:mm:ss a	12h
+buddhist	rhg	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	rhg-Rohg	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	rhg-Rohg-BD	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd h:mm:ss a	12h
+buddhist	rif	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	rm	d MMM	dd-MM-y GGGGG	h:mm a	HH:mm	dd-MM-y G, HH:mm:ss	24h
+buddhist	rn	d MMM	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+buddhist	ro	d MMM	d MMM y G	h:mm a	HH:mm	dd.MM.y G, HH:mm:ss	24h
+buddhist	rof	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	ru	d MMM	d MMM y г. G	h:mm a	HH:mm	dd.MM.y G, HH:mm:ss	24h
+buddhist	rw	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	rwk	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	sa	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd, h:mm:ss a	12h
+buddhist	sah	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	saq	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	sbp	MMM d	MMM d y	h:mm a	HH:mm	M/d/y HH:mm:ss	24h
+buddhist	sc	d MMM	d MMM y G	hh:mm a	HH:mm	d/M/y GGGGG, HH:mm:ss	24h
+buddhist	scn	d MMM	d MMM y G	hh:mm a	HH:mm	d/M/y GGGGG HH:mm:ss	24h
+buddhist	sd-Deva	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd, h:mm:ss a	12h
+buddhist	sdh	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	sdh-IQ	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd h:mm:ss a	12h
+buddhist	se	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	se-FI	d MMM	d MMM y G	h:mm a	HH:mm	dd.MM.y GGGG HH:mm:ss	24h
+buddhist	seh	d MMM	d 'de' MMM 'de' y	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	ses	d MMM	d MMM y	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	sg	d MMM	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	sgs	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	shi	d MMM	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	shi-Latn	d MMM	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	shi-Tfng	d MMM	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	shn	MMM d	G y MMM d	h:mm a	HH:mm	GGGGG y-MM-dd HH:mm:ss	24h
+buddhist	si	MMM d	G y MMM d	a h.mm	HH:mm	G y-M-d, HH:mm:ss	24h
+buddhist	sk	d. M.	d. M. y G	h:mm a	HH:mm	d. M. y GGGGG, H:mm:ss	24h
+buddhist	sl	d. MMM	d. MMM y G	h:mm a	HH:mm	d. M. y G, HH:mm:ss	24h
+buddhist	sma	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	smj	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	smn	MMM d.	MMM d. y G	h:mm a	HH:mm	d.M.y G HH:mm:ss	24h
+buddhist	sms	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	sn	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	so	MMM d	MMM d, y G	h:mm a	HH:mm	M/d/y GGGGG, h:mm:ss a	12h
+buddhist	so-KE	MMM d	MMM d, y G	h:mm a	HH:mm	M/d/y GGGGG, HH:mm:ss	24h
+buddhist	sq	d MMM	d MMM y G	h:mm a	HH:mm	d.M.y GGGGG, h:mm:ss a	12h
+buddhist	sq-MK	d MMM	d MMM y G	h:mm a	HH:mm	d.M.y GGGGG, HH:mm:ss	24h
+buddhist	sq-XK	d MMM	d MMM y G	h:mm a	HH:mm	d.M.y GGGGG, HH:mm:ss	24h
+buddhist	sr	d. MMM	d. MMM y. G	hh:mm a	HH:mm	d.M.y. GGGGG HH:mm:ss	24h
+buddhist	sr-Latn	d. MMM	d. MMM y. G	hh:mm a	HH:mm	d.M.y. GGGGG HH:mm:ss	24h
+buddhist	ss	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	ss-SZ	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd h:mm:ss a	12h
+buddhist	st	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	st-LS	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd h:mm:ss a	12h
+buddhist	su	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd, HH:mm:ss	24h
+buddhist	suz	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	suz-Sunu	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	sv	d MMM	d MMM y G	h:mm a	HH:mm	y-MM-dd G HH:mm:ss	24h
+buddhist	sw	d MMM	d MMM y G	h:mm a	HH:mm	d/M/y G, HH:mm:ss	24h
+buddhist	syr	d ܒMMM	d ܒMMM y G	h:mm a	HH:mm	d/M/y GGGGG، h:mm:ss a	12h
+buddhist	szl	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	ta	d MMM	d MMM, y G	h:mm a	HH:mm	d/M/y G, h:mm:ss a	12h
+buddhist	ta-LK	d MMM	d MMM, y G	h:mm a	HH:mm	d/M/y G, HH:mm:ss	24h
+buddhist	te	d MMM	d, MMM y G	h:mm a	HH:mm	d/M/y GGGGG h:mm:ss a	12h
+buddhist	teo	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	tg	d MMM	d MMM y G	h:mm a	HH:mm	d.MM.y G, HH:mm:ss	24h
+buddhist	th	d MMM	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+buddhist	ti	d MMM	MMM d, y G	h:mm a	HH:mm	M/d/y GGGGG h:mm:ss a	12h
+buddhist	tk	d MMM	d MMM y	h:mm a	HH:mm	dd.MM.y, HH:mm:ss	24h
+buddhist	tn	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	to	d MMM	d MMM y	h:mm a	HH:mm	d-M-y, h:mm:ss a	12h
+buddhist	tok	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	tr	d MMM	G dd MMM y	h:mm a	HH:mm	GGGGG dd.MM.y HH:mm:ss	24h
+buddhist	tr-CY	d MMM	G dd MMM y	h:mm a	HH:mm	GGGGG dd.MM.y h:mm:ss a	12h
+buddhist	ts	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	tt	d MMM	G y ел, d MMM	h:mm a	HH:mm	GGGGG dd.MM.y, HH:mm:ss	24h
+buddhist	twq	d MMM	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+buddhist	tyv	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	tzm	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	ug	MMM d	MMM d، y G	h:mm a	HH:mm	M/d/y GGGGG، HH:mm:ss	24h
+buddhist	uk	d MMM	d MMM y р. G	h:mm a	HH:mm	dd.MM.y G, HH:mm:ss	24h
+buddhist	und	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd h:mm:ss a	12h
+buddhist	ur	d MMM	d MMM، y G	h:mm a	HH:mm	d/M/y G، h:mm:ss a	12h
+buddhist	uz	d-MMM	d-MMM, y (G)	h:mm (a)	HH:mm	dd.MM.y (GGGGG), HH:mm:ss	24h
+buddhist	uz-Arab	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	uz-Cyrl	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	vai-Latn	MMM d	MMM d y	h:mm a	HH:mm	M/d/y h:mm:ss a	12h
+buddhist	ve	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	vec	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, HH:mm:ss	24h
+buddhist	vi	d MMM	d MMM, y G	h:mm a	HH:mm	HH:mm:ss d/M/y GGGGG	24h
+buddhist	vmw	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	vo	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	vun	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	wa	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	wae	d. MMM	d. MMM y	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	wo	d MMM	d/MM/y G	h:mm a	HH:mm	d/M/y GGGGG - HH:mm:ss	24h
+buddhist	xh	MMM d	MMM d, y G	h:mm a	HH:mm	M/d/y GGGGG, HH:mm:ss	24h
+buddhist	xnr	d MMM	G d MMM y	h:mm a	HH:mm	G d/M/y, h:mm:ss a	12h
+buddhist	xog	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	yav	d MMM	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+buddhist	yi	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	yo	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd, HH:mm:ss	24h
+buddhist	yrl	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG HH:mm:ss	24h
+buddhist	yrl-CO	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG h:mm:ss a	12h
+buddhist	yrl-VE	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG h:mm:ss a	12h
+buddhist	yue	M月d日	Gy年M月d日	ah:mm	HH:mm	Gy/M/d ah:mm:ss	12h
+buddhist	yue-Hans	M月d日	Gy年M月d日	ah:mm	HH:mm	Gy/M/d H:mm:ss	24h
+buddhist	yue-Hant-CN	M月d日	Gy年M月d日	ah:mm	HH:mm	Gy/M/d H:mm:ss	24h
+buddhist	za	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	zgh	d MMM	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	zh	M月d日	Gy年M月d日	ah:mm	HH:mm	Gy-M-d HH:mm:ss	24h
+buddhist	zh-Hans-HK	M月d日	Gy年M月d日	ah:mm	HH:mm	Gy-M-d ah:mm:ss	12h
+buddhist	zh-Hans-MO	M月d日	Gy年M月d日	ah:mm	HH:mm	Gy-M-d ah:mm:ss	12h
+buddhist	zh-Hant	M月d日	Gy年M月d日	ah:mm	HH:mm	Gy/M/d ah:mm:ss	12h
+buddhist	zh-Latn	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+buddhist	zh-MY	M月d日	Gy年M月d日	ah:mm	HH:mm	Gy-M-d ah:mm:ss	12h
+buddhist	zh-SG	M月d日	Gy年M月d日	ah:mm	HH:mm	Gy-M-d ah:mm:ss	12h
+buddhist	zu	MMM d	MMM d, y	h:mm a	HH:mm	M/d/y HH:mm:ss	24h
+persian	ab	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	af	d MMM	d MMM y G	hh:mm a	HH:mm	d/M/y GGGGG HH:mm:ss	24h
+persian	af-NA	d MMM	d MMM y G	hh:mm a	HH:mm	d/M/y GGGGG hh:mm:ss a	12h
+persian	agq	d MMM	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+persian	ak	MMM d	G y MMM d	h:mm a	HH:mm	y/M/d h:mm:ss a	12h
+persian	am	MMM d	d MMM y	h:mm a	HH:mm	d/M/y h:mm:ss a	12h
+persian	an	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	ann	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	ar	d MMM	d MMM y G	h:mm a	HH:mm	d‏/M‏/y G, h:mm:ss a	12h
+persian	ar-IL	d MMM	d MMM y G	h:mm a	HH:mm	d‏/M‏/y G, HH:mm:ss	24h
+persian	ar-KM	d MMM	d MMM y G	h:mm a	HH:mm	d‏/M‏/y G, HH:mm:ss	24h
+persian	ar-MA	d MMM	d MMM y G	h:mm a	HH:mm	d‏/M‏/y G, HH:mm:ss	24h
+persian	as	MMM d	d MMM y G	h:mm a	HH:mm	dd-MM-y GGGGG, h:mm:ss a	12h
+persian	asa	MMM d	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+persian	ast	d MMM	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+persian	az	d MMM	G d MMM y	h:mm a	HH:mm	GGGGG dd.MM.y, HH:mm:ss	24h
+persian	az-Arab	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	az-Cyrl	d MMM	G d MMM y	h:mm a	HH:mm	GGGGG dd.MM.y HH:mm:ss	24h
+persian	az-IQ	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd h:mm:ss a	12h
+persian	ba	d MMM	d MMM y й. G	hh:mm a	HH:mm	dd.MM.y GGGGG HH:mm:ss	24h
+persian	bas	d MMM	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+persian	be	d MMM	d MMM y G	h:mm a	HH:mm	d.M.y G, HH:mm:ss	24h
+persian	bem	MMM d	d MMM y	h:mm a	HH:mm	d/M/y h:mm:ss a	12h
+persian	bew	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	bez	MMM d	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+persian	bg	d.MM	d.MM.y г. G	h:mm ч. a	HH:mm ч.	d.MM.y г. G, HH:mm:ss ч.	24h
+persian	bgn-AF	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	bgn-IR	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	blo	MMM d	MMM d y G	h a mm	HH:mm	M/d/y G, HH:mm:ss	24h
+persian	blt	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	bm	d MMM	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+persian	bm-Nkoo	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	bn	d MMM	d MMM, y G	h:mm a	HH:mm	d/M/y G h:mm:ss a	12h
+persian	bo	MMM d	G y ལོའི་MMMཚེས་d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	bo-IN	MMM d	G y ལོའི་MMMཚེས་d	h:mm a	HH:mm	G y-MM-dd h:mm:ss a	12h
+persian	bqi	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	br	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG HH:mm:ss	24h
+persian	brx	d-MMM	d MMM y, G	a h:mm	HH:mm	GGGGG d/M/y, a h:mm:ss	12h
+persian	bs	d. MMM	d. MMM y. G	hh:mm a	HH:mm	d.M.y. G, HH:mm:ss	24h
+persian	bs-Cyrl	dd. MMM	dd. MMM y. G	hh:mm a	HH:mm	dd.MM.y. G HH:mm:ss	24h
+persian	bss	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	bua	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	ca	d MMM	d MMM y G	h:mm a	HH:mm	d/M/y G, H:mm:ss	24h
+persian	cch	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	ccp	d MMM	d MMM, y G	h:mm a	HH:mm	d/M/y G h:mm:ss a	12h
+persian	ce	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	ceb	MMM d	MMM d, y G	h:mm a	HH:mm	M/d/y GGGGG, h:mm:ss a	12h
+persian	cgg	MMM d	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+persian	chr	MMM d	MMM d, y G	h:mm a	HH:mm	M/d/y GGGGG, h:mm:ss a	12h
+persian	ckb	dی MMM	dی MMMی y	h:mm a	HH:mm	d/M/y h:mm:ss a	12h
+persian	ckb-IR	dی MMM	dی MMMی y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+persian	co	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	cs	d. M.	d. M. y G	h:mm a	HH:mm	d. M. y GGGGG H:mm:ss	24h
+persian	cu	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	cv	MMM, d	G y, MMM, d	a h:mm	HH:mm	G y.MM.dd, HH:mm:ss	24h
+persian	cy	d MMM	d MMM y G	h:mm a	HH:mm	G y-MM-dd, HH:mm:ss	24h
+persian	da	d. MMM	d. MMM y G	h.mm a	HH.mm	d.M.y G HH.mm.ss	24h
+persian	dav	MMM d	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+persian	de	d. MMM	d. MMM y G	h:mm a	HH:mm	d.M.y GGGGG, HH:mm:ss	24h
+persian	dje	d MMM	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+persian	doi	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd, h:mm:ss a	12h
+persian	dsb	d. MMM	d. MMM y G	h:mm a	HH:mm	d.M.y GGGGG HH:mm:ss	24h
+persian	dua	d MMM	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+persian	dv	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	dyo	d MMM	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+persian	dz	སྤྱི་LLL ཚེ་d	G y MMM d	h:mm a	HH:mm	G y-M-d h:mm:ss a	12h
+persian	ebu	MMM d	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+persian	ee	MMM d 'lia'	MMM d 'lia,' y G	a 'ga' h:mm	HH:mm	M/d/y G a 'ga' h:mm:ss	12h
+persian	ee-TG	MMM d 'lia'	MMM d 'lia,' y G	a 'ga' h:mm	HH:mm	M/d/y G HH:mm:ss	24h
+persian	el	d MMM	d MMM y G	h:mm a	HH:mm	d/M/y GGGGG, h:mm:ss a	12h
+persian	en	MMM d	MMM d, y G	h:mm a	HH:mm	M/d/y G, h:mm:ss a	12h
+persian	en-001	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, HH:mm:ss	24h
+persian	en-AE	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+persian	en-AG	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+persian	en-AU	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y, h:mm:ss a	12h
+persian	en-BB	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+persian	en-BE	d MMM	d MMM y G	h:mm a	HH:mm	d/M/y G, HH:mm:ss	24h
+persian	en-BI	MMM d	MMM d, y G	h:mm a	HH:mm	M/d/y G, HH:mm:ss	24h
+persian	en-BM	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+persian	en-BS	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+persian	en-BW	dd MMM	dd MMM y G	h:mm a	HH:mm	dd/MM/y G, HH:mm:ss	24h
+persian	en-BZ	dd MMM	dd MMM y G	h:mm a	HH:mm	dd/MM/y G, HH:mm:ss	24h
+persian	en-CH	d MMM	d MMM y G	h:mm a	HH:mm	dd.MM.y GGGGG, HH:mm:ss	24h
+persian	en-CY	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+persian	en-DK	d MMM	d MMM y G	h.mm a	HH.mm	dd/MM/y GGGGG, HH.mm.ss	24h
+persian	en-DM	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+persian	en-ER	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+persian	en-FI	d MMM	d MMM y G	h.mm a	HH.mm	dd/MM/y GGGGG, H.mm.ss	24h
+persian	en-FJ	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+persian	en-FM	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+persian	en-GD	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+persian	en-GH	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+persian	en-GM	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+persian	en-GY	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+persian	en-HK	d MMM	d MMM, y G	h:mm a	HH:mm	d/M/y GGGGG, h:mm:ss a	12h
+persian	en-ID	d MMM	d MMM y G	h.mm a	HH.mm	dd/MM/y GGGGG, HH.mm.ss	24h
+persian	en-IE	d MMM	d MMM y G	h:mm a	HH:mm	d/M/y G, HH:mm:ss	24h
+persian	en-IL	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, H:mm:ss	24h
+persian	en-IN	d MMM	d MMM, y G	h:mm a	HH:mm	d/M/y G, h:mm:ss a	12h
+persian	en-JM	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+persian	en-JP	MMM d	MMM d, y G	h:mm a	HH:mm	GGGGG y/MM/dd, H:mm:ss	24h
+persian	en-KI	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+persian	en-KN	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+persian	en-KY	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+persian	en-LC	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+persian	en-LR	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+persian	en-LS	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+persian	en-MO	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+persian	en-MT	dd MMM	dd MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, HH:mm:ss	24h
+persian	en-MW	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+persian	en-MY	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+persian	en-NA	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+persian	en-NZ	d MMM	d MMM y G	h:mm a	HH:mm	d/MM/y G, h:mm:ss a	12h
+persian	en-PG	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+persian	en-PK	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+persian	en-PW	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+persian	en-SB	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+persian	en-SD	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+persian	en-SE	d MMM	d MMM y G	h:mm a	HH:mm	y-MM-dd G, HH:mm:ss	24h
+persian	en-SG	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+persian	en-SL	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+persian	en-SS	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+persian	en-SZ	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+persian	en-Shaw	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	en-TC	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+persian	en-TO	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+persian	en-TT	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+persian	en-VC	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+persian	en-VG	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+persian	en-VU	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+persian	en-WS	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+persian	en-ZA	dd MMM	dd MMM y G	h:mm a	HH:mm	G y/MM/dd, HH:mm:ss	24h
+persian	en-ZM	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+persian	en-ZW	dd MMM	dd MMM, y G	h:mm a	HH:mm	d/M/y G, HH:mm:ss	24h
+persian	eo	d MMM	d MMM y G	h:mm a	HH:mm	y-MM-dd GGGGG HH:mm:ss	24h
+persian	es	d MMM	d MMM y G	h:mm a	HH:mm	d/M/y GGGGG, HH:mm:ss	24h
+persian	es-419	d 'de' MMM	d 'de' MMM 'de' y G	h:mm a	HH:mm	d/M/y GGGGG, h:mm:ss a	12h
+persian	es-BR	d 'de' MMM	d 'de' MMM 'de' y G	h:mm a	HH:mm	d/M/y GGGGG, HH:mm:ss	24h
+persian	es-BZ	d 'de' MMM	d 'de' MMM 'de' y G	h:mm a	HH:mm	d/M/y GGGGG, HH:mm:ss	24h
+persian	es-CL	d 'de' MMM	d 'de' MMM 'de' y G	h:mm a	HH:mm	dd-MM-y G, h:mm:ss a	12h
+persian	es-MX	d 'de' MMM	d MMM y G	hh:mm a	HH:mm	d/M/y GGGGG, hh:mm:ss a	12h
+persian	es-PA	d 'de' MMM	d 'de' MMM 'de' y G	h:mm a	HH:mm	MM/dd/y, h:mm:ss a	12h
+persian	es-PH	d MMM	d MMM y G	h:mm a	HH:mm	d/M/y GGGGG, h:mm:ss a	12h
+persian	es-PR	d 'de' MMM	d 'de' MMM 'de' y G	h:mm a	HH:mm	MM/dd/y G, h:mm:ss a	12h
+persian	et	d. MMM	d. MMM y G	h:mm a	HH:mm	d.M.y G H:mm:ss	24h
+persian	eu	MMM'k' d	y'(e)ko' MMMM'k' d	h:mm a	HH:mm	y/MM/dd, HH:mm:ss	24h
+persian	ewo	d MMM	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+persian	fa	d LLL	d MMM y	h:mm a	HH:mm	y/M/d،‏ H:mm:ss	24h
+persian	ff	d MMM	d MMM y	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	ff-Adlm	d MMM	d MMM⹁ y G	h:mm a	HH:mm	d-M-y GGGGG HH:mm:ss	24h
+persian	ff-Adlm-GH	d MMM	d MMM⹁ y G	h:mm a	HH:mm	d-M-y GGGGG h:mm:ss a	12h
+persian	ff-Adlm-GM	d MMM	d MMM⹁ y G	h:mm a	HH:mm	d-M-y GGGGG h:mm:ss a	12h
+persian	ff-Adlm-LR	d MMM	d MMM⹁ y G	h:mm a	HH:mm	d-M-y GGGGG h:mm:ss a	12h
+persian	ff-Adlm-MR	d MMM	d MMM⹁ y G	h:mm a	HH:mm	d-M-y GGGGG h:mm:ss a	12h
+persian	ff-Adlm-SL	d MMM	d MMM⹁ y G	h:mm a	HH:mm	d-M-y GGGGG h:mm:ss a	12h
+persian	ff-GH	d MMM	d MMM y	h:mm a	HH:mm	G y-MM-dd h:mm:ss a	12h
+persian	ff-GM	d MMM	d MMM y	h:mm a	HH:mm	G y-MM-dd h:mm:ss a	12h
+persian	ff-LR	d MMM	d MMM y	h:mm a	HH:mm	G y-MM-dd h:mm:ss a	12h
+persian	ff-MR	d MMM	d MMM y	h:mm a	HH:mm	G y-MM-dd h:mm:ss a	12h
+persian	ff-SL	d MMM	d MMM y	h:mm a	HH:mm	G y-MM-dd h:mm:ss a	12h
+persian	fi	d. MMM	d. MMM y G	h.mm a	HH.mm	d.M.y G 'klo' H.mm.ss	24h
+persian	fil	MMM d	MMM d, y G	h:mm a	HH:mm	M/d/y GGGGG, h:mm:ss a	12h
+persian	fo	d. MMM	d. MMM y	h:mm a	HH:mm	dd.MM.y, HH:mm:ss	24h
+persian	fr	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG HH:mm:ss	24h
+persian	fr-CA	d MMM	d MMM y G	h 'h' mm a	HH 'h' mm	y-MM-dd G h 'h' mm 'min' ss 's' a	12h
+persian	fr-CH	d MMM	d MMM y G	h:mm a	HH:mm	dd.MM.y GGGGG HH:mm:ss	24h
+persian	fr-DJ	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG h:mm:ss a	12h
+persian	fr-DZ	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG h:mm:ss a	12h
+persian	fr-MR	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG h:mm:ss a	12h
+persian	fr-SY	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG h:mm:ss a	12h
+persian	fr-TD	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG h:mm:ss a	12h
+persian	fr-TN	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG h:mm:ss a	12h
+persian	fr-VU	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG h:mm:ss a	12h
+persian	frr	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	fur	d MMM	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	fy	d MMM	d MMM y G	h:mm a	HH:mm	d-M-y GGGGG HH:mm:ss	24h
+persian	ga	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, HH:mm:ss	24h
+persian	gd	d MMM	d MMM y G	h:mma	HH:mm	d/M/y GGGGG, HH:mm:ss	24h
+persian	gl	d 'de' MMM	d 'de' MMMM 'de' y	h:mm a	HH:mm	dd/MM/y, HH:mm:ss	24h
+persian	gsw	d. MMM	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	gu	d MMM	d MMM, G y	hh:mm a	HH:mm	d/M/G y hh:mm:ss a	12h
+persian	guz	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	gv	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	ha	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd, HH:mm:ss	24h
+persian	ha-Arab	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	ha-GH	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd, h:mm:ss a	12h
+persian	ha-SD	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd h:mm:ss a	12h
+persian	he	d בMMM	d בMMM y G	h:mm a	HH:mm	d.M.y G, H:mm:ss	24h
+persian	hi	d MMM	G d MMM y	h:mm a	HH:mm	G d/M/y, h:mm:ss a	12h
+persian	hi-Latn	d MMM	d MMM, y G	h:mm a	HH:mm	d/M/y GGGGG, h:mm:ss a	12h
+persian	hr	d. MMM	d. MMM y. G	hh:mm a	HH:mm	dd. MM. y. GGGGG HH:mm:ss	24h
+persian	hsb	d. MMM	d. MMM y G	h:mm a	HH:mm	d.M.y GGGGG HH:mm:ss	24h
+persian	ht	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG HH:mm:ss	24h
+persian	hu	MMM d.	G y. MMM d.	a h:mm	HH:mm	G y. MM. dd., H:mm:ss	24h
+persian	hy	MMM d	d MMM, y թ., G	h:mm a	HH:mm	d.M.y թ., G, H:mm:ss	24h
+persian	ia	d MMM	d MMM y G	h:mm a	HH:mm	dd-MM-y GGGGG, HH:mm:ss	24h
+persian	id	d MMM	d MMM y G	h.mm a	HH.mm	d/M/y G, HH.mm.ss	24h
+persian	ie	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	ig	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd, HH:mm:ss	24h
+persian	ii	MMM dꑍ	G y MMM dꑍ	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	io	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	is	d. MMM	d. MMM y G	h:mm a	HH:mm	d.M.y G, HH:mm:ss	24h
+persian	it	d MMM	d MMM y G	hh:mm a	HH:mm	d/M/y GGGGG, HH:mm:ss	24h
+persian	iu	MMM d	MMM d, y	h:mm a	HH:mm	MM/dd/y h:mm:ss a	12h
+persian	ja	M月d日	Gy年M月d日	ah:mm	HH:mm	GGGGGy/M/d H:mm:ss	24h
+persian	jbo	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	jgo	MMM d	G y MMM d	h:mm a	HH:mm	M.d.y G HH:mm:ss	24h
+persian	jmc	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	jv	d MMM	d MMM y G	h:mm a	HH:mm	dd - MM - y GGGGG, HH:mm:ss	24h
+persian	ka	d MMM	d MMM, y G	h:mm a	HH:mm	d.M.y G, HH:mm:ss	24h
+persian	kaa	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	kaa-Cyrl	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	kaa-Latn	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	kab	d MMM	d MMM y	h:mm a	HH:mm	G y-MM-dd h:mm:ss a	12h
+persian	kaj	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	kam	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	kcg	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	kde	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	kea	d MMM	d MMM y	h:mm a	HH:mm	dd/MM/y, HH:mm:ss	24h
+persian	ken	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	kgp	d 'ne' MMM	d 'ne' MMM, y G	h:mm a	HH:mm	dd/MM/y GGGGG HH:mm:ss	24h
+persian	khq	d MMM	d MMM y	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	ki	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	kk	d MMM	G y ж. d MMM	h:mm a	HH:mm	GGGGG dd.MM.y HH:mm:ss	24h
+persian	kk-Arab	MMM d	MMM d، y G	h:mm a	HH:mm	M/d/y GGGGG، HH:mm:ss	24h
+persian	kkj	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM y GGGGG HH:mm:ss	24h
+persian	kl	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	kln	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	km	d MMM	d MMM y G	h:mm a	HH:mm	d/M/y GGGGG h:mm:ss a	12h
+persian	kn	d MMM	G y MMM d	h:mm a	HH:mm	G y-MM-dd, h:mm:ss a	12h
+persian	ko	M월 d일	G y년 M월 d일	a h:mm	HH:mm	G y. M. d. a h:mm:ss	12h
+persian	ko-CN	M월 d일	G y년 M월 d일	a h:mm	HH:mm	G y. M. d. HH:mm:ss	24h
+persian	kok	d MMM	d MMM, y G	a h:mm	HH:mm	d-M-y GGGGG, a h:mm:ss	12h
+persian	kok-Latn	d MMM	d MMM, y G	a h:mm	HH:mm	d-M-y GGGGG, a h:mm:ss	12h
+persian	kpe-GN	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	ks	MMM d	MMM d, y G	h:mm a	HH:mm	M/d/y GGGGG, h:mm:ss a	12h
+persian	ksb	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	ksf	d MMM	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+persian	ksh	d. MMM	d. MMM. y	h:mm a	HH:mm	y-MM-dd H:mm:ss	24h
+persian	ku	dê MMMê	G dê MMM'a' y'an'	h:mm a	HH:mm	G dd.MM.y HH:mm:ss	24h
+persian	ku-IR	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	ku-Latn-IQ	dê MMMê	G dê MMM'a' y'an'	h:mm a	HH:mm	G dd.MM.y h:mm:ss a	12h
+persian	ku-SY	dê MMMê	G dê MMM'a' y'an'	h:mm a	HH:mm	G dd.MM.y h:mm:ss a	12h
+persian	kw	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	kxv	d MMM	G d MMM y	h:mm a	HH:mm	G d/M/y, h:mm:ss a	12h
+persian	kxv-Deva	d MMM	G d MMM y	h:mm a	HH:mm	G d/M/y, h:mm:ss a	12h
+persian	kxv-Orya	d MMM	G d MMM y	h:mm a	HH:mm	G d/M/y, h:mm:ss a	12h
+persian	kxv-Telu	d MMM	G d MMM y	h:mm a	HH:mm	G d/M/y, h:mm:ss a	12h
+persian	ky	d-MMM	G y-ж. d-MMM	h:mm a	HH:mm	GGGGG y-dd-MM HH:mm:ss	24h
+persian	la	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	lag	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	lb	d. MMM	d. MMM y G	h:mm a	HH:mm	d.M.y GGGGG HH:mm:ss	24h
+persian	lg	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	lij	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	lld	d. MMM	d MMM y G	hh:mm a	HH:mm	d.M.y GGGGG, HH:mm:ss	24h
+persian	lmo	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	ln	d MMM	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+persian	lo	d MMM	G d MMM y	h:mm a	HH:mm	G d/M/y, HH:mm:ss	24h
+persian	lrc	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	lrc-IQ	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd h:mm:ss a	12h
+persian	lt	MMM-d	y MMM d G	h:mm a	HH:mm	y-MM-dd G HH:mm:ss	24h
+persian	ltg	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	lu	d MMM	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+persian	luo	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	luy	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	lv	d. MMM	y'. g.' d. MMM G	h:mm a	HH:mm	d.MM.y. G, HH:mm:ss	24h
+persian	lzz	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	mai	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd, h:mm:ss a	12h
+persian	mas	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	mdf	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	mer	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	mfe	d MMM	d MMM y	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	mg	d MMM	d MMM y	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	mgh	MMM d	MMM d, y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+persian	mgo	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	mhn	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	mk	d MMM	d MMM y г. G	h:mm a	HH:mm	d.M.y г. G H:mm:ss	24h
+persian	ml	MMM d	G y MMM d	h:mm a	HH:mm	G d/M/y, h:mm:ss a	12h
+persian	mn	MM-р сарын d	G y оны MM-р сарын d	h:mm a	HH:mm	GGGGG y.MM.dd HH:mm:ss	24h
+persian	mn-Mong	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	mni	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd, h:mm:ss a	12h
+persian	mr	d MMM	d MMM, y G	h:mm a	HH-mm	d/M/y GGGGG, h:mm:ss a	12h
+persian	ms	d MMM	d MMM y G	h:mm a	HH:mm	d/M/y G, h:mm:ss a	12h
+persian	ms-Arab	d MMM	d MMM y	h:mm a	HH:mm	d/M/y h:mm:ss a	12h
+persian	ms-ID	d MMM	d MMM y G	h:mm a	HH:mm	d/M/y G, HH:mm:ss	24h
+persian	mt	MMM d	GGGGG dd MMM y	h:mm a	HH:mm	GGGGG dd-MM-y HH:mm:ss	24h
+persian	mua	d MMM	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+persian	my	MMM d	G d MMM y	a h:mm	HH:mm	GGGGG dd/MM'/Y' HH:mm:ss	24h
+persian	myv	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	mzn	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	naq	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd h:mm:ss a	12h
+persian	nd	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	nds	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	ne	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd, HH:mm:ss	24h
+persian	ne-IN	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd, h:mm:ss a	12h
+persian	nl	d MMM	d MMM y G	h:mm a	HH:mm	d-M-y GGGGG, HH:mm:ss	24h
+persian	nl-BE	d MMM	d MMM y G	h:mm a	HH:mm	d/M/y GGGGG, HH:mm:ss	24h
+persian	nmg	d MMM	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+persian	nnh	MMM d	'lyɛ̌ʼ' d 'na' MMMM, y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+persian	no	d. MMM	d. MMM y G	h:mm a	HH:mm	d.M.y G HH:mm:ss	24h
+persian	nqo	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	nr	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	nso	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	nus	d MMM	d MMM y	h:mm a	HH:mm	d/M/y h:mm:ss a	12h
+persian	nyn	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	oc	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	om	MMM d	MMM d, y G	h:mm a	HH:mm	M/d/y GGGGG, h:mm:ss a	12h
+persian	om-KE	MMM d	MMM d, y G	h:mm a	HH:mm	M/d/y GGGGG, HH:mm:ss	24h
+persian	or	MMM d	MMM d, y G	h:mm a	HH:mm	M/d/y GGGGG, h:mm:ss a	12h
+persian	os	d MMM	G y MMM d	h:mm a	HH:mm	G y-MM-dd, HH:mm:ss	24h
+persian	pa	d MMM	d MMM y G	h:mm a	HH:mm	d/M/y GGGGG, h:mm:ss a	12h
+persian	pap	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	pcm	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd, HH:mm:ss	24h
+persian	pi	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	pi-Latn	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	pl	d MMM	d MMM y G	h:mm a	HH:mm	d.MM.y G, HH:mm:ss	24h
+persian	pms	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	prg	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	ps	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd H:mm:ss	24h
+persian	ps-PK	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd h:mm:ss a	12h
+persian	pt	d 'de' MMM	d 'de' MMM 'de' y G	h:mm a	HH:mm	dd/MM/y GGGGG, HH:mm:ss	24h
+persian	pt-MO	d 'de' MMM	d/MM/y G	h:mm a	HH:mm	dd/MM/y GGGGG, h:mm:ss a	12h
+persian	pt-PT	d 'de' MMM	d/MM/y G	h:mm a	HH:mm	dd/MM/y GGGGG, HH:mm:ss	24h
+persian	qu	d MMM	d MMM y G	h:mm a	HH:mm	dd-MM-y GGGGG, h:mm:ss a	12h
+persian	rhg	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	rhg-Rohg	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	rhg-Rohg-BD	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd h:mm:ss a	12h
+persian	rif	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	rm	d MMM	dd-MM-y GGGGG	h:mm a	HH:mm	dd-MM-y G, HH:mm:ss	24h
+persian	rn	d MMM	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+persian	ro	d MMM	d MMM y G	h:mm a	HH:mm	dd.MM.y G, HH:mm:ss	24h
+persian	rof	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	ru	d MMM	d MMM y г. G	h:mm a	HH:mm	dd.MM.y G, HH:mm:ss	24h
+persian	rw	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	rwk	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	sa	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd, h:mm:ss a	12h
+persian	sah	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	saq	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	sbp	MMM d	MMM d y	h:mm a	HH:mm	M/d/y HH:mm:ss	24h
+persian	sc	d MMM	d MMM y G	hh:mm a	HH:mm	d/M/y GGGGG, HH:mm:ss	24h
+persian	scn	d MMM	d MMM y G	hh:mm a	HH:mm	d/M/y GGGGG HH:mm:ss	24h
+persian	sd-Deva	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd, h:mm:ss a	12h
+persian	sdh	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	sdh-IQ	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd h:mm:ss a	12h
+persian	se	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	se-FI	d MMM	d MMM y G	h:mm a	HH:mm	dd.MM.y GGGG HH:mm:ss	24h
+persian	seh	d MMM	d 'de' MMM 'de' y	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	ses	d MMM	d MMM y	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	sg	d MMM	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	sgs	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	shi	d MMM	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	shi-Latn	d MMM	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	shi-Tfng	d MMM	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	shn	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	si	MMM d	G y MMM d	a h.mm	HH:mm	G y-M-d, HH:mm:ss	24h
+persian	sk	d. M.	d. M. y G	h:mm a	HH:mm	d. M. y GGGGG, H:mm:ss	24h
+persian	sl	d. MMM	d. MMM y G	h:mm a	HH:mm	d. M. y G, HH:mm:ss	24h
+persian	sma	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	smj	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	smn	MMM d.	MMM d. y G	h:mm a	HH:mm	d.M.y G HH:mm:ss	24h
+persian	sms	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	sn	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	so	MMM d	MMM d, y G	h:mm a	HH:mm	M/d/y GGGGG, h:mm:ss a	12h
+persian	so-KE	MMM d	MMM d, y G	h:mm a	HH:mm	M/d/y GGGGG, HH:mm:ss	24h
+persian	sq	d MMM	d MMM y G	h:mm a	HH:mm	d.M.y GGGGG, h:mm:ss a	12h
+persian	sq-MK	d MMM	d MMM y G	h:mm a	HH:mm	d.M.y GGGGG, HH:mm:ss	24h
+persian	sq-XK	d MMM	d MMM y G	h:mm a	HH:mm	d.M.y GGGGG, HH:mm:ss	24h
+persian	sr	d. MMM	d. MMM y. G	hh:mm a	HH:mm	d.M.y. GGGGG HH:mm:ss	24h
+persian	sr-Latn	d. MMM	d. MMM y. G	hh:mm a	HH:mm	d.M.y. GGGGG HH:mm:ss	24h
+persian	ss	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	ss-SZ	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd h:mm:ss a	12h
+persian	st	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	st-LS	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd h:mm:ss a	12h
+persian	su	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd, HH:mm:ss	24h
+persian	suz	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	suz-Sunu	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	sv	d MMM	d MMM y G	h:mm a	HH:mm	y-MM-dd G HH:mm:ss	24h
+persian	sw	d MMM	d MMM y G	h:mm a	HH:mm	d/M/y G, HH:mm:ss	24h
+persian	syr	d ܒMMM	d ܒMMM y G	h:mm a	HH:mm	d/M/y GGGGG، h:mm:ss a	12h
+persian	szl	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	ta	d MMM	d MMM, y G	h:mm a	HH:mm	d/M/y G, h:mm:ss a	12h
+persian	ta-LK	d MMM	d MMM, y G	h:mm a	HH:mm	d/M/y G, HH:mm:ss	24h
+persian	te	d MMM	d, MMM y G	h:mm a	HH:mm	d/M/y GGGGG h:mm:ss a	12h
+persian	teo	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	tg	d MMM	d MMM y G	h:mm a	HH:mm	d.MM.y G, HH:mm:ss	24h
+persian	th	d MMM	d MMM G y	h:mm a	HH:mm	d/M/y GGGGG HH:mm:ss	24h
+persian	ti	d MMM	MMM d, y G	h:mm a	HH:mm	M/d/y GGGGG h:mm:ss a	12h
+persian	tk	d MMM	d MMM y	h:mm a	HH:mm	dd.MM.y, HH:mm:ss	24h
+persian	tn	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	to	d MMM	d MMM y	h:mm a	HH:mm	d-M-y, h:mm:ss a	12h
+persian	tok	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	tr	d MMM	G dd MMM y	h:mm a	HH:mm	GGGGG dd.MM.y HH:mm:ss	24h
+persian	tr-CY	d MMM	G dd MMM y	h:mm a	HH:mm	GGGGG dd.MM.y h:mm:ss a	12h
+persian	ts	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	tt	d MMM	G y ел, d MMM	h:mm a	HH:mm	GGGGG dd.MM.y, HH:mm:ss	24h
+persian	twq	d MMM	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+persian	tyv	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	tzm	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	ug	MMM d	MMM d، y G	h:mm a	HH:mm	M/d/y GGGGG، HH:mm:ss	24h
+persian	uk	d MMM	d MMM y р. G	h:mm a	HH:mm	dd.MM.y G, HH:mm:ss	24h
+persian	und	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd h:mm:ss a	12h
+persian	ur	d MMM	d MMM، y G	h:mm a	HH:mm	d/M/y G، h:mm:ss a	12h
+persian	uz	d-MMM	d-MMM, y (G)	h:mm (a)	HH:mm	dd.MM.y (GGGGG), HH:mm:ss	24h
+persian	uz-Arab	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	uz-Cyrl	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	vai-Latn	MMM d	MMM d y	h:mm a	HH:mm	M/d/y h:mm:ss a	12h
+persian	ve	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	vec	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG, HH:mm:ss	24h
+persian	vi	d MMM	d MMM, y G	h:mm a	HH:mm	HH:mm:ss d/M/y GGGGG	24h
+persian	vmw	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	vo	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	vun	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	wa	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	wae	d. MMM	d. MMM y	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	wo	d MMM	d/MM/y G	h:mm a	HH:mm	d/M/y GGGGG - HH:mm:ss	24h
+persian	xh	MMM d	MMM d, y G	h:mm a	HH:mm	M/d/y GGGGG, HH:mm:ss	24h
+persian	xnr	d MMM	G d MMM y	h:mm a	HH:mm	G d/M/y, h:mm:ss a	12h
+persian	xog	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	yav	d MMM	d MMM y	h:mm a	HH:mm	d/M/y HH:mm:ss	24h
+persian	yi	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	yo	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd, HH:mm:ss	24h
+persian	yrl	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG HH:mm:ss	24h
+persian	yrl-CO	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG h:mm:ss a	12h
+persian	yrl-VE	d MMM	d MMM y G	h:mm a	HH:mm	dd/MM/y GGGGG h:mm:ss a	12h
+persian	yue	M月d日	G y年M月d日	ah:mm	HH:mm	G y/M/d ah:mm:ss	12h
+persian	yue-Hans	M月d日	G y年M月d日	ah:mm	HH:mm	G y/M/d H:mm:ss	24h
+persian	yue-Hant-CN	M月d日	G y年M月d日	ah:mm	HH:mm	G y/M/d H:mm:ss	24h
+persian	za	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	zgh	d MMM	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	zh	M月d日	Gy年M月d日	ah:mm	HH:mm	G y/M/d HH:mm:ss	24h
+persian	zh-HK	M月d日	Gy年M月d日	ah:mm	HH:mm	Gy/M/d ah:mm:ss	12h
+persian	zh-Hans-HK	M月d日	Gy年M月d日	ah:mm	HH:mm	d/M/yGGGGG ah:mm:ss	12h
+persian	zh-Hans-MO	M月d日	Gy年M月d日	ah:mm	HH:mm	Gy年M月d日 ah:mm:ss	12h
+persian	zh-Hant	M月d日	G y年M月d日	ah:mm	HH:mm	G y/M/d ah:mm:ss	12h
+persian	zh-Latn	MMM d	G y MMM d	h:mm a	HH:mm	G y-MM-dd HH:mm:ss	24h
+persian	zh-MO	M月d日	Gy年M月d日	ah:mm	HH:mm	Gy/M/d ah:mm:ss	12h
+persian	zh-MY	M月d日	Gy年M月d日	ah:mm	HH:mm	G y/M/d ah:mm:ss	12h
+persian	zh-SG	M月d日	Gy年M月d日	ah:mm	HH:mm	Gy年M月d日 ah:mm:ss	12h
+persian	zu	MMM d	MMM d, y	h:mm a	HH:mm	M/d/y HH:mm:ss	24h

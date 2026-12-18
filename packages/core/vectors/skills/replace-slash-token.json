@@ -1,0 +1,62 @@
+[
+  {
+    "input": {
+      "text": "/re",
+      "token": {
+        "start": 0,
+        "end": 3,
+        "query": "re"
+      },
+      "name": "review"
+    },
+    "output": "/review "
+  },
+  {
+    "input": {
+      "text": "/re now",
+      "token": {
+        "start": 0,
+        "end": 3,
+        "query": "re"
+      },
+      "name": "review"
+    },
+    "output": "/review now"
+  },
+  {
+    "input": {
+      "text": "please /de\nthen",
+      "token": {
+        "start": 7,
+        "end": 10,
+        "query": "de"
+      },
+      "name": "deploy"
+    },
+    "output": "please /deploy \nthen"
+  },
+  {
+    "input": {
+      "text": "é /m",
+      "token": {
+        "start": 2,
+        "end": 4,
+        "query": "m"
+      },
+      "name": "model"
+    },
+    "output": "é /model "
+  },
+  {
+    "input": {
+      "text": "😀 /co rest",
+      "token": {
+        "start": 3,
+        "end": 6,
+        "query": "co"
+      },
+      "name": "compact"
+    },
+    "output": "😀 /compact rest"
+  }
+]

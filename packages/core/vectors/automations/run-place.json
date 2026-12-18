@@ -1,0 +1,224 @@
+[
+  {
+    "input": {
+      "run": {
+        "id": "r1",
+        "automationId": "a1",
+        "trigger": "scheduled",
+        "scheduledFor": 1,
+        "createdAt": 1,
+        "status": "succeeded",
+        "path": "runSession",
+        "session": {
+          "sessionId": "s1",
+          "title": "Nightly triage",
+          "state": "live"
+        }
+      }
+    },
+    "output": {
+      "title": "Nightly triage",
+      "reason": false,
+      "hint": null,
+      "opens": {
+        "sessionId": "s1",
+        "messageId": null
+      }
+    }
+  },
+  {
+    "input": {
+      "run": {
+        "id": "r1",
+        "automationId": "a1",
+        "trigger": "scheduled",
+        "scheduledFor": 1,
+        "createdAt": 1,
+        "status": "running",
+        "path": "runSession",
+        "session": {
+          "sessionId": "s1",
+          "title": "Nightly triage",
+          "state": "live"
+        }
+      }
+    },
+    "output": {
+      "title": "Nightly triage",
+      "reason": false,
+      "hint": "Running",
+      "opens": {
+        "sessionId": "s1",
+        "messageId": null
+      }
+    }
+  },
+  {
+    "input": {
+      "run": {
+        "id": "r1",
+        "automationId": "a1",
+        "trigger": "scheduled",
+        "scheduledFor": 1,
+        "createdAt": 1,
+        "status": "succeeded",
+        "path": "runSession",
+        "session": {
+          "sessionId": "s1",
+          "title": "Nightly triage",
+          "state": "deleted"
+        }
+      }
+    },
+    "output": {
+      "title": "Nightly triage",
+      "reason": false,
+      "hint": "Session deleted",
+      "opens": null
+    }
+  },
+  {
+    "input": {
+      "run": {
+        "id": "r1",
+        "automationId": "a1",
+        "trigger": "scheduled",
+        "scheduledFor": 1,
+        "createdAt": 1,
+        "status": "succeeded",
+        "path": "newSession",
+        "session": {
+          "sessionId": "s2",
+          "title": "",
+          "state": "archived",
+          "archivedBy": {
+            "kind": "daemon"
+          }
+        }
+      }
+    },
+    "output": {
+      "title": "Its session",
+      "reason": false,
+      "hint": "Archived automatically",
+      "opens": {
+        "sessionId": "s2",
+        "messageId": null
+      }
+    }
+  },
+  {
+    "input": {
+      "run": {
+        "id": "r1",
+        "automationId": "a1",
+        "trigger": "scheduled",
+        "scheduledFor": 1,
+        "createdAt": 1,
+        "status": "succeeded",
+        "path": "direct",
+        "messageId": "m1",
+        "session": {
+          "sessionId": "s3",
+          "title": "Release prep",
+          "state": "live"
+        }
+      }
+    },
+    "output": {
+      "title": "Release prep",
+      "reason": false,
+      "hint": null,
+      "opens": {
+        "sessionId": "s3",
+        "messageId": "m1"
+      }
+    }
+  },
+  {
+    "input": {
+      "run": {
+        "id": "r1",
+        "automationId": "a1",
+        "trigger": "scheduled",
+        "scheduledFor": 1,
+        "createdAt": 1,
+        "status": "skipped",
+        "missed": {
+          "count": 2,
+          "capped": false,
+          "first": 1,
+          "last": 2
+        }
+      }
+    },
+    "output": {
+      "title": "Missed",
+      "reason": true,
+      "hint": null,
+      "opens": null
+    }
+  },
+  {
+    "input": {
+      "run": {
+        "id": "r1",
+        "automationId": "a1",
+        "trigger": "scheduled",
+        "scheduledFor": 1,
+        "createdAt": 1,
+        "status": "failed",
+        "error": "The harness exited before the turn ended."
+      }
+    },
+    "output": {
+      "title": "The harness exited before the turn ended.",
+      "reason": true,
+      "hint": null,
+      "opens": null
+    }
+  },
+  {
+    "input": {
+      "run": {
+        "id": "r1",
+        "automationId": "a1",
+        "trigger": "scheduled",
+        "scheduledFor": 1,
+        "createdAt": 1,
+        "status": "cancelled",
+        "error": "   "
+      }
+    },
+    "output": {
+      "title": "Stopped",
+      "reason": true,
+      "hint": null,
+      "opens": null
+    }
+  },
+  {
+    "input": {
+      "run": {
+        "id": "r1",
+        "automationId": "a1",
+        "trigger": "scheduled",
+        "scheduledFor": 1,
+        "createdAt": 1,
+        "status": "succeeded",
+        "path": "unknown",
+        "session": {
+          "sessionId": "s1",
+          "title": "Ignored",
+          "state": "live"
+        }
+      }
+    },
+    "output": {
+      "title": "Succeeded",
+      "reason": true,
+      "hint": null,
+      "opens": null
+    }
+  }
+]

@@ -1,0 +1,3 @@
+{"expect_args_contain": ["update"]}
+{"pause": "harness_updates.updater_held"}
+{"exit": 0}

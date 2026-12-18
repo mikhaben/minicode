@@ -1,0 +1,137 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "apps/*", "packaging"]
+exclude = ["vendor"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+publish = false
+
+[workspace.dependencies]
+libc = "0.2"
+block2 = "0.6.2"
+keyring = { version = "=3.6.3", default-features = false }
+dbus-secret-service = { version = "=4.1.0", features = ["crypto-rust"] }
+dbus = "=0.9.12"
+notify-rust = "=4.18.0"
+objc2-user-notifications = { version = "0.3.2", features = ["UNUserNotificationCenter", "UNNotification", "UNNotificationAction", "UNNotificationCategory", "UNNotificationContent", "UNNotificationRequest", "UNNotificationResponse", "UNNotificationSettings", "UNNotificationSound", "block2"] }
+gpui = { package = "gpui-pre", version = "=0.3.9", default-features = false }
+gpui_apple = { package = "gpui-pre-apple", version = "=0.3.9", features = ["font-kit", "runtime_shaders"] }
+gpui_platform = { package = "gpui-pre-platform", version = "=0.3.9", default-features = false, features = ["font-kit", "runtime_shaders", "x11", "wayland"] }
+gpui_wgpu = { package = "gpui-pre-wgpu", version = "=0.3.9" }
+alacritty_terminal = "0.26.0"
+ashpd = { version = "0.13.13", default-features = false, features = ["async-io", "settings"] }
+bytes = "1.12.1"
+data-url = "=0.3.2"
+fancy-regex = "0.16.2"
+fastrand = "2.5.0"
+futures = "0.3.34"
+icu_calendar = { version = "2.4.0", default-features = false }
+icu_collator = { version = "=2.4.0", default-features = false, features = ["compiled_data"] }
+icu_datetime = { version = "2.4.0", default-features = false, features = ["compiled_data"] }
+icu_locale_core = { version = "2.4.0", default-features = false }
+icu_locale_fallback = { version = "2.4.0", default-features = false, features = ["compiled_data"] }
+icu_provider = { version = "2.4.0", default-features = false }
+jiff = { version = "0.2.38", default-features = false, features = ["std", "tzdb-bundle-always"] }
+image = { version = "=0.25.10", default-features = false, features = ["png", "jpeg", "gif", "webp"] }
+lyon = "1.0.19"
+mermaid-rs-renderer = { version = "0.3.1", default-features = false }
+objc2 = "0.6.4"
+pulldown-cmark = { version = "0.13.6", default-features = false }
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "objc2-core-foundation", "objc2-core-graphics", "NSApplication", "NSBitmapImageRep", "NSButton", "NSCell", "NSColor", "NSColorSpace", "NSControl", "NSDockTile", "NSGraphics", "NSImage", "NSImageRep", "NSImageView", "NSLayoutAnchor", "NSLayoutConstraint", "NSPasteboard", "NSPasteboardItem", "NSResponder", "NSScreen", "NSSound", "NSUserInterfaceItemIdentification", "NSView", "NSVisualEffectView", "NSWindow"] }
+objc2-core-graphics = { version = "0.3.2", default-features = false, features = ["std", "CGImage", "CGWindow"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSArray", "NSData", "NSDate", "NSDateFormatter", "NSDictionary", "NSEnumerator", "NSFormatter", "NSGeometry", "NSLocale", "NSString", "NSTimeZone", "NSURL"] }
+raw-window-handle = "0.6.2"
+reqwest = { version = "=0.13.4", default-features = false, features = ["json", "rustls"] }
+ropey = { version = "1.6.1", default-features = false, features = ["simd"] }
+rodio = { version = "0.23.0", default-features = false, features = ["playback", "wav"] }
+rquickjs = "0.14.0"
+tree-sitter = "0.26.13"
+tree-sitter-cpp = "0.23.4"
+tree-sitter-css = "0.25.0"
+tree-sitter-html = "0.23.2"
+tree-sitter-java = "0.23.5"
+tree-sitter-javascript = "0.25.0"
+tree-sitter-json = "0.24.8"
+tree-sitter-language = "0.1.9"
+tree-sitter-md = "0.5.4"
+tree-sitter-php = "0.25.1"
+tree-sitter-python = "0.25.0"
+tree-sitter-rust = "0.24.2"
+tree-sitter-typescript = "0.23.2"
+tree-sitter-xml = "0.7.0"
+tree-sitter-yaml = "0.7.2"
+plist = "1.10.3"
+schemars = "1.2.1"
+semver = "1.0.28"
+serde = { version = "1.0.229", features = ["derive", "rc"] }
+serde_json = { version = "1.0.151", features = ["float_roundtrip", "preserve_order", "raw_value"] }
+serde_path_to_error = "0.1.20"
+syntaxmate = { path = "vendor/syntaxmate", default-features = false }
+sys-locale = "=0.3.2"
+tauri-bundler = "=2.10.4"
+tempfile = "3.27.0"
+thiserror = "2.0.21"
+tokio = { version = "1.53.2", features = ["fs", "io-std", "io-util", "macros", "net", "process", "rt", "rt-multi-thread", "signal", "sync", "time", "test-util"] }
+tokio-tungstenite = { version = "0.29.0", features = ["__rustls-tls"] }
+tokio-util = "0.7.19"
+tracing = "0.1.44"
+unicode-general-category = "1.1.0"
+unicode-normalization = "0.1.25"
+unicode-segmentation = "1.13.3"
+url = "=2.5.8"
+uuid = { version = "1.27.0", features = ["v4", "v7"] }
+writeable = { version = "0.6.4", default-features = false, features = ["alloc"] }
+wry = { version = "0.55.1", default-features = false, features = ["protocol"] }
+minicode-kernel = { path = "../backend/crates/core/kernel" }
+minicode-protocol = { path = "../backend/crates/core/protocol" }
+minicode-client = { path = "../backend/crates/core/client" }
+minicode-display = { path = "../backend/crates/core/display" }
+minicode-app-client = { path = "crates/client" }
+minicode-connection = { path = "crates/connection" }
+minicode-desktop-service = { path = "crates/desktop-service" }
+minicode-editor = { path = "crates/editor" }
+minicode-launch = { path = "crates/launch" }
+minicode-markdown = { path = "crates/markdown" }
+minicode-syntax = { path = "crates/syntax" }
+minicode-terminal = { path = "crates/terminal" }
+minicode-minibot-logic = { path = "crates/minibot-logic" }
+minicode-notifications = { path = "crates/notifications" }
+minicode-desktop-notifications = { path = "crates/desktop-notifications" }
+minicode-peer-store = { path = "crates/desktop-peers" }
+minicode-platform = { path = "crates/platform" }
+minicode-release = { path = "crates/release" }
+minicode-theme = { path = "crates/theme" }
+minicode-ui = { path = "crates/ui" }
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+allow_attributes_without_reason = "deny"
+dbg_macro = "deny"
+todo = "deny"
+unwrap_used = "deny"
+print_stdout = "deny"
+
+[patch.crates-io]
+gpui-pre = { path = "vendor/gpui-pre" }
+gpui-pre-apple = { path = "vendor/gpui-pre-apple" }
+gpui-pre-linux = { path = "vendor/gpui-pre-linux" }
+gpui-pre-macos = { path = "vendor/gpui-pre-macos" }
+gpui-pre-wgpu = { path = "vendor/gpui-pre-wgpu" }
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.debugging]
+inherits = "dev"
+debug = true
+
+[profile.release]
+strip = "debuginfo"

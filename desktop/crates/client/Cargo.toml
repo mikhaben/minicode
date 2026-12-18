@@ -1,0 +1,26 @@
+[package]
+name = "minicode-app-client"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+icu_collator.workspace = true
+icu_locale_core.workspace = true
+jiff = { workspace = true, features = ["tz-system"] }
+minicode-display.workspace = true
+minicode-kernel.workspace = true
+minicode-protocol.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sys-locale.workspace = true
+unicode-general-category.workspace = true
+unicode-normalization.workspace = true
+url.workspace = true
+
+[dev-dependencies]
+jiff.workspace = true

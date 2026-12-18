@@ -1,0 +1,94 @@
+[
+  {
+    "input": {
+      "text": "#"
+    },
+    "output": {
+      "headings": [
+        {
+          "start": 0,
+          "end": 1
+        }
+      ],
+      "lines": 1
+    }
+  },
+  {
+    "input": {
+      "text": "\t## Tab\n##"
+    },
+    "output": {
+      "headings": [
+        {
+          "start": 0,
+          "end": 7
+        },
+        {
+          "start": 8,
+          "end": 10
+        }
+      ],
+      "lines": 2
+    }
+  },
+  {
+    "input": {
+      "text": "   ### yes\n    ### no"
+    },
+    "output": {
+      "headings": [
+        {
+          "start": 0,
+          "end": 10
+        }
+      ],
+      "lines": 2
+    }
+  },
+  {
+    "input": {
+      "text": "####### no\n#hashtag"
+    },
+    "output": {
+      "headings": [],
+      "lines": 2
+    }
+  },
+  {
+    "input": {
+      "text": "😀\n## Header\n"
+    },
+    "output": {
+      "headings": [
+        {
+          "start": 3,
+          "end": 12
+        }
+      ],
+      "lines": 3
+    }
+  },
+  {
+    "input": {
+      "text": "﻿## Heading\n"
+    },
+    "output": {
+      "headings": [
+        {
+          "start": 0,
+          "end": 11
+        }
+      ],
+      "lines": 2
+    }
+  },
+  {
+    "input": {
+      "text": ""
+    },
+    "output": {
+      "headings": [],
+      "lines": 1
+    }
+  }
+]

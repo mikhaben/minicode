@@ -1,0 +1,17 @@
+{"expect_stdin": {"type": "get_state"}}
+{"respond": {"type": "response", "id": "$id", "command": "get_state", "success": true, "data": {"sessionId": "pi-s1", "model": {"provider": "anthropic", "id": "claude-sonnet-5", "contextWindow": 200000}, "thinkingLevel": "medium", "isStreaming": false, "isCompacting": false, "pendingMessageCount": 0}}}
+{"expect_stdin": {"type": "prompt"}}
+{"respond": {"type": "response", "id": "$id", "command": "prompt", "success": true, "data": {"disposition": "started"}}}
+{"emit": {"type": "message_update", "assistantMessageEvent": {"type": "toolcall_start", "id": "sh", "toolName": "bash", "contentIndex": 0}}}
+{"emit": {"type": "message_update", "assistantMessageEvent": {"type": "toolcall_delta", "contentIndex": 0, "delta": "{\"command\": \"make\"}"}}}
+{"emit": {"type": "tool_execution_start", "toolCallId": "sh", "toolName": "bash", "args": {"command": "make"}}}
+{"emit": {"type": "tool_execution_update", "toolCallId": "sh", "partialResult": {"content": [{"type": "text", "text": "building"}]}}}
+{"emit": {"type": "tool_execution_end", "toolCallId": "sh", "result": {"content": [{"type": "text", "text": "built"}]}, "isError": false}}
+{"emit": {"type": "tool_execution_update", "toolCallId": "sh", "partialResult": {"content": [{"type": "text", "text": "building"}]}, "args": {"command": "late"}}}
+{"emit": {"type": "tool_execution_start", "toolCallId": "spawn", "toolName": "task", "args": {"agent": "scout", "task": "Check auth"}}}
+{"emit": {"type": "tool_execution_update", "toolCallId": "spawn", "partialResult": {"content": [{"type": "text", "text": "Found auth"}], "details": {"results": [{"agent": "scout", "task": "Check auth", "exitCode": 0, "messages": [{"role": "assistant", "content": [{"type": "text", "text": "Reading auth"}]}]}]}}}}
+{"emit": {"type": "tool_execution_end", "toolCallId": "spawn", "result": {"content": [{"type": "text", "text": "Found auth"}], "details": {"results": [{"agent": "scout", "task": "Check auth", "exitCode": 0, "messages": [{"role": "assistant", "content": [{"type": "text", "text": "Reading auth"}]}]}]}}, "isError": false}}
+{"emit": {"type": "tool_execution_start", "toolCallId": "todo", "toolName": "todo_write", "args": {"todos": [{"content": "Write tests", "status": "in_progress"}, {"content": "Ship", "status": "pending"}]}}}
+{"emit": {"type": "agent_end", "willRetry": false}}
+{"expect_stdin": {"type": "get_session_stats"}}
+{"respond": {"type": "response", "id": "$id", "command": "get_session_stats", "success": true, "data": {"contextUsage": {"tokens": 1500, "contextWindow": 200000}}}}

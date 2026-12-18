@@ -1,0 +1,32 @@
+#
+# RISC-V program that sums the bytes of a table
+# and exits with the sum as its status.
+#
+# t0 - pointer, t1 - remaining count, t2 - byte
+# a0 - running sum, a7 - Linux system call number
+#
+
+.global _start      # entry point for the linker
+
+# Point at the table and load its length
+# before the loop starts.
+
+_start: la    t0, table      # address of the first byte
+        li    t1, 5          # number of bytes
+        li    a0, 0          # sum starts at zero
+loop:   lbu   t2, 0(t0)      # load one unsigned byte
+        add   a0, a0, t2     # add it to the sum
+        addi  t0, t0, 1      # next byte
+        addi  t1, t1, -1     # one fewer left
+        bnez  t1, loop       # repeat until none are left
+
+# Exit with the sum in a0.
+# Linux reads the status from a0.
+
+        andi    a0, a0, 0xff  # keep the low byte only
+        addi    a7, x0, 93    # exit system call
+        ecall                 # leave the program
+
+.data
+table:      .byte 3, 7, 11, 13, 17
+label:      .asciz "sum\n"

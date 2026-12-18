@@ -1,0 +1,15 @@
+[
+  {
+    "messages": [
+      "I'll run the typecheck command now.",
+      "claude local bash task fixture complete"
+    ],
+    "tools": [
+      {
+        "id": "toolu_01QHaWEM6vnYqxYPvpqv6Xq4",
+        "title": "vp run --filter @t3tools/web typecheck 2>&1 | tail -30",
+        "status": "completed"
+      }
+    ]
+  }
+]

@@ -1,0 +1,16 @@
+type Planter(name: string, capacityLitres: float) =
+    member this.Name = name
+    member this.Capacity = capacityLitres
+
+    member this.Describe() =
+        $"{this.Name} holds {this.Capacity} L"
+
+let planters = [ Planter("Window box", 12.5); Planter("Barrel", 80.0) ]
+
+// Sum the capacity of every planter.
+let total = planters |> List.sumBy (fun p -> p.Capacity)
+
+for planter in planters do
+    printfn $"{planter.Describe()}"
+
+printfn "Total: %.1f L" total

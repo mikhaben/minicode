@@ -1,0 +1,459 @@
+[
+  {
+    "input": {
+      "name": "reads, a search and an edit",
+      "running": false,
+      "blocks": [
+        {
+          "id": "t1",
+          "role": "tool",
+          "title": "Read",
+          "kind": "read",
+          "preview": {
+            "kind": "read",
+            "path": "/w/src/a.ts"
+          },
+          "status": "completed"
+        },
+        {
+          "id": "t2",
+          "role": "tool",
+          "title": "Grep",
+          "kind": "search",
+          "preview": {
+            "kind": "search",
+            "query": "foo"
+          }
+        },
+        {
+          "id": "t3",
+          "role": "tool",
+          "title": "Edit",
+          "kind": "edit",
+          "preview": {
+            "kind": "write",
+            "path": "C:\\w\\b.ts"
+          }
+        },
+        {
+          "id": "a",
+          "role": "assistant",
+          "text": "Next."
+        },
+        {
+          "id": "t4",
+          "role": "tool",
+          "title": "Bash",
+          "kind": "execute",
+          "status": "completed",
+          "detail": "ok"
+        },
+        {
+          "id": "t5",
+          "role": "tool",
+          "title": "pnpm test --filter web",
+          "kind": "execute",
+          "status": "failed",
+          "preview": {
+            "kind": "shell",
+            "command": "pnpm test",
+            "output": "1 failed"
+          }
+        }
+      ]
+    },
+    "output": [
+      {
+        "id": "t1",
+        "steps": [
+          {
+            "id": "t1",
+            "kind": "read",
+            "title": "Read a.ts",
+            "status": "Done",
+            "failed": false,
+            "active": false,
+            "detail": "/w/src/a.ts"
+          },
+          {
+            "id": "t2",
+            "kind": "search",
+            "title": "Find foo",
+            "status": "Finished",
+            "failed": false,
+            "active": false
+          },
+          {
+            "id": "t3",
+            "kind": "edit",
+            "title": "Edit b.ts",
+            "status": "Finished",
+            "failed": false,
+            "active": false,
+            "detail": "C:\\w\\b.ts"
+          }
+        ],
+        "summary": "Read 1 file · searched files · edited b.ts",
+        "failed": false
+      },
+      {
+        "id": "t4",
+        "steps": [
+          {
+            "id": "t4",
+            "kind": "run",
+            "title": "Run a command",
+            "status": "Done",
+            "failed": false,
+            "active": false,
+            "detail": "ok"
+          },
+          {
+            "id": "t5",
+            "kind": "run",
+            "title": "pnpm test --filter web",
+            "status": "Failed",
+            "failed": true,
+            "active": false,
+            "detail": "1 failed"
+          }
+        ],
+        "summary": "A command failed",
+        "failed": true
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "thinking and live work",
+      "running": true,
+      "blocks": [
+        {
+          "id": "r1",
+          "role": "reasoning",
+          "text": "Looking at it",
+          "streaming": true
+        },
+        {
+          "id": "r2",
+          "role": "reasoning",
+          "text": "{\"json\":true}"
+        },
+        {
+          "id": "t1",
+          "role": "tool",
+          "title": "Reading src/x.ts",
+          "kind": "read",
+          "status": "pending"
+        },
+        {
+          "id": "t2",
+          "role": "tool",
+          "title": "edited  notes.md",
+          "kind": "edit",
+          "status": "in_progress"
+        }
+      ]
+    },
+    "output": [
+      {
+        "id": "r1",
+        "steps": [
+          {
+            "id": "r1",
+            "failed": false,
+            "active": true,
+            "kind": "thinking",
+            "title": "Thinking…",
+            "status": "In progress",
+            "detail": "Looking at it"
+          },
+          {
+            "id": "r2",
+            "failed": false,
+            "active": false,
+            "kind": "thinking",
+            "title": "Thought for a moment",
+            "status": "Done"
+          },
+          {
+            "id": "t1",
+            "kind": "read",
+            "title": "Read x.ts",
+            "status": "Waiting",
+            "failed": false,
+            "active": true
+          },
+          {
+            "id": "t2",
+            "kind": "edit",
+            "title": "Edit notes.md",
+            "status": "In progress",
+            "failed": false,
+            "active": true
+          }
+        ],
+        "summary": "Editing files…",
+        "failed": false
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "helpers, the web and other tools",
+      "running": false,
+      "blocks": [
+        {
+          "id": "t1",
+          "role": "tool",
+          "title": "Task",
+          "kind": "task",
+          "agentRun": {
+            "name": "Review the change",
+            "steps": []
+          }
+        },
+        {
+          "id": "t2",
+          "role": "tool",
+          "title": "Subagent",
+          "kind": "agent"
+        },
+        {
+          "id": "t3",
+          "role": "tool",
+          "title": "fetch",
+          "kind": "WebSearch",
+          "preview": {
+            "kind": "search",
+            "query": "rust gpui"
+          }
+        },
+        {
+          "id": "t4",
+          "role": "tool",
+          "title": "fetch",
+          "kind": "fetch"
+        },
+        {
+          "id": "t5",
+          "role": "tool",
+          "title": "mcp__x__y",
+          "kind": "other"
+        },
+        {
+          "id": "t6",
+          "role": "tool",
+          "title": "tool",
+          "kind": "other"
+        },
+        {
+          "id": "u",
+          "role": "future"
+        }
+      ]
+    },
+    "output": [
+      {
+        "id": "t1",
+        "steps": [
+          {
+            "id": "t1",
+            "kind": "agent",
+            "title": "Started a helper: Review the change",
+            "status": "Finished",
+            "failed": false,
+            "active": false
+          },
+          {
+            "id": "t2",
+            "kind": "agent",
+            "title": "Started a helper: Help with this task",
+            "status": "Finished",
+            "failed": false,
+            "active": false
+          },
+          {
+            "id": "t3",
+            "kind": "web",
+            "title": "Search the web for rust gpui",
+            "status": "Finished",
+            "failed": false,
+            "active": false
+          },
+          {
+            "id": "t4",
+            "kind": "web",
+            "title": "Search the web",
+            "status": "Finished",
+            "failed": false,
+            "active": false
+          },
+          {
+            "id": "t5",
+            "kind": "other",
+            "title": "mcp__x__y",
+            "status": "Finished",
+            "failed": false,
+            "active": false
+          },
+          {
+            "id": "t6",
+            "kind": "other",
+            "title": "Used a tool",
+            "status": "Finished",
+            "failed": false,
+            "active": false
+          },
+          {
+            "id": "u",
+            "failed": false,
+            "active": false,
+            "kind": "other",
+            "title": "Something the app can't show yet",
+            "status": "Unavailable",
+            "detail": "Kind: future"
+          }
+        ],
+        "summary": "Searched the web · started 2 helpers · mcp__x__y",
+        "failed": false
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "background commands",
+      "running": true,
+      "blocks": [
+        {
+          "id": "t1",
+          "role": "tool",
+          "title": "Bash",
+          "kind": "execute",
+          "background": true,
+          "status": "running"
+        },
+        {
+          "id": "t2",
+          "role": "tool",
+          "title": "Bash",
+          "kind": "execute",
+          "background": true,
+          "status": "pending"
+        },
+        {
+          "id": "t3",
+          "role": "tool",
+          "title": "Bash",
+          "kind": "execute",
+          "background": true,
+          "status": "completed"
+        },
+        {
+          "id": "t4",
+          "role": "tool",
+          "title": "Bash",
+          "kind": "execute",
+          "background": true,
+          "status": "failed"
+        }
+      ]
+    },
+    "output": [
+      {
+        "id": "t1",
+        "steps": [
+          {
+            "id": "t1",
+            "kind": "run",
+            "title": "Run a command",
+            "status": "In progress",
+            "failed": false,
+            "active": true
+          },
+          {
+            "id": "t2",
+            "kind": "run",
+            "title": "Run a command",
+            "status": "Waiting",
+            "failed": false,
+            "active": true
+          },
+          {
+            "id": "t3",
+            "kind": "run",
+            "title": "Run a command",
+            "status": "Done",
+            "failed": false,
+            "active": false
+          },
+          {
+            "id": "t4",
+            "kind": "run",
+            "title": "Run a command",
+            "status": "Failed",
+            "failed": true,
+            "active": false
+          }
+        ],
+        "summary": "A command failed",
+        "failed": true
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "one helper and finished steps",
+      "running": true,
+      "blocks": [
+        {
+          "id": "t1",
+          "role": "tool",
+          "title": "Agent",
+          "kind": "agent",
+          "agentRun": {
+            "name": "  ",
+            "steps": []
+          },
+          "status": "completed"
+        },
+        {
+          "id": "t2",
+          "role": "tool",
+          "title": "Read",
+          "kind": "read",
+          "preview": {
+            "kind": "read",
+            "fileName": "c.md"
+          }
+        }
+      ]
+    },
+    "output": [
+      {
+        "id": "t1",
+        "steps": [
+          {
+            "id": "t1",
+            "kind": "agent",
+            "title": "Started a helper: Help with this task",
+            "status": "Done",
+            "failed": false,
+            "active": false
+          },
+          {
+            "id": "t2",
+            "kind": "read",
+            "title": "Read c.md",
+            "status": "Waiting",
+            "failed": false,
+            "active": false,
+            "detail": "c.md"
+          }
+        ],
+        "summary": "Read 1 file · Started a helper: Help with this task",
+        "failed": false
+      }
+    ]
+  }
+]

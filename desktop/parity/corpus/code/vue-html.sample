@@ -1,0 +1,14 @@
+
+<div>
+  <input v-model.trim="query" placeholder="Filter cities">
+  <button @click="sortByName">sort by name</button>
+  <button @click="clear" :disabled="!cities.length">clear</button>
+
+  <TransitionGroup tag="ol" name="slide" class="cities">
+    <li v-for="city in filtered" :key="city.id" :class="{ big: city.population > 1e6 }">
+      {{ city.name }} &mdash; {{ city.population.toLocaleString() }}
+      <button @click.stop="remove(city.id)">remove</button>
+    </li>
+  </TransitionGroup>
+  <p v-if="!filtered.length">No matching cities.</p>
+</div>

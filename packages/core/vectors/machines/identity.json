@@ -1,0 +1,309 @@
+[
+  {
+    "input": {
+      "name": "Studio"
+    },
+    "output": {
+      "machine": null,
+      "device": null
+    }
+  },
+  {
+    "input": {
+      "name": "  Studio  "
+    },
+    "output": {
+      "machine": null,
+      "device": null
+    }
+  },
+  {
+    "input": {
+      "name": ""
+    },
+    "output": {
+      "machine": null,
+      "device": "A device name can't be blank."
+    }
+  },
+  {
+    "input": {
+      "name": "a\u0007b"
+    },
+    "output": {
+      "machine": "A machine name can't hold a control character.",
+      "device": "A device name can't hold a control character."
+    }
+  },
+  {
+    "input": {
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "output": {
+      "machine": null,
+      "device": "A device name is too long: device_name_chars=64, asked for 100"
+    }
+  },
+  {
+    "input": {
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "output": {
+      "machine": "A machine name is too long: name_chars=100, asked for 101",
+      "device": "A device name is too long: device_name_chars=64, asked for 101"
+    }
+  },
+  {
+    "input": {
+      "name": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+    },
+    "output": {
+      "machine": null,
+      "device": null
+    }
+  },
+  {
+    "input": {
+      "name": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+    },
+    "output": {
+      "machine": null,
+      "device": "A device name is too long: device_name_chars=64, asked for 65"
+    }
+  },
+  {
+    "input": {
+      "name": "tab\there"
+    },
+    "output": {
+      "machine": "A machine name can't hold a control character.",
+      "device": "A device name can't hold a control character."
+    }
+  },
+  {
+    "input": {
+      "name": "  spaced  "
+    },
+    "output": {
+      "machine": null,
+      "device": null
+    }
+  },
+  {
+    "input": {
+      "change": {
+        "name": "  New  "
+      }
+    },
+    "output": {
+      "name": "New"
+    }
+  },
+  {
+    "input": {
+      "change": {
+        "name": "   "
+      }
+    },
+    "output": {
+      "clearName": true
+    }
+  },
+  {
+    "input": {
+      "change": {
+        "icon": "rocket"
+      }
+    },
+    "output": {
+      "icon": "rocket"
+    }
+  },
+  {
+    "input": {
+      "change": {
+        "name": "Box",
+        "icon": ""
+      }
+    },
+    "output": {
+      "name": "Box",
+      "icon": ""
+    }
+  },
+  {
+    "input": {
+      "change": {}
+    },
+    "output": {}
+  },
+  {
+    "input": {
+      "edit": {
+        "name": " Mini "
+      },
+      "current": {
+        "name": "Mac",
+        "icon": "laptop",
+        "updatedAt": 100
+      },
+      "now": 500
+    },
+    "output": {
+      "ok": {
+        "name": "Mini",
+        "icon": "laptop",
+        "updatedAt": 500
+      }
+    }
+  },
+  {
+    "input": {
+      "edit": {
+        "icon": "phone"
+      },
+      "current": {
+        "name": "Mac",
+        "icon": "laptop",
+        "updatedAt": 100
+      },
+      "now": 500
+    },
+    "output": {
+      "ok": {
+        "name": "Mac",
+        "icon": "phone",
+        "updatedAt": 500
+      }
+    }
+  },
+  {
+    "input": {
+      "edit": {
+        "name": ""
+      },
+      "current": {
+        "name": "Mac",
+        "icon": "laptop",
+        "updatedAt": 100
+      },
+      "now": 500
+    },
+    "output": {
+      "error": "A device name can't be blank."
+    }
+  },
+  {
+    "input": {
+      "edit": {
+        "icon": ""
+      },
+      "current": {
+        "name": "Mac",
+        "icon": "laptop",
+        "updatedAt": 100
+      },
+      "now": 500
+    },
+    "output": {
+      "ok": {
+        "name": "Mac",
+        "updatedAt": 500
+      }
+    }
+  },
+  {
+    "input": {
+      "edit": {
+        "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "current": {
+        "name": "Mac",
+        "icon": "laptop",
+        "updatedAt": 100
+      },
+      "now": 500
+    },
+    "output": {
+      "error": "A device name is too long: device_name_chars=64, asked for 65"
+    }
+  },
+  {
+    "input": {
+      "adopt": {
+        "name": " Studio ",
+        "icon": "cpu",
+        "updatedAt": 200
+      },
+      "current": {
+        "name": "Mac",
+        "icon": "laptop",
+        "updatedAt": 100
+      }
+    },
+    "output": {
+      "name": "Studio",
+      "icon": "cpu",
+      "updatedAt": 200
+    }
+  },
+  {
+    "input": {
+      "adopt": {
+        "name": "Old",
+        "updatedAt": 100
+      },
+      "current": {
+        "name": "Mac",
+        "icon": "laptop",
+        "updatedAt": 100
+      }
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "adopt": {
+        "name": "",
+        "updatedAt": 300
+      },
+      "current": {
+        "name": "Mac",
+        "icon": "laptop",
+        "updatedAt": 100
+      }
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "adopt": {
+        "name": "Plain",
+        "icon": "",
+        "updatedAt": 300
+      },
+      "current": {
+        "name": "Mac",
+        "icon": "laptop",
+        "updatedAt": 100
+      }
+    },
+    "output": {
+      "name": "Plain",
+      "updatedAt": 300
+    }
+  },
+  {
+    "input": {
+      "adopt": {
+        "name": "NoStamp"
+      },
+      "current": {
+        "name": "Mac",
+        "icon": "laptop",
+        "updatedAt": 100
+      }
+    },
+    "output": null
+  }
+]

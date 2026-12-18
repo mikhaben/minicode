@@ -1,0 +1,17 @@
+DATA LANTERNS;
+INPUT SKU $ HARBOR $ PRICE SHELF $;
+tax = PRICE*0.15;
+LABEL SKU = 'Lantern SKU' tax = 'SALES TAX';
+DATALINES;
+1 North 42.5 A
+2 South 38 B
+3 East 51.75 A
+4 West 29 C
+5 North 63.2 B
+6 Bay 44 A
+7 South 35.6 C
+8 East 58.1 B
+;
+RUN;
+
+* Lantern stock table for the syntax corpus

@@ -1,0 +1,355 @@
+[
+  {
+    "input": {
+      "servers": [
+        {
+          "provider": "claude",
+          "name": "github",
+          "scope": "user",
+          "configPath": "/synthetic/.mcp.json",
+          "transport": "stdio",
+          "enabled": true
+        },
+        {
+          "provider": "claude",
+          "name": "off",
+          "scope": "user",
+          "configPath": "/synthetic/.mcp.json",
+          "transport": "stdio",
+          "enabled": false
+        },
+        {
+          "provider": "claude",
+          "name": "project-one",
+          "scope": "project",
+          "configPath": "/synthetic/.mcp.json",
+          "transport": "stdio",
+          "enabled": true
+        },
+        {
+          "provider": "claude",
+          "name": "local-one",
+          "scope": "local",
+          "configPath": "/synthetic/.mcp.json",
+          "transport": "stdio",
+          "enabled": true
+        },
+        {
+          "provider": "codex",
+          "name": "linear",
+          "scope": "user",
+          "configPath": "/synthetic/.mcp.json",
+          "transport": "http",
+          "enabled": true
+        },
+        {
+          "provider": "gemini",
+          "name": "other-cli",
+          "scope": "user",
+          "configPath": "/synthetic/.mcp.json",
+          "transport": "stdio",
+          "enabled": true
+        }
+      ]
+    },
+    "output": [
+      {
+        "key": "claude\nuser\n/synthetic/.mcp.json\ngithub",
+        "name": "github",
+        "provider": "claude",
+        "detail": "Claude Code · stdio",
+        "status": {
+          "label": "Checking",
+          "tone": "neutral"
+        }
+      },
+      {
+        "key": "claude\nuser\n/synthetic/.mcp.json\noff",
+        "name": "off",
+        "provider": "claude",
+        "detail": "Claude Code · stdio",
+        "status": {
+          "label": "Disabled",
+          "tone": "neutral"
+        }
+      },
+      {
+        "key": "codex\nuser\n/synthetic/.mcp.json\nlinear",
+        "name": "linear",
+        "provider": "codex",
+        "detail": "Codex · http",
+        "status": {
+          "label": "Enabled",
+          "tone": "neutral"
+        }
+      },
+      {
+        "key": "gemini\nuser\n/synthetic/.mcp.json\nother-cli",
+        "name": "other-cli",
+        "provider": "gemini",
+        "detail": "gemini · stdio",
+        "status": {
+          "label": "Enabled",
+          "tone": "neutral"
+        }
+      }
+    ]
+  },
+  {
+    "input": {
+      "checkedAt": 5,
+      "servers": [
+        {
+          "provider": "claude",
+          "name": "github",
+          "scope": "user",
+          "configPath": "/synthetic/.mcp.json",
+          "transport": "stdio",
+          "enabled": true
+        },
+        {
+          "provider": "claude",
+          "name": "ok",
+          "scope": "user",
+          "configPath": "/synthetic/.mcp.json",
+          "transport": "stdio",
+          "enabled": true,
+          "health": {
+            "state": "connected",
+            "status": "✓ Connected"
+          }
+        },
+        {
+          "provider": "claude",
+          "name": "ok-warn",
+          "scope": "user",
+          "configPath": "/synthetic/.mcp.json",
+          "transport": "stdio",
+          "enabled": true,
+          "health": {
+            "state": "connected",
+            "status": "! Connected · tools fetch failed"
+          }
+        },
+        {
+          "provider": "claude",
+          "name": "auth",
+          "scope": "user",
+          "configPath": "/synthetic/.mcp.json",
+          "transport": "stdio",
+          "enabled": true,
+          "health": {
+            "state": "needsAuth",
+            "status": "⚠ Needs authentication"
+          }
+        },
+        {
+          "provider": "claude",
+          "name": "fail",
+          "scope": "user",
+          "configPath": "/synthetic/.mcp.json",
+          "transport": "stdio",
+          "enabled": true,
+          "health": {
+            "state": "failed",
+            "status": "✘ Failed to connect — HTTP 404"
+          }
+        },
+        {
+          "provider": "claude",
+          "name": "wait",
+          "scope": "user",
+          "configPath": "/synthetic/.mcp.json",
+          "transport": "stdio",
+          "enabled": true,
+          "health": {
+            "state": "pending",
+            "status": "⏸ Pending approval (run claude to approve)"
+          }
+        },
+        {
+          "provider": "claude",
+          "name": "off-here",
+          "scope": "user",
+          "configPath": "/synthetic/.mcp.json",
+          "transport": "stdio",
+          "enabled": true,
+          "health": {
+            "state": "disabled",
+            "status": "⊘ Disabled for this project (re-enable via /mcp)"
+          }
+        },
+        {
+          "provider": "claude",
+          "name": "unset",
+          "scope": "user",
+          "configPath": "/synthetic/.mcp.json",
+          "transport": "stdio",
+          "enabled": true,
+          "health": {
+            "state": "notConfigured",
+            "status": "Not configured"
+          }
+        },
+        {
+          "provider": "claude",
+          "name": "odd",
+          "scope": "user",
+          "configPath": "/synthetic/.mcp.json",
+          "transport": "stdio",
+          "enabled": true,
+          "health": {
+            "state": "unknown",
+            "status": "?? something new"
+          }
+        },
+        {
+          "provider": "claude",
+          "name": "odd-empty",
+          "scope": "user",
+          "configPath": "/synthetic/.mcp.json",
+          "transport": "stdio",
+          "enabled": true,
+          "health": {
+            "state": "unknown",
+            "status": ""
+          }
+        }
+      ]
+    },
+    "output": [
+      {
+        "key": "claude\nuser\n/synthetic/.mcp.json\ngithub",
+        "name": "github",
+        "provider": "claude",
+        "detail": "Claude Code · stdio",
+        "status": {
+          "label": "Unknown",
+          "tone": "neutral"
+        }
+      },
+      {
+        "key": "claude\nuser\n/synthetic/.mcp.json\nok",
+        "name": "ok",
+        "provider": "claude",
+        "detail": "Claude Code · stdio",
+        "status": {
+          "label": "Connected",
+          "tone": "ok"
+        }
+      },
+      {
+        "key": "claude\nuser\n/synthetic/.mcp.json\nok-warn",
+        "name": "ok-warn",
+        "provider": "claude",
+        "detail": "Claude Code · stdio",
+        "status": {
+          "label": "Connected",
+          "tone": "ok",
+          "detail": "tools fetch failed"
+        }
+      },
+      {
+        "key": "claude\nuser\n/synthetic/.mcp.json\nauth",
+        "name": "auth",
+        "provider": "claude",
+        "detail": "Claude Code · stdio",
+        "status": {
+          "label": "Needs sign-in",
+          "tone": "attention"
+        }
+      },
+      {
+        "key": "claude\nuser\n/synthetic/.mcp.json\nfail",
+        "name": "fail",
+        "provider": "claude",
+        "detail": "Claude Code · stdio",
+        "status": {
+          "label": "Failed",
+          "tone": "failed",
+          "detail": "HTTP 404"
+        }
+      },
+      {
+        "key": "claude\nuser\n/synthetic/.mcp.json\nwait",
+        "name": "wait",
+        "provider": "claude",
+        "detail": "Claude Code · stdio",
+        "status": {
+          "label": "Needs approval",
+          "tone": "attention",
+          "detail": "run claude to approve"
+        }
+      },
+      {
+        "key": "claude\nuser\n/synthetic/.mcp.json\noff-here",
+        "name": "off-here",
+        "provider": "claude",
+        "detail": "Claude Code · stdio",
+        "status": {
+          "label": "Disabled",
+          "tone": "neutral",
+          "detail": "for this project (re-enable via /mcp)"
+        }
+      },
+      {
+        "key": "claude\nuser\n/synthetic/.mcp.json\nunset",
+        "name": "unset",
+        "provider": "claude",
+        "detail": "Claude Code · stdio",
+        "status": {
+          "label": "Not configured",
+          "tone": "attention"
+        }
+      },
+      {
+        "key": "claude\nuser\n/synthetic/.mcp.json\nodd",
+        "name": "odd",
+        "provider": "claude",
+        "detail": "Claude Code · stdio",
+        "status": {
+          "label": "Unknown",
+          "tone": "neutral",
+          "detail": "?? something new"
+        }
+      },
+      {
+        "key": "claude\nuser\n/synthetic/.mcp.json\nodd-empty",
+        "name": "odd-empty",
+        "provider": "claude",
+        "detail": "Claude Code · stdio",
+        "status": {
+          "label": "Unknown",
+          "tone": "neutral"
+        }
+      }
+    ]
+  },
+  {
+    "input": {
+      "healthError": "claude mcp list timed out",
+      "servers": [
+        {
+          "provider": "claude",
+          "name": "github",
+          "scope": "user",
+          "configPath": "/synthetic/.mcp.json",
+          "transport": "stdio",
+          "enabled": true
+        }
+      ]
+    },
+    "output": [
+      {
+        "key": "claude\nuser\n/synthetic/.mcp.json\ngithub",
+        "name": "github",
+        "provider": "claude",
+        "detail": "Claude Code · stdio",
+        "status": {
+          "label": "Unknown",
+          "tone": "neutral"
+        }
+      }
+    ]
+  }
+]

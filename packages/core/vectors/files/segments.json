@@ -1,0 +1,75 @@
+[
+  {
+    "input": {
+      "raw": "src/lib/mod.rs"
+    },
+    "output": {
+      "wellFormed": "src/lib/mod.rs",
+      "segments": [
+        "src",
+        "lib",
+        "mod.rs"
+      ],
+      "leaf": "mod.rs"
+    }
+  },
+  {
+    "input": {
+      "raw": "src\\lib/"
+    },
+    "output": {
+      "wellFormed": "src\\lib",
+      "segments": [
+        "src",
+        "lib"
+      ],
+      "leaf": "lib"
+    }
+  },
+  {
+    "input": {
+      "raw": "/"
+    },
+    "output": {
+      "wellFormed": "",
+      "segments": [],
+      "leaf": ""
+    }
+  },
+  {
+    "input": {
+      "raw": ""
+    },
+    "output": {
+      "wellFormed": "",
+      "segments": [],
+      "leaf": ""
+    }
+  },
+  {
+    "input": {
+      "raw": "\ta//b\t"
+    },
+    "output": {
+      "wellFormed": "a//b",
+      "segments": [
+        "a",
+        "b"
+      ],
+      "leaf": "b"
+    }
+  },
+  {
+    "input": {
+      "raw": "a\\\\b"
+    },
+    "output": {
+      "wellFormed": "a\\\\b",
+      "segments": [
+        "a",
+        "b"
+      ],
+      "leaf": "b"
+    }
+  }
+]

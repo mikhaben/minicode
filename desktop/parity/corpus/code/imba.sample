@@ -1,0 +1,38 @@
+global css body m:0 p:0 ff:sans bg:gray1 c:gray8
+tag todo-item
+	css d:hflex ai:center g:2 p:2 bdb:1px solid gray3
+		.done td:line-through o:0.5
+	css button bg:none bd:none c:red6 @hover:red8
+
+	prop item
+
+	def toggle
+		item.done = !item.done
+		emit('changed', item)
+
+	<self .done=item.done @click=toggle>
+		<input type="checkbox" checked=item.done>
+		<span> item.title
+		<button @click.stop=emit('remove', item)> '×'
+
+# the app owns the list; each row only emits events
+tag todo-app
+	prop items = []
+	prop draft = ''
+
+	get remaining
+		items.filter(do(i) !i.done).length
+
+	def add
+		return unless draft.trim!
+		items.push {title: draft, done: no}
+		draft = ''
+
+	<self[max-width:480px mx:auto mt:10]>
+		<form @submit.prevent=add>
+			<input bind=draft placeholder="What needs doing?">
+		for item in items
+			<todo-item item=item @remove=(items = items.filter(do(i) i != item))>
+		<p[fs:sm c:gray5]> "{remaining} left"
+
+imba.mount <todo-app>

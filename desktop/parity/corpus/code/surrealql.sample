@@ -1,0 +1,60 @@
+-- Query 1: following a record link from book to author
+SELECT
+  title,
+  author.name
+FROM book LIMIT 5;
+
+
+-- Query 2: walking graph edges in both directions
+SELECT
+    loaned_at.date as loan_date,
+    title,
+    <-member.name as borrower,
+    ->book.genre
+FROM loan LIMIT 5;
+
+
+-- Query 3: filtering on a nested object field
+SELECT
+  name,
+  phone
+FROM member
+WHERE address.town ?= "Lakeport" LIMIT 5;
+
+
+-- Query 4: filtering through a relation
+SELECT * FROM review
+WHERE ->book.genre ?= "Poetry" LIMIT 5;
+
+
+-- Query 5: counting loans in two states
+SELECT count() FROM loan
+WHERE status IN [ "active", "overdue"]
+GROUP ALL LIMIT 5;
+
+
+-- Query 6: a list of distinct titles on loan
+SELECT
+    array::distinct(title) as titles_on_loan
+FROM loan
+GROUP ALL LIMIT 5;
+
+
+-- Query 7: average fine per genre
+SELECT
+    ->book.genre AS genre,
+    math::mean(fine) AS avg_fine
+FROM loan
+GROUP BY genre
+ORDER BY avg_fine DESC LIMIT 5;
+
+
+-- Query 8: a stored function
+RETURN fn::overdue_count();
+
+
+-- Query 9: a stored function inside a projection
+SELECT
+    title,
+    fn::days_late(due) AS days_late
+FROM loan LIMIT 5;

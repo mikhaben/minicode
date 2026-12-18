@@ -1,0 +1,109 @@
+[
+  {
+    "input": {
+      "name": "open files and tab folders inside the paths",
+      "paths": [
+        "/w/wt/",
+        "/x"
+      ],
+      "files": [
+        {
+          "id": "a",
+          "path": "/w/wt/a.ts",
+          "cwd": "/w/wt"
+        },
+        {
+          "id": "b",
+          "path": "/w/other.ts",
+          "cwd": "/w"
+        },
+        {
+          "id": "t",
+          "path": "zsh",
+          "cwd": "/w/wt/sub",
+          "terminal": true
+        },
+        {
+          "id": "t2",
+          "path": "zsh",
+          "cwd": "/w/wt",
+          "terminal": true
+        },
+        {
+          "id": "c",
+          "path": "commit:abc",
+          "cwd": "/x",
+          "commit": {
+            "sha": "abc",
+            "shortSha": "abc",
+            "subject": "s"
+          }
+        },
+        {
+          "id": "d",
+          "path": "/w/wt-other/a.ts",
+          "cwd": "/w/wt-other"
+        },
+        {
+          "id": "e",
+          "path": "/x",
+          "cwd": "/y",
+          "sessionChanges": {
+            "sessionId": "s"
+          },
+          "review": true
+        }
+      ]
+    },
+    "output": [
+      {
+        "kind": "editor",
+        "path": "/w/wt/a.ts"
+      },
+      {
+        "kind": "editor",
+        "path": "/w/wt"
+      },
+      {
+        "kind": "terminal",
+        "path": "/w/wt/sub"
+      },
+      {
+        "kind": "editor",
+        "path": "/x"
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "nothing inside",
+      "paths": [
+        "/none"
+      ],
+      "files": [
+        {
+          "id": "a",
+          "path": "/w/a.ts",
+          "cwd": "/w"
+        }
+      ]
+    },
+    "output": []
+  },
+  {
+    "input": {
+      "name": "the root holds everything",
+      "paths": [
+        "/"
+      ],
+      "files": [
+        {
+          "id": "a",
+          "path": "/w/a.ts",
+          "cwd": "/w"
+        }
+      ]
+    },
+    "output": []
+  }
+]

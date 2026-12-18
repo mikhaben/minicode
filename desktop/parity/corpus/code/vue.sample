@@ -1,0 +1,34 @@
+<script setup>
+import { ref, computed } from 'vue'
+
+const celsius = ref(21)
+
+const fahrenheit = computed(() => {
+  // Recomputed whenever celsius.value changes;
+  // the template reads it like a plain value.
+  return Math.round(celsius.value * 9 / 5 + 32)
+})
+
+function reset() {
+  celsius.value = 21
+}
+</script>
+
+<template>
+  <h1>{{ celsius }} °C is {{ fahrenheit }} °F</h1>
+  <input type="range" min="-20" max="45" v-model.number="celsius" />
+  <button @click="celsius++">Warmer</button>
+  <button @click="celsius -= 1">Colder "by one"</button>
+  <a href="#reset" @click.prevent="reset">
+    Back to room temperature
+  </a>
+</template>
+
+<style scoped>
+button, a {
+  display: inline-block;
+  margin-right: 0.5em;
+}
+</style>
+
+<!-- a small temperature converter -->

@@ -1,0 +1,32 @@
+prefixed(prop, args)
+  -webkit-{prop} args
+  -ms-{prop} args
+  {prop} args
+
+transition()
+  prefixed('transition', arguments)
+
+transform()
+  prefixed('transform', arguments)
+
+.card
+  transition opacity 0.2s ease-in / 0.1s
+
+transform() {
+  -webkit-transform: arguments;
+  -ms-transform: arguments;
+  transform: arguments;
+}
+
+nav ul li {
+  font: 14px/1.5 "Helvetica Neue", Helvetica, sans-serif;
+  background: white;
+  color: #333;
+}
+
+// lift the card a little while the pointer is over it
+.card:hover {
+  margin: 4px;
+  outline: 2px dashed;
+  transform: scale(1.02);
+}

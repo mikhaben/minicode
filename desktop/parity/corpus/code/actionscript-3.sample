@@ -1,0 +1,26 @@
+private function spawnRaindrops( total:uint ):void{
+    var lane:int = 0;
+    for(var i:uint = 0; i < total; i++){
+
+        var drop:Object;
+        if( spareDrops.length > 0 ){
+            drop = spareDrops.pop();
+        }else {
+            drop = new Object();
+            liveDrops.push( drop );
+        }
+
+        drop.x = lanes[lane] + int( Math.random() * 8 ) - 4;
+        drop.y = -uint( Math.random() * stage.stageHeight * 0.25 );
+        drop.speed = 6 + Math.random() * 3.5;
+        drop.length = 4 + uint( Math.random() * 6 );
+
+        // keep the longest drops from looking like streaks
+        if(drop.length >= 9){
+            drop.speed *= 0.8;
+        }
+        drop.alpha = (drop.speed > 8)? 0.9 : 0.6;
+
+        lane = (lane + 1) % lanes.length;
+    }
+}

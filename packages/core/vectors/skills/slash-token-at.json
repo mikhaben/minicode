@@ -1,0 +1,246 @@
+[
+  {
+    "input": {
+      "text": "/cre",
+      "cursor": 4,
+      "native": false
+    },
+    "output": {
+      "start": 0,
+      "end": 4,
+      "query": "cre"
+    }
+  },
+  {
+    "input": {
+      "text": "please /rev",
+      "cursor": 11,
+      "native": false
+    },
+    "output": {
+      "start": 7,
+      "end": 11,
+      "query": "rev"
+    }
+  },
+  {
+    "input": {
+      "text": "/skill:arch",
+      "cursor": 11,
+      "native": false
+    },
+    "output": {
+      "start": 0,
+      "end": 11,
+      "query": "skill:arch"
+    }
+  },
+  {
+    "input": {
+      "text": "/skill:",
+      "cursor": 7,
+      "native": false
+    },
+    "output": {
+      "start": 0,
+      "end": 7,
+      "query": "skill:"
+    }
+  },
+  {
+    "input": {
+      "text": "/",
+      "cursor": 1,
+      "native": false
+    },
+    "output": {
+      "start": 0,
+      "end": 1,
+      "query": ""
+    }
+  },
+  {
+    "input": {
+      "text": "/review-pr now",
+      "cursor": 14,
+      "native": false
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "text": "/review-pr now",
+      "cursor": 5,
+      "native": false
+    },
+    "output": {
+      "start": 0,
+      "end": 10,
+      "query": "revi"
+    }
+  },
+  {
+    "input": {
+      "text": "https://example.com",
+      "cursor": 12,
+      "native": false
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "text": "/Users/me",
+      "cursor": 4,
+      "native": false
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "text": "foo/bar",
+      "cursor": 4,
+      "native": false
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "text": "/Review_Code",
+      "cursor": 12,
+      "native": false
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "text": "/Review_Code",
+      "cursor": 12,
+      "native": true
+    },
+    "output": {
+      "start": 0,
+      "end": 12,
+      "query": "Review_Code"
+    }
+  },
+  {
+    "input": {
+      "text": "/a.b:c-d",
+      "cursor": 8,
+      "native": true
+    },
+    "output": {
+      "start": 0,
+      "end": 8,
+      "query": "a.b:c-d"
+    }
+  },
+  {
+    "input": {
+      "text": "/back\\slash",
+      "cursor": 11,
+      "native": false
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "text": "/review-pr\n> /write-docs\n  > /review-pr",
+      "cursor": 14,
+      "native": false
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "text": "/review-pr\n> /write-docs\n  > /review-pr",
+      "cursor": 33,
+      "native": false
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "text": "    > /deep",
+      "cursor": 11,
+      "native": false
+    },
+    "output": {
+      "start": 6,
+      "end": 11,
+      "query": "deep"
+    }
+  },
+  {
+    "input": {
+      "text": "😀 /rev",
+      "cursor": 7,
+      "native": false
+    },
+    "output": {
+      "start": 3,
+      "end": 7,
+      "query": "rev"
+    }
+  },
+  {
+    "input": {
+      "text": "tab\t/rev",
+      "cursor": 8,
+      "native": false
+    },
+    "output": {
+      "start": 4,
+      "end": 8,
+      "query": "rev"
+    }
+  },
+  {
+    "input": {
+      "text": "nel/rev",
+      "cursor": 8,
+      "native": false
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "text": "bom﻿/rev",
+      "cursor": 8,
+      "native": false
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "text": "nbsp /rev",
+      "cursor": 9,
+      "native": false
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "text": "/rev",
+      "cursor": 99,
+      "native": false
+    },
+    "output": {
+      "start": 0,
+      "end": 4,
+      "query": "rev"
+    }
+  },
+  {
+    "input": {
+      "text": "/rev",
+      "cursor": -3,
+      "native": false
+    },
+    "output": {
+      "start": 0,
+      "end": 4,
+      "query": ""
+    }
+  }
+]

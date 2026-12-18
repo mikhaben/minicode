@@ -1,0 +1,16 @@
+[package]
+name = "minicode-display"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[lib]
+doctest = false
+
+[dependencies]
+minicode-kernel.workspace = true
+minicode-protocol.workspace = true

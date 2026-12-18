@@ -1,0 +1,94 @@
+{*****************************************************************************
+ * Insertion sort and binary search over a list of scores.
+ *****************************************************************************}
+PROGRAM Scores(input, output);
+    CONST
+        { Largest number of scores kept. }
+        MaxScores = 100;
+    TYPE
+        { The score list. }
+        ScoreList = ARRAY [1..MaxScores] OF Integer;
+
+    VAR
+        { Loop index, value searched for, number of scores, position found. }
+        k, wanted, count, found: integer;
+
+        { The scores themselves }
+        scores: ScoreList;
+
+    { Read scores until the end of the input. }
+    PROCEDURE ReadScores(VAR count: Integer; VAR s: ScoreList);
+        BEGIN
+            count := 0;
+            WHILE NOT eof DO BEGIN
+                count := count + 1;
+                readln(s[count])
+            END
+        END;
+
+    { Sort the scores in place, smallest first. }
+    PROCEDURE InsertionSort(count: Integer; VAR s: ScoreList);
+        VAR
+            outer, inner, current: integer;
+        BEGIN
+            FOR outer := 2 TO count DO BEGIN
+                current := s[outer];
+                inner := outer - 1;
+                { Shift larger scores one place to the right. }
+                WHILE (inner >= 1) AND (s[inner] > current) DO BEGIN
+                    s[inner + 1] := s[inner];
+                    inner := inner - 1
+                END;
+                s[inner + 1] := current
+            END
+        END;
+
+    { Return the position of value, or 0 when it is absent. }
+    FUNCTION Search(count, value: integer): integer;
+        VAR
+            low, high: integer;     { The range still to search. }
+            middle: integer;        { Its midpoint. }
+
+        { True when the range is empty. }
+        FUNCTION Exhausted: boolean;
+            BEGIN
+                Exhausted := low > high
+            END;
+
+        BEGIN { Search }
+            low := 1;
+            high := count;
+            Search := 0;
+            (* Halve the range until the value turns up
+               or nothing is left. *)
+            WHILE NOT Exhausted DO BEGIN
+                middle := (low + high) DIV 2;
+                IF scores[middle] = value THEN BEGIN
+                    Search := middle;
+                    low := high + 1
+                END
+                ELSE IF scores[middle] < value THEN
+                    low := middle + 1
+                ELSE
+                    high := middle - 1
+            END
+        END;
+
+    BEGIN
+        { Read and sort. }
+        ReadScores(count, scores);
+        InsertionSort(count, scores);
+
+        FOR k := 1 TO count DO
+            write(scores[k]:4);
+        writeln;
+
+        wanted := 72;
+        found := Search(count, wanted);
+        IF found > 0 THEN
+            writeln('Found ', wanted, ' at position ', found)
+        ELSE
+            writeln('No score of ', wanted, '''s value')
+    END.
+
+{ Scores are read one per line. }

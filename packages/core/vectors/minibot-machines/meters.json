@@ -1,0 +1,76 @@
+[
+  {
+    "input": {
+      "cpu": {
+        "model": "M5",
+        "cores": 12,
+        "usagePercent": 40
+      },
+      "memory": {
+        "usedBytes": 23622320128,
+        "totalBytes": 25769803776
+      },
+      "disk": {
+        "usedBytes": 900000000000,
+        "totalBytes": 994610155520
+      },
+      "gpus": [
+        {
+          "name": "Apple M5 Pro",
+          "usagePercent": 83
+        },
+        {
+          "name": "Idle GPU"
+        }
+      ]
+    },
+    "output": [
+      {
+        "label": "GPU",
+        "foot": "Apple M5 Pro",
+        "percent": 83,
+        "tone": "warm"
+      },
+      {
+        "label": "GPU",
+        "foot": "Idle GPU",
+        "percent": null,
+        "tone": "normal"
+      },
+      {
+        "label": "Memory",
+        "foot": "22 GB of 24 GB",
+        "percent": 91.66666666666666,
+        "tone": "hot"
+      },
+      {
+        "label": "Disk",
+        "foot": "94.6 GB free of 994.6 GB",
+        "percent": 90.48771470963555,
+        "tone": "hot"
+      }
+    ]
+  },
+  {
+    "input": {
+      "cpu": {
+        "model": "x86",
+        "cores": 4,
+        "usagePercent": 5
+      },
+      "memory": {
+        "usedBytes": 512,
+        "totalBytes": 0
+      },
+      "gpus": []
+    },
+    "output": [
+      {
+        "label": "Memory",
+        "foot": "512 B of 0 B",
+        "percent": 0,
+        "tone": "normal"
+      }
+    ]
+  }
+]

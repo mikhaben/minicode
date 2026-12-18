@@ -1,0 +1,371 @@
+[
+  {
+    "input": {
+      "rows": [
+        {
+          "id": "a",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "A",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100
+        },
+        {
+          "id": "b",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "B",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100
+        }
+      ],
+      "event": {
+        "kind": "upsert",
+        "session": {
+          "id": "a",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "A2",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100
+        }
+      }
+    },
+    "output": {
+      "kind": "apply",
+      "rows": [
+        {
+          "id": "a",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "A2",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100
+        },
+        {
+          "id": "b",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "B",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "rows": [
+        {
+          "id": "a",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "A",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100
+        },
+        {
+          "id": "b",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "B",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100
+        }
+      ],
+      "event": {
+        "kind": "upsert",
+        "session": {
+          "id": "c",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "C",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100
+        }
+      }
+    },
+    "output": {
+      "kind": "apply",
+      "rows": [
+        {
+          "id": "a",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "A",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100
+        },
+        {
+          "id": "b",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "B",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100
+        },
+        {
+          "id": "c",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "C",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "rows": [
+        {
+          "id": "a",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "A",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100
+        },
+        {
+          "id": "b",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "B",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100
+        }
+      ],
+      "event": {
+        "kind": "remove",
+        "sessionId": "b"
+      }
+    },
+    "output": {
+      "kind": "apply",
+      "rows": [
+        {
+          "id": "a",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "A",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "rows": [
+        {
+          "id": "a",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "A",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100
+        },
+        {
+          "id": "b",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "B",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100
+        }
+      ],
+      "event": {
+        "kind": "remove",
+        "sessionId": "missing"
+      }
+    },
+    "output": {
+      "kind": "apply",
+      "rows": [
+        {
+          "id": "a",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "A",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100
+        },
+        {
+          "id": "b",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "B",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "rows": [],
+      "event": {
+        "kind": "upsert",
+        "session": {
+          "id": "a",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · a",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100
+        }
+      }
+    },
+    "output": {
+      "kind": "apply",
+      "rows": [
+        {
+          "id": "a",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · a",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "rows": [
+        {
+          "id": "a",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "A",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100
+        },
+        {
+          "id": "b",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "B",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100
+        }
+      ],
+      "event": {
+        "kind": "unknown"
+      }
+    },
+    "output": {
+      "kind": "resubscribe"
+    }
+  }
+]

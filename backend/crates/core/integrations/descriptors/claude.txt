@@ -1,0 +1,178 @@
+HarnessDescriptor {
+    id: HarnessId("claude"),
+    display_name: "Claude Code",
+    binary: BinarySpec {
+        name: "claude",
+        also: [],
+        version_names_itself: true,
+        markers: [],
+        package_names: [],
+        help_markers: [],
+    },
+    models: ModelRules {
+        bundled: [
+            BundledModel {
+                id: "claude:sonnet-5",
+                name: "Claude Sonnet 5",
+                native_id: Some(
+                    "claude-sonnet-5",
+                ),
+            },
+            BundledModel {
+                id: "claude:opus-5",
+                name: "Claude Opus 5",
+                native_id: Some(
+                    "claude-opus-5",
+                ),
+            },
+            BundledModel {
+                id: "claude:opus-5-5",
+                name: "Claude Opus 5.5",
+                native_id: Some(
+                    "claude-opus-5-5",
+                ),
+            },
+            BundledModel {
+                id: "claude:haiku-5-5",
+                name: "Claude Haiku 5.5",
+                native_id: Some(
+                    "claude-haiku-5-5",
+                ),
+            },
+            BundledModel {
+                id: "claude:fable-5",
+                name: "Claude Fable 5",
+                native_id: Some(
+                    "claude-fable-5",
+                ),
+            },
+            BundledModel {
+                id: "claude:opus-4.6",
+                name: "Opus 4.6",
+                native_id: Some(
+                    "claude-opus-4-6",
+                ),
+            },
+            BundledModel {
+                id: "claude:sonnet-4.6",
+                name: "Sonnet 4.6",
+                native_id: Some(
+                    "claude-sonnet-4-6",
+                ),
+            },
+            BundledModel {
+                id: "claude:haiku-4.5",
+                name: "Haiku 4.5",
+                native_id: Some(
+                    "claude-haiku-4-5",
+                ),
+            },
+            BundledModel {
+                id: "claude:opus-4.5",
+                name: "Opus 4.5",
+                native_id: Some(
+                    "claude-opus-4-5",
+                ),
+            },
+        ],
+        default_id: "claude:sonnet-5",
+        preferred_natives: [
+            "claude-sonnet-5",
+            "sonnet",
+        ],
+        default_first_discovered: false,
+        aliases: [
+            ModelAlias {
+                slug: "opus",
+                name: "Claude Opus",
+            },
+            ModelAlias {
+                slug: "sonnet",
+                name: "Claude Sonnet",
+            },
+            ModelAlias {
+                slug: "haiku",
+                name: "Claude Haiku",
+            },
+        ],
+        native_prefix: Some(
+            "claude-",
+        ),
+        keep_unknown_versions: true,
+        single_unversioned_fallback: false,
+    },
+    account_provider: Some(
+        "claude",
+    ),
+    account_folder: Some(
+        AccountFolder {
+            env: "CLAUDE_CONFIG_DIR",
+            default_rel: ".claude",
+            first_of_list: false,
+            place_env: [
+                "CLAUDE_CONFIG_DIR",
+                "CLAUDE_SECURESTORAGE_CONFIG_DIR",
+            ],
+            markers: [
+                ".claude.json",
+                "settings.json",
+            ],
+        },
+    ),
+    login_place: None,
+    capabilities: Capabilities {
+        steer: true,
+        compact: true,
+        access_modes: [
+            Supervised,
+            AutoAcceptEdits,
+            Auto,
+            FullAccess,
+        ],
+        rewind: false,
+        native_commands: false,
+        raw_slash_commands: false,
+        rewind_by_turn_id: false,
+        user_hooks: true,
+        builtin_subagents: true,
+    },
+    access_fallbacks: [],
+    in_place: InPlaceFields {
+        model: false,
+        model_settings: true,
+        runtime_mode: true,
+        instructions: false,
+    },
+    text_runs: Some(
+        TextRunSpec {
+            timeout: 45s,
+            threads: false,
+            default_model: Some(
+                "claude-haiku-5-5",
+            ),
+            borrowable: true,
+            model_pick: Some(
+                TextModelPick {
+                    hints: [
+                        "haiku",
+                    ],
+                    native_needs_slash: false,
+                },
+            ),
+        },
+    ),
+    update: Some(
+        UpdateSpec {
+            npm_package: "@anthropic-ai/claude-code",
+            args: [
+                "update",
+            ],
+        },
+    ),
+    native_agents: NativeAgentPolicy {
+        profiles: [
+            StopOnly,
+        ],
+        reporter: Harness,
+    },
+}

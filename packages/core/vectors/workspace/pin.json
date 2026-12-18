@@ -1,0 +1,100 @@
+[
+  {
+    "input": {
+      "name": "a preview becomes permanent",
+      "tab": {
+        "kind": "session",
+        "id": "t-preview",
+        "contentId": "p-preview",
+        "focusedId": "p-preview",
+        "editorPanes": [
+          {
+            "id": "p-preview",
+            "files": [
+              {
+                "id": "f-a",
+                "path": "/w/a.ts",
+                "cwd": "/w",
+                "preview": true
+              }
+            ],
+            "activeFileId": "f-a"
+          }
+        ]
+      },
+      "fileId": "f-a"
+    },
+    "output": {
+      "kind": "session",
+      "id": "t-preview",
+      "contentId": "p-preview",
+      "focusedId": "p-preview",
+      "editorPanes": [
+        {
+          "id": "p-preview",
+          "files": [
+            {
+              "id": "f-a",
+              "path": "/w/a.ts",
+              "cwd": "/w"
+            }
+          ],
+          "activeFileId": "f-a"
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "name": "a permanent file is unchanged",
+      "tab": {
+        "kind": "session",
+        "id": "t-b",
+        "contentId": "p-b",
+        "focusedId": "p-b",
+        "editorPanes": [
+          {
+            "id": "p-b",
+            "files": [
+              {
+                "id": "f-b",
+                "path": "/w/b.ts",
+                "cwd": "/w"
+              }
+            ],
+            "activeFileId": "f-b"
+          }
+        ]
+      },
+      "fileId": "f-b"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "name": "a missing file is unchanged",
+      "tab": {
+        "kind": "session",
+        "id": "t-preview",
+        "contentId": "p-preview",
+        "focusedId": "p-preview",
+        "editorPanes": [
+          {
+            "id": "p-preview",
+            "files": [
+              {
+                "id": "f-a",
+                "path": "/w/a.ts",
+                "cwd": "/w",
+                "preview": true
+              }
+            ],
+            "activeFileId": "f-a"
+          }
+        ]
+      },
+      "fileId": "nope"
+    },
+    "output": null
+  }
+]

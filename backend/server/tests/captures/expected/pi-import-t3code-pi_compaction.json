@@ -1,0 +1,34 @@
+[
+  {
+    "messages": [
+      "compaction marker stored"
+    ],
+    "tools": []
+  },
+  {
+    "messages": [],
+    "tools": []
+  },
+  {
+    "messages": [
+      "second compaction fixture turn"
+    ],
+    "tools": []
+  },
+  {
+    "messages": [
+      "third compaction fixture turn"
+    ],
+    "tools": []
+  },
+  {
+    "messages": [],
+    "tools": []
+  },
+  {
+    "messages": [
+      "compaction-marker-4Z7Q"
+    ],
+    "tools": []
+  }
+]

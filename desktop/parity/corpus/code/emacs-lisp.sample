@@ -1,0 +1,32 @@
+;;; tally.el --- Count words in a region for a synthetic fixture -*- lexical-binding: t -*-
+
+;; Keywords: fixture
+
+;;; Commentary:
+
+;; A small synthetic library for the syntax corpus.
+
+;;; Code:
+
+(defvar tally-last-count 0
+  "Number of words found by the last `tally-region' call.")
+
+(defun tally-region (start end)
+  "Count the words between START and END and report the total."
+  (interactive "r")
+  (let ((count 0))
+    (save-excursion
+      (goto-char start)
+      (while (and (< (point) end) (forward-word 1))
+        (setq count (1+ count))))
+    (setq tally-last-count count)
+    (message "%d words" count)))
+
+(defun tally-buffer ()
+  "Count the words in the whole buffer."
+  (interactive)
+  (tally-region (point-min) (point-max)))
+
+(provide 'tally)
+
+;;; tally.el ends here

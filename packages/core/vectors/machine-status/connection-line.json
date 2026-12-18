@@ -1,0 +1,341 @@
+[
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "state": {
+        "kind": "connected"
+      },
+      "device": "iPhone",
+      "now": 1793908800000
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "state": {
+        "kind": "disconnected"
+      },
+      "device": "iPhone",
+      "now": 1793908800000
+    },
+    "output": {
+      "word": "Disconnected",
+      "detail": "sessions keep running",
+      "action": {
+        "kind": "connect",
+        "label": "Connect"
+      }
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "state": {
+        "kind": "unpaired"
+      },
+      "device": "iPhone",
+      "now": 1793908800000
+    },
+    "output": {
+      "word": "Needs pairing",
+      "detail": "unpaired this iPhone",
+      "action": {
+        "kind": "pair",
+        "label": "Pair again"
+      }
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "state": {
+        "kind": "reset"
+      },
+      "device": "iPhone",
+      "now": 1793908800000
+    },
+    "output": {
+      "word": "Needs pairing",
+      "detail": "this machine was reset",
+      "action": {
+        "kind": "add",
+        "label": "Pair again"
+      }
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "state": {
+        "kind": "needs-sign-in"
+      },
+      "device": "iPhone",
+      "now": 1793908800000
+    },
+    "output": {
+      "word": "Needs sign-in",
+      "detail": "SSH asks for a password",
+      "action": {
+        "kind": "sign-in",
+        "label": "Sign in"
+      }
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "state": {
+        "kind": "sign-in-refused"
+      },
+      "device": "iPhone",
+      "now": 1793908800000
+    },
+    "output": {
+      "word": "Sign-in refused",
+      "detail": "SSH refused the key",
+      "action": {
+        "kind": "sign-in",
+        "label": "Sign in"
+      }
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "state": {
+        "kind": "connecting"
+      },
+      "device": "iPhone",
+      "now": 1793908800000
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "state": {
+        "kind": "connecting",
+        "progress": "Connecting"
+      },
+      "device": "iPhone",
+      "now": 1793908800000
+    },
+    "output": {
+      "word": "Connecting…"
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "state": {
+        "kind": "connecting",
+        "progress": "Reconnecting"
+      },
+      "device": "iPhone",
+      "now": 1793908800000
+    },
+    "output": {
+      "word": "Reconnecting…"
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "state": {
+        "kind": "connecting",
+        "progress": "Updating"
+      },
+      "device": "iPhone",
+      "now": 1793908800000
+    },
+    "output": {
+      "word": "Updating…"
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "state": {
+        "kind": "offline"
+      },
+      "device": "iPhone",
+      "now": 1793908800000
+    },
+    "output": {
+      "word": "Offline",
+      "action": {
+        "kind": "retry",
+        "label": "Retry"
+      }
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "state": {
+        "kind": "offline",
+        "message": "Not answering"
+      },
+      "device": "iPhone",
+      "now": 1793908800000
+    },
+    "output": {
+      "word": "Offline",
+      "action": {
+        "kind": "retry",
+        "label": "Retry"
+      }
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "state": {
+        "kind": "offline",
+        "lastSeen": 1793908500000,
+        "attempt": 4
+      },
+      "device": "iPhone",
+      "now": 1793908800000
+    },
+    "output": {
+      "word": "Offline",
+      "detail": "last seen 5m ago",
+      "action": {
+        "kind": "retry",
+        "label": "Retry"
+      }
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "state": {
+        "kind": "offline",
+        "lastSeen": 1793901300000,
+        "network": false
+      },
+      "device": "iPhone",
+      "now": 1793908800000
+    },
+    "output": {
+      "word": "Offline",
+      "detail": "waiting for network · last seen 2h 5m ago",
+      "action": {
+        "kind": "retry",
+        "label": "Retry"
+      }
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "state": {
+        "kind": "offline",
+        "network": false
+      },
+      "device": "iPhone",
+      "now": 1793908800000
+    },
+    "output": {
+      "word": "Offline",
+      "detail": "waiting for network",
+      "action": {
+        "kind": "retry",
+        "label": "Retry"
+      }
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "state": {
+        "kind": "offline",
+        "lastSeen": 1793908770000,
+        "through": "Studio"
+      },
+      "device": "iPhone",
+      "now": 1793908800000
+    },
+    "output": {
+      "word": "Offline",
+      "detail": "reached through Studio"
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "state": {
+        "kind": "offline",
+        "message": "This app is older than this machine's backend. Install the latest app.",
+        "update": "app"
+      },
+      "device": "iPhone",
+      "now": 1793908800000
+    },
+    "output": {
+      "word": "Offline",
+      "detail": "update this app"
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "state": {
+        "kind": "offline",
+        "message": "This machine's backend is older than this app. Update the backend on that machine.",
+        "update": "backend"
+      },
+      "device": "iPhone",
+      "now": 1793908800000
+    },
+    "output": {
+      "word": "Offline",
+      "detail": "update its backend",
+      "action": {
+        "kind": "retry",
+        "label": "Retry"
+      }
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "state": {
+        "kind": "offline",
+        "message": "This app and this machine's backend are incompatible versions. Update both.",
+        "update": "both"
+      },
+      "device": "iPhone",
+      "now": 1793908800000
+    },
+    "output": {
+      "word": "Offline",
+      "detail": "update the app and its backend",
+      "action": {
+        "kind": "retry",
+        "label": "Retry"
+      }
+    }
+  }
+]

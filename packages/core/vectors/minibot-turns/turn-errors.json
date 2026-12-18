@@ -1,0 +1,608 @@
+[
+  {
+    "input": {
+      "name": "a failed latest turn",
+      "value": {
+        "app": "minibot",
+        "projectId": "p",
+        "revision": 1,
+        "status": "idle",
+        "createdAt": 1,
+        "updatedAt": 1,
+        "session": {
+          "id": "home",
+          "cwd": "/synthetic",
+          "title": "Mini",
+          "harness": "claude",
+          "model": "claude:sonnet-5",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "blocks": [
+            {
+              "id": "u",
+              "role": "user",
+              "text": "Ask u",
+              "turn": {
+                "runId": "run-u",
+                "state": "failed",
+                "error": "Claude exited with code 1"
+              },
+              "startedAt": 10
+            },
+            {
+              "id": "e",
+              "role": "system",
+              "text": "Claude exited with code 1",
+              "notice": "error"
+            }
+          ]
+        }
+      },
+      "ready": true
+    },
+    "output": {
+      "retryableId": "u",
+      "cards": [
+        {
+          "id": "agent:u",
+          "card": {
+            "notSent": false,
+            "title": "Claude Code couldn't finish",
+            "message": "Claude exited with code 1",
+            "detail": null,
+            "startTimedOut": false,
+            "retry": "Retry"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "name": "a distinct detail and a start timeout",
+      "value": {
+        "app": "minibot",
+        "projectId": "p",
+        "revision": 1,
+        "status": "idle",
+        "createdAt": 1,
+        "updatedAt": 1,
+        "session": {
+          "id": "home",
+          "cwd": "/synthetic",
+          "title": "Mini",
+          "harness": "claude",
+          "model": "claude:sonnet-5",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "blocks": [
+            {
+              "id": "u",
+              "role": "user",
+              "text": "Ask u",
+              "turn": {
+                "runId": "run-u",
+                "state": "failed",
+                "error": "The harness did not start"
+              },
+              "startedAt": 10
+            },
+            {
+              "id": "e",
+              "role": "system",
+              "text": "Waited 60 s for Claude",
+              "notice": "error",
+              "startTimedOut": true
+            }
+          ]
+        }
+      },
+      "ready": true
+    },
+    "output": {
+      "retryableId": "u",
+      "cards": [
+        {
+          "id": "agent:u",
+          "card": {
+            "notSent": false,
+            "title": "Claude Code couldn't finish",
+            "message": "The harness did not start",
+            "detail": "Waited 60 s for Claude",
+            "startTimedOut": true,
+            "retry": "Retry"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "name": "an older failure under a newer turn",
+      "value": {
+        "app": "minibot",
+        "projectId": "p",
+        "revision": 1,
+        "status": "idle",
+        "createdAt": 1,
+        "updatedAt": 1,
+        "session": {
+          "id": "home",
+          "cwd": "/synthetic",
+          "title": "Mini",
+          "harness": "claude",
+          "model": "claude:sonnet-5",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "blocks": [
+            {
+              "id": "u",
+              "role": "user",
+              "text": "Ask u",
+              "turn": {
+                "runId": "run-u",
+                "state": "failed",
+                "error": "Boom"
+              },
+              "startedAt": 10
+            },
+            {
+              "id": "u2",
+              "role": "user",
+              "text": "Again",
+              "turn": {
+                "runId": "r2",
+                "state": "settled"
+              }
+            },
+            {
+              "id": "a",
+              "role": "assistant",
+              "text": "Done."
+            }
+          ]
+        }
+      },
+      "ready": true
+    },
+    "output": {
+      "retryableId": "u2",
+      "cards": [
+        {
+          "id": "agent:u",
+          "card": {
+            "notSent": false,
+            "title": "Claude Code couldn't finish",
+            "message": "Boom",
+            "detail": null,
+            "startTimedOut": false,
+            "retry": null
+          }
+        },
+        {
+          "id": "agent:u2",
+          "card": null
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "name": "a failure while the session works",
+      "value": {
+        "app": "minibot",
+        "projectId": "p",
+        "revision": 1,
+        "status": "idle",
+        "createdAt": 1,
+        "updatedAt": 1,
+        "session": {
+          "id": "home",
+          "cwd": "/synthetic",
+          "title": "Mini",
+          "harness": "claude",
+          "model": "claude:sonnet-5",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "blocks": [
+            {
+              "id": "u",
+              "role": "user",
+              "text": "Ask u",
+              "turn": {
+                "runId": "run-u",
+                "state": "failed",
+                "error": "Boom"
+              },
+              "startedAt": 10
+            }
+          ],
+          "busy": true
+        }
+      },
+      "ready": true
+    },
+    "output": {
+      "retryableId": null,
+      "cards": [
+        {
+          "id": "agent:u",
+          "card": {
+            "notSent": false,
+            "title": "Claude Code couldn't finish",
+            "message": "Boom",
+            "detail": null,
+            "startTimedOut": false,
+            "retry": null
+          }
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "name": "a failure while the status runs",
+      "value": {
+        "app": "minibot",
+        "projectId": "p",
+        "revision": 1,
+        "status": "running",
+        "createdAt": 1,
+        "updatedAt": 1,
+        "session": {
+          "id": "home",
+          "cwd": "/synthetic",
+          "title": "Mini",
+          "harness": "claude",
+          "model": "claude:sonnet-5",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "blocks": [
+            {
+              "id": "u",
+              "role": "user",
+              "text": "Ask u",
+              "turn": {
+                "runId": "run-u",
+                "state": "failed",
+                "error": "Boom"
+              },
+              "startedAt": 10
+            }
+          ]
+        }
+      },
+      "ready": true
+    },
+    "output": {
+      "retryableId": null,
+      "cards": [
+        {
+          "id": "agent:u",
+          "card": {
+            "notSent": false,
+            "title": "Claude Code couldn't finish",
+            "message": "Boom",
+            "detail": null,
+            "startTimedOut": false,
+            "retry": null
+          }
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "name": "a failure read before the machine answers",
+      "value": {
+        "app": "minibot",
+        "projectId": "p",
+        "revision": 1,
+        "status": "idle",
+        "createdAt": 1,
+        "updatedAt": 1,
+        "session": {
+          "id": "home",
+          "cwd": "/synthetic",
+          "title": "Mini",
+          "harness": "claude",
+          "model": "claude:sonnet-5",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "blocks": [
+            {
+              "id": "u",
+              "role": "user",
+              "text": "Ask u",
+              "turn": {
+                "runId": "run-u",
+                "state": "failed",
+                "error": "Boom"
+              },
+              "startedAt": 10
+            }
+          ]
+        }
+      },
+      "ready": false
+    },
+    "output": {
+      "retryableId": null,
+      "cards": [
+        {
+          "id": "agent:u",
+          "card": {
+            "notSent": false,
+            "title": "Claude Code couldn't finish",
+            "message": "Boom",
+            "detail": null,
+            "startTimedOut": false,
+            "retry": null
+          }
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "name": "a failed wake",
+      "value": {
+        "app": "minibot",
+        "projectId": "p",
+        "revision": 1,
+        "status": "idle",
+        "createdAt": 1,
+        "updatedAt": 1,
+        "session": {
+          "id": "home",
+          "cwd": "/synthetic",
+          "title": "Mini",
+          "harness": "claude",
+          "model": "claude:sonnet-5",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "blocks": [
+            {
+              "id": "w",
+              "role": "user",
+              "text": "",
+              "turn": {
+                "runId": "run-w",
+                "state": "failed",
+                "error": "Boom"
+              },
+              "startedAt": 10,
+              "wake": {
+                "reason": "background"
+              }
+            }
+          ]
+        }
+      },
+      "ready": true
+    },
+    "output": {
+      "retryableId": "w",
+      "cards": [
+        {
+          "id": "agent:w",
+          "card": {
+            "notSent": false,
+            "title": "Claude Code couldn't finish",
+            "message": "Boom",
+            "detail": null,
+            "startTimedOut": false,
+            "retry": null
+          }
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "name": "stopped before sending",
+      "value": {
+        "app": "minibot",
+        "projectId": "p",
+        "revision": 1,
+        "status": "idle",
+        "createdAt": 1,
+        "updatedAt": 1,
+        "session": {
+          "id": "home",
+          "cwd": "/synthetic",
+          "title": "Mini",
+          "harness": "claude",
+          "model": "claude:sonnet-5",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "blocks": [
+            {
+              "id": "u",
+              "role": "user",
+              "text": "Hi",
+              "turn": {
+                "runId": "r",
+                "state": "stopped"
+              }
+            }
+          ]
+        }
+      },
+      "ready": true
+    },
+    "output": {
+      "retryableId": "u",
+      "cards": [
+        {
+          "id": "agent:u",
+          "card": {
+            "notSent": true,
+            "title": "Stopped before sending",
+            "message": "The model did not receive this message.",
+            "detail": null,
+            "startTimedOut": false,
+            "retry": "Resend"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "name": "a codex failure without words",
+      "value": {
+        "app": "minibot",
+        "projectId": "p",
+        "revision": 1,
+        "status": "idle",
+        "createdAt": 1,
+        "updatedAt": 1,
+        "session": {
+          "id": "home",
+          "cwd": "/synthetic",
+          "title": "Mini",
+          "harness": "claude",
+          "model": "claude:sonnet-5",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "blocks": [
+            {
+              "id": "u",
+              "role": "user",
+              "text": "Ask u",
+              "turn": {
+                "runId": "run-u",
+                "state": "failed",
+                "error": ""
+              },
+              "startedAt": 10,
+              "turnModel": {
+                "harness": "codex",
+                "id": "gpt-5",
+                "name": "GPT-5"
+              }
+            }
+          ]
+        }
+      },
+      "ready": true
+    },
+    "output": {
+      "retryableId": "u",
+      "cards": [
+        {
+          "id": "agent:u",
+          "card": {
+            "notSent": false,
+            "title": "Codex couldn't finish",
+            "message": "The turn failed",
+            "detail": null,
+            "startTimedOut": false,
+            "retry": "Retry"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "name": "a harness with no title",
+      "value": {
+        "app": "minibot",
+        "projectId": "p",
+        "revision": 1,
+        "status": "idle",
+        "createdAt": 1,
+        "updatedAt": 1,
+        "session": {
+          "id": "home",
+          "cwd": "/synthetic",
+          "title": "Mini",
+          "harness": "future",
+          "model": "claude:sonnet-5",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "blocks": [
+            {
+              "id": "u",
+              "role": "user",
+              "text": "Ask u",
+              "turn": {
+                "runId": "run-u",
+                "state": "failed",
+                "error": "Boom"
+              },
+              "startedAt": 10
+            }
+          ]
+        }
+      },
+      "ready": true
+    },
+    "output": {
+      "retryableId": "u",
+      "cards": [
+        {
+          "id": "agent:u",
+          "card": {
+            "notSent": false,
+            "title": "future couldn't finish",
+            "message": "Boom",
+            "detail": null,
+            "startTimedOut": false,
+            "retry": "Retry"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "name": "a settled turn",
+      "value": {
+        "app": "minibot",
+        "projectId": "p",
+        "revision": 1,
+        "status": "idle",
+        "createdAt": 1,
+        "updatedAt": 1,
+        "session": {
+          "id": "home",
+          "cwd": "/synthetic",
+          "title": "Mini",
+          "harness": "claude",
+          "model": "claude:sonnet-5",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "blocks": [
+            {
+              "id": "u",
+              "role": "user",
+              "text": "Hi",
+              "turn": {
+                "runId": "r",
+                "state": "settled"
+              }
+            },
+            {
+              "id": "a",
+              "role": "assistant",
+              "text": "Hello."
+            }
+          ]
+        }
+      },
+      "ready": true
+    },
+    "output": {
+      "retryableId": "u",
+      "cards": [
+        {
+          "id": "agent:u",
+          "card": null
+        }
+      ]
+    }
+  }
+]

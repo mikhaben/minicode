@@ -1,0 +1,13 @@
+{
+  "t": "hello",
+  "protocol": 7,
+  "client": {
+    "id": "0199b2c4-7e10-7a3d-9c1e-5f8a2b3c4d5e",
+    "kind": "agent",
+    "name": "minicode-cli",
+    "platform": { "os": "linux", "arch": "aarch64" }
+  },
+  "grant": "grant-7f3a",
+  "features": ["binary"],
+  "resume": { "previousBootId": "0199b2c3-0f4a-7c21-b5d6-8e9f0a1b2c3d" }
+}

@@ -1,0 +1,396 @@
+{
+  "source": "server/tests/captures/t3code/multi_turn/codex_transcript.ndjson",
+  "sourceRevision": "t3code@0fe4fa40fe",
+  "scenario": "server/tests/scenarios/codex/import-t3code-multi_turn.jsonl",
+  "harness": "codex",
+  "captureHeader": {
+    "type": "transcript_start",
+    "provider": "codex",
+    "protocol": "codex.app-server",
+    "version": "0.156.1",
+    "scenario": "multi_turn",
+    "metadata": {
+      "source": "record-codex-app-server-replay-fixture",
+      "fileName": "multi_turn.ndjson",
+      "description": "One thread with two sequential user turns.",
+      "model": "gpt-6-luna"
+    }
+  },
+  "fakeVersion": "0.156.1",
+  "fakeVersionEnv": "MINICODE_FAKE_VERSION_CODEX",
+  "sourceCliVersion": "0.156.1",
+  "replayVersionSource": "capture",
+  "driverRecords": [
+    {
+      "sourceLine": 2,
+      "record": {
+        "type": "expect_outbound",
+        "label": "initialize",
+        "frame": {
+          "id": 1,
+          "method": "initialize",
+          "params": {
+            "capabilities": {
+              "experimentalApi": true,
+              "optOutNotificationMethods": [
+                "turn/diff/updated"
+              ]
+            },
+            "clientInfo": {
+              "name": "T3 Code",
+              "title": "T3 Code",
+              "version": "0.0.44"
+            }
+          }
+        }
+      }
+    },
+    {
+      "sourceLine": 4,
+      "record": {
+        "type": "expect_outbound",
+        "label": "initialized",
+        "frame": {
+          "method": "initialized"
+        }
+      }
+    },
+    {
+      "sourceLine": 5,
+      "record": {
+        "type": "expect_outbound",
+        "label": "thread/start",
+        "frame": {
+          "id": 2,
+          "method": "thread/start",
+          "params": {
+            "config": {
+              "tools.update_plan.enabled": true
+            },
+            "cwd": "<workspace>",
+            "model": "gpt-6-luna"
+          }
+        }
+      }
+    },
+    {
+      "sourceLine": 9,
+      "record": {
+        "type": "expect_outbound",
+        "label": "turn/start",
+        "frame": {
+          "id": 3,
+          "method": "turn/start",
+          "params": {
+            "approvalPolicy": "never",
+            "approvalsReviewer": "user",
+            "cwd": "<workspace>",
+            "input": [
+              {
+                "text": "Respond with exactly: first fixture turn complete",
+                "type": "text"
+              }
+            ],
+            "model": "gpt-6-luna",
+            "sandboxPolicy": {
+              "type": "dangerFullAccess"
+            },
+            "summary": "detailed",
+            "threadId": "01a0d5ed-187d-70c2-b4b6-b6881a68de09"
+          }
+        }
+      }
+    },
+    {
+      "sourceLine": 30,
+      "record": {
+        "type": "expect_outbound",
+        "label": "turn/start",
+        "frame": {
+          "id": 4,
+          "method": "turn/start",
+          "params": {
+            "approvalPolicy": "never",
+            "approvalsReviewer": "user",
+            "cwd": "<workspace>",
+            "input": [
+              {
+                "text": "Respond with exactly: second fixture turn complete",
+                "type": "text"
+              }
+            ],
+            "model": "gpt-6-luna",
+            "sandboxPolicy": {
+              "type": "dangerFullAccess"
+            },
+            "summary": "detailed",
+            "threadId": "01a0d5ed-187d-70c2-b4b6-b6881a68de09"
+          }
+        }
+      }
+    }
+  ],
+  "replayVerified": false,
+  "steps": [
+    {
+      "step": 1,
+      "sourceLine": null,
+      "adaptation": "synthetic adapter: codex/session.rs launch protocol"
+    },
+    {
+      "step": 2,
+      "sourceLine": 2,
+      "adaptation": "Minicode method subset"
+    },
+    {
+      "step": 3,
+      "sourceLine": 3,
+      "adaptation": "response to initialize, captured id 1 replaced by actual request id"
+    },
+    {
+      "step": 4,
+      "sourceLine": 4,
+      "adaptation": "Minicode method subset"
+    },
+    {
+      "step": 5,
+      "sourceLine": 5,
+      "adaptation": "Minicode method subset"
+    },
+    {
+      "step": 6,
+      "sourceLine": 6,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 7,
+      "sourceLine": 7,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 8,
+      "sourceLine": 8,
+      "adaptation": "response to thread/start, captured id 2 replaced by actual request id"
+    },
+    {
+      "step": 9,
+      "sourceLine": 9,
+      "adaptation": "Minicode method subset"
+    },
+    {
+      "step": 10,
+      "sourceLine": 10,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 11,
+      "sourceLine": 11,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 12,
+      "sourceLine": 12,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 13,
+      "sourceLine": 13,
+      "adaptation": "response to turn/start, captured id 3 replaced by actual request id"
+    },
+    {
+      "step": 14,
+      "sourceLine": 14,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 15,
+      "sourceLine": 15,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 16,
+      "sourceLine": 16,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 17,
+      "sourceLine": 17,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 18,
+      "sourceLine": 18,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 19,
+      "sourceLine": 19,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 20,
+      "sourceLine": 20,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 21,
+      "sourceLine": 21,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 22,
+      "sourceLine": 22,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 23,
+      "sourceLine": 23,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 24,
+      "sourceLine": 24,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 25,
+      "sourceLine": 25,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 26,
+      "sourceLine": 26,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 27,
+      "sourceLine": 27,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 28,
+      "sourceLine": 28,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 29,
+      "sourceLine": 29,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 30,
+      "sourceLine": 30,
+      "adaptation": "Minicode method subset"
+    },
+    {
+      "step": 31,
+      "sourceLine": 31,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 32,
+      "sourceLine": 32,
+      "adaptation": "response to turn/start, captured id 4 replaced by actual request id"
+    },
+    {
+      "step": 33,
+      "sourceLine": 33,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 34,
+      "sourceLine": 34,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 35,
+      "sourceLine": 35,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 36,
+      "sourceLine": 36,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 37,
+      "sourceLine": 37,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 38,
+      "sourceLine": 38,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 39,
+      "sourceLine": 39,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 40,
+      "sourceLine": 40,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 41,
+      "sourceLine": 41,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 42,
+      "sourceLine": 42,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 43,
+      "sourceLine": 43,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 44,
+      "sourceLine": 44,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 45,
+      "sourceLine": 45,
+      "adaptation": "captured notification/server request unchanged"
+    }
+  ],
+  "retainedRecords": [
+    {
+      "sourceLine": 1,
+      "reason": "capture metadata",
+      "record": {
+        "type": "transcript_start",
+        "provider": "codex",
+        "protocol": "codex.app-server",
+        "version": "0.156.1",
+        "scenario": "multi_turn",
+        "metadata": {
+          "source": "record-codex-app-server-replay-fixture",
+          "fileName": "multi_turn.ndjson",
+          "description": "One thread with two sequential user turns.",
+          "model": "gpt-6-luna"
+        }
+      },
+      "rawRecord": "{\"type\":\"transcript_start\",\"provider\":\"codex\",\"protocol\":\"codex.app-server\",\"version\":\"0.156.1\",\"scenario\":\"multi_turn\",\"metadata\":{\"source\":\"record-codex-app-server-replay-fixture\",\"fileName\":\"multi_turn.ndjson\",\"description\":\"One thread with two sequential user turns.\",\"model\":\"gpt-6-luna\"}}"
+    },
+    {
+      "sourceLine": 46,
+      "reason": "capture metadata",
+      "record": {
+        "type": "runtime_exit",
+        "status": "success"
+      },
+      "rawRecord": "{\"type\":\"runtime_exit\",\"status\":\"success\"}"
+    }
+  ],
+  "replayBlockers": [],
+  "constraints": [
+    "No capture timestamps become sleeps.",
+    "Raw originals are unchanged.",
+    "Synthetic adapter replies are not captured CLI output."
+  ]
+}

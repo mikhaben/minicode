@@ -1,0 +1,10 @@
+{"expect_args_contain": ["--model", "claude-sonnet-5", "--permission-mode", "default"]}
+{"expect_stdin": {"type": "control_request", "request": {"subtype": "initialize"}}}
+{"emit": {"type": "control_response", "response": {"subtype": "success", "request_id": "mc_1", "response": {}}}}
+{"expect_stdin": {"type": "user", "message": {"role": "user", "content": [{"type": "text", "text": "Tidy every project"}]}}}
+{"emit": {"type": "system", "subtype": "init", "session_id": "33333333-3333-4333-8333-333333333333", "model": "claude-sonnet-5"}}
+{"emit": {"type": "system", "subtype": "session_state_changed", "state": "running", "session_id": "33333333-3333-4333-8333-333333333333"}}
+{"pause": "agents.second_turn"}
+{"emit": {"type": "assistant", "session_id": "33333333-3333-4333-8333-333333333333", "message": {"id": "msg_01", "role": "assistant", "content": [{"type": "text", "text": "Listed the projects."}]}}}
+{"emit": {"type": "result", "subtype": "success", "is_error": false, "session_id": "33333333-3333-4333-8333-333333333333", "total_cost_usd": 0.01, "usage": {"input_tokens": 10, "output_tokens": 4}}}
+{"emit": {"type": "system", "subtype": "session_state_changed", "state": "idle", "session_id": "33333333-3333-4333-8333-333333333333"}}

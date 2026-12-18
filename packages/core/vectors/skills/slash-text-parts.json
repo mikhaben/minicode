@@ -1,0 +1,282 @@
+[
+  {
+    "input": {
+      "text": "/compact then /review-pr and /skill:architect",
+      "kinds": [
+        [
+          "compact",
+          "command"
+        ],
+        [
+          "review-pr",
+          "skill"
+        ],
+        [
+          "write-docs",
+          "skill"
+        ],
+        [
+          "skill:architect",
+          "skill"
+        ]
+      ]
+    },
+    "output": [
+      {
+        "text": "/compact",
+        "kind": "command"
+      },
+      {
+        "text": " then "
+      },
+      {
+        "text": "/review-pr",
+        "kind": "skill"
+      },
+      {
+        "text": " and "
+      },
+      {
+        "text": "/skill:architect",
+        "kind": "skill"
+      }
+    ]
+  },
+  {
+    "input": {
+      "text": "see /not-a-skill in /usr/bin and https://x.dev/compact",
+      "kinds": [
+        [
+          "compact",
+          "command"
+        ],
+        [
+          "review-pr",
+          "skill"
+        ],
+        [
+          "write-docs",
+          "skill"
+        ],
+        [
+          "skill:architect",
+          "skill"
+        ]
+      ]
+    },
+    "output": [
+      {
+        "text": "see /not-a-skill in /usr/bin and https://x.dev/compact"
+      }
+    ]
+  },
+  {
+    "input": {
+      "text": "/compacted /compact/ /compact",
+      "kinds": [
+        [
+          "compact",
+          "command"
+        ],
+        [
+          "review-pr",
+          "skill"
+        ],
+        [
+          "write-docs",
+          "skill"
+        ],
+        [
+          "skill:architect",
+          "skill"
+        ]
+      ]
+    },
+    "output": [
+      {
+        "text": "/compacted /compact/ "
+      },
+      {
+        "text": "/compact",
+        "kind": "command"
+      }
+    ]
+  },
+  {
+    "input": {
+      "text": "/review-pr\n> /write-docs\n  > /review-pr",
+      "kinds": [
+        [
+          "compact",
+          "command"
+        ],
+        [
+          "review-pr",
+          "skill"
+        ],
+        [
+          "write-docs",
+          "skill"
+        ],
+        [
+          "skill:architect",
+          "skill"
+        ]
+      ]
+    },
+    "output": [
+      {
+        "text": "/review-pr",
+        "kind": "skill"
+      },
+      {
+        "text": "\n> /write-docs\n  > /review-pr"
+      }
+    ]
+  },
+  {
+    "input": {
+      "text": "/compact /compact",
+      "kinds": [
+        [
+          "compact",
+          "command"
+        ],
+        [
+          "review-pr",
+          "skill"
+        ],
+        [
+          "write-docs",
+          "skill"
+        ],
+        [
+          "skill:architect",
+          "skill"
+        ]
+      ]
+    },
+    "output": [
+      {
+        "text": "/compact",
+        "kind": "command"
+      },
+      {
+        "text": " "
+      },
+      {
+        "text": "/compact",
+        "kind": "command"
+      }
+    ]
+  },
+  {
+    "input": {
+      "text": "😀 /review-pr done",
+      "kinds": [
+        [
+          "compact",
+          "command"
+        ],
+        [
+          "review-pr",
+          "skill"
+        ],
+        [
+          "write-docs",
+          "skill"
+        ],
+        [
+          "skill:architect",
+          "skill"
+        ]
+      ]
+    },
+    "output": [
+      {
+        "text": "😀 "
+      },
+      {
+        "text": "/review-pr",
+        "kind": "skill"
+      },
+      {
+        "text": " done"
+      }
+    ]
+  },
+  {
+    "input": {
+      "text": "/compact",
+      "kinds": []
+    },
+    "output": [
+      {
+        "text": "/compact"
+      }
+    ]
+  },
+  {
+    "input": {
+      "text": "a/compact b﻿/compact c /compact",
+      "kinds": [
+        [
+          "compact",
+          "command"
+        ],
+        [
+          "review-pr",
+          "skill"
+        ],
+        [
+          "write-docs",
+          "skill"
+        ],
+        [
+          "skill:architect",
+          "skill"
+        ]
+      ]
+    },
+    "output": [
+      {
+        "text": "a/compact b﻿"
+      },
+      {
+        "text": "/compact",
+        "kind": "command"
+      },
+      {
+        "text": " c "
+      },
+      {
+        "text": "/compact",
+        "kind": "command"
+      }
+    ]
+  },
+  {
+    "input": {
+      "text": "",
+      "kinds": [
+        [
+          "compact",
+          "command"
+        ],
+        [
+          "review-pr",
+          "skill"
+        ],
+        [
+          "write-docs",
+          "skill"
+        ],
+        [
+          "skill:architect",
+          "skill"
+        ]
+      ]
+    },
+    "output": []
+  }
+]

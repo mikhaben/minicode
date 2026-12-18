@@ -1,0 +1,13 @@
+{"expect_args_contain": ["--model", "claude-sonnet-5", "--permission-mode", "default"]}
+{"expect_stdin": {"type": "control_request", "request": {"subtype": "initialize"}}}
+{"emit": {"type": "control_response", "response": {"subtype": "success", "request_id": "mc_1", "response": {}}}}
+{"expect_stdin": {"type": "user", "message": {"role": "user", "content": [{"type": "text", "text": "Show the badge"}]}}}
+{"emit": {"type": "system", "subtype": "init", "session_id": "11111111-1111-4111-8111-111111111111", "model": "claude-sonnet-5"}}
+{"emit": {"type": "system", "subtype": "session_state_changed", "state": "running", "session_id": "11111111-1111-4111-8111-111111111111"}}
+{"emit": {"type": "assistant", "session_id": "11111111-1111-4111-8111-111111111111", "message": {"id": "msg_01", "role": "assistant", "content": [{"type": "tool_use", "id": "toolu_01", "name": "Bash", "input": {"command": "ls", "description": "List files"}}]}}}
+{"emit": {"type": "control_request", "request_id": "perm_1", "request": {"subtype": "can_use_tool", "tool_name": "Bash", "input": {"command": "ls", "description": "List files"}, "tool_use_id": "toolu_01"}}}
+{"expect_stdin": {"type": "control_response", "response": {"subtype": "success", "request_id": "perm_1", "response": {"behavior": "allow", "updatedInput": {"command": "ls", "description": "List files"}}}}}
+{"emit": {"type": "user", "session_id": "11111111-1111-4111-8111-111111111111", "message": {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "toolu_01", "content": "README.md\nsrc"}]}}}
+{"emit": {"type": "assistant", "session_id": "11111111-1111-4111-8111-111111111111", "message": {"id": "msg_02", "role": "assistant", "content": [{"type": "text", "text": "Badge shown."}]}}}
+{"emit": {"type": "result", "subtype": "success", "is_error": false, "session_id": "11111111-1111-4111-8111-111111111111", "total_cost_usd": 0.01, "usage": {"input_tokens": 10, "output_tokens": 4}}}
+{"emit": {"type": "system", "subtype": "session_state_changed", "state": "idle", "session_id": "11111111-1111-4111-8111-111111111111"}}

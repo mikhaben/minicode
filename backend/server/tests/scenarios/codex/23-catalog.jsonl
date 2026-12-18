@@ -1,0 +1,10 @@
+{"expect_args_contain": ["app-server"]}
+{"expect_stdin": {"method": "initialize", "params": {"capabilities": {"experimentalApi": true}}}}
+{"respond": {"id": "$id", "result": {}}}
+{"expect_stdin": {"method": "initialized"}}
+{"expect_stdin": {"method": "account/read"}}
+{"respond": {"id": "$id", "result": {"account": {"type": "chatgpt"}, "requiresOpenaiAuth": true}}}
+{"expect_stdin": {"method": "model/list", "params": {}}}
+{"respond": {"id": "$id", "result": {"data": [{"id": "gpt-5.6-terra", "model": "gpt-5.6-terra", "displayName": "GPT-5.6-Terra", "description": "Balanced agentic coding model.", "hidden": false, "supportedReasoningEfforts": [{"reasoningEffort": "low"}, {"reasoningEffort": "high"}], "additionalSpeedTiers": [], "serviceTiers": [], "isDefault": false}, {"id": "gpt-6-astra", "model": "gpt-6-astra", "displayName": "GPT-6-Astra", "hidden": false, "supportedReasoningEfforts": [{"reasoningEffort": "medium"}, {"reasoningEffort": "xhigh"}], "defaultReasoningEffort": "medium", "additionalSpeedTiers": ["fast"], "serviceTiers": [{"id": "priority", "name": "Fast"}], "isDefault": true}], "nextCursor": "page-2"}}}
+{"expect_stdin": {"method": "model/list", "params": {"cursor": "page-2"}}}
+{"respond": {"id": "$id", "result": {"data": [{"id": "gpt-5.6-sol", "model": "gpt-5.6-sol", "displayName": "gpt-5.6-sol", "hidden": false, "supportedReasoningEfforts": [], "isDefault": false}, {"id": "internal", "model": "internal", "hidden": true}], "nextCursor": null}}}

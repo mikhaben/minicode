@@ -1,0 +1,340 @@
+[
+  {
+    "input": {
+      "inline": "src/app.ts"
+    },
+    "output": "app.ts"
+  },
+  {
+    "input": {
+      "inline": "app.ts:12"
+    },
+    "output": "app.ts"
+  },
+  {
+    "input": {
+      "inline": "app.ts:12:4"
+    },
+    "output": "app.ts"
+  },
+  {
+    "input": {
+      "inline": "a/b.rs#L3-L9"
+    },
+    "output": "b.rs"
+  },
+  {
+    "input": {
+      "inline": "Dockerfile"
+    },
+    "output": "Dockerfile"
+  },
+  {
+    "input": {
+      "inline": "makefile"
+    },
+    "output": "makefile"
+  },
+  {
+    "input": {
+      "inline": "file with space.ts"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "inline": "no-extension"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "inline": "x.toolongextension1"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "inline": "v1.2"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "inline": ".env"
+    },
+    "output": ".env"
+  },
+  {
+    "input": {
+      "inline": "a.b+"
+    },
+    "output": "a.b+"
+  },
+  {
+    "input": {
+      "inline": "%40scope/pkg.json"
+    },
+    "output": "pkg.json"
+  },
+  {
+    "input": {
+      "inline": ""
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "inline": "  README.md  "
+    },
+    "output": "README.md"
+  },
+  {
+    "input": {
+      "inline": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "inline": "C:\\src\\main.c"
+    },
+    "output": "main.c"
+  },
+  {
+    "input": {
+      "inline": "a.ts:"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "inline": "café.ts"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "link": {
+        "url": "src/app.ts",
+        "cwd": "/w"
+      }
+    },
+    "output": "/w/src/app.ts"
+  },
+  {
+    "input": {
+      "link": {
+        "url": "src/app.ts:12:3",
+        "cwd": "/w"
+      }
+    },
+    "output": "/w/src/app.ts:12:3"
+  },
+  {
+    "input": {
+      "link": {
+        "url": "src/app.ts#L5-L9",
+        "cwd": "/w"
+      }
+    },
+    "output": "/w/src/app.ts:5"
+  },
+  {
+    "input": {
+      "link": {
+        "url": "docs/guide.md#install",
+        "cwd": "/w"
+      }
+    },
+    "output": "/w/docs/guide.md"
+  },
+  {
+    "input": {
+      "link": {
+        "url": "a%20b.md",
+        "cwd": "/w"
+      }
+    },
+    "output": "/w/a%20b.md"
+  },
+  {
+    "input": {
+      "link": {
+        "url": "a%23b.md",
+        "cwd": "/w"
+      }
+    },
+    "output": "/w/a%23b.md"
+  },
+  {
+    "input": {
+      "link": {
+        "url": "file:///Users/me/x.ts:3",
+        "cwd": "/w"
+      }
+    },
+    "output": "/Users/me/x.ts:3"
+  },
+  {
+    "input": {
+      "link": {
+        "url": "file://localhost/tmp/y.ts"
+      }
+    },
+    "output": "/tmp/y.ts"
+  },
+  {
+    "input": {
+      "link": {
+        "url": "//example.com/a.ts",
+        "cwd": "/w"
+      }
+    },
+    "output": "//example.com/a.ts"
+  },
+  {
+    "input": {
+      "link": {
+        "url": "https://example.com/a.ts",
+        "cwd": "/w"
+      }
+    },
+    "output": "https://example.com/a.ts"
+  },
+  {
+    "input": {
+      "link": {
+        "url": "~/notes/todo.md",
+        "cwd": "/Users/me/w"
+      }
+    },
+    "output": "/Users/me/notes/todo.md"
+  },
+  {
+    "input": {
+      "link": {
+        "url": "~/notes/todo.md",
+        "cwd": "/opt/w",
+        "home": "/home/me"
+      }
+    },
+    "output": "/home/me/notes/todo.md"
+  },
+  {
+    "input": {
+      "link": {
+        "url": "~/notes/todo.md",
+        "cwd": "/opt/w"
+      }
+    },
+    "output": "~/notes/todo.md"
+  },
+  {
+    "input": {
+      "link": {
+        "url": "remote://m2/tmp/a.ts",
+        "cwd": "remote://m2/tmp"
+      }
+    },
+    "output": "/remote%3A//m2/tmp/a.ts"
+  },
+  {
+    "input": {
+      "link": {
+        "url": "/etc/hosts",
+        "cwd": "remote://m2/tmp"
+      }
+    },
+    "output": "/remote%3A//m2/etc/hosts"
+  },
+  {
+    "input": {
+      "link": {
+        "url": "~/x.md",
+        "cwd": "remote://m2/home/me/w"
+      }
+    },
+    "output": "/remote%3A//m2/home/me/x.md"
+  },
+  {
+    "input": {
+      "link": {
+        "url": "plain",
+        "cwd": "/w"
+      }
+    },
+    "output": "plain"
+  },
+  {
+    "input": {
+      "link": {
+        "url": "#top",
+        "cwd": "/w"
+      }
+    },
+    "output": "#top"
+  },
+  {
+    "input": {
+      "link": {
+        "url": "a.ts",
+        "cwd": "~"
+      }
+    },
+    "output": "a.ts"
+  },
+  {
+    "input": {
+      "link": {
+        "url": "a.ts:0",
+        "cwd": "/w"
+      }
+    },
+    "output": "/w/a.ts"
+  },
+  {
+    "input": {
+      "link": {
+        "url": "a.ts:99999999999999999999",
+        "cwd": "/w"
+      }
+    },
+    "output": "/w/a.ts"
+  },
+  {
+    "input": {
+      "link": {
+        "url": "dir/ünï code.md",
+        "cwd": "/w"
+      }
+    },
+    "output": "/w/dir/%C3%BCn%C3%AF%20code.md"
+  },
+  {
+    "input": {
+      "link": {
+        "url": "%E0%A4.md",
+        "cwd": "/w"
+      }
+    },
+    "output": "/w/%25E0%25A4.md"
+  },
+  {
+    "input": {
+      "link": {
+        "url": "mailto:a@b.md",
+        "cwd": "/w"
+      }
+    },
+    "output": "mailto:a@b.md"
+  },
+  {
+    "input": {
+      "link": {
+        "url": "/a(1)'s.md:4:0"
+      }
+    },
+    "output": "/a(1)'s.md:4"
+  }
+]

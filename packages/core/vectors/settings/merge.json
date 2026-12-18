@@ -1,0 +1,400 @@
+[
+  {
+    "input": {
+      "defaults": true
+    },
+    "output": {
+      "worktrees.branchNamingMode": "static",
+      "worktrees.branchPrefix": "mc",
+      "worktrees.branchInstructions": "",
+      "worktrees.deleteWithSession": false,
+      "worktrees.deleteMerged": false,
+      "worktrees.inactiveDays": null,
+      "worktrees.settledDays": null,
+      "worktrees.deleteUnchanged": false,
+      "worktrees.keepLocalChanges": "uncommitted-changes",
+      "worktrees.keepUnpushed": true,
+      "providers.binaryPaths": {},
+      "providers.dataFolders": {},
+      "sessions.followUpBehavior": "steer",
+      "sessions.idleCompaction": true,
+      "sessions.autoResumeAtReset": false,
+      "sessions.autoArchiveDays.minicode": null,
+      "sessions.autoArchiveDays.minibot": 7,
+      "models.defaults": {
+        "defaultModels": {},
+        "defaultModelSettings": {}
+      },
+      "models.lastUsed": {
+        "settingsByHarness": {}
+      },
+      "models.favorites": [],
+      "models.pickerHidden": [],
+      "models.fallbacks": [],
+      "providers.claudeHooks": true,
+      "notifications.projects": {},
+      "notifications.catalog": [],
+      "notifications.push": true,
+      "notifications.enabled": false,
+      "editor.formatOnSave": true,
+      "editor.autosave": false,
+      "accounts.labels": {},
+      "accounts.autoRotate": {
+        "antigravity": false,
+        "claude": false,
+        "codex": false,
+        "opencode": false
+      },
+      "accounts.rotationExcluded": [],
+      "inbox.scope": null,
+      "accounts.manageCredentials": false,
+      "agents.disableBuiltinSubagents": false,
+      "machines.updateMode": "manual",
+      "plugins.enabled": [],
+      "plugins.settings": {}
+    }
+  },
+  {
+    "input": {
+      "archive": null
+    },
+    "output": {
+      "label": "Off",
+      "choices": [
+        null,
+        1,
+        7,
+        30
+      ]
+    }
+  },
+  {
+    "input": {
+      "archive": "unset"
+    },
+    "output": {
+      "label": null,
+      "choices": [
+        null,
+        1,
+        7,
+        30
+      ]
+    }
+  },
+  {
+    "input": {
+      "archive": 1
+    },
+    "output": {
+      "label": "1 day",
+      "choices": [
+        null,
+        1,
+        7,
+        30
+      ]
+    }
+  },
+  {
+    "input": {
+      "archive": 7
+    },
+    "output": {
+      "label": "7 days",
+      "choices": [
+        null,
+        1,
+        7,
+        30
+      ]
+    }
+  },
+  {
+    "input": {
+      "archive": 14
+    },
+    "output": {
+      "label": "14 days",
+      "choices": [
+        null,
+        1,
+        7,
+        14,
+        30
+      ]
+    }
+  },
+  {
+    "input": {
+      "archive": 2
+    },
+    "output": {
+      "label": "2 days",
+      "choices": [
+        null,
+        1,
+        2,
+        7,
+        30
+      ]
+    }
+  },
+  {
+    "input": {
+      "archive": 30
+    },
+    "output": {
+      "label": "30 days",
+      "choices": [
+        null,
+        1,
+        7,
+        30
+      ]
+    }
+  },
+  {
+    "input": {
+      "archive": 90
+    },
+    "output": {
+      "label": "90 days",
+      "choices": [
+        null,
+        1,
+        7,
+        30,
+        90
+      ]
+    }
+  },
+  {
+    "input": {
+      "app": null
+    },
+    "output": {
+      "notifications.enabled": false,
+      "editor.formatOnSave": true,
+      "editor.autosave": false
+    }
+  },
+  {
+    "input": {
+      "app": []
+    },
+    "output": {
+      "notifications.enabled": false,
+      "editor.formatOnSave": true,
+      "editor.autosave": false
+    }
+  },
+  {
+    "input": {
+      "app": "settings"
+    },
+    "output": {
+      "notifications.enabled": false,
+      "editor.formatOnSave": true,
+      "editor.autosave": false
+    }
+  },
+  {
+    "input": {
+      "app": {}
+    },
+    "output": {
+      "notifications.enabled": false,
+      "editor.formatOnSave": true,
+      "editor.autosave": false
+    }
+  },
+  {
+    "input": {
+      "app": {
+        "notifications.enabled": true,
+        "editor.formatOnSave": false,
+        "editor.autosave": true
+      }
+    },
+    "output": {
+      "notifications.enabled": true,
+      "editor.formatOnSave": false,
+      "editor.autosave": true
+    }
+  },
+  {
+    "input": {
+      "app": {
+        "notifications.enabled": "yes",
+        "editor.autosave": 1,
+        "editor.formatOnSave": null,
+        "other": true
+      }
+    },
+    "output": {
+      "notifications.enabled": false,
+      "editor.formatOnSave": true,
+      "editor.autosave": false
+    }
+  },
+  {
+    "input": {
+      "name": "a snapshot fills keys it lacks with their defaults",
+      "read": [
+        "sessions.followUpBehavior",
+        "models.favorites",
+        "sessions.autoArchiveDays.minibot"
+      ],
+      "steps": [
+        {
+          "snapshot": {
+            "revision": 3,
+            "settings": {
+              "sessions.followUpBehavior": "queue"
+            }
+          }
+        }
+      ]
+    },
+    "output": [
+      {
+        "sessions.followUpBehavior": "queue",
+        "models.favorites": [],
+        "sessions.autoArchiveDays.minibot": 7
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "an older revision of a key never replaces a newer one",
+      "read": [
+        "sessions.followUpBehavior",
+        "providers.claudeHooks"
+      ],
+      "steps": [
+        {
+          "accept": {
+            "key": "sessions.followUpBehavior",
+            "value": "queue"
+          },
+          "revision": 5
+        },
+        {
+          "snapshot": {
+            "revision": 4,
+            "settings": {
+              "sessions.followUpBehavior": "steer",
+              "providers.claudeHooks": false
+            }
+          }
+        },
+        {
+          "accept": {
+            "key": "providers.claudeHooks",
+            "value": true
+          },
+          "revision": 4
+        },
+        {
+          "accept": {
+            "key": "providers.claudeHooks",
+            "value": true
+          },
+          "revision": 6
+        }
+      ]
+    },
+    "output": [
+      {
+        "sessions.followUpBehavior": "queue",
+        "providers.claudeHooks": true
+      },
+      {
+        "sessions.followUpBehavior": "queue",
+        "providers.claudeHooks": false
+      },
+      {
+        "sessions.followUpBehavior": "queue",
+        "providers.claudeHooks": true
+      },
+      {
+        "sessions.followUpBehavior": "queue",
+        "providers.claudeHooks": true
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "an unsaved edit reads over the confirmed value",
+      "read": [
+        "models.pickerHidden",
+        "editor.autosave",
+        "providers.claudeHooks"
+      ],
+      "steps": [
+        {
+          "snapshot": {
+            "revision": 1,
+            "settings": {
+              "models.pickerHidden": [
+                "pi"
+              ]
+            }
+          }
+        },
+        {
+          "edit": {
+            "key": "models.pickerHidden",
+            "value": [
+              "pi",
+              "codex"
+            ]
+          }
+        },
+        {
+          "edit": {
+            "key": "editor.autosave",
+            "value": true
+          }
+        },
+        {
+          "edit": {
+            "key": "models.pickerHidden",
+            "value": []
+          }
+        }
+      ]
+    },
+    "output": [
+      {
+        "models.pickerHidden": [
+          "pi"
+        ],
+        "editor.autosave": false,
+        "providers.claudeHooks": true
+      },
+      {
+        "models.pickerHidden": [
+          "pi",
+          "codex"
+        ],
+        "editor.autosave": false,
+        "providers.claudeHooks": true
+      },
+      {
+        "models.pickerHidden": [
+          "pi",
+          "codex"
+        ],
+        "editor.autosave": true,
+        "providers.claudeHooks": true
+      },
+      {
+        "models.pickerHidden": [],
+        "editor.autosave": true,
+        "providers.claudeHooks": true
+      }
+    ]
+  }
+]

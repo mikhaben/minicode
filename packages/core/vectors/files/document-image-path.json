@@ -1,0 +1,146 @@
+[
+  {
+    "input": {
+      "src": "img.png",
+      "documentPath": "/p/docs/readme.md",
+      "root": "/p"
+    },
+    "output": "/p/docs/img.png"
+  },
+  {
+    "input": {
+      "src": "/assets/Logo.SVG",
+      "documentPath": "/p/docs/readme.md",
+      "root": "/p"
+    },
+    "output": "/p/assets/Logo.SVG"
+  },
+  {
+    "input": {
+      "src": "../img.png",
+      "documentPath": "/p/docs/readme.md",
+      "root": "/p"
+    },
+    "output": "/p/img.png"
+  },
+  {
+    "input": {
+      "src": "../../escape.png",
+      "documentPath": "/p/docs/readme.md",
+      "root": "/p"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "src": "a%20b.png?raw=1#x",
+      "documentPath": "/p/docs/readme.md",
+      "root": "/p"
+    },
+    "output": "/p/docs/a b.png"
+  },
+  {
+    "input": {
+      "src": "https://host/a.png",
+      "documentPath": "/p/docs/readme.md",
+      "root": "/p"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "src": "//host/a.png",
+      "documentPath": "/p/docs/readme.md",
+      "root": "/p"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "src": "file:/a.png",
+      "documentPath": "/p/docs/readme.md",
+      "root": "/p"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "src": "~/.secret.png",
+      "documentPath": "/p/docs/readme.md",
+      "root": "/p"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "src": "%2f%2fhost/a.png",
+      "documentPath": "/p/docs/readme.md",
+      "root": "/p"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "src": "bad%zz.png",
+      "documentPath": "/p/docs/readme.md",
+      "root": "/p"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "src": "bad\\path.png",
+      "documentPath": "/p/docs/readme.md",
+      "root": "/p"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "src": "data:image/png,abc",
+      "documentPath": "/p/docs/readme.md",
+      "root": "/p"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "src": "x.txt",
+      "documentPath": "/p/docs/readme.md",
+      "root": "/p"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "src": "",
+      "documentPath": "/p/docs/readme.md",
+      "root": "/p"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "src": "%00.png",
+      "documentPath": "/p/docs/readme.md",
+      "root": "/p"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "src": "../..",
+      "documentPath": "/p/docs/readme.md",
+      "root": "/p"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "src": "a%3fb.png",
+      "documentPath": "/p/docs/readme.md",
+      "root": "/p"
+    },
+    "output": "/p/docs/a?b.png"
+  }
+]

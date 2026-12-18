@@ -1,0 +1,17 @@
+{"step":"connect","dir":"sent","frame":{"t":"hello","protocol":7,"client":{"id":"test-socket-<uuid:1>","kind":"cli","name":"test-socket"}}}
+{"step":"open the project","dir":"sent","frame":{"t":"req","id":1,"method":"projects.open","params":{"cwd":"<root>/project"}}}
+{"step":"open the project","dir":"received","frame":{"t":"res","id":1,"ok":{"id":"<uuid:2>","cwd":"<root>/project","name":"project"}}}
+{"step":"create a Claude session","dir":"sent","frame":{"t":"req","id":2,"method":"sessions.create","params":{"projectId":"<uuid:2>","harness":"claude","model":"claude:sonnet-5","runtimeMode":"supervised"},"commandId":"create-1"}}
+{"step":"create a Claude session","dir":"received","frame":{"t":"res","id":2,"ok":{"commandId":"create-1","sessionId":"<uuid:3>","revision":"<revision>"}}}
+{"step":"send a turn","dir":"sent","frame":{"t":"req","id":3,"method":"sessions.send","params":{"sessionId":"<uuid:3>","text":"Fix the login bug"},"commandId":"send-1"}}
+{"step":"send a turn","dir":"received","frame":{"t":"res","id":3,"ok":{"commandId":"send-1","sessionId":"<uuid:3>","revision":"<revision>"}}}
+{"step":"queue a follow-up","dir":"sent","frame":{"t":"req","id":4,"method":"sessions.queue","params":{"sessionId":"<uuid:3>","text":"Also cover it with a test"},"commandId":"queue-1"}}
+{"step":"queue a follow-up","dir":"received","frame":{"t":"res","id":4,"ok":{"commandId":"queue-1","sessionId":"<uuid:3>","revision":"<revision>"}}}
+{"step":"read the transcript","dir":"sent","frame":{"t":"sub","id":5,"topic":"session","params":{"sessionId":"<uuid:3>"}}}
+{"step":"read the transcript","dir":"received","frame":{"t":"snap","id":5,"data":{"kind":"snapshot","value":{"projectId":"<uuid:2>","revision":"<revision>","runId":"<uuid:4>","status":"idle","createdAt":"<time>","updatedAt":"<time>","session":{"id":"<uuid:3>","harness":"claude","model":"claude:sonnet-5","modelSettings":{},"runtimeMode":"supervised","title":"claude · Fix the login bug","cwd":"<root>/project","providerSessionId":"<uuid:5>","context":{"used":14},"blocks":[{"role":"user","id":"send-1","text":"Fix the login bug","startedAt":"<time>","turnModel":{"harness":"claude","id":"claude:sonnet-5","name":"Claude Sonnet 5"},"turnMetrics":{"inputTokens":10,"outputTokens":4}},{"role":"assistant","id":"<uuid:6>","text":"Looking at the login code"},{"role":"user","id":"<hash:7>","text":"Also cover it with a test"},{"role":"assistant","id":"<uuid:8>","text":"Fixed, with a test."}]}}},"cursor":"<cursor>"}}
+{"step":"read the transcript","dir":"sent","frame":{"t":"unsub","id":5}}
+{"step":"read the transcript","dir":"received","frame":{"t":"end","id":5,"reason":"unsubscribed"}}
+{"step":"list the project's sessions","dir":"sent","frame":{"t":"sub","id":6,"topic":"sessions.list","params":{"projectId":"<uuid:2>"}}}
+{"step":"list the project's sessions","dir":"received","frame":{"t":"snap","id":6,"data":[{"id":"<uuid:3>","projectId":"<uuid:2>","revision":"<revision>","runId":"<uuid:4>","status":"idle","createdAt":"<time>","updatedAt":"<time>","title":"claude · Fix the login bug","harness":"claude","cwd":"<root>/project","model":"claude:sonnet-5","runtimeMode":"supervised","providerSessionId":"<uuid:5>","context":{"used":14},"latestTurn":{"runId":"<uuid:4>","state":"settled"}}],"cursor":"<cursor>"}}
+{"step":"list the project's sessions","dir":"sent","frame":{"t":"unsub","id":6}}
+{"step":"list the project's sessions","dir":"received","frame":{"t":"end","id":6,"reason":"unsubscribed"}}

@@ -1,0 +1,122 @@
+[
+  {
+    "input": {
+      "text": "Fix the theme"
+    },
+    "output": "Fix the theme"
+  },
+  {
+    "input": {
+      "text": "# Fix *the* theme\n\nBody"
+    },
+    "output": "Fix the theme"
+  },
+  {
+    "input": {
+      "text": "Intro line\n## Later heading"
+    },
+    "output": "Later heading"
+  },
+  {
+    "input": {
+      "text": "##Not a heading\nSecond line"
+    },
+    "output": "##Not a heading"
+  },
+  {
+    "input": {
+      "text": "####### Seven hashes\nNext"
+    },
+    "output": "####### Seven hashes"
+  },
+  {
+    "input": {
+      "text": "   ### Indented three"
+    },
+    "output": "Indented three"
+  },
+  {
+    "input": {
+      "text": "    #### Indented four\nAfter"
+    },
+    "output": "#### Indented four"
+  },
+  {
+    "input": {
+      "text": "```ts\nconst a = 1;\n```\nAfter the fence"
+    },
+    "output": "After the fence"
+  },
+  {
+    "input": {
+      "text": "---\n\n  Real line  "
+    },
+    "output": "Real line"
+  },
+  {
+    "input": {
+      "text": "[docs](https://example.test) and ![shot](x.png) here"
+    },
+    "output": "docs and  here"
+  },
+  {
+    "input": {
+      "text": "![only](x.png)\n**bold** _it_ `code`"
+    },
+    "output": "bold it code"
+  },
+  {
+    "input": {
+      "text": "#\nfoo"
+    },
+    "output": "foo"
+  },
+  {
+    "input": {
+      "text": "#   \n\n# Real"
+    },
+    "output": "# Real"
+  },
+  {
+    "input": {
+      "text": "# ![gone](x.png)\nProse wins"
+    },
+    "output": "#"
+  },
+  {
+    "input": {
+      "text": "line one\r\nline two"
+    },
+    "output": "line one"
+  },
+  {
+    "input": {
+      "text": ""
+    },
+    "output": "Untitled"
+  },
+  {
+    "input": {
+      "text": "   \n\n"
+    },
+    "output": "Untitled"
+  },
+  {
+    "input": {
+      "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "output": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  },
+  {
+    "input": {
+      "text": "# yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+    },
+    "output": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+  },
+  {
+    "input": {
+      "text": " # After a line separator"
+    },
+    "output": "After a line separator"
+  }
+]

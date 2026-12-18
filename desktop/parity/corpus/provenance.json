@@ -1,0 +1,2390 @@
+{
+  "code/abap.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://sapbrainsonline.com/abap-tutorial/codes/reading-logical-database-using-abap-program.html, replaced because no licence for redistributing that copy was established."
+  },
+  "code/actionscript-3.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://code.tutsplus.com/tutorials/actionscript-30-optimization-a-practical-example--active-11295, replaced because no licence for redistributing that copy was established."
+  },
+  "code/ada.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/kylelk/ada-examples/blob/master/fizz_buzz.adb",
+    "terms": "MIT",
+    "evidence": "https://github.com/kylelk/ada-examples/blob/master/LICENSE",
+    "notices": [
+      "licenses/kylelk__ada-examples.LICENSE"
+    ],
+    "scope": "fizz_buzz.adb in kylelk/ada-examples at master, under the root license; no per-file header or nested license names other terms."
+  },
+  "code/angular-html.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://angular.io/guide/architecture-components, replaced because no licence for redistributing that copy was established."
+  },
+  "code/angular-ts.sample": {
+    "status": "synthetic"
+  },
+  "code/apache.sample": {
+    "status": "synthetic"
+  },
+  "code/apex.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of http://ccoenraets.github.io/salesforce-developer-workshop/Creating-an-Apex-Class.html, replaced because no licence for redistributing that copy was established."
+  },
+  "code/apl.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/melsman/apltail/blob/master/tests/blacksch.apl",
+    "terms": "MIT",
+    "evidence": "https://github.com/melsman/apltail/blob/master/MIT_LICENSE.md",
+    "notices": [
+      "licenses/melsman__apltail.LICENSE"
+    ],
+    "scope": "tests/blacksch.apl in melsman/apltail at master, under the root license; no per-file header or nested license names other terms."
+  },
+  "code/applescript.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://developer.apple.com/library/archive/documentation/AppleScript/Conceptual/AppleScriptLangGuide/reference/ASLR_cmds.html, which was replaced because apple.com site terms: personal, non-commercial use only, and 'do not copy or post such information on any networked computer'."
+  },
+  "code/ara.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://ara-lang.io/fundamentals/structure.html",
+    "upstream": "https://github.com/ara-lang/ara-lang.io/blob/17f6cfe7d369e539004ced9112ba6f6f8a7e6126/docs/fundamentals/structure.md",
+    "terms": "Apache-2.0 OR MIT",
+    "evidence": "https://github.com/ara-lang/ara-lang.io/blob/17f6cfe7d369e539004ced9112ba6f6f8a7e6126/README.md#license",
+    "notices": [
+      "licenses/ara-lang__ara-lang.io.LICENSE-APACHE",
+      "licenses/ara-lang__ara-lang.io.LICENSE-MIT"
+    ],
+    "scope": "All 18 code lines of the copy are in docs/fundamentals/structure.md at that commit of ara-lang/ara-lang.io, the source of the cited page; the remaining line is the copy's own link to the page. The README licenses the repository under Apache-2.0 or MIT at the user's option.",
+    "obligations": "Keep either license's text."
+  },
+  "code/asciidoc.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/asciidoctor/asciidoctor-vscode/blob/master/examples/simple.adoc",
+    "terms": "MIT",
+    "evidence": "https://github.com/asciidoctor/asciidoctor-vscode/blob/main/LICENSE",
+    "notices": [
+      "licenses/asciidoctor__asciidoctor-vscode.LICENSE"
+    ],
+    "scope": "examples/simple.adoc is in asciidoctor/asciidoctor-vscode on its main branch under the root license; no per-file header names other terms."
+  },
+  "code/asm.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://www.tutorialspoint.com/assembly_programming/assembly_memory_segments.htm, which was replaced because tutorialspoint.com terms: 'You will not copy, modify or distribute the content published on this website'."
+  },
+  "code/astro.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://docs.astro.build/en/core-concepts/astro-components/",
+    "upstream": "https://github.com/withastro/docs/blob/4abc350573df78da1c85c06138f645831caa3984/src/content/docs/en/basics/astro-components.mdx",
+    "terms": "MIT",
+    "evidence": "https://github.com/withastro/docs/blob/4abc350573df78da1c85c06138f645831caa3984/LICENSE",
+    "notices": [
+      "licenses/withastro__docs.LICENSE"
+    ],
+    "scope": "15 of the copy's 16 lines are in src/content/docs/en/basics/astro-components.mdx (moved from core-concepts); the class:list line differs in the current file.",
+    "obligations": "Keep the copyright and permission notice."
+  },
+  "code/awk.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://www.grymoire.com/Unix/Awk.html, which was replaced because grymoire.com: 'you are not allowed to make electronic copies, or redistribute this tutorial in any form without permission'."
+  },
+  "code/ballerina.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://ballerina.io/learn/by-example/functions, replaced because no licence for redistributing that copy was established."
+  },
+  "code/bat.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/Archive-projects/Batch-File-examples/blob/master/files/tf5.bat",
+    "terms": "MIT",
+    "evidence": "https://github.com/Archive-projects/Batch-File-examples/blob/master/LICENSE",
+    "notices": [
+      "licenses/Archive-projects__Batch-File-examples.LICENSE"
+    ],
+    "scope": "files/tf5.bat in Archive-projects/Batch-File-examples at master, under the root license; no per-file header or nested license names other terms."
+  },
+  "code/beancount.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://beancount.github.io/docs/beancount_language_syntax.html#costs-and-prices, replaced because no licence for redistributing that copy was established."
+  },
+  "code/berry.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/berry-lang/berry/blob/master/examples/bintree.be",
+    "terms": "MIT",
+    "evidence": "https://github.com/berry-lang/berry/blob/master/LICENSE",
+    "notices": [
+      "licenses/berry-lang__berry.LICENSE"
+    ],
+    "scope": "examples/bintree.be in berry-lang/berry at master, under the root license; no per-file header or nested license names other terms."
+  },
+  "code/bibtex.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/JabRef/jabref/blob/main/src/test/resources/testbib/bug1283.bib",
+    "terms": "MIT",
+    "evidence": "https://github.com/JabRef/jabref/blob/main/LICENSE",
+    "notices": [
+      "licenses/JabRef__jabref.LICENSE"
+    ],
+    "scope": "src/test/resources/testbib/bug1283.bib is no longer at the cited ref; it was in JabRef/jabref at commit 518f61f4f, whose root license file is the same license."
+  },
+  "code/bicep.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://dev.azure.com/johnnyreilly/blog-demos/_git/permissioning-azure-pipelines-bicep-role-assignments?path=/infra/main.bicep, replaced because no licence for redistributing that copy was established."
+  },
+  "code/bird2.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/bird-chinese-community/BIRD-tm-language-grammar/blob/main/sample/basic.conf",
+    "terms": "MPL-2.0",
+    "evidence": "https://github.com/bird-chinese-community/BIRD-tm-language-grammar/blob/main/LICENSE",
+    "notices": [
+      "licenses/bird-chinese-community__BIRD-tm-language-grammar.LICENSE"
+    ],
+    "scope": "sample/basic.conf in bird-chinese-community/BIRD-tm-language-grammar at main, under the root license; no per-file header or nested license names other terms."
+  },
+  "code/blade.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://freek.dev/2024-how-to-render-markdown-with-perfectly-highlighted-code-snippets, replaced because no licence for redistributing that copy was established."
+  },
+  "code/bsl.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://github.com/github-linguist/linguist/blob/main/samples/1C%20Enterprise/Catalog.%D0%A2%D0%BE%D0%B2%D0%B0%D1%80%D1%8B.Command.%D0%9F%D0%B5%D1%87%D0%B0%D1%82%D1%8C%D0%9F%D1%80%D0%B0%D0%B9%D1%81%D0%9B%D0%B8%D1%81%D1%82%D0%B0.CommandModule.bsl, replaced because no licence for redistributing that copy was established."
+  },
+  "code/c.sample": {
+    "status": "synthetic"
+  },
+  "code/c3.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://c3-lang.org/language-overview/examples/#rock-paper-scissors",
+    "upstream": "https://github.com/c3lang/c3-web/blob/b41f7acae3c8401009c94678f8d4ce2d0bc007be/src/content/docs/Language%20Overview/examples.md",
+    "terms": "MIT",
+    "evidence": "https://github.com/c3lang/c3-web/blob/b41f7acae3c8401009c94678f8d4ce2d0bc007be/LICENSE",
+    "notices": [
+      "licenses/c3lang__c3-web.LICENSE"
+    ],
+    "scope": "All 61 lines of the copy are in src/content/docs/Language Overview/examples.md at that commit of c3lang/c3-web, the source of the cited page, under its root MIT license; no per-file header names other terms.",
+    "obligations": "Keep the MIT notice."
+  },
+  "code/cadence.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://docs.onflow.org/cadence/tutorial/02-hello-world/, replaced because no licence for redistributing that copy was established."
+  },
+  "code/cairo.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://github.com/github-linguist/linguist/blob/main/samples/Cairo/pizza_factory.cairo, replaced because no licence for redistributing that copy was established."
+  },
+  "code/clarity.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/clarity-lang/book/blob/main/projects/sip010-ft/contracts/clarity-coin.clar",
+    "terms": "CC-BY-SA-4.0",
+    "evidence": "https://github.com/clarity-lang/book/blob/main/LICENSE",
+    "notices": [
+      "licenses/clarity-lang__book.LICENSE"
+    ],
+    "scope": "projects/sip010-ft/contracts/clarity-coin.clar in clarity-lang/book at main, under the root license; no per-file header or nested license names other terms."
+  },
+  "code/clojure.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://clojure.org/about/functional_programming#_immutable_data_structures",
+    "upstream": "https://github.com/clojure/clojure-site/blob/280c3223e610d54d0f006997f75f3baa199da4eb/content/about/functional_programming.adoc",
+    "terms": "EPL-1.0",
+    "evidence": "https://github.com/clojure/clojure-site/blob/280c3223e610d54d0f006997f75f3baa199da4eb/README.adoc",
+    "notices": [
+      "licenses/clojure__clojure-site.LICENSE"
+    ],
+    "scope": "Every line of the copy is in content/about/functional_programming.adoc, which notes no other terms. The README: 'All documentation contained in this repository is licensed by Rich Hickey under the Eclipse Public License v1.0 unless otherwise noted.'",
+    "obligations": "EPL-1.0 is weak copyleft: a distributed copy stays under EPL-1.0 with the licence text, and its source must be available, which a source-only fixture satisfies."
+  },
+  "code/cmake.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://cliutils.gitlab.io/modern-cmake/chapters/basics/example.html (all 26 lines in examples/simple-project/CMakeLists.txt of CLIUtils/modern-cmake at 570c7b64bfc6), which was replaced because that repository's licence is CC BY-NC-SA 4.0: 'This work is licensed under the Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License'."
+  },
+  "code/cobol.sample": {
+    "status": "synthetic"
+  },
+  "code/codeowners.sample": {
+    "status": "shiki-only",
+    "via": "shiki",
+    "terms": "MIT",
+    "evidence": "https://github.com/shikijs/textmate-grammars-themes/blob/8f1828ebccc57930cf0adde9b35ae929584fe191/LICENSE",
+    "notices": [
+      "../../crates/syntax/shiki.LICENSE"
+    ]
+  },
+  "code/codeql.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/github/codeql/pull/5443/files",
+    "terms": "MIT",
+    "evidence": "https://github.com/github/codeql/blob/main/LICENSE",
+    "notices": [
+      "licenses/github__codeql.LICENSE"
+    ],
+    "scope": "Located in the pull request's files include python/ql/src/Security/CWE-090/LdapInjection.ql in github/codeql; no per-file header or nested license names other terms."
+  },
+  "code/coffee.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://coffeescript.org/#overview",
+    "upstream": "https://github.com/jashkenas/coffeescript/blob/cc3be717a0900d6dcaad405e8a36a188704c2ff8/documentation/examples/overview.coffee",
+    "terms": "MIT",
+    "evidence": "https://github.com/jashkenas/coffeescript/blob/cc3be717a0900d6dcaad405e8a36a188704c2ff8/LICENSE",
+    "notices": [
+      "licenses/jashkenas__coffeescript.LICENSE"
+    ],
+    "scope": "Every line of the copy is in documentation/examples/overview.coffee, under the repository's MIT licence.",
+    "obligations": "Keep the copyright and permission notice."
+  },
+  "code/common-lisp.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/qingpeng9802/vscode-common-lisp/blob/master/syntaxes/fixtures/cases/demo.lsp",
+    "terms": "MIT",
+    "evidence": "https://github.com/qingpeng9802/vscode-common-lisp/blob/master/LICENSE",
+    "notices": [
+      "licenses/qingpeng9802__vscode-common-lisp.LICENSE"
+    ],
+    "scope": "syntaxes/fixtures/cases/demo.lsp in qingpeng9802/vscode-common-lisp at master, under the root license; no per-file header or nested license names other terms."
+  },
+  "code/coq.sample": {
+    "status": "shiki-only",
+    "via": "shiki",
+    "terms": "MIT",
+    "evidence": "https://github.com/shikijs/textmate-grammars-themes/blob/8f1828ebccc57930cf0adde9b35ae929584fe191/LICENSE",
+    "notices": [
+      "../../crates/syntax/shiki.LICENSE"
+    ]
+  },
+  "code/cpp.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://www.programiz.com/cpp-programming/type-conversion, which was replaced because programiz.com terms: 'Materials are licensed for your own personal, non-commercial use only'."
+  },
+  "code/crystal.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/askn/crystal-by-example/blob/master/struct/struct.cr",
+    "terms": "MIT",
+    "evidence": "https://github.com/askn/crystal-by-example/blob/master/LICENSE",
+    "notices": [
+      "licenses/askn__crystal-by-example.LICENSE"
+    ],
+    "scope": "struct/struct.cr in askn/crystal-by-example at master, under the root license; no per-file header or nested license names other terms."
+  },
+  "code/csharp.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/Jadhielv/KCTest/blob/master/Backend/src/KCTest.API/Program.cs",
+    "terms": "MIT",
+    "evidence": "https://github.com/Jadhielv/ITL/blob/master/LICENSE",
+    "notices": [
+      "licenses/Jadhielv__ITL.LICENSE"
+    ],
+    "scope": "Backend/src/KCTest.API/Program.cs is no longer at the cited ref; it was in Jadhielv/ITL at commit 379ffcb0c, whose root license file is the same license."
+  },
+  "code/css.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/mdn/css-examples/blob/main/object-fit-gallery/style.css",
+    "terms": "CC0-1.0",
+    "evidence": "https://github.com/mdn/css-examples/blob/main/LICENSE",
+    "notices": [
+      "licenses/mdn__css-examples.LICENSE"
+    ],
+    "scope": "object-fit-gallery/style.css in mdn/css-examples at main, under the root license; no per-file header or nested license names other terms."
+  },
+  "code/csv.sample": {
+    "status": "shiki-only",
+    "via": "shiki",
+    "terms": "MIT",
+    "evidence": "https://github.com/shikijs/textmate-grammars-themes/blob/8f1828ebccc57930cf0adde9b35ae929584fe191/LICENSE",
+    "notices": [
+      "../../crates/syntax/shiki.LICENSE"
+    ]
+  },
+  "code/cue.sample": {
+    "status": "shiki-only",
+    "via": "shiki",
+    "terms": "MIT",
+    "evidence": "https://github.com/shikijs/textmate-grammars-themes/blob/8f1828ebccc57930cf0adde9b35ae929584fe191/LICENSE",
+    "notices": [
+      "../../crates/syntax/shiki.LICENSE"
+    ]
+  },
+  "code/cypher.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://neo4j.com/developer/cypher/dates-datetimes-durations/, replaced because no licence for redistributing that copy was established."
+  },
+  "code/d.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://dlang.org/",
+    "upstream": "https://github.com/dlang/dlang.org/blob/a2cf7f3d77ba0d110541072279f7c236480bf867/index.dd",
+    "terms": "BSL-1.0",
+    "evidence": "https://github.com/dlang/dlang.org/blob/a2cf7f3d77ba0d110541072279f7c236480bf867/LICENSE.txt",
+    "notices": [
+      "licenses/dlang__dlang.org.LICENSE"
+    ],
+    "scope": "Every line of the copy is in index.dd, the dlang.org home page source, under the repository's Boost licence.",
+    "obligations": "Source copies keep the Boost licence text."
+  },
+  "code/dart.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/Jadhielv/flutter-workshop/blob/master/lib/main.dart",
+    "terms": "MIT",
+    "evidence": "https://github.com/Jadhielv/flutter-workshop/blob/master/LICENSE",
+    "notices": [
+      "licenses/Jadhielv__flutter-workshop.LICENSE"
+    ],
+    "scope": "lib/main.dart in Jadhielv/flutter-workshop at master, under the root license; no per-file header or nested license names other terms."
+  },
+  "code/dax.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://dax.guide/coalesce/, replaced because no licence for redistributing that copy was established."
+  },
+  "code/desktop.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://invent.kde.org/plasma/discover/-/blob/master/discover/org.kde.discover.desktop.cmake, replaced because no licence for redistributing that copy was established."
+  },
+  "code/diff.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://www.geeksforgeeks.org/diff-command-linux-examples/, which was replaced because geeksforgeeks.org copyright information: 'any Unauthorized Transmission, Publication or Usage of the said Contents without any prior knowledge or written permission shall be treated as the illegal use of the same, which is strictly prohibited'."
+  },
+  "code/docker.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://docs.docker.com/samples/dotnetcore/, replaced because no licence for redistributing that copy was established."
+  },
+  "code/dotenv.sample": {
+    "status": "shiki-only",
+    "via": "shiki",
+    "terms": "MIT",
+    "evidence": "https://github.com/shikijs/textmate-grammars-themes/blob/8f1828ebccc57930cf0adde9b35ae929584fe191/LICENSE",
+    "notices": [
+      "../../crates/syntax/shiki.LICENSE"
+    ]
+  },
+  "code/dream-maker.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://spacestation13.github.io/DMByExample/flow/loops.html",
+    "upstream": "https://github.com/SpaceStation13/DMByExample/blob/fbdc3a6d5ad733261559e6de16ddab0084d4bcba/src/flow/loops.md",
+    "terms": "MIT",
+    "evidence": "https://github.com/SpaceStation13/DMByExample/blob/fbdc3a6d5ad733261559e6de16ddab0084d4bcba/LICENSE",
+    "notices": [
+      "licenses/SpaceStation13__DMByExample.LICENSE"
+    ],
+    "scope": "12 of the copy's 12 lines of 12 or more characters are in src/flow/loops.md at fbdc3a6d5ad7, under the repository's root licence; that file names no other terms.",
+    "obligations": "Keep the licence file, which licenses/ does."
+  },
+  "code/edge.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/edge-js/edge/blob/develop/examples/views/welcome.edge",
+    "terms": "MIT",
+    "evidence": "https://github.com/edge-js/edge/blob/6.x/LICENSE.md",
+    "notices": [
+      "licenses/edge-js__edge.LICENSE"
+    ],
+    "scope": "examples/views/welcome.edge is in edge-js/edge on its 6.x branch under the root license; no per-file header names other terms."
+  },
+  "code/elixir.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://elixir-examples.github.io/single-page",
+    "upstream": "https://github.com/elixir-examples/elixir-examples.github.io/blob/d4e60d66a53f58713e9537f454274f27835d53ec/_posts/2016-03-23-get-a-value-from-a-keyword-list.markdown",
+    "terms": "CC0-1.0",
+    "evidence": "https://github.com/elixir-examples/elixir-examples.github.io/blob/d4e60d66a53f58713e9537f454274f27835d53ec/LICENSE",
+    "notices": [
+      "licenses/elixir-examples__elixir-examples.github.io.LICENSE"
+    ],
+    "scope": "17 of the copy's 17 lines of 12 or more characters are in _posts/2016-03-23-get-a-value-from-a-keyword-list.markdown at d4e60d66a53f, under the repository's root licence; that file names no other terms.",
+    "obligations": "None under CC0."
+  },
+  "code/elm.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://elm-lang.org/examples/buttons",
+    "upstream": "https://github.com/elm/elm-lang.org/blob/e1245a700bfd0350932396ec18fe7f4f6c139fc7/examples/buttons.elm",
+    "terms": "BSD-3-Clause",
+    "evidence": "https://github.com/elm/elm-lang.org/blob/e1245a700bfd0350932396ec18fe7f4f6c139fc7/LICENSE",
+    "notices": [
+      "licenses/elm__elm-lang.org.LICENSE"
+    ],
+    "scope": "Every line of the copy is in examples/buttons.elm, under the repository's BSD licence.",
+    "obligations": "Keep the copyright notice, conditions and disclaimer; no endorsement by the authors' names."
+  },
+  "code/emacs-lisp.sample": {
+    "status": "synthetic"
+  },
+  "code/erb.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://docs.ruby-lang.org/en/2.3.0/ERB.html#class-ERB-label-Examples",
+    "upstream": "https://github.com/ruby/ruby/blob/d40ea2afa6ff5a6e5befcf342fb7b6dc58796b20/lib/erb.rb",
+    "terms": "Ruby OR BSD-2-Clause",
+    "evidence": "https://github.com/ruby/ruby/blob/d40ea2afa6ff5a6e5befcf342fb7b6dc58796b20/COPYING",
+    "notices": [
+      "licenses/ruby__ruby.COPYING",
+      "licenses/ruby__ruby.BSDL"
+    ],
+    "scope": "Every line of the copy is in the RDoc example of lib/erb.rb at v2_3_0, the source of the cited page. The file's header reads 'Copyright (c) 1999-2000,2002,2003 Masatoshi SEKI. You can redistribute it and/or modify it under the same terms as Ruby.'",
+    "obligations": "Keep the copyright notice and either license's text."
+  },
+  "code/erlang.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://erlang.org/doc/programming_examples/records.html#a-longer-example",
+    "upstream": "https://github.com/erlang/otp/blob/5400ccf243a31d664153a4b9ceb9de3edfce1e0e/system/doc/programming_examples/records.xml",
+    "terms": "Apache-2.0",
+    "evidence": "https://github.com/erlang/otp/blob/5400ccf243a31d664153a4b9ceb9de3edfce1e0e/LICENSE.txt",
+    "notices": [
+      "licenses/erlang__otp.LICENSE.txt"
+    ],
+    "scope": "Every line of the copy is in the 'A Longer Example' section of system/doc/programming_examples/records.xml at OTP-25.3, whose legal notice reads 'Copyright Ericsson AB 2003-2021. Licensed under the Apache License, Version 2.0'.",
+    "obligations": "Keep the Apache-2.0 text and the copyright notice."
+  },
+  "code/fennel.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://fennel-lang.org/",
+    "upstream": "https://fennel-lang.org/",
+    "terms": "MIT",
+    "evidence": "https://fennel-lang.org/",
+    "notices": [
+      "licenses/bakpakin__Fennel.LICENSE"
+    ],
+    "scope": "All 8 code lines of the copy are on the cited page as fetched on 2026-11-20, whose footer reads 'Fennel is copyright © 2016-2026 Calvin Rose and contributors and is released under the MIT/X11 license. This website is under the same terms.' The notice is Fennel's MIT text from its GitHub mirror at d370f8d14236c346ae65c18e1bf3921652b6bbee; the site's own repository on git.sr.ht could not be reached to pin a commit.",
+    "obligations": "Keep the MIT notice with Calvin Rose and contributors as copyright holders."
+  },
+  "code/fish.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://fishshell.com/docs/current/language.html#functions",
+    "upstream": "https://github.com/fish-shell/fish-shell/blob/f0d874ad924bd582a039f5a5d5a018913c7d8b6a/doc_src/language.rst",
+    "terms": "GPL-2.0-only",
+    "evidence": "https://github.com/fish-shell/fish-shell/blob/f0d874ad924bd582a039f5a5d5a018913c7d8b6a/COPYING",
+    "notices": [
+      "licenses/fish-shell__fish-shell.COPYING",
+      "licenses/fish-shell__fish-shell.license.rst"
+    ],
+    "scope": "8 of the copy's 8 lines of 12 or more characters are in doc_src/language.rst at f0d874ad924b, under the repository's root licence; that file names no other terms. COPYING and doc_src/license.rst: 'fish is released under the GNU General Public License, version 2.'",
+    "obligations": "GPL-2.0 sections 1 and 2: keep the notice and licence text, mark the copy as changed, and keep this file under GPL-2.0."
+  },
+  "code/fluent.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://projectfluent.org/",
+    "upstream": "https://github.com/projectfluent/projectfluent.github.io/blob/5516d8f2799f44906416881458a71e874200f884/index.js",
+    "terms": "CC-BY-SA-3.0",
+    "evidence": "https://projectfluent.org/",
+    "notices": [
+      "licenses/CC-BY-SA-3.0.txt"
+    ],
+    "scope": "All 21 lines of the copy are in index.js at that commit of projectfluent/projectfluent.github.io, the source of projectfluent.org, whose footer reads 'Content available under the Creative Commons BY-SA 3.0 license.' The repository has no license file of its own.",
+    "obligations": "Credit Project Fluent (projectfluent.org) and keep this file under CC BY-SA 3.0."
+  },
+  "code/fortran-fixed-form.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://en.wikibooks.org/wiki/Fortran/Fortran_examples#Greatest_common_divisor",
+    "upstream": "https://en.wikibooks.org/w/index.php?oldid=4528877",
+    "terms": "CC-BY-SA-4.0",
+    "evidence": "https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use#7._Licensing_of_Content",
+    "notices": [
+      "licenses/CC-BY-SA-4.0.txt"
+    ],
+    "scope": "13/13 of the copy's lines of 12 or more characters are in the article 'Fortran/Fortran examples' at revision 4528877. Wikimedia Terms of Use 7: text is available under CC BY-SA 4.0 (and GFDL); this copy takes CC BY-SA 4.0. Licence texts from spdx/license-list-data at 31ba1a50e5397e00a304dbadc76531740e89ee48.",
+    "obligations": "CC BY-SA 4.0 section 3: credit the creator, link the source and licence, say the copy was modified, and keep this file under the same licence. The fixture's last line links the page; this entry and the kept licence text carry the rest. The creator is 'Wikibooks contributors', credited through the page link."
+  },
+  "code/fortran-free-form.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://fortran-lang.discourse.group/t/modern-fortran-sample-code/2019/14, which was replaced because fortran-lang.discourse.group terms: content belongs to the poster, who licenses it only to the forum; the post names no other licence."
+  },
+  "code/fsharp.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://dotnet.microsoft.com/languages/fsharp, which was replaced because Microsoft's terms of use: 'You may not modify, copy, distribute, transmit, display, perform, reproduce, publish, license, create derivative works from, transfer, or sell any information, software, products or services obtained from the Services'."
+  },
+  "code/gdresource.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/godotengine/godot-vscode-plugin/blob/cdc550a412dfffd26dfe7351e429b73c819d68d0/syntaxes/examples/Example.tscn",
+    "terms": "MIT",
+    "evidence": "https://github.com/godotengine/godot-vscode-plugin/blob/master/LICENSE",
+    "notices": [
+      "licenses/godotengine__godot-vscode-plugin.LICENSE"
+    ],
+    "scope": "syntaxes/examples/Example.tscn in godotengine/godot-vscode-plugin at cdc550a412dfffd26dfe7351e429b73c819d68d0, under the root license; no per-file header or nested license names other terms."
+  },
+  "code/gdscript.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/godotengine/godot-vscode-plugin/blob/cdc550a412dfffd26dfe7351e429b73c819d68d0/syntaxes/examples/gdscript2.gd",
+    "terms": "MIT",
+    "evidence": "https://github.com/godotengine/godot-vscode-plugin/blob/master/LICENSE",
+    "notices": [
+      "licenses/godotengine__godot-vscode-plugin.LICENSE"
+    ],
+    "scope": "syntaxes/examples/gdscript2.gd in godotengine/godot-vscode-plugin at cdc550a412dfffd26dfe7351e429b73c819d68d0, under the root license; no per-file header or nested license names other terms."
+  },
+  "code/gdshader.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/godotengine/godot-vscode-plugin/blob/cdc550a412dfffd26dfe7351e429b73c819d68d0/syntaxes/examples/example2.gdshader",
+    "terms": "MIT",
+    "evidence": "https://github.com/godotengine/godot-vscode-plugin/blob/master/LICENSE",
+    "notices": [
+      "licenses/godotengine__godot-vscode-plugin.LICENSE"
+    ],
+    "scope": "syntaxes/examples/example2.gdshader in godotengine/godot-vscode-plugin at cdc550a412dfffd26dfe7351e429b73c819d68d0, under the root license; no per-file header or nested license names other terms."
+  },
+  "code/genie.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/darkoverlordofdata/libentitas/blob/master/src/Events/EntityChanged.gs",
+    "terms": "MIT",
+    "evidence": "https://github.com/darkoverlordofdata/libentitas/blob/master/license.md",
+    "notices": [
+      "licenses/darkoverlordofdata__libentitas.LICENSE"
+    ],
+    "scope": "src/Events/EntityChanged.gs in darkoverlordofdata/libentitas at master, under the root license; no per-file header or nested license names other terms."
+  },
+  "code/gherkin.sample": {
+    "status": "synthetic"
+  },
+  "code/git-commit.sample": {
+    "status": "synthetic"
+  },
+  "code/git-rebase.sample": {
+    "status": "synthetic"
+  },
+  "code/gleam.sample": {
+    "status": "shiki-only",
+    "via": "shiki",
+    "terms": "MIT",
+    "evidence": "https://github.com/shikijs/textmate-grammars-themes/blob/8f1828ebccc57930cf0adde9b35ae929584fe191/LICENSE",
+    "notices": [
+      "../../crates/syntax/shiki.LICENSE"
+    ]
+  },
+  "code/glimmer-js.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/ember-template-imports/ember-template-imports",
+    "terms": "MIT",
+    "evidence": "https://github.com/ember-cli/ember-template-imports/blob/master/LICENSE.md",
+    "notices": [
+      "licenses/ember-cli__ember-template-imports.LICENSE"
+    ],
+    "scope": "Located in an earlier revision of README.md in ember-cli/ember-template-imports; no per-file header or nested license names other terms."
+  },
+  "code/glimmer-ts.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://rfcs.emberjs.com/id/0779-first-class-component-templates, replaced because no licence for redistributing that copy was established."
+  },
+  "code/glsl.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/TheThinMatrix/WaterStep10/blob/master/water/waterRendering/waterVertex.glsl",
+    "terms": "Unlicense",
+    "evidence": "https://github.com/TheThinMatrix/WaterStep10/blob/master/LICENSE",
+    "notices": [
+      "licenses/TheThinMatrix__WaterStep10.LICENSE"
+    ],
+    "scope": "water/waterRendering/waterVertex.glsl in TheThinMatrix/WaterStep10 at master, under the root license; no per-file header or nested license names other terms."
+  },
+  "code/gn.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/chromium/chromium/blob/main/build/BUILD.gn",
+    "terms": "BSD-3-Clause",
+    "evidence": "https://github.com/chromium/chromium/blob/main/LICENSE",
+    "notices": [
+      "licenses/chromium__chromium.LICENSE"
+    ],
+    "scope": "build/BUILD.gn in chromium/chromium; its own header states the same license."
+  },
+  "code/gnuplot.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://alvinalexander.com/technology/gnuplot-charts-graphs-examples/, replaced because no licence for redistributing that copy was established."
+  },
+  "code/go.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://golang.org/doc/articles/wiki/#tmp_3",
+    "upstream": "https://github.com/golang/website/blob/0473aa5d479bcfc58e5769408c53b00a4a35bde1/_content/doc/articles/wiki/http-sample.go",
+    "terms": "BSD-3-Clause",
+    "evidence": "https://go.dev/copyright",
+    "notices": [
+      "licenses/golang__website.LICENSE"
+    ],
+    "scope": "The wiki article embeds _content/doc/articles/wiki/http-sample.go from golang/website; the copy matches it apart from its build tag and indentation. go.dev/copyright: 'Except as noted, the contents of this site are licensed under the Creative Commons Attribution 4.0 License, and code is licensed under a BSD license'; the repository's LICENSE is that BSD licence.",
+    "obligations": "Keep the copyright notice, conditions and disclaimer with source copies; no endorsement by the Go authors' names."
+  },
+  "code/graphql.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://docs.github.com/en/graphql/guides/forming-calls-with-graphql",
+    "upstream": "https://github.com/github/docs/blob/3f2cb73323ec649ef43cf629fc6129ce171b7ff8/content/graphql/guides/forming-calls-with-graphql.md",
+    "terms": "CC-BY-4.0",
+    "evidence": "https://github.com/github/docs/blob/3f2cb73323ec649ef43cf629fc6129ce171b7ff8/README.md#license",
+    "notices": [
+      "licenses/github__docs.LICENSE"
+    ],
+    "scope": "Every line of the copy is in content/graphql/guides/forming-calls-with-graphql.md. The README licenses the assets, content and data folders under CC BY 4.0 and code under MIT; this file is in content.",
+    "obligations": "CC BY 4.0 section 3(a): keep the creator credit, copyright, licence and disclaimer notices and a link to the material, and say it was modified. The fixture's last line links the page; this entry and the kept licence text carry the rest. No share-alike."
+  },
+  "code/groovy.sample": {
+    "status": "synthetic"
+  },
+  "code/hack.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "hacklang.org",
+    "upstream": "https://github.com/hhvm/hacklang.org/blob/e9b5ad272f6e5903ac2bf7f7ba001e286d4049e7/src/pages/index.js",
+    "terms": "CC-BY-4.0",
+    "evidence": "https://github.com/hhvm/hacklang.org/blob/e9b5ad272f6e5903ac2bf7f7ba001e286d4049e7/LICENSE",
+    "notices": [
+      "licenses/hhvm__hacklang.org.LICENSE"
+    ],
+    "scope": "10 of the copy's 13 lines of 12 or more characters are in src/pages/index.js at e9b5ad272f6e, under the repository's root licence; that file names no other terms. The other 3 lines differ from the current file.",
+    "obligations": "CC BY 4.0 section 3(a): keep the creator credit, licence notice and a link to the material, and say it was modified. No share-alike."
+  },
+  "code/haml.sample": {
+    "status": "synthetic"
+  },
+  "code/handlebars.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://handlebarsjs.com/guide/block-helpers.html#the-with-helper",
+    "upstream": "https://github.com/handlebars-lang/docs/blob/65451d46773a5e5ac811a053de162cfa9622b519/src/guide/block-helpers.md",
+    "terms": "MIT",
+    "evidence": "https://github.com/handlebars-lang/docs/blob/65451d46773a5e5ac811a053de162cfa9622b519/LICENSE",
+    "notices": [
+      "licenses/handlebars-lang__docs.LICENSE"
+    ],
+    "scope": "Every line of the copy is in src/guide/block-helpers.md, under the docs repository's MIT licence; the file names no other terms.",
+    "obligations": "Keep the copyright and permission notice."
+  },
+  "code/haskell.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://www.schoolofhaskell.com/user/eriks/Simple%20examples, replaced because no licence for redistributing that copy was established."
+  },
+  "code/haxe.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://haxe.org/, replaced because no licence for redistributing that copy was established."
+  },
+  "code/hcl.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/hashicorp/hcl/blob/main/README.md",
+    "terms": "MPL-2.0",
+    "evidence": "https://github.com/hashicorp/hcl/blob/main/LICENSE",
+    "notices": [
+      "licenses/hashicorp__hcl.LICENSE"
+    ],
+    "scope": "README.md in hashicorp/hcl at main, under the root license; no per-file header or nested license names other terms."
+  },
+  "code/hjson.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://hjson.github.io/",
+    "upstream": "https://github.com/hjson/hjson/blob/4ee70c66c60c3cd53bd7cc0ff97f7ed8adcbafbe/pages/index.md",
+    "terms": "MIT",
+    "evidence": "https://github.com/hjson/hjson/blob/4ee70c66c60c3cd53bd7cc0ff97f7ed8adcbafbe/LICENSE",
+    "notices": [
+      "licenses/hjson__hjson.LICENSE"
+    ],
+    "scope": "10 of the copy's 11 lines are in pages/index.md, the hjson.github.io home page source, under the repository's MIT licence; one line differs in the current file.",
+    "obligations": "Keep the copyright and permission notice."
+  },
+  "code/hlsl.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://learn.microsoft.com/en-us/windows/win32/direct3dhlsl/dx-graphics-hlsl-function-syntax",
+    "upstream": "https://github.com/MicrosoftDocs/win32/blob/011e2d95862ff31b90288e79b2b496303b2c12e2/desktop-src/direct3dhlsl/dx-graphics-hlsl-function-syntax.md",
+    "terms": "MIT or CC-BY-4.0, unmapped",
+    "evidence": "https://github.com/MicrosoftDocs/win32/tree/011e2d95862ff31b90288e79b2b496303b2c12e2",
+    "notices": [
+      "licenses/MicrosoftDocs__win32.LICENSE",
+      "licenses/MicrosoftDocs__win32.LICENSE-CODE"
+    ],
+    "scope": "Every line of the copy is in dx-graphics-hlsl-function-syntax.md. The repository ships LICENSE (CC BY 4.0) and LICENSE-CODE (MIT) without saying which files each covers, so both are kept and the CC BY 4.0 attribution applies. The learn.microsoft.com Terms of Use restrict copying unless explicit licence terms apply; these repository licences are those terms.",
+    "obligations": "CC BY 4.0 section 3(a): keep the creator credit, copyright, licence and disclaimer notices and a link to the material, and say it was modified. The fixture's last line links the page; this entry and the kept licence text carry the rest. No share-alike."
+  },
+  "code/html-derivative.sample": {
+    "status": "synthetic"
+  },
+  "code/html.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/mdn/css-examples/blob/main/backdrop/index.html",
+    "terms": "CC0-1.0",
+    "evidence": "https://github.com/mdn/css-examples/blob/main/LICENSE",
+    "notices": [
+      "licenses/mdn__css-examples.LICENSE"
+    ],
+    "scope": "backdrop/index.html in mdn/css-examples at main, under the root license; no per-file header or nested license names other terms."
+  },
+  "code/http.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://www.jetbrains.com/help/idea/exploring-http-syntax.html#use-multipart-form-data, which was replaced because jetbrains.com terms of use: 'You may not modify or alter Website content' and 'may not distribute ... Website content'."
+  },
+  "code/hurl.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://hurl.dev, replaced because no licence for redistributing that copy was established."
+  },
+  "code/hxml.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/vshaxe/vscode-checkstyle/blob/master/haxe_libraries/hxnodejs.hxml",
+    "terms": "MIT",
+    "evidence": "https://github.com/vshaxe/vscode-checkstyle/blob/master/LICENSE.md",
+    "notices": [
+      "licenses/vshaxe__vscode-checkstyle.LICENSE"
+    ],
+    "scope": "haxe_libraries/hxnodejs.hxml in vshaxe/vscode-checkstyle at master, under the root license; no per-file header or nested license names other terms."
+  },
+  "code/hy.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://hylang.org/, replaced because no licence for redistributing that copy was established."
+  },
+  "code/imba.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://scrimba.com/scrim/cPPdD4Aq, replaced because no licence for redistributing that copy was established."
+  },
+  "code/ini.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://en.wikipedia.org/wiki/INI_file",
+    "upstream": "https://en.wikipedia.org/w/index.php?oldid=1385033716",
+    "terms": "CC-BY-SA-4.0",
+    "evidence": "https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use#7._Licensing_of_Content",
+    "notices": [
+      "licenses/CC-BY-SA-4.0.txt"
+    ],
+    "scope": "5/6 of the copy's lines of 12 or more characters are in the article 'INI file' at revision 1385033716. Wikimedia Terms of Use 7: text is available under CC BY-SA 4.0 (and GFDL); this copy takes CC BY-SA 4.0. Licence texts from spdx/license-list-data at 31ba1a50e5397e00a304dbadc76531740e89ee48.",
+    "obligations": "CC BY-SA 4.0 section 3: credit the creator, link the source and licence, say the copy was modified, and keep this file under the same licence. The fixture's last line links the page; this entry and the kept licence text carry the rest. The creator is 'Wikipedia contributors', credited through the page link."
+  },
+  "code/java.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://www.cs.utexas.edu/~scottm/cs307/javacode/codeSamples/ObjectVarsAsParameters.java, replaced because no licence for redistributing that copy was established."
+  },
+  "code/javascript.sample": {
+    "status": "shiki-only",
+    "via": "shiki",
+    "terms": "MIT",
+    "evidence": "https://github.com/shikijs/textmate-grammars-themes/blob/8f1828ebccc57930cf0adde9b35ae929584fe191/LICENSE",
+    "notices": [
+      "../../crates/syntax/shiki.LICENSE"
+    ]
+  },
+  "code/jinja.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://realpython.com/primer-on-jinja-templating/#use-if-statements, which was replaced because realpython.com terms: material may be copied 'only for your personal' use."
+  },
+  "code/jison.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://gerhobbelt.github.io/jison/docs/#specifying-a-language",
+    "upstream": "https://github.com/GerHobbelt/jison/blob/396e9250c8afd5d7d7e5658951b0d89f8bd97dd9/web/content/docs.md",
+    "terms": "MIT",
+    "evidence": "https://github.com/GerHobbelt/jison/blob/396e9250c8afd5d7d7e5658951b0d89f8bd97dd9/LICENSE.md",
+    "notices": [
+      "licenses/GerHobbelt__jison.LICENSE.md"
+    ],
+    "scope": "All 50 lines of the copy are in web/content/docs.md at that commit of GerHobbelt/jison, the source of the cited page, under its root MIT license; the page itself ends 'MIT Licensed'.",
+    "obligations": "Keep the MIT notice."
+  },
+  "code/json.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://developer.mozilla.org/en-US/docs/Learn/JavaScript/Objects/JSON, replaced because no licence for redistributing that copy was established."
+  },
+  "code/json5.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/mrmlnc/vscode-json5/blob/master/syntaxes/json5.json",
+    "terms": "MIT",
+    "evidence": "https://github.com/mrmlnc/vscode-json5/blob/master/LICENSE",
+    "notices": [
+      "licenses/mrmlnc__vscode-json5.LICENSE"
+    ],
+    "scope": "syntaxes/json5.json in mrmlnc/vscode-json5 at master, under the root license; no per-file header or nested license names other terms."
+  },
+  "code/jsonc.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/komkom/jsonc",
+    "terms": "MIT",
+    "evidence": "https://github.com/komkom/jsonc/blob/master/LICENSE",
+    "notices": [
+      "licenses/komkom__jsonc.LICENSE"
+    ],
+    "scope": "Located in README.md of komkom/jsonc; no per-file header or nested license names other terms."
+  },
+  "code/jsonl.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://jsonlines.org/examples/, replaced because no licence for redistributing that copy was established."
+  },
+  "code/jsonnet.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://jsonnet.org/learning/tutorial.html",
+    "upstream": "https://github.com/google/jsonnet/blob/f1be3e69e2ee50409a58cd8fd2ab183f82fddcd4/examples/syntax.jsonnet",
+    "terms": "Apache-2.0",
+    "evidence": "https://github.com/google/jsonnet/blob/f1be3e69e2ee50409a58cd8fd2ab183f82fddcd4/LICENSE",
+    "notices": [
+      "licenses/google__jsonnet.LICENSE"
+    ],
+    "scope": "Every line of the copy is in examples/syntax.jsonnet, whose own header reads 'Copyright 2015 Google Inc. All rights reserved. Licensed under the Apache License, Version 2.0'. The repository has no NOTICE file.",
+    "obligations": "Apache-2.0 section 4: keep the licence text, keep the file's copyright notice and say the file was changed. The copy dropped that header line; this entry records it: 'Copyright 2015 Google Inc.'"
+  },
+  "code/jssm.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/StoneCypher/jssm/blob/main/src/machines/linguist/bgp.fsl",
+    "terms": "MIT",
+    "evidence": "https://github.com/StoneCypher/jssm/blob/main/LICENSE.md",
+    "notices": [
+      "licenses/StoneCypher__jssm.LICENSE"
+    ],
+    "scope": "src/machines/linguist/bgp.fsl in StoneCypher/jssm; the machine declares machine_license MIT."
+  },
+  "code/jsx.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://react.dev/learn/conditional-rendering",
+    "upstream": "https://github.com/reactjs/react.dev/blob/e377252563aaec455d98f0c325ec989bef09065e/src/content/learn/conditional-rendering.md",
+    "terms": "CC-BY-4.0",
+    "evidence": "https://github.com/reactjs/react.dev/blob/e377252563aaec455d98f0c325ec989bef09065e/README.md#license",
+    "notices": [
+      "licenses/reactjs__react.dev.LICENSE-DOCS"
+    ],
+    "scope": "Every line of the copy is in src/content/learn/conditional-rendering.md. The README: 'Content submitted to react.dev is CC-BY-4.0 licensed, as found in the LICENSE-DOCS.md file.'",
+    "obligations": "CC BY 4.0 section 3(a): keep the creator credit, copyright, licence and disclaimer notices and a link to the material, and say it was modified. The fixture's last line links the page; this entry and the kept licence text carry the rest. No share-alike."
+  },
+  "code/julia.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://rosettacode.org/wiki/Mandelbrot_set#Julia",
+    "upstream": "https://rosettacode.org/w/index.php?oldid=419678",
+    "terms": "GFDL-1.2-only OR GFDL-1.3-only",
+    "evidence": "https://rosettacode.org/wiki/Rosetta_Code:Copyrights (GFDL 1.2); site rightsinfo: 'GNU Free Document License 1.3'",
+    "notices": [
+      "licenses/GFDL-1.2-only.txt",
+      "licenses/GFDL-1.3-only.txt"
+    ],
+    "scope": "4 of the copy's 5 lines of 12 or more characters are in the Julia entry of 'Mandelbrot set' at revision 419678. The copyright page names GFDL 1.2 and the site's rights statement GFDL 1.3; both texts are kept. Licence texts from spdx/license-list-data at 31ba1a50e5397e00a304dbadc76531740e89ee48.",
+    "obligations": "GFDL section 4: a modified excerpt keeps the licence text and credits its source, and this file stays under the GFDL."
+  },
+  "code/just.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/casey/just/blob/master/examples/kitchen-sink.just",
+    "terms": "CC0-1.0",
+    "evidence": "https://github.com/casey/just/blob/master/LICENSE",
+    "notices": [
+      "licenses/casey__just.LICENSE"
+    ],
+    "scope": "examples/kitchen-sink.just in casey/just at master, under the root license; no per-file header or nested license names other terms."
+  },
+  "code/kdl.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://kdl.dev/",
+    "upstream": "https://github.com/kdl-org/kdl/blob/89c1087d5e7f530de328f18b6a0fad54ca8ea227/README.md",
+    "terms": "CC-BY-SA-4.0",
+    "evidence": "https://github.com/kdl-org/kdl/blob/89c1087d5e7f530de328f18b6a0fad54ca8ea227/LICENSE.md",
+    "notices": [
+      "licenses/kdl-org__kdl.LICENSE.md",
+      "licenses/CC-BY-SA-4.0.txt"
+    ],
+    "scope": "14 of the copy's 14 lines of 12 or more characters are in README.md at 89c1087d5e7f, under the repository's root licence; that file names no other terms. Licence texts from spdx/license-list-data at 31ba1a50e5397e00a304dbadc76531740e89ee48.",
+    "obligations": "CC BY-SA 4.0 section 3: credit the creator, link the source and licence, say the copy was modified, and keep this file under the same licence. The fixture's last line links the page; this entry and the kept licence text carry the rest."
+  },
+  "code/kotlin.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/nishtahir/language-kotlin/blob/master/snapshots/corpus.kt",
+    "terms": "Apache-2.0",
+    "evidence": "https://github.com/nishtahir/language-kotlin/blob/master/LICENSE",
+    "notices": [
+      "licenses/nishtahir__language-kotlin.LICENSE",
+      "licenses/nishtahir__language-kotlin.NOTICE"
+    ],
+    "scope": "snapshots/corpus.kt in nishtahir/language-kotlin at master, under the root license; no per-file header or nested license names other terms."
+  },
+  "code/kusto.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://learn.microsoft.com/en-us/azure/data-explorer/kusto/query/, replaced because no licence for redistributing that copy was established."
+  },
+  "code/latex.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://guides.nyu.edu/LaTeX/sample-document, replaced because no licence for redistributing that copy was established."
+  },
+  "code/lean.sample": {
+    "status": "shiki-only",
+    "via": "shiki",
+    "terms": "MIT",
+    "evidence": "https://github.com/shikijs/textmate-grammars-themes/blob/8f1828ebccc57930cf0adde9b35ae929584fe191/LICENSE",
+    "notices": [
+      "../../crates/syntax/shiki.LICENSE"
+    ]
+  },
+  "code/less.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://lesscss.org/features/#parent-selectors-feature",
+    "upstream": "https://github.com/less/less-docs/blob/b5d22e8e7e46dfb9de6ede3f915457f3a478bd91/content/features/parent-selectors.md",
+    "terms": "CC-BY-3.0",
+    "evidence": "https://github.com/less/less-docs/blob/b5d22e8e7e46dfb9de6ede3f915457f3a478bd91/LICENSE-CC",
+    "notices": [
+      "licenses/less__less-docs.LICENSE-CC"
+    ],
+    "scope": "All 25 lines of the copy are in content/features/parent-selectors.md at that commit of less/less-docs, the source of lesscss.org; the site states 'documentation under CC BY 3.0' and the repository ships that license as LICENSE-CC.",
+    "obligations": "Credit the Less documentation (lesscss.org, less/less-docs) and keep the CC BY 3.0 text."
+  },
+  "code/liquid.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://www.codeshopify.com/blog_posts/related-products-with-product_list-sections-metafields, replaced because no licence for redistributing that copy was established."
+  },
+  "code/llvm.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://godbolt.org/z/vY4GMP3Wo, replaced because no licence for redistributing that copy was established."
+  },
+  "code/log.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/emilast/vscode-logfile-highlighter/blob/master/test/integrationtest/testLogs/firstLog.log",
+    "terms": "MIT",
+    "evidence": "https://github.com/emilast/vscode-logfile-highlighter/blob/master/LICENSE",
+    "notices": [
+      "licenses/emilast__vscode-logfile-highlighter.LICENSE"
+    ],
+    "scope": "test/integrationtest/testLogs/firstLog.log in emilast/vscode-logfile-highlighter at master, under the root license; no per-file header or nested license names other terms."
+  },
+  "code/logo.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://el.media.mit.edu/logo-foundation/what_is_logo/logo_programming.html, replaced because no licence for redistributing that copy was established."
+  },
+  "code/lua.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://pico-8.fandom.com/wiki/Lua",
+    "upstream": "https://pico-8.fandom.com/wiki/Lua?oldid=3640",
+    "terms": "CC-BY-SA-3.0",
+    "evidence": "https://community.fandom.com/wiki/Copyright (contributors license edits under CC BY-SA 3.0); pico-8.fandom.com siteinfo rightsinfo: CC-BY-SA",
+    "notices": [
+      "licenses/CC-BY-SA-3.0.txt"
+    ],
+    "scope": "All 8 of the copy's lines of 12 or more characters are in the PICO-8 Wiki page 'Lua' at revision 3640. Licence texts from spdx/license-list-data at 31ba1a50e5397e00a304dbadc76531740e89ee48.",
+    "obligations": "CC BY-SA 3.0 section 3: credit the creator, link the source and licence, say the copy was modified, and keep this file under the same licence. The fixture's last line links the page; this entry and the kept licence text carry the rest. The creator is 'PICO-8 Wiki contributors'."
+  },
+  "code/luau.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://luau-lang.org/getting-started",
+    "upstream": "https://github.com/luau-lang/site/blob/cdb90854c11c09122a2abf16e70ae7a8a85145c7/src/content/docs/getting-started/intro.md",
+    "terms": "MIT",
+    "evidence": "https://github.com/luau-lang/site/blob/cdb90854c11c09122a2abf16e70ae7a8a85145c7/LICENSE.md",
+    "notices": [
+      "licenses/luau-lang__site.LICENSE.md"
+    ],
+    "scope": "All 10 lines of the copy are in src/content/docs/getting-started/intro.md at that commit of luau-lang/site, the source of luau-lang.org, under its root MIT license.",
+    "obligations": "Keep the MIT notice."
+  },
+  "code/make.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://www.gnu.org/software/make/manual/html_node/Simple-Makefile.html",
+    "upstream": "https://www.gnu.org/software/make/manual/html_node/Simple-Makefile.html",
+    "terms": "GFDL-1.3-or-later",
+    "evidence": "https://www.gnu.org/software/make/manual/html_node/index.html",
+    "notices": [
+      "licenses/GFDL-1.3-only.txt"
+    ],
+    "scope": "All 23 lines of the copy are on the cited manual page as fetched on 2026-11-20. The manual's notice: 'Permission is granted to copy, distribute and/or modify this document under the terms of the GNU Free Documentation License, Version 1.3 or any later version published by the Free Software Foundation; with no Invariant Sections, with the Front-Cover Texts being “A GNU Manual,” and with the Back-Cover Texts as in (a) below.' The kept text is GFDL 1.3.",
+    "obligations": "GFDL section 4: an excerpt keeps the licence text and credits the GNU Make manual (Copyright © Free Software Foundation, Inc.), and this file stays under the GFDL."
+  },
+  "code/markdown.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of http://www.unexpected-vortices.com/sw/rippledoc/quick-markdown-example.html, replaced because no licence for redistributing that copy was established."
+  },
+  "code/marko.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://markojs.com/docs/core-tags/, replaced because no licence for redistributing that copy was established."
+  },
+  "code/matlab.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://www.math.colostate.edu/~yzhou/course/matlab_doc/matlab_programming_intro.html, replaced because no licence for redistributing that copy was established."
+  },
+  "code/mdc.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://content.nuxt.com/usage/markdown, replaced because no licence for redistributing that copy was established."
+  },
+  "code/mdx.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://mdxjs.com/docs/what-is-mdx/#mdx-syntax",
+    "upstream": "https://github.com/mdx-js/mdx/blob/63f39cea9d48db8e2544b6f357d4dde5d3caafbc/docs/docs/what-is-mdx.mdx",
+    "terms": "MIT",
+    "evidence": "https://github.com/mdx-js/mdx/blob/63f39cea9d48db8e2544b6f357d4dde5d3caafbc/license",
+    "notices": [
+      "licenses/mdx-js__mdx.LICENSE"
+    ],
+    "scope": "Every line of the copy is in docs/docs/what-is-mdx.mdx, under the repository's MIT licence; the file names no other terms.",
+    "obligations": "Keep the copyright and permission notice."
+  },
+  "code/mermaid.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://mermaid.js.org/syntax/examples.html, replaced because no licence for redistributing that copy was established."
+  },
+  "code/mipsasm.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/highlightjs/highlight.js/blob/81e450f3eba5c3e9112a249ae85b696371d738f9/test/markup/mipsasm/default.txt",
+    "terms": "BSD-3-Clause",
+    "evidence": "https://github.com/highlightjs/highlight.js/blob/main/LICENSE",
+    "notices": [
+      "licenses/highlightjs__highlight.js.LICENSE",
+      "licenses/highlightjs__highlight.js.NOTICE"
+    ],
+    "scope": "test/markup/mipsasm/default.txt in highlightjs/highlight.js at 81e450f3eba5c3e9112a249ae85b696371d738f9, under the root license; no per-file header or nested license names other terms."
+  },
+  "code/mojo.sample": {
+    "status": "shiki-only",
+    "via": "shiki",
+    "terms": "MIT",
+    "evidence": "https://github.com/shikijs/textmate-grammars-themes/blob/8f1828ebccc57930cf0adde9b35ae929584fe191/LICENSE",
+    "notices": [
+      "../../crates/syntax/shiki.LICENSE"
+    ]
+  },
+  "code/moonbit.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://docs.moonbitlang.com/, replaced because no licence for redistributing that copy was established."
+  },
+  "code/move.sample": {
+    "status": "shiki-only",
+    "via": "shiki",
+    "terms": "MIT",
+    "evidence": "https://github.com/shikijs/textmate-grammars-themes/blob/8f1828ebccc57930cf0adde9b35ae929584fe191/LICENSE",
+    "notices": [
+      "../../crates/syntax/shiki.LICENSE"
+    ]
+  },
+  "code/narrat.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/liana-p/narrat-engine/blob/main/packages/narrat/examples/games/demo/data/quest.narrat",
+    "terms": "MIT",
+    "evidence": "https://github.com/liana-p/narrat-engine/blob/main/LICENSE",
+    "notices": [
+      "licenses/liana-p__narrat-engine.LICENSE"
+    ],
+    "scope": "packages/narrat/examples/games/demo/data/quest.narrat is no longer at the cited ref; it was in liana-p/narrat-engine at commit c700d67e7, whose root license file is the same license."
+  },
+  "code/nextflow-groovy.sample": {
+    "status": "synthetic"
+  },
+  "code/nextflow.sample": {
+    "status": "shiki-only",
+    "via": "shiki",
+    "terms": "MIT",
+    "evidence": "https://github.com/shikijs/textmate-grammars-themes/blob/8f1828ebccc57930cf0adde9b35ae929584fe191/LICENSE",
+    "notices": [
+      "../../crates/syntax/shiki.LICENSE"
+    ]
+  },
+  "code/nginx.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://www.nginx.com/resources/wiki/start/topics/examples/full/, replaced because no licence for redistributing that copy was established."
+  },
+  "code/nim.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://nim-by-example.github.io/types/objects/",
+    "upstream": "https://github.com/flaviut/nim-by-example/blob/5cd86ac1410f3aa88d04cebe5343847443cbc3ba/content/content/types/objects.md",
+    "terms": "Unlicense",
+    "evidence": "https://github.com/flaviut/nim-by-example/blob/5cd86ac1410f3aa88d04cebe5343847443cbc3ba/LICENCE",
+    "notices": [
+      "licenses/flaviut__nim-by-example.LICENCE"
+    ],
+    "scope": "27 of the copy's 28 lines of 12 or more characters are in content/content/types/objects.md at 5cd86ac1410f, under the repository's root licence; that file names no other terms. One line differs from the current file.",
+    "obligations": "None under the Unlicense."
+  },
+  "code/nix.sample": {
+    "status": "synthetic"
+  },
+  "code/nushell.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/nushell/nu_scripts/blob/main/make_release/this_week_in_nu_weekly.nu",
+    "terms": "MIT",
+    "evidence": "https://github.com/nushell/nu_scripts/blob/main/LICENSE",
+    "notices": [
+      "licenses/nushell__nu_scripts.LICENSE"
+    ],
+    "scope": "make_release/this_week_in_nu_weekly.nu in nushell/nu_scripts at main, under the root license; no per-file header or nested license names other terms."
+  },
+  "code/objective-c.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://en.wikipedia.org/wiki/Objective-C",
+    "upstream": "https://en.wikipedia.org/w/index.php?oldid=1385131885",
+    "terms": "CC-BY-SA-4.0",
+    "evidence": "https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use#7._Licensing_of_Content",
+    "notices": [
+      "licenses/CC-BY-SA-4.0.txt"
+    ],
+    "scope": "7/8 of the copy's lines of 12 or more characters are in the article 'Objective-C' at revision 1385131885. Wikimedia Terms of Use 7: text is available under CC BY-SA 4.0 (and GFDL); this copy takes CC BY-SA 4.0. Licence texts from spdx/license-list-data at 31ba1a50e5397e00a304dbadc76531740e89ee48.",
+    "obligations": "CC BY-SA 4.0 section 3: credit the creator, link the source and licence, say the copy was modified, and keep this file under the same licence. The fixture's last line links the page; this entry and the kept licence text carry the rest. The creator is 'Wikipedia contributors', credited through the page link."
+  },
+  "code/objective-cpp.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://en.wikipedia.org/wiki/Objective-C",
+    "upstream": "https://en.wikipedia.org/w/index.php?oldid=1385131885",
+    "terms": "CC-BY-SA-4.0",
+    "evidence": "https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use#7._Licensing_of_Content",
+    "notices": [
+      "licenses/CC-BY-SA-4.0.txt"
+    ],
+    "scope": "18/18 of the copy's lines of 12 or more characters are in the article 'Objective-C' at revision 1385131885. Wikimedia Terms of Use 7: text is available under CC BY-SA 4.0 (and GFDL); this copy takes CC BY-SA 4.0. Licence texts from spdx/license-list-data at 31ba1a50e5397e00a304dbadc76531740e89ee48.",
+    "obligations": "CC BY-SA 4.0 section 3: credit the creator, link the source and licence, say the copy was modified, and keep this file under the same licence. The fixture's last line links the page; this entry and the kept licence text carry the rest. The creator is 'Wikipedia contributors', credited through the page link."
+  },
+  "code/ocaml.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://o1-labs.github.io/ocamlbyexample/basics-records.html, replaced because no licence for redistributing that copy was established."
+  },
+  "code/odin.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://odin-lang.org, replaced because no licence for redistributing that copy was established."
+  },
+  "code/openscad.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/openscad/openscad/blob/6d8ff058743023a0e0013caa6954b57474be45ec/examples/Basics/logo.scad",
+    "terms": "CC0-1.0",
+    "evidence": "https://github.com/openscad/openscad/blob/6d8ff058743023a0e0013caa6954b57474be45ec/examples/Basics/logo.scad",
+    "note": "The upstream file's header dedicates it to the public domain under CC0; the repository itself is GPL.",
+    "scope": "examples/COPYING-CC0.txt and the file's own header dedicate the examples to CC0, unlike the GPL repository root."
+  },
+  "code/pascal.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of http://sandbox.mc.edu/~bennet/cs404/doc/qsort_pas.html, replaced because no licence for redistributing that copy was established."
+  },
+  "code/perl.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://learn.perl.org/examples/email.html",
+    "upstream": "https://github.com/perlorg/perlweb/blob/a00d15ad7951a0c58e1b64845b93acc7d8ffcce6/docs/learn/examples/email.html",
+    "terms": "Apache-2.0",
+    "evidence": "https://github.com/perlorg/perlweb/blob/a00d15ad7951a0c58e1b64845b93acc7d8ffcce6/LICENSE",
+    "notices": [
+      "licenses/perlorg__perlweb.LICENSE"
+    ],
+    "scope": "14 of the copy's 16 lines of 12 or more characters are in docs/learn/examples/email.html at a00d15ad7951, under the repository's root licence; that file names no other terms. Two lines differ from the current file.",
+    "obligations": "Apache-2.0 section 4: keep the licence and state that the copy changed; the fixture is an excerpt of the page's code with an added source line, recorded here."
+  },
+  "code/php.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/laravel/laravel/blob/10.x/app/Console/Kernel.php",
+    "terms": "MIT",
+    "evidence": "https://github.com/laravel/laravel/blob/10.x/composer.json",
+    "note": "laravel/laravel has no license file; its composer.json declares MIT.",
+    "scope": "app/Console/Kernel.php on the 10.x branch; the repository has no license file and declares MIT in composer.json."
+  },
+  "code/pkl.sample": {
+    "status": "shiki-only",
+    "via": "shiki",
+    "terms": "MIT",
+    "evidence": "https://github.com/shikijs/textmate-grammars-themes/blob/8f1828ebccc57930cf0adde9b35ae929584fe191/LICENSE",
+    "notices": [
+      "../../crates/syntax/shiki.LICENSE"
+    ]
+  },
+  "code/plsql.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://docs.oracle.com/cd/B10500_01/appdev.920/a96624/01_oview.htm#7106, which was replaced because the Oracle9i PL/SQL guide's title page: 'no part of these Programs may be reproduced or transmitted in any form or by any means ... without the express written permission of Oracle'."
+  },
+  "code/po.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://websvn.kde.org/trunk/l10n-kf5/zh_TW/messages/ffmpegthumbs/org.kde.ffmpegthumbs.metainfo.po?view=markup, replaced because no licence for redistributing that copy was established."
+  },
+  "code/polar.sample": {
+    "status": "synthetic"
+  },
+  "code/postcss.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://nextjs.org/docs/pages/building-your-application/configuring/post-css",
+    "upstream": "https://github.com/vercel/next.js/blob/a4cd99dc4af43d676bfb2e2fbd8d905ce5757fa5/docs/02-pages/02-guides/post-css.mdx",
+    "terms": "MIT",
+    "evidence": "https://github.com/vercel/next.js/blob/a4cd99dc4af43d676bfb2e2fbd8d905ce5757fa5/license.md",
+    "notices": [
+      "licenses/vercel__next.js.license.md"
+    ],
+    "scope": "All 17 lines of the copy are in docs/02-pages/02-guides/post-css.mdx at that commit of vercel/next.js, the source of the cited page, under the repository's root MIT licence.",
+    "obligations": "Keep the MIT notice."
+  },
+  "code/powerquery.sample": {
+    "status": "synthetic"
+  },
+  "code/powershell.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://adamtheautomator.com/powershell-script-examples/, replaced because no licence for redistributing that copy was established."
+  },
+  "code/prisma.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/prisma/language-tools/blob/master/packages/vscode/testFixture/hover.prisma",
+    "terms": "Apache-2.0",
+    "evidence": "https://github.com/prisma/language-tools/blob/main/LICENSE",
+    "notices": [
+      "licenses/prisma__language-tools.LICENSE"
+    ],
+    "scope": "packages/vscode/testFixture/hover.prisma is no longer at the cited ref; it was in prisma/language-tools at commit 1b945de24, whose root license file is the same license."
+  },
+  "code/prolog.sample": {
+    "status": "synthetic"
+  },
+  "code/proto.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://alis.build/guides/how-to-guides/make-your-first-request.html#book-repository-example, replaced because no licence for redistributing that copy was established."
+  },
+  "code/pug.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/pugjs/pug",
+    "terms": "MIT",
+    "evidence": "https://github.com/pugjs/pug/blob/master/packages/pug/LICENSE",
+    "notices": [
+      "licenses/pugjs__pug.LICENSE"
+    ],
+    "scope": "Located in README.md of pugjs/pug (also packages/pug/README.md), MIT per packages/pug/LICENSE; no per-file header or nested license names other terms."
+  },
+  "code/puppet.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://www.puppet.com/docs/puppet/8/bgtm.html, replaced because no licence for redistributing that copy was established."
+  },
+  "code/purescript.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/adkelley/javascript-to-purescript/blob/master/tut17/src/Main.purs",
+    "terms": "MIT",
+    "evidence": "https://github.com/adkelley/javascript-to-purescript/blob/master/LICENSE",
+    "notices": [
+      "licenses/adkelley__javascript-to-purescript.LICENSE"
+    ],
+    "scope": "tut17/src/Main.purs in adkelley/javascript-to-purescript at master, under the root license; no per-file header or nested license names other terms."
+  },
+  "code/python.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://docs.python.org/3/tutorial/controlflow.html#defining-functions",
+    "upstream": "https://github.com/python/cpython/blob/070a348bc88659485374e934ad07fee40d625589/Doc/tutorial/controlflow.rst",
+    "terms": "0BSD, dual with the PSF License Agreement",
+    "evidence": "https://github.com/python/cpython/blob/070a348bc88659485374e934ad07fee40d625589/Doc/license.rst",
+    "notices": [
+      "licenses/python__cpython-doc-examples.LICENSE"
+    ],
+    "scope": "The fib example in Doc/tutorial/controlflow.rst on cpython's 3.11 branch (the copy says 'up to n'; 3.12 and later say 'less than n'). Doc/license.rst: 'Starting with Python 3.8.6, examples, recipes, and other code in the documentation are dual licensed under the PSF License Agreement and the Zero-Clause BSD license.'",
+    "obligations": "None under 0BSD."
+  },
+  "code/qml.sample": {
+    "status": "synthetic"
+  },
+  "code/qmldir.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://doc.qt.io/qt-6/qtqml-modules-qmldir.html#example-of-a-qmldir-file",
+    "upstream": "https://github.com/qt/qtdeclarative/blob/19b144d4387d66f7dca91407b29fd5e7c2f19941/src/qml/doc/src/qmllanguageref/modules/qmldir.qdoc",
+    "terms": "GFDL-1.3-no-invariants-only",
+    "evidence": "https://github.com/qt/qtdeclarative/blob/19b144d4387d66f7dca91407b29fd5e7c2f19941/src/qml/doc/src/qmllanguageref/modules/qmldir.qdoc",
+    "notices": [
+      "licenses/qt__qtdeclarative.GFDL-1.3-no-invariants-only.txt"
+    ],
+    "scope": "5 of the copy's 5 lines of 12 or more characters are in src/qml/doc/src/qmllanguageref/modules/qmldir.qdoc at 19b144d4387d, under the repository's root licence; that file names no other terms. The file's header: 'SPDX-License-Identifier: LicenseRef-Qt-Commercial OR GFDL-1.3-no-invariants-only'; this copy takes the GFDL option.",
+    "obligations": "GFDL 1.3 section 4: a modified excerpt keeps the licence text and credits its source, and this file stays under GFDL 1.3."
+  },
+  "code/qss.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://invent.kde.org/rolisteam/rolisteam/-/blob/master/resources/stylesheet/client/darkorange/darkorange.qss",
+    "upstream": "https://invent.kde.org/rolisteam/rolisteam/-/blob/ff8666767874297468e3c95756dbd20f9270ef98/resources/stylesheet/client/darkorange/darkorange.qss",
+    "terms": "GPL-2.0-only",
+    "evidence": "https://invent.kde.org/rolisteam/rolisteam/-/blob/ff8666767874297468e3c95756dbd20f9270ef98/COPYING.txt",
+    "notices": [
+      "licenses/Rolisteam__rolisteam.COPYING.txt"
+    ],
+    "scope": "All 30 lines of the copy are in resources/stylesheet/client/darkorange/darkorange.qss at that commit, under the repository's root licence; the file has no header naming other terms. README: 'Rolisteam is free software, licensed under the GPLv2.'",
+    "obligations": "GPL-2.0 sections 1 and 2: keep the licence text and keep this file under GPL-2.0."
+  },
+  "code/r.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://gexijin.github.io/learnR/the-game-sales-dataset.html#analysis-of-sales, replaced because no licence for redistributing that copy was established."
+  },
+  "code/racket.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://racket-lang.org/#little-macros, replaced because no licence for redistributing that copy was established."
+  },
+  "code/raku.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://docs.raku.org/language/101-basics",
+    "upstream": "https://github.com/Raku/doc/blob/e4c3d5d9f13ffa1185640c9ac11e28bb9215468e/doc/Language/101-basics.rakudoc",
+    "terms": "Artistic-2.0",
+    "evidence": "https://github.com/Raku/doc/blob/e4c3d5d9f13ffa1185640c9ac11e28bb9215468e/README.md#license",
+    "notices": [
+      "licenses/Raku__doc.LICENSE"
+    ],
+    "scope": "Every line of the copy is in doc/Language/101-basics.rakudoc. The README: 'The documentation and code in this repository is available under the Artistic License 2.0'.",
+    "obligations": "Artistic-2.0 section 4: a modified copy must document how it differs from the original and stay freely available; the fixture is an excerpt with an added source line, recorded here."
+  },
+  "code/razor.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://learn.microsoft.com/en-us/aspnet/core/mvc/views/razor?view=aspnetcore-7.0",
+    "upstream": "https://github.com/dotnet/AspNetCore.Docs/blob/7e6be970565b61d251d839555bec7cf0a1a20a53/aspnetcore/mvc/views/razor.md",
+    "terms": "MIT or CC-BY-4.0, unmapped",
+    "evidence": "https://github.com/dotnet/AspNetCore.Docs/tree/7e6be970565b61d251d839555bec7cf0a1a20a53",
+    "notices": [
+      "licenses/dotnet__AspNetCore.Docs.LICENSE",
+      "licenses/dotnet__AspNetCore.Docs.LICENSE-CODE"
+    ],
+    "scope": "12 of the copy's 13 lines are in aspnetcore/mvc/views/razor.md; the comment '<!-- @do while -->' is not in the current file. The repository ships LICENSE (CC BY 4.0) and LICENSE-CODE (MIT) without saying which files each covers, so both are kept and the CC BY 4.0 attribution applies. The learn.microsoft.com Terms of Use restrict copying unless explicit licence terms apply; these repository licences are those terms.",
+    "obligations": "CC BY 4.0 section 3(a): keep the creator credit, copyright, licence and disclaimer notices and a link to the material, and say it was modified. The fixture's last line links the page; this entry and the kept licence text carry the rest. No share-alike."
+  },
+  "code/reg.sample": {
+    "status": "synthetic"
+  },
+  "code/regexp.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/vuejs/core/blob/107e6143e716986269fc7c1d96733cb59dfadc53/.github/commit-convention.md?plain=1#L10",
+    "terms": "MIT",
+    "evidence": "https://github.com/vuejs/core/blob/main/LICENSE",
+    "notices": [
+      "licenses/vuejs__core.LICENSE",
+      "licenses/conventional-changelog__conventional-changelog.LICENSE"
+    ],
+    "scope": ".github/commit-convention.md in vuejs/core at 107e6143e716986269fc7c1d96733cb59dfadc53, under the root license; no per-file header or nested license names other terms.",
+    "note": "Vue adapted this convention from conventional-changelog's Angular preset (ISC); both notices are kept."
+  },
+  "code/rel.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://docs.relational.ai/rel/concepts/modules/, replaced because no licence for redistributing that copy was established."
+  },
+  "code/riscv.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://smist08.wordpress.com/2019/09/07/risc-v-assembly-language-hello-world/, replaced because no licence for redistributing that copy was established."
+  },
+  "code/ron.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/a5huynh/vscode-ron/blob/master/docs/example.ron",
+    "terms": "MIT",
+    "evidence": "https://github.com/a5huynh/vscode-ron/blob/master/LICENSE.md",
+    "notices": [
+      "licenses/a5huynh__vscode-ron.LICENSE"
+    ],
+    "scope": "docs/example.ron in a5huynh/vscode-ron at master, under the root license; no per-file header or nested license names other terms."
+  },
+  "code/rosmsg.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/ros-navigation/navigation2/blob/f7b665406c46494b0f6fbfe80bd16d4f0d85e1df/nav2_msgs/action/NavigateThroughPoses.action",
+    "terms": "Apache-2.0",
+    "evidence": "https://github.com/ros-navigation/navigation2/blob/main/nav2_msgs/package.xml",
+    "notices": [
+      "licenses/ros-navigation__navigation2.LICENSE"
+    ],
+    "scope": "nav2_msgs/action/NavigateThroughPoses.action in ros-navigation/navigation2 at f7b665406c46494b0f6fbfe80bd16d4f0d85e1df, under the root license; no per-file header or nested license names other terms."
+  },
+  "code/rst.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://devguide.python.org/documentation/markup/",
+    "upstream": "https://github.com/python/devguide/blob/03909b3ef7ec4212be4f979d13ef97bce58ce00d/documentation/markup.rst",
+    "terms": "CC0-1.0",
+    "evidence": "https://github.com/python/devguide/blob/03909b3ef7ec4212be4f979d13ef97bce58ce00d/LICENSE",
+    "notices": [
+      "licenses/python__devguide.LICENSE"
+    ],
+    "scope": "Every line of the copy is in documentation/markup.rst, under the devguide repository's CC0 dedication; the file names no other terms.",
+    "obligations": "None under CC0."
+  },
+  "code/ruby.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://poignant.guide/book/chapter-5.html",
+    "upstream": "https://poignant.guide/book/chapter-5.html",
+    "terms": "CC-BY-SA-2.5",
+    "evidence": "https://poignant.guide/book/ ('Why's (Poignant) Guide to Ruby is released under the Attribution-ShareAlike License', linking creativecommons.org/licenses/by-sa/2.5/)",
+    "notices": [
+      "licenses/CC-BY-SA-2.5.txt"
+    ],
+    "scope": "11 of the copy's 12 lines of 12 or more characters are in chapter 5 of the book. Licence texts from spdx/license-list-data at 31ba1a50e5397e00a304dbadc76531740e89ee48.",
+    "obligations": "CC BY-SA 2.5 section 3: credit the creator, link the source and licence, say the copy was modified, and keep this file under the same licence. The fixture's last line links the page; this entry and the kept licence text carry the rest. The creator is why the lucky stiff."
+  },
+  "code/rust.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://doc.rust-lang.org/rust-by-example/fn.html",
+    "upstream": "https://github.com/rust-lang/rust-by-example/blob/f48261dd94a59e14cfcfabab0de512370707a427/src/fn.md",
+    "terms": "MIT OR Apache-2.0",
+    "evidence": "https://github.com/rust-lang/rust-by-example/blob/f48261dd94a59e14cfcfabab0de512370707a427/README.md#license",
+    "notices": [
+      "licenses/rust-lang__rust-by-example.LICENSE-MIT",
+      "licenses/rust-lang__rust-by-example.LICENSE-APACHE"
+    ],
+    "scope": "Every line of the copy is in src/fn.md, whose README licenses the whole book under MIT or Apache-2.0 at the user's option.",
+    "obligations": "Under MIT: keep the copyright and permission notice."
+  },
+  "code/sas.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://www.tutorialspoint.com/sas/sas_program_structure.htm, which was replaced because tutorialspoint.com terms: 'You will not copy, modify or distribute the content published on this website'."
+  },
+  "code/sass.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://sass-lang.com/guide/",
+    "upstream": "https://github.com/sass/sass-site/blob/5c5c9424a1e642aa2f34590fd98cc5683e0015a7/source/guide.md",
+    "terms": "MIT",
+    "evidence": "https://github.com/sass/sass-site/blob/5c5c9424a1e642aa2f34590fd98cc5683e0015a7/LICENSE",
+    "notices": [
+      "licenses/sass__sass-site.LICENSE"
+    ],
+    "scope": "15 of the copy's 15 lines of 12 or more characters are in source/guide.md at 5c5c9424a1e6, under the repository's root licence; that file names no other terms.",
+    "obligations": "Keep the licence file, which licenses/ does."
+  },
+  "code/scala.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://docs.scala-lang.org/tutorials/scala-for-java-programmers.html, replaced because no licence for redistributing that copy was established."
+  },
+  "code/scheme.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://home.adelphi.edu/sbloch/class/archive/160/spring2005/examples/, replaced because no licence for redistributing that copy was established."
+  },
+  "code/scss.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://sass-lang.com/guide/",
+    "upstream": "https://github.com/sass/sass-site/blob/5c5c9424a1e642aa2f34590fd98cc5683e0015a7/source/guide.md",
+    "terms": "MIT",
+    "evidence": "https://github.com/sass/sass-site/blob/5c5c9424a1e642aa2f34590fd98cc5683e0015a7/LICENSE",
+    "notices": [
+      "licenses/sass__sass-site.LICENSE"
+    ],
+    "scope": "All 5 of the copy's lines of 12 or more characters are in source/guide.md at 5c5c9424a1e6, under the repository's root licence; that file names no other terms.",
+    "obligations": "Keep the licence file, which licenses/ does."
+  },
+  "code/sdbl.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://github.com/github-linguist/linguist/blob/main/samples/1C%20Enterprise/Catalog.%D0%A2%D0%BE%D0%B2%D0%B0%D1%80%D1%8B.Command.%D0%9F%D0%B5%D1%87%D0%B0%D1%82%D1%8C%D0%9F%D1%80%D0%B0%D0%B9%D1%81%D0%9B%D0%B8%D1%81%D1%82%D0%B0.CommandModule.bsl, replaced because no licence for redistributing that copy was established."
+  },
+  "code/shaderlab.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://docs.unity3d.com/Manual/SL-VertexFragmentShaderExamples.html, which was replaced because Unity Documentation Terms of Use: 'Code snippets in Unity documentation are licensed under the Unity Companion License for Unity-dependent projects'; this is not a Unity-dependent project."
+  },
+  "code/shellscript.sample": {
+    "status": "synthetic"
+  },
+  "code/shellsession.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/highlightjs/highlight.js/blob/fcefad4a6bf99b88c54b2b724ca77466e94c374d/test/detect/shell/default.txt#L4",
+    "terms": "BSD-3-Clause",
+    "evidence": "https://github.com/highlightjs/highlight.js/blob/main/LICENSE",
+    "notices": [
+      "licenses/highlightjs__highlight.js.LICENSE",
+      "licenses/highlightjs__highlight.js.NOTICE"
+    ],
+    "scope": "test/detect/shell/default.txt in highlightjs/highlight.js at fcefad4a6bf99b88c54b2b724ca77466e94c374d, under the root license; no per-file header or nested license names other terms."
+  },
+  "code/smalltalk.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://en.wikipedia.org/wiki/Smalltalk",
+    "upstream": "https://en.wikipedia.org/w/index.php?oldid=1384315107",
+    "terms": "CC-BY-SA-4.0",
+    "evidence": "https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use#7._Licensing_of_Content",
+    "notices": [
+      "licenses/CC-BY-SA-4.0.txt"
+    ],
+    "scope": "6/6 of the copy's lines of 12 or more characters are in the article 'Smalltalk' at revision 1384315107. Wikimedia Terms of Use 7: text is available under CC BY-SA 4.0 (and GFDL); this copy takes CC BY-SA 4.0. Licence texts from spdx/license-list-data at 31ba1a50e5397e00a304dbadc76531740e89ee48.",
+    "obligations": "CC BY-SA 4.0 section 3: credit the creator, link the source and licence, say the copy was modified, and keep this file under the same licence. The fixture's last line links the page; this entry and the kept licence text carry the rest. The creator is 'Wikipedia contributors', credited through the page link."
+  },
+  "code/solidity.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://solidity-by-example.org/array/, replaced because no licence for redistributing that copy was established."
+  },
+  "code/soy.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/google/closure-templates/blob/master/examples/features.soy",
+    "terms": "Apache-2.0",
+    "evidence": "https://github.com/google/closure-templates/blob/master/COPYING",
+    "notices": [
+      "licenses/google__closure-templates.LICENSE"
+    ],
+    "scope": "examples/features.soy in google/closure-templates; its own header states the same license."
+  },
+  "code/sparql.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://www.w3.org/TR/sparql11-overview/#sparql11-query, replaced because no licence for redistributing that copy was established."
+  },
+  "code/splunk.sample": {
+    "status": "synthetic"
+  },
+  "code/sql.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://learn.microsoft.com/en-us/sql/t-sql/queries/select-examples-transact-sql",
+    "upstream": "https://github.com/MicrosoftDocs/sql-docs/blob/69486150f4a5b5e8922a088ce99b548e79f071a8/docs/t-sql/queries/codesnippet/tsql/select-examples-transact_8.sql",
+    "terms": "MIT or CC-BY-4.0, unmapped",
+    "evidence": "https://github.com/MicrosoftDocs/sql-docs/tree/69486150f4a5b5e8922a088ce99b548e79f071a8",
+    "notices": [
+      "licenses/MicrosoftDocs__sql-docs.LICENSE",
+      "licenses/MicrosoftDocs__sql-docs.LICENSE-CODE"
+    ],
+    "scope": "Every line of the copy is in codesnippet/tsql/select-examples-transact_8.sql at that commit; the current file names AdventureWorks2025. The repository ships LICENSE (CC BY 4.0) and LICENSE-CODE (MIT) without saying which files each covers, so both are kept and the CC BY 4.0 attribution applies. The learn.microsoft.com Terms of Use restrict copying unless explicit licence terms apply; these repository licences are those terms.",
+    "obligations": "CC BY 4.0 section 3(a): keep the creator credit, copyright, licence and disclaimer notices and a link to the material, and say it was modified. The fixture's last line links the page; this entry and the kept licence text carry the rest. No share-alike."
+  },
+  "code/ssh-config.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://www.cyberciti.biz/faq/create-ssh-config-file-on-linux-unix/, replaced because no licence for redistributing that copy was established."
+  },
+  "code/stata.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/mcaceresb/stata-gtools/blob/fad519ef0454936d450802ac732728ba953957ac/src/test/gtools_tests.do",
+    "terms": "MIT",
+    "evidence": "https://github.com/mcaceresb/stata-gtools/blob/master/LICENSE",
+    "notices": [
+      "licenses/mcaceresb__stata-gtools.LICENSE"
+    ],
+    "scope": "src/test/gtools_tests.do in mcaceresb/stata-gtools at fad519ef0454936d450802ac732728ba953957ac, under the root license; no per-file header or nested license names other terms."
+  },
+  "code/stylus.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://stylus-lang.com/docs/css-style.html#example, replaced because no licence for redistributing that copy was established."
+  },
+  "code/surrealql.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://surrealdb.com/docs/surrealql/demo#sample-queries, replaced because no licence for redistributing that copy was established."
+  },
+  "code/svelte.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://svelte.dev/examples/file-inputs, replaced because no licence for redistributing that copy was established."
+  },
+  "code/swift.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://docs.swift.org/swift-book/documentation/the-swift-programming-language/optionalchaining#Defining-Model-Classes-for-Optional-Chaining",
+    "upstream": "https://github.com/swiftlang/swift-book/blob/58397b784b754af4231f524b1cbbc4b9b2c1d821/TSPL.docc/LanguageGuide/OptionalChaining.md",
+    "terms": "Apache-2.0 WITH Swift-exception",
+    "evidence": "https://github.com/swiftlang/swift-book/blob/58397b784b754af4231f524b1cbbc4b9b2c1d821/TSPL.docc/LanguageGuide/OptionalChaining.md",
+    "notices": [
+      "licenses/swiftlang__swift-book.LICENSE"
+    ],
+    "scope": "Every line of the copy is in OptionalChaining.md, whose own header reads 'Copyright (c) 2014 - 2022 Apple Inc. and the Swift project authors, Licensed under Apache License v2.0 with Runtime Library Exception'. The repository has no NOTICE file.",
+    "obligations": "Apache-2.0 section 4: keep the licence text and say the file was changed."
+  },
+  "code/system-verilog.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://www.chipverify.com/tutorials/systemverilog, replaced because no licence for redistributing that copy was established."
+  },
+  "code/systemd.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://git.savannah.gnu.org/cgit/emacs.git/tree/etc/emacs.service",
+    "upstream": "https://github.com/emacs-mirror/emacs/blob/a9b28224af0f73d1fe0f422e9b318c5b91af889b/etc/emacs.service",
+    "terms": "GPL-3.0-or-later",
+    "evidence": "https://github.com/emacs-mirror/emacs/blob/a9b28224af0f73d1fe0f422e9b318c5b91af889b/COPYING",
+    "notices": [
+      "licenses/emacs-mirror__emacs.COPYING"
+    ],
+    "scope": "14 of the copy's 15 lines are in etc/emacs.service at emacs-29.1 (GitHub mirror of the cited Savannah file), under GNU Emacs's GPL-3.0-or-later; the file names no other terms. The copy changes 'ExecStart=emacs --fg-daemon' to '/usr/bin/emacs', as the file's own comment tells installers to do, and drops its leading comment.",
+    "obligations": "GPL-3.0 sections 4 and 5: keep the licence text, mark the copy as changed and keep this file under GPL-3.0-or-later."
+  },
+  "code/talonscript.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/talonhub/community/blob/main/core/edit/edit.talon",
+    "terms": "MIT",
+    "evidence": "https://github.com/talonhub/community/blob/main/LICENSE",
+    "notices": [
+      "licenses/talonhub__community.LICENSE"
+    ],
+    "scope": "core/edit/edit.talon in talonhub/community at main, under the root license; no per-file header or nested license names other terms."
+  },
+  "code/tasl.sample": {
+    "status": "shiki-only",
+    "via": "shiki",
+    "terms": "MIT",
+    "evidence": "https://github.com/shikijs/textmate-grammars-themes/blob/8f1828ebccc57930cf0adde9b35ae929584fe191/LICENSE",
+    "notices": [
+      "../../crates/syntax/shiki.LICENSE"
+    ]
+  },
+  "code/tcl.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://en.wikibooks.org/wiki/Tcl_Programming/Examples",
+    "upstream": "https://en.wikibooks.org/w/index.php?oldid=4599142",
+    "terms": "CC-BY-SA-4.0",
+    "evidence": "https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use#7._Licensing_of_Content",
+    "notices": [
+      "licenses/CC-BY-SA-4.0.txt"
+    ],
+    "scope": "28/29 of the copy's lines of 12 or more characters are in the article 'Tcl Programming/Examples' at revision 4599142. Wikimedia Terms of Use 7: text is available under CC BY-SA 4.0 (and GFDL); this copy takes CC BY-SA 4.0. Licence texts from spdx/license-list-data at 31ba1a50e5397e00a304dbadc76531740e89ee48.",
+    "obligations": "CC BY-SA 4.0 section 3: credit the creator, link the source and licence, say the copy was modified, and keep this file under the same licence. The fixture's last line links the page; this entry and the kept licence text carry the rest. The creator is 'Wikibooks contributors', credited through the page link."
+  },
+  "code/templ.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://templ.guide/syntax-and-usage/script-templates",
+    "upstream": "https://github.com/a-h/templ/blob/e77978287902dbc04cf3647da8123bda982d0e66/docs/docs/03-syntax-and-usage/11-script-templates.md",
+    "terms": "MIT",
+    "evidence": "https://github.com/a-h/templ/blob/e77978287902dbc04cf3647da8123bda982d0e66/LICENSE",
+    "notices": [
+      "licenses/a-h__templ.LICENSE"
+    ],
+    "scope": "All 9 lines of the copy are in docs/docs/03-syntax-and-usage/11-script-templates.md at that commit of a-h/templ, the source of templ.guide, under its root MIT license.",
+    "obligations": "Keep the MIT notice."
+  },
+  "code/terraform.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://developer.hashicorp.com/terraform/language/meta-arguments/depends_on",
+    "upstream": "https://github.com/hashicorp/terraform/blob/8477731afcb8c64297fa5ef19ff3c64caeb7f627/website/docs/language/meta-arguments/depends_on.mdx",
+    "terms": "MPL-2.0",
+    "evidence": "https://github.com/hashicorp/terraform/blob/8477731afcb8c64297fa5ef19ff3c64caeb7f627/LICENSE",
+    "notices": [
+      "licenses/hashicorp__terraform.LICENSE"
+    ],
+    "scope": "Every line of the copy is in website/docs/language/meta-arguments/depends_on.mdx at v1.4.0, when the documentation lived in hashicorp/terraform under its root MPL-2.0 license; no per-file header names other terms.",
+    "obligations": "Keep the MPL-2.0 text with the copy; the copy stays under MPL-2.0."
+  },
+  "code/tex.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://tex.stackexchange.com/questions/231558/position-of-largest-element-in-a-list",
+    "upstream": "https://tex.stackexchange.com/q/231558",
+    "terms": "CC-BY-SA-3.0",
+    "evidence": "https://api.stackexchange.com/2.3/questions/231558?site=tex (content_license: CC BY-SA 3.0)",
+    "notices": [
+      "licenses/CC-BY-SA-3.0.txt"
+    ],
+    "scope": "All 19 of the copy's lines of 10 or more characters are in the question body of 231558, posted 2015-03-05 by Svend Tveskæg; the API gives its licence as CC BY-SA 3.0. Licence texts from spdx/license-list-data at 31ba1a50e5397e00a304dbadc76531740e89ee48.",
+    "obligations": "CC BY-SA 3.0 section 3: credit the creator, link the source and licence, say the copy was modified, and keep this file under the same licence. The fixture's last line links the page; this entry and the kept licence text carry the rest. The creator is Svend Tveskæg."
+  },
+  "code/toml.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://toml.io/en/",
+    "upstream": "https://github.com/toml-lang/toml.io/blob/b5a1b3c344313ce2022cefcac62b3b3568fb2c03/specs/en/index.html",
+    "terms": "MIT",
+    "evidence": "https://github.com/toml-lang/toml.io/blob/b5a1b3c344313ce2022cefcac62b3b3568fb2c03/LICENSE",
+    "notices": [
+      "licenses/toml-lang__toml.io.LICENSE"
+    ],
+    "scope": "Every line of the copy is in specs/en/index.html of toml.io, under the repository's MIT licence; the page itself links the TOML specification's MIT licence.",
+    "obligations": "Keep the copyright and permission notice."
+  },
+  "code/ts-tags.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://lit.dev/docs/v1/components/decorators/, replaced because no licence for redistributing that copy was established."
+  },
+  "code/tsv.sample": {
+    "status": "shiki-only",
+    "via": "shiki",
+    "terms": "MIT",
+    "evidence": "https://github.com/shikijs/textmate-grammars-themes/blob/8f1828ebccc57930cf0adde9b35ae929584fe191/LICENSE",
+    "notices": [
+      "../../crates/syntax/shiki.LICENSE"
+    ]
+  },
+  "code/tsx.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://nextjs.org/docs/basic-features/data-fetching",
+    "upstream": "https://github.com/vercel/next.js/blob/c2b4c0815c62cc62d75c779a88ed8b42fd85d674/docs/02-pages/04-api-reference/03-functions/get-static-props.mdx",
+    "terms": "MIT",
+    "evidence": "https://github.com/vercel/next.js/blob/c2b4c0815c62cc62d75c779a88ed8b42fd85d674/license.md",
+    "notices": [
+      "licenses/vercel__next.js.LICENSE"
+    ],
+    "scope": "8 of the copy's 9 lines are in the getStaticProps reference, which moved there from the cited data-fetching page; '<li>{post.title}</li>' differs in the current file. The docs folder has no licence of its own, so the root license.md covers it.",
+    "obligations": "Keep the copyright and permission notice."
+  },
+  "code/turtle.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://www.w3.org/TR/sparql11-overview/#Example",
+    "upstream": "https://www.w3.org/TR/sparql11-overview/",
+    "terms": "W3C Software and Document License 2023",
+    "evidence": "https://www.w3.org/copyright/document-license-2023/",
+    "notices": [
+      "licenses/w3c__software-license-2023.txt"
+    ],
+    "scope": "All 13 lines of the copy are in the SPARQL 1.1 Overview Recommendation (2013), whose notice points to the W3C document license; that license puts code examples under the W3C Software License.",
+    "obligations": "Keep the license text, the original copyright notice and the 'includes material copied from' statement, all in the notice file."
+  },
+  "code/twig.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://twig.symfony.com/doc/3.x/templates.html",
+    "upstream": "https://github.com/twigphp/Twig/blob/59f7d678483439159d88238cd5a30eb8e65d3c1c/doc/templates.rst",
+    "terms": "BSD-3-Clause",
+    "evidence": "https://github.com/twigphp/Twig/blob/59f7d678483439159d88238cd5a30eb8e65d3c1c/LICENSE",
+    "notices": [
+      "licenses/twigphp__Twig.LICENSE"
+    ],
+    "scope": "Every line of the copy is in doc/templates.rst, under the repository's BSD licence; the copyright line inside that file belongs to an example template, not to the file.",
+    "obligations": "Keep the copyright notice, conditions and disclaimer; no endorsement by the authors' names."
+  },
+  "code/typescript.sample": {
+    "status": "shiki-only",
+    "via": "shiki",
+    "terms": "MIT",
+    "evidence": "https://github.com/shikijs/textmate-grammars-themes/blob/8f1828ebccc57930cf0adde9b35ae929584fe191/LICENSE",
+    "notices": [
+      "../../crates/syntax/shiki.LICENSE"
+    ]
+  },
+  "code/typespec.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://typespec.io/playground, replaced because no licence for redistributing that copy was established."
+  },
+  "code/typst.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/typst/typst/blob/main/README.md",
+    "terms": "Apache-2.0",
+    "evidence": "https://github.com/typst/typst/blob/main/LICENSE",
+    "notices": [
+      "licenses/typst__typst.LICENSE",
+      "licenses/typst__typst.NOTICE"
+    ],
+    "scope": "README.md in typst/typst at main, under the root license; no per-file header or nested license names other terms."
+  },
+  "code/v.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/vlang/v/blob/master/examples/fibonacci.v",
+    "terms": "MIT",
+    "evidence": "https://github.com/vlang/v/blob/master/LICENSE",
+    "notices": [
+      "licenses/vlang__v.LICENSE"
+    ],
+    "scope": "examples/fibonacci.v in vlang/v at master, under the root license; no per-file header or nested license names other terms."
+  },
+  "code/vala.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://vala.dev/",
+    "upstream": "https://github.com/vala-lang/vala-www/blob/13fab4d2e67fcf2b4bbd79cafd8c7365ba0dfaa3/index.md",
+    "terms": "CC-BY-SA-4.0",
+    "evidence": "https://github.com/vala-lang/vala-www/blob/13fab4d2e67fcf2b4bbd79cafd8c7365ba0dfaa3/LICENSE",
+    "notices": [
+      "licenses/vala-lang__vala-www.LICENSE"
+    ],
+    "scope": "13 of the copy's 13 lines of 12 or more characters are in index.md at 13fab4d2e67f, under the repository's root licence; that file names no other terms.",
+    "obligations": "CC BY-SA 4.0 section 3: credit the creator, link the source and licence, say the copy was modified, and keep this file under the same licence. The fixture's last line links the page; this entry and the kept licence text carry the rest."
+  },
+  "code/vb.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://www.oreilly.com/library/view/programming-visual-basic/0596000936/ch01s03.html, which was replaced because oreilly.com terms: 'the site may not be copied, reproduced, republished, uploaded, transmitted, modified, indexed, cataloged, mirrored or distributed in any way, in whole or in part, without the express prior written consent of O'Reilly'."
+  },
+  "code/verilog.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://www.chipverify.com/tutorials/systemverilog, replaced because no licence for redistributing that copy was established."
+  },
+  "code/vhdl.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://vhdlguide.readthedocs.io/en/latest/vhdl/dex.html, replaced because no licence for redistributing that copy was established."
+  },
+  "code/viml.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://en.wikipedia.org/wiki/Vim_%28text_editor%29#Vim_script",
+    "upstream": "https://en.wikipedia.org/w/index.php?oldid=1386521218",
+    "terms": "CC-BY-SA-4.0",
+    "evidence": "https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use#7._Licensing_of_Content",
+    "notices": [
+      "licenses/CC-BY-SA-4.0.txt"
+    ],
+    "scope": "4/4 of the copy's lines of 12 or more characters are in the article 'Vim (text editor)' at revision 1386521218. Wikimedia Terms of Use 7: text is available under CC BY-SA 4.0 (and GFDL); this copy takes CC BY-SA 4.0. Licence texts from spdx/license-list-data at 31ba1a50e5397e00a304dbadc76531740e89ee48.",
+    "obligations": "CC BY-SA 4.0 section 3: credit the creator, link the source and licence, say the copy was modified, and keep this file under the same licence. The fixture's last line links the page; this entry and the kept licence text carry the rest. The creator is 'Wikipedia contributors', credited through the page link."
+  },
+  "code/vue-html.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://vuejs.org/examples/#list-transition, replaced because no licence for redistributing that copy was established."
+  },
+  "code/vue-vine.sample": {
+    "status": "shiki-only",
+    "via": "shiki",
+    "terms": "MIT",
+    "evidence": "https://github.com/shikijs/textmate-grammars-themes/blob/8f1828ebccc57930cf0adde9b35ae929584fe191/LICENSE",
+    "notices": [
+      "../../crates/syntax/shiki.LICENSE"
+    ]
+  },
+  "code/vue.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://vuejs.org/examples/#handling-input, replaced because no licence for redistributing that copy was established."
+  },
+  "code/vyper.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/vyperlang/vyper/blob/master/examples/storage/storage.vy",
+    "terms": "Apache-2.0",
+    "evidence": "https://github.com/vyperlang/vyper/blob/master/LICENSE",
+    "notices": [
+      "licenses/vyperlang__vyper.LICENSE"
+    ],
+    "scope": "examples/storage/storage.vy in vyperlang/vyper at master, under the root license; no per-file header or nested license names other terms."
+  },
+  "code/wasm.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/battlelinegames/ArtOfWasm/blob/main/Chapter3/is_prime.wat",
+    "terms": "MIT",
+    "evidence": "https://github.com/battlelinegames/ArtOfWasm/blob/main/LICENSE",
+    "notices": [
+      "licenses/battlelinegames__ArtOfWasm.LICENSE"
+    ],
+    "scope": "Chapter3/is_prime.wat in battlelinegames/ArtOfWasm at main, under the root license; no per-file header or nested license names other terms."
+  },
+  "code/wenyan.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://wy-lang.org/",
+    "upstream": "https://github.com/wenyan-lang/wenyan/blob/97f0a4b8c5a815467c5c2cac08215d722efde208/examples/sieve.wy",
+    "terms": "MIT",
+    "evidence": "https://github.com/wenyan-lang/wenyan/blob/97f0a4b8c5a815467c5c2cac08215d722efde208/LICENSE",
+    "notices": [
+      "licenses/wenyan-lang__wenyan.LICENSE"
+    ],
+    "scope": "16 of the copy's 16 lines of 12 or more characters are in examples/sieve.wy at 97f0a4b8c5a8, under the repository's root licence; that file names no other terms.",
+    "obligations": "Keep the licence file, which licenses/ does."
+  },
+  "code/wgsl.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://bevyengine.org/news/bevy-0-8/",
+    "upstream": "https://github.com/bevyengine/bevy-website/blob/ed56ab355565b8db56f8d6b9fd155bbea0276b37/content/news/2022-07-30-bevy-0.8/index.md",
+    "terms": "MIT",
+    "evidence": "https://github.com/bevyengine/bevy-website/blob/ed56ab355565b8db56f8d6b9fd155bbea0276b37/LICENSE",
+    "notices": [
+      "licenses/bevyengine__bevy-website.LICENSE"
+    ],
+    "scope": "Every line of the copy is in content/news/2022-07-30-bevy-0.8/index.md, the Bevy 0.8 release post, under the website repository's MIT licence.",
+    "obligations": "Keep the copyright and permission notice."
+  },
+  "code/wikitext.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://en.wikipedia.org/w/index.php?title=Node.js&oldid=1221374117, replaced because no licence for redistributing that copy was established."
+  },
+  "code/wit.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://component-model.bytecodealliance.org/design/wit.html, replaced because no licence for redistributing that copy was established."
+  },
+  "code/wolfram.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/WolframResearch/vscode-wolfram/blob/master/docs/highlighting.png",
+    "terms": "MIT",
+    "evidence": "https://github.com/WolframResearch/vscode-wolfram/blob/master/LICENSE",
+    "notices": [
+      "licenses/WolframResearch__vscode-wolfram.LICENSE"
+    ],
+    "note": "The cited source is a screenshot in that repository.",
+    "scope": "docs/highlighting.png is no longer at the cited ref; it was in WolframResearch/vscode-wolfram at commit 9edfe6b2a, whose root license file is the same license."
+  },
+  "code/xml.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://learn.microsoft.com/en-us/previous-versions/windows/desktop/ms762271(v=vs.85), which was replaced because learn.microsoft.com terms of use: documents are for 'informational and non-commercial or personal use only and will not be copied or posted on any network computer or broadcast in any media'."
+  },
+  "code/xsl.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://developer.mozilla.org/en-US/docs/Web/XSLT/XSLT_JS_interface_in_Gecko/Basic_Example, replaced because no licence for redistributing that copy was established."
+  },
+  "code/yaml.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/actions/add-to-project/blob/main/.github/workflows/check-dist.yml",
+    "terms": "MIT",
+    "evidence": "https://github.com/actions/add-to-project/blob/main/LICENSE",
+    "notices": [
+      "licenses/actions__add-to-project.LICENSE"
+    ],
+    "scope": ".github/workflows/check-dist.yml in actions/add-to-project at main, under the root license; no per-file header or nested license names other terms."
+  },
+  "code/zenscript.sample": {
+    "status": "synthetic",
+    "note": "Written for this project to cover the same constructs as an earlier copy of https://github.com/CraftTweaker/CraftTweaker-Examples, replaced because no licence for redistributing that copy was established."
+  },
+  "code/zig.sample": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://ziglang.org",
+    "upstream": "https://github.com/ziglang/www.ziglang.org/blob/4873f76785198de7d3d31045638c4b35491014b2/assets/zig-code/index.zig",
+    "terms": "MIT",
+    "evidence": "https://github.com/ziglang/www.ziglang.org/blob/4873f76785198de7d3d31045638c4b35491014b2/LICENSE",
+    "notices": [
+      "licenses/ziglang__www.ziglang.org.LICENSE"
+    ],
+    "scope": "All 19 lines of the copy are in assets/zig-code/index.zig at that commit of ziglang/www.ziglang.org, the source of the cited home page, under its root MIT (Expat) license.",
+    "obligations": "Keep the MIT notice."
+  },
+  "editor-tokens/Dockerfile.synthetic": {
+    "status": "synthetic",
+    "note": "Written for this project with the same lexical cases as an earlier copy of https://docs.docker.com/samples/dotnetcore/, replaced because no licence for redistributing that copy was established. Its React token runs are in packages/core/vectors/editor/token-corpus-synthetic.json, recorded by the retired writer at 2480398f6."
+  },
+  "editor-tokens/sample.cs": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/Jadhielv/KCTest/blob/master/Backend/src/KCTest.API/Program.cs",
+    "terms": "MIT",
+    "evidence": "https://github.com/Jadhielv/ITL/blob/master/LICENSE",
+    "notices": [
+      "licenses/Jadhielv__ITL.LICENSE"
+    ],
+    "scope": "Backend/src/KCTest.API/Program.cs is no longer at the cited ref; it was in Jadhielv/ITL at commit 379ffcb0c, whose root license file is the same license."
+  },
+  "editor-tokens/sample.css": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/mdn/css-examples/blob/main/object-fit-gallery/style.css",
+    "terms": "CC0-1.0",
+    "evidence": "https://github.com/mdn/css-examples/blob/main/LICENSE",
+    "notices": [
+      "licenses/mdn__css-examples.LICENSE"
+    ],
+    "scope": "object-fit-gallery/style.css in mdn/css-examples at main, under the root license; no per-file header or nested license names other terms."
+  },
+  "editor-tokens/sample.dart": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/Jadhielv/flutter-workshop/blob/master/lib/main.dart",
+    "terms": "MIT",
+    "evidence": "https://github.com/Jadhielv/flutter-workshop/blob/master/LICENSE",
+    "notices": [
+      "licenses/Jadhielv__flutter-workshop.LICENSE"
+    ],
+    "scope": "lib/main.dart in Jadhielv/flutter-workshop at master, under the root license; no per-file header or nested license names other terms."
+  },
+  "editor-tokens/sample.go": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://golang.org/doc/articles/wiki/#tmp_3",
+    "upstream": "https://github.com/golang/website/blob/0473aa5d479bcfc58e5769408c53b00a4a35bde1/_content/doc/articles/wiki/http-sample.go",
+    "terms": "BSD-3-Clause",
+    "evidence": "https://go.dev/copyright",
+    "notices": [
+      "licenses/golang__website.LICENSE"
+    ],
+    "scope": "The wiki article embeds _content/doc/articles/wiki/http-sample.go from golang/website; the copy matches it apart from its build tag and indentation. go.dev/copyright: 'Except as noted, the contents of this site are licensed under the Creative Commons Attribution 4.0 License, and code is licensed under a BSD license'; the repository's LICENSE is that BSD licence.",
+    "obligations": "Keep the copyright notice, conditions and disclaimer with source copies; no endorsement by the Go authors' names."
+  },
+  "editor-tokens/sample.html": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/mdn/css-examples/blob/main/backdrop/index.html",
+    "terms": "CC0-1.0",
+    "evidence": "https://github.com/mdn/css-examples/blob/main/LICENSE",
+    "notices": [
+      "licenses/mdn__css-examples.LICENSE"
+    ],
+    "scope": "backdrop/index.html in mdn/css-examples at main, under the root license; no per-file header or nested license names other terms."
+  },
+  "editor-tokens/sample.js": {
+    "status": "shiki-only",
+    "via": "shiki",
+    "terms": "MIT",
+    "evidence": "https://github.com/shikijs/textmate-grammars-themes/blob/8f1828ebccc57930cf0adde9b35ae929584fe191/LICENSE",
+    "notices": [
+      "../../crates/syntax/shiki.LICENSE"
+    ]
+  },
+  "editor-tokens/sample.jsonc": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/komkom/jsonc",
+    "terms": "MIT",
+    "evidence": "https://github.com/komkom/jsonc/blob/master/LICENSE",
+    "notices": [
+      "licenses/komkom__jsonc.LICENSE"
+    ],
+    "scope": "Located in README.md of komkom/jsonc; no per-file header or nested license names other terms."
+  },
+  "editor-tokens/sample.jsx": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://react.dev/learn/conditional-rendering",
+    "upstream": "https://github.com/reactjs/react.dev/blob/e377252563aaec455d98f0c325ec989bef09065e/src/content/learn/conditional-rendering.md",
+    "terms": "CC-BY-4.0",
+    "evidence": "https://github.com/reactjs/react.dev/blob/e377252563aaec455d98f0c325ec989bef09065e/README.md#license",
+    "notices": [
+      "licenses/reactjs__react.dev.LICENSE-DOCS"
+    ],
+    "scope": "Every line of the copy is in src/content/learn/conditional-rendering.md. The README: 'Content submitted to react.dev is CC-BY-4.0 licensed, as found in the LICENSE-DOCS.md file.'",
+    "obligations": "CC BY 4.0 section 3(a): keep the creator credit, copyright, licence and disclaimer notices and a link to the material, and say it was modified. The fixture's last line links the page; this entry and the kept licence text carry the rest. No share-alike."
+  },
+  "editor-tokens/sample.kt": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/nishtahir/language-kotlin/blob/master/snapshots/corpus.kt",
+    "terms": "Apache-2.0",
+    "evidence": "https://github.com/nishtahir/language-kotlin/blob/master/LICENSE",
+    "notices": [
+      "licenses/nishtahir__language-kotlin.LICENSE",
+      "licenses/nishtahir__language-kotlin.NOTICE"
+    ],
+    "scope": "snapshots/corpus.kt in nishtahir/language-kotlin at master, under the root license; no per-file header or nested license names other terms."
+  },
+  "editor-tokens/sample.lua": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://pico-8.fandom.com/wiki/Lua",
+    "upstream": "https://pico-8.fandom.com/wiki/Lua?oldid=3640",
+    "terms": "CC-BY-SA-3.0",
+    "evidence": "https://community.fandom.com/wiki/Copyright (contributors license edits under CC BY-SA 3.0); pico-8.fandom.com siteinfo rightsinfo: CC-BY-SA",
+    "notices": [
+      "licenses/CC-BY-SA-3.0.txt"
+    ],
+    "scope": "All 8 of the copy's lines of 12 or more characters are in the PICO-8 Wiki page 'Lua' at revision 3640. Licence texts from spdx/license-list-data at 31ba1a50e5397e00a304dbadc76531740e89ee48.",
+    "obligations": "CC BY-SA 3.0 section 3: credit the creator, link the source and licence, say the copy was modified, and keep this file under the same licence. The fixture's last line links the page; this entry and the kept licence text carry the rest. The creator is 'PICO-8 Wiki contributors'."
+  },
+  "editor-tokens/sample.m": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://en.wikipedia.org/wiki/Objective-C",
+    "upstream": "https://en.wikipedia.org/w/index.php?oldid=1385131885",
+    "terms": "CC-BY-SA-4.0",
+    "evidence": "https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use#7._Licensing_of_Content",
+    "notices": [
+      "licenses/CC-BY-SA-4.0.txt"
+    ],
+    "scope": "7/8 of the copy's lines of 12 or more characters are in the article 'Objective-C' at revision 1385131885. Wikimedia Terms of Use 7: text is available under CC BY-SA 4.0 (and GFDL); this copy takes CC BY-SA 4.0. Licence texts from spdx/license-list-data at 31ba1a50e5397e00a304dbadc76531740e89ee48.",
+    "obligations": "CC BY-SA 4.0 section 3: credit the creator, link the source and licence, say the copy was modified, and keep this file under the same licence. The fixture's last line links the page; this entry and the kept licence text carry the rest. The creator is 'Wikipedia contributors', credited through the page link."
+  },
+  "editor-tokens/sample.mm": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://en.wikipedia.org/wiki/Objective-C",
+    "upstream": "https://en.wikipedia.org/w/index.php?oldid=1385131885",
+    "terms": "CC-BY-SA-4.0",
+    "evidence": "https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use#7._Licensing_of_Content",
+    "notices": [
+      "licenses/CC-BY-SA-4.0.txt"
+    ],
+    "scope": "18/18 of the copy's lines of 12 or more characters are in the article 'Objective-C' at revision 1385131885. Wikimedia Terms of Use 7: text is available under CC BY-SA 4.0 (and GFDL); this copy takes CC BY-SA 4.0. Licence texts from spdx/license-list-data at 31ba1a50e5397e00a304dbadc76531740e89ee48.",
+    "obligations": "CC BY-SA 4.0 section 3: credit the creator, link the source and licence, say the copy was modified, and keep this file under the same licence. The fixture's last line links the page; this entry and the kept licence text carry the rest. The creator is 'Wikipedia contributors', credited through the page link."
+  },
+  "editor-tokens/sample.php": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/laravel/laravel/blob/10.x/app/Console/Kernel.php",
+    "terms": "MIT",
+    "evidence": "https://github.com/laravel/laravel/blob/10.x/composer.json",
+    "note": "laravel/laravel has no license file; its composer.json declares MIT.",
+    "scope": "app/Console/Kernel.php on the 10.x branch; the repository has no license file and declares MIT in composer.json."
+  },
+  "editor-tokens/sample.pl": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://learn.perl.org/examples/email.html",
+    "upstream": "https://github.com/perlorg/perlweb/blob/a00d15ad7951a0c58e1b64845b93acc7d8ffcce6/docs/learn/examples/email.html",
+    "terms": "Apache-2.0",
+    "evidence": "https://github.com/perlorg/perlweb/blob/a00d15ad7951a0c58e1b64845b93acc7d8ffcce6/LICENSE",
+    "notices": [
+      "licenses/perlorg__perlweb.LICENSE"
+    ],
+    "scope": "14 of the copy's 16 lines of 12 or more characters are in docs/learn/examples/email.html at a00d15ad7951, under the repository's root licence; that file names no other terms. Two lines differ from the current file.",
+    "obligations": "Apache-2.0 section 4: keep the licence and state that the copy changed; the fixture is an excerpt of the page's code with an added source line, recorded here."
+  },
+  "editor-tokens/sample.py": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://docs.python.org/3/tutorial/controlflow.html#defining-functions",
+    "upstream": "https://github.com/python/cpython/blob/070a348bc88659485374e934ad07fee40d625589/Doc/tutorial/controlflow.rst",
+    "terms": "0BSD, dual with the PSF License Agreement",
+    "evidence": "https://github.com/python/cpython/blob/070a348bc88659485374e934ad07fee40d625589/Doc/license.rst",
+    "notices": [
+      "licenses/python__cpython-doc-examples.LICENSE"
+    ],
+    "scope": "The fib example in Doc/tutorial/controlflow.rst on cpython's 3.11 branch (the copy says 'up to n'; 3.12 and later say 'less than n'). Doc/license.rst: 'Starting with Python 3.8.6, examples, recipes, and other code in the documentation are dual licensed under the PSF License Agreement and the Zero-Clause BSD license.'",
+    "obligations": "None under 0BSD."
+  },
+  "editor-tokens/sample.rb": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://poignant.guide/book/chapter-5.html",
+    "upstream": "https://poignant.guide/book/chapter-5.html",
+    "terms": "CC-BY-SA-2.5",
+    "evidence": "https://poignant.guide/book/ ('Why's (Poignant) Guide to Ruby is released under the Attribution-ShareAlike License', linking creativecommons.org/licenses/by-sa/2.5/)",
+    "notices": [
+      "licenses/CC-BY-SA-2.5.txt"
+    ],
+    "scope": "11 of the copy's 12 lines of 12 or more characters are in chapter 5 of the book. Licence texts from spdx/license-list-data at 31ba1a50e5397e00a304dbadc76531740e89ee48.",
+    "obligations": "CC BY-SA 2.5 section 3: credit the creator, link the source and licence, say the copy was modified, and keep this file under the same licence. The fixture's last line links the page; this entry and the kept licence text carry the rest. The creator is why the lucky stiff."
+  },
+  "editor-tokens/sample.rs": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://doc.rust-lang.org/rust-by-example/fn.html",
+    "upstream": "https://github.com/rust-lang/rust-by-example/blob/f48261dd94a59e14cfcfabab0de512370707a427/src/fn.md",
+    "terms": "MIT OR Apache-2.0",
+    "evidence": "https://github.com/rust-lang/rust-by-example/blob/f48261dd94a59e14cfcfabab0de512370707a427/README.md#license",
+    "notices": [
+      "licenses/rust-lang__rust-by-example.LICENSE-MIT",
+      "licenses/rust-lang__rust-by-example.LICENSE-APACHE"
+    ],
+    "scope": "Every line of the copy is in src/fn.md, whose README licenses the whole book under MIT or Apache-2.0 at the user's option.",
+    "obligations": "Under MIT: keep the copyright and permission notice."
+  },
+  "editor-tokens/sample.sh": {
+    "status": "synthetic"
+  },
+  "editor-tokens/sample.sql": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://learn.microsoft.com/en-us/sql/t-sql/queries/select-examples-transact-sql",
+    "upstream": "https://github.com/MicrosoftDocs/sql-docs/blob/69486150f4a5b5e8922a088ce99b548e79f071a8/docs/t-sql/queries/codesnippet/tsql/select-examples-transact_8.sql",
+    "terms": "MIT or CC-BY-4.0, unmapped",
+    "evidence": "https://github.com/MicrosoftDocs/sql-docs/tree/69486150f4a5b5e8922a088ce99b548e79f071a8",
+    "notices": [
+      "licenses/MicrosoftDocs__sql-docs.LICENSE",
+      "licenses/MicrosoftDocs__sql-docs.LICENSE-CODE"
+    ],
+    "scope": "Every line of the copy is in codesnippet/tsql/select-examples-transact_8.sql at that commit; the current file names AdventureWorks2025. The repository ships LICENSE (CC BY 4.0) and LICENSE-CODE (MIT) without saying which files each covers, so both are kept and the CC BY 4.0 attribution applies. The learn.microsoft.com Terms of Use restrict copying unless explicit licence terms apply; these repository licences are those terms.",
+    "obligations": "CC BY 4.0 section 3(a): keep the creator credit, copyright, licence and disclaimer notices and a link to the material, and say it was modified. The fixture's last line links the page; this entry and the kept licence text carry the rest. No share-alike."
+  },
+  "editor-tokens/sample.swift": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://docs.swift.org/swift-book/documentation/the-swift-programming-language/optionalchaining#Defining-Model-Classes-for-Optional-Chaining",
+    "upstream": "https://github.com/swiftlang/swift-book/blob/58397b784b754af4231f524b1cbbc4b9b2c1d821/TSPL.docc/LanguageGuide/OptionalChaining.md",
+    "terms": "Apache-2.0 WITH Swift-exception",
+    "evidence": "https://github.com/swiftlang/swift-book/blob/58397b784b754af4231f524b1cbbc4b9b2c1d821/TSPL.docc/LanguageGuide/OptionalChaining.md",
+    "notices": [
+      "licenses/swiftlang__swift-book.LICENSE"
+    ],
+    "scope": "Every line of the copy is in OptionalChaining.md, whose own header reads 'Copyright (c) 2014 - 2022 Apple Inc. and the Swift project authors, Licensed under Apache License v2.0 with Runtime Library Exception'. The repository has no NOTICE file.",
+    "obligations": "Apache-2.0 section 4: keep the licence text and say the file was changed."
+  },
+  "editor-tokens/sample.toml": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://toml.io/en/",
+    "upstream": "https://github.com/toml-lang/toml.io/blob/b5a1b3c344313ce2022cefcac62b3b3568fb2c03/specs/en/index.html",
+    "terms": "MIT",
+    "evidence": "https://github.com/toml-lang/toml.io/blob/b5a1b3c344313ce2022cefcac62b3b3568fb2c03/LICENSE",
+    "notices": [
+      "licenses/toml-lang__toml.io.LICENSE"
+    ],
+    "scope": "Every line of the copy is in specs/en/index.html of toml.io, under the repository's MIT licence; the page itself links the TOML specification's MIT licence.",
+    "obligations": "Keep the copyright and permission notice."
+  },
+  "editor-tokens/sample.ts": {
+    "status": "shiki-only",
+    "via": "shiki",
+    "terms": "MIT",
+    "evidence": "https://github.com/shikijs/textmate-grammars-themes/blob/8f1828ebccc57930cf0adde9b35ae929584fe191/LICENSE",
+    "notices": [
+      "../../crates/syntax/shiki.LICENSE"
+    ]
+  },
+  "editor-tokens/sample.tsx": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://nextjs.org/docs/basic-features/data-fetching",
+    "upstream": "https://github.com/vercel/next.js/blob/c2b4c0815c62cc62d75c779a88ed8b42fd85d674/docs/02-pages/04-api-reference/03-functions/get-static-props.mdx",
+    "terms": "MIT",
+    "evidence": "https://github.com/vercel/next.js/blob/c2b4c0815c62cc62d75c779a88ed8b42fd85d674/license.md",
+    "notices": [
+      "licenses/vercel__next.js.LICENSE"
+    ],
+    "scope": "8 of the copy's 9 lines are in the getStaticProps reference, which moved there from the cited data-fetching page; '<li>{post.title}</li>' differs in the current file. The docs folder has no licence of its own, so the root license.md covers it.",
+    "obligations": "Keep the copyright and permission notice."
+  },
+  "editor-tokens/sample.yaml": {
+    "status": "upstream-license",
+    "via": "shiki",
+    "source": "https://github.com/actions/add-to-project/blob/main/.github/workflows/check-dist.yml",
+    "terms": "MIT",
+    "evidence": "https://github.com/actions/add-to-project/blob/main/LICENSE",
+    "notices": [
+      "licenses/actions__add-to-project.LICENSE"
+    ],
+    "scope": ".github/workflows/check-dist.yml in actions/add-to-project at main, under the root license; no per-file header or nested license names other terms."
+  },
+  "editor-tokens/synthetic.c": {
+    "status": "synthetic",
+    "note": "Written for this project with the same lexical cases as the copied C sample it replaced. Its React token runs are in packages/core/vectors/editor/token-corpus-synthetic.json, recorded by the retired writer at 2480398f6."
+  },
+  "editor-tokens/synthetic.cpp": {
+    "status": "synthetic",
+    "note": "Written for this project with the same lexical cases as the copied C++ sample it replaced. Its React token runs are in packages/core/vectors/editor/token-corpus-synthetic.json, recorded by the retired writer at 2480398f6."
+  },
+  "editor-tokens/synthetic.java": {
+    "status": "synthetic",
+    "note": "Written for this project with the same lexical cases as an earlier copy of https://www.cs.utexas.edu/~scottm/cs307/javacode/codeSamples/ObjectVarsAsParameters.java, replaced because no licence for redistributing that copy was established. Its React token runs are in packages/core/vectors/editor/token-corpus-synthetic.json, recorded by the retired writer at 2480398f6."
+  },
+  "editor-tokens/synthetic.json": {
+    "status": "synthetic",
+    "note": "Written for this project with the same lexical cases as an earlier copy of https://developer.mozilla.org/en-US/docs/Learn/JavaScript/Objects/JSON, replaced because no licence for redistributing that copy was established. Its React token runs are in packages/core/vectors/editor/token-corpus-synthetic.json, recorded by the retired writer at 2480398f6."
+  },
+  "editor-tokens/synthetic.md": {
+    "status": "synthetic",
+    "note": "Written for this project with the same lexical cases as an earlier copy of http://www.unexpected-vortices.com/sw/rippledoc/quick-markdown-example.html, replaced because no licence for redistributing that copy was established. Its React token runs are in packages/core/vectors/editor/token-corpus-synthetic.json, recorded by the retired writer at 2480398f6."
+  },
+  "editor-tokens/synthetic.proto": {
+    "status": "synthetic",
+    "note": "Written for this project with the same lexical cases as an earlier copy of https://alis.build/guides/how-to-guides/make-your-first-request.html#book-repository-example, replaced because no licence for redistributing that copy was established. Its React token runs are in packages/core/vectors/editor/token-corpus-synthetic.json, recorded by the retired writer at 2480398f6."
+  },
+  "editor-tokens/synthetic.ps1": {
+    "status": "synthetic",
+    "note": "Written for this project with the same lexical cases as an earlier copy of https://adamtheautomator.com/powershell-script-examples/, replaced because no licence for redistributing that copy was established. Its React token runs are in packages/core/vectors/editor/token-corpus-synthetic.json, recorded by the retired writer at 2480398f6."
+  },
+  "editor-tokens/synthetic.r": {
+    "status": "synthetic",
+    "note": "Written for this project with the same lexical cases as an earlier copy of https://gexijin.github.io/learnR/the-game-sales-dataset.html#analysis-of-sales, replaced because no licence for redistributing that copy was established. Its React token runs are in packages/core/vectors/editor/token-corpus-synthetic.json, recorded by the retired writer at 2480398f6."
+  },
+  "editor-tokens/synthetic.scala": {
+    "status": "synthetic",
+    "note": "Written for this project with the same lexical cases as an earlier copy of https://docs.scala-lang.org/tutorials/scala-for-java-programmers.html, replaced because no licence for redistributing that copy was established. Its React token runs are in packages/core/vectors/editor/token-corpus-synthetic.json, recorded by the retired writer at 2480398f6."
+  },
+  "editor-tokens/synthetic.xml": {
+    "status": "synthetic",
+    "note": "Written for this project with the same lexical cases as the copied XML sample it replaced, a copy of https://learn.microsoft.com/en-us/previous-versions/windows/desktop/ms762271(v=vs.85) whose terms limit documents to 'informational and non-commercial or personal use only'. Its React token runs are in packages/core/vectors/editor/token-corpus-synthetic.json, recorded by the retired writer at 2480398f6."
+  },
+  "editor/structure/files/10k.ts": {
+    "status": "minicode",
+    "evidence": "git commit 8537d7750"
+  },
+  "editor/structure/files/a.cpp": {
+    "status": "upstream-license",
+    "source": "https://github.com/limbonaut/limboai/blob/master/register_types.cpp",
+    "terms": "MIT",
+    "evidence": "https://github.com/limbonaut/limboai/blob/master/LICENSE.md",
+    "notices": [
+      "licenses/limbonaut__limboai.LICENSE"
+    ],
+    "scope": "register_types.cpp in limbonaut/limboai; its own header states the same license."
+  },
+  "editor/structure/files/a.css": {
+    "status": "minicode",
+    "evidence": "git commit 610a89511"
+  },
+  "editor/structure/files/a.html": {
+    "status": "minicode",
+    "evidence": "git commit 8fcfd2341"
+  },
+  "editor/structure/files/a.java": {
+    "status": "upstream-license",
+    "source": "https://github.com/k2-fsa/sherpa-onnx",
+    "terms": "Apache-2.0",
+    "evidence": "https://github.com/k2-fsa/sherpa-onnx/blob/master/LICENSE",
+    "notices": [
+      "licenses/k2-fsa__sherpa-onnx.LICENSE"
+    ],
+    "scope": "Located in java-api-examples/VadFromMicWithNonStreamingMoonshine.java in k2-fsa/sherpa-onnx, whose header names Xiaomi Corporation; no per-file header or nested license names other terms."
+  },
+  "editor/structure/files/a.js": {
+    "status": "minicode",
+    "evidence": "git commit 8537d7750",
+    "note": "Includes the agent providers' logos, which are their owners' trademarks."
+  },
+  "editor/structure/files/a.json": {
+    "status": "minicode",
+    "evidence": "git commit 9da1a85fc"
+  },
+  "editor/structure/files/a.jsx": {
+    "status": "upstream-license",
+    "source": "https://github.com/OpenWhispr/openwhispr/blob/b9e9ebef/src/AppRouter.jsx",
+    "terms": "MIT",
+    "evidence": "https://github.com/OpenWhispr/openwhispr/blob/main/LICENSE",
+    "notices": [
+      "licenses/OpenWhispr__openwhispr.LICENSE"
+    ],
+    "scope": "src/AppRouter.jsx in OpenWhispr/openwhispr at b9e9ebef, under the root license; no per-file header or nested license names other terms."
+  },
+  "editor/structure/files/a.md": {
+    "status": "synthetic",
+    "note": "Written for this project with the line structure of the file it replaced."
+  },
+  "editor/structure/files/a.php": {
+    "status": "synthetic",
+    "note": "Written for this project to the folds lezer.json recorded for the file it replaced."
+  },
+  "editor/structure/files/a.py": {
+    "status": "synthetic",
+    "note": "Written for this project to the folds lezer.json recorded for the file it replaced."
+  },
+  "editor/structure/files/a.rs": {
+    "status": "minicode",
+    "evidence": "git commit 916c59b73"
+  },
+  "editor/structure/files/a.sql": {
+    "status": "upstream-license",
+    "source": "https://github.com/block/buzz/blob/4cf2a3bd/migrations/0027_channels_id_lookup_index.sql",
+    "terms": "Apache-2.0",
+    "evidence": "https://github.com/block/buzz/blob/main/LICENSE",
+    "notices": [
+      "licenses/block__buzz.LICENSE"
+    ],
+    "scope": "migrations/0027_channels_id_lookup_index.sql in block/buzz at 4cf2a3bd, under the root license; no per-file header or nested license names other terms."
+  },
+  "editor/structure/files/a.ts": {
+    "status": "minicode",
+    "evidence": "git commit a8870b986"
+  },
+  "editor/structure/files/a.tsx": {
+    "status": "minicode",
+    "evidence": "git commit 9da1a85fc"
+  },
+  "editor/structure/files/a.xml": {
+    "status": "synthetic",
+    "note": "Written for this project to the folds and tag offsets lezer.json recorded for the file it replaced."
+  },
+  "editor/structure/files/a.yaml": {
+    "status": "minicode",
+    "evidence": "git commit 10fe2a4f1"
+  },
+  "editor/structure/files/bad.json": {
+    "status": "synthetic"
+  },
+  "editor/structure/files/crlf.ts": {
+    "status": "synthetic"
+  },
+  "editor/structure/files/nonbmp.ts": {
+    "status": "synthetic"
+  },
+  "editor/structure/files/unclosed.jsx": {
+    "status": "synthetic"
+  },
+  "editor/webkit-css-properties.json": {
+    "status": "minicode",
+    "note": "Property names that the script reads from WebKit through Playwright."
+  },
+  "editor/webkit-css-properties.mjs": {
+    "status": "minicode",
+    "note": "Property names that the script reads from WebKit through Playwright."
+  }
+}

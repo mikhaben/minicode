@@ -1,0 +1,33 @@
+---
+title: Garden planner
+---
+
+::panel
+---
+icon: Leaf
+title: Planting calendar.
+---
+
+Main content
+
+#footer
+  ::note
+    Footer slot
+  ::
+::
+
+::callout{type="info" icon="sun"}
+Frost is over by mid May.
+::
+
+Sow [carrots]{style="color: orange"} in rows!
+
+Water [daily]{style="font-weight: bold;" .highlight #watering}!
+
+Inline attributes also apply to:
+
+- ![](/seed.svg){style="width: 1em; vertical-align: middle;"} images,
+- [links](#calendar){style="color: green;"}, `code`{style="color: teal;"},
+- _emphasis_{style="background: honeydew; color: black;"} and **strong**{style="text-decoration: underline;"} text.
+
+<!-- garden planner page -->

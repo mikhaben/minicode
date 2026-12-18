@@ -1,0 +1,25 @@
+#!/bin/awk -f
+BEGIN {
+# Lantern counts start empty
+    shelves=0;
+    stock=0;
+}
+{
+# this block runs for every shelf record
+# count one more shelf
+    shelves++;
+# add the lanterns on it, which are field #2
+    stock+=$2;
+}
+END {
+# report the totals once the input ends
+    print shelves " shelves counted";
+    print "lanterns in stock: ", stock;
+    if (shelves > 0 ) {
+	print "per shelf: ", stock/shelves;
+    } else {
+	print "per shelf: 0";
+    }
+}
+
+# Lantern shelf tally for the syntax corpus

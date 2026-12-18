@@ -1,0 +1,638 @@
+{
+  "source": "server/tests/captures/t3code/message_steering/pi_transcript.ndjson",
+  "sourceRevision": "t3code@0fe4fa40fe",
+  "scenario": "server/tests/scenarios/pi/import-t3code-message_steering.jsonl",
+  "harness": "pi",
+  "captureHeader": {
+    "type": "transcript_start",
+    "provider": "pi",
+    "protocol": "pi.rpc-jsonl",
+    "version": "1.0.0",
+    "scenario": "message_steering",
+    "metadata": {
+      "generatedBy": "live-pi-recorder",
+      "piVersion": "1.0.0",
+      "model": "openrouter/deepseek/deepseek-v4-flash",
+      "launchArgs": "--provider openrouter --model deepseek/deepseek-v4-flash --no-extensions --no-skills --no-prompt-templates --no-context-files --approve"
+    }
+  },
+  "fakeVersion": "1.0.0",
+  "fakeVersionEnv": "MINICODE_FAKE_VERSION_PI",
+  "sourceCliVersion": "1.0.0",
+  "replayVersionSource": "capture",
+  "driverRecords": [
+    {
+      "sourceLine": 2,
+      "record": {
+        "type": "expect_outbound",
+        "label": "process_start",
+        "frame": {
+          "type": "process_start",
+          "args": [
+            "--mode",
+            "rpc",
+            "--provider",
+            "openrouter",
+            "--model",
+            "deepseek/deepseek-v4-flash",
+            "--no-extensions",
+            "--no-skills",
+            "--no-prompt-templates",
+            "--no-context-files",
+            "--approve",
+            "--extension",
+            "<any>"
+          ]
+        }
+      }
+    },
+    {
+      "sourceLine": 3,
+      "record": {
+        "type": "expect_outbound",
+        "label": "get_state",
+        "frame": {
+          "type": "get_state",
+          "id": "t3-0"
+        }
+      }
+    },
+    {
+      "sourceLine": 4,
+      "record": {
+        "type": "expect_outbound",
+        "label": "get_commands",
+        "frame": {
+          "type": "get_commands",
+          "id": "t3-1"
+        }
+      }
+    },
+    {
+      "sourceLine": 8,
+      "record": {
+        "type": "expect_outbound",
+        "label": "get_available_models",
+        "frame": {
+          "type": "get_available_models",
+          "id": "t3-2"
+        }
+      }
+    },
+    {
+      "sourceLine": 10,
+      "record": {
+        "type": "expect_outbound",
+        "label": "get_entries",
+        "frame": {
+          "type": "get_entries",
+          "id": "t3-3"
+        }
+      }
+    },
+    {
+      "sourceLine": 12,
+      "record": {
+        "type": "expect_outbound",
+        "label": "set_model",
+        "frame": {
+          "type": "set_model",
+          "provider": "openrouter",
+          "modelId": "deepseek/deepseek-v4-flash",
+          "id": "t3-4"
+        }
+      }
+    },
+    {
+      "sourceLine": 14,
+      "record": {
+        "type": "expect_outbound",
+        "label": "set_session_name",
+        "frame": {
+          "type": "set_session_name",
+          "name": "Replay fixture: message_steering",
+          "id": "t3-5"
+        }
+      }
+    },
+    {
+      "sourceLine": 17,
+      "record": {
+        "type": "expect_outbound",
+        "label": "prompt",
+        "frame": {
+          "type": "prompt",
+          "message": "Respond with exactly: steering fixture initial response"
+        }
+      }
+    },
+    {
+      "sourceLine": 25,
+      "record": {
+        "type": "expect_outbound",
+        "label": "prompt",
+        "frame": {
+          "type": "prompt",
+          "message": "Actually, respond with exactly: steering fixture observed",
+          "streamingBehavior": "steer"
+        }
+      }
+    },
+    {
+      "sourceLine": 60,
+      "record": {
+        "type": "expect_outbound",
+        "label": "get_state",
+        "frame": {
+          "type": "get_state",
+          "id": "t3-6"
+        }
+      }
+    },
+    {
+      "sourceLine": 62,
+      "record": {
+        "type": "expect_outbound",
+        "label": "get_entries",
+        "frame": {
+          "type": "get_entries",
+          "since": "b2fdb297",
+          "id": "t3-7"
+        }
+      }
+    },
+    {
+      "sourceLine": 64,
+      "record": {
+        "type": "expect_outbound",
+        "label": "get_session_stats",
+        "frame": {
+          "type": "get_session_stats",
+          "id": "t3-8"
+        }
+      }
+    }
+  ],
+  "replayVerified": false,
+  "steps": [
+    {
+      "step": 1,
+      "sourceLine": null,
+      "adaptation": "synthetic adapter: pi/session.rs launch protocol"
+    },
+    {
+      "step": 2,
+      "sourceLine": 5,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 3,
+      "sourceLine": 6,
+      "adaptation": "Minicode state confirmation order"
+    },
+    {
+      "step": 4,
+      "sourceLine": 6,
+      "adaptation": "captured response associated by command and captured id; actual id substituted"
+    },
+    {
+      "step": 5,
+      "sourceLine": 7,
+      "adaptation": "unused donor response retained unchanged as unsolicited stdio frame"
+    },
+    {
+      "step": 6,
+      "sourceLine": 9,
+      "adaptation": "unused donor response retained unchanged as unsolicited stdio frame"
+    },
+    {
+      "step": 7,
+      "sourceLine": 11,
+      "adaptation": "unused donor response retained unchanged as unsolicited stdio frame"
+    },
+    {
+      "step": 8,
+      "sourceLine": 13,
+      "adaptation": "unused donor response retained unchanged as unsolicited stdio frame"
+    },
+    {
+      "step": 9,
+      "sourceLine": 15,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 10,
+      "sourceLine": 16,
+      "adaptation": "unused donor response retained unchanged as unsolicited stdio frame"
+    },
+    {
+      "step": 11,
+      "sourceLine": 17,
+      "adaptation": "Minicode request type subset"
+    },
+    {
+      "step": 12,
+      "sourceLine": 18,
+      "adaptation": "captured response associated by command and captured id; actual id substituted"
+    },
+    {
+      "step": 13,
+      "sourceLine": 19,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 14,
+      "sourceLine": 20,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 15,
+      "sourceLine": 21,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 16,
+      "sourceLine": 22,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 17,
+      "sourceLine": 23,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 18,
+      "sourceLine": 24,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 19,
+      "sourceLine": 25,
+      "adaptation": "Minicode request type subset"
+    },
+    {
+      "step": 20,
+      "sourceLine": 26,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 21,
+      "sourceLine": 27,
+      "adaptation": "captured response associated by command and captured id; actual id substituted"
+    },
+    {
+      "step": 22,
+      "sourceLine": 28,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 23,
+      "sourceLine": 29,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 24,
+      "sourceLine": 30,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 25,
+      "sourceLine": 31,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 26,
+      "sourceLine": 32,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 27,
+      "sourceLine": 33,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 28,
+      "sourceLine": 34,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 29,
+      "sourceLine": 35,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 30,
+      "sourceLine": 36,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 31,
+      "sourceLine": 37,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 32,
+      "sourceLine": 38,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 33,
+      "sourceLine": 39,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 34,
+      "sourceLine": 40,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 35,
+      "sourceLine": 41,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 36,
+      "sourceLine": 42,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 37,
+      "sourceLine": 43,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 38,
+      "sourceLine": 44,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 39,
+      "sourceLine": 45,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 40,
+      "sourceLine": 46,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 41,
+      "sourceLine": 47,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 42,
+      "sourceLine": 48,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 43,
+      "sourceLine": 49,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 44,
+      "sourceLine": 50,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 45,
+      "sourceLine": 51,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 46,
+      "sourceLine": 52,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 47,
+      "sourceLine": 53,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 48,
+      "sourceLine": 54,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 49,
+      "sourceLine": 55,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 50,
+      "sourceLine": 56,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 51,
+      "sourceLine": 57,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 52,
+      "sourceLine": 58,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 53,
+      "sourceLine": 59,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 54,
+      "sourceLine": 61,
+      "adaptation": "unused donor response retained unchanged as unsolicited stdio frame"
+    },
+    {
+      "step": 55,
+      "sourceLine": 63,
+      "adaptation": "unused donor response retained unchanged as unsolicited stdio frame"
+    },
+    {
+      "step": 56,
+      "sourceLine": 65,
+      "adaptation": "Minicode settlement metadata order"
+    },
+    {
+      "step": 57,
+      "sourceLine": 65,
+      "adaptation": "captured response associated by command and captured id; actual id substituted"
+    }
+  ],
+  "retainedRecords": [
+    {
+      "sourceLine": 1,
+      "reason": "capture metadata",
+      "record": {
+        "type": "transcript_start",
+        "provider": "pi",
+        "protocol": "pi.rpc-jsonl",
+        "version": "1.0.0",
+        "scenario": "message_steering",
+        "metadata": {
+          "generatedBy": "live-pi-recorder",
+          "piVersion": "1.0.0",
+          "model": "openrouter/deepseek/deepseek-v4-flash",
+          "launchArgs": "--provider openrouter --model deepseek/deepseek-v4-flash --no-extensions --no-skills --no-prompt-templates --no-context-files --approve"
+        }
+      },
+      "rawRecord": "{\"type\":\"transcript_start\",\"provider\":\"pi\",\"protocol\":\"pi.rpc-jsonl\",\"version\":\"1.0.0\",\"scenario\":\"message_steering\",\"metadata\":{\"generatedBy\":\"live-pi-recorder\",\"piVersion\":\"1.0.0\",\"model\":\"openrouter/deepseek/deepseek-v4-flash\",\"launchArgs\":\"--provider openrouter --model deepseek/deepseek-v4-flash --no-extensions --no-skills --no-prompt-templates --no-context-files --approve\"}}"
+    },
+    {
+      "sourceLine": 2,
+      "reason": "donor request omitted or reassociated at its response in Minicode order",
+      "record": {
+        "type": "expect_outbound",
+        "label": "process_start",
+        "frame": {
+          "type": "process_start",
+          "args": [
+            "--mode",
+            "rpc",
+            "--provider",
+            "openrouter",
+            "--model",
+            "deepseek/deepseek-v4-flash",
+            "--no-extensions",
+            "--no-skills",
+            "--no-prompt-templates",
+            "--no-context-files",
+            "--approve",
+            "--extension",
+            "<any>"
+          ]
+        }
+      },
+      "rawRecord": "{\"type\":\"expect_outbound\",\"label\":\"process_start\",\"frame\":{\"type\":\"process_start\",\"args\":[\"--mode\",\"rpc\",\"--provider\",\"openrouter\",\"--model\",\"deepseek/deepseek-v4-flash\",\"--no-extensions\",\"--no-skills\",\"--no-prompt-templates\",\"--no-context-files\",\"--approve\",\"--extension\",\"<any>\"]}}"
+    },
+    {
+      "sourceLine": 3,
+      "reason": "donor request omitted or reassociated at its response in Minicode order",
+      "record": {
+        "type": "expect_outbound",
+        "label": "get_state",
+        "frame": {
+          "type": "get_state",
+          "id": "t3-0"
+        }
+      },
+      "rawRecord": "{\"type\":\"expect_outbound\",\"label\":\"get_state\",\"frame\":{\"type\":\"get_state\",\"id\":\"t3-0\"}}"
+    },
+    {
+      "sourceLine": 4,
+      "reason": "donor request omitted or reassociated at its response in Minicode order",
+      "record": {
+        "type": "expect_outbound",
+        "label": "get_commands",
+        "frame": {
+          "type": "get_commands",
+          "id": "t3-1"
+        }
+      },
+      "rawRecord": "{\"type\":\"expect_outbound\",\"label\":\"get_commands\",\"frame\":{\"type\":\"get_commands\",\"id\":\"t3-1\"}}"
+    },
+    {
+      "sourceLine": 8,
+      "reason": "donor request omitted or reassociated at its response in Minicode order",
+      "record": {
+        "type": "expect_outbound",
+        "label": "get_available_models",
+        "frame": {
+          "type": "get_available_models",
+          "id": "t3-2"
+        }
+      },
+      "rawRecord": "{\"type\":\"expect_outbound\",\"label\":\"get_available_models\",\"frame\":{\"type\":\"get_available_models\",\"id\":\"t3-2\"}}"
+    },
+    {
+      "sourceLine": 10,
+      "reason": "donor request omitted or reassociated at its response in Minicode order",
+      "record": {
+        "type": "expect_outbound",
+        "label": "get_entries",
+        "frame": {
+          "type": "get_entries",
+          "id": "t3-3"
+        }
+      },
+      "rawRecord": "{\"type\":\"expect_outbound\",\"label\":\"get_entries\",\"frame\":{\"type\":\"get_entries\",\"id\":\"t3-3\"}}"
+    },
+    {
+      "sourceLine": 12,
+      "reason": "donor request omitted or reassociated at its response in Minicode order",
+      "record": {
+        "type": "expect_outbound",
+        "label": "set_model",
+        "frame": {
+          "type": "set_model",
+          "provider": "openrouter",
+          "modelId": "deepseek/deepseek-v4-flash",
+          "id": "t3-4"
+        }
+      },
+      "rawRecord": "{\"type\":\"expect_outbound\",\"label\":\"set_model\",\"frame\":{\"type\":\"set_model\",\"provider\":\"openrouter\",\"modelId\":\"deepseek/deepseek-v4-flash\",\"id\":\"t3-4\"}}"
+    },
+    {
+      "sourceLine": 14,
+      "reason": "donor request omitted or reassociated at its response in Minicode order",
+      "record": {
+        "type": "expect_outbound",
+        "label": "set_session_name",
+        "frame": {
+          "type": "set_session_name",
+          "name": "Replay fixture: message_steering",
+          "id": "t3-5"
+        }
+      },
+      "rawRecord": "{\"type\":\"expect_outbound\",\"label\":\"set_session_name\",\"frame\":{\"type\":\"set_session_name\",\"name\":\"Replay fixture: message_steering\",\"id\":\"t3-5\"}}"
+    },
+    {
+      "sourceLine": 60,
+      "reason": "donor request omitted or reassociated at its response in Minicode order",
+      "record": {
+        "type": "expect_outbound",
+        "label": "get_state",
+        "frame": {
+          "type": "get_state",
+          "id": "t3-6"
+        }
+      },
+      "rawRecord": "{\"type\":\"expect_outbound\",\"label\":\"get_state\",\"frame\":{\"type\":\"get_state\",\"id\":\"t3-6\"}}"
+    },
+    {
+      "sourceLine": 62,
+      "reason": "donor request omitted or reassociated at its response in Minicode order",
+      "record": {
+        "type": "expect_outbound",
+        "label": "get_entries",
+        "frame": {
+          "type": "get_entries",
+          "since": "b2fdb297",
+          "id": "t3-7"
+        }
+      },
+      "rawRecord": "{\"type\":\"expect_outbound\",\"label\":\"get_entries\",\"frame\":{\"type\":\"get_entries\",\"since\":\"b2fdb297\",\"id\":\"t3-7\"}}"
+    },
+    {
+      "sourceLine": 64,
+      "reason": "donor request omitted or reassociated at its response in Minicode order",
+      "record": {
+        "type": "expect_outbound",
+        "label": "get_session_stats",
+        "frame": {
+          "type": "get_session_stats",
+          "id": "t3-8"
+        }
+      },
+      "rawRecord": "{\"type\":\"expect_outbound\",\"label\":\"get_session_stats\",\"frame\":{\"type\":\"get_session_stats\",\"id\":\"t3-8\"}}"
+    }
+  ],
+  "replayBlockers": [],
+  "constraints": [
+    "No capture timestamps become sleeps.",
+    "Raw originals are unchanged.",
+    "Synthetic adapter replies are not captured CLI output."
+  ]
+}

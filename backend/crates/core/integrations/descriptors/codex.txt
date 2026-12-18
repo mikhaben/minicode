@@ -1,0 +1,93 @@
+HarnessDescriptor {
+    id: HarnessId("codex"),
+    display_name: "Codex",
+    binary: BinarySpec {
+        name: "codex",
+        also: [],
+        version_names_itself: true,
+        markers: [],
+        package_names: [],
+        help_markers: [],
+    },
+    models: ModelRules {
+        bundled: [],
+        default_id: "",
+        preferred_natives: [],
+        default_first_discovered: true,
+        aliases: [],
+        native_prefix: None,
+        keep_unknown_versions: false,
+        single_unversioned_fallback: true,
+    },
+    account_provider: Some(
+        "codex",
+    ),
+    account_folder: Some(
+        AccountFolder {
+            env: "CODEX_HOME",
+            default_rel: ".codex",
+            first_of_list: true,
+            place_env: [],
+            markers: [
+                "config.toml",
+                "auth.json",
+            ],
+        },
+    ),
+    login_place: None,
+    capabilities: Capabilities {
+        steer: true,
+        compact: true,
+        access_modes: [
+            Supervised,
+            AutoAcceptEdits,
+            Auto,
+            FullAccess,
+        ],
+        rewind: true,
+        native_commands: false,
+        raw_slash_commands: false,
+        rewind_by_turn_id: true,
+        user_hooks: false,
+        builtin_subagents: true,
+    },
+    access_fallbacks: [],
+    in_place: InPlaceFields {
+        model: true,
+        model_settings: true,
+        runtime_mode: true,
+        instructions: true,
+    },
+    text_runs: Some(
+        TextRunSpec {
+            timeout: 45s,
+            threads: true,
+            default_model: Some(
+                "gpt-6-luna",
+            ),
+            borrowable: true,
+            model_pick: Some(
+                TextModelPick {
+                    hints: [
+                        "gpt-6-luna",
+                    ],
+                    native_needs_slash: false,
+                },
+            ),
+        },
+    ),
+    update: Some(
+        UpdateSpec {
+            npm_package: "@openai/codex",
+            args: [
+                "update",
+            ],
+        },
+    ),
+    native_agents: NativeAgentPolicy {
+        profiles: [
+            StopOnly,
+        ],
+        reporter: Daemon,
+    },
+}

@@ -1,0 +1,11 @@
+{"expect_stdin": {"type": "control_request", "request": {"subtype": "initialize"}}}
+{"emit": {"type": "control_response", "response": {"subtype": "success", "request_id": "mc_1", "response": {}}}}
+{"expect_stdin": {"type": "user"}}
+{"emit": {"type": "system", "subtype": "init", "session_id": "11111111-1111-4111-8111-111111111111", "model": "claude-sonnet-5", "capabilities": ["interrupt_cancel_queued_v1"]}}
+{"emit": {"type": "system", "subtype": "session_state_changed", "state": "running", "session_id": "11111111-1111-4111-8111-111111111111"}}
+{"emit": {"type": "control_request", "request_id": "q_1", "request": {"subtype": "can_use_tool", "tool_name": "AskUserQuestion", "input": {"questions": [{"question": "Which module first?", "options": [{"label": "auth"}, {"label": "billing"}]}]}}}}
+{"expect_stdin": {"type": "control_response", "response": {"subtype": "success", "request_id": "q_1", "response": {"behavior": "deny", "message": "User cancelled tool execution."}}}}
+{"expect_stdin": {"type": "control_request", "request": {"subtype": "interrupt", "cancel_queued": true}}}
+{"emit": {"type": "result", "subtype": "error_during_execution", "is_error": true, "terminal_reason": "aborted_tools", "session_id": "11111111-1111-4111-8111-111111111111"}}
+{"emit": {"type": "system", "subtype": "session_state_changed", "state": "idle", "session_id": "11111111-1111-4111-8111-111111111111"}}
+{"exit": 0}

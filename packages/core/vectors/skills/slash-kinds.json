@@ -1,0 +1,75 @@
+[
+  {
+    "input": {
+      "app": [
+        {
+          "name": "compact",
+          "invocation": "compact"
+        },
+        {
+          "name": "draft",
+          "invocation": "draft"
+        }
+      ],
+      "commands": [
+        {
+          "name": "compact",
+          "description": "",
+          "invocation": "compact",
+          "source": "claude",
+          "kind": "native"
+        },
+        {
+          "name": "review-pr",
+          "description": "",
+          "invocation": "review-pr",
+          "source": "claude",
+          "kind": "file",
+          "path": "/r/SKILL.md",
+          "scope": "user"
+        },
+        {
+          "name": "review-pr",
+          "description": "",
+          "invocation": "review-pr",
+          "source": "pi",
+          "kind": "native"
+        }
+      ]
+    },
+    "output": [
+      [
+        "compact",
+        "command"
+      ],
+      [
+        "draft",
+        "command"
+      ],
+      [
+        "review-pr",
+        "skill"
+      ]
+    ]
+  },
+  {
+    "input": {
+      "app": [],
+      "commands": [
+        {
+          "name": "draft",
+          "description": "",
+          "invocation": "draft",
+          "source": "pi",
+          "kind": "native"
+        }
+      ]
+    },
+    "output": [
+      [
+        "draft",
+        "skill"
+      ]
+    ]
+  }
+]

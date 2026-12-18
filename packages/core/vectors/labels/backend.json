@@ -1,0 +1,289 @@
+[
+  {
+    "input": {
+      "build": {
+        "release": null,
+        "build": null
+      }
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "build": {
+        "release": null,
+        "build": "dev-build"
+      }
+    },
+    "output": "dev-build"
+  },
+  {
+    "input": {
+      "build": {
+        "release": {
+          "version": "0.4.0"
+        },
+        "build": "dev-build"
+      }
+    },
+    "output": "0.4.0"
+  },
+  {
+    "input": {
+      "build": {
+        "release": {
+          "version": "0.4.0",
+          "stamp": {
+            "committedAt": 1760000000,
+            "commit": "a1b2c3d4e5f6",
+            "dirty": false
+          }
+        },
+        "build": "dev-build"
+      }
+    },
+    "output": "0.4.0 · a1b2c3d"
+  },
+  {
+    "input": {
+      "build": {
+        "release": {
+          "stamp": {
+            "committedAt": 1760000000,
+            "commit": "a1b2c3d4e5f6",
+            "dirty": true
+          }
+        },
+        "build": null
+      }
+    },
+    "output": "a1b2c3d-dirty"
+  },
+  {
+    "input": {
+      "build": {
+        "release": {
+          "version": ""
+        },
+        "build": ""
+      }
+    },
+    "output": ""
+  },
+  {
+    "input": {
+      "device": {}
+    },
+    "output": {
+      "build": null,
+      "note": null
+    }
+  },
+  {
+    "input": {
+      "device": {
+        "appVersion": "1.2.0",
+        "appProtocol": 7
+      }
+    },
+    "output": {
+      "build": "1.2.0",
+      "note": null
+    }
+  },
+  {
+    "input": {
+      "device": {
+        "appVersion": "1.2.0",
+        "appStamp": {
+          "committedAt": 1760000000,
+          "commit": "a1b2c3d4e5f6",
+          "dirty": true
+        },
+        "appProtocol": 6
+      }
+    },
+    "output": {
+      "build": "1.2.0 · a1b2c3d-dirty",
+      "note": "This device's app is older than this machine's backend. Update the app."
+    }
+  },
+  {
+    "input": {
+      "device": {
+        "appStamp": {
+          "committedAt": 1760000000,
+          "commit": "a1b2c3d4e5f6",
+          "dirty": false
+        },
+        "appProtocol": 8
+      }
+    },
+    "output": {
+      "build": "a1b2c3d",
+      "note": "This machine's backend is older than this device's app. Update the backend."
+    }
+  },
+  {
+    "input": {
+      "system": {
+        "platform": "darwin",
+        "arch": "aarch64"
+      }
+    },
+    "output": "macOS · arm64"
+  },
+  {
+    "input": {
+      "system": {
+        "platform": "darwin",
+        "arch": "x86_64"
+      }
+    },
+    "output": "macOS · x86_64"
+  },
+  {
+    "input": {
+      "system": {
+        "platform": "linux",
+        "arch": "aarch64"
+      }
+    },
+    "output": "Linux · aarch64"
+  },
+  {
+    "input": {
+      "system": {
+        "platform": "unknown",
+        "arch": "riscv64"
+      }
+    },
+    "output": "Unknown system · riscv64"
+  },
+  {
+    "input": {
+      "running": {
+        "total": 0
+      }
+    },
+    "output": []
+  },
+  {
+    "input": {
+      "running": {
+        "total": 3,
+        "kinds": {
+          "session": 2,
+          "terminal": 1
+        }
+      }
+    },
+    "output": [
+      {
+        "kind": "session",
+        "count": 2,
+        "label": "sessions"
+      },
+      {
+        "kind": "terminal",
+        "count": 1,
+        "label": "terminal"
+      }
+    ]
+  },
+  {
+    "input": {
+      "running": {
+        "total": 4,
+        "kinds": {
+          "accountRefresh": 2,
+          "report": 1,
+          "terminal": 0,
+          "textRun": 1
+        }
+      }
+    },
+    "output": [
+      {
+        "kind": "accountRefresh",
+        "count": 2,
+        "label": "account refreshes"
+      },
+      {
+        "kind": "report",
+        "count": 1,
+        "label": "agent report"
+      },
+      {
+        "kind": "textRun",
+        "count": 1,
+        "label": "text run"
+      }
+    ]
+  },
+  {
+    "input": {
+      "running": {
+        "total": 1,
+        "kinds": {
+          "newKind": 1
+        }
+      }
+    },
+    "output": [
+      {
+        "kind": "newKind",
+        "count": 1,
+        "label": "newKind"
+      }
+    ]
+  },
+  {
+    "input": {
+      "kind": "desktop"
+    },
+    "output": "Computer"
+  },
+  {
+    "input": {
+      "kind": "mobile"
+    },
+    "output": "Phone"
+  },
+  {
+    "input": {
+      "kind": "web"
+    },
+    "output": "Browser"
+  },
+  {
+    "input": {
+      "kind": "unknown"
+    },
+    "output": "Device"
+  },
+  {
+    "input": {
+      "method": "sessions.send"
+    },
+    "output": "Message"
+  },
+  {
+    "input": {
+      "method": "sessions.cancel"
+    },
+    "output": "Stop"
+  },
+  {
+    "input": {
+      "method": "sessions.editLastTurn"
+    },
+    "output": "Edited message"
+  },
+  {
+    "input": {
+      "method": "files.write"
+    },
+    "output": "files.write"
+  }
+]

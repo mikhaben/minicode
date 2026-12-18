@@ -1,0 +1,34 @@
+[
+  {
+    "input": {
+      "from": "claude",
+      "messages": 1,
+      "omitted": 0
+    },
+    "output": "Continued from Claude Code · 1 message"
+  },
+  {
+    "input": {
+      "from": "codex",
+      "messages": 12,
+      "omitted": 3
+    },
+    "output": "Continued from Codex · 12 messages · 3 omitted"
+  },
+  {
+    "input": {
+      "from": "opencode",
+      "messages": 0,
+      "omitted": 0
+    },
+    "output": "Continued from OpenCode · 0 messages"
+  },
+  {
+    "input": {
+      "from": "aider",
+      "messages": 2,
+      "omitted": 1
+    },
+    "output": "Continued from aider · 2 messages · 1 omitted"
+  }
+]

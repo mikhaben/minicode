@@ -1,0 +1,69 @@
+{
+  "expo": {
+    "name": "Minicode",
+    "slug": "minicode",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "platforms": [
+      "ios"
+    ],
+    "plugins": [
+      [
+        "expo-notifications",
+        {
+          "enableBackgroundRemoteNotifications": true
+        }
+      ],
+      "expo-background-task",
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "enableSceneSupport": true
+          }
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow Minicode to scan a host pairing QR code",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Allow Minicode to attach photos from your camera",
+          "photosPermission": "Allow Minicode to attach photos from your library",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-light.png",
+          "imageWidth": 120,
+          "resizeMode": "contain",
+          "backgroundColor": "#FEFEFB",
+          "dark": {
+            "image": "./assets/splash-dark.png",
+            "backgroundColor": "#171717"
+          }
+        }
+      ]
+    ],
+    "ios": {
+      "icon": "./assets/minicode.icon",
+      "supportsTablet": false,
+      "bundleIdentifier": "com.mikeben.minicode",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "experiments": {
+      "reactCompiler": true
+    },
+    "scheme": "minicode"
+  }
+}

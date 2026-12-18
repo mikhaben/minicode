@@ -1,0 +1,122 @@
+HarnessDescriptor {
+    id: HarnessId("pi"),
+    display_name: "Pi",
+    binary: BinarySpec {
+        name: "pi",
+        also: [
+            "pi-coding-agent",
+        ],
+        version_names_itself: false,
+        markers: [
+            "pi-coding-agent",
+            "@earendil-works/pi",
+            "@mariozechner/pi-coding-agent",
+            "pi_coding_agent",
+        ],
+        package_names: [
+            "@earendil-works/pi-coding-agent",
+            "@mariozechner/pi-coding-agent",
+        ],
+        help_markers: [
+            "--mode",
+            "rpc",
+        ],
+    },
+    models: ModelRules {
+        bundled: [
+            BundledModel {
+                id: "pi:default",
+                name: "Default",
+                native_id: Some(
+                    "",
+                ),
+            },
+        ],
+        default_id: "pi:default",
+        preferred_natives: [],
+        default_first_discovered: false,
+        aliases: [],
+        native_prefix: None,
+        keep_unknown_versions: false,
+        single_unversioned_fallback: true,
+    },
+    account_provider: None,
+    account_folder: Some(
+        AccountFolder {
+            env: "PI_CODING_AGENT_DIR",
+            default_rel: ".pi/agent",
+            first_of_list: false,
+            place_env: [],
+            markers: [
+                "auth.json",
+                "settings.json",
+            ],
+        },
+    ),
+    login_place: Some(
+        "@pi",
+    ),
+    capabilities: Capabilities {
+        steer: true,
+        compact: true,
+        access_modes: [
+            Supervised,
+            AutoAcceptEdits,
+            FullAccess,
+        ],
+        rewind: true,
+        native_commands: true,
+        raw_slash_commands: false,
+        rewind_by_turn_id: false,
+        user_hooks: false,
+        builtin_subagents: false,
+    },
+    access_fallbacks: [
+        (
+            Auto,
+            Supervised,
+        ),
+    ],
+    in_place: InPlaceFields {
+        model: true,
+        model_settings: true,
+        runtime_mode: false,
+        instructions: false,
+    },
+    text_runs: Some(
+        TextRunSpec {
+            timeout: 45s,
+            threads: false,
+            default_model: None,
+            borrowable: false,
+            model_pick: Some(
+                TextModelPick {
+                    hints: [
+                        "haiku",
+                        "mini",
+                        "flash",
+                        "nano",
+                        "lite",
+                        "luna",
+                    ],
+                    native_needs_slash: true,
+                },
+            ),
+        },
+    ),
+    update: Some(
+        UpdateSpec {
+            npm_package: "@earendil-works/pi-coding-agent",
+            args: [
+                "update",
+                "--self",
+            ],
+        },
+    ),
+    native_agents: NativeAgentPolicy {
+        profiles: [
+            StopOnly,
+        ],
+        reporter: Harness,
+    },
+}

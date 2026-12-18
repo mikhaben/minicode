@@ -1,0 +1,7 @@
+{
+  "namespace": "prod",
+  "state": "not_installed",
+  "installed": false,
+  "loaded": false,
+  "stopRequested": false
+}

@@ -1,0 +1,33 @@
+# D75 opencode_sse_reconnects: a dropped 2.x stream is reopened, and a running status read after it keeps the turn going
+{"http_reject_unauthenticated": {}}
+{"http_listen": {"ready_line": "opencode server listening on http://127.0.0.1:{port}"}}
+{"expect_http": {"method": "GET", "path": "/api/info", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}}}
+{"http_respond": {"status": 200, "body": {"version": "2.0.22"}}}
+{"expect_http": {"method": "POST", "path": "/api/session", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}, "body": {"location": {"directory": "$CWD"}}}}
+{"http_respond": {"status": 200, "body": {"data": {"id": "ses_1", "location": {"directory": "$CWD"}}}}}
+{"sse_wait": {"path": "/api/event"}}
+{"sse_emit": {"id": "evt", "type": "server.connected", "data": {}}}
+{"expect_http": {"method": "GET", "path": "/api/agent", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}, "query": {"location[directory]": "$CWD"}}}
+{"http_respond": {"status": 200, "body": {"data": [{"id": "build", "permissions": [{"action": "external_directory", "resource": "/tmp/*", "effect": "allow"}]}, {"id": "plan", "permissions": [{"action": "edit", "resource": "/plans/*", "effect": "allow"}]}]}}}
+{"expect_http": {"method": "PATCH", "path": "/api/session/ses_1", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}, "body": {"permissions": [{"action": "shell", "resource": "*", "effect": "ask"}, {"action": "edit", "resource": "*", "effect": "ask"}, {"action": "external_directory", "resource": "*", "effect": "ask"}, {"action": "external_directory", "resource": "/tmp/*", "effect": "allow"}]}}}
+{"http_respond": {"status": 200, "body": {"data": {"id": "ses_1"}}}}
+{"expect_http": {"method": "POST", "path": "/api/session/ses_1/model", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}, "body": {"model": {"providerID": "openai", "id": "gpt-5"}}}}
+{"http_respond": {"status": 200, "body": {"data": {}}}}
+{"expect_http": {"method": "POST", "path": "/api/session/ses_1/agent", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}, "body": {"agent": "build"}}}
+{"http_respond": {"status": 200, "body": {"data": {}}}}
+{"expect_http": {"method": "POST", "path": "/api/session/ses_1/prompt", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}, "body": {"text": "contract turn", "files": []}}}
+{"http_respond": {"status": 200, "body": {"data": {"id": "msg_prompt"}}}}
+{"sse_emit": {"id": "evt", "type": "session.text.delta", "data": {"sessionID": "ses_1", "assistantMessageID": "msg_1", "ordinal": 0, "delta": "Before"}}}
+{"sse_close": {}}
+{"sse_wait": {"path": "/api/event"}}
+{"sse_emit": {"id": "evt", "type": "server.connected", "data": {}}}
+{"expect_http": {"method": "GET", "path": "/api/session/active", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}}}
+{"http_respond": {"status": 200, "body": {"data": {"ses_1": {"type": "running"}}}}}
+{"expect_http": {"method": "GET", "path": "/api/session/ses_1/message", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}, "query": {"order": "desc", "limit": "50"}}}
+{"http_respond": {"status": 200, "body": {"data": [{"id": "msg_1", "type": "assistant", "agent": "build", "model": {"id": "m", "providerID": "p"}, "content": [{"type": "text", "text": ""}], "time": {"created": 2}}, {"id": "msg_prompt", "type": "user", "text": "contract turn", "time": {"created": 1}}], "cursor": {"next": "c2"}}}}
+{"expect_http": {"method": "GET", "path": "/api/session/ses_1/permission", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}}}
+{"http_respond": {"status": 200, "body": {"data": []}}}
+{"expect_http": {"method": "GET", "path": "/api/session/ses_1/form", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}}}
+{"http_respond": {"status": 200, "body": {"data": []}}}
+{"sse_emit": {"id": "evt", "type": "session.text.delta", "data": {"sessionID": "ses_1", "assistantMessageID": "msg_1", "ordinal": 0, "delta": " and after"}}}
+{"sse_emit": {"id": "evt", "type": "session.execution.succeeded", "data": {"sessionID": "ses_1"}}}

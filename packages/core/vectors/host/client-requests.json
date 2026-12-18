@@ -1,0 +1,693 @@
+[
+  {
+    "input": {
+      "steps": [
+        {
+          "do": "now",
+          "at": 1000
+        },
+        {
+          "do": "handle",
+          "kind": "editorPreflight"
+        },
+        {
+          "do": "update",
+          "requests": [
+            {
+              "requestId": "r1",
+              "kind": "editorPreflight",
+              "params": {
+                "paths": [
+                  "/w/r1"
+                ]
+              },
+              "expiresAt": 10000
+            },
+            {
+              "requestId": "r2",
+              "kind": "editorPreflight",
+              "params": {
+                "paths": [
+                  "/w/r2"
+                ]
+              },
+              "expiresAt": 10000
+            }
+          ]
+        },
+        {
+          "do": "handled",
+          "requestId": "r1",
+          "result": {
+            "blockers": []
+          }
+        },
+        {
+          "do": "responded",
+          "requestId": "r1"
+        },
+        {
+          "do": "update",
+          "requests": [
+            {
+              "requestId": "r2",
+              "kind": "editorPreflight",
+              "params": {
+                "paths": [
+                  "/w/r2"
+                ]
+              },
+              "expiresAt": 10000
+            }
+          ]
+        },
+        {
+          "do": "handled",
+          "requestId": "r2",
+          "error": {
+            "code": "internal",
+            "message": "save failed",
+            "retryable": false,
+            "uncertain": false
+          }
+        },
+        {
+          "do": "responded",
+          "requestId": "r2"
+        },
+        {
+          "do": "update",
+          "requests": []
+        }
+      ]
+    },
+    "output": [
+      [],
+      [],
+      [
+        {
+          "run": {
+            "requestId": "r1",
+            "kind": "editorPreflight",
+            "params": {
+              "paths": [
+                "/w/r1"
+              ]
+            }
+          }
+        },
+        {
+          "run": {
+            "requestId": "r2",
+            "kind": "editorPreflight",
+            "params": {
+              "paths": [
+                "/w/r2"
+              ]
+            }
+          }
+        }
+      ],
+      [
+        {
+          "respond": {
+            "requestId": "r1",
+            "result": {
+              "blockers": []
+            }
+          }
+        }
+      ],
+      [],
+      [],
+      [
+        {
+          "respond": {
+            "requestId": "r2",
+            "error": {
+              "code": "internal",
+              "message": "save failed",
+              "retryable": false,
+              "uncertain": false
+            }
+          }
+        }
+      ],
+      [],
+      []
+    ]
+  },
+  {
+    "input": {
+      "steps": [
+        {
+          "do": "now",
+          "at": 5000
+        },
+        {
+          "do": "handle",
+          "kind": "editorPreflight"
+        },
+        {
+          "do": "update",
+          "requests": [
+            {
+              "requestId": "old",
+              "kind": "editorPreflight",
+              "params": {
+                "paths": [
+                  "/w/old"
+                ]
+              },
+              "expiresAt": 5000
+            },
+            {
+              "requestId": "live",
+              "kind": "editorPreflight",
+              "params": {
+                "paths": [
+                  "/w/live"
+                ]
+              },
+              "expiresAt": 9000
+            }
+          ]
+        },
+        {
+          "do": "now",
+          "at": 9500
+        },
+        {
+          "do": "update",
+          "requests": [
+            {
+              "requestId": "old",
+              "kind": "editorPreflight",
+              "params": {
+                "paths": [
+                  "/w/old"
+                ]
+              },
+              "expiresAt": 5000
+            },
+            {
+              "requestId": "live",
+              "kind": "editorPreflight",
+              "params": {
+                "paths": [
+                  "/w/live"
+                ]
+              },
+              "expiresAt": 9000
+            },
+            {
+              "requestId": "late",
+              "kind": "editorPreflight",
+              "params": {
+                "paths": [
+                  "/w/late"
+                ]
+              },
+              "expiresAt": 9400
+            }
+          ]
+        }
+      ]
+    },
+    "output": [
+      [],
+      [],
+      [
+        {
+          "run": {
+            "requestId": "live",
+            "kind": "editorPreflight",
+            "params": {
+              "paths": [
+                "/w/live"
+              ]
+            }
+          }
+        }
+      ],
+      [],
+      []
+    ]
+  },
+  {
+    "input": {
+      "steps": [
+        {
+          "do": "now",
+          "at": 1000
+        },
+        {
+          "do": "update",
+          "requests": [
+            {
+              "requestId": "r1",
+              "kind": "editorPreflight",
+              "params": {
+                "paths": [
+                  "/w/r1"
+                ]
+              },
+              "expiresAt": 10000
+            }
+          ]
+        },
+        {
+          "do": "handle",
+          "kind": "editorPreflight"
+        },
+        {
+          "do": "handled",
+          "requestId": "r1",
+          "result": {
+            "blockers": "wrong"
+          }
+        },
+        {
+          "do": "responded",
+          "requestId": "r1",
+          "error": {
+            "code": "bad_request",
+            "message": "result does not fit",
+            "retryable": false,
+            "uncertain": false,
+            "reason": "invalid_result"
+          }
+        },
+        {
+          "do": "handled",
+          "requestId": "r1",
+          "result": {
+            "blockers": []
+          }
+        },
+        {
+          "do": "responded",
+          "requestId": "r1",
+          "error": {
+            "code": "not_found",
+            "message": "answered",
+            "retryable": false,
+            "uncertain": false,
+            "reason": "unknown_request"
+          }
+        },
+        {
+          "do": "update",
+          "requests": [
+            {
+              "requestId": "r1",
+              "kind": "editorPreflight",
+              "params": {
+                "paths": [
+                  "/w/r1"
+                ]
+              },
+              "expiresAt": 10000
+            }
+          ]
+        }
+      ]
+    },
+    "output": [
+      [],
+      [],
+      [
+        {
+          "run": {
+            "requestId": "r1",
+            "kind": "editorPreflight",
+            "params": {
+              "paths": [
+                "/w/r1"
+              ]
+            }
+          }
+        }
+      ],
+      [
+        {
+          "respond": {
+            "requestId": "r1",
+            "result": {
+              "blockers": "wrong"
+            }
+          }
+        }
+      ],
+      [
+        {
+          "run": {
+            "requestId": "r1",
+            "kind": "editorPreflight",
+            "params": {
+              "paths": [
+                "/w/r1"
+              ]
+            },
+            "refused": {
+              "code": "bad_request",
+              "message": "result does not fit",
+              "retryable": false,
+              "uncertain": false,
+              "reason": "invalid_result"
+            }
+          }
+        }
+      ],
+      [
+        {
+          "respond": {
+            "requestId": "r1",
+            "result": {
+              "blockers": []
+            }
+          }
+        }
+      ],
+      [],
+      [
+        {
+          "run": {
+            "requestId": "r1",
+            "kind": "editorPreflight",
+            "params": {
+              "paths": [
+                "/w/r1"
+              ]
+            }
+          }
+        }
+      ]
+    ]
+  },
+  {
+    "input": {
+      "steps": [
+        {
+          "do": "now",
+          "at": 1000
+        },
+        {
+          "do": "handle",
+          "kind": "editorPreflight"
+        },
+        {
+          "do": "update",
+          "requests": [
+            {
+              "requestId": "r1",
+              "kind": "editorPreflight",
+              "params": {
+                "paths": [
+                  "/w/r1"
+                ]
+              },
+              "expiresAt": 10000
+            }
+          ]
+        },
+        {
+          "do": "drop"
+        },
+        {
+          "do": "handled",
+          "requestId": "r1",
+          "result": {
+            "blockers": []
+          }
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "update",
+          "requests": [
+            {
+              "requestId": "r1",
+              "kind": "editorPreflight",
+              "params": {
+                "paths": [
+                  "/w/r1"
+                ]
+              },
+              "expiresAt": 10000
+            }
+          ]
+        },
+        {
+          "do": "handled",
+          "requestId": "r1",
+          "result": {
+            "blockers": []
+          }
+        },
+        {
+          "do": "drop"
+        },
+        {
+          "do": "responded",
+          "requestId": "r1"
+        },
+        {
+          "do": "open"
+        },
+        {
+          "do": "update",
+          "requests": [
+            {
+              "requestId": "r1",
+              "kind": "editorPreflight",
+              "params": {
+                "paths": [
+                  "/w/r1"
+                ]
+              },
+              "expiresAt": 10000
+            }
+          ]
+        }
+      ]
+    },
+    "output": [
+      [],
+      [],
+      [
+        {
+          "run": {
+            "requestId": "r1",
+            "kind": "editorPreflight",
+            "params": {
+              "paths": [
+                "/w/r1"
+              ]
+            }
+          }
+        }
+      ],
+      [],
+      [],
+      [],
+      [
+        {
+          "run": {
+            "requestId": "r1",
+            "kind": "editorPreflight",
+            "params": {
+              "paths": [
+                "/w/r1"
+              ]
+            }
+          }
+        }
+      ],
+      [
+        {
+          "respond": {
+            "requestId": "r1",
+            "result": {
+              "blockers": []
+            }
+          }
+        }
+      ],
+      [],
+      [],
+      [],
+      [
+        {
+          "run": {
+            "requestId": "r1",
+            "kind": "editorPreflight",
+            "params": {
+              "paths": [
+                "/w/r1"
+              ]
+            }
+          }
+        }
+      ]
+    ]
+  },
+  {
+    "input": {
+      "steps": [
+        {
+          "do": "now",
+          "at": 1000
+        },
+        {
+          "do": "handle",
+          "kind": "editorPreflight"
+        },
+        {
+          "do": "update",
+          "requests": [
+            {
+              "requestId": "r1",
+              "kind": "editorPreflight",
+              "params": {
+                "paths": [
+                  "/w/r1"
+                ]
+              },
+              "expiresAt": 10000
+            }
+          ]
+        },
+        {
+          "do": "update",
+          "requests": []
+        },
+        {
+          "do": "handled",
+          "requestId": "r1",
+          "result": {
+            "blockers": []
+          }
+        },
+        {
+          "do": "update",
+          "requests": [
+            {
+              "requestId": "r1",
+              "kind": "editorPreflight",
+              "params": {
+                "paths": [
+                  "/w/r1"
+                ]
+              },
+              "expiresAt": 10000
+            }
+          ]
+        },
+        {
+          "do": "unhandle",
+          "kind": "editorPreflight"
+        },
+        {
+          "do": "update",
+          "requests": [
+            {
+              "requestId": "r1",
+              "kind": "editorPreflight",
+              "params": {
+                "paths": [
+                  "/w/r1"
+                ]
+              },
+              "expiresAt": 10000
+            },
+            {
+              "requestId": "r2",
+              "kind": "editorPreflight",
+              "params": {
+                "paths": [
+                  "/w/r2"
+                ]
+              },
+              "expiresAt": 10000
+            }
+          ]
+        },
+        {
+          "do": "handle",
+          "kind": "ssh.prompt"
+        },
+        {
+          "do": "update",
+          "requests": [
+            {
+              "requestId": "r1",
+              "kind": "editorPreflight",
+              "params": {
+                "paths": [
+                  "/w/r1"
+                ]
+              },
+              "expiresAt": 10000
+            },
+            {
+              "requestId": "p1",
+              "kind": "ssh.prompt",
+              "params": {
+                "prompt": "yes?"
+              },
+              "expiresAt": 10000
+            }
+          ]
+        }
+      ]
+    },
+    "output": [
+      [],
+      [],
+      [
+        {
+          "run": {
+            "requestId": "r1",
+            "kind": "editorPreflight",
+            "params": {
+              "paths": [
+                "/w/r1"
+              ]
+            }
+          }
+        }
+      ],
+      [],
+      [],
+      [
+        {
+          "run": {
+            "requestId": "r1",
+            "kind": "editorPreflight",
+            "params": {
+              "paths": [
+                "/w/r1"
+              ]
+            }
+          }
+        }
+      ],
+      [],
+      [],
+      [],
+      [
+        {
+          "run": {
+            "requestId": "p1",
+            "kind": "ssh.prompt",
+            "params": {
+              "prompt": "yes?"
+            }
+          }
+        }
+      ]
+    ]
+  }
+]

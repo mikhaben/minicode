@@ -1,0 +1,7 @@
+{"expect_args_contain": ["--mode", "rpc", "--no-session", "--no-extensions", "--no-tools", "--no-skills", "--no-context-files"]}
+{"expect_stdin": {"type": "get_state"}}
+{"respond": {"type": "response", "id": "$id", "command": "get_state", "success": true, "data": {"sessionId": "pi-text", "model": {"provider": "anthropic", "id": "claude-haiku-4-5", "contextWindow": 200000}, "thinkingLevel": "off", "isStreaming": false, "isCompacting": false, "pendingMessageCount": 0}}}
+{"expect_stdin": {"type": "prompt"}}
+{"respond": {"type": "response", "id": "$id", "command": "prompt", "success": true, "data": {"disposition": "started"}}}
+{"spawn_grandchild": {"setsid": true}}
+{"emit": {"type": "message_update", "assistantMessageEvent": {"type": "text_delta", "delta": "partial"}}}

@@ -1,0 +1,753 @@
+{
+  "source": "server/tests/captures/t3code/opencode2_compaction/opencode_transcript.ndjson",
+  "sourceRevision": "t3code@0fe4fa40fe",
+  "scenario": "server/tests/scenarios/opencode/v2/import-t3code-opencode2_compaction.jsonl",
+  "harness": "opencode",
+  "captureHeader": {
+    "type": "transcript_start",
+    "provider": "opencode",
+    "protocol": "opencode2-http.sse",
+    "version": "2.0.18",
+    "scenario": "opencode2_compaction",
+    "metadata": {
+      "source": "opencode2-spike/recordings/compaction.ndjson",
+      "capturedAt": "2026-09-28",
+      "description": "A real OpenCode 2.0.18 session recorded at the HTTP and SSE boundary by the spike recorder: a turn, /compact through session.compact, then a turn that recalls the compacted fact. T3's per-turn instructions entry (answered 204, as 2.0.18 does) is written before the thread's first turn."
+    }
+  },
+  "fakeVersion": "2.0.18",
+  "fakeVersionEnv": "MINICODE_FAKE_VERSION_OPENCODE",
+  "sourceCliVersion": "2.0.18",
+  "replayVersionSource": "capture",
+  "driverRecords": [
+    {
+      "sourceLine": 2,
+      "record": {
+        "type": "expect_outbound",
+        "label": "event.subscribe",
+        "frame": {
+          "type": "event.subscribe"
+        }
+      }
+    },
+    {
+      "sourceLine": 3,
+      "record": {
+        "type": "expect_outbound",
+        "label": "model.list",
+        "frame": {
+          "type": "model.list",
+          "input": {
+            "location[directory]": "<any>"
+          }
+        }
+      }
+    },
+    {
+      "sourceLine": 6,
+      "record": {
+        "type": "expect_outbound",
+        "label": "session.create",
+        "frame": {
+          "type": "session.create",
+          "input": "<any>"
+        }
+      }
+    },
+    {
+      "sourceLine": 9,
+      "record": {
+        "type": "expect_outbound",
+        "label": "session.instructions.entry.put",
+        "frame": {
+          "type": "session.instructions.entry.put",
+          "input": {
+            "sessionID": "ses_f148492e3ffeQ91rU0GmbvwzYL",
+            "key": "t3-code",
+            "value": "<any>"
+          }
+        }
+      }
+    },
+    {
+      "sourceLine": 11,
+      "record": {
+        "type": "expect_outbound",
+        "label": "session.prompt",
+        "frame": {
+          "type": "session.prompt",
+          "input": {
+            "sessionID": "ses_f148492e3ffeQ91rU0GmbvwzYL",
+            "text": "<any>"
+          }
+        }
+      }
+    },
+    {
+      "sourceLine": 31,
+      "record": {
+        "type": "expect_outbound",
+        "label": "session.compact",
+        "frame": {
+          "type": "session.compact",
+          "input": {
+            "sessionID": "ses_f148492e3ffeQ91rU0GmbvwzYL"
+          }
+        }
+      }
+    },
+    {
+      "sourceLine": 48,
+      "record": {
+        "type": "expect_outbound",
+        "label": "session.prompt.2",
+        "frame": {
+          "type": "session.prompt",
+          "input": {
+            "sessionID": "ses_f148492e3ffeQ91rU0GmbvwzYL",
+            "text": "<any>"
+          }
+        }
+      }
+    }
+  ],
+  "replayVerified": false,
+  "steps": [
+    {
+      "step": 1,
+      "sourceLine": null,
+      "adaptation": "synthetic adapter: opencode/server.rs authenticated child"
+    },
+    {
+      "step": 2,
+      "sourceLine": null,
+      "adaptation": "synthetic adapter: opencode/server.rs ready line"
+    },
+    {
+      "step": 3,
+      "sourceLine": null,
+      "adaptation": "synthetic adapter: opencode/v2.rs require_auth; v2/01-plain-turn.jsonl"
+    },
+    {
+      "step": 4,
+      "sourceLine": null,
+      "adaptation": "synthetic adapter: opencode/v2.rs require_auth; v2/01-plain-turn.jsonl"
+    },
+    {
+      "step": 5,
+      "sourceLine": 6,
+      "adaptation": "Minicode create before event subscription"
+    },
+    {
+      "step": 6,
+      "sourceLine": 7,
+      "adaptation": "captured SDK response body unchanged"
+    },
+    {
+      "step": 7,
+      "sourceLine": null,
+      "adaptation": "synthetic adapter: opencode/session.rs subscribes after create"
+    },
+    {
+      "step": 8,
+      "sourceLine": 5,
+      "adaptation": "SDK envelope removed; captured SSE event unchanged"
+    },
+    {
+      "step": 9,
+      "sourceLine": 8,
+      "adaptation": "SDK envelope removed; captured SSE event unchanged"
+    },
+    {
+      "step": 10,
+      "sourceLine": null,
+      "adaptation": "synthetic adapter: v2.rs set_policy requires agent policy; synthetic empty catalog, not captured agents"
+    },
+    {
+      "step": 11,
+      "sourceLine": null,
+      "adaptation": "synthetic adapter: v2.rs set_policy requires agent policy; synthetic empty catalog, not captured agents"
+    },
+    {
+      "step": 12,
+      "sourceLine": null,
+      "adaptation": "synthetic adapter: opencode/v1.rs and v2.rs set_policy; existing plain-turn scenarios"
+    },
+    {
+      "step": 13,
+      "sourceLine": null,
+      "adaptation": "synthetic adapter: opencode/v1.rs and v2.rs set_policy; existing plain-turn scenarios"
+    },
+    {
+      "step": 14,
+      "sourceLine": null,
+      "adaptation": "synthetic adapter: v2.rs prepare; model acknowledgement only"
+    },
+    {
+      "step": 15,
+      "sourceLine": null,
+      "adaptation": "synthetic adapter: v2.rs prepare; model acknowledgement only"
+    },
+    {
+      "step": 16,
+      "sourceLine": null,
+      "adaptation": "synthetic adapter: v2.rs prepare; agent acknowledgement only"
+    },
+    {
+      "step": 17,
+      "sourceLine": null,
+      "adaptation": "synthetic adapter: v2.rs prepare; agent acknowledgement only"
+    },
+    {
+      "step": 18,
+      "sourceLine": 11,
+      "adaptation": "SDK operation mapped to Minicode HTTP route; method/path subset"
+    },
+    {
+      "step": 19,
+      "sourceLine": 12,
+      "adaptation": "captured HTTP body unchanged; SDK recorder omits status, null maps to 204"
+    },
+    {
+      "step": 20,
+      "sourceLine": 13,
+      "adaptation": "SDK envelope removed; captured SSE event unchanged"
+    },
+    {
+      "step": 21,
+      "sourceLine": 14,
+      "adaptation": "SDK envelope removed; captured SSE event unchanged"
+    },
+    {
+      "step": 22,
+      "sourceLine": 15,
+      "adaptation": "SDK envelope removed; captured SSE event unchanged"
+    },
+    {
+      "step": 23,
+      "sourceLine": 16,
+      "adaptation": "SDK envelope removed; captured SSE event unchanged"
+    },
+    {
+      "step": 24,
+      "sourceLine": 17,
+      "adaptation": "SDK envelope removed; captured SSE event unchanged"
+    },
+    {
+      "step": 25,
+      "sourceLine": 18,
+      "adaptation": "SDK envelope removed; captured SSE event unchanged"
+    },
+    {
+      "step": 26,
+      "sourceLine": 19,
+      "adaptation": "SDK envelope removed; captured SSE event unchanged"
+    },
+    {
+      "step": 27,
+      "sourceLine": 20,
+      "adaptation": "SDK envelope removed; captured SSE event unchanged"
+    },
+    {
+      "step": 28,
+      "sourceLine": 21,
+      "adaptation": "SDK envelope removed; captured SSE event unchanged"
+    },
+    {
+      "step": 29,
+      "sourceLine": 22,
+      "adaptation": "SDK envelope removed; captured SSE event unchanged"
+    },
+    {
+      "step": 30,
+      "sourceLine": 23,
+      "adaptation": "SDK envelope removed; captured SSE event unchanged"
+    },
+    {
+      "step": 31,
+      "sourceLine": 24,
+      "adaptation": "SDK envelope removed; captured SSE event unchanged"
+    },
+    {
+      "step": 32,
+      "sourceLine": 25,
+      "adaptation": "SDK envelope removed; captured SSE event unchanged"
+    },
+    {
+      "step": 33,
+      "sourceLine": 26,
+      "adaptation": "SDK envelope removed; captured SSE event unchanged"
+    },
+    {
+      "step": 34,
+      "sourceLine": 27,
+      "adaptation": "SDK envelope removed; captured SSE event unchanged"
+    },
+    {
+      "step": 35,
+      "sourceLine": 28,
+      "adaptation": "SDK envelope removed; captured SSE event unchanged"
+    },
+    {
+      "step": 36,
+      "sourceLine": 29,
+      "adaptation": "SDK envelope removed; captured SSE event unchanged"
+    },
+    {
+      "step": 37,
+      "sourceLine": 30,
+      "adaptation": "SDK envelope removed; captured SSE event unchanged"
+    },
+    {
+      "step": 38,
+      "sourceLine": null,
+      "adaptation": "synthetic adapter: v2.rs summarize installs model before compact"
+    },
+    {
+      "step": 39,
+      "sourceLine": null,
+      "adaptation": "synthetic adapter: v2.rs summarize installs model before compact"
+    },
+    {
+      "step": 40,
+      "sourceLine": 31,
+      "adaptation": "SDK operation mapped to Minicode HTTP route; method/path subset"
+    },
+    {
+      "step": 41,
+      "sourceLine": 32,
+      "adaptation": "captured HTTP body unchanged; SDK recorder omits status, null maps to 204"
+    },
+    {
+      "step": 42,
+      "sourceLine": 33,
+      "adaptation": "SDK envelope removed; captured SSE event unchanged"
+    },
+    {
+      "step": 43,
+      "sourceLine": 34,
+      "adaptation": "SDK envelope removed; captured SSE event unchanged"
+    },
+    {
+      "step": 44,
+      "sourceLine": 35,
+      "adaptation": "SDK envelope removed; captured SSE event unchanged"
+    },
+    {
+      "step": 45,
+      "sourceLine": 36,
+      "adaptation": "SDK envelope removed; captured SSE event unchanged"
+    },
+    {
+      "step": 46,
+      "sourceLine": 37,
+      "adaptation": "SDK envelope removed; captured SSE event unchanged"
+    },
+    {
+      "step": 47,
+      "sourceLine": 38,
+      "adaptation": "SDK envelope removed; captured SSE event unchanged"
+    },
+    {
+      "step": 48,
+      "sourceLine": 39,
+      "adaptation": "SDK envelope removed; captured SSE event unchanged"
+    },
+    {
+      "step": 49,
+      "sourceLine": 40,
+      "adaptation": "SDK envelope removed; captured SSE event unchanged"
+    },
+    {
+      "step": 50,
+      "sourceLine": 41,
+      "adaptation": "SDK envelope removed; captured SSE event unchanged"
+    },
+    {
+      "step": 51,
+      "sourceLine": 42,
+      "adaptation": "SDK envelope removed; captured SSE event unchanged"
+    },
+    {
+      "step": 52,
+      "sourceLine": 43,
+      "adaptation": "SDK envelope removed; captured SSE event unchanged"
+    },
+    {
+      "step": 53,
+      "sourceLine": 44,
+      "adaptation": "SDK envelope removed; captured SSE event unchanged"
+    },
+    {
+      "step": 54,
+      "sourceLine": 45,
+      "adaptation": "SDK envelope removed; captured SSE event unchanged"
+    },
+    {
+      "step": 55,
+      "sourceLine": 46,
+      "adaptation": "SDK envelope removed; captured SSE event unchanged"
+    },
+    {
+      "step": 56,
+      "sourceLine": 47,
+      "adaptation": "SDK envelope removed; captured SSE event unchanged"
+    },
+    {
+      "step": 57,
+      "sourceLine": null,
+      "adaptation": "synthetic adapter: v2.rs set_policy reads agent policy on every submit before checking cached rules; synthetic empty bootstrap catalog, not recorded agents"
+    },
+    {
+      "step": 58,
+      "sourceLine": null,
+      "adaptation": "synthetic adapter: v2.rs set_policy reads agent policy on every submit before checking cached rules; synthetic empty bootstrap catalog, not recorded agents"
+    },
+    {
+      "step": 59,
+      "sourceLine": null,
+      "adaptation": "synthetic adapter: v2.rs prepare; model acknowledgement only"
+    },
+    {
+      "step": 60,
+      "sourceLine": null,
+      "adaptation": "synthetic adapter: v2.rs prepare; model acknowledgement only"
+    },
+    {
+      "step": 61,
+      "sourceLine": null,
+      "adaptation": "synthetic adapter: v2.rs prepare; agent acknowledgement only"
+    },
+    {
+      "step": 62,
+      "sourceLine": null,
+      "adaptation": "synthetic adapter: v2.rs prepare; agent acknowledgement only"
+    },
+    {
+      "step": 63,
+      "sourceLine": 48,
+      "adaptation": "SDK operation mapped to Minicode HTTP route; method/path subset"
+    },
+    {
+      "step": 64,
+      "sourceLine": 49,
+      "adaptation": "captured HTTP body unchanged; SDK recorder omits status, null maps to 204"
+    },
+    {
+      "step": 65,
+      "sourceLine": 50,
+      "adaptation": "SDK envelope removed; captured SSE event unchanged"
+    },
+    {
+      "step": 66,
+      "sourceLine": 51,
+      "adaptation": "SDK envelope removed; captured SSE event unchanged"
+    },
+    {
+      "step": 67,
+      "sourceLine": 52,
+      "adaptation": "SDK envelope removed; captured SSE event unchanged"
+    },
+    {
+      "step": 68,
+      "sourceLine": 53,
+      "adaptation": "SDK envelope removed; captured SSE event unchanged"
+    },
+    {
+      "step": 69,
+      "sourceLine": 54,
+      "adaptation": "SDK envelope removed; captured SSE event unchanged"
+    },
+    {
+      "step": 70,
+      "sourceLine": 55,
+      "adaptation": "SDK envelope removed; captured SSE event unchanged"
+    },
+    {
+      "step": 71,
+      "sourceLine": 56,
+      "adaptation": "SDK envelope removed; captured SSE event unchanged"
+    },
+    {
+      "step": 72,
+      "sourceLine": 57,
+      "adaptation": "SDK envelope removed; captured SSE event unchanged"
+    },
+    {
+      "step": 73,
+      "sourceLine": 58,
+      "adaptation": "SDK envelope removed; captured SSE event unchanged"
+    },
+    {
+      "step": 74,
+      "sourceLine": 59,
+      "adaptation": "SDK envelope removed; captured SSE event unchanged"
+    },
+    {
+      "step": 75,
+      "sourceLine": 60,
+      "adaptation": "SDK envelope removed; captured SSE event unchanged"
+    },
+    {
+      "step": 76,
+      "sourceLine": 61,
+      "adaptation": "SDK envelope removed; captured SSE event unchanged"
+    },
+    {
+      "step": 77,
+      "sourceLine": 62,
+      "adaptation": "SDK envelope removed; captured SSE event unchanged"
+    },
+    {
+      "step": 78,
+      "sourceLine": 63,
+      "adaptation": "SDK envelope removed; captured SSE event unchanged"
+    },
+    {
+      "step": 79,
+      "sourceLine": 64,
+      "adaptation": "SDK envelope removed; captured SSE event unchanged"
+    },
+    {
+      "step": 80,
+      "sourceLine": 65,
+      "adaptation": "SDK envelope removed; captured SSE event unchanged"
+    }
+  ],
+  "retainedRecords": [
+    {
+      "sourceLine": 1,
+      "reason": "capture metadata",
+      "record": {
+        "type": "transcript_start",
+        "provider": "opencode",
+        "protocol": "opencode2-http.sse",
+        "version": "2.0.18",
+        "scenario": "opencode2_compaction",
+        "metadata": {
+          "source": "opencode2-spike/recordings/compaction.ndjson",
+          "capturedAt": "2026-09-28",
+          "description": "A real OpenCode 2.0.18 session recorded at the HTTP and SSE boundary by the spike recorder: a turn, /compact through session.compact, then a turn that recalls the compacted fact. T3's per-turn instructions entry (answered 204, as 2.0.18 does) is written before the thread's first turn."
+        }
+      },
+      "rawRecord": "{\"type\": \"transcript_start\", \"provider\": \"opencode\", \"protocol\": \"opencode2-http.sse\", \"version\": \"2.0.18\", \"scenario\": \"opencode2_compaction\", \"metadata\": {\"source\": \"opencode2-spike/recordings/compaction.ndjson\", \"capturedAt\": \"2026-09-28\", \"description\": \"A real OpenCode 2.0.18 session recorded at the HTTP and SSE boundary by the spike recorder: a turn, /compact through session.compact, then a turn that recalls the compacted fact. T3's per-turn instructions entry (answered 204, as 2.0.18 does) is written before the thread's first turn.\"}}"
+    },
+    {
+      "sourceLine": 2,
+      "reason": "unused donor request; Minicode session runtime never makes this call",
+      "record": {
+        "type": "expect_outbound",
+        "label": "event.subscribe",
+        "frame": {
+          "type": "event.subscribe"
+        }
+      },
+      "rawRecord": "{\"type\": \"expect_outbound\", \"label\": \"event.subscribe\", \"frame\": {\"type\": \"event.subscribe\"}}"
+    },
+    {
+      "sourceLine": 3,
+      "reason": "unused donor request; Minicode session runtime never makes this call",
+      "record": {
+        "type": "expect_outbound",
+        "label": "model.list",
+        "frame": {
+          "type": "model.list",
+          "input": {
+            "location[directory]": "<any>"
+          }
+        }
+      },
+      "rawRecord": "{\"type\": \"expect_outbound\", \"label\": \"model.list\", \"frame\": {\"type\": \"model.list\", \"input\": {\"location[directory]\": \"<any>\"}}}"
+    },
+    {
+      "sourceLine": 4,
+      "reason": "reply to unused donor request at line 3; no matching Minicode HTTP request, not delivered on stdout",
+      "record": {
+        "type": "emit_inbound",
+        "label": "model.list.response",
+        "frame": {
+          "type": "sdk.response",
+          "operation": "model.list",
+          "data": {
+            "location": {
+              "directory": "<work>"
+            },
+            "data": [
+              {
+                "id": "space-bunny-free",
+                "modelID": "space-bunny-free",
+                "providerID": "opencode",
+                "name": "Space Bunny Free",
+                "compatibility": {
+                  "reasoningField": "reasoning_content"
+                },
+                "package": "@opencode/ai/providers/openai-compatible",
+                "settings": {
+                  "apiKey": "public",
+                  "baseURL": "https://opencode.ai/zen/v1",
+                  "provider": "opencode"
+                },
+                "capabilities": {
+                  "tools": true,
+                  "input": [
+                    "text",
+                    "image",
+                    "video"
+                  ],
+                  "output": [
+                    "text"
+                  ]
+                },
+                "variants": [
+                  {
+                    "id": "low",
+                    "settings": {
+                      "reasoningEffort": "low"
+                    }
+                  },
+                  {
+                    "id": "medium",
+                    "settings": {
+                      "reasoningEffort": "medium"
+                    }
+                  },
+                  {
+                    "id": "high",
+                    "settings": {
+                      "reasoningEffort": "high"
+                    }
+                  },
+                  {
+                    "id": "xhigh",
+                    "settings": {
+                      "reasoningEffort": "xhigh"
+                    }
+                  },
+                  {
+                    "id": "max",
+                    "settings": {
+                      "reasoningEffort": "max"
+                    }
+                  }
+                ],
+                "time": {
+                  "released": 1790121600000
+                },
+                "cost": [
+                  {
+                    "input": 0,
+                    "output": 0,
+                    "cache": {
+                      "read": 0,
+                      "write": 0
+                    }
+                  }
+                ],
+                "status": "active",
+                "enabled": true,
+                "limit": {
+                  "context": 1048576,
+                  "input": 524288,
+                  "output": 524288
+                }
+              },
+              {
+                "id": "big-pickle",
+                "modelID": "big-pickle",
+                "providerID": "opencode",
+                "family": "big-pickle",
+                "name": "Big Pickle",
+                "compatibility": {
+                  "reasoningField": "reasoning_content"
+                },
+                "package": "@opencode/ai/providers/openai-compatible",
+                "settings": {
+                  "apiKey": "public",
+                  "baseURL": "https://opencode.ai/zen/v1",
+                  "provider": "opencode"
+                },
+                "capabilities": {
+                  "tools": true,
+                  "input": [
+                    "text"
+                  ],
+                  "output": [
+                    "text"
+                  ]
+                },
+                "variants": [],
+                "time": {
+                  "released": 1760659200000
+                },
+                "cost": [
+                  {
+                    "input": 0,
+                    "output": 0,
+                    "cache": {
+                      "read": 0,
+                      "write": 0
+                    }
+                  }
+                ],
+                "status": "active",
+                "enabled": true,
+                "limit": {
+                  "context": 200000,
+                  "input": 160000,
+                  "output": 32000
+                }
+              }
+            ]
+          }
+        }
+      },
+      "rawRecord": "{\"type\": \"emit_inbound\", \"label\": \"model.list.response\", \"frame\": {\"type\": \"sdk.response\", \"operation\": \"model.list\", \"data\": {\"location\": {\"directory\": \"<work>\"}, \"data\": [{\"id\": \"space-bunny-free\", \"modelID\": \"space-bunny-free\", \"providerID\": \"opencode\", \"name\": \"Space Bunny Free\", \"compatibility\": {\"reasoningField\": \"reasoning_content\"}, \"package\": \"@opencode/ai/providers/openai-compatible\", \"settings\": {\"apiKey\": \"public\", \"baseURL\": \"https://opencode.ai/zen/v1\", \"provider\": \"opencode\"}, \"capabilities\": {\"tools\": true, \"input\": [\"text\", \"image\", \"video\"], \"output\": [\"text\"]}, \"variants\": [{\"id\": \"low\", \"settings\": {\"reasoningEffort\": \"low\"}}, {\"id\": \"medium\", \"settings\": {\"reasoningEffort\": \"medium\"}}, {\"id\": \"high\", \"settings\": {\"reasoningEffort\": \"high\"}}, {\"id\": \"xhigh\", \"settings\": {\"reasoningEffort\": \"xhigh\"}}, {\"id\": \"max\", \"settings\": {\"reasoningEffort\": \"max\"}}], \"time\": {\"released\": 1790121600000}, \"cost\": [{\"input\": 0, \"output\": 0, \"cache\": {\"read\": 0, \"write\": 0}}], \"status\": \"active\", \"enabled\": true, \"limit\": {\"context\": 1048576, \"input\": 524288, \"output\": 524288}}, {\"id\": \"big-pickle\", \"modelID\": \"big-pickle\", \"providerID\": \"opencode\", \"family\": \"big-pickle\", \"name\": \"Big Pickle\", \"compatibility\": {\"reasoningField\": \"reasoning_content\"}, \"package\": \"@opencode/ai/providers/openai-compatible\", \"settings\": {\"apiKey\": \"public\", \"baseURL\": \"https://opencode.ai/zen/v1\", \"provider\": \"opencode\"}, \"capabilities\": {\"tools\": true, \"input\": [\"text\"], \"output\": [\"text\"]}, \"variants\": [], \"time\": {\"released\": 1760659200000}, \"cost\": [{\"input\": 0, \"output\": 0, \"cache\": {\"read\": 0, \"write\": 0}}], \"status\": \"active\", \"enabled\": true, \"limit\": {\"context\": 200000, \"input\": 160000, \"output\": 32000}}]}}}"
+    },
+    {
+      "sourceLine": 9,
+      "reason": "unused donor request; None-instructions replay profile: captured value <any> is only a matcher, no app instruction text was recorded; opencode/v2.rs prepare omits unchanged empty instructions",
+      "record": {
+        "type": "expect_outbound",
+        "label": "session.instructions.entry.put",
+        "frame": {
+          "type": "session.instructions.entry.put",
+          "input": {
+            "sessionID": "ses_f148492e3ffeQ91rU0GmbvwzYL",
+            "key": "t3-code",
+            "value": "<any>"
+          }
+        }
+      },
+      "rawRecord": "{\"type\": \"expect_outbound\", \"label\": \"session.instructions.entry.put\", \"frame\": {\"type\": \"session.instructions.entry.put\", \"input\": {\"sessionID\": \"ses_f148492e3ffeQ91rU0GmbvwzYL\", \"key\": \"t3-code\", \"value\": \"<any>\"}}}"
+    },
+    {
+      "sourceLine": 10,
+      "reason": "reply to unused donor request at line 9; no matching Minicode HTTP request, not delivered on stdout",
+      "record": {
+        "type": "emit_inbound",
+        "label": "session.instructions.entry.put.response",
+        "frame": {
+          "type": "sdk.response",
+          "operation": "session.instructions.entry.put",
+          "data": null
+        }
+      },
+      "rawRecord": "{\"type\": \"emit_inbound\", \"label\": \"session.instructions.entry.put.response\", \"frame\": {\"type\": \"sdk.response\", \"operation\": \"session.instructions.entry.put\", \"data\": null}}"
+    },
+    {
+      "sourceLine": 66,
+      "reason": "capture metadata",
+      "record": {
+        "type": "runtime_exit",
+        "status": "success"
+      },
+      "rawRecord": "{\"type\": \"runtime_exit\", \"status\": \"success\"}"
+    }
+  ],
+  "replayBlockers": [],
+  "constraints": [
+    "No capture timestamps become sleeps.",
+    "Raw originals are unchanged.",
+    "Synthetic adapter replies are not captured CLI output."
+  ]
+}

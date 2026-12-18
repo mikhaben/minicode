@@ -1,0 +1,29 @@
+// File : tb_counter.sv
+module tb_counter ();
+
+    logic       clk;
+    logic       rst_n;
+    logic       enable;
+    logic [3:0] count;
+
+    // Connect the counter under test
+    counter  dut (   .clk (clk),
+            .rst_n (rst_n),
+            .enable (enable),
+            .count (count));
+
+    // Free-running clock
+    always #5 clk = ~clk;
+
+    initial begin
+    clk = 0;
+    rst_n <= 0;
+    enable <= 0;
+
+    #12 rst_n <= 1;
+    #10     enable <= 1;
+    #80     enable <= 0;
+    #20     assert (count == 4'd8) else $error("count is %0d", count);
+    $finish;
+    end
+endmodule

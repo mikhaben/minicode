@@ -1,0 +1,30 @@
+# MP/opencode/opencodeLive.test.ts:777 "looks up ancestry for an existing child whose creation was not observed", on the 2.x routes
+# The stop refuses the permission without the synthetic steer (E2E retest R1: OpenCode kept it and delivered it with the next prompt).
+{"http_reject_unauthenticated": {}}
+{"http_listen": {"ready_line": "opencode server listening on http://127.0.0.1:{port}"}}
+{"expect_http": {"method": "GET", "path": "/api/info", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}}}
+{"http_respond": {"status": 200, "body": {"version": "2.0.22"}}}
+{"expect_http": {"method": "POST", "path": "/api/session", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}, "body": {"location": {"directory": "$CWD"}}}}
+{"http_respond": {"status": 200, "body": {"data": {"id": "ses_1", "location": {"directory": "$CWD"}}}}}
+{"sse_wait": {"path": "/api/event"}}
+{"sse_emit": {"id": "evt", "type": "server.connected", "data": {}}}
+{"expect_http": {"method": "GET", "path": "/api/agent", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}, "query": {"location[directory]": "$CWD"}}}
+{"http_respond": {"status": 200, "body": {"data": [{"id": "build", "permissions": [{"action": "external_directory", "resource": "/tmp/*", "effect": "allow"}, {"action": "shell", "resource": "*", "effect": "allow"}]}]}}}
+{"expect_http": {"method": "PATCH", "path": "/api/session/ses_1", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}, "body": {"permissions": [{"action": "shell", "resource": "*", "effect": "ask"}, {"action": "edit", "resource": "*", "effect": "ask"}, {"action": "external_directory", "resource": "*", "effect": "ask"}, {"action": "external_directory", "resource": "/tmp/*", "effect": "allow"}]}}}
+{"http_respond": {"status": 200, "body": {"data": {"id": "ses_1"}}}}
+{"expect_http": {"method": "POST", "path": "/api/session/ses_1/model", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}, "body": {"model": {"providerID": "openai", "id": "gpt-5"}}}}
+{"http_respond": {"status": 200, "body": {"data": {}}}}
+{"expect_http": {"method": "POST", "path": "/api/session/ses_1/agent", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}, "body": {"agent": "build"}}}
+{"http_respond": {"status": 200, "body": {"data": {}}}}
+{"expect_http": {"method": "POST", "path": "/api/session/ses_1/prompt", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}, "body": {"text": "contract turn", "files": []}}}
+{"http_respond": {"status": 200, "body": {"data": {"id": "msg_prompt"}}}}
+{"sse_emit": {"id": "evt", "type": "session.created", "data": {"sessionID": "ses_child", "parentID": "ses_1"}}}
+{"sse_emit": {"id": "evt", "type": "permission.asked", "data": {"id": "permission_child", "sessionID": "session_grandchild", "action": "external_directory", "resources": ["/home/user/*"], "source": {"type": "tool", "messageID": "message_child", "id": "call_permission_child"}}}}
+{"expect_http": {"method": "GET", "path": "/api/session/session_grandchild", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}}}
+{"http_respond": {"status": 200, "body": {"data": {"id": "session_grandchild", "parentID": "session_child"}}}}
+{"expect_http": {"method": "GET", "path": "/api/session/session_child", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}}}
+{"http_respond": {"status": 200, "body": {"data": {"id": "session_child", "parentID": "ses_1"}}}}
+{"expect_http": {"method": "POST", "path": "/api/session/session_grandchild/permission/permission_child/reply", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}, "body": {"decision": "reject", "message": "The user declined this request."}}}
+{"http_respond": {"status": 200, "body": {"data": true}}}
+{"expect_http": {"method": "POST", "path": "/api/session/ses_1/interrupt", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}}}
+{"http_respond": {"status": 200, "body": {"data": {}}}}

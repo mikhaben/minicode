@@ -1,0 +1,63 @@
+# EAS packs a phone build's upload by this file alone, ignoring every .gitignore, so it repeats
+# git's rules before adding what the phone apps never build from.
+
+# Git's rules: the root .gitignore and each app's.
+target/
+.wire-target/
+node_modules/
+dist/
+dist-ssr/
+.ui-checks/
+.payload-target/
+.DS_Store
+*.log
+*.local
+.env
+.env.*
+!.env.example
+google-services*.json
+credentials.json
+.expo/
+web-build/
+expo-env.d.ts
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.pem
+.metro-health-check*
+*.tsbuildinfo
+mobile/minicode-mobile/ios/
+mobile/minicode-mobile/android/
+mobile/minibot-mobile/ios/
+mobile/minibot-mobile/android/
+
+# The history EAS would otherwise ship beside the files.
+.git
+/.agents/skills/minicode-owner-db-migration/
+/.claude/skills/minicode-owner-db-migration
+
+# Plans and their mocks.
+docs/
+
+# The daemon: the phone apps use only the protocol types generated from its schema.
+backend/
+
+# Desktop tooling: pnpm needs its manifests to install the workspace's lockfile.
+desktop/*
+!desktop/package.json
+!desktop/mock-server/
+!desktop/parity/
+!desktop/editor-format/
+!desktop/replay/
+desktop/mock-server/*
+!desktop/mock-server/package.json
+desktop/parity/*
+!desktop/parity/package.json
+desktop/editor-format/*
+!desktop/editor-format/package.json
+desktop/replay/*
+!desktop/replay/package.json

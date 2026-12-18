@@ -1,0 +1,28 @@
+# W24 against OpenCode v2.0.32: a Stop while no turn runs interrupts the background subagent the turn left running, as a Stop of that subagent alone does (42-native-subagent-stop); OpenCode keeps running background jobs across a server restart (packages/core/src/session/execution/restart.ts), so ending the server would not stop it
+{"http_reject_unauthenticated": {}}
+{"http_listen": {"ready_line": "opencode server listening on http://127.0.0.1:{port}"}}
+{"expect_http": {"method": "GET", "path": "/api/info", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}}}
+{"http_respond": {"status": 200, "body": {"version": "2.0.32"}}}
+{"expect_http": {"method": "POST", "path": "/api/session", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}, "body": {"location": {"directory": "$CWD"}}}}
+{"http_respond": {"status": 200, "body": {"data": {"id": "ses_1", "location": {"directory": "$CWD"}}}}}
+{"sse_wait": {"path": "/api/event"}}
+{"sse_emit": {"id": "evt", "type": "server.connected", "data": {}}}
+{"expect_http": {"method": "GET", "path": "/api/agent", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}, "query": {"location[directory]": "$CWD"}}}
+{"http_respond": {"status": 200, "body": {"data": [{"id": "build", "permissions": [{"action": "external_directory", "resource": "/tmp/*", "effect": "allow"}, {"action": "shell", "resource": "*", "effect": "allow"}]}]}}}
+{"expect_http": {"method": "PATCH", "path": "/api/session/ses_1", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}, "body": {"permissions": [{"action": "shell", "resource": "*", "effect": "ask"}, {"action": "edit", "resource": "*", "effect": "ask"}, {"action": "external_directory", "resource": "*", "effect": "ask"}, {"action": "external_directory", "resource": "/tmp/*", "effect": "allow"}]}}}
+{"http_respond": {"status": 200, "body": {"data": {"id": "ses_1"}}}}
+{"expect_http": {"method": "POST", "path": "/api/session/ses_1/model", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}, "body": {"model": {"providerID": "openai", "id": "gpt-5"}}}}
+{"http_respond": {"status": 200, "body": {"data": {}}}}
+{"expect_http": {"method": "POST", "path": "/api/session/ses_1/agent", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}, "body": {"agent": "build"}}}
+{"http_respond": {"status": 200, "body": {"data": {}}}}
+{"expect_http": {"method": "POST", "path": "/api/session/ses_1/prompt", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}, "body": {"text": "contract turn", "files": []}}}
+{"http_respond": {"status": 200, "body": {"data": {"id": "msg_prompt"}}}}
+{"sse_emit": {"id": "evt", "type": "session.created", "data": {"sessionID": "ses_child", "parentID": "ses_1"}}}
+{"sse_emit": {"id": "evt", "type": "session.tool.input.started", "data": {"sessionID": "ses_1", "id": "call_agent", "name": "subagent"}}}
+{"sse_emit": {"id": "evt", "type": "session.tool.called", "data": {"sessionID": "ses_1", "id": "call_agent", "name": "subagent", "input": {"agent": "general", "prompt": "Investigate", "description": "Investigate auth", "background": true}}}}
+{"sse_emit": {"id": "evt", "type": "session.tool.progress", "data": {"sessionID": "ses_1", "id": "call_agent", "metadata": {"sessionID": "ses_child", "status": "running"}}}}
+{"sse_emit": {"id": "evt", "type": "session.tool.success", "data": {"sessionID": "ses_1", "id": "call_agent", "content": [{"type": "text", "text": "The subagent is working in the background (sessionID: ses_child)."}], "metadata": {"sessionID": "ses_child", "status": "running"}}}}
+{"sse_emit": {"id": "evt", "type": "session.execution.succeeded", "data": {"sessionID": "ses_1"}}}
+{"expect_http": {"method": "POST", "path": "/api/session/ses_child/interrupt", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}}}
+{"http_respond": {"status": 200, "body": {"interrupted": true}}}
+{"sse_emit": {"id": "evt", "type": "session.inbox.enqueued", "data": {"sessionID": "ses_1", "inboxID": "msg_done", "item": {"type": "synthetic", "payload": {"text": "<subagent sessionID=\"ses_child\" state=\"cancelled\" description=\"Investigate auth\">\nSubagent cancelled\n</subagent>", "metadata": {"source": "subagent", "childID": "ses_child", "agent": "General", "state": "cancelled"}}, "delivery": "steer"}}}}

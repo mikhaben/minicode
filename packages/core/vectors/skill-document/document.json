@@ -1,0 +1,217 @@
+[
+  {
+    "input": {
+      "text": "# No header\n\nBody"
+    },
+    "output": {
+      "body": "# No header\n\nBody"
+    }
+  },
+  {
+    "input": {
+      "text": "---\nname: unfinished\n# Heading"
+    },
+    "output": {
+      "body": "---\nname: unfinished\n# Heading"
+    }
+  },
+  {
+    "input": {
+      "text": "---\nname: fixture\ndescription: >-\n  First line\n  Second line\n# harness\nmodel: fixture\nallowed-tools: Read, Bash(git add:*, git commit:*)\n---\n\n# Body"
+    },
+    "output": {
+      "header": {
+        "description": "First line Second line",
+        "tags": [
+          "model: fixture",
+          "Read",
+          "Bash(git add:*, git commit:*)"
+        ]
+      },
+      "body": "\n# Body"
+    }
+  },
+  {
+    "input": {
+      "text": "---\ndescription: |+\n  First line\n    Indented\n  # kept\n\n---\n\n# Body"
+    },
+    "output": {
+      "header": {
+        "description": "First line\n  Indented\n# kept",
+        "tags": []
+      },
+      "body": "\n# Body"
+    }
+  },
+  {
+    "input": {
+      "text": "---\ndescription: >\n  first\n  second\n\n  next paragraph\n\n---\n\n# Body"
+    },
+    "output": {
+      "header": {
+        "description": "first second\nnext paragraph",
+        "tags": []
+      },
+      "body": "\n# Body"
+    }
+  },
+  {
+    "input": {
+      "text": "---\ndescription: runs on\n  a second line\n---\n\n# Body"
+    },
+    "output": {
+      "header": {
+        "description": "runs on a second line",
+        "tags": []
+      },
+      "body": "\n# Body"
+    }
+  },
+  {
+    "input": {
+      "text": "---\nallowed-tools:\n  - Read\n  - 'Bash(git status:*)'\ntags:\n- mac\n- disk # ignored\ntools: [Grep, \"Glob\"]\n---\n\n# Body"
+    },
+    "output": {
+      "header": {
+        "description": "",
+        "tags": [
+          "Read",
+          "Bash(git status:*)",
+          "tags: mac",
+          "tags: disk",
+          "tools: Grep",
+          "tools: Glob"
+        ]
+      },
+      "body": "\n# Body"
+    }
+  },
+  {
+    "input": {
+      "text": "---\nname: x\nmetadata:\n  author: Fixture\n  short-description: Synthetic\nlicense: 'Apache ''2'' quotes'\nmodel: \"escaped \\\"quotes\\\" and \\n newline\" # ignored\n---\n\n# Body"
+    },
+    "output": {
+      "header": {
+        "description": "",
+        "tags": [
+          "author: Fixture",
+          "short-description: Synthetic",
+          "license: Apache '2' quotes",
+          "model: escaped \"quotes\" and \n newline"
+        ]
+      },
+      "body": "\n# Body"
+    }
+  },
+  {
+    "input": {
+      "text": "---\ndescription: [one, two]\ndisallowed-tools: Write Grep\nuser-invocable: false\n---\n\n# Body"
+    },
+    "output": {
+      "header": {
+        "description": "one, two",
+        "tags": [
+          "disallowed-tools: Write",
+          "disallowed-tools: Grep",
+          "user-invocable: false"
+        ]
+      },
+      "body": "\n# Body"
+    }
+  },
+  {
+    "input": {
+      "text": "---\ndescription: \"never closed\n---\n\n# Body"
+    },
+    "output": {
+      "header": {
+        "source": "description: \"never closed"
+      },
+      "body": "\n# Body"
+    }
+  },
+  {
+    "input": {
+      "text": "---\njust a line\n---\n\n# Body"
+    },
+    "output": {
+      "header": {
+        "source": "just a line"
+      },
+      "body": "\n# Body"
+    }
+  },
+  {
+    "input": {
+      "text": "---\nmeta: {deep: value}\n---\n\n# Body"
+    },
+    "output": {
+      "header": {
+        "source": "meta: {deep: value}"
+      },
+      "body": "\n# Body"
+    }
+  },
+  {
+    "input": {
+      "text": "---\nmeta:\n  deep:\n    key: value\n---\n\n# Body"
+    },
+    "output": {
+      "header": {
+        "source": "meta:\n  deep:\n    key: value"
+      },
+      "body": "\n# Body"
+    }
+  },
+  {
+    "input": {
+      "text": "---\nmeta:\n  - one\n  other: mixed\n---\n\n# Body"
+    },
+    "output": {
+      "header": {
+        "source": "meta:\n  - one\n  other: mixed"
+      },
+      "body": "\n# Body"
+    }
+  },
+  {
+    "input": {
+      "text": "---\nallowed-tools: [Read,\n  Bash(git add:*, git commit:*), Write]\n---\n\n# Body"
+    },
+    "output": {
+      "header": {
+        "description": "",
+        "tags": [
+          "Read",
+          "Bash(git add:*, git commit:*)",
+          "Write"
+        ]
+      },
+      "body": "\n# Body"
+    }
+  },
+  {
+    "input": {
+      "text": "---\n\n---\n\n# Body"
+    },
+    "output": {
+      "header": {
+        "description": "",
+        "tags": []
+      },
+      "body": "\n# Body"
+    }
+  },
+  {
+    "input": {
+      "text": "﻿---\r\nname: bom\r\ndescription: Fixture\r\n---\r\nBody"
+    },
+    "output": {
+      "header": {
+        "description": "Fixture",
+        "tags": []
+      },
+      "body": "Body"
+    }
+  }
+]

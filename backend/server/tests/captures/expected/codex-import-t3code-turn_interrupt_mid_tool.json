@@ -1,0 +1,12 @@
+[
+  {
+    "messages": [],
+    "tools": [
+      {
+        "id": "exec-0ce96e49-aa1c-4bae-b4f8-687a7473017c",
+        "title": "/bin/bash -lc \"node -e \\\"console.log('interrupt fixture tool started'); setTimeout(() => {}, 30000)\\\"\"",
+        "status": "in_progress"
+      }
+    ]
+  }
+]

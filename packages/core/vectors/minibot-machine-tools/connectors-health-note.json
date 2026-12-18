@@ -1,0 +1,197 @@
+[
+  {
+    "input": {
+      "servers": [
+        {
+          "provider": "claude",
+          "name": "github",
+          "scope": "user",
+          "configPath": "/synthetic/.mcp.json",
+          "transport": "stdio",
+          "enabled": true
+        },
+        {
+          "provider": "claude",
+          "name": "off",
+          "scope": "user",
+          "configPath": "/synthetic/.mcp.json",
+          "transport": "stdio",
+          "enabled": false
+        },
+        {
+          "provider": "claude",
+          "name": "project-one",
+          "scope": "project",
+          "configPath": "/synthetic/.mcp.json",
+          "transport": "stdio",
+          "enabled": true
+        },
+        {
+          "provider": "claude",
+          "name": "local-one",
+          "scope": "local",
+          "configPath": "/synthetic/.mcp.json",
+          "transport": "stdio",
+          "enabled": true
+        },
+        {
+          "provider": "codex",
+          "name": "linear",
+          "scope": "user",
+          "configPath": "/synthetic/.mcp.json",
+          "transport": "http",
+          "enabled": true
+        },
+        {
+          "provider": "gemini",
+          "name": "other-cli",
+          "scope": "user",
+          "configPath": "/synthetic/.mcp.json",
+          "transport": "stdio",
+          "enabled": true
+        }
+      ]
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "checkedAt": 5,
+      "servers": [
+        {
+          "provider": "claude",
+          "name": "github",
+          "scope": "user",
+          "configPath": "/synthetic/.mcp.json",
+          "transport": "stdio",
+          "enabled": true
+        },
+        {
+          "provider": "claude",
+          "name": "ok",
+          "scope": "user",
+          "configPath": "/synthetic/.mcp.json",
+          "transport": "stdio",
+          "enabled": true,
+          "health": {
+            "state": "connected",
+            "status": "✓ Connected"
+          }
+        },
+        {
+          "provider": "claude",
+          "name": "ok-warn",
+          "scope": "user",
+          "configPath": "/synthetic/.mcp.json",
+          "transport": "stdio",
+          "enabled": true,
+          "health": {
+            "state": "connected",
+            "status": "! Connected · tools fetch failed"
+          }
+        },
+        {
+          "provider": "claude",
+          "name": "auth",
+          "scope": "user",
+          "configPath": "/synthetic/.mcp.json",
+          "transport": "stdio",
+          "enabled": true,
+          "health": {
+            "state": "needsAuth",
+            "status": "⚠ Needs authentication"
+          }
+        },
+        {
+          "provider": "claude",
+          "name": "fail",
+          "scope": "user",
+          "configPath": "/synthetic/.mcp.json",
+          "transport": "stdio",
+          "enabled": true,
+          "health": {
+            "state": "failed",
+            "status": "✘ Failed to connect — HTTP 404"
+          }
+        },
+        {
+          "provider": "claude",
+          "name": "wait",
+          "scope": "user",
+          "configPath": "/synthetic/.mcp.json",
+          "transport": "stdio",
+          "enabled": true,
+          "health": {
+            "state": "pending",
+            "status": "⏸ Pending approval (run claude to approve)"
+          }
+        },
+        {
+          "provider": "claude",
+          "name": "off-here",
+          "scope": "user",
+          "configPath": "/synthetic/.mcp.json",
+          "transport": "stdio",
+          "enabled": true,
+          "health": {
+            "state": "disabled",
+            "status": "⊘ Disabled for this project (re-enable via /mcp)"
+          }
+        },
+        {
+          "provider": "claude",
+          "name": "unset",
+          "scope": "user",
+          "configPath": "/synthetic/.mcp.json",
+          "transport": "stdio",
+          "enabled": true,
+          "health": {
+            "state": "notConfigured",
+            "status": "Not configured"
+          }
+        },
+        {
+          "provider": "claude",
+          "name": "odd",
+          "scope": "user",
+          "configPath": "/synthetic/.mcp.json",
+          "transport": "stdio",
+          "enabled": true,
+          "health": {
+            "state": "unknown",
+            "status": "?? something new"
+          }
+        },
+        {
+          "provider": "claude",
+          "name": "odd-empty",
+          "scope": "user",
+          "configPath": "/synthetic/.mcp.json",
+          "transport": "stdio",
+          "enabled": true,
+          "health": {
+            "state": "unknown",
+            "status": ""
+          }
+        }
+      ]
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "healthError": "claude mcp list timed out",
+      "servers": [
+        {
+          "provider": "claude",
+          "name": "github",
+          "scope": "user",
+          "configPath": "/synthetic/.mcp.json",
+          "transport": "stdio",
+          "enabled": true
+        }
+      ]
+    },
+    "output": "Couldn’t check Claude Code’s servers: claude mcp list timed out"
+  }
+]

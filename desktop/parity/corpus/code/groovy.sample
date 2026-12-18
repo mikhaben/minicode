@@ -1,0 +1,19 @@
+import groovy.transform.Immutable
+
+@Immutable
+class Lantern {
+    String name
+    int price
+}
+
+def stock = [
+    new Lantern(name: 'harbor', price: 9),
+    new Lantern(name: 'garden', price: 14),
+]
+def cheap = stock.findAll { it.price < 10 }*.name
+def byName = stock.collectEntries { [(it.name): it.price] }
+
+println "Cheap lanterns: ${cheap.join(', ')}"
+assert byName.garden == 14
+/* Totals in credits */
+println "Total: ${stock.sum { it.price }} credits"

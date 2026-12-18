@@ -1,0 +1,32 @@
+[
+  {
+    "messages": [
+      "I'll run those two commands in sequence.",
+      "First command done. Now the second:",
+      "The second call returned an execution error rather than output. Let me retry once to check whether it's transient:",
+      "Here's what happened:\n\n- **`echo FIRST`** — succeeded. Output: `FIRST`\n- **`echo SECOND`** — failed. Returned a tool-level error: `Unable to execute command: echo SECOND`. No stdout, no exit code, no stderr content (the error payload's `content` array was empty).\n- **Retry of `echo SECOND`** — same error.\n- **Diagnostic probe (`echo THIRD_PROBE`)** — also failed identically.\n\nSo the second command never ran. This isn't specific to the string \"SECOND\" — every shell call after the first one failed at the same layer, which points to the shell tool itself breaking after the first invocation in this session rather than anything about the command.\n\nTo be clear about what I do *not* know: the error is a generic \"unable to execute\" with no underlying cause, so I can't tell from this whether it's a sandbox/session issue, a tool-state issue, or something on the host. I also can't confirm from the first success that the environment is otherwise healthy, since that call predates the breakage.\n\nIf you want, I can try again shortly, or test the shell tool with a different working directory to narrow down whether it's path-related. Otherwise the tool likely needs a session restart to recover."
+    ],
+    "tools": [
+      {
+        "id": "ses_f1483bd0affez3sG5IbKgOai7e:call_function_dhm47qqj6kq7_1",
+        "title": "echo FIRST",
+        "status": "completed"
+      },
+      {
+        "id": "ses_f1483bd0affez3sG5IbKgOai7e:call_function_493baq68fweu_1",
+        "title": "echo SECOND",
+        "status": "failed"
+      },
+      {
+        "id": "ses_f1483bd0affez3sG5IbKgOai7e:call_function_9notyrs0ad2u_1",
+        "title": "echo SECOND",
+        "status": "failed"
+      },
+      {
+        "id": "ses_f1483bd0affez3sG5IbKgOai7e:call_function_xbanzmf7lvs6_1",
+        "title": "echo THIRD_PROBE",
+        "status": "failed"
+      }
+    ]
+  }
+]

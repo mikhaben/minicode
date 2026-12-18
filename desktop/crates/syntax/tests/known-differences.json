@@ -1,0 +1,37 @@
+{
+  "angular-ts": {
+    "matching": 614,
+    "total": 633,
+    "first": "line 22 column 5 `div`: Shiki #85e89d/0 vs native #9ecbff/0"
+  },
+  "fortran-fixed-form": {
+    "matching": 444,
+    "total": 477,
+    "first": "line 5 column 9 `PRINT`: Shiki #f97583/0 vs native #e1e4e8/0"
+  },
+  "fortran-free-form": {
+    "matching": 425,
+    "total": 430,
+    "first": "line 18 column 5 `print`: Shiki #f97583/0 vs native #e1e4e8/0"
+  },
+  "haxe": {
+    "matching": 696,
+    "total": 741,
+    "first": "line 12 column 10 `heavy`: Shiki #9ecbff/0 vs native #e1e4e8/0"
+  },
+  "hxml": {
+    "matching": 303,
+    "total": 389,
+    "first": "line 4 column 23 `sys')`: Shiki #9ecbff/0 vs native #e1e4e8/0"
+  },
+  "ts-tags": {
+    "matching": 419,
+    "total": 920,
+    "first": "line 4 column 25 ```: Shiki #e1e4e8/0 vs native #9ecbff/0"
+  },
+  "yaml": {
+    "matching": 693,
+    "total": 803,
+    "first": "line 34 column 7 `-`: Shiki #e1e4e8/0 vs native #9ecbff/0"
+  }
+}

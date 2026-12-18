@@ -1,0 +1,20 @@
+[
+  {
+    "input": {
+      "expiresAt": 300000
+    },
+    "output": 0
+  },
+  {
+    "input": {
+      "expiresAt": 1767225600000
+    },
+    "output": 1767225300000
+  },
+  {
+    "input": {
+      "expiresAt": 0
+    },
+    "output": -300000
+  }
+]

@@ -1,0 +1,702 @@
+{
+  "source": "server/tests/captures/t3code/claude_background_task_wake/claude_transcript.ndjson",
+  "sourceRevision": "t3code@0fe4fa40fe",
+  "scenario": "server/tests/scenarios/claude/import-t3code-claude_background_task_wake.jsonl",
+  "harness": "claude",
+  "captureHeader": {
+    "type": "transcript_start",
+    "provider": "claudeAgent",
+    "protocol": "claude-agent-sdk.query",
+    "version": "0.2.111",
+    "scenario": "claude_background_task_wake",
+    "metadata": {
+      "prompts": [
+        "Live-test a background Bash wake. You must call the Bash tool before replying. Do exactly this, with no extra steps.\n\n1) Call the Bash tool with run_in_background set to true and this exact command:\n   sleep 8 && echo BG_DONE\n2) After that tool call returns, reply with exactly STARTED and stop. Do not poll, read its output, or wait for it.\n3) When its completion is reported later, reply with exactly WAKE_DONE and stop.",
+        "Reply with exactly: USER_REPLY"
+      ],
+      "model": "claude-sonnet-4-6",
+      "nativeSessionId": "7901ee61-9647-498d-b68d-ecdcb93bae84",
+      "queryMode": "streaming",
+      "tools": "claude_code",
+      "permissionMode": "bypassPermissions",
+      "backgroundWakeCounts": [
+        1,
+        0
+      ],
+      "generatedBy": "recordClaudeAgentSdkReplayTranscript"
+    }
+  },
+  "fakeVersion": "2.1.281",
+  "fakeVersionEnv": "MINICODE_FAKE_VERSION_CLAUDE",
+  "sourceCliVersion": "2.1.281",
+  "replayVersionSource": "capture",
+  "driverRecords": [
+    {
+      "sourceLine": 2,
+      "record": {
+        "type": "expect_outbound",
+        "label": "query.open",
+        "frame": {
+          "type": "query.open",
+          "options": {
+            "model": "claude-sonnet-4-6",
+            "tools": {
+              "type": "preset",
+              "preset": "claude_code"
+            },
+            "permissionMode": "bypassPermissions",
+            "settings": {
+              "showThinkingSummaries": true
+            },
+            "allowDangerouslySkipPermissions": true,
+            "sessionId": "7901ee61-9647-498d-b68d-ecdcb93bae84"
+          }
+        }
+      }
+    },
+    {
+      "sourceLine": 3,
+      "record": {
+        "type": "expect_outbound",
+        "label": "prompt.offer:1",
+        "frame": {
+          "type": "prompt.offer",
+          "message": {
+            "type": "user",
+            "message": {
+              "role": "user",
+              "content": "Live-test a background Bash wake. You must call the Bash tool before replying. Do exactly this, with no extra steps.\n\n1) Call the Bash tool with run_in_background set to true and this exact command:\n   sleep 8 && echo BG_DONE\n2) After that tool call returns, reply with exactly STARTED and stop. Do not poll, read its output, or wait for it.\n3) When its completion is reported later, reply with exactly WAKE_DONE and stop."
+            },
+            "parent_tool_use_id": null
+          }
+        }
+      }
+    },
+    {
+      "sourceLine": 99,
+      "record": {
+        "type": "expect_outbound",
+        "label": "prompt.offer:2",
+        "frame": {
+          "type": "prompt.offer",
+          "message": {
+            "type": "user",
+            "message": {
+              "role": "user",
+              "content": "Reply with exactly: USER_REPLY"
+            },
+            "parent_tool_use_id": null
+          }
+        }
+      }
+    }
+  ],
+  "replayVerified": false,
+  "steps": [
+    {
+      "step": 1,
+      "sourceLine": null,
+      "adaptation": "synthetic adapter: claude/profile.rs launch protocol"
+    },
+    {
+      "step": 2,
+      "sourceLine": null,
+      "adaptation": "synthetic adapter: claude/session.rs:343-348"
+    },
+    {
+      "step": 3,
+      "sourceLine": null,
+      "adaptation": "synthetic adapter: claude/session.rs initialize; 01-plain-turn.jsonl; deterministic first control id mc_1"
+    },
+    {
+      "step": 4,
+      "sourceLine": 2,
+      "adaptation": "SDK query options use Minicode CLI launch template"
+    },
+    {
+      "step": 5,
+      "sourceLine": 3,
+      "adaptation": "SDK prompt becomes Minicode user request; subset type only"
+    },
+    {
+      "step": 6,
+      "sourceLine": 4,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 7,
+      "sourceLine": 5,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 8,
+      "sourceLine": 6,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 9,
+      "sourceLine": 7,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 10,
+      "sourceLine": 8,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 11,
+      "sourceLine": 9,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 12,
+      "sourceLine": 10,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 13,
+      "sourceLine": 11,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 14,
+      "sourceLine": 12,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 15,
+      "sourceLine": 13,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 16,
+      "sourceLine": 14,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 17,
+      "sourceLine": 15,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 18,
+      "sourceLine": 16,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 19,
+      "sourceLine": 17,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 20,
+      "sourceLine": 18,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 21,
+      "sourceLine": 19,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 22,
+      "sourceLine": 20,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 23,
+      "sourceLine": 21,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 24,
+      "sourceLine": 22,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 25,
+      "sourceLine": 23,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 26,
+      "sourceLine": 24,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 27,
+      "sourceLine": 25,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 28,
+      "sourceLine": 26,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 29,
+      "sourceLine": 27,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 30,
+      "sourceLine": 28,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 31,
+      "sourceLine": 29,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 32,
+      "sourceLine": 30,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 33,
+      "sourceLine": 31,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 34,
+      "sourceLine": 32,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 35,
+      "sourceLine": 33,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 36,
+      "sourceLine": 34,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 37,
+      "sourceLine": 35,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 38,
+      "sourceLine": 36,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 39,
+      "sourceLine": 37,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 40,
+      "sourceLine": 38,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 41,
+      "sourceLine": 39,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 42,
+      "sourceLine": 40,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 43,
+      "sourceLine": 41,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 44,
+      "sourceLine": 42,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 45,
+      "sourceLine": 43,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 46,
+      "sourceLine": 44,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 47,
+      "sourceLine": 45,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 48,
+      "sourceLine": 46,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 49,
+      "sourceLine": 47,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 50,
+      "sourceLine": 48,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 51,
+      "sourceLine": 49,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 52,
+      "sourceLine": 50,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 53,
+      "sourceLine": 51,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 54,
+      "sourceLine": 52,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 55,
+      "sourceLine": 53,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 56,
+      "sourceLine": 54,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 57,
+      "sourceLine": 55,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 58,
+      "sourceLine": 56,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 59,
+      "sourceLine": 57,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 60,
+      "sourceLine": 58,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 61,
+      "sourceLine": 59,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 62,
+      "sourceLine": 60,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 63,
+      "sourceLine": 61,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 64,
+      "sourceLine": 62,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 65,
+      "sourceLine": 63,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 66,
+      "sourceLine": 64,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 67,
+      "sourceLine": 65,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 68,
+      "sourceLine": 66,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 69,
+      "sourceLine": 67,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 70,
+      "sourceLine": 68,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 71,
+      "sourceLine": 69,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 72,
+      "sourceLine": 70,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 73,
+      "sourceLine": 71,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 74,
+      "sourceLine": 72,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 75,
+      "sourceLine": 73,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 76,
+      "sourceLine": 74,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 77,
+      "sourceLine": 75,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 78,
+      "sourceLine": 76,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 79,
+      "sourceLine": 77,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 80,
+      "sourceLine": 78,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 81,
+      "sourceLine": 79,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 82,
+      "sourceLine": 80,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 83,
+      "sourceLine": 81,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 84,
+      "sourceLine": 82,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 85,
+      "sourceLine": 83,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 86,
+      "sourceLine": 84,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 87,
+      "sourceLine": 85,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 88,
+      "sourceLine": 86,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 89,
+      "sourceLine": 87,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 90,
+      "sourceLine": 88,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 91,
+      "sourceLine": 89,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 92,
+      "sourceLine": 90,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 93,
+      "sourceLine": 91,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 94,
+      "sourceLine": 92,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 95,
+      "sourceLine": 93,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 96,
+      "sourceLine": 94,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 97,
+      "sourceLine": 95,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 98,
+      "sourceLine": 96,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 99,
+      "sourceLine": 97,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 100,
+      "sourceLine": 98,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 101,
+      "sourceLine": 99,
+      "adaptation": "SDK prompt becomes Minicode user request; subset type only"
+    },
+    {
+      "step": 102,
+      "sourceLine": 100,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 103,
+      "sourceLine": 101,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 104,
+      "sourceLine": 102,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 105,
+      "sourceLine": 103,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 106,
+      "sourceLine": 104,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 107,
+      "sourceLine": 105,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 108,
+      "sourceLine": 106,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 109,
+      "sourceLine": 107,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 110,
+      "sourceLine": 108,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 111,
+      "sourceLine": 109,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 112,
+      "sourceLine": 110,
+      "adaptation": "captured CLI frame unchanged"
+    }
+  ],
+  "retainedRecords": [
+    {
+      "sourceLine": 1,
+      "reason": "capture metadata; no process exit inferred from recorder shutdown",
+      "record": {
+        "type": "transcript_start",
+        "provider": "claudeAgent",
+        "protocol": "claude-agent-sdk.query",
+        "version": "0.2.111",
+        "scenario": "claude_background_task_wake",
+        "metadata": {
+          "prompts": [
+            "Live-test a background Bash wake. You must call the Bash tool before replying. Do exactly this, with no extra steps.\n\n1) Call the Bash tool with run_in_background set to true and this exact command:\n   sleep 8 && echo BG_DONE\n2) After that tool call returns, reply with exactly STARTED and stop. Do not poll, read its output, or wait for it.\n3) When its completion is reported later, reply with exactly WAKE_DONE and stop.",
+            "Reply with exactly: USER_REPLY"
+          ],
+          "model": "claude-sonnet-4-6",
+          "nativeSessionId": "7901ee61-9647-498d-b68d-ecdcb93bae84",
+          "queryMode": "streaming",
+          "tools": "claude_code",
+          "permissionMode": "bypassPermissions",
+          "backgroundWakeCounts": [
+            1,
+            0
+          ],
+          "generatedBy": "recordClaudeAgentSdkReplayTranscript"
+        }
+      },
+      "rawRecord": "{\"type\":\"transcript_start\",\"provider\":\"claudeAgent\",\"protocol\":\"claude-agent-sdk.query\",\"version\":\"0.2.111\",\"scenario\":\"claude_background_task_wake\",\"metadata\":{\"prompts\":[\"Live-test a background Bash wake. You must call the Bash tool before replying. Do exactly this, with no extra steps.\\n\\n1) Call the Bash tool with run_in_background set to true and this exact command:\\n   sleep 8 && echo BG_DONE\\n2) After that tool call returns, reply with exactly STARTED and stop. Do not poll, read its output, or wait for it.\\n3) When its completion is reported later, reply with exactly WAKE_DONE and stop.\",\"Reply with exactly: USER_REPLY\"],\"model\":\"claude-sonnet-4-6\",\"nativeSessionId\":\"7901ee61-9647-498d-b68d-ecdcb93bae84\",\"queryMode\":\"streaming\",\"tools\":\"claude_code\",\"permissionMode\":\"bypassPermissions\",\"backgroundWakeCounts\":[1,0],\"generatedBy\":\"recordClaudeAgentSdkReplayTranscript\"}}"
+    },
+    {
+      "sourceLine": 111,
+      "reason": "capture metadata; no process exit inferred from recorder shutdown",
+      "record": {
+        "type": "runtime_exit",
+        "status": "success"
+      },
+      "rawRecord": "{\"type\":\"runtime_exit\",\"status\":\"success\"}"
+    }
+  ],
+  "replayBlockers": [],
+  "constraints": [
+    "No capture timestamps become sleeps.",
+    "Raw originals are unchanged.",
+    "Synthetic adapter replies are not captured CLI output."
+  ]
+}

@@ -1,0 +1,923 @@
+[
+  {
+    "input": {
+      "name": "an unrelated wait does not lift an ordinary root",
+      "rootId": "root",
+      "extra": [],
+      "rows": [
+        {
+          "id": "root",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · root",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100
+        },
+        {
+          "id": "other",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · other",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "needsInput": true
+        },
+        {
+          "id": "unrelated-child",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · unrelated-child",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "parentSessionId": "other",
+          "needsInput": true
+        }
+      ]
+    },
+    "output": "idle"
+  },
+  {
+    "input": {
+      "name": "an Operator's watched conversation lifts its idle row",
+      "rootId": "root",
+      "extra": [
+        "other"
+      ],
+      "rows": [
+        {
+          "id": "root",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · root",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100
+        },
+        {
+          "id": "other",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · other",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "needsInput": true
+        },
+        {
+          "id": "unrelated-child",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · unrelated-child",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "parentSessionId": "other",
+          "needsInput": true
+        }
+      ]
+    },
+    "output": "needs"
+  },
+  {
+    "input": {
+      "name": "a watched wait wins over the Operator's running turn",
+      "rootId": "root",
+      "extra": [
+        "other"
+      ],
+      "rows": [
+        {
+          "id": "root",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · root",
+          "status": "running",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100
+        },
+        {
+          "id": "other",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · other",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "needsInput": true
+        },
+        {
+          "id": "unrelated-child",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · unrelated-child",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "parentSessionId": "other",
+          "needsInput": true
+        }
+      ]
+    },
+    "output": "needs"
+  },
+  {
+    "input": {
+      "name": "a watched sending session counts as working",
+      "rootId": "root",
+      "extra": [
+        "other"
+      ],
+      "rows": [
+        {
+          "id": "root",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · root",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "sending": true
+        },
+        {
+          "id": "other",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · other",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "sending": true
+        },
+        {
+          "id": "unrelated-child",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · unrelated-child",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "parentSessionId": "other",
+          "needsInput": true
+        }
+      ]
+    },
+    "output": "working"
+  },
+  {
+    "input": {
+      "name": "own sending wins over watched background commands",
+      "rootId": "root",
+      "extra": [
+        "other"
+      ],
+      "rows": [
+        {
+          "id": "root",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · root",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "sending": true
+        },
+        {
+          "id": "other",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · other",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "backgroundTasks": 1
+        },
+        {
+          "id": "unrelated-child",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · unrelated-child",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "parentSessionId": "other",
+          "needsInput": true
+        }
+      ]
+    },
+    "output": "sending"
+  },
+  {
+    "input": {
+      "name": "watched background commands lift an idle Operator",
+      "rootId": "root",
+      "extra": [
+        "other"
+      ],
+      "rows": [
+        {
+          "id": "root",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · root",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100
+        },
+        {
+          "id": "other",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · other",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "backgroundTasks": 1
+        },
+        {
+          "id": "unrelated-child",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · unrelated-child",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "parentSessionId": "other",
+          "needsInput": true
+        }
+      ]
+    },
+    "output": "background"
+  },
+  {
+    "input": {
+      "name": "watched background agents count as working",
+      "rootId": "root",
+      "extra": [
+        "other"
+      ],
+      "rows": [
+        {
+          "id": "root",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · root",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100
+        },
+        {
+          "id": "other",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · other",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "backgroundAgents": 1
+        },
+        {
+          "id": "unrelated-child",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · unrelated-child",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "parentSessionId": "other",
+          "needsInput": true
+        }
+      ]
+    },
+    "output": "working"
+  },
+  {
+    "input": {
+      "name": "a failed watched session does not lift its Operator",
+      "rootId": "root",
+      "extra": [
+        "other"
+      ],
+      "rows": [
+        {
+          "id": "root",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · root",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100
+        },
+        {
+          "id": "other",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · other",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "latestTurn": {
+            "runId": "r",
+            "state": "failed"
+          }
+        },
+        {
+          "id": "unrelated-child",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · unrelated-child",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "parentSessionId": "other",
+          "needsInput": true
+        }
+      ]
+    },
+    "output": "idle"
+  },
+  {
+    "input": {
+      "name": "a descendant wait lifts its parent without an Operator watch",
+      "rootId": "root",
+      "extra": [],
+      "rows": [
+        {
+          "id": "root",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · root",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100
+        },
+        {
+          "id": "other",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · other",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "parentSessionId": "root",
+          "needsInput": true
+        },
+        {
+          "id": "unrelated-child",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · unrelated-child",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "parentSessionId": "other",
+          "needsInput": true
+        }
+      ]
+    },
+    "output": "needs"
+  },
+  {
+    "input": {
+      "name": "a duplicate descendant watch counts only once",
+      "rootId": "root",
+      "extra": [
+        "other",
+        "other",
+        "root",
+        "missing"
+      ],
+      "rows": [
+        {
+          "id": "root",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · root",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100
+        },
+        {
+          "id": "other",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · other",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "parentSessionId": "root",
+          "needsInput": true
+        },
+        {
+          "id": "unrelated-child",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · unrelated-child",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "parentSessionId": "other",
+          "needsInput": true
+        }
+      ]
+    },
+    "output": "needs"
+  },
+  {
+    "input": {
+      "name": "a settled watch preserves the root's unseen turn",
+      "rootId": "root",
+      "extra": [
+        "other"
+      ],
+      "rows": [
+        {
+          "id": "root",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · root",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 200,
+          "seenAt": 100,
+          "latestTurn": {
+            "runId": "r",
+            "state": "settled"
+          }
+        },
+        {
+          "id": "other",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · other",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100
+        },
+        {
+          "id": "unrelated-child",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · unrelated-child",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "parentSessionId": "other",
+          "needsInput": true
+        }
+      ]
+    },
+    "output": "unseen"
+  },
+  {
+    "input": {
+      "name": "a descendant of an unrelated watched session is not a descendant of the Operator",
+      "rootId": "root",
+      "extra": [
+        "other"
+      ],
+      "rows": [
+        {
+          "id": "root",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · root",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100
+        },
+        {
+          "id": "other",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · other",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100
+        },
+        {
+          "id": "unrelated-child",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · unrelated-child",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "parentSessionId": "other",
+          "needsInput": true
+        }
+      ]
+    },
+    "output": "idle"
+  },
+  {
+    "input": {
+      "name": "an idle parent whose agent runs reads working",
+      "rootId": "root",
+      "extra": [],
+      "rows": [
+        {
+          "id": "root",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · root",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100
+        },
+        {
+          "id": "other",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · other",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100
+        },
+        {
+          "id": "unrelated-child",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · unrelated-child",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "parentSessionId": "other",
+          "needsInput": true
+        },
+        {
+          "id": "child",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · child",
+          "status": "running",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "parentSessionId": "root"
+        }
+      ]
+    },
+    "output": "working"
+  },
+  {
+    "input": {
+      "name": "a parent in its Undo window whose agent runs reads working",
+      "rootId": "root",
+      "extra": [],
+      "rows": [
+        {
+          "id": "root",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · root",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "sending": true
+        },
+        {
+          "id": "other",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · other",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100
+        },
+        {
+          "id": "unrelated-child",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · unrelated-child",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "parentSessionId": "other",
+          "needsInput": true
+        },
+        {
+          "id": "child",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · child",
+          "status": "running",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "parentSessionId": "root"
+        }
+      ]
+    },
+    "output": "working"
+  },
+  {
+    "input": {
+      "name": "a parent in its Undo window whose agent's own subagents run reads working",
+      "rootId": "root",
+      "extra": [],
+      "rows": [
+        {
+          "id": "root",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · root",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "sending": true
+        },
+        {
+          "id": "other",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · other",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100
+        },
+        {
+          "id": "unrelated-child",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · unrelated-child",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "parentSessionId": "other",
+          "needsInput": true
+        },
+        {
+          "id": "child",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · child",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "parentSessionId": "root",
+          "backgroundAgents": 2
+        }
+      ]
+    },
+    "output": "working"
+  },
+  {
+    "input": {
+      "name": "a parent in its Undo window whose agents are idle reads sending",
+      "rootId": "root",
+      "extra": [],
+      "rows": [
+        {
+          "id": "root",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · root",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "sending": true
+        },
+        {
+          "id": "other",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · other",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100
+        },
+        {
+          "id": "unrelated-child",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · unrelated-child",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "parentSessionId": "other",
+          "needsInput": true
+        },
+        {
+          "id": "child",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · child",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "parentSessionId": "root"
+        }
+      ]
+    },
+    "output": "sending"
+  }
+]

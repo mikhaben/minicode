@@ -1,0 +1,17 @@
+# The layers and rules of this fixture.
+
+[layers]
+core = ["fx-sessions"]
+features = ["fx-accounts"]
+
+[layer-rules]
+order = ["core", "features"]
+
+[schema-files]
+fx-sessions = ["schema.sql"]
+fx-accounts = ["schema.sql"]
+
+[rules]
+target_os_cfg_only_in = ["crates/base/platform/**"]
+unsafe_allowed_in = ["crates/base/platform/**"]
+isolated_units_in = []

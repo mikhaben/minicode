@@ -1,0 +1,137 @@
+[
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 0,
+      "now": 1793908800000
+    },
+    "output": ""
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": -5,
+      "now": 1793908800000
+    },
+    "output": ""
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1793908800000,
+      "now": 1793908800000
+    },
+    "output": "now"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1793908740600,
+      "now": 1793908800000
+    },
+    "output": "now"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1793908740500,
+      "now": 1793908800000
+    },
+    "output": "1m"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1793908500000,
+      "now": 1793908800000
+    },
+    "output": "5m"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1793901300000,
+      "now": 1793908800000
+    },
+    "output": "2h 5m"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1793901600000,
+      "now": 1793908800000
+    },
+    "output": "2h"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1793822460000,
+      "now": 1793908800000
+    },
+    "output": "23h 59m"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1793649600000,
+      "now": 1793908800000
+    },
+    "output": "3d"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1793307600000,
+      "now": 1793908800000
+    },
+    "output": "6d"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1793304000000,
+      "now": 1793908800000
+    },
+    "output": "Oct 29"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1793912400000,
+      "now": 1793908800000
+    },
+    "output": "now"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1759852800000,
+      "now": 1793908800000
+    },
+    "output": "Oct 7, 2025"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "value": 1767232800000,
+      "now": 1793908800000
+    },
+    "output": "Dec 31, 2025"
+  }
+]

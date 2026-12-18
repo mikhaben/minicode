@@ -1,0 +1,13 @@
+# MP/opencode/opencode2Live.test.ts:301 "never starts a prompt if policy replacement fails"
+{"http_reject_unauthenticated": {}}
+{"http_listen": {"ready_line": "opencode server listening on http://127.0.0.1:{port}"}}
+{"expect_http": {"method": "GET", "path": "/api/info", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}}}
+{"http_respond": {"status": 200, "body": {"version": "2.0.22"}}}
+{"expect_http": {"method": "POST", "path": "/api/session", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}, "body": {"location": {"directory": "$CWD"}}}}
+{"http_respond": {"status": 200, "body": {"data": {"id": "ses_1", "location": {"directory": "$CWD"}}}}}
+{"sse_wait": {"path": "/api/event"}}
+{"sse_emit": {"id": "evt", "type": "server.connected", "data": {}}}
+{"expect_http": {"method": "GET", "path": "/api/agent", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}, "query": {"location[directory]": "$CWD"}}}
+{"http_respond": {"status": 200, "body": {"data": []}}}
+{"expect_http": {"method": "PATCH", "path": "/api/session/ses_1", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}}}
+{"http_respond": {"status": 403, "body": {"message": "Policy refused"}}}

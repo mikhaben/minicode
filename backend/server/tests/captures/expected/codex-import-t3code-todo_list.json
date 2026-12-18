@@ -1,0 +1,14 @@
+[
+  {
+    "messages": [
+      "todo list fixture complete"
+    ],
+    "tools": [
+      {
+        "id": "exec-251a740a-c3ff-48c5-9be0-feffdbad806c",
+        "title": "Read tsconfig.json",
+        "status": "completed"
+      }
+    ]
+  }
+]

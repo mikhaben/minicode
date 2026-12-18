@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Tool library for a shared workshop -->
+<!DOCTYPE library [
+  <!ENTITY workshop "North Street Workshop">
+]>
+<library xmlns="urn:example:tools" xmlns:loan="urn:example:loans" owner="&workshop;">
+   <tool id="t201" kind="hand">
+      <name>Block Plane</name>
+      <maker>Stanley</maker>
+      <weight unit="g">680</weight>
+      <bought>2019-05-14</bought>
+      <care>Wax the sole after each use.</care>
+   </tool>
+   <tool id="t202" kind="power">
+      <name>Cordless Drill</name>
+      <maker>Makita</maker>
+      <weight unit="g">1450</weight>
+      <bought>2021-09-02</bought>
+      <care><![CDATA[Charge to 80% & store <indoors> over winter.]]></care>
+      <loan:status loan:by="member-17" loan:due="2024-03-18"/>
+   </tool>
+   <tool id="t203" kind="measuring" spare="true">
+      <name>Combination Square</name>
+      <maker>Starrett</maker>
+      <weight unit="g">410</weight>
+      <bought>2020-01-27</bought>
+      <care>Check against the reference edge twice a year.</care>
+   </tool>
+   <?sort by="name"?>
+</library>

@@ -1,0 +1,62 @@
+[
+  {
+    "input": {
+      "milliseconds": -5000
+    },
+    "output": "0 min"
+  },
+  {
+    "input": {
+      "milliseconds": 0
+    },
+    "output": "0 min"
+  },
+  {
+    "input": {
+      "milliseconds": 59999
+    },
+    "output": "0 min"
+  },
+  {
+    "input": {
+      "milliseconds": 60000
+    },
+    "output": "1 min"
+  },
+  {
+    "input": {
+      "milliseconds": 3599999
+    },
+    "output": "59 min"
+  },
+  {
+    "input": {
+      "milliseconds": 3600000
+    },
+    "output": "1 h 0 min"
+  },
+  {
+    "input": {
+      "milliseconds": 15120000
+    },
+    "output": "4 h 12 min"
+  },
+  {
+    "input": {
+      "milliseconds": 86399999
+    },
+    "output": "23 h 59 min"
+  },
+  {
+    "input": {
+      "milliseconds": 86400000
+    },
+    "output": "1 d 0 h"
+  },
+  {
+    "input": {
+      "milliseconds": 269940000
+    },
+    "output": "3 d 2 h"
+  }
+]

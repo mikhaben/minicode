@@ -1,0 +1,159 @@
+[
+  {
+    "input": {
+      "provider": "claude",
+      "inspection": {
+        "error": "spawn failed"
+      }
+    },
+    "output": "spawn failed"
+  },
+  {
+    "input": {
+      "provider": "claude",
+      "inspection": {
+        "version": "garbage"
+      }
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "provider": "codex",
+      "inspection": {
+        "version": "codex-cli 0.98.1"
+      }
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "provider": "codex",
+      "inspection": {
+        "version": "codex-cli0.98.1"
+      }
+    },
+    "output": "Codex CLI returned an invalid version."
+  },
+  {
+    "input": {
+      "provider": "codex",
+      "inspection": {
+        "version": "Codex 1.0.0"
+      }
+    },
+    "output": "Codex CLI returned an invalid version."
+  },
+  {
+    "input": {
+      "provider": "codex",
+      "inspection": {}
+    },
+    "output": "Codex CLI returned an invalid version."
+  },
+  {
+    "input": {
+      "provider": "opencode",
+      "inspection": {
+        "version": "opencode 2.1.4"
+      }
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "provider": "opencode",
+      "inspection": {
+        "version": "1.18.31"
+      }
+    },
+    "output": "OpenCode 1.18.31 isn't supported. Update to 2.x."
+  },
+  {
+    "input": {
+      "provider": "opencode",
+      "inspection": {
+        "version": "dev build"
+      }
+    },
+    "output": "OpenCode CLI returned an invalid version."
+  },
+  {
+    "input": {
+      "provider": "opencode",
+      "inspection": {
+        "version": "v12.3.45-beta"
+      }
+    },
+    "output": "OpenCode 12.3.45 isn't supported. Update to 2.x."
+  },
+  {
+    "input": {
+      "parse": "opencode 2.1.4"
+    },
+    "output": "2.1.4"
+  },
+  {
+    "input": {
+      "parse": "v1.2"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "parse": "a1.2.3.4b"
+    },
+    "output": "1.2.3"
+  },
+  {
+    "input": {
+      "parse": ""
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "compare": [
+        "2.1.0",
+        "2.0.9"
+      ]
+    },
+    "output": 1
+  },
+  {
+    "input": {
+      "compare": [
+        "1.18.31",
+        "2.0.0"
+      ]
+    },
+    "output": -1
+  },
+  {
+    "input": {
+      "compare": [
+        "2.0",
+        "2.0.0"
+      ]
+    },
+    "output": 0
+  },
+  {
+    "input": {
+      "compare": [
+        "x.1",
+        "0.1"
+      ]
+    },
+    "output": 0
+  },
+  {
+    "input": {
+      "compare": [
+        "3",
+        "2.9.9"
+      ]
+    },
+    "output": 1
+  }
+]

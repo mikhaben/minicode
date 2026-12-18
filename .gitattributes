@@ -1,0 +1,15 @@
+/TODO.md export-ignore
+/desktop/TODO.md export-ignore
+/docs/plans export-ignore
+/docs/specs export-ignore
+/docs/research export-ignore
+/backend/docs/plans export-ignore
+/backend/docs/research export-ignore
+/backend/docs/owner-checks export-ignore
+/.agents/skills/minicode-owner-db-migration export-ignore
+/.claude/skills/minicode-owner-db-migration export-ignore
+.env export-ignore
+.env.* export-ignore
+.env.example -export-ignore
+google-services*.json export-ignore
+credentials.json export-ignore

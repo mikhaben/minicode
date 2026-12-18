@@ -1,0 +1,399 @@
+[
+  {
+    "input": {},
+    "output": [
+      {
+        "command": "App: New Session",
+        "when": "Always",
+        "chords": [
+          "Command+KeyN",
+          "Control+KeyN"
+        ]
+      },
+      {
+        "command": "App: Settings",
+        "when": "Always",
+        "chords": [
+          "Command+Comma",
+          "Control+Comma"
+        ]
+      },
+      {
+        "command": "App: Search",
+        "when": "Always",
+        "chords": [
+          "Command+KeyK",
+          "Control+KeyK"
+        ]
+      },
+      {
+        "command": "App: Go to File",
+        "when": "Always",
+        "chords": [
+          "Command+KeyP",
+          "Control+KeyP"
+        ]
+      },
+      {
+        "command": "App: Command Palette",
+        "when": "Always",
+        "chords": [
+          "Command+Shift+KeyP",
+          "Control+Shift+KeyP"
+        ]
+      },
+      {
+        "command": "App: Find in Files",
+        "when": "Always",
+        "chords": [
+          "Command+Shift+KeyF",
+          "Control+Shift+KeyF"
+        ]
+      },
+      {
+        "command": "App: Open Project",
+        "when": "Always",
+        "chords": [
+          "Command+KeyO",
+          "Control+KeyO"
+        ]
+      },
+      {
+        "command": "App: New Window",
+        "when": "Always",
+        "chords": [
+          "Command+Shift+KeyN",
+          "Control+Shift+KeyN"
+        ]
+      },
+      {
+        "command": "App: Toggle Sidebar",
+        "when": "Always",
+        "chords": [
+          "Command+KeyB",
+          "Control+KeyB"
+        ]
+      },
+      {
+        "command": "App: Toggle Session Sidebar",
+        "when": "Always",
+        "chords": [
+          "Command+Shift+KeyB",
+          "Control+Shift+KeyB"
+        ]
+      },
+      {
+        "command": "App: Switch Recent Model",
+        "when": "Always",
+        "chords": [
+          "Command+Period",
+          "Control+Period"
+        ]
+      },
+      {
+        "command": "App: Choose Model",
+        "when": "Always",
+        "chords": [
+          "Command+Shift+Period",
+          "Control+Shift+Period"
+        ]
+      },
+      {
+        "command": "Composer: Focus Chat",
+        "when": "!overlay && !textFocus",
+        "chords": [
+          "Command+KeyL",
+          "Control+KeyL"
+        ]
+      },
+      {
+        "command": "Composer: Toggle Workspace",
+        "when": "Draft session composer",
+        "chords": [
+          "Command+Shift+KeyG",
+          "Control+Shift+KeyG"
+        ]
+      },
+      {
+        "command": "View: Reload",
+        "when": "Always",
+        "chords": [
+          "Command+Shift+KeyR",
+          "Control+Shift+KeyR"
+        ]
+      },
+      {
+        "command": "View: Zoom In",
+        "when": "Always",
+        "chords": [
+          "Command+Equal",
+          "Control+Equal",
+          "Command+Shift+Equal",
+          "Control+Shift+Equal",
+          "Command+NumpadAdd",
+          "Control+NumpadAdd"
+        ]
+      },
+      {
+        "command": "View: Zoom Out",
+        "when": "Always",
+        "chords": [
+          "Command+Minus",
+          "Control+Minus",
+          "Command+Shift+Minus",
+          "Control+Shift+Minus",
+          "Command+NumpadSubtract",
+          "Control+NumpadSubtract"
+        ]
+      },
+      {
+        "command": "View: Reset Zoom",
+        "when": "Always",
+        "chords": [
+          "Command+Digit0",
+          "Control+Digit0",
+          "Command+Numpad0",
+          "Control+Numpad0"
+        ]
+      },
+      {
+        "command": "Session: New",
+        "when": "Always",
+        "chords": [
+          "Command+KeyT",
+          "Control+KeyT"
+        ]
+      },
+      {
+        "command": "Tab: Close Others",
+        "when": "Always",
+        "chords": [
+          "Command+Option+KeyT",
+          "Control+Option+KeyT"
+        ]
+      },
+      {
+        "command": "Tab: Close All",
+        "when": "Always",
+        "chords": [
+          "Command+Shift+KeyW",
+          "Control+Shift+KeyW"
+        ]
+      },
+      {
+        "command": "Tab: Next",
+        "when": "Always",
+        "chords": [
+          "Command+Shift+BracketRight",
+          "Control+Shift+BracketRight"
+        ]
+      },
+      {
+        "command": "Tab: Previous",
+        "when": "Always",
+        "chords": [
+          "Command+Shift+BracketLeft",
+          "Control+Shift+BracketLeft"
+        ]
+      },
+      {
+        "command": "Tab: Cycle Next",
+        "when": "Always",
+        "chords": [
+          "Control+Tab"
+        ]
+      },
+      {
+        "command": "Tab: Cycle Previous",
+        "when": "Always",
+        "chords": [
+          "Control+Shift+Tab"
+        ]
+      },
+      {
+        "command": "Tab: Back",
+        "when": "Always",
+        "chords": [
+          "Command+BracketLeft",
+          "Control+BracketLeft"
+        ]
+      },
+      {
+        "command": "Tab: Forward",
+        "when": "Always",
+        "chords": [
+          "Command+BracketRight",
+          "Control+BracketRight"
+        ]
+      },
+      {
+        "command": "Tab: Activate 1–8",
+        "when": "Always",
+        "chords": [
+          "Command+Digit1",
+          "Control+Digit1",
+          "Command+Digit2",
+          "Control+Digit2",
+          "Command+Digit3",
+          "Control+Digit3",
+          "Command+Digit4",
+          "Control+Digit4",
+          "Command+Digit5",
+          "Control+Digit5",
+          "Command+Digit6",
+          "Control+Digit6",
+          "Command+Digit7",
+          "Control+Digit7",
+          "Command+Digit8",
+          "Control+Digit8"
+        ]
+      },
+      {
+        "command": "Tab: Activate Last",
+        "when": "Always",
+        "chords": [
+          "Command+Digit9",
+          "Control+Digit9"
+        ]
+      },
+      {
+        "command": "Session: Archive",
+        "when": "sessionFocus && !overlay",
+        "chords": [
+          "Command+Shift+KeyA",
+          "Control+Shift+KeyA"
+        ]
+      },
+      {
+        "command": "Session: Previous in Current Tab",
+        "when": "!overlay && (!textFocus || emptyComposer)",
+        "chords": [
+          "Command+ArrowUp",
+          "Control+ArrowUp"
+        ]
+      },
+      {
+        "command": "Session: Next in Current Tab",
+        "when": "!overlay && (!textFocus || emptyComposer)",
+        "chords": [
+          "Command+ArrowDown",
+          "Control+ArrowDown"
+        ]
+      },
+      {
+        "command": "Project: Previous",
+        "when": "!overlay && (!textFocus || emptyComposer)",
+        "chords": [
+          "Command+Shift+ArrowLeft",
+          "Control+Shift+ArrowLeft"
+        ]
+      },
+      {
+        "command": "Project: Next",
+        "when": "!overlay && (!textFocus || emptyComposer)",
+        "chords": [
+          "Command+Shift+ArrowRight",
+          "Control+Shift+ArrowRight"
+        ]
+      },
+      {
+        "command": "Tab: Close",
+        "when": "Always",
+        "chords": [
+          "Command+KeyW",
+          "Control+KeyW"
+        ]
+      },
+      {
+        "command": "Terminal: New",
+        "when": "Always",
+        "chords": [
+          "Command+Backquote",
+          "Control+Backquote"
+        ]
+      },
+      {
+        "command": "Terminal: New Tab",
+        "when": "Always",
+        "chords": [
+          "Command+Shift+Backquote",
+          "Control+Shift+Backquote"
+        ]
+      },
+      {
+        "command": "Terminal: Toggle Dock",
+        "when": "Always",
+        "chords": [
+          "Command+KeyJ",
+          "Control+KeyJ"
+        ]
+      },
+      {
+        "command": "Editor: Find",
+        "when": "editorFocus",
+        "chords": [
+          "Command+KeyF",
+          "Control+KeyF"
+        ]
+      },
+      {
+        "command": "Editor: Replace",
+        "when": "editorFocus",
+        "chords": [
+          "Command+Option+KeyF",
+          "Control+Option+KeyF"
+        ]
+      },
+      {
+        "command": "Editor: Find Next",
+        "when": "findOpen",
+        "chords": [
+          "Command+KeyG",
+          "Control+KeyG",
+          "F3"
+        ]
+      },
+      {
+        "command": "Editor: Find Previous",
+        "when": "findOpen",
+        "chords": [
+          "Command+Shift+KeyG",
+          "Control+Shift+KeyG",
+          "Shift+F3"
+        ]
+      },
+      {
+        "command": "Search: All",
+        "when": "searchOpen",
+        "chords": [
+          "Command+Digit1",
+          "Control+Digit1"
+        ]
+      },
+      {
+        "command": "Search: Conversations",
+        "when": "searchOpen",
+        "chords": [
+          "Command+Digit2",
+          "Control+Digit2"
+        ]
+      },
+      {
+        "command": "Search: Files",
+        "when": "searchOpen",
+        "chords": [
+          "Command+Digit3",
+          "Control+Digit3"
+        ]
+      },
+      {
+        "command": "Search: Projects",
+        "when": "searchOpen",
+        "chords": [
+          "Command+Digit4",
+          "Control+Digit4"
+        ]
+      }
+    ]
+  }
+]

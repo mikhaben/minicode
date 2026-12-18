@@ -1,0 +1,320 @@
+[
+  {
+    "input": {
+      "zone": "America/New_York",
+      "facts": {
+        "status": "brokenDeleted",
+        "targetTitle": "Weekly status",
+        "undelivered": false
+      },
+      "now": 1793908800000,
+      "clock": "12h",
+      "locale": "en-US"
+    },
+    "output": {
+      "row": "A1",
+      "pause": "warning",
+      "line": "Weekly status was deleted",
+      "tone": "warning",
+      "broken": true
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "facts": {
+        "status": "brokenDeleted",
+        "undelivered": false
+      },
+      "now": 1793908800000,
+      "clock": "12h",
+      "locale": "en-US"
+    },
+    "output": {
+      "row": "A1",
+      "pause": "warning",
+      "line": "Its session was deleted",
+      "tone": "warning",
+      "broken": true
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "facts": {
+        "status": "brokenArchived",
+        "targetTitle": "Dependency upkeep",
+        "pauseCause": "targetLost",
+        "undelivered": false
+      },
+      "now": 1793908800000,
+      "clock": "12h",
+      "locale": "en-US"
+    },
+    "output": {
+      "row": "A2",
+      "pause": "warning",
+      "line": "Dependency upkeep is archived",
+      "tone": "warning",
+      "broken": true
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "facts": {
+        "status": "paused",
+        "pauseCause": "repeatedFailures",
+        "undelivered": false
+      },
+      "now": 1793908800000,
+      "clock": "12h",
+      "locale": "en-US"
+    },
+    "output": {
+      "row": "A3",
+      "pause": "error",
+      "line": "Paused after 3 failed runs",
+      "tone": "error",
+      "broken": false
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "facts": {
+        "status": "paused",
+        "pauseCause": "targetLost",
+        "targetTitle": "Release 0.9 prep",
+        "undelivered": false
+      },
+      "now": 1793908800000,
+      "clock": "12h",
+      "locale": "en-US"
+    },
+    "output": {
+      "row": "A4",
+      "pause": "neutral",
+      "line": "Paused when its session was archived",
+      "tone": "neutral",
+      "broken": false
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "facts": {
+        "status": "paused",
+        "undelivered": false
+      },
+      "now": 1793908800000,
+      "clock": "12h",
+      "locale": "en-US"
+    },
+    "output": {
+      "row": "A5",
+      "pause": "neutral",
+      "line": "Paused",
+      "tone": "neutral",
+      "broken": false
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "facts": {
+        "status": "paused",
+        "pauseCause": "unknown",
+        "undelivered": false
+      },
+      "now": 1793908800000,
+      "clock": "12h",
+      "locale": "en-US"
+    },
+    "output": {
+      "row": "A5",
+      "pause": "neutral",
+      "line": "Paused",
+      "tone": "neutral",
+      "broken": false
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "facts": {
+        "status": "running",
+        "nextRunAt": 1793912400000,
+        "undelivered": false
+      },
+      "now": 1793908800000,
+      "clock": "12h",
+      "locale": "en-US"
+    },
+    "output": {
+      "row": "A6",
+      "pause": null,
+      "line": "Running now",
+      "tone": "live",
+      "broken": false
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "facts": {
+        "status": "failed",
+        "undelivered": false
+      },
+      "now": 1793908800000,
+      "clock": "12h",
+      "locale": "en-US"
+    },
+    "output": {
+      "row": "A7",
+      "pause": null,
+      "line": "Last run failed",
+      "tone": "error",
+      "broken": false
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "facts": {
+        "status": "failed",
+        "undelivered": true
+      },
+      "now": 1793908800000,
+      "clock": "12h",
+      "locale": "en-US"
+    },
+    "output": {
+      "row": "A7",
+      "pause": null,
+      "line": "Result not delivered",
+      "tone": "error",
+      "broken": false
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "facts": {
+        "status": "ok",
+        "nextRunAt": 1793910000000,
+        "event": "review_requested",
+        "undelivered": false
+      },
+      "now": 1793908800000,
+      "clock": "12h",
+      "locale": "en-US"
+    },
+    "output": {
+      "row": "A8",
+      "pause": null,
+      "line": "in 20m at 3:20 PM",
+      "tone": "neutral",
+      "broken": false
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "facts": {
+        "status": "ok",
+        "event": "review_requested",
+        "undelivered": false
+      },
+      "now": 1793908800000,
+      "clock": "12h",
+      "locale": "en-US"
+    },
+    "output": {
+      "row": "A9",
+      "pause": null,
+      "line": "On review request",
+      "tone": "neutral",
+      "broken": false
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "facts": {
+        "status": "ok",
+        "event": "merge_request_opened",
+        "undelivered": false
+      },
+      "now": 1793908800000,
+      "clock": "12h",
+      "locale": "en-US"
+    },
+    "output": {
+      "row": "A9",
+      "pause": null,
+      "line": "On new merge request",
+      "tone": "neutral",
+      "broken": false
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "facts": {
+        "status": "ok",
+        "event": "push_received",
+        "undelivered": false
+      },
+      "now": 1793908800000,
+      "clock": "12h",
+      "locale": "en-US"
+    },
+    "output": {
+      "row": "A9",
+      "pause": null,
+      "line": "On push received",
+      "tone": "neutral",
+      "broken": false
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "facts": {
+        "status": "ok",
+        "undelivered": false
+      },
+      "now": 1793908800000,
+      "clock": "12h",
+      "locale": "en-US"
+    },
+    "output": {
+      "row": "A9",
+      "pause": null,
+      "line": "",
+      "tone": "neutral",
+      "broken": false
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "facts": {
+        "status": "unknown",
+        "nextRunAt": 1793926800000,
+        "undelivered": false
+      },
+      "now": 1793908800000,
+      "clock": "12h",
+      "locale": "en-US"
+    },
+    "output": {
+      "row": "A8",
+      "pause": null,
+      "line": "in 5h at 8:00 PM",
+      "tone": "neutral",
+      "broken": false
+    }
+  }
+]

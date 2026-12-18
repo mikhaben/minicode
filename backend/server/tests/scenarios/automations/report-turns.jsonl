@@ -1,0 +1,18 @@
+{"expect_stdin": {"type": "control_request", "request": {"subtype": "initialize"}}}
+{"emit": {"type": "control_response", "response": {"subtype": "success", "request_id": "mc_1", "response": {}}}}
+{"expect_stdin": {"type": "user"}}
+{"emit": {"type": "system", "subtype": "init", "session_id": "44444444-4444-4444-8444-444444444444", "model": "claude-sonnet-5"}}
+{"emit": {"type": "system", "subtype": "session_state_changed", "state": "running", "session_id": "44444444-4444-4444-8444-444444444444"}}
+{"emit": {"type": "assistant", "session_id": "44444444-4444-4444-8444-444444444444", "message": {"id": "msg_01", "role": "assistant", "content": [{"type": "text", "text": "Done."}]}}}
+{"emit": {"type": "result", "subtype": "success", "is_error": false, "session_id": "44444444-4444-4444-8444-444444444444", "total_cost_usd": 0.01, "usage": {"input_tokens": 10, "output_tokens": 4}}}
+{"emit": {"type": "system", "subtype": "session_state_changed", "state": "idle", "session_id": "44444444-4444-4444-8444-444444444444"}}
+{"expect_stdin": {"type": "user"}}
+{"emit": {"type": "system", "subtype": "session_state_changed", "state": "running", "session_id": "44444444-4444-4444-8444-444444444444"}}
+{"emit": {"type": "assistant", "session_id": "44444444-4444-4444-8444-444444444444", "message": {"id": "msg_02", "role": "assistant", "content": [{"type": "text", "text": "Done."}]}}}
+{"emit": {"type": "result", "subtype": "success", "is_error": false, "session_id": "44444444-4444-4444-8444-444444444444", "total_cost_usd": 0.01, "usage": {"input_tokens": 10, "output_tokens": 4}}}
+{"emit": {"type": "system", "subtype": "session_state_changed", "state": "idle", "session_id": "44444444-4444-4444-8444-444444444444"}}
+{"expect_stdin": {"type": "user"}}
+{"emit": {"type": "system", "subtype": "session_state_changed", "state": "running", "session_id": "44444444-4444-4444-8444-444444444444"}}
+{"emit": {"type": "assistant", "session_id": "44444444-4444-4444-8444-444444444444", "message": {"id": "msg_03", "role": "assistant", "content": [{"type": "text", "text": "Done."}]}}}
+{"emit": {"type": "result", "subtype": "success", "is_error": false, "session_id": "44444444-4444-4444-8444-444444444444", "total_cost_usd": 0.01, "usage": {"input_tokens": 10, "output_tokens": 4}}}
+{"emit": {"type": "system", "subtype": "session_state_changed", "state": "idle", "session_id": "44444444-4444-4444-8444-444444444444"}}

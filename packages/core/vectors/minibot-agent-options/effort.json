@@ -1,0 +1,241 @@
+[
+  {
+    "input": {
+      "model": {
+        "id": "claude:opus",
+        "harness": "claude",
+        "name": "claude:opus",
+        "settings": [
+          {
+            "id": "effort",
+            "label": "Effort",
+            "kind": "select",
+            "value": "medium",
+            "options": [
+              {
+                "value": "low",
+                "label": "Low"
+              },
+              {
+                "value": "medium",
+                "label": "Medium"
+              },
+              {
+                "value": "high",
+                "label": "High"
+              }
+            ]
+          },
+          {
+            "id": "thinking",
+            "label": "Thinking",
+            "kind": "toggle",
+            "value": "on",
+            "options": [
+              {
+                "value": "on",
+                "label": "On"
+              },
+              {
+                "value": "off",
+                "label": "Off"
+              }
+            ]
+          }
+        ]
+      },
+      "settings": {
+        "effort": "high",
+        "reasoningEffort": "unlisted"
+      }
+    },
+    "output": {
+      "id": "effort",
+      "value": "high",
+      "shown": "High",
+      "labels": [
+        "Low",
+        "Medium",
+        "High"
+      ],
+      "valueOfHigh": "high",
+      "valueOfNone": null
+    }
+  },
+  {
+    "input": {
+      "model": {
+        "id": "claude:sonnet",
+        "harness": "claude",
+        "name": "claude:sonnet",
+        "settings": [
+          {
+            "id": "effort",
+            "label": "Effort",
+            "kind": "select",
+            "value": "medium",
+            "options": [
+              {
+                "value": "low",
+                "label": "Low"
+              },
+              {
+                "value": "medium",
+                "label": "Medium"
+              },
+              {
+                "value": "high",
+                "label": "High"
+              }
+            ]
+          }
+        ]
+      },
+      "settings": {
+        "effort": "high",
+        "reasoningEffort": "unlisted"
+      }
+    },
+    "output": {
+      "id": "effort",
+      "value": "high",
+      "shown": "High",
+      "labels": [
+        "Low",
+        "Medium",
+        "High"
+      ],
+      "valueOfHigh": "high",
+      "valueOfNone": null
+    }
+  },
+  {
+    "input": {
+      "model": {
+        "id": "codex:gpt",
+        "harness": "codex",
+        "name": "codex:gpt",
+        "settings": [
+          {
+            "id": "reasoningEffort",
+            "label": "Effort",
+            "kind": "select",
+            "value": "high",
+            "options": [
+              {
+                "value": "low",
+                "label": "Low"
+              },
+              {
+                "value": "medium",
+                "label": "Medium"
+              },
+              {
+                "value": "high",
+                "label": "High"
+              }
+            ]
+          }
+        ]
+      },
+      "settings": {
+        "effort": "high",
+        "reasoningEffort": "unlisted"
+      }
+    },
+    "output": {
+      "id": "reasoningEffort",
+      "value": "unlisted",
+      "shown": "Unlisted",
+      "labels": [
+        "Low",
+        "Medium",
+        "High"
+      ],
+      "valueOfHigh": "high",
+      "valueOfNone": null
+    }
+  },
+  {
+    "input": {
+      "model": {
+        "id": "codex:mini",
+        "harness": "codex",
+        "name": "codex:mini",
+        "settings": []
+      },
+      "settings": {
+        "effort": "high",
+        "reasoningEffort": "unlisted"
+      }
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "model": {
+        "id": "opencode:x",
+        "harness": "opencode",
+        "name": "opencode:x",
+        "settings": [
+          {
+            "id": "agent",
+            "label": "Effort",
+            "kind": "select",
+            "value": "medium",
+            "options": [
+              {
+                "value": "low",
+                "label": "Low"
+              },
+              {
+                "value": "medium",
+                "label": "Medium"
+              },
+              {
+                "value": "high",
+                "label": "High"
+              }
+            ]
+          },
+          {
+            "id": "effort",
+            "label": "Effort",
+            "kind": "select",
+            "value": "medium",
+            "options": [
+              {
+                "value": "low",
+                "label": "Low"
+              },
+              {
+                "value": "medium",
+                "label": "Medium"
+              },
+              {
+                "value": "high",
+                "label": "High"
+              }
+            ]
+          }
+        ]
+      },
+      "settings": {
+        "effort": "high",
+        "reasoningEffort": "unlisted"
+      }
+    },
+    "output": {
+      "id": "effort",
+      "value": "high",
+      "shown": "High",
+      "labels": [
+        "Low",
+        "Medium",
+        "High"
+      ],
+      "valueOfHigh": "high",
+      "valueOfNone": null
+    }
+  }
+]

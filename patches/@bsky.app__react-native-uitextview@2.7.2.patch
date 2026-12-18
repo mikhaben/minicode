@@ -1,0 +1,210 @@
+diff --git a/ios/RNUITextView.mm b/ios/RNUITextView.mm
+index d7cf2216206d1ca6ebde9be2f7e0bed93d4cbf18..25031f86c7cf205b786a61aaf57519f4bdb841d9 100644
+--- a/ios/RNUITextView.mm
++++ b/ios/RNUITextView.mm
+@@ -19,6 +19,9 @@
+ static const CFTimeInterval RNUITextViewMinimumPressHighlightDuration = 0.13;
+ static const CFTimeInterval RNUITextViewLongPressDelay = 0.5;
+ static const CGFloat RNUITextViewPressMovementThreshold = 10;
++static const CGFloat RNUITextViewChipPadding = 6;
++static const CGFloat RNUITextViewChipRadius = 6;
++static const CGFloat RNUITextViewChipRowGap = 2;
+ 
+ static NSLineBreakMode RCTNSLineBreakModeFromEllipsizeMode(RNUITextViewEllipsizeMode ellipsizeMode)
+ {
+@@ -107,6 +110,74 @@ - (BOOL)canBePreventedByGestureRecognizer:(UIGestureRecognizer *)preventingGestu
+ 
+ @end
+ 
++@interface RNUITextViewLayoutManager : NSLayoutManager
++
++@property (nonatomic, strong, nullable) UIColor *viewBackgroundColor;
++
++@end
++
++@implementation RNUITextViewLayoutManager {
++  CGPoint _origin;
++}
++
++- (void)drawBackgroundForGlyphRange:(NSRange)glyphsToShow atPoint:(CGPoint)origin
++{
++  _origin = origin;
++  [super drawBackgroundForGlyphRange:glyphsToShow atPoint:origin];
++}
++
++- (void)fillBackgroundRectArray:(const CGRect *)rectArray
++                          count:(NSUInteger)rectCount
++              forCharacterRange:(NSRange)charRange
++                          color:(UIColor *)color
++{
++  if (CGColorGetAlpha(color.CGColor) == 0 || [color isEqual:self.viewBackgroundColor]) {
++    [super fillBackgroundRectArray:rectArray count:rectCount forCharacterRange:charRange color:color];
++    return;
++  }
++  NSTextStorage *storage = self.textStorage;
++  NSRange chip;
++  [storage attribute:NSBackgroundColorAttributeName
++             atIndex:charRange.location
++longestEffectiveRange:&chip
++             inRange:NSMakeRange(0, storage.length)];
++  UIFont *font = [storage attribute:NSFontAttributeName atIndex:charRange.location effectiveRange:nil];
++  NSCharacterSet *blank = NSCharacterSet.whitespaceAndNewlineCharacterSet;
++  const NSRange glyphs = [self glyphRangeForCharacterRange:charRange actualCharacterRange:nil];
++  [color setFill];
++  for (NSUInteger glyph = glyphs.location; glyph < NSMaxRange(glyphs);) {
++    NSRange line;
++    const CGRect fragment = [self lineFragmentRectForGlyphAtIndex:glyph effectiveRange:&line];
++    NSRange row = [self characterRangeForGlyphRange:NSIntersectionRange(glyphs, line) actualGlyphRange:nil];
++    glyph = NSMaxRange(line);
++    const CGFloat trail = NSMaxRange(row) < NSMaxRange(chip) ? RNUITextViewChipPadding : 0;
++    while (row.length > 0 && [blank characterIsMember:[storage.string characterAtIndex:NSMaxRange(row) - 1]]) {
++      row.length--;
++    }
++    if (row.length == 0) {
++      continue;
++    }
++    const NSRange rowGlyphs = [self glyphRangeForCharacterRange:row actualCharacterRange:nil];
++    __block CGRect box = CGRectNull;
++    [self enumerateEnclosingRectsForGlyphRange:rowGlyphs
++                      withinSelectedGlyphRange:NSMakeRange(NSNotFound, 0)
++                               inTextContainer:self.textContainers.firstObject
++                                    usingBlock:^(CGRect rect, BOOL *stop) {
++      box = CGRectUnion(box, rect);
++    }];
++    const CGFloat baseline = CGRectGetMinY(fragment) + [self locationForGlyphAtIndex:rowGlyphs.location].y;
++    const CGFloat middle = baseline - (font.ascender + font.descender) / 2;
++    const CGFloat height = CGRectGetHeight(fragment) - RNUITextViewChipRowGap;
++    const CGRect chipRect = CGRectMake(_origin.x + CGRectGetMinX(box) - RNUITextViewChipPadding,
++                                       _origin.y + middle - height / 2,
++                                       CGRectGetWidth(box) + RNUITextViewChipPadding + trail,
++                                       height);
++    [[UIBezierPath bezierPathWithRoundedRect:chipRect cornerRadius:RNUITextViewChipRadius] fill];
++  }
++}
++
++@end
++
+ @interface RNUITextView () <RCTRNUITextViewViewProtocol, UIGestureRecognizerDelegate, UITextViewDelegate>
+ 
+ @end
+@@ -114,6 +185,7 @@ @interface RNUITextView () <RCTRNUITextViewViewProtocol, UIGestureRecognizerDele
+ @implementation RNUITextView{
+   UIView * _view;
+   UITextView * _textView;
++  NSTextStorage * _textStorage;
+   RNUITextViewShadowNode::ConcreteState::Shared _state;
+   UITapGestureRecognizer * _outsideTapRecognizer;
+   RNUITextViewPressGestureRecognizer * _pressGestureRecognizer;
+@@ -155,18 +227,17 @@ - (instancetype)initWithFrame:(CGRect)frame
+     // attachments to paint outside the measured text bounds. Explicit
+     // `overflow: hidden` styles are still handled by RCTViewComponentView.
+ 
+-    if (@available(iOS 16.0, *)) {
+-      // This component relies on NSLayoutManager for measurement, hit-testing,
+-      // and press-highlight geometry. Opt into TextKit 1 up front instead of
+-      // making UITextView create TextKit 2 and fall back on first access.
+-      _textView = [UITextView textViewUsingTextLayoutManager:NO];
+-    } else {
+-      _textView = [[UITextView alloc] init];
+-    }
++    _textStorage = [NSTextStorage new];
++    RNUITextViewLayoutManager *layoutManager = [RNUITextViewLayoutManager new];
++    [_textStorage addLayoutManager:layoutManager];
++    NSTextContainer *textContainer = [[NSTextContainer alloc] initWithSize:CGSizeMake(0, CGFLOAT_MAX)];
++    textContainer.widthTracksTextView = YES;
++    [layoutManager addTextContainer:textContainer];
++    _textView = [[UITextView alloc] initWithFrame:CGRectZero textContainer:textContainer];
+     _textView.scrollEnabled = false;
+     _textView.editable = false;
+     _textView.selectable = false;
+-    _textView.textContainerInset = UIEdgeInsetsZero;
++    _textView.textContainerInset = UIEdgeInsetsMake(0, RNUITextViewChipPadding, 0, 0);
+     _textView.textContainer.lineFragmentPadding = 0;
+     // Keep UIKit's initial state in sync with the Codegen prop default. Since
+     // both oldProps and newProps default to `tail`, updateProps will not apply
+@@ -228,10 +299,11 @@ - (void)layoutSubviews
+   // Keep the inner view in sync synchronously, like RCTParagraphComponentView.
+   // Deferring this to drawRect can leave UITextView at an intermediate width
+   // after a rotation because display invalidations may be coalesced.
+-  if (!CGRectEqualToRect(_textView.frame, _view.frame)) {
++  const CGRect textFrame = UIEdgeInsetsInsetRect(_view.frame, UIEdgeInsetsMake(0, -RNUITextViewChipPadding, 0, 0));
++  if (!CGRectEqualToRect(_textView.frame, textFrame)) {
+     const NSRange savedRange = _textView.selectedRange;
+     _suppressSelectionChange = YES;
+-    _textView.frame = _view.frame;
++    _textView.frame = textFrame;
+     if (savedRange.location != NSNotFound &&
+         NSMaxRange(savedRange) <= _textView.attributedText.length) {
+       _textView.selectedRange = savedRange;
+@@ -252,7 +324,8 @@ - (void)drawRect:(CGRect)rect
+   const auto &props = *std::static_pointer_cast<RNUITextViewProps const>(_props);
+ 
+   const auto attrString = _state->getData().attributedString;
+-  const auto convertedAttrString = RCTNSAttributedStringFromAttributedString(attrString);
++  NSMutableAttributedString *convertedAttrString = [RCTNSAttributedStringFromAttributedString(attrString) mutableCopy];
++  RCTApplyBaselineOffset(convertedAttrString);
+ 
+   // Setting attributedText clears any active text selection. Bail out entirely
+   // when neither the text nor its layout changed so a JS-side state update made
+@@ -338,6 +411,7 @@ - (void)updateProps:(Props::Shared const &)props oldProps:(Props::Shared const &
+   // This is how the base <Text> component works though, so we'll go with it for now. Can change later if we want.
+   if (oldViewProps.backgroundColor != newViewProps.backgroundColor) {
+     _textView.backgroundColor = RCTUIColorFromSharedColor(newViewProps.backgroundColor);
++    ((RNUITextViewLayoutManager *)_textView.layoutManager).viewBackgroundColor = _textView.backgroundColor;
+   }
+ 
+   [super updateProps:props oldProps:oldProps];
+diff --git a/ios/RNUITextViewShadowNode.cpp b/ios/RNUITextViewShadowNode.cpp
+index 88843d86d592006a2bf562d952796a0fbcdbf777..d9ab8561911d2703648340551ce8f201f2130bfe 100644
+--- a/ios/RNUITextViewShadowNode.cpp
++++ b/ios/RNUITextViewShadowNode.cpp
+@@ -18,6 +18,33 @@ static ShadowView shadowViewFromShadowNode(const ShadowNode& shadowNode) {
+   return shadowView;
+ }
+ 
++static const Float RNUITextViewChipPadding = 6;
++
++static void padLastCharacter(AttributedString &attributedString) {
++  auto &fragments = attributedString.getFragments();
++  if (fragments.empty() || fragments.back().isAttachment() ||
++      fragments.back().string.empty()) {
++    return;
++  }
++  auto &last = fragments.back();
++  auto split = last.string.size() - 1;
++  while (split > 0 &&
++         (static_cast<unsigned char>(last.string[split]) & 0xC0) == 0x80) {
++    split--;
++  }
++  auto tail = last;
++  tail.string = last.string.substr(split);
++  const auto spacing = tail.textAttributes.letterSpacing;
++  tail.textAttributes.letterSpacing =
++      (std::isnan(spacing) ? 0 : spacing) + RNUITextViewChipPadding;
++  if (split == 0) {
++    last = std::move(tail);
++    return;
++  }
++  last.string.resize(split);
++  attributedString.appendFragment(std::move(tail));
++}
++
+ static ParagraphAttributes paragraphAttributesFromProps(
+     const RNUITextViewProps& props) {
+   auto paragraphAttributes = ParagraphAttributes{};
+@@ -209,7 +236,15 @@ AttributedString RNUITextViewShadowNode::getAttributedString(
+           });
+         }
+ 
++        const auto chip = isColorMeaningful(props.backgroundColor) &&
++            props.backgroundColor != baseTextAttributes.backgroundColor;
++        if (chip) {
++          padLastCharacter(baseAttributedString);
++        }
+         baseAttributedString.appendFragment(std::move(fragment));
++        if (chip) {
++          padLastCharacter(baseAttributedString);
++        }
+       } else if (attachments != nullptr) {
+         auto fragment = AttributedString::Fragment{};
+         fragment.string = AttributedString::Fragment::AttachmentCharacter();

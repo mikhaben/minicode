@@ -1,0 +1,17 @@
+{"expect_args_contain": ["app-server"]}
+{"expect_stdin": {"method": "initialize", "params": {"clientInfo": {"name": "minicode", "title": "Minicode"}, "capabilities": {"experimentalApi": true}}}}
+{"respond": {"id": "$id", "result": {"userAgent": "fake-codex"}}}
+{"expect_stdin": {"method": "initialized"}}
+{"expect_stdin": {"method": "thread/start", "params": {"approvalPolicy": "untrusted", "sandbox": "read-only", "sandboxPolicy": {"type": "readOnly"}, "approvalsReviewer": "user", "config": {"tools.update_plan.enabled": true}}}}
+{"respond": {"id": "$id", "result": {"thread": {"id": "thr_1"}, "model": "gpt-5.6"}}}
+{"expect_stdin": {"method": "turn/start", "params": {"threadId": "thr_1"}}}
+{"respond": {"id": "$id", "result": {"turn": {"id": "turn_1", "status": "inProgress"}}}}
+{"emit": {"method": "turn/started", "params": {"threadId": "thr_1", "turn": {"id": "turn_1", "status": "inProgress"}}}}
+{"emit": {"method": "item/started", "params": {"threadId": "thr_1", "turnId": "turn_1", "item": {"id": "cmd_1", "type": "commandExecution", "command": "git status --short", "cwd": "/repo", "status": "inProgress"}}}}
+{"emit": {"id": 0, "method": "item/commandExecution/requestApproval", "params": {"threadId": "thr_1", "turnId": "turn_1", "itemId": "cmd_1", "command": "git status --short", "reason": "Check the tree"}}}
+{"expect_stdin": {"id": 0, "result": {"decision": "accept"}}}
+{"emit": {"method": "item/completed", "params": {"threadId": "thr_1", "turnId": "turn_1", "item": {"id": "cmd_1", "type": "commandExecution", "command": "git status --short", "cwd": "/repo", "status": "completed", "aggregatedOutput": " M src/lib.rs\n"}}}}
+{"emit": {"method": "item/started", "params": {"threadId": "thr_1", "turnId": "turn_1", "item": {"id": "msg_2", "type": "agentMessage", "text": ""}}}}
+{"emit": {"method": "item/agentMessage/delta", "params": {"threadId": "thr_1", "turnId": "turn_1", "itemId": "msg_2", "delta": "One file changed."}}}
+{"emit": {"method": "item/completed", "params": {"threadId": "thr_1", "turnId": "turn_1", "item": {"id": "msg_2", "type": "agentMessage", "text": "One file changed."}}}}
+{"emit": {"method": "turn/completed", "params": {"threadId": "thr_1", "turn": {"id": "turn_1", "status": "completed"}}}}

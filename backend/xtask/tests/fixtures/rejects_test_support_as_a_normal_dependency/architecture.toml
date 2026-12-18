@@ -1,0 +1,18 @@
+# The layers and rules of this fixture.
+
+[layers]
+base = ["fx-kernel"]
+engines = ["fx-testkit"]
+features = ["fx-files"]
+app = ["fx-host"]
+
+[layer-rules]
+order = ["base", "engines", "features", "app"]
+
+[layer-rules.test-support]
+fx-testkit = ["fx-host"]
+
+[rules]
+target_os_cfg_only_in = ["crates/base/platform/**"]
+unsafe_allowed_in = ["crates/base/platform/**"]
+isolated_units_in = []

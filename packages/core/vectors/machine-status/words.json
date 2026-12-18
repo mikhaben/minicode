@@ -1,0 +1,82 @@
+[
+  {
+    "input": {
+      "kind": "online",
+      "name": "Studio"
+    },
+    "output": {
+      "word": "Online",
+      "title": "Studio is online"
+    }
+  },
+  {
+    "input": {
+      "kind": "connecting",
+      "name": "Studio"
+    },
+    "output": {
+      "word": "Connecting…",
+      "title": "Connecting to Studio"
+    }
+  },
+  {
+    "input": {
+      "kind": "reconnecting",
+      "name": "Studio"
+    },
+    "output": {
+      "word": "Reconnecting…",
+      "title": "Reconnecting to Studio"
+    }
+  },
+  {
+    "input": {
+      "kind": "offline",
+      "name": "Studio"
+    },
+    "output": {
+      "word": "Offline",
+      "title": "Studio is offline"
+    }
+  },
+  {
+    "input": {
+      "kind": "disconnected",
+      "name": "Studio"
+    },
+    "output": {
+      "word": "Disconnected",
+      "title": "Disconnected from Studio"
+    }
+  },
+  {
+    "input": {
+      "kind": "needs-pairing",
+      "name": "Studio"
+    },
+    "output": {
+      "word": "Needs pairing",
+      "title": "Studio needs pairing"
+    }
+  },
+  {
+    "input": {
+      "kind": "needs-sign-in",
+      "name": "Studio"
+    },
+    "output": {
+      "word": "Needs sign-in",
+      "title": "Studio needs sign-in"
+    }
+  },
+  {
+    "input": {
+      "kind": "sign-in-refused",
+      "name": "Studio"
+    },
+    "output": {
+      "word": "Sign-in refused",
+      "title": "Studio refused sign-in"
+    }
+  }
+]

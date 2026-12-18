@@ -1,0 +1,739 @@
+[
+  {
+    "input": {
+      "name": "not an object",
+      "raw": 3
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "name": "no tabs",
+      "raw": {
+        "tabs": [],
+        "activeTabId": "a"
+      }
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "name": "a stored workspace",
+      "raw": {
+        "tabs": [
+          {
+            "id": "t1",
+            "layout": {
+              "type": "leaf",
+              "id": "s1"
+            },
+            "focusedId": "elsewhere",
+            "diffOpen": true
+          },
+          {
+            "id": "t2",
+            "layout": {
+              "type": "leaf",
+              "id": "p1"
+            },
+            "editorPanes": [
+              {
+                "id": "p1",
+                "files": [
+                  {
+                    "id": "f1",
+                    "path": "/w/a.ts",
+                    "cwd": "/w",
+                    "preview": true,
+                    "foreground": "vim"
+                  },
+                  {
+                    "id": "bad"
+                  }
+                ],
+                "activeFileId": "gone"
+              },
+              {
+                "id": "p-other",
+                "files": [
+                  {
+                    "id": "f1",
+                    "path": "/w/a.ts",
+                    "cwd": "/w",
+                    "preview": true,
+                    "foreground": "vim"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "t3",
+            "contentId": "p2",
+            "editorPanes": [
+              {
+                "id": "p2",
+                "files": [
+                  {
+                    "id": "bad"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "t4",
+            "contentId": "s3",
+            "agent": true
+          },
+          {
+            "id": "",
+            "contentId": "s5"
+          },
+          {
+            "id": "t6",
+            "layout": {
+              "type": "split",
+              "id": "x"
+            }
+          },
+          {
+            "id": "t7",
+            "contentId": "p7",
+            "editorPanes": [
+              {
+                "id": "p7",
+                "files": [
+                  {
+                    "id": "c1",
+                    "path": "commit:abc",
+                    "cwd": "/w",
+                    "commit": {
+                      "sha": " abc ",
+                      "shortSha": "abc",
+                      "subject": "Fix"
+                    }
+                  },
+                  {
+                    "id": "c2",
+                    "path": "commit:def",
+                    "cwd": "/w",
+                    "commit": {
+                      "sha": "def",
+                      "shortSha": "def",
+                      "subject": "x"
+                    },
+                    "review": true
+                  },
+                  {
+                    "id": "sc",
+                    "path": "/w",
+                    "cwd": "/w",
+                    "sessionChanges": {
+                      "sessionId": " s1 "
+                    }
+                  },
+                  {
+                    "id": "sc2",
+                    "path": "/w",
+                    "cwd": "/w",
+                    "sessionChanges": {
+                      "sessionId": ""
+                    }
+                  },
+                  {
+                    "id": "ch",
+                    "path": "/w",
+                    "cwd": "/w",
+                    "changes": true,
+                    "changeKind": "staged"
+                  },
+                  {
+                    "id": "term",
+                    "path": "zsh",
+                    "cwd": "/w",
+                    "terminal": true,
+                    "backendTerminal": {
+                      "terminalId": "pty1",
+                      "env": "m2"
+                    }
+                  },
+                  {
+                    "id": "term2",
+                    "path": "zsh",
+                    "cwd": "/w",
+                    "terminal": true,
+                    "backendTerminal": {
+                      "terminalId": ""
+                    }
+                  },
+                  {
+                    "id": "art",
+                    "path": "artifact:a",
+                    "cwd": "/w",
+                    "artifact": {
+                      "id": "a",
+                      "title": "Doc",
+                      "kind": "html",
+                      "env": "m2"
+                    }
+                  },
+                  {
+                    "id": "art2",
+                    "path": "artifact:b",
+                    "cwd": "/w",
+                    "artifact": {
+                      "id": "b",
+                      "title": "Doc",
+                      "kind": "pdf"
+                    }
+                  },
+                  {
+                    "id": "sub",
+                    "path": "subagent:s:b",
+                    "cwd": "/w",
+                    "subagent": {
+                      "sessionId": "s",
+                      "blockId": "b",
+                      "title": "Run",
+                      "agentId": "ag"
+                    }
+                  },
+                  {
+                    "id": "sub2",
+                    "path": "subagent:s:b",
+                    "cwd": "/w",
+                    "subagent": {
+                      "sessionId": "s",
+                      "blockId": "b",
+                      "title": "Run",
+                      "env": ""
+                    }
+                  },
+                  {
+                    "id": "proj",
+                    "path": "/w-wt/a.ts",
+                    "cwd": "/w-wt",
+                    "projectCwd": "/w",
+                    "changeKind": "other"
+                  }
+                ],
+                "activeFileId": "term"
+              }
+            ]
+          }
+        ],
+        "sessions": [
+          {
+            "id": "s1",
+            "cwd": " /w ",
+            "harness": "claude",
+            "model": "opus",
+            "modelSettings": {
+              "effort": "high",
+              "bad": 3
+            },
+            "runtimeMode": "auto",
+            "title": "One",
+            "branch": " main ",
+            "worktreeCwd": " ",
+            "backend": {
+              "sessionId": "b1",
+              "runId": "r1",
+              "projectId": 4
+            },
+            "pendingModelChoice": true,
+            "providerSessionId": "",
+            "worktreeRemoved": true
+          },
+          {
+            "id": "s2",
+            "cwd": "/w",
+            "harness": "codex",
+            "model": "gpt",
+            "runtimeMode": "full-access",
+            "title": 7
+          },
+          {
+            "id": "s3",
+            "cwd": "/w",
+            "harness": 4,
+            "runtimeMode": "auto"
+          },
+          {
+            "id": "s4",
+            "cwd": "/w",
+            "harness": "pi",
+            "runtimeMode": "bogus"
+          },
+          {
+            "id": "",
+            "cwd": "/w",
+            "harness": "pi",
+            "runtimeMode": "auto"
+          },
+          {
+            "id": "s6",
+            "harness": "pi",
+            "runtimeMode": "supervised",
+            "inboxAsk": {
+              "key": "k"
+            },
+            "backend": {
+              "sessionId": ""
+            }
+          }
+        ],
+        "activeTabId": "missing",
+        "projectCwd": "  /w  ",
+        "projectTerminals": [
+          {
+            "projectPath": "/w/",
+            "side": "bottom",
+            "size": 9999,
+            "open": false,
+            "pane": {
+              "id": "d1",
+              "files": [
+                {
+                  "id": "x",
+                  "path": "/w/a.ts",
+                  "cwd": "/w"
+                },
+                {
+                  "id": "tt",
+                  "path": "zsh",
+                  "cwd": "/w",
+                  "terminal": true
+                }
+              ],
+              "activeFileId": "x"
+            }
+          },
+          {
+            "projectPath": "/v",
+            "side": "left",
+            "size": "250",
+            "pane": {
+              "id": "d2",
+              "files": [
+                {
+                  "id": "tv",
+                  "path": "zsh",
+                  "cwd": "/v",
+                  "terminal": true
+                }
+              ]
+            }
+          },
+          {
+            "projectPath": "/u",
+            "side": "top",
+            "pane": {
+              "id": "d3",
+              "files": [
+                {
+                  "id": "tu",
+                  "path": "zsh",
+                  "cwd": "/u",
+                  "terminal": true
+                }
+              ]
+            }
+          },
+          {
+            "projectPath": "/z",
+            "side": "right",
+            "size": 10,
+            "pane": {
+              "id": "d4",
+              "files": [
+                {
+                  "id": "tz",
+                  "path": "zsh",
+                  "cwd": "/z",
+                  "terminal": true
+                }
+              ]
+            }
+          },
+          {
+            "projectPath": "/y",
+            "side": "middle",
+            "pane": {
+              "id": "d5",
+              "files": [
+                {
+                  "id": "ty",
+                  "path": "zsh",
+                  "cwd": "/y",
+                  "terminal": true
+                }
+              ]
+            }
+          },
+          {
+            "projectPath": "/q",
+            "side": "top",
+            "pane": {
+              "id": "d6",
+              "files": [
+                {
+                  "id": "f",
+                  "path": "/q/a",
+                  "cwd": "/q"
+                }
+              ]
+            }
+          }
+        ],
+        "projectReturnTargets": [
+          {
+            "projectPath": "/w/",
+            "tabId": " t1 "
+          },
+          {
+            "projectPath": "/gone",
+            "tabId": "t9"
+          },
+          {
+            "projectPath": " ",
+            "tabId": "t1"
+          }
+        ],
+        "lastDockSide": "left"
+      }
+    },
+    "output": {
+      "tabs": [
+        {
+          "kind": "session",
+          "id": "t1",
+          "contentId": "s1",
+          "focusedId": "s1",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "t2",
+          "contentId": "p1",
+          "focusedId": "p1",
+          "editorPanes": [
+            {
+              "id": "p1",
+              "files": [
+                {
+                  "id": "f1",
+                  "path": "/w/a.ts",
+                  "cwd": "/w",
+                  "preview": true
+                }
+              ],
+              "activeFileId": "f1"
+            }
+          ]
+        },
+        {
+          "kind": "session",
+          "id": "t4",
+          "contentId": "s3",
+          "focusedId": "s3",
+          "editorPanes": [],
+          "agent": true
+        },
+        {
+          "kind": "session",
+          "id": "t7",
+          "contentId": "p7",
+          "focusedId": "p7",
+          "editorPanes": [
+            {
+              "id": "p7",
+              "files": [
+                {
+                  "id": "c1",
+                  "path": "commit:abc",
+                  "cwd": "/w",
+                  "commit": {
+                    "sha": "abc",
+                    "shortSha": "abc",
+                    "subject": "Fix"
+                  }
+                },
+                {
+                  "id": "sc",
+                  "path": "/w",
+                  "cwd": "/w",
+                  "sessionChanges": {
+                    "sessionId": "s1"
+                  },
+                  "review": true
+                },
+                {
+                  "id": "ch",
+                  "path": "/w",
+                  "cwd": "/w",
+                  "changes": true,
+                  "review": true,
+                  "changeKind": "staged"
+                },
+                {
+                  "id": "term",
+                  "path": "zsh",
+                  "cwd": "/w",
+                  "terminal": true,
+                  "backendTerminal": {
+                    "terminalId": "pty1",
+                    "env": "m2"
+                  }
+                },
+                {
+                  "id": "term2",
+                  "path": "zsh",
+                  "cwd": "/w",
+                  "terminal": true,
+                  "terminalDetached": true
+                },
+                {
+                  "id": "art",
+                  "path": "artifact:a",
+                  "cwd": "/w",
+                  "artifact": {
+                    "id": "a",
+                    "title": "Doc",
+                    "kind": "html",
+                    "env": "m2"
+                  }
+                },
+                {
+                  "id": "sub",
+                  "path": "subagent:s:b",
+                  "cwd": "/w",
+                  "subagent": {
+                    "sessionId": "s",
+                    "blockId": "b",
+                    "title": "Run",
+                    "agentId": "ag"
+                  }
+                },
+                {
+                  "id": "proj",
+                  "path": "/w-wt/a.ts",
+                  "cwd": "/w-wt",
+                  "projectCwd": "/w"
+                }
+              ],
+              "activeFileId": "term"
+            }
+          ]
+        }
+      ],
+      "sessions": [
+        {
+          "id": "s1",
+          "pendingModelChoice": true,
+          "backend": {
+            "sessionId": "b1",
+            "runId": "r1"
+          },
+          "cwd": "/w",
+          "harness": "claude",
+          "model": "opus",
+          "modelSettings": {
+            "effort": "high"
+          },
+          "runtimeMode": "auto",
+          "title": "One",
+          "branch": "main",
+          "worktreeRemoved": true
+        },
+        {
+          "id": "s2",
+          "cwd": "/w",
+          "harness": "codex",
+          "model": "gpt",
+          "modelSettings": {},
+          "runtimeMode": "full-access",
+          "title": ""
+        },
+        {
+          "id": "s6",
+          "cwd": "~",
+          "harness": "pi",
+          "model": "",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "title": "",
+          "inboxAsk": {
+            "key": "k"
+          }
+        }
+      ],
+      "activeTabId": "t1",
+      "projectCwd": "/w",
+      "projectTerminals": [
+        {
+          "projectPath": "/w",
+          "pane": {
+            "id": "d1",
+            "files": [
+              {
+                "id": "tt",
+                "path": "zsh",
+                "cwd": "/w",
+                "terminal": true,
+                "terminalDetached": true
+              }
+            ],
+            "activeFileId": "tt"
+          },
+          "side": "bottom",
+          "size": 560,
+          "open": false
+        },
+        {
+          "projectPath": "/v",
+          "pane": {
+            "id": "d2",
+            "files": [
+              {
+                "id": "tv",
+                "path": "zsh",
+                "cwd": "/v",
+                "terminal": true,
+                "terminalDetached": true
+              }
+            ],
+            "activeFileId": "tv"
+          },
+          "side": "left",
+          "size": 250,
+          "open": true
+        },
+        {
+          "projectPath": "/u",
+          "pane": {
+            "id": "d3",
+            "files": [
+              {
+                "id": "tu",
+                "path": "zsh",
+                "cwd": "/u",
+                "terminal": true,
+                "terminalDetached": true
+              }
+            ],
+            "activeFileId": "tu"
+          },
+          "side": "top",
+          "size": 220,
+          "open": true
+        },
+        {
+          "projectPath": "/z",
+          "pane": {
+            "id": "d4",
+            "files": [
+              {
+                "id": "tz",
+                "path": "zsh",
+                "cwd": "/z",
+                "terminal": true,
+                "terminalDetached": true
+              }
+            ],
+            "activeFileId": "tz"
+          },
+          "side": "right",
+          "size": 180,
+          "open": true
+        }
+      ],
+      "lastDockSide": "left",
+      "projectReturnTargets": [
+        {
+          "projectPath": "/w",
+          "tabId": "s1"
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "name": "two decks of one project collapse to the remembered one",
+      "raw": {
+        "tabs": [
+          {
+            "id": "a",
+            "contentId": "s1"
+          },
+          {
+            "id": "b",
+            "contentId": "s2"
+          }
+        ],
+        "sessions": [
+          {
+            "id": "s1",
+            "cwd": "/w",
+            "harness": "pi",
+            "model": "m",
+            "runtimeMode": "auto",
+            "title": ""
+          },
+          {
+            "id": "s2",
+            "cwd": "/w",
+            "harness": "pi",
+            "model": "m",
+            "runtimeMode": "auto",
+            "title": ""
+          }
+        ],
+        "activeTabId": "c",
+        "projectReturnTargets": [
+          {
+            "projectPath": "/w",
+            "tabId": "s2"
+          }
+        ],
+        "lastDockSide": "nowhere"
+      }
+    },
+    "output": {
+      "tabs": [
+        {
+          "kind": "session",
+          "id": "a",
+          "contentId": "s1",
+          "focusedId": "s1",
+          "editorPanes": []
+        }
+      ],
+      "sessions": [
+        {
+          "id": "s1",
+          "cwd": "/w",
+          "harness": "pi",
+          "model": "m",
+          "modelSettings": {},
+          "runtimeMode": "auto",
+          "title": ""
+        },
+        {
+          "id": "s2",
+          "cwd": "/w",
+          "harness": "pi",
+          "model": "m",
+          "modelSettings": {},
+          "runtimeMode": "auto",
+          "title": ""
+        }
+      ],
+      "activeTabId": "a",
+      "projectCwd": "~",
+      "projectTerminals": [],
+      "projectReturnTargets": []
+    }
+  }
+]

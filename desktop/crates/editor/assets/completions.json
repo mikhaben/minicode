@@ -1,0 +1,10362 @@
+{
+ "javascript": [
+  {
+   "label": "function",
+   "kind": "keyword",
+   "detail": "definition",
+   "snippet": "function ${name}(${params}) {\n\t${}\n}"
+  },
+  {
+   "label": "for",
+   "kind": "keyword",
+   "detail": "loop",
+   "snippet": "for (let ${index} = 0; ${index} < ${bound}; ${index}++) {\n\t${}\n}"
+  },
+  {
+   "label": "for",
+   "kind": "keyword",
+   "detail": "of loop",
+   "snippet": "for (let ${name} of ${collection}) {\n\t${}\n}"
+  },
+  {
+   "label": "do",
+   "kind": "keyword",
+   "detail": "loop",
+   "snippet": "do {\n\t${}\n} while (${})"
+  },
+  {
+   "label": "while",
+   "kind": "keyword",
+   "detail": "loop",
+   "snippet": "while (${}) {\n\t${}\n}"
+  },
+  {
+   "label": "try",
+   "kind": "keyword",
+   "detail": "/ catch block",
+   "snippet": "try {\n\t${}\n} catch (${error}) {\n\t${}\n}"
+  },
+  {
+   "label": "if",
+   "kind": "keyword",
+   "detail": "block",
+   "snippet": "if (${}) {\n\t${}\n}"
+  },
+  {
+   "label": "if",
+   "kind": "keyword",
+   "detail": "/ else block",
+   "snippet": "if (${}) {\n\t${}\n} else {\n\t${}\n}"
+  },
+  {
+   "label": "class",
+   "kind": "keyword",
+   "detail": "definition",
+   "snippet": "class ${name} {\n\tconstructor(${params}) {\n\t\t${}\n\t}\n}"
+  },
+  {
+   "label": "import",
+   "kind": "keyword",
+   "detail": "named",
+   "snippet": "import {${names}} from \"${module}\"\n${}"
+  },
+  {
+   "label": "import",
+   "kind": "keyword",
+   "detail": "default",
+   "snippet": "import ${name} from \"${module}\"\n${}"
+  },
+  {
+   "label": "break",
+   "kind": "keyword"
+  },
+  {
+   "label": "case",
+   "kind": "keyword"
+  },
+  {
+   "label": "const",
+   "kind": "keyword"
+  },
+  {
+   "label": "continue",
+   "kind": "keyword"
+  },
+  {
+   "label": "default",
+   "kind": "keyword"
+  },
+  {
+   "label": "delete",
+   "kind": "keyword"
+  },
+  {
+   "label": "export",
+   "kind": "keyword"
+  },
+  {
+   "label": "extends",
+   "kind": "keyword"
+  },
+  {
+   "label": "false",
+   "kind": "keyword"
+  },
+  {
+   "label": "finally",
+   "kind": "keyword"
+  },
+  {
+   "label": "in",
+   "kind": "keyword"
+  },
+  {
+   "label": "instanceof",
+   "kind": "keyword"
+  },
+  {
+   "label": "let",
+   "kind": "keyword"
+  },
+  {
+   "label": "new",
+   "kind": "keyword"
+  },
+  {
+   "label": "return",
+   "kind": "keyword"
+  },
+  {
+   "label": "static",
+   "kind": "keyword"
+  },
+  {
+   "label": "super",
+   "kind": "keyword"
+  },
+  {
+   "label": "switch",
+   "kind": "keyword"
+  },
+  {
+   "label": "this",
+   "kind": "keyword"
+  },
+  {
+   "label": "throw",
+   "kind": "keyword"
+  },
+  {
+   "label": "true",
+   "kind": "keyword"
+  },
+  {
+   "label": "typeof",
+   "kind": "keyword"
+  },
+  {
+   "label": "var",
+   "kind": "keyword"
+  },
+  {
+   "label": "yield",
+   "kind": "keyword"
+  }
+ ],
+ "typescript": [
+  {
+   "label": "function",
+   "kind": "keyword",
+   "detail": "definition",
+   "snippet": "function ${name}(${params}) {\n\t${}\n}"
+  },
+  {
+   "label": "for",
+   "kind": "keyword",
+   "detail": "loop",
+   "snippet": "for (let ${index} = 0; ${index} < ${bound}; ${index}++) {\n\t${}\n}"
+  },
+  {
+   "label": "for",
+   "kind": "keyword",
+   "detail": "of loop",
+   "snippet": "for (let ${name} of ${collection}) {\n\t${}\n}"
+  },
+  {
+   "label": "do",
+   "kind": "keyword",
+   "detail": "loop",
+   "snippet": "do {\n\t${}\n} while (${})"
+  },
+  {
+   "label": "while",
+   "kind": "keyword",
+   "detail": "loop",
+   "snippet": "while (${}) {\n\t${}\n}"
+  },
+  {
+   "label": "try",
+   "kind": "keyword",
+   "detail": "/ catch block",
+   "snippet": "try {\n\t${}\n} catch (${error}) {\n\t${}\n}"
+  },
+  {
+   "label": "if",
+   "kind": "keyword",
+   "detail": "block",
+   "snippet": "if (${}) {\n\t${}\n}"
+  },
+  {
+   "label": "if",
+   "kind": "keyword",
+   "detail": "/ else block",
+   "snippet": "if (${}) {\n\t${}\n} else {\n\t${}\n}"
+  },
+  {
+   "label": "class",
+   "kind": "keyword",
+   "detail": "definition",
+   "snippet": "class ${name} {\n\tconstructor(${params}) {\n\t\t${}\n\t}\n}"
+  },
+  {
+   "label": "import",
+   "kind": "keyword",
+   "detail": "named",
+   "snippet": "import {${names}} from \"${module}\"\n${}"
+  },
+  {
+   "label": "import",
+   "kind": "keyword",
+   "detail": "default",
+   "snippet": "import ${name} from \"${module}\"\n${}"
+  },
+  {
+   "label": "interface",
+   "kind": "keyword",
+   "detail": "definition",
+   "snippet": "interface ${name} {\n\t${}\n}"
+  },
+  {
+   "label": "type",
+   "kind": "keyword",
+   "detail": "definition",
+   "snippet": "type ${name} = ${type}"
+  },
+  {
+   "label": "enum",
+   "kind": "keyword",
+   "detail": "definition",
+   "snippet": "enum ${name} {\n\t${}\n}"
+  },
+  {
+   "label": "break",
+   "kind": "keyword"
+  },
+  {
+   "label": "case",
+   "kind": "keyword"
+  },
+  {
+   "label": "const",
+   "kind": "keyword"
+  },
+  {
+   "label": "continue",
+   "kind": "keyword"
+  },
+  {
+   "label": "default",
+   "kind": "keyword"
+  },
+  {
+   "label": "delete",
+   "kind": "keyword"
+  },
+  {
+   "label": "export",
+   "kind": "keyword"
+  },
+  {
+   "label": "extends",
+   "kind": "keyword"
+  },
+  {
+   "label": "false",
+   "kind": "keyword"
+  },
+  {
+   "label": "finally",
+   "kind": "keyword"
+  },
+  {
+   "label": "in",
+   "kind": "keyword"
+  },
+  {
+   "label": "instanceof",
+   "kind": "keyword"
+  },
+  {
+   "label": "let",
+   "kind": "keyword"
+  },
+  {
+   "label": "new",
+   "kind": "keyword"
+  },
+  {
+   "label": "return",
+   "kind": "keyword"
+  },
+  {
+   "label": "static",
+   "kind": "keyword"
+  },
+  {
+   "label": "super",
+   "kind": "keyword"
+  },
+  {
+   "label": "switch",
+   "kind": "keyword"
+  },
+  {
+   "label": "this",
+   "kind": "keyword"
+  },
+  {
+   "label": "throw",
+   "kind": "keyword"
+  },
+  {
+   "label": "true",
+   "kind": "keyword"
+  },
+  {
+   "label": "typeof",
+   "kind": "keyword"
+  },
+  {
+   "label": "var",
+   "kind": "keyword"
+  },
+  {
+   "label": "yield",
+   "kind": "keyword"
+  },
+  {
+   "label": "declare",
+   "kind": "keyword"
+  },
+  {
+   "label": "implements",
+   "kind": "keyword"
+  },
+  {
+   "label": "private",
+   "kind": "keyword"
+  },
+  {
+   "label": "protected",
+   "kind": "keyword"
+  },
+  {
+   "label": "public",
+   "kind": "keyword"
+  }
+ ],
+ "python": [
+  {
+   "label": "__annotations__",
+   "kind": "constant"
+  },
+  {
+   "label": "__builtins__",
+   "kind": "constant"
+  },
+  {
+   "label": "__debug__",
+   "kind": "constant"
+  },
+  {
+   "label": "__doc__",
+   "kind": "constant"
+  },
+  {
+   "label": "__import__",
+   "kind": "constant"
+  },
+  {
+   "label": "__name__",
+   "kind": "constant"
+  },
+  {
+   "label": "__loader__",
+   "kind": "constant"
+  },
+  {
+   "label": "__package__",
+   "kind": "constant"
+  },
+  {
+   "label": "__spec__",
+   "kind": "constant"
+  },
+  {
+   "label": "False",
+   "kind": "constant"
+  },
+  {
+   "label": "None",
+   "kind": "constant"
+  },
+  {
+   "label": "True",
+   "kind": "constant"
+  },
+  {
+   "label": "ArithmeticError",
+   "kind": "type"
+  },
+  {
+   "label": "AssertionError",
+   "kind": "type"
+  },
+  {
+   "label": "AttributeError",
+   "kind": "type"
+  },
+  {
+   "label": "BaseException",
+   "kind": "type"
+  },
+  {
+   "label": "BlockingIOError",
+   "kind": "type"
+  },
+  {
+   "label": "BrokenPipeError",
+   "kind": "type"
+  },
+  {
+   "label": "BufferError",
+   "kind": "type"
+  },
+  {
+   "label": "BytesWarning",
+   "kind": "type"
+  },
+  {
+   "label": "ChildProcessError",
+   "kind": "type"
+  },
+  {
+   "label": "ConnectionAbortedError",
+   "kind": "type"
+  },
+  {
+   "label": "ConnectionError",
+   "kind": "type"
+  },
+  {
+   "label": "ConnectionRefusedError",
+   "kind": "type"
+  },
+  {
+   "label": "ConnectionResetError",
+   "kind": "type"
+  },
+  {
+   "label": "DeprecationWarning",
+   "kind": "type"
+  },
+  {
+   "label": "EOFError",
+   "kind": "type"
+  },
+  {
+   "label": "Ellipsis",
+   "kind": "type"
+  },
+  {
+   "label": "EncodingWarning",
+   "kind": "type"
+  },
+  {
+   "label": "EnvironmentError",
+   "kind": "type"
+  },
+  {
+   "label": "Exception",
+   "kind": "type"
+  },
+  {
+   "label": "FileExistsError",
+   "kind": "type"
+  },
+  {
+   "label": "FileNotFoundError",
+   "kind": "type"
+  },
+  {
+   "label": "FloatingPointError",
+   "kind": "type"
+  },
+  {
+   "label": "FutureWarning",
+   "kind": "type"
+  },
+  {
+   "label": "GeneratorExit",
+   "kind": "type"
+  },
+  {
+   "label": "IOError",
+   "kind": "type"
+  },
+  {
+   "label": "ImportError",
+   "kind": "type"
+  },
+  {
+   "label": "ImportWarning",
+   "kind": "type"
+  },
+  {
+   "label": "IndentationError",
+   "kind": "type"
+  },
+  {
+   "label": "IndexError",
+   "kind": "type"
+  },
+  {
+   "label": "InterruptedError",
+   "kind": "type"
+  },
+  {
+   "label": "IsADirectoryError",
+   "kind": "type"
+  },
+  {
+   "label": "KeyError",
+   "kind": "type"
+  },
+  {
+   "label": "KeyboardInterrupt",
+   "kind": "type"
+  },
+  {
+   "label": "LookupError",
+   "kind": "type"
+  },
+  {
+   "label": "MemoryError",
+   "kind": "type"
+  },
+  {
+   "label": "ModuleNotFoundError",
+   "kind": "type"
+  },
+  {
+   "label": "NameError",
+   "kind": "type"
+  },
+  {
+   "label": "NotADirectoryError",
+   "kind": "type"
+  },
+  {
+   "label": "NotImplemented",
+   "kind": "type"
+  },
+  {
+   "label": "NotImplementedError",
+   "kind": "type"
+  },
+  {
+   "label": "OSError",
+   "kind": "type"
+  },
+  {
+   "label": "OverflowError",
+   "kind": "type"
+  },
+  {
+   "label": "PendingDeprecationWarning",
+   "kind": "type"
+  },
+  {
+   "label": "PermissionError",
+   "kind": "type"
+  },
+  {
+   "label": "ProcessLookupError",
+   "kind": "type"
+  },
+  {
+   "label": "RecursionError",
+   "kind": "type"
+  },
+  {
+   "label": "ReferenceError",
+   "kind": "type"
+  },
+  {
+   "label": "ResourceWarning",
+   "kind": "type"
+  },
+  {
+   "label": "RuntimeError",
+   "kind": "type"
+  },
+  {
+   "label": "RuntimeWarning",
+   "kind": "type"
+  },
+  {
+   "label": "StopAsyncIteration",
+   "kind": "type"
+  },
+  {
+   "label": "StopIteration",
+   "kind": "type"
+  },
+  {
+   "label": "SyntaxError",
+   "kind": "type"
+  },
+  {
+   "label": "SyntaxWarning",
+   "kind": "type"
+  },
+  {
+   "label": "SystemError",
+   "kind": "type"
+  },
+  {
+   "label": "SystemExit",
+   "kind": "type"
+  },
+  {
+   "label": "TabError",
+   "kind": "type"
+  },
+  {
+   "label": "TimeoutError",
+   "kind": "type"
+  },
+  {
+   "label": "TypeError",
+   "kind": "type"
+  },
+  {
+   "label": "UnboundLocalError",
+   "kind": "type"
+  },
+  {
+   "label": "UnicodeDecodeError",
+   "kind": "type"
+  },
+  {
+   "label": "UnicodeEncodeError",
+   "kind": "type"
+  },
+  {
+   "label": "UnicodeError",
+   "kind": "type"
+  },
+  {
+   "label": "UnicodeTranslateError",
+   "kind": "type"
+  },
+  {
+   "label": "UnicodeWarning",
+   "kind": "type"
+  },
+  {
+   "label": "UserWarning",
+   "kind": "type"
+  },
+  {
+   "label": "ValueError",
+   "kind": "type"
+  },
+  {
+   "label": "Warning",
+   "kind": "type"
+  },
+  {
+   "label": "ZeroDivisionError",
+   "kind": "type"
+  },
+  {
+   "label": "bool",
+   "kind": "class"
+  },
+  {
+   "label": "bytearray",
+   "kind": "class"
+  },
+  {
+   "label": "bytes",
+   "kind": "class"
+  },
+  {
+   "label": "classmethod",
+   "kind": "class"
+  },
+  {
+   "label": "complex",
+   "kind": "class"
+  },
+  {
+   "label": "float",
+   "kind": "class"
+  },
+  {
+   "label": "frozenset",
+   "kind": "class"
+  },
+  {
+   "label": "int",
+   "kind": "class"
+  },
+  {
+   "label": "list",
+   "kind": "class"
+  },
+  {
+   "label": "map",
+   "kind": "class"
+  },
+  {
+   "label": "memoryview",
+   "kind": "class"
+  },
+  {
+   "label": "object",
+   "kind": "class"
+  },
+  {
+   "label": "range",
+   "kind": "class"
+  },
+  {
+   "label": "set",
+   "kind": "class"
+  },
+  {
+   "label": "staticmethod",
+   "kind": "class"
+  },
+  {
+   "label": "str",
+   "kind": "class"
+  },
+  {
+   "label": "super",
+   "kind": "class"
+  },
+  {
+   "label": "tuple",
+   "kind": "class"
+  },
+  {
+   "label": "type",
+   "kind": "class"
+  },
+  {
+   "label": "abs",
+   "kind": "function"
+  },
+  {
+   "label": "aiter",
+   "kind": "function"
+  },
+  {
+   "label": "all",
+   "kind": "function"
+  },
+  {
+   "label": "anext",
+   "kind": "function"
+  },
+  {
+   "label": "any",
+   "kind": "function"
+  },
+  {
+   "label": "ascii",
+   "kind": "function"
+  },
+  {
+   "label": "bin",
+   "kind": "function"
+  },
+  {
+   "label": "breakpoint",
+   "kind": "function"
+  },
+  {
+   "label": "callable",
+   "kind": "function"
+  },
+  {
+   "label": "chr",
+   "kind": "function"
+  },
+  {
+   "label": "compile",
+   "kind": "function"
+  },
+  {
+   "label": "delattr",
+   "kind": "function"
+  },
+  {
+   "label": "dict",
+   "kind": "function"
+  },
+  {
+   "label": "dir",
+   "kind": "function"
+  },
+  {
+   "label": "divmod",
+   "kind": "function"
+  },
+  {
+   "label": "enumerate",
+   "kind": "function"
+  },
+  {
+   "label": "eval",
+   "kind": "function"
+  },
+  {
+   "label": "exec",
+   "kind": "function"
+  },
+  {
+   "label": "exit",
+   "kind": "function"
+  },
+  {
+   "label": "filter",
+   "kind": "function"
+  },
+  {
+   "label": "format",
+   "kind": "function"
+  },
+  {
+   "label": "getattr",
+   "kind": "function"
+  },
+  {
+   "label": "globals",
+   "kind": "function"
+  },
+  {
+   "label": "hasattr",
+   "kind": "function"
+  },
+  {
+   "label": "hash",
+   "kind": "function"
+  },
+  {
+   "label": "help",
+   "kind": "function"
+  },
+  {
+   "label": "hex",
+   "kind": "function"
+  },
+  {
+   "label": "id",
+   "kind": "function"
+  },
+  {
+   "label": "input",
+   "kind": "function"
+  },
+  {
+   "label": "isinstance",
+   "kind": "function"
+  },
+  {
+   "label": "issubclass",
+   "kind": "function"
+  },
+  {
+   "label": "iter",
+   "kind": "function"
+  },
+  {
+   "label": "len",
+   "kind": "function"
+  },
+  {
+   "label": "license",
+   "kind": "function"
+  },
+  {
+   "label": "locals",
+   "kind": "function"
+  },
+  {
+   "label": "max",
+   "kind": "function"
+  },
+  {
+   "label": "min",
+   "kind": "function"
+  },
+  {
+   "label": "next",
+   "kind": "function"
+  },
+  {
+   "label": "oct",
+   "kind": "function"
+  },
+  {
+   "label": "open",
+   "kind": "function"
+  },
+  {
+   "label": "ord",
+   "kind": "function"
+  },
+  {
+   "label": "pow",
+   "kind": "function"
+  },
+  {
+   "label": "print",
+   "kind": "function"
+  },
+  {
+   "label": "property",
+   "kind": "function"
+  },
+  {
+   "label": "quit",
+   "kind": "function"
+  },
+  {
+   "label": "repr",
+   "kind": "function"
+  },
+  {
+   "label": "reversed",
+   "kind": "function"
+  },
+  {
+   "label": "round",
+   "kind": "function"
+  },
+  {
+   "label": "setattr",
+   "kind": "function"
+  },
+  {
+   "label": "slice",
+   "kind": "function"
+  },
+  {
+   "label": "sorted",
+   "kind": "function"
+  },
+  {
+   "label": "sum",
+   "kind": "function"
+  },
+  {
+   "label": "vars",
+   "kind": "function"
+  },
+  {
+   "label": "zip",
+   "kind": "function"
+  },
+  {
+   "label": "def",
+   "kind": "keyword",
+   "detail": "function",
+   "snippet": "def ${name}(${params}):\n\t${}"
+  },
+  {
+   "label": "for",
+   "kind": "keyword",
+   "detail": "loop",
+   "snippet": "for ${name} in ${collection}:\n\t${}"
+  },
+  {
+   "label": "while",
+   "kind": "keyword",
+   "detail": "loop",
+   "snippet": "while ${}:\n\t${}"
+  },
+  {
+   "label": "try",
+   "kind": "keyword",
+   "detail": "/ except block",
+   "snippet": "try:\n\t${}\nexcept ${error}:\n\t${}"
+  },
+  {
+   "label": "if",
+   "kind": "keyword",
+   "detail": "block",
+   "snippet": "if ${}:\n\t\n"
+  },
+  {
+   "label": "if",
+   "kind": "keyword",
+   "detail": "/ else block",
+   "snippet": "if ${}:\n\t${}\nelse:\n\t${}"
+  },
+  {
+   "label": "class",
+   "kind": "keyword",
+   "detail": "definition",
+   "snippet": "class ${name}:\n\tdef __init__(self, ${params}):\n\t\t\t${}"
+  },
+  {
+   "label": "import",
+   "kind": "keyword",
+   "detail": "statement",
+   "snippet": "import ${module}"
+  },
+  {
+   "label": "from",
+   "kind": "keyword",
+   "detail": "import",
+   "snippet": "from ${module} import ${names}"
+  }
+ ],
+ "sql": [
+  {
+   "label": "false",
+   "kind": "variable",
+   "boost": -1
+  },
+  {
+   "label": "true",
+   "kind": "variable",
+   "boost": -1
+  },
+  {
+   "label": "unknown",
+   "kind": "variable",
+   "boost": -1
+  },
+  {
+   "label": "null",
+   "kind": "variable",
+   "boost": -1
+  },
+  {
+   "label": "absolute",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "action",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "add",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "after",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "all",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "allocate",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "alter",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "and",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "any",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "are",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "as",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "asc",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "assertion",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "at",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "authorization",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "before",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "begin",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "between",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "both",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "breadth",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "by",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "call",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "cascade",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "cascaded",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "case",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "cast",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "catalog",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "check",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "close",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "collate",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "collation",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "column",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "commit",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "condition",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "connect",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "connection",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "constraint",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "constraints",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "constructor",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "continue",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "corresponding",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "count",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "create",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "cross",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "cube",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "current",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "current_date",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "current_default_transform_group",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "current_transform_group_for_type",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "current_path",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "current_role",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "current_time",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "current_timestamp",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "current_user",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "cursor",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "cycle",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "data",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "day",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "deallocate",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "declare",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "default",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "deferrable",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "deferred",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "delete",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "depth",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "deref",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "desc",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "describe",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "descriptor",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "deterministic",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "diagnostics",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "disconnect",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "distinct",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "do",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "domain",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "drop",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "dynamic",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "each",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "else",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "elseif",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "end",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "end-exec",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "equals",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "escape",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "except",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "exception",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "exec",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "execute",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "exists",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "exit",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "external",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "fetch",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "first",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "for",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "foreign",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "found",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "from",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "free",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "full",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "function",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "general",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "get",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "global",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "go",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "goto",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "grant",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "group",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "grouping",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "handle",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "having",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "hold",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "hour",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "identity",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "if",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "immediate",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "in",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "indicator",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "initially",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "inner",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "inout",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "input",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "insert",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "intersect",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "into",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "is",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "isolation",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "join",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "key",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "language",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "last",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "lateral",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "leading",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "leave",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "left",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "level",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "like",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "limit",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "local",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "localtime",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "localtimestamp",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "locator",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "loop",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "map",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "match",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "method",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "minute",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "modifies",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "module",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "month",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "names",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "natural",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "nesting",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "new",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "next",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "no",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "none",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "not",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "of",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "old",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "on",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "only",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "open",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "option",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "or",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "order",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "ordinality",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "out",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "outer",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "output",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "overlaps",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "pad",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "parameter",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "partial",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "path",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "prepare",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "preserve",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "primary",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "prior",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "privileges",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "procedure",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "public",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "read",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "reads",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "recursive",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "redo",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "ref",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "references",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "referencing",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "relative",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "release",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "repeat",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "resignal",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "restrict",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "result",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "return",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "returns",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "revoke",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "right",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "role",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "rollback",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "rollup",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "routine",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "row",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "rows",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "savepoint",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "schema",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "scroll",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "search",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "second",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "section",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "select",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "session",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "session_user",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "set",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "sets",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "signal",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "similar",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "size",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "some",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "space",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "specific",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "specifictype",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "sql",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "sqlexception",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "sqlstate",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "sqlwarning",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "start",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "state",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "static",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "system_user",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "table",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "temporary",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "then",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "timezone_hour",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "timezone_minute",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "to",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "trailing",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "transaction",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "translation",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "treat",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "trigger",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "under",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "undo",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "union",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "unique",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "unnest",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "until",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "update",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "usage",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "user",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "using",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "value",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "values",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "view",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "when",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "whenever",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "where",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "while",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "with",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "without",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "work",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "write",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "year",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "zone",
+   "kind": "keyword",
+   "boost": -1
+  },
+  {
+   "label": "array",
+   "kind": "type",
+   "boost": -1
+  },
+  {
+   "label": "binary",
+   "kind": "type",
+   "boost": -1
+  },
+  {
+   "label": "bit",
+   "kind": "type",
+   "boost": -1
+  },
+  {
+   "label": "boolean",
+   "kind": "type",
+   "boost": -1
+  },
+  {
+   "label": "char",
+   "kind": "type",
+   "boost": -1
+  },
+  {
+   "label": "character",
+   "kind": "type",
+   "boost": -1
+  },
+  {
+   "label": "clob",
+   "kind": "type",
+   "boost": -1
+  },
+  {
+   "label": "date",
+   "kind": "type",
+   "boost": -1
+  },
+  {
+   "label": "decimal",
+   "kind": "type",
+   "boost": -1
+  },
+  {
+   "label": "double",
+   "kind": "type",
+   "boost": -1
+  },
+  {
+   "label": "float",
+   "kind": "type",
+   "boost": -1
+  },
+  {
+   "label": "int",
+   "kind": "type",
+   "boost": -1
+  },
+  {
+   "label": "integer",
+   "kind": "type",
+   "boost": -1
+  },
+  {
+   "label": "interval",
+   "kind": "type",
+   "boost": -1
+  },
+  {
+   "label": "large",
+   "kind": "type",
+   "boost": -1
+  },
+  {
+   "label": "national",
+   "kind": "type",
+   "boost": -1
+  },
+  {
+   "label": "nchar",
+   "kind": "type",
+   "boost": -1
+  },
+  {
+   "label": "nclob",
+   "kind": "type",
+   "boost": -1
+  },
+  {
+   "label": "numeric",
+   "kind": "type",
+   "boost": -1
+  },
+  {
+   "label": "object",
+   "kind": "type",
+   "boost": -1
+  },
+  {
+   "label": "precision",
+   "kind": "type",
+   "boost": -1
+  },
+  {
+   "label": "real",
+   "kind": "type",
+   "boost": -1
+  },
+  {
+   "label": "smallint",
+   "kind": "type",
+   "boost": -1
+  },
+  {
+   "label": "time",
+   "kind": "type",
+   "boost": -1
+  },
+  {
+   "label": "timestamp",
+   "kind": "type",
+   "boost": -1
+  },
+  {
+   "label": "varchar",
+   "kind": "type",
+   "boost": -1
+  },
+  {
+   "label": "varying",
+   "kind": "type",
+   "boost": -1
+  }
+ ],
+ "rust": [
+  {
+   "label": "as",
+   "kind": "keyword"
+  },
+  {
+   "label": "async",
+   "kind": "keyword"
+  },
+  {
+   "label": "await",
+   "kind": "keyword"
+  },
+  {
+   "label": "break",
+   "kind": "keyword"
+  },
+  {
+   "label": "const",
+   "kind": "keyword"
+  },
+  {
+   "label": "continue",
+   "kind": "keyword"
+  },
+  {
+   "label": "crate",
+   "kind": "keyword"
+  },
+  {
+   "label": "dyn",
+   "kind": "keyword"
+  },
+  {
+   "label": "else",
+   "kind": "keyword"
+  },
+  {
+   "label": "enum",
+   "kind": "keyword"
+  },
+  {
+   "label": "extern",
+   "kind": "keyword"
+  },
+  {
+   "label": "false",
+   "kind": "keyword"
+  },
+  {
+   "label": "fn",
+   "kind": "keyword"
+  },
+  {
+   "label": "for",
+   "kind": "keyword"
+  },
+  {
+   "label": "if",
+   "kind": "keyword"
+  },
+  {
+   "label": "impl",
+   "kind": "keyword"
+  },
+  {
+   "label": "in",
+   "kind": "keyword"
+  },
+  {
+   "label": "let",
+   "kind": "keyword"
+  },
+  {
+   "label": "loop",
+   "kind": "keyword"
+  },
+  {
+   "label": "match",
+   "kind": "keyword"
+  },
+  {
+   "label": "mod",
+   "kind": "keyword"
+  },
+  {
+   "label": "move",
+   "kind": "keyword"
+  },
+  {
+   "label": "mut",
+   "kind": "keyword"
+  },
+  {
+   "label": "pub",
+   "kind": "keyword"
+  },
+  {
+   "label": "ref",
+   "kind": "keyword"
+  },
+  {
+   "label": "return",
+   "kind": "keyword"
+  },
+  {
+   "label": "self",
+   "kind": "keyword"
+  },
+  {
+   "label": "Self",
+   "kind": "keyword"
+  },
+  {
+   "label": "static",
+   "kind": "keyword"
+  },
+  {
+   "label": "struct",
+   "kind": "keyword"
+  },
+  {
+   "label": "super",
+   "kind": "keyword"
+  },
+  {
+   "label": "trait",
+   "kind": "keyword"
+  },
+  {
+   "label": "true",
+   "kind": "keyword"
+  },
+  {
+   "label": "type",
+   "kind": "keyword"
+  },
+  {
+   "label": "unsafe",
+   "kind": "keyword"
+  },
+  {
+   "label": "use",
+   "kind": "keyword"
+  },
+  {
+   "label": "where",
+   "kind": "keyword"
+  },
+  {
+   "label": "while",
+   "kind": "keyword"
+  }
+ ],
+ "css_properties": [
+  {
+   "label": "-apple-pay-button-style",
+   "kind": "property",
+   "text": "-apple-pay-button-style: "
+  },
+  {
+   "label": "-apple-pay-button-type",
+   "kind": "property",
+   "text": "-apple-pay-button-type: "
+  },
+  {
+   "label": "-epub-caption-side",
+   "kind": "property",
+   "text": "-epub-caption-side: "
+  },
+  {
+   "label": "-epub-hyphens",
+   "kind": "property",
+   "text": "-epub-hyphens: "
+  },
+  {
+   "label": "-epub-text-combine",
+   "kind": "property",
+   "text": "-epub-text-combine: "
+  },
+  {
+   "label": "-epub-text-emphasis",
+   "kind": "property",
+   "text": "-epub-text-emphasis: "
+  },
+  {
+   "label": "-epub-text-emphasis-color",
+   "kind": "property",
+   "text": "-epub-text-emphasis-color: "
+  },
+  {
+   "label": "-epub-text-emphasis-style",
+   "kind": "property",
+   "text": "-epub-text-emphasis-style: "
+  },
+  {
+   "label": "-epub-text-orientation",
+   "kind": "property",
+   "text": "-epub-text-orientation: "
+  },
+  {
+   "label": "-epub-text-transform",
+   "kind": "property",
+   "text": "-epub-text-transform: "
+  },
+  {
+   "label": "-epub-word-break",
+   "kind": "property",
+   "text": "-epub-word-break: "
+  },
+  {
+   "label": "-epub-writing-mode",
+   "kind": "property",
+   "text": "-epub-writing-mode: "
+  },
+  {
+   "label": "-webkit-align-content",
+   "kind": "property",
+   "text": "-webkit-align-content: "
+  },
+  {
+   "label": "-webkit-align-items",
+   "kind": "property",
+   "text": "-webkit-align-items: "
+  },
+  {
+   "label": "-webkit-align-self",
+   "kind": "property",
+   "text": "-webkit-align-self: "
+  },
+  {
+   "label": "-webkit-animation",
+   "kind": "property",
+   "text": "-webkit-animation: "
+  },
+  {
+   "label": "-webkit-animation-delay",
+   "kind": "property",
+   "text": "-webkit-animation-delay: "
+  },
+  {
+   "label": "-webkit-animation-direction",
+   "kind": "property",
+   "text": "-webkit-animation-direction: "
+  },
+  {
+   "label": "-webkit-animation-duration",
+   "kind": "property",
+   "text": "-webkit-animation-duration: "
+  },
+  {
+   "label": "-webkit-animation-fill-mode",
+   "kind": "property",
+   "text": "-webkit-animation-fill-mode: "
+  },
+  {
+   "label": "-webkit-animation-iteration-count",
+   "kind": "property",
+   "text": "-webkit-animation-iteration-count: "
+  },
+  {
+   "label": "-webkit-animation-name",
+   "kind": "property",
+   "text": "-webkit-animation-name: "
+  },
+  {
+   "label": "-webkit-animation-play-state",
+   "kind": "property",
+   "text": "-webkit-animation-play-state: "
+  },
+  {
+   "label": "-webkit-animation-timing-function",
+   "kind": "property",
+   "text": "-webkit-animation-timing-function: "
+  },
+  {
+   "label": "-webkit-appearance",
+   "kind": "property",
+   "text": "-webkit-appearance: "
+  },
+  {
+   "label": "-webkit-backdrop-filter",
+   "kind": "property",
+   "text": "-webkit-backdrop-filter: "
+  },
+  {
+   "label": "-webkit-backface-visibility",
+   "kind": "property",
+   "text": "-webkit-backface-visibility: "
+  },
+  {
+   "label": "-webkit-background-clip",
+   "kind": "property",
+   "text": "-webkit-background-clip: "
+  },
+  {
+   "label": "-webkit-background-origin",
+   "kind": "property",
+   "text": "-webkit-background-origin: "
+  },
+  {
+   "label": "-webkit-background-size",
+   "kind": "property",
+   "text": "-webkit-background-size: "
+  },
+  {
+   "label": "-webkit-border-after",
+   "kind": "property",
+   "text": "-webkit-border-after: "
+  },
+  {
+   "label": "-webkit-border-after-color",
+   "kind": "property",
+   "text": "-webkit-border-after-color: "
+  },
+  {
+   "label": "-webkit-border-after-style",
+   "kind": "property",
+   "text": "-webkit-border-after-style: "
+  },
+  {
+   "label": "-webkit-border-after-width",
+   "kind": "property",
+   "text": "-webkit-border-after-width: "
+  },
+  {
+   "label": "-webkit-border-before",
+   "kind": "property",
+   "text": "-webkit-border-before: "
+  },
+  {
+   "label": "-webkit-border-before-color",
+   "kind": "property",
+   "text": "-webkit-border-before-color: "
+  },
+  {
+   "label": "-webkit-border-before-style",
+   "kind": "property",
+   "text": "-webkit-border-before-style: "
+  },
+  {
+   "label": "-webkit-border-before-width",
+   "kind": "property",
+   "text": "-webkit-border-before-width: "
+  },
+  {
+   "label": "-webkit-border-bottom-left-radius",
+   "kind": "property",
+   "text": "-webkit-border-bottom-left-radius: "
+  },
+  {
+   "label": "-webkit-border-bottom-right-radius",
+   "kind": "property",
+   "text": "-webkit-border-bottom-right-radius: "
+  },
+  {
+   "label": "-webkit-border-end",
+   "kind": "property",
+   "text": "-webkit-border-end: "
+  },
+  {
+   "label": "-webkit-border-end-color",
+   "kind": "property",
+   "text": "-webkit-border-end-color: "
+  },
+  {
+   "label": "-webkit-border-end-style",
+   "kind": "property",
+   "text": "-webkit-border-end-style: "
+  },
+  {
+   "label": "-webkit-border-end-width",
+   "kind": "property",
+   "text": "-webkit-border-end-width: "
+  },
+  {
+   "label": "-webkit-border-horizontal-spacing",
+   "kind": "property",
+   "text": "-webkit-border-horizontal-spacing: "
+  },
+  {
+   "label": "-webkit-border-image",
+   "kind": "property",
+   "text": "-webkit-border-image: "
+  },
+  {
+   "label": "-webkit-border-radius",
+   "kind": "property",
+   "text": "-webkit-border-radius: "
+  },
+  {
+   "label": "-webkit-border-start",
+   "kind": "property",
+   "text": "-webkit-border-start: "
+  },
+  {
+   "label": "-webkit-border-start-color",
+   "kind": "property",
+   "text": "-webkit-border-start-color: "
+  },
+  {
+   "label": "-webkit-border-start-style",
+   "kind": "property",
+   "text": "-webkit-border-start-style: "
+  },
+  {
+   "label": "-webkit-border-start-width",
+   "kind": "property",
+   "text": "-webkit-border-start-width: "
+  },
+  {
+   "label": "-webkit-border-top-left-radius",
+   "kind": "property",
+   "text": "-webkit-border-top-left-radius: "
+  },
+  {
+   "label": "-webkit-border-top-right-radius",
+   "kind": "property",
+   "text": "-webkit-border-top-right-radius: "
+  },
+  {
+   "label": "-webkit-border-vertical-spacing",
+   "kind": "property",
+   "text": "-webkit-border-vertical-spacing: "
+  },
+  {
+   "label": "-webkit-box-align",
+   "kind": "property",
+   "text": "-webkit-box-align: "
+  },
+  {
+   "label": "-webkit-box-decoration-break",
+   "kind": "property",
+   "text": "-webkit-box-decoration-break: "
+  },
+  {
+   "label": "-webkit-box-direction",
+   "kind": "property",
+   "text": "-webkit-box-direction: "
+  },
+  {
+   "label": "-webkit-box-flex",
+   "kind": "property",
+   "text": "-webkit-box-flex: "
+  },
+  {
+   "label": "-webkit-box-flex-group",
+   "kind": "property",
+   "text": "-webkit-box-flex-group: "
+  },
+  {
+   "label": "-webkit-box-lines",
+   "kind": "property",
+   "text": "-webkit-box-lines: "
+  },
+  {
+   "label": "-webkit-box-ordinal-group",
+   "kind": "property",
+   "text": "-webkit-box-ordinal-group: "
+  },
+  {
+   "label": "-webkit-box-orient",
+   "kind": "property",
+   "text": "-webkit-box-orient: "
+  },
+  {
+   "label": "-webkit-box-pack",
+   "kind": "property",
+   "text": "-webkit-box-pack: "
+  },
+  {
+   "label": "-webkit-box-reflect",
+   "kind": "property",
+   "text": "-webkit-box-reflect: "
+  },
+  {
+   "label": "-webkit-box-shadow",
+   "kind": "property",
+   "text": "-webkit-box-shadow: "
+  },
+  {
+   "label": "-webkit-box-sizing",
+   "kind": "property",
+   "text": "-webkit-box-sizing: "
+  },
+  {
+   "label": "-webkit-clip-path",
+   "kind": "property",
+   "text": "-webkit-clip-path: "
+  },
+  {
+   "label": "-webkit-column-axis",
+   "kind": "property",
+   "text": "-webkit-column-axis: "
+  },
+  {
+   "label": "-webkit-column-break-after",
+   "kind": "property",
+   "text": "-webkit-column-break-after: "
+  },
+  {
+   "label": "-webkit-column-break-before",
+   "kind": "property",
+   "text": "-webkit-column-break-before: "
+  },
+  {
+   "label": "-webkit-column-break-inside",
+   "kind": "property",
+   "text": "-webkit-column-break-inside: "
+  },
+  {
+   "label": "-webkit-column-count",
+   "kind": "property",
+   "text": "-webkit-column-count: "
+  },
+  {
+   "label": "-webkit-column-fill",
+   "kind": "property",
+   "text": "-webkit-column-fill: "
+  },
+  {
+   "label": "-webkit-column-gap",
+   "kind": "property",
+   "text": "-webkit-column-gap: "
+  },
+  {
+   "label": "-webkit-column-progression",
+   "kind": "property",
+   "text": "-webkit-column-progression: "
+  },
+  {
+   "label": "-webkit-column-rule",
+   "kind": "property",
+   "text": "-webkit-column-rule: "
+  },
+  {
+   "label": "-webkit-column-rule-color",
+   "kind": "property",
+   "text": "-webkit-column-rule-color: "
+  },
+  {
+   "label": "-webkit-column-rule-style",
+   "kind": "property",
+   "text": "-webkit-column-rule-style: "
+  },
+  {
+   "label": "-webkit-column-rule-width",
+   "kind": "property",
+   "text": "-webkit-column-rule-width: "
+  },
+  {
+   "label": "-webkit-column-span",
+   "kind": "property",
+   "text": "-webkit-column-span: "
+  },
+  {
+   "label": "-webkit-column-width",
+   "kind": "property",
+   "text": "-webkit-column-width: "
+  },
+  {
+   "label": "-webkit-columns",
+   "kind": "property",
+   "text": "-webkit-columns: "
+  },
+  {
+   "label": "-webkit-cursor-visibility",
+   "kind": "property",
+   "text": "-webkit-cursor-visibility: "
+  },
+  {
+   "label": "-webkit-filter",
+   "kind": "property",
+   "text": "-webkit-filter: "
+  },
+  {
+   "label": "-webkit-flex",
+   "kind": "property",
+   "text": "-webkit-flex: "
+  },
+  {
+   "label": "-webkit-flex-basis",
+   "kind": "property",
+   "text": "-webkit-flex-basis: "
+  },
+  {
+   "label": "-webkit-flex-direction",
+   "kind": "property",
+   "text": "-webkit-flex-direction: "
+  },
+  {
+   "label": "-webkit-flex-flow",
+   "kind": "property",
+   "text": "-webkit-flex-flow: "
+  },
+  {
+   "label": "-webkit-flex-grow",
+   "kind": "property",
+   "text": "-webkit-flex-grow: "
+  },
+  {
+   "label": "-webkit-flex-shrink",
+   "kind": "property",
+   "text": "-webkit-flex-shrink: "
+  },
+  {
+   "label": "-webkit-flex-wrap",
+   "kind": "property",
+   "text": "-webkit-flex-wrap: "
+  },
+  {
+   "label": "-webkit-font-kerning",
+   "kind": "property",
+   "text": "-webkit-font-kerning: "
+  },
+  {
+   "label": "-webkit-font-smoothing",
+   "kind": "property",
+   "text": "-webkit-font-smoothing: "
+  },
+  {
+   "label": "-webkit-hyphenate-character",
+   "kind": "property",
+   "text": "-webkit-hyphenate-character: "
+  },
+  {
+   "label": "-webkit-hyphenate-limit-after",
+   "kind": "property",
+   "text": "-webkit-hyphenate-limit-after: "
+  },
+  {
+   "label": "-webkit-hyphenate-limit-before",
+   "kind": "property",
+   "text": "-webkit-hyphenate-limit-before: "
+  },
+  {
+   "label": "-webkit-hyphenate-limit-lines",
+   "kind": "property",
+   "text": "-webkit-hyphenate-limit-lines: "
+  },
+  {
+   "label": "-webkit-hyphens",
+   "kind": "property",
+   "text": "-webkit-hyphens: "
+  },
+  {
+   "label": "-webkit-initial-letter",
+   "kind": "property",
+   "text": "-webkit-initial-letter: "
+  },
+  {
+   "label": "-webkit-justify-content",
+   "kind": "property",
+   "text": "-webkit-justify-content: "
+  },
+  {
+   "label": "-webkit-justify-items",
+   "kind": "property",
+   "text": "-webkit-justify-items: "
+  },
+  {
+   "label": "-webkit-line-align",
+   "kind": "property",
+   "text": "-webkit-line-align: "
+  },
+  {
+   "label": "-webkit-line-box-contain",
+   "kind": "property",
+   "text": "-webkit-line-box-contain: "
+  },
+  {
+   "label": "-webkit-line-break",
+   "kind": "property",
+   "text": "-webkit-line-break: "
+  },
+  {
+   "label": "-webkit-line-clamp",
+   "kind": "property",
+   "text": "-webkit-line-clamp: "
+  },
+  {
+   "label": "-webkit-line-grid",
+   "kind": "property",
+   "text": "-webkit-line-grid: "
+  },
+  {
+   "label": "-webkit-line-snap",
+   "kind": "property",
+   "text": "-webkit-line-snap: "
+  },
+  {
+   "label": "-webkit-locale",
+   "kind": "property",
+   "text": "-webkit-locale: "
+  },
+  {
+   "label": "-webkit-logical-height",
+   "kind": "property",
+   "text": "-webkit-logical-height: "
+  },
+  {
+   "label": "-webkit-logical-width",
+   "kind": "property",
+   "text": "-webkit-logical-width: "
+  },
+  {
+   "label": "-webkit-margin-after",
+   "kind": "property",
+   "text": "-webkit-margin-after: "
+  },
+  {
+   "label": "-webkit-margin-before",
+   "kind": "property",
+   "text": "-webkit-margin-before: "
+  },
+  {
+   "label": "-webkit-margin-end",
+   "kind": "property",
+   "text": "-webkit-margin-end: "
+  },
+  {
+   "label": "-webkit-margin-start",
+   "kind": "property",
+   "text": "-webkit-margin-start: "
+  },
+  {
+   "label": "-webkit-mask",
+   "kind": "property",
+   "text": "-webkit-mask: "
+  },
+  {
+   "label": "-webkit-mask-box-image",
+   "kind": "property",
+   "text": "-webkit-mask-box-image: "
+  },
+  {
+   "label": "-webkit-mask-box-image-outset",
+   "kind": "property",
+   "text": "-webkit-mask-box-image-outset: "
+  },
+  {
+   "label": "-webkit-mask-box-image-repeat",
+   "kind": "property",
+   "text": "-webkit-mask-box-image-repeat: "
+  },
+  {
+   "label": "-webkit-mask-box-image-slice",
+   "kind": "property",
+   "text": "-webkit-mask-box-image-slice: "
+  },
+  {
+   "label": "-webkit-mask-box-image-source",
+   "kind": "property",
+   "text": "-webkit-mask-box-image-source: "
+  },
+  {
+   "label": "-webkit-mask-box-image-width",
+   "kind": "property",
+   "text": "-webkit-mask-box-image-width: "
+  },
+  {
+   "label": "-webkit-mask-clip",
+   "kind": "property",
+   "text": "-webkit-mask-clip: "
+  },
+  {
+   "label": "-webkit-mask-composite",
+   "kind": "property",
+   "text": "-webkit-mask-composite: "
+  },
+  {
+   "label": "-webkit-mask-image",
+   "kind": "property",
+   "text": "-webkit-mask-image: "
+  },
+  {
+   "label": "-webkit-mask-origin",
+   "kind": "property",
+   "text": "-webkit-mask-origin: "
+  },
+  {
+   "label": "-webkit-mask-position",
+   "kind": "property",
+   "text": "-webkit-mask-position: "
+  },
+  {
+   "label": "-webkit-mask-position-x",
+   "kind": "property",
+   "text": "-webkit-mask-position-x: "
+  },
+  {
+   "label": "-webkit-mask-position-y",
+   "kind": "property",
+   "text": "-webkit-mask-position-y: "
+  },
+  {
+   "label": "-webkit-mask-repeat",
+   "kind": "property",
+   "text": "-webkit-mask-repeat: "
+  },
+  {
+   "label": "-webkit-mask-size",
+   "kind": "property",
+   "text": "-webkit-mask-size: "
+  },
+  {
+   "label": "-webkit-mask-source-type",
+   "kind": "property",
+   "text": "-webkit-mask-source-type: "
+  },
+  {
+   "label": "-webkit-max-logical-height",
+   "kind": "property",
+   "text": "-webkit-max-logical-height: "
+  },
+  {
+   "label": "-webkit-max-logical-width",
+   "kind": "property",
+   "text": "-webkit-max-logical-width: "
+  },
+  {
+   "label": "-webkit-min-logical-height",
+   "kind": "property",
+   "text": "-webkit-min-logical-height: "
+  },
+  {
+   "label": "-webkit-min-logical-width",
+   "kind": "property",
+   "text": "-webkit-min-logical-width: "
+  },
+  {
+   "label": "-webkit-nbsp-mode",
+   "kind": "property",
+   "text": "-webkit-nbsp-mode: "
+  },
+  {
+   "label": "-webkit-opacity",
+   "kind": "property",
+   "text": "-webkit-opacity: "
+  },
+  {
+   "label": "-webkit-order",
+   "kind": "property",
+   "text": "-webkit-order: "
+  },
+  {
+   "label": "-webkit-padding-after",
+   "kind": "property",
+   "text": "-webkit-padding-after: "
+  },
+  {
+   "label": "-webkit-padding-before",
+   "kind": "property",
+   "text": "-webkit-padding-before: "
+  },
+  {
+   "label": "-webkit-padding-end",
+   "kind": "property",
+   "text": "-webkit-padding-end: "
+  },
+  {
+   "label": "-webkit-padding-start",
+   "kind": "property",
+   "text": "-webkit-padding-start: "
+  },
+  {
+   "label": "-webkit-perspective",
+   "kind": "property",
+   "text": "-webkit-perspective: "
+  },
+  {
+   "label": "-webkit-perspective-origin",
+   "kind": "property",
+   "text": "-webkit-perspective-origin: "
+  },
+  {
+   "label": "-webkit-perspective-origin-x",
+   "kind": "property",
+   "text": "-webkit-perspective-origin-x: "
+  },
+  {
+   "label": "-webkit-perspective-origin-y",
+   "kind": "property",
+   "text": "-webkit-perspective-origin-y: "
+  },
+  {
+   "label": "-webkit-print-color-adjust",
+   "kind": "property",
+   "text": "-webkit-print-color-adjust: "
+  },
+  {
+   "label": "-webkit-rtl-ordering",
+   "kind": "property",
+   "text": "-webkit-rtl-ordering: "
+  },
+  {
+   "label": "-webkit-ruby-position",
+   "kind": "property",
+   "text": "-webkit-ruby-position: "
+  },
+  {
+   "label": "-webkit-shape-image-threshold",
+   "kind": "property",
+   "text": "-webkit-shape-image-threshold: "
+  },
+  {
+   "label": "-webkit-shape-margin",
+   "kind": "property",
+   "text": "-webkit-shape-margin: "
+  },
+  {
+   "label": "-webkit-shape-outside",
+   "kind": "property",
+   "text": "-webkit-shape-outside: "
+  },
+  {
+   "label": "-webkit-tap-highlight-color",
+   "kind": "property",
+   "text": "-webkit-tap-highlight-color: "
+  },
+  {
+   "label": "-webkit-text-combine",
+   "kind": "property",
+   "text": "-webkit-text-combine: "
+  },
+  {
+   "label": "-webkit-text-decoration",
+   "kind": "property",
+   "text": "-webkit-text-decoration: "
+  },
+  {
+   "label": "-webkit-text-decoration-color",
+   "kind": "property",
+   "text": "-webkit-text-decoration-color: "
+  },
+  {
+   "label": "-webkit-text-decoration-line",
+   "kind": "property",
+   "text": "-webkit-text-decoration-line: "
+  },
+  {
+   "label": "-webkit-text-decoration-skip",
+   "kind": "property",
+   "text": "-webkit-text-decoration-skip: "
+  },
+  {
+   "label": "-webkit-text-decoration-style",
+   "kind": "property",
+   "text": "-webkit-text-decoration-style: "
+  },
+  {
+   "label": "-webkit-text-decorations-in-effect",
+   "kind": "property",
+   "text": "-webkit-text-decorations-in-effect: "
+  },
+  {
+   "label": "-webkit-text-emphasis",
+   "kind": "property",
+   "text": "-webkit-text-emphasis: "
+  },
+  {
+   "label": "-webkit-text-emphasis-color",
+   "kind": "property",
+   "text": "-webkit-text-emphasis-color: "
+  },
+  {
+   "label": "-webkit-text-emphasis-position",
+   "kind": "property",
+   "text": "-webkit-text-emphasis-position: "
+  },
+  {
+   "label": "-webkit-text-emphasis-style",
+   "kind": "property",
+   "text": "-webkit-text-emphasis-style: "
+  },
+  {
+   "label": "-webkit-text-fill-color",
+   "kind": "property",
+   "text": "-webkit-text-fill-color: "
+  },
+  {
+   "label": "-webkit-text-orientation",
+   "kind": "property",
+   "text": "-webkit-text-orientation: "
+  },
+  {
+   "label": "-webkit-text-security",
+   "kind": "property",
+   "text": "-webkit-text-security: "
+  },
+  {
+   "label": "-webkit-text-stroke",
+   "kind": "property",
+   "text": "-webkit-text-stroke: "
+  },
+  {
+   "label": "-webkit-text-stroke-color",
+   "kind": "property",
+   "text": "-webkit-text-stroke-color: "
+  },
+  {
+   "label": "-webkit-text-stroke-width",
+   "kind": "property",
+   "text": "-webkit-text-stroke-width: "
+  },
+  {
+   "label": "-webkit-text-underline-position",
+   "kind": "property",
+   "text": "-webkit-text-underline-position: "
+  },
+  {
+   "label": "-webkit-text-zoom",
+   "kind": "property",
+   "text": "-webkit-text-zoom: "
+  },
+  {
+   "label": "-webkit-transform",
+   "kind": "property",
+   "text": "-webkit-transform: "
+  },
+  {
+   "label": "-webkit-transform-origin",
+   "kind": "property",
+   "text": "-webkit-transform-origin: "
+  },
+  {
+   "label": "-webkit-transform-origin-x",
+   "kind": "property",
+   "text": "-webkit-transform-origin-x: "
+  },
+  {
+   "label": "-webkit-transform-origin-y",
+   "kind": "property",
+   "text": "-webkit-transform-origin-y: "
+  },
+  {
+   "label": "-webkit-transform-origin-z",
+   "kind": "property",
+   "text": "-webkit-transform-origin-z: "
+  },
+  {
+   "label": "-webkit-transform-style",
+   "kind": "property",
+   "text": "-webkit-transform-style: "
+  },
+  {
+   "label": "-webkit-transition",
+   "kind": "property",
+   "text": "-webkit-transition: "
+  },
+  {
+   "label": "-webkit-transition-delay",
+   "kind": "property",
+   "text": "-webkit-transition-delay: "
+  },
+  {
+   "label": "-webkit-transition-duration",
+   "kind": "property",
+   "text": "-webkit-transition-duration: "
+  },
+  {
+   "label": "-webkit-transition-property",
+   "kind": "property",
+   "text": "-webkit-transition-property: "
+  },
+  {
+   "label": "-webkit-transition-timing-function",
+   "kind": "property",
+   "text": "-webkit-transition-timing-function: "
+  },
+  {
+   "label": "-webkit-user-drag",
+   "kind": "property",
+   "text": "-webkit-user-drag: "
+  },
+  {
+   "label": "-webkit-user-modify",
+   "kind": "property",
+   "text": "-webkit-user-modify: "
+  },
+  {
+   "label": "-webkit-user-select",
+   "kind": "property",
+   "text": "-webkit-user-select: "
+  },
+  {
+   "label": "-webkit-writing-mode",
+   "kind": "property",
+   "text": "-webkit-writing-mode: "
+  },
+  {
+   "label": "accent-color",
+   "kind": "property",
+   "text": "accent-color: "
+  },
+  {
+   "label": "align-content",
+   "kind": "property",
+   "text": "align-content: "
+  },
+  {
+   "label": "align-items",
+   "kind": "property",
+   "text": "align-items: "
+  },
+  {
+   "label": "align-self",
+   "kind": "property",
+   "text": "align-self: "
+  },
+  {
+   "label": "alignment-baseline",
+   "kind": "property",
+   "text": "alignment-baseline: "
+  },
+  {
+   "label": "all",
+   "kind": "property",
+   "text": "all: "
+  },
+  {
+   "label": "anchor-name",
+   "kind": "property",
+   "text": "anchor-name: "
+  },
+  {
+   "label": "anchor-scope",
+   "kind": "property",
+   "text": "anchor-scope: "
+  },
+  {
+   "label": "animation",
+   "kind": "property",
+   "text": "animation: "
+  },
+  {
+   "label": "animation-composition",
+   "kind": "property",
+   "text": "animation-composition: "
+  },
+  {
+   "label": "animation-delay",
+   "kind": "property",
+   "text": "animation-delay: "
+  },
+  {
+   "label": "animation-direction",
+   "kind": "property",
+   "text": "animation-direction: "
+  },
+  {
+   "label": "animation-duration",
+   "kind": "property",
+   "text": "animation-duration: "
+  },
+  {
+   "label": "animation-fill-mode",
+   "kind": "property",
+   "text": "animation-fill-mode: "
+  },
+  {
+   "label": "animation-iteration-count",
+   "kind": "property",
+   "text": "animation-iteration-count: "
+  },
+  {
+   "label": "animation-name",
+   "kind": "property",
+   "text": "animation-name: "
+  },
+  {
+   "label": "animation-play-state",
+   "kind": "property",
+   "text": "animation-play-state: "
+  },
+  {
+   "label": "animation-range",
+   "kind": "property",
+   "text": "animation-range: "
+  },
+  {
+   "label": "animation-range-end",
+   "kind": "property",
+   "text": "animation-range-end: "
+  },
+  {
+   "label": "animation-range-start",
+   "kind": "property",
+   "text": "animation-range-start: "
+  },
+  {
+   "label": "animation-timeline",
+   "kind": "property",
+   "text": "animation-timeline: "
+  },
+  {
+   "label": "animation-timing-function",
+   "kind": "property",
+   "text": "animation-timing-function: "
+  },
+  {
+   "label": "appearance",
+   "kind": "property",
+   "text": "appearance: "
+  },
+  {
+   "label": "aspect-ratio",
+   "kind": "property",
+   "text": "aspect-ratio: "
+  },
+  {
+   "label": "backdrop-filter",
+   "kind": "property",
+   "text": "backdrop-filter: "
+  },
+  {
+   "label": "backface-visibility",
+   "kind": "property",
+   "text": "backface-visibility: "
+  },
+  {
+   "label": "background",
+   "kind": "property",
+   "text": "background: "
+  },
+  {
+   "label": "background-attachment",
+   "kind": "property",
+   "text": "background-attachment: "
+  },
+  {
+   "label": "background-blend-mode",
+   "kind": "property",
+   "text": "background-blend-mode: "
+  },
+  {
+   "label": "background-clip",
+   "kind": "property",
+   "text": "background-clip: "
+  },
+  {
+   "label": "background-color",
+   "kind": "property",
+   "text": "background-color: "
+  },
+  {
+   "label": "background-image",
+   "kind": "property",
+   "text": "background-image: "
+  },
+  {
+   "label": "background-origin",
+   "kind": "property",
+   "text": "background-origin: "
+  },
+  {
+   "label": "background-position",
+   "kind": "property",
+   "text": "background-position: "
+  },
+  {
+   "label": "background-position-x",
+   "kind": "property",
+   "text": "background-position-x: "
+  },
+  {
+   "label": "background-position-y",
+   "kind": "property",
+   "text": "background-position-y: "
+  },
+  {
+   "label": "background-repeat",
+   "kind": "property",
+   "text": "background-repeat: "
+  },
+  {
+   "label": "background-size",
+   "kind": "property",
+   "text": "background-size: "
+  },
+  {
+   "label": "baseline-shift",
+   "kind": "property",
+   "text": "baseline-shift: "
+  },
+  {
+   "label": "block-size",
+   "kind": "property",
+   "text": "block-size: "
+  },
+  {
+   "label": "border",
+   "kind": "property",
+   "text": "border: "
+  },
+  {
+   "label": "border-block",
+   "kind": "property",
+   "text": "border-block: "
+  },
+  {
+   "label": "border-block-color",
+   "kind": "property",
+   "text": "border-block-color: "
+  },
+  {
+   "label": "border-block-end",
+   "kind": "property",
+   "text": "border-block-end: "
+  },
+  {
+   "label": "border-block-end-color",
+   "kind": "property",
+   "text": "border-block-end-color: "
+  },
+  {
+   "label": "border-block-end-style",
+   "kind": "property",
+   "text": "border-block-end-style: "
+  },
+  {
+   "label": "border-block-end-width",
+   "kind": "property",
+   "text": "border-block-end-width: "
+  },
+  {
+   "label": "border-block-start",
+   "kind": "property",
+   "text": "border-block-start: "
+  },
+  {
+   "label": "border-block-start-color",
+   "kind": "property",
+   "text": "border-block-start-color: "
+  },
+  {
+   "label": "border-block-start-style",
+   "kind": "property",
+   "text": "border-block-start-style: "
+  },
+  {
+   "label": "border-block-start-width",
+   "kind": "property",
+   "text": "border-block-start-width: "
+  },
+  {
+   "label": "border-block-style",
+   "kind": "property",
+   "text": "border-block-style: "
+  },
+  {
+   "label": "border-block-width",
+   "kind": "property",
+   "text": "border-block-width: "
+  },
+  {
+   "label": "border-bottom",
+   "kind": "property",
+   "text": "border-bottom: "
+  },
+  {
+   "label": "border-bottom-color",
+   "kind": "property",
+   "text": "border-bottom-color: "
+  },
+  {
+   "label": "border-bottom-left-radius",
+   "kind": "property",
+   "text": "border-bottom-left-radius: "
+  },
+  {
+   "label": "border-bottom-right-radius",
+   "kind": "property",
+   "text": "border-bottom-right-radius: "
+  },
+  {
+   "label": "border-bottom-style",
+   "kind": "property",
+   "text": "border-bottom-style: "
+  },
+  {
+   "label": "border-bottom-width",
+   "kind": "property",
+   "text": "border-bottom-width: "
+  },
+  {
+   "label": "border-collapse",
+   "kind": "property",
+   "text": "border-collapse: "
+  },
+  {
+   "label": "border-color",
+   "kind": "property",
+   "text": "border-color: "
+  },
+  {
+   "label": "border-end-end-radius",
+   "kind": "property",
+   "text": "border-end-end-radius: "
+  },
+  {
+   "label": "border-end-start-radius",
+   "kind": "property",
+   "text": "border-end-start-radius: "
+  },
+  {
+   "label": "border-image",
+   "kind": "property",
+   "text": "border-image: "
+  },
+  {
+   "label": "border-image-outset",
+   "kind": "property",
+   "text": "border-image-outset: "
+  },
+  {
+   "label": "border-image-repeat",
+   "kind": "property",
+   "text": "border-image-repeat: "
+  },
+  {
+   "label": "border-image-slice",
+   "kind": "property",
+   "text": "border-image-slice: "
+  },
+  {
+   "label": "border-image-source",
+   "kind": "property",
+   "text": "border-image-source: "
+  },
+  {
+   "label": "border-image-width",
+   "kind": "property",
+   "text": "border-image-width: "
+  },
+  {
+   "label": "border-inline",
+   "kind": "property",
+   "text": "border-inline: "
+  },
+  {
+   "label": "border-inline-color",
+   "kind": "property",
+   "text": "border-inline-color: "
+  },
+  {
+   "label": "border-inline-end",
+   "kind": "property",
+   "text": "border-inline-end: "
+  },
+  {
+   "label": "border-inline-end-color",
+   "kind": "property",
+   "text": "border-inline-end-color: "
+  },
+  {
+   "label": "border-inline-end-style",
+   "kind": "property",
+   "text": "border-inline-end-style: "
+  },
+  {
+   "label": "border-inline-end-width",
+   "kind": "property",
+   "text": "border-inline-end-width: "
+  },
+  {
+   "label": "border-inline-start",
+   "kind": "property",
+   "text": "border-inline-start: "
+  },
+  {
+   "label": "border-inline-start-color",
+   "kind": "property",
+   "text": "border-inline-start-color: "
+  },
+  {
+   "label": "border-inline-start-style",
+   "kind": "property",
+   "text": "border-inline-start-style: "
+  },
+  {
+   "label": "border-inline-start-width",
+   "kind": "property",
+   "text": "border-inline-start-width: "
+  },
+  {
+   "label": "border-inline-style",
+   "kind": "property",
+   "text": "border-inline-style: "
+  },
+  {
+   "label": "border-inline-width",
+   "kind": "property",
+   "text": "border-inline-width: "
+  },
+  {
+   "label": "border-left",
+   "kind": "property",
+   "text": "border-left: "
+  },
+  {
+   "label": "border-left-color",
+   "kind": "property",
+   "text": "border-left-color: "
+  },
+  {
+   "label": "border-left-style",
+   "kind": "property",
+   "text": "border-left-style: "
+  },
+  {
+   "label": "border-left-width",
+   "kind": "property",
+   "text": "border-left-width: "
+  },
+  {
+   "label": "border-radius",
+   "kind": "property",
+   "text": "border-radius: "
+  },
+  {
+   "label": "border-right",
+   "kind": "property",
+   "text": "border-right: "
+  },
+  {
+   "label": "border-right-color",
+   "kind": "property",
+   "text": "border-right-color: "
+  },
+  {
+   "label": "border-right-style",
+   "kind": "property",
+   "text": "border-right-style: "
+  },
+  {
+   "label": "border-right-width",
+   "kind": "property",
+   "text": "border-right-width: "
+  },
+  {
+   "label": "border-spacing",
+   "kind": "property",
+   "text": "border-spacing: "
+  },
+  {
+   "label": "border-start-end-radius",
+   "kind": "property",
+   "text": "border-start-end-radius: "
+  },
+  {
+   "label": "border-start-start-radius",
+   "kind": "property",
+   "text": "border-start-start-radius: "
+  },
+  {
+   "label": "border-style",
+   "kind": "property",
+   "text": "border-style: "
+  },
+  {
+   "label": "border-top",
+   "kind": "property",
+   "text": "border-top: "
+  },
+  {
+   "label": "border-top-color",
+   "kind": "property",
+   "text": "border-top-color: "
+  },
+  {
+   "label": "border-top-left-radius",
+   "kind": "property",
+   "text": "border-top-left-radius: "
+  },
+  {
+   "label": "border-top-right-radius",
+   "kind": "property",
+   "text": "border-top-right-radius: "
+  },
+  {
+   "label": "border-top-style",
+   "kind": "property",
+   "text": "border-top-style: "
+  },
+  {
+   "label": "border-top-width",
+   "kind": "property",
+   "text": "border-top-width: "
+  },
+  {
+   "label": "border-width",
+   "kind": "property",
+   "text": "border-width: "
+  },
+  {
+   "label": "bottom",
+   "kind": "property",
+   "text": "bottom: "
+  },
+  {
+   "label": "box-shadow",
+   "kind": "property",
+   "text": "box-shadow: "
+  },
+  {
+   "label": "box-sizing",
+   "kind": "property",
+   "text": "box-sizing: "
+  },
+  {
+   "label": "break-after",
+   "kind": "property",
+   "text": "break-after: "
+  },
+  {
+   "label": "break-before",
+   "kind": "property",
+   "text": "break-before: "
+  },
+  {
+   "label": "break-inside",
+   "kind": "property",
+   "text": "break-inside: "
+  },
+  {
+   "label": "buffered-rendering",
+   "kind": "property",
+   "text": "buffered-rendering: "
+  },
+  {
+   "label": "caption-side",
+   "kind": "property",
+   "text": "caption-side: "
+  },
+  {
+   "label": "caret-color",
+   "kind": "property",
+   "text": "caret-color: "
+  },
+  {
+   "label": "clear",
+   "kind": "property",
+   "text": "clear: "
+  },
+  {
+   "label": "clip",
+   "kind": "property",
+   "text": "clip: "
+  },
+  {
+   "label": "clip-path",
+   "kind": "property",
+   "text": "clip-path: "
+  },
+  {
+   "label": "clip-rule",
+   "kind": "property",
+   "text": "clip-rule: "
+  },
+  {
+   "label": "color",
+   "kind": "property",
+   "text": "color: "
+  },
+  {
+   "label": "color-adjust",
+   "kind": "property",
+   "text": "color-adjust: "
+  },
+  {
+   "label": "color-interpolation",
+   "kind": "property",
+   "text": "color-interpolation: "
+  },
+  {
+   "label": "color-interpolation-filters",
+   "kind": "property",
+   "text": "color-interpolation-filters: "
+  },
+  {
+   "label": "color-scheme",
+   "kind": "property",
+   "text": "color-scheme: "
+  },
+  {
+   "label": "column-count",
+   "kind": "property",
+   "text": "column-count: "
+  },
+  {
+   "label": "column-fill",
+   "kind": "property",
+   "text": "column-fill: "
+  },
+  {
+   "label": "column-gap",
+   "kind": "property",
+   "text": "column-gap: "
+  },
+  {
+   "label": "column-rule",
+   "kind": "property",
+   "text": "column-rule: "
+  },
+  {
+   "label": "column-rule-color",
+   "kind": "property",
+   "text": "column-rule-color: "
+  },
+  {
+   "label": "column-rule-style",
+   "kind": "property",
+   "text": "column-rule-style: "
+  },
+  {
+   "label": "column-rule-width",
+   "kind": "property",
+   "text": "column-rule-width: "
+  },
+  {
+   "label": "column-span",
+   "kind": "property",
+   "text": "column-span: "
+  },
+  {
+   "label": "column-width",
+   "kind": "property",
+   "text": "column-width: "
+  },
+  {
+   "label": "columns",
+   "kind": "property",
+   "text": "columns: "
+  },
+  {
+   "label": "contain",
+   "kind": "property",
+   "text": "contain: "
+  },
+  {
+   "label": "contain-intrinsic-block-size",
+   "kind": "property",
+   "text": "contain-intrinsic-block-size: "
+  },
+  {
+   "label": "contain-intrinsic-height",
+   "kind": "property",
+   "text": "contain-intrinsic-height: "
+  },
+  {
+   "label": "contain-intrinsic-inline-size",
+   "kind": "property",
+   "text": "contain-intrinsic-inline-size: "
+  },
+  {
+   "label": "contain-intrinsic-size",
+   "kind": "property",
+   "text": "contain-intrinsic-size: "
+  },
+  {
+   "label": "contain-intrinsic-width",
+   "kind": "property",
+   "text": "contain-intrinsic-width: "
+  },
+  {
+   "label": "container",
+   "kind": "property",
+   "text": "container: "
+  },
+  {
+   "label": "container-name",
+   "kind": "property",
+   "text": "container-name: "
+  },
+  {
+   "label": "container-type",
+   "kind": "property",
+   "text": "container-type: "
+  },
+  {
+   "label": "content",
+   "kind": "property",
+   "text": "content: "
+  },
+  {
+   "label": "content-visibility",
+   "kind": "property",
+   "text": "content-visibility: "
+  },
+  {
+   "label": "corner-block-end-shape",
+   "kind": "property",
+   "text": "corner-block-end-shape: "
+  },
+  {
+   "label": "corner-block-start-shape",
+   "kind": "property",
+   "text": "corner-block-start-shape: "
+  },
+  {
+   "label": "corner-bottom-left-shape",
+   "kind": "property",
+   "text": "corner-bottom-left-shape: "
+  },
+  {
+   "label": "corner-bottom-right-shape",
+   "kind": "property",
+   "text": "corner-bottom-right-shape: "
+  },
+  {
+   "label": "corner-bottom-shape",
+   "kind": "property",
+   "text": "corner-bottom-shape: "
+  },
+  {
+   "label": "corner-end-end-shape",
+   "kind": "property",
+   "text": "corner-end-end-shape: "
+  },
+  {
+   "label": "corner-end-start-shape",
+   "kind": "property",
+   "text": "corner-end-start-shape: "
+  },
+  {
+   "label": "corner-inline-end-shape",
+   "kind": "property",
+   "text": "corner-inline-end-shape: "
+  },
+  {
+   "label": "corner-inline-start-shape",
+   "kind": "property",
+   "text": "corner-inline-start-shape: "
+  },
+  {
+   "label": "corner-left-shape",
+   "kind": "property",
+   "text": "corner-left-shape: "
+  },
+  {
+   "label": "corner-right-shape",
+   "kind": "property",
+   "text": "corner-right-shape: "
+  },
+  {
+   "label": "corner-shape",
+   "kind": "property",
+   "text": "corner-shape: "
+  },
+  {
+   "label": "corner-start-end-shape",
+   "kind": "property",
+   "text": "corner-start-end-shape: "
+  },
+  {
+   "label": "corner-start-start-shape",
+   "kind": "property",
+   "text": "corner-start-start-shape: "
+  },
+  {
+   "label": "corner-top-left-shape",
+   "kind": "property",
+   "text": "corner-top-left-shape: "
+  },
+  {
+   "label": "corner-top-right-shape",
+   "kind": "property",
+   "text": "corner-top-right-shape: "
+  },
+  {
+   "label": "corner-top-shape",
+   "kind": "property",
+   "text": "corner-top-shape: "
+  },
+  {
+   "label": "counter-increment",
+   "kind": "property",
+   "text": "counter-increment: "
+  },
+  {
+   "label": "counter-reset",
+   "kind": "property",
+   "text": "counter-reset: "
+  },
+  {
+   "label": "counter-set",
+   "kind": "property",
+   "text": "counter-set: "
+  },
+  {
+   "label": "cursor",
+   "kind": "property",
+   "text": "cursor: "
+  },
+  {
+   "label": "cx",
+   "kind": "property",
+   "text": "cx: "
+  },
+  {
+   "label": "cy",
+   "kind": "property",
+   "text": "cy: "
+  },
+  {
+   "label": "direction",
+   "kind": "property",
+   "text": "direction: "
+  },
+  {
+   "label": "display",
+   "kind": "property",
+   "text": "display: "
+  },
+  {
+   "label": "dominant-baseline",
+   "kind": "property",
+   "text": "dominant-baseline: "
+  },
+  {
+   "label": "dynamic-range-limit",
+   "kind": "property",
+   "text": "dynamic-range-limit: "
+  },
+  {
+   "label": "empty-cells",
+   "kind": "property",
+   "text": "empty-cells: "
+  },
+  {
+   "label": "epub-caption-side",
+   "kind": "property",
+   "text": "epub-caption-side: "
+  },
+  {
+   "label": "epub-hyphens",
+   "kind": "property",
+   "text": "epub-hyphens: "
+  },
+  {
+   "label": "epub-text-combine",
+   "kind": "property",
+   "text": "epub-text-combine: "
+  },
+  {
+   "label": "epub-text-emphasis",
+   "kind": "property",
+   "text": "epub-text-emphasis: "
+  },
+  {
+   "label": "epub-text-emphasis-color",
+   "kind": "property",
+   "text": "epub-text-emphasis-color: "
+  },
+  {
+   "label": "epub-text-emphasis-style",
+   "kind": "property",
+   "text": "epub-text-emphasis-style: "
+  },
+  {
+   "label": "epub-text-orientation",
+   "kind": "property",
+   "text": "epub-text-orientation: "
+  },
+  {
+   "label": "epub-text-transform",
+   "kind": "property",
+   "text": "epub-text-transform: "
+  },
+  {
+   "label": "epub-word-break",
+   "kind": "property",
+   "text": "epub-word-break: "
+  },
+  {
+   "label": "epub-writing-mode",
+   "kind": "property",
+   "text": "epub-writing-mode: "
+  },
+  {
+   "label": "field-sizing",
+   "kind": "property",
+   "text": "field-sizing: "
+  },
+  {
+   "label": "fill",
+   "kind": "property",
+   "text": "fill: "
+  },
+  {
+   "label": "fill-opacity",
+   "kind": "property",
+   "text": "fill-opacity: "
+  },
+  {
+   "label": "fill-rule",
+   "kind": "property",
+   "text": "fill-rule: "
+  },
+  {
+   "label": "filter",
+   "kind": "property",
+   "text": "filter: "
+  },
+  {
+   "label": "fit-tolerance",
+   "kind": "property",
+   "text": "fit-tolerance: "
+  },
+  {
+   "label": "flex",
+   "kind": "property",
+   "text": "flex: "
+  },
+  {
+   "label": "flex-basis",
+   "kind": "property",
+   "text": "flex-basis: "
+  },
+  {
+   "label": "flex-direction",
+   "kind": "property",
+   "text": "flex-direction: "
+  },
+  {
+   "label": "flex-flow",
+   "kind": "property",
+   "text": "flex-flow: "
+  },
+  {
+   "label": "flex-grow",
+   "kind": "property",
+   "text": "flex-grow: "
+  },
+  {
+   "label": "flex-shrink",
+   "kind": "property",
+   "text": "flex-shrink: "
+  },
+  {
+   "label": "flex-wrap",
+   "kind": "property",
+   "text": "flex-wrap: "
+  },
+  {
+   "label": "float",
+   "kind": "property",
+   "text": "float: "
+  },
+  {
+   "label": "flood-color",
+   "kind": "property",
+   "text": "flood-color: "
+  },
+  {
+   "label": "flood-opacity",
+   "kind": "property",
+   "text": "flood-opacity: "
+  },
+  {
+   "label": "flow-tolerance",
+   "kind": "property",
+   "text": "flow-tolerance: "
+  },
+  {
+   "label": "font",
+   "kind": "property",
+   "text": "font: "
+  },
+  {
+   "label": "font-family",
+   "kind": "property",
+   "text": "font-family: "
+  },
+  {
+   "label": "font-feature-settings",
+   "kind": "property",
+   "text": "font-feature-settings: "
+  },
+  {
+   "label": "font-kerning",
+   "kind": "property",
+   "text": "font-kerning: "
+  },
+  {
+   "label": "font-optical-sizing",
+   "kind": "property",
+   "text": "font-optical-sizing: "
+  },
+  {
+   "label": "font-palette",
+   "kind": "property",
+   "text": "font-palette: "
+  },
+  {
+   "label": "font-size",
+   "kind": "property",
+   "text": "font-size: "
+  },
+  {
+   "label": "font-size-adjust",
+   "kind": "property",
+   "text": "font-size-adjust: "
+  },
+  {
+   "label": "font-stretch",
+   "kind": "property",
+   "text": "font-stretch: "
+  },
+  {
+   "label": "font-style",
+   "kind": "property",
+   "text": "font-style: "
+  },
+  {
+   "label": "font-synthesis",
+   "kind": "property",
+   "text": "font-synthesis: "
+  },
+  {
+   "label": "font-synthesis-small-caps",
+   "kind": "property",
+   "text": "font-synthesis-small-caps: "
+  },
+  {
+   "label": "font-synthesis-style",
+   "kind": "property",
+   "text": "font-synthesis-style: "
+  },
+  {
+   "label": "font-synthesis-weight",
+   "kind": "property",
+   "text": "font-synthesis-weight: "
+  },
+  {
+   "label": "font-variant",
+   "kind": "property",
+   "text": "font-variant: "
+  },
+  {
+   "label": "font-variant-alternates",
+   "kind": "property",
+   "text": "font-variant-alternates: "
+  },
+  {
+   "label": "font-variant-caps",
+   "kind": "property",
+   "text": "font-variant-caps: "
+  },
+  {
+   "label": "font-variant-east-asian",
+   "kind": "property",
+   "text": "font-variant-east-asian: "
+  },
+  {
+   "label": "font-variant-ligatures",
+   "kind": "property",
+   "text": "font-variant-ligatures: "
+  },
+  {
+   "label": "font-variant-numeric",
+   "kind": "property",
+   "text": "font-variant-numeric: "
+  },
+  {
+   "label": "font-variant-position",
+   "kind": "property",
+   "text": "font-variant-position: "
+  },
+  {
+   "label": "font-variation-settings",
+   "kind": "property",
+   "text": "font-variation-settings: "
+  },
+  {
+   "label": "font-weight",
+   "kind": "property",
+   "text": "font-weight: "
+  },
+  {
+   "label": "font-width",
+   "kind": "property",
+   "text": "font-width: "
+  },
+  {
+   "label": "gap",
+   "kind": "property",
+   "text": "gap: "
+  },
+  {
+   "label": "glyph-orientation-vertical",
+   "kind": "property",
+   "text": "glyph-orientation-vertical: "
+  },
+  {
+   "label": "grid",
+   "kind": "property",
+   "text": "grid: "
+  },
+  {
+   "label": "grid-area",
+   "kind": "property",
+   "text": "grid-area: "
+  },
+  {
+   "label": "grid-auto-columns",
+   "kind": "property",
+   "text": "grid-auto-columns: "
+  },
+  {
+   "label": "grid-auto-flow",
+   "kind": "property",
+   "text": "grid-auto-flow: "
+  },
+  {
+   "label": "grid-auto-rows",
+   "kind": "property",
+   "text": "grid-auto-rows: "
+  },
+  {
+   "label": "grid-column",
+   "kind": "property",
+   "text": "grid-column: "
+  },
+  {
+   "label": "grid-column-end",
+   "kind": "property",
+   "text": "grid-column-end: "
+  },
+  {
+   "label": "grid-column-gap",
+   "kind": "property",
+   "text": "grid-column-gap: "
+  },
+  {
+   "label": "grid-column-start",
+   "kind": "property",
+   "text": "grid-column-start: "
+  },
+  {
+   "label": "grid-gap",
+   "kind": "property",
+   "text": "grid-gap: "
+  },
+  {
+   "label": "grid-row",
+   "kind": "property",
+   "text": "grid-row: "
+  },
+  {
+   "label": "grid-row-end",
+   "kind": "property",
+   "text": "grid-row-end: "
+  },
+  {
+   "label": "grid-row-gap",
+   "kind": "property",
+   "text": "grid-row-gap: "
+  },
+  {
+   "label": "grid-row-start",
+   "kind": "property",
+   "text": "grid-row-start: "
+  },
+  {
+   "label": "grid-template",
+   "kind": "property",
+   "text": "grid-template: "
+  },
+  {
+   "label": "grid-template-areas",
+   "kind": "property",
+   "text": "grid-template-areas: "
+  },
+  {
+   "label": "grid-template-columns",
+   "kind": "property",
+   "text": "grid-template-columns: "
+  },
+  {
+   "label": "grid-template-rows",
+   "kind": "property",
+   "text": "grid-template-rows: "
+  },
+  {
+   "label": "hanging-punctuation",
+   "kind": "property",
+   "text": "hanging-punctuation: "
+  },
+  {
+   "label": "height",
+   "kind": "property",
+   "text": "height: "
+  },
+  {
+   "label": "hyphenate-character",
+   "kind": "property",
+   "text": "hyphenate-character: "
+  },
+  {
+   "label": "hyphenate-limit-chars",
+   "kind": "property",
+   "text": "hyphenate-limit-chars: "
+  },
+  {
+   "label": "hyphenate-limit-lines",
+   "kind": "property",
+   "text": "hyphenate-limit-lines: "
+  },
+  {
+   "label": "hyphens",
+   "kind": "property",
+   "text": "hyphens: "
+  },
+  {
+   "label": "image-orientation",
+   "kind": "property",
+   "text": "image-orientation: "
+  },
+  {
+   "label": "image-rendering",
+   "kind": "property",
+   "text": "image-rendering: "
+  },
+  {
+   "label": "inline-size",
+   "kind": "property",
+   "text": "inline-size: "
+  },
+  {
+   "label": "inset",
+   "kind": "property",
+   "text": "inset: "
+  },
+  {
+   "label": "inset-block",
+   "kind": "property",
+   "text": "inset-block: "
+  },
+  {
+   "label": "inset-block-end",
+   "kind": "property",
+   "text": "inset-block-end: "
+  },
+  {
+   "label": "inset-block-start",
+   "kind": "property",
+   "text": "inset-block-start: "
+  },
+  {
+   "label": "inset-inline",
+   "kind": "property",
+   "text": "inset-inline: "
+  },
+  {
+   "label": "inset-inline-end",
+   "kind": "property",
+   "text": "inset-inline-end: "
+  },
+  {
+   "label": "inset-inline-start",
+   "kind": "property",
+   "text": "inset-inline-start: "
+  },
+  {
+   "label": "isolation",
+   "kind": "property",
+   "text": "isolation: "
+  },
+  {
+   "label": "justify-content",
+   "kind": "property",
+   "text": "justify-content: "
+  },
+  {
+   "label": "justify-items",
+   "kind": "property",
+   "text": "justify-items: "
+  },
+  {
+   "label": "justify-self",
+   "kind": "property",
+   "text": "justify-self: "
+  },
+  {
+   "label": "left",
+   "kind": "property",
+   "text": "left: "
+  },
+  {
+   "label": "letter-spacing",
+   "kind": "property",
+   "text": "letter-spacing: "
+  },
+  {
+   "label": "lighting-color",
+   "kind": "property",
+   "text": "lighting-color: "
+  },
+  {
+   "label": "line-break",
+   "kind": "property",
+   "text": "line-break: "
+  },
+  {
+   "label": "line-height",
+   "kind": "property",
+   "text": "line-height: "
+  },
+  {
+   "label": "link-parameters",
+   "kind": "property",
+   "text": "link-parameters: "
+  },
+  {
+   "label": "list-style",
+   "kind": "property",
+   "text": "list-style: "
+  },
+  {
+   "label": "list-style-image",
+   "kind": "property",
+   "text": "list-style-image: "
+  },
+  {
+   "label": "list-style-position",
+   "kind": "property",
+   "text": "list-style-position: "
+  },
+  {
+   "label": "list-style-type",
+   "kind": "property",
+   "text": "list-style-type: "
+  },
+  {
+   "label": "margin",
+   "kind": "property",
+   "text": "margin: "
+  },
+  {
+   "label": "margin-block",
+   "kind": "property",
+   "text": "margin-block: "
+  },
+  {
+   "label": "margin-block-end",
+   "kind": "property",
+   "text": "margin-block-end: "
+  },
+  {
+   "label": "margin-block-start",
+   "kind": "property",
+   "text": "margin-block-start: "
+  },
+  {
+   "label": "margin-bottom",
+   "kind": "property",
+   "text": "margin-bottom: "
+  },
+  {
+   "label": "margin-inline",
+   "kind": "property",
+   "text": "margin-inline: "
+  },
+  {
+   "label": "margin-inline-end",
+   "kind": "property",
+   "text": "margin-inline-end: "
+  },
+  {
+   "label": "margin-inline-start",
+   "kind": "property",
+   "text": "margin-inline-start: "
+  },
+  {
+   "label": "margin-left",
+   "kind": "property",
+   "text": "margin-left: "
+  },
+  {
+   "label": "margin-right",
+   "kind": "property",
+   "text": "margin-right: "
+  },
+  {
+   "label": "margin-top",
+   "kind": "property",
+   "text": "margin-top: "
+  },
+  {
+   "label": "margin-trim",
+   "kind": "property",
+   "text": "margin-trim: "
+  },
+  {
+   "label": "marker",
+   "kind": "property",
+   "text": "marker: "
+  },
+  {
+   "label": "marker-end",
+   "kind": "property",
+   "text": "marker-end: "
+  },
+  {
+   "label": "marker-mid",
+   "kind": "property",
+   "text": "marker-mid: "
+  },
+  {
+   "label": "marker-start",
+   "kind": "property",
+   "text": "marker-start: "
+  },
+  {
+   "label": "mask",
+   "kind": "property",
+   "text": "mask: "
+  },
+  {
+   "label": "mask-border",
+   "kind": "property",
+   "text": "mask-border: "
+  },
+  {
+   "label": "mask-border-outset",
+   "kind": "property",
+   "text": "mask-border-outset: "
+  },
+  {
+   "label": "mask-border-repeat",
+   "kind": "property",
+   "text": "mask-border-repeat: "
+  },
+  {
+   "label": "mask-border-slice",
+   "kind": "property",
+   "text": "mask-border-slice: "
+  },
+  {
+   "label": "mask-border-source",
+   "kind": "property",
+   "text": "mask-border-source: "
+  },
+  {
+   "label": "mask-border-width",
+   "kind": "property",
+   "text": "mask-border-width: "
+  },
+  {
+   "label": "mask-clip",
+   "kind": "property",
+   "text": "mask-clip: "
+  },
+  {
+   "label": "mask-composite",
+   "kind": "property",
+   "text": "mask-composite: "
+  },
+  {
+   "label": "mask-image",
+   "kind": "property",
+   "text": "mask-image: "
+  },
+  {
+   "label": "mask-mode",
+   "kind": "property",
+   "text": "mask-mode: "
+  },
+  {
+   "label": "mask-origin",
+   "kind": "property",
+   "text": "mask-origin: "
+  },
+  {
+   "label": "mask-position",
+   "kind": "property",
+   "text": "mask-position: "
+  },
+  {
+   "label": "mask-repeat",
+   "kind": "property",
+   "text": "mask-repeat: "
+  },
+  {
+   "label": "mask-size",
+   "kind": "property",
+   "text": "mask-size: "
+  },
+  {
+   "label": "mask-type",
+   "kind": "property",
+   "text": "mask-type: "
+  },
+  {
+   "label": "math-depth",
+   "kind": "property",
+   "text": "math-depth: "
+  },
+  {
+   "label": "math-shift",
+   "kind": "property",
+   "text": "math-shift: "
+  },
+  {
+   "label": "math-style",
+   "kind": "property",
+   "text": "math-style: "
+  },
+  {
+   "label": "max-block-size",
+   "kind": "property",
+   "text": "max-block-size: "
+  },
+  {
+   "label": "max-height",
+   "kind": "property",
+   "text": "max-height: "
+  },
+  {
+   "label": "max-inline-size",
+   "kind": "property",
+   "text": "max-inline-size: "
+  },
+  {
+   "label": "max-size",
+   "kind": "property",
+   "text": "max-size: "
+  },
+  {
+   "label": "max-width",
+   "kind": "property",
+   "text": "max-width: "
+  },
+  {
+   "label": "min-block-size",
+   "kind": "property",
+   "text": "min-block-size: "
+  },
+  {
+   "label": "min-height",
+   "kind": "property",
+   "text": "min-height: "
+  },
+  {
+   "label": "min-inline-size",
+   "kind": "property",
+   "text": "min-inline-size: "
+  },
+  {
+   "label": "min-size",
+   "kind": "property",
+   "text": "min-size: "
+  },
+  {
+   "label": "min-width",
+   "kind": "property",
+   "text": "min-width: "
+  },
+  {
+   "label": "mix-blend-mode",
+   "kind": "property",
+   "text": "mix-blend-mode: "
+  },
+  {
+   "label": "object-fit",
+   "kind": "property",
+   "text": "object-fit: "
+  },
+  {
+   "label": "object-position",
+   "kind": "property",
+   "text": "object-position: "
+  },
+  {
+   "label": "object-view-box",
+   "kind": "property",
+   "text": "object-view-box: "
+  },
+  {
+   "label": "offset",
+   "kind": "property",
+   "text": "offset: "
+  },
+  {
+   "label": "offset-anchor",
+   "kind": "property",
+   "text": "offset-anchor: "
+  },
+  {
+   "label": "offset-distance",
+   "kind": "property",
+   "text": "offset-distance: "
+  },
+  {
+   "label": "offset-path",
+   "kind": "property",
+   "text": "offset-path: "
+  },
+  {
+   "label": "offset-position",
+   "kind": "property",
+   "text": "offset-position: "
+  },
+  {
+   "label": "offset-rotate",
+   "kind": "property",
+   "text": "offset-rotate: "
+  },
+  {
+   "label": "opacity",
+   "kind": "property",
+   "text": "opacity: "
+  },
+  {
+   "label": "order",
+   "kind": "property",
+   "text": "order: "
+  },
+  {
+   "label": "orphans",
+   "kind": "property",
+   "text": "orphans: "
+  },
+  {
+   "label": "outline",
+   "kind": "property",
+   "text": "outline: "
+  },
+  {
+   "label": "outline-color",
+   "kind": "property",
+   "text": "outline-color: "
+  },
+  {
+   "label": "outline-offset",
+   "kind": "property",
+   "text": "outline-offset: "
+  },
+  {
+   "label": "outline-style",
+   "kind": "property",
+   "text": "outline-style: "
+  },
+  {
+   "label": "outline-width",
+   "kind": "property",
+   "text": "outline-width: "
+  },
+  {
+   "label": "overflow",
+   "kind": "property",
+   "text": "overflow: "
+  },
+  {
+   "label": "overflow-anchor",
+   "kind": "property",
+   "text": "overflow-anchor: "
+  },
+  {
+   "label": "overflow-block",
+   "kind": "property",
+   "text": "overflow-block: "
+  },
+  {
+   "label": "overflow-inline",
+   "kind": "property",
+   "text": "overflow-inline: "
+  },
+  {
+   "label": "overflow-wrap",
+   "kind": "property",
+   "text": "overflow-wrap: "
+  },
+  {
+   "label": "overflow-x",
+   "kind": "property",
+   "text": "overflow-x: "
+  },
+  {
+   "label": "overflow-y",
+   "kind": "property",
+   "text": "overflow-y: "
+  },
+  {
+   "label": "overscroll-behavior",
+   "kind": "property",
+   "text": "overscroll-behavior: "
+  },
+  {
+   "label": "overscroll-behavior-block",
+   "kind": "property",
+   "text": "overscroll-behavior-block: "
+  },
+  {
+   "label": "overscroll-behavior-inline",
+   "kind": "property",
+   "text": "overscroll-behavior-inline: "
+  },
+  {
+   "label": "overscroll-behavior-x",
+   "kind": "property",
+   "text": "overscroll-behavior-x: "
+  },
+  {
+   "label": "overscroll-behavior-y",
+   "kind": "property",
+   "text": "overscroll-behavior-y: "
+  },
+  {
+   "label": "padding",
+   "kind": "property",
+   "text": "padding: "
+  },
+  {
+   "label": "padding-block",
+   "kind": "property",
+   "text": "padding-block: "
+  },
+  {
+   "label": "padding-block-end",
+   "kind": "property",
+   "text": "padding-block-end: "
+  },
+  {
+   "label": "padding-block-start",
+   "kind": "property",
+   "text": "padding-block-start: "
+  },
+  {
+   "label": "padding-bottom",
+   "kind": "property",
+   "text": "padding-bottom: "
+  },
+  {
+   "label": "padding-inline",
+   "kind": "property",
+   "text": "padding-inline: "
+  },
+  {
+   "label": "padding-inline-end",
+   "kind": "property",
+   "text": "padding-inline-end: "
+  },
+  {
+   "label": "padding-inline-start",
+   "kind": "property",
+   "text": "padding-inline-start: "
+  },
+  {
+   "label": "padding-left",
+   "kind": "property",
+   "text": "padding-left: "
+  },
+  {
+   "label": "padding-right",
+   "kind": "property",
+   "text": "padding-right: "
+  },
+  {
+   "label": "padding-top",
+   "kind": "property",
+   "text": "padding-top: "
+  },
+  {
+   "label": "page",
+   "kind": "property",
+   "text": "page: "
+  },
+  {
+   "label": "page-break-after",
+   "kind": "property",
+   "text": "page-break-after: "
+  },
+  {
+   "label": "page-break-before",
+   "kind": "property",
+   "text": "page-break-before: "
+  },
+  {
+   "label": "page-break-inside",
+   "kind": "property",
+   "text": "page-break-inside: "
+  },
+  {
+   "label": "paint-order",
+   "kind": "property",
+   "text": "paint-order: "
+  },
+  {
+   "label": "perspective",
+   "kind": "property",
+   "text": "perspective: "
+  },
+  {
+   "label": "perspective-origin",
+   "kind": "property",
+   "text": "perspective-origin: "
+  },
+  {
+   "label": "perspective-origin-x",
+   "kind": "property",
+   "text": "perspective-origin-x: "
+  },
+  {
+   "label": "perspective-origin-y",
+   "kind": "property",
+   "text": "perspective-origin-y: "
+  },
+  {
+   "label": "place-content",
+   "kind": "property",
+   "text": "place-content: "
+  },
+  {
+   "label": "place-items",
+   "kind": "property",
+   "text": "place-items: "
+  },
+  {
+   "label": "place-self",
+   "kind": "property",
+   "text": "place-self: "
+  },
+  {
+   "label": "pointer-events",
+   "kind": "property",
+   "text": "pointer-events: "
+  },
+  {
+   "label": "position",
+   "kind": "property",
+   "text": "position: "
+  },
+  {
+   "label": "position-anchor",
+   "kind": "property",
+   "text": "position-anchor: "
+  },
+  {
+   "label": "position-area",
+   "kind": "property",
+   "text": "position-area: "
+  },
+  {
+   "label": "position-try",
+   "kind": "property",
+   "text": "position-try: "
+  },
+  {
+   "label": "position-try-fallbacks",
+   "kind": "property",
+   "text": "position-try-fallbacks: "
+  },
+  {
+   "label": "position-try-order",
+   "kind": "property",
+   "text": "position-try-order: "
+  },
+  {
+   "label": "position-visibility",
+   "kind": "property",
+   "text": "position-visibility: "
+  },
+  {
+   "label": "print-color-adjust",
+   "kind": "property",
+   "text": "print-color-adjust: "
+  },
+  {
+   "label": "quotes",
+   "kind": "property",
+   "text": "quotes: "
+  },
+  {
+   "label": "r",
+   "kind": "property",
+   "text": "r: "
+  },
+  {
+   "label": "resize",
+   "kind": "property",
+   "text": "resize: "
+  },
+  {
+   "label": "right",
+   "kind": "property",
+   "text": "right: "
+  },
+  {
+   "label": "rotate",
+   "kind": "property",
+   "text": "rotate: "
+  },
+  {
+   "label": "row-gap",
+   "kind": "property",
+   "text": "row-gap: "
+  },
+  {
+   "label": "ruby-align",
+   "kind": "property",
+   "text": "ruby-align: "
+  },
+  {
+   "label": "ruby-overhang",
+   "kind": "property",
+   "text": "ruby-overhang: "
+  },
+  {
+   "label": "ruby-position",
+   "kind": "property",
+   "text": "ruby-position: "
+  },
+  {
+   "label": "rx",
+   "kind": "property",
+   "text": "rx: "
+  },
+  {
+   "label": "ry",
+   "kind": "property",
+   "text": "ry: "
+  },
+  {
+   "label": "scale",
+   "kind": "property",
+   "text": "scale: "
+  },
+  {
+   "label": "scroll-behavior",
+   "kind": "property",
+   "text": "scroll-behavior: "
+  },
+  {
+   "label": "scroll-margin",
+   "kind": "property",
+   "text": "scroll-margin: "
+  },
+  {
+   "label": "scroll-margin-block",
+   "kind": "property",
+   "text": "scroll-margin-block: "
+  },
+  {
+   "label": "scroll-margin-block-end",
+   "kind": "property",
+   "text": "scroll-margin-block-end: "
+  },
+  {
+   "label": "scroll-margin-block-start",
+   "kind": "property",
+   "text": "scroll-margin-block-start: "
+  },
+  {
+   "label": "scroll-margin-bottom",
+   "kind": "property",
+   "text": "scroll-margin-bottom: "
+  },
+  {
+   "label": "scroll-margin-inline",
+   "kind": "property",
+   "text": "scroll-margin-inline: "
+  },
+  {
+   "label": "scroll-margin-inline-end",
+   "kind": "property",
+   "text": "scroll-margin-inline-end: "
+  },
+  {
+   "label": "scroll-margin-inline-start",
+   "kind": "property",
+   "text": "scroll-margin-inline-start: "
+  },
+  {
+   "label": "scroll-margin-left",
+   "kind": "property",
+   "text": "scroll-margin-left: "
+  },
+  {
+   "label": "scroll-margin-right",
+   "kind": "property",
+   "text": "scroll-margin-right: "
+  },
+  {
+   "label": "scroll-margin-top",
+   "kind": "property",
+   "text": "scroll-margin-top: "
+  },
+  {
+   "label": "scroll-padding",
+   "kind": "property",
+   "text": "scroll-padding: "
+  },
+  {
+   "label": "scroll-padding-block",
+   "kind": "property",
+   "text": "scroll-padding-block: "
+  },
+  {
+   "label": "scroll-padding-block-end",
+   "kind": "property",
+   "text": "scroll-padding-block-end: "
+  },
+  {
+   "label": "scroll-padding-block-start",
+   "kind": "property",
+   "text": "scroll-padding-block-start: "
+  },
+  {
+   "label": "scroll-padding-bottom",
+   "kind": "property",
+   "text": "scroll-padding-bottom: "
+  },
+  {
+   "label": "scroll-padding-inline",
+   "kind": "property",
+   "text": "scroll-padding-inline: "
+  },
+  {
+   "label": "scroll-padding-inline-end",
+   "kind": "property",
+   "text": "scroll-padding-inline-end: "
+  },
+  {
+   "label": "scroll-padding-inline-start",
+   "kind": "property",
+   "text": "scroll-padding-inline-start: "
+  },
+  {
+   "label": "scroll-padding-left",
+   "kind": "property",
+   "text": "scroll-padding-left: "
+  },
+  {
+   "label": "scroll-padding-right",
+   "kind": "property",
+   "text": "scroll-padding-right: "
+  },
+  {
+   "label": "scroll-padding-top",
+   "kind": "property",
+   "text": "scroll-padding-top: "
+  },
+  {
+   "label": "scroll-snap-align",
+   "kind": "property",
+   "text": "scroll-snap-align: "
+  },
+  {
+   "label": "scroll-snap-margin",
+   "kind": "property",
+   "text": "scroll-snap-margin: "
+  },
+  {
+   "label": "scroll-snap-margin-bottom",
+   "kind": "property",
+   "text": "scroll-snap-margin-bottom: "
+  },
+  {
+   "label": "scroll-snap-margin-left",
+   "kind": "property",
+   "text": "scroll-snap-margin-left: "
+  },
+  {
+   "label": "scroll-snap-margin-right",
+   "kind": "property",
+   "text": "scroll-snap-margin-right: "
+  },
+  {
+   "label": "scroll-snap-margin-top",
+   "kind": "property",
+   "text": "scroll-snap-margin-top: "
+  },
+  {
+   "label": "scroll-snap-stop",
+   "kind": "property",
+   "text": "scroll-snap-stop: "
+  },
+  {
+   "label": "scroll-snap-type",
+   "kind": "property",
+   "text": "scroll-snap-type: "
+  },
+  {
+   "label": "scroll-timeline",
+   "kind": "property",
+   "text": "scroll-timeline: "
+  },
+  {
+   "label": "scroll-timeline-axis",
+   "kind": "property",
+   "text": "scroll-timeline-axis: "
+  },
+  {
+   "label": "scroll-timeline-name",
+   "kind": "property",
+   "text": "scroll-timeline-name: "
+  },
+  {
+   "label": "scrollbar-color",
+   "kind": "property",
+   "text": "scrollbar-color: "
+  },
+  {
+   "label": "scrollbar-gutter",
+   "kind": "property",
+   "text": "scrollbar-gutter: "
+  },
+  {
+   "label": "scrollbar-width",
+   "kind": "property",
+   "text": "scrollbar-width: "
+  },
+  {
+   "label": "shape-image-threshold",
+   "kind": "property",
+   "text": "shape-image-threshold: "
+  },
+  {
+   "label": "shape-margin",
+   "kind": "property",
+   "text": "shape-margin: "
+  },
+  {
+   "label": "shape-outside",
+   "kind": "property",
+   "text": "shape-outside: "
+  },
+  {
+   "label": "shape-rendering",
+   "kind": "property",
+   "text": "shape-rendering: "
+  },
+  {
+   "label": "size",
+   "kind": "property",
+   "text": "size: "
+  },
+  {
+   "label": "speak-as",
+   "kind": "property",
+   "text": "speak-as: "
+  },
+  {
+   "label": "stop-color",
+   "kind": "property",
+   "text": "stop-color: "
+  },
+  {
+   "label": "stop-opacity",
+   "kind": "property",
+   "text": "stop-opacity: "
+  },
+  {
+   "label": "stroke",
+   "kind": "property",
+   "text": "stroke: "
+  },
+  {
+   "label": "stroke-color",
+   "kind": "property",
+   "text": "stroke-color: "
+  },
+  {
+   "label": "stroke-dasharray",
+   "kind": "property",
+   "text": "stroke-dasharray: "
+  },
+  {
+   "label": "stroke-dashoffset",
+   "kind": "property",
+   "text": "stroke-dashoffset: "
+  },
+  {
+   "label": "stroke-linecap",
+   "kind": "property",
+   "text": "stroke-linecap: "
+  },
+  {
+   "label": "stroke-linejoin",
+   "kind": "property",
+   "text": "stroke-linejoin: "
+  },
+  {
+   "label": "stroke-miterlimit",
+   "kind": "property",
+   "text": "stroke-miterlimit: "
+  },
+  {
+   "label": "stroke-opacity",
+   "kind": "property",
+   "text": "stroke-opacity: "
+  },
+  {
+   "label": "stroke-width",
+   "kind": "property",
+   "text": "stroke-width: "
+  },
+  {
+   "label": "supported-color-schemes",
+   "kind": "property",
+   "text": "supported-color-schemes: "
+  },
+  {
+   "label": "tab-size",
+   "kind": "property",
+   "text": "tab-size: "
+  },
+  {
+   "label": "table-layout",
+   "kind": "property",
+   "text": "table-layout: "
+  },
+  {
+   "label": "text-align",
+   "kind": "property",
+   "text": "text-align: "
+  },
+  {
+   "label": "text-align-last",
+   "kind": "property",
+   "text": "text-align-last: "
+  },
+  {
+   "label": "text-anchor",
+   "kind": "property",
+   "text": "text-anchor: "
+  },
+  {
+   "label": "text-autospace",
+   "kind": "property",
+   "text": "text-autospace: "
+  },
+  {
+   "label": "text-box",
+   "kind": "property",
+   "text": "text-box: "
+  },
+  {
+   "label": "text-box-edge",
+   "kind": "property",
+   "text": "text-box-edge: "
+  },
+  {
+   "label": "text-box-trim",
+   "kind": "property",
+   "text": "text-box-trim: "
+  },
+  {
+   "label": "text-combine-upright",
+   "kind": "property",
+   "text": "text-combine-upright: "
+  },
+  {
+   "label": "text-decoration",
+   "kind": "property",
+   "text": "text-decoration: "
+  },
+  {
+   "label": "text-decoration-color",
+   "kind": "property",
+   "text": "text-decoration-color: "
+  },
+  {
+   "label": "text-decoration-inset",
+   "kind": "property",
+   "text": "text-decoration-inset: "
+  },
+  {
+   "label": "text-decoration-line",
+   "kind": "property",
+   "text": "text-decoration-line: "
+  },
+  {
+   "label": "text-decoration-skip",
+   "kind": "property",
+   "text": "text-decoration-skip: "
+  },
+  {
+   "label": "text-decoration-skip-ink",
+   "kind": "property",
+   "text": "text-decoration-skip-ink: "
+  },
+  {
+   "label": "text-decoration-style",
+   "kind": "property",
+   "text": "text-decoration-style: "
+  },
+  {
+   "label": "text-decoration-thickness",
+   "kind": "property",
+   "text": "text-decoration-thickness: "
+  },
+  {
+   "label": "text-emphasis",
+   "kind": "property",
+   "text": "text-emphasis: "
+  },
+  {
+   "label": "text-emphasis-color",
+   "kind": "property",
+   "text": "text-emphasis-color: "
+  },
+  {
+   "label": "text-emphasis-position",
+   "kind": "property",
+   "text": "text-emphasis-position: "
+  },
+  {
+   "label": "text-emphasis-style",
+   "kind": "property",
+   "text": "text-emphasis-style: "
+  },
+  {
+   "label": "text-indent",
+   "kind": "property",
+   "text": "text-indent: "
+  },
+  {
+   "label": "text-orientation",
+   "kind": "property",
+   "text": "text-orientation: "
+  },
+  {
+   "label": "text-overflow",
+   "kind": "property",
+   "text": "text-overflow: "
+  },
+  {
+   "label": "text-rendering",
+   "kind": "property",
+   "text": "text-rendering: "
+  },
+  {
+   "label": "text-shadow",
+   "kind": "property",
+   "text": "text-shadow: "
+  },
+  {
+   "label": "text-transform",
+   "kind": "property",
+   "text": "text-transform: "
+  },
+  {
+   "label": "text-underline-offset",
+   "kind": "property",
+   "text": "text-underline-offset: "
+  },
+  {
+   "label": "text-underline-position",
+   "kind": "property",
+   "text": "text-underline-position: "
+  },
+  {
+   "label": "text-wrap",
+   "kind": "property",
+   "text": "text-wrap: "
+  },
+  {
+   "label": "text-wrap-mode",
+   "kind": "property",
+   "text": "text-wrap-mode: "
+  },
+  {
+   "label": "text-wrap-style",
+   "kind": "property",
+   "text": "text-wrap-style: "
+  },
+  {
+   "label": "timeline-scope",
+   "kind": "property",
+   "text": "timeline-scope: "
+  },
+  {
+   "label": "top",
+   "kind": "property",
+   "text": "top: "
+  },
+  {
+   "label": "touch-action",
+   "kind": "property",
+   "text": "touch-action: "
+  },
+  {
+   "label": "transform",
+   "kind": "property",
+   "text": "transform: "
+  },
+  {
+   "label": "transform-box",
+   "kind": "property",
+   "text": "transform-box: "
+  },
+  {
+   "label": "transform-origin",
+   "kind": "property",
+   "text": "transform-origin: "
+  },
+  {
+   "label": "transform-origin-x",
+   "kind": "property",
+   "text": "transform-origin-x: "
+  },
+  {
+   "label": "transform-origin-y",
+   "kind": "property",
+   "text": "transform-origin-y: "
+  },
+  {
+   "label": "transform-origin-z",
+   "kind": "property",
+   "text": "transform-origin-z: "
+  },
+  {
+   "label": "transform-style",
+   "kind": "property",
+   "text": "transform-style: "
+  },
+  {
+   "label": "transition",
+   "kind": "property",
+   "text": "transition: "
+  },
+  {
+   "label": "transition-behavior",
+   "kind": "property",
+   "text": "transition-behavior: "
+  },
+  {
+   "label": "transition-delay",
+   "kind": "property",
+   "text": "transition-delay: "
+  },
+  {
+   "label": "transition-duration",
+   "kind": "property",
+   "text": "transition-duration: "
+  },
+  {
+   "label": "transition-property",
+   "kind": "property",
+   "text": "transition-property: "
+  },
+  {
+   "label": "transition-timing-function",
+   "kind": "property",
+   "text": "transition-timing-function: "
+  },
+  {
+   "label": "translate",
+   "kind": "property",
+   "text": "translate: "
+  },
+  {
+   "label": "unicode-bidi",
+   "kind": "property",
+   "text": "unicode-bidi: "
+  },
+  {
+   "label": "user-select",
+   "kind": "property",
+   "text": "user-select: "
+  },
+  {
+   "label": "vector-effect",
+   "kind": "property",
+   "text": "vector-effect: "
+  },
+  {
+   "label": "vertical-align",
+   "kind": "property",
+   "text": "vertical-align: "
+  },
+  {
+   "label": "view-timeline",
+   "kind": "property",
+   "text": "view-timeline: "
+  },
+  {
+   "label": "view-timeline-axis",
+   "kind": "property",
+   "text": "view-timeline-axis: "
+  },
+  {
+   "label": "view-timeline-inset",
+   "kind": "property",
+   "text": "view-timeline-inset: "
+  },
+  {
+   "label": "view-timeline-name",
+   "kind": "property",
+   "text": "view-timeline-name: "
+  },
+  {
+   "label": "view-transition-class",
+   "kind": "property",
+   "text": "view-transition-class: "
+  },
+  {
+   "label": "view-transition-name",
+   "kind": "property",
+   "text": "view-transition-name: "
+  },
+  {
+   "label": "visibility",
+   "kind": "property",
+   "text": "visibility: "
+  },
+  {
+   "label": "webkit-align-content",
+   "kind": "property",
+   "text": "webkit-align-content: "
+  },
+  {
+   "label": "webkit-align-items",
+   "kind": "property",
+   "text": "webkit-align-items: "
+  },
+  {
+   "label": "webkit-align-self",
+   "kind": "property",
+   "text": "webkit-align-self: "
+  },
+  {
+   "label": "webkit-animation",
+   "kind": "property",
+   "text": "webkit-animation: "
+  },
+  {
+   "label": "webkit-animation-delay",
+   "kind": "property",
+   "text": "webkit-animation-delay: "
+  },
+  {
+   "label": "webkit-animation-direction",
+   "kind": "property",
+   "text": "webkit-animation-direction: "
+  },
+  {
+   "label": "webkit-animation-duration",
+   "kind": "property",
+   "text": "webkit-animation-duration: "
+  },
+  {
+   "label": "webkit-animation-fill-mode",
+   "kind": "property",
+   "text": "webkit-animation-fill-mode: "
+  },
+  {
+   "label": "webkit-animation-iteration-count",
+   "kind": "property",
+   "text": "webkit-animation-iteration-count: "
+  },
+  {
+   "label": "webkit-animation-name",
+   "kind": "property",
+   "text": "webkit-animation-name: "
+  },
+  {
+   "label": "webkit-animation-play-state",
+   "kind": "property",
+   "text": "webkit-animation-play-state: "
+  },
+  {
+   "label": "webkit-animation-timing-function",
+   "kind": "property",
+   "text": "webkit-animation-timing-function: "
+  },
+  {
+   "label": "webkit-appearance",
+   "kind": "property",
+   "text": "webkit-appearance: "
+  },
+  {
+   "label": "webkit-backdrop-filter",
+   "kind": "property",
+   "text": "webkit-backdrop-filter: "
+  },
+  {
+   "label": "webkit-backface-visibility",
+   "kind": "property",
+   "text": "webkit-backface-visibility: "
+  },
+  {
+   "label": "webkit-background-clip",
+   "kind": "property",
+   "text": "webkit-background-clip: "
+  },
+  {
+   "label": "webkit-background-origin",
+   "kind": "property",
+   "text": "webkit-background-origin: "
+  },
+  {
+   "label": "webkit-background-size",
+   "kind": "property",
+   "text": "webkit-background-size: "
+  },
+  {
+   "label": "webkit-border-after",
+   "kind": "property",
+   "text": "webkit-border-after: "
+  },
+  {
+   "label": "webkit-border-after-color",
+   "kind": "property",
+   "text": "webkit-border-after-color: "
+  },
+  {
+   "label": "webkit-border-after-style",
+   "kind": "property",
+   "text": "webkit-border-after-style: "
+  },
+  {
+   "label": "webkit-border-after-width",
+   "kind": "property",
+   "text": "webkit-border-after-width: "
+  },
+  {
+   "label": "webkit-border-before",
+   "kind": "property",
+   "text": "webkit-border-before: "
+  },
+  {
+   "label": "webkit-border-before-color",
+   "kind": "property",
+   "text": "webkit-border-before-color: "
+  },
+  {
+   "label": "webkit-border-before-style",
+   "kind": "property",
+   "text": "webkit-border-before-style: "
+  },
+  {
+   "label": "webkit-border-before-width",
+   "kind": "property",
+   "text": "webkit-border-before-width: "
+  },
+  {
+   "label": "webkit-border-bottom-left-radius",
+   "kind": "property",
+   "text": "webkit-border-bottom-left-radius: "
+  },
+  {
+   "label": "webkit-border-bottom-right-radius",
+   "kind": "property",
+   "text": "webkit-border-bottom-right-radius: "
+  },
+  {
+   "label": "webkit-border-end",
+   "kind": "property",
+   "text": "webkit-border-end: "
+  },
+  {
+   "label": "webkit-border-end-color",
+   "kind": "property",
+   "text": "webkit-border-end-color: "
+  },
+  {
+   "label": "webkit-border-end-style",
+   "kind": "property",
+   "text": "webkit-border-end-style: "
+  },
+  {
+   "label": "webkit-border-end-width",
+   "kind": "property",
+   "text": "webkit-border-end-width: "
+  },
+  {
+   "label": "webkit-border-horizontal-spacing",
+   "kind": "property",
+   "text": "webkit-border-horizontal-spacing: "
+  },
+  {
+   "label": "webkit-border-image",
+   "kind": "property",
+   "text": "webkit-border-image: "
+  },
+  {
+   "label": "webkit-border-radius",
+   "kind": "property",
+   "text": "webkit-border-radius: "
+  },
+  {
+   "label": "webkit-border-start",
+   "kind": "property",
+   "text": "webkit-border-start: "
+  },
+  {
+   "label": "webkit-border-start-color",
+   "kind": "property",
+   "text": "webkit-border-start-color: "
+  },
+  {
+   "label": "webkit-border-start-style",
+   "kind": "property",
+   "text": "webkit-border-start-style: "
+  },
+  {
+   "label": "webkit-border-start-width",
+   "kind": "property",
+   "text": "webkit-border-start-width: "
+  },
+  {
+   "label": "webkit-border-top-left-radius",
+   "kind": "property",
+   "text": "webkit-border-top-left-radius: "
+  },
+  {
+   "label": "webkit-border-top-right-radius",
+   "kind": "property",
+   "text": "webkit-border-top-right-radius: "
+  },
+  {
+   "label": "webkit-border-vertical-spacing",
+   "kind": "property",
+   "text": "webkit-border-vertical-spacing: "
+  },
+  {
+   "label": "webkit-box-align",
+   "kind": "property",
+   "text": "webkit-box-align: "
+  },
+  {
+   "label": "webkit-box-decoration-break",
+   "kind": "property",
+   "text": "webkit-box-decoration-break: "
+  },
+  {
+   "label": "webkit-box-direction",
+   "kind": "property",
+   "text": "webkit-box-direction: "
+  },
+  {
+   "label": "webkit-box-flex",
+   "kind": "property",
+   "text": "webkit-box-flex: "
+  },
+  {
+   "label": "webkit-box-flex-group",
+   "kind": "property",
+   "text": "webkit-box-flex-group: "
+  },
+  {
+   "label": "webkit-box-lines",
+   "kind": "property",
+   "text": "webkit-box-lines: "
+  },
+  {
+   "label": "webkit-box-ordinal-group",
+   "kind": "property",
+   "text": "webkit-box-ordinal-group: "
+  },
+  {
+   "label": "webkit-box-orient",
+   "kind": "property",
+   "text": "webkit-box-orient: "
+  },
+  {
+   "label": "webkit-box-pack",
+   "kind": "property",
+   "text": "webkit-box-pack: "
+  },
+  {
+   "label": "webkit-box-reflect",
+   "kind": "property",
+   "text": "webkit-box-reflect: "
+  },
+  {
+   "label": "webkit-box-shadow",
+   "kind": "property",
+   "text": "webkit-box-shadow: "
+  },
+  {
+   "label": "webkit-box-sizing",
+   "kind": "property",
+   "text": "webkit-box-sizing: "
+  },
+  {
+   "label": "webkit-clip-path",
+   "kind": "property",
+   "text": "webkit-clip-path: "
+  },
+  {
+   "label": "webkit-column-axis",
+   "kind": "property",
+   "text": "webkit-column-axis: "
+  },
+  {
+   "label": "webkit-column-break-after",
+   "kind": "property",
+   "text": "webkit-column-break-after: "
+  },
+  {
+   "label": "webkit-column-break-before",
+   "kind": "property",
+   "text": "webkit-column-break-before: "
+  },
+  {
+   "label": "webkit-column-break-inside",
+   "kind": "property",
+   "text": "webkit-column-break-inside: "
+  },
+  {
+   "label": "webkit-column-count",
+   "kind": "property",
+   "text": "webkit-column-count: "
+  },
+  {
+   "label": "webkit-column-fill",
+   "kind": "property",
+   "text": "webkit-column-fill: "
+  },
+  {
+   "label": "webkit-column-gap",
+   "kind": "property",
+   "text": "webkit-column-gap: "
+  },
+  {
+   "label": "webkit-column-progression",
+   "kind": "property",
+   "text": "webkit-column-progression: "
+  },
+  {
+   "label": "webkit-column-rule",
+   "kind": "property",
+   "text": "webkit-column-rule: "
+  },
+  {
+   "label": "webkit-column-rule-color",
+   "kind": "property",
+   "text": "webkit-column-rule-color: "
+  },
+  {
+   "label": "webkit-column-rule-style",
+   "kind": "property",
+   "text": "webkit-column-rule-style: "
+  },
+  {
+   "label": "webkit-column-rule-width",
+   "kind": "property",
+   "text": "webkit-column-rule-width: "
+  },
+  {
+   "label": "webkit-column-span",
+   "kind": "property",
+   "text": "webkit-column-span: "
+  },
+  {
+   "label": "webkit-column-width",
+   "kind": "property",
+   "text": "webkit-column-width: "
+  },
+  {
+   "label": "webkit-columns",
+   "kind": "property",
+   "text": "webkit-columns: "
+  },
+  {
+   "label": "webkit-cursor-visibility",
+   "kind": "property",
+   "text": "webkit-cursor-visibility: "
+  },
+  {
+   "label": "webkit-filter",
+   "kind": "property",
+   "text": "webkit-filter: "
+  },
+  {
+   "label": "webkit-flex",
+   "kind": "property",
+   "text": "webkit-flex: "
+  },
+  {
+   "label": "webkit-flex-basis",
+   "kind": "property",
+   "text": "webkit-flex-basis: "
+  },
+  {
+   "label": "webkit-flex-direction",
+   "kind": "property",
+   "text": "webkit-flex-direction: "
+  },
+  {
+   "label": "webkit-flex-flow",
+   "kind": "property",
+   "text": "webkit-flex-flow: "
+  },
+  {
+   "label": "webkit-flex-grow",
+   "kind": "property",
+   "text": "webkit-flex-grow: "
+  },
+  {
+   "label": "webkit-flex-shrink",
+   "kind": "property",
+   "text": "webkit-flex-shrink: "
+  },
+  {
+   "label": "webkit-flex-wrap",
+   "kind": "property",
+   "text": "webkit-flex-wrap: "
+  },
+  {
+   "label": "webkit-font-kerning",
+   "kind": "property",
+   "text": "webkit-font-kerning: "
+  },
+  {
+   "label": "webkit-font-smoothing",
+   "kind": "property",
+   "text": "webkit-font-smoothing: "
+  },
+  {
+   "label": "webkit-hyphenate-character",
+   "kind": "property",
+   "text": "webkit-hyphenate-character: "
+  },
+  {
+   "label": "webkit-hyphenate-limit-after",
+   "kind": "property",
+   "text": "webkit-hyphenate-limit-after: "
+  },
+  {
+   "label": "webkit-hyphenate-limit-before",
+   "kind": "property",
+   "text": "webkit-hyphenate-limit-before: "
+  },
+  {
+   "label": "webkit-hyphenate-limit-lines",
+   "kind": "property",
+   "text": "webkit-hyphenate-limit-lines: "
+  },
+  {
+   "label": "webkit-hyphens",
+   "kind": "property",
+   "text": "webkit-hyphens: "
+  },
+  {
+   "label": "webkit-initial-letter",
+   "kind": "property",
+   "text": "webkit-initial-letter: "
+  },
+  {
+   "label": "webkit-justify-content",
+   "kind": "property",
+   "text": "webkit-justify-content: "
+  },
+  {
+   "label": "webkit-justify-items",
+   "kind": "property",
+   "text": "webkit-justify-items: "
+  },
+  {
+   "label": "webkit-line-align",
+   "kind": "property",
+   "text": "webkit-line-align: "
+  },
+  {
+   "label": "webkit-line-box-contain",
+   "kind": "property",
+   "text": "webkit-line-box-contain: "
+  },
+  {
+   "label": "webkit-line-break",
+   "kind": "property",
+   "text": "webkit-line-break: "
+  },
+  {
+   "label": "webkit-line-clamp",
+   "kind": "property",
+   "text": "webkit-line-clamp: "
+  },
+  {
+   "label": "webkit-line-grid",
+   "kind": "property",
+   "text": "webkit-line-grid: "
+  },
+  {
+   "label": "webkit-line-snap",
+   "kind": "property",
+   "text": "webkit-line-snap: "
+  },
+  {
+   "label": "webkit-locale",
+   "kind": "property",
+   "text": "webkit-locale: "
+  },
+  {
+   "label": "webkit-logical-height",
+   "kind": "property",
+   "text": "webkit-logical-height: "
+  },
+  {
+   "label": "webkit-logical-width",
+   "kind": "property",
+   "text": "webkit-logical-width: "
+  },
+  {
+   "label": "webkit-margin-after",
+   "kind": "property",
+   "text": "webkit-margin-after: "
+  },
+  {
+   "label": "webkit-margin-before",
+   "kind": "property",
+   "text": "webkit-margin-before: "
+  },
+  {
+   "label": "webkit-margin-end",
+   "kind": "property",
+   "text": "webkit-margin-end: "
+  },
+  {
+   "label": "webkit-margin-start",
+   "kind": "property",
+   "text": "webkit-margin-start: "
+  },
+  {
+   "label": "webkit-mask",
+   "kind": "property",
+   "text": "webkit-mask: "
+  },
+  {
+   "label": "webkit-mask-box-image",
+   "kind": "property",
+   "text": "webkit-mask-box-image: "
+  },
+  {
+   "label": "webkit-mask-box-image-outset",
+   "kind": "property",
+   "text": "webkit-mask-box-image-outset: "
+  },
+  {
+   "label": "webkit-mask-box-image-repeat",
+   "kind": "property",
+   "text": "webkit-mask-box-image-repeat: "
+  },
+  {
+   "label": "webkit-mask-box-image-slice",
+   "kind": "property",
+   "text": "webkit-mask-box-image-slice: "
+  },
+  {
+   "label": "webkit-mask-box-image-source",
+   "kind": "property",
+   "text": "webkit-mask-box-image-source: "
+  },
+  {
+   "label": "webkit-mask-box-image-width",
+   "kind": "property",
+   "text": "webkit-mask-box-image-width: "
+  },
+  {
+   "label": "webkit-mask-clip",
+   "kind": "property",
+   "text": "webkit-mask-clip: "
+  },
+  {
+   "label": "webkit-mask-composite",
+   "kind": "property",
+   "text": "webkit-mask-composite: "
+  },
+  {
+   "label": "webkit-mask-image",
+   "kind": "property",
+   "text": "webkit-mask-image: "
+  },
+  {
+   "label": "webkit-mask-origin",
+   "kind": "property",
+   "text": "webkit-mask-origin: "
+  },
+  {
+   "label": "webkit-mask-position",
+   "kind": "property",
+   "text": "webkit-mask-position: "
+  },
+  {
+   "label": "webkit-mask-position-x",
+   "kind": "property",
+   "text": "webkit-mask-position-x: "
+  },
+  {
+   "label": "webkit-mask-position-y",
+   "kind": "property",
+   "text": "webkit-mask-position-y: "
+  },
+  {
+   "label": "webkit-mask-repeat",
+   "kind": "property",
+   "text": "webkit-mask-repeat: "
+  },
+  {
+   "label": "webkit-mask-size",
+   "kind": "property",
+   "text": "webkit-mask-size: "
+  },
+  {
+   "label": "webkit-mask-source-type",
+   "kind": "property",
+   "text": "webkit-mask-source-type: "
+  },
+  {
+   "label": "webkit-max-logical-height",
+   "kind": "property",
+   "text": "webkit-max-logical-height: "
+  },
+  {
+   "label": "webkit-max-logical-width",
+   "kind": "property",
+   "text": "webkit-max-logical-width: "
+  },
+  {
+   "label": "webkit-min-logical-height",
+   "kind": "property",
+   "text": "webkit-min-logical-height: "
+  },
+  {
+   "label": "webkit-min-logical-width",
+   "kind": "property",
+   "text": "webkit-min-logical-width: "
+  },
+  {
+   "label": "webkit-nbsp-mode",
+   "kind": "property",
+   "text": "webkit-nbsp-mode: "
+  },
+  {
+   "label": "webkit-opacity",
+   "kind": "property",
+   "text": "webkit-opacity: "
+  },
+  {
+   "label": "webkit-order",
+   "kind": "property",
+   "text": "webkit-order: "
+  },
+  {
+   "label": "webkit-padding-after",
+   "kind": "property",
+   "text": "webkit-padding-after: "
+  },
+  {
+   "label": "webkit-padding-before",
+   "kind": "property",
+   "text": "webkit-padding-before: "
+  },
+  {
+   "label": "webkit-padding-end",
+   "kind": "property",
+   "text": "webkit-padding-end: "
+  },
+  {
+   "label": "webkit-padding-start",
+   "kind": "property",
+   "text": "webkit-padding-start: "
+  },
+  {
+   "label": "webkit-perspective",
+   "kind": "property",
+   "text": "webkit-perspective: "
+  },
+  {
+   "label": "webkit-perspective-origin",
+   "kind": "property",
+   "text": "webkit-perspective-origin: "
+  },
+  {
+   "label": "webkit-perspective-origin-x",
+   "kind": "property",
+   "text": "webkit-perspective-origin-x: "
+  },
+  {
+   "label": "webkit-perspective-origin-y",
+   "kind": "property",
+   "text": "webkit-perspective-origin-y: "
+  },
+  {
+   "label": "webkit-print-color-adjust",
+   "kind": "property",
+   "text": "webkit-print-color-adjust: "
+  },
+  {
+   "label": "webkit-rtl-ordering",
+   "kind": "property",
+   "text": "webkit-rtl-ordering: "
+  },
+  {
+   "label": "webkit-ruby-position",
+   "kind": "property",
+   "text": "webkit-ruby-position: "
+  },
+  {
+   "label": "webkit-shape-image-threshold",
+   "kind": "property",
+   "text": "webkit-shape-image-threshold: "
+  },
+  {
+   "label": "webkit-shape-margin",
+   "kind": "property",
+   "text": "webkit-shape-margin: "
+  },
+  {
+   "label": "webkit-shape-outside",
+   "kind": "property",
+   "text": "webkit-shape-outside: "
+  },
+  {
+   "label": "webkit-tap-highlight-color",
+   "kind": "property",
+   "text": "webkit-tap-highlight-color: "
+  },
+  {
+   "label": "webkit-text-combine",
+   "kind": "property",
+   "text": "webkit-text-combine: "
+  },
+  {
+   "label": "webkit-text-decoration",
+   "kind": "property",
+   "text": "webkit-text-decoration: "
+  },
+  {
+   "label": "webkit-text-decoration-color",
+   "kind": "property",
+   "text": "webkit-text-decoration-color: "
+  },
+  {
+   "label": "webkit-text-decoration-line",
+   "kind": "property",
+   "text": "webkit-text-decoration-line: "
+  },
+  {
+   "label": "webkit-text-decoration-skip",
+   "kind": "property",
+   "text": "webkit-text-decoration-skip: "
+  },
+  {
+   "label": "webkit-text-decoration-style",
+   "kind": "property",
+   "text": "webkit-text-decoration-style: "
+  },
+  {
+   "label": "webkit-text-decorations-in-effect",
+   "kind": "property",
+   "text": "webkit-text-decorations-in-effect: "
+  },
+  {
+   "label": "webkit-text-emphasis",
+   "kind": "property",
+   "text": "webkit-text-emphasis: "
+  },
+  {
+   "label": "webkit-text-emphasis-color",
+   "kind": "property",
+   "text": "webkit-text-emphasis-color: "
+  },
+  {
+   "label": "webkit-text-emphasis-position",
+   "kind": "property",
+   "text": "webkit-text-emphasis-position: "
+  },
+  {
+   "label": "webkit-text-emphasis-style",
+   "kind": "property",
+   "text": "webkit-text-emphasis-style: "
+  },
+  {
+   "label": "webkit-text-fill-color",
+   "kind": "property",
+   "text": "webkit-text-fill-color: "
+  },
+  {
+   "label": "webkit-text-orientation",
+   "kind": "property",
+   "text": "webkit-text-orientation: "
+  },
+  {
+   "label": "webkit-text-security",
+   "kind": "property",
+   "text": "webkit-text-security: "
+  },
+  {
+   "label": "webkit-text-stroke",
+   "kind": "property",
+   "text": "webkit-text-stroke: "
+  },
+  {
+   "label": "webkit-text-stroke-color",
+   "kind": "property",
+   "text": "webkit-text-stroke-color: "
+  },
+  {
+   "label": "webkit-text-stroke-width",
+   "kind": "property",
+   "text": "webkit-text-stroke-width: "
+  },
+  {
+   "label": "webkit-text-underline-position",
+   "kind": "property",
+   "text": "webkit-text-underline-position: "
+  },
+  {
+   "label": "webkit-text-zoom",
+   "kind": "property",
+   "text": "webkit-text-zoom: "
+  },
+  {
+   "label": "webkit-transform",
+   "kind": "property",
+   "text": "webkit-transform: "
+  },
+  {
+   "label": "webkit-transform-origin",
+   "kind": "property",
+   "text": "webkit-transform-origin: "
+  },
+  {
+   "label": "webkit-transform-origin-x",
+   "kind": "property",
+   "text": "webkit-transform-origin-x: "
+  },
+  {
+   "label": "webkit-transform-origin-y",
+   "kind": "property",
+   "text": "webkit-transform-origin-y: "
+  },
+  {
+   "label": "webkit-transform-origin-z",
+   "kind": "property",
+   "text": "webkit-transform-origin-z: "
+  },
+  {
+   "label": "webkit-transform-style",
+   "kind": "property",
+   "text": "webkit-transform-style: "
+  },
+  {
+   "label": "webkit-transition",
+   "kind": "property",
+   "text": "webkit-transition: "
+  },
+  {
+   "label": "webkit-transition-delay",
+   "kind": "property",
+   "text": "webkit-transition-delay: "
+  },
+  {
+   "label": "webkit-transition-duration",
+   "kind": "property",
+   "text": "webkit-transition-duration: "
+  },
+  {
+   "label": "webkit-transition-property",
+   "kind": "property",
+   "text": "webkit-transition-property: "
+  },
+  {
+   "label": "webkit-transition-timing-function",
+   "kind": "property",
+   "text": "webkit-transition-timing-function: "
+  },
+  {
+   "label": "webkit-user-drag",
+   "kind": "property",
+   "text": "webkit-user-drag: "
+  },
+  {
+   "label": "webkit-user-modify",
+   "kind": "property",
+   "text": "webkit-user-modify: "
+  },
+  {
+   "label": "webkit-user-select",
+   "kind": "property",
+   "text": "webkit-user-select: "
+  },
+  {
+   "label": "webkit-writing-mode",
+   "kind": "property",
+   "text": "webkit-writing-mode: "
+  },
+  {
+   "label": "white-space",
+   "kind": "property",
+   "text": "white-space: "
+  },
+  {
+   "label": "white-space-collapse",
+   "kind": "property",
+   "text": "white-space-collapse: "
+  },
+  {
+   "label": "white-space-trim",
+   "kind": "property",
+   "text": "white-space-trim: "
+  },
+  {
+   "label": "widows",
+   "kind": "property",
+   "text": "widows: "
+  },
+  {
+   "label": "width",
+   "kind": "property",
+   "text": "width: "
+  },
+  {
+   "label": "will-change",
+   "kind": "property",
+   "text": "will-change: "
+  },
+  {
+   "label": "word-break",
+   "kind": "property",
+   "text": "word-break: "
+  },
+  {
+   "label": "word-spacing",
+   "kind": "property",
+   "text": "word-spacing: "
+  },
+  {
+   "label": "word-wrap",
+   "kind": "property",
+   "text": "word-wrap: "
+  },
+  {
+   "label": "wrap-inside",
+   "kind": "property",
+   "text": "wrap-inside: "
+  },
+  {
+   "label": "writing-mode",
+   "kind": "property",
+   "text": "writing-mode: "
+  },
+  {
+   "label": "x",
+   "kind": "property",
+   "text": "x: "
+  },
+  {
+   "label": "y",
+   "kind": "property",
+   "text": "y: "
+  },
+  {
+   "label": "z-index",
+   "kind": "property",
+   "text": "z-index: "
+  },
+  {
+   "label": "zoom",
+   "kind": "property",
+   "text": "zoom: "
+  }
+ ],
+ "css_values": [
+  {
+   "label": "above",
+   "kind": "keyword"
+  },
+  {
+   "label": "absolute",
+   "kind": "keyword"
+  },
+  {
+   "label": "activeborder",
+   "kind": "keyword"
+  },
+  {
+   "label": "additive",
+   "kind": "keyword"
+  },
+  {
+   "label": "activecaption",
+   "kind": "keyword"
+  },
+  {
+   "label": "after-white-space",
+   "kind": "keyword"
+  },
+  {
+   "label": "ahead",
+   "kind": "keyword"
+  },
+  {
+   "label": "alias",
+   "kind": "keyword"
+  },
+  {
+   "label": "all",
+   "kind": "keyword"
+  },
+  {
+   "label": "all-scroll",
+   "kind": "keyword"
+  },
+  {
+   "label": "alphabetic",
+   "kind": "keyword"
+  },
+  {
+   "label": "alternate",
+   "kind": "keyword"
+  },
+  {
+   "label": "always",
+   "kind": "keyword"
+  },
+  {
+   "label": "antialiased",
+   "kind": "keyword"
+  },
+  {
+   "label": "appworkspace",
+   "kind": "keyword"
+  },
+  {
+   "label": "asterisks",
+   "kind": "keyword"
+  },
+  {
+   "label": "attr",
+   "kind": "keyword"
+  },
+  {
+   "label": "auto",
+   "kind": "keyword"
+  },
+  {
+   "label": "auto-flow",
+   "kind": "keyword"
+  },
+  {
+   "label": "avoid",
+   "kind": "keyword"
+  },
+  {
+   "label": "avoid-column",
+   "kind": "keyword"
+  },
+  {
+   "label": "avoid-page",
+   "kind": "keyword"
+  },
+  {
+   "label": "avoid-region",
+   "kind": "keyword"
+  },
+  {
+   "label": "axis-pan",
+   "kind": "keyword"
+  },
+  {
+   "label": "background",
+   "kind": "keyword"
+  },
+  {
+   "label": "backwards",
+   "kind": "keyword"
+  },
+  {
+   "label": "baseline",
+   "kind": "keyword"
+  },
+  {
+   "label": "below",
+   "kind": "keyword"
+  },
+  {
+   "label": "bidi-override",
+   "kind": "keyword"
+  },
+  {
+   "label": "blink",
+   "kind": "keyword"
+  },
+  {
+   "label": "block",
+   "kind": "keyword"
+  },
+  {
+   "label": "block-axis",
+   "kind": "keyword"
+  },
+  {
+   "label": "bold",
+   "kind": "keyword"
+  },
+  {
+   "label": "bolder",
+   "kind": "keyword"
+  },
+  {
+   "label": "border",
+   "kind": "keyword"
+  },
+  {
+   "label": "border-box",
+   "kind": "keyword"
+  },
+  {
+   "label": "both",
+   "kind": "keyword"
+  },
+  {
+   "label": "bottom",
+   "kind": "keyword"
+  },
+  {
+   "label": "break",
+   "kind": "keyword"
+  },
+  {
+   "label": "break-all",
+   "kind": "keyword"
+  },
+  {
+   "label": "break-word",
+   "kind": "keyword"
+  },
+  {
+   "label": "bullets",
+   "kind": "keyword"
+  },
+  {
+   "label": "button",
+   "kind": "keyword"
+  },
+  {
+   "label": "button-bevel",
+   "kind": "keyword"
+  },
+  {
+   "label": "buttonface",
+   "kind": "keyword"
+  },
+  {
+   "label": "buttonhighlight",
+   "kind": "keyword"
+  },
+  {
+   "label": "buttonshadow",
+   "kind": "keyword"
+  },
+  {
+   "label": "buttontext",
+   "kind": "keyword"
+  },
+  {
+   "label": "calc",
+   "kind": "keyword"
+  },
+  {
+   "label": "capitalize",
+   "kind": "keyword"
+  },
+  {
+   "label": "caps-lock-indicator",
+   "kind": "keyword"
+  },
+  {
+   "label": "caption",
+   "kind": "keyword"
+  },
+  {
+   "label": "captiontext",
+   "kind": "keyword"
+  },
+  {
+   "label": "caret",
+   "kind": "keyword"
+  },
+  {
+   "label": "cell",
+   "kind": "keyword"
+  },
+  {
+   "label": "center",
+   "kind": "keyword"
+  },
+  {
+   "label": "checkbox",
+   "kind": "keyword"
+  },
+  {
+   "label": "circle",
+   "kind": "keyword"
+  },
+  {
+   "label": "cjk-decimal",
+   "kind": "keyword"
+  },
+  {
+   "label": "clear",
+   "kind": "keyword"
+  },
+  {
+   "label": "clip",
+   "kind": "keyword"
+  },
+  {
+   "label": "close-quote",
+   "kind": "keyword"
+  },
+  {
+   "label": "col-resize",
+   "kind": "keyword"
+  },
+  {
+   "label": "collapse",
+   "kind": "keyword"
+  },
+  {
+   "label": "color",
+   "kind": "keyword"
+  },
+  {
+   "label": "color-burn",
+   "kind": "keyword"
+  },
+  {
+   "label": "color-dodge",
+   "kind": "keyword"
+  },
+  {
+   "label": "column",
+   "kind": "keyword"
+  },
+  {
+   "label": "column-reverse",
+   "kind": "keyword"
+  },
+  {
+   "label": "compact",
+   "kind": "keyword"
+  },
+  {
+   "label": "condensed",
+   "kind": "keyword"
+  },
+  {
+   "label": "contain",
+   "kind": "keyword"
+  },
+  {
+   "label": "content",
+   "kind": "keyword"
+  },
+  {
+   "label": "contents",
+   "kind": "keyword"
+  },
+  {
+   "label": "content-box",
+   "kind": "keyword"
+  },
+  {
+   "label": "context-menu",
+   "kind": "keyword"
+  },
+  {
+   "label": "continuous",
+   "kind": "keyword"
+  },
+  {
+   "label": "copy",
+   "kind": "keyword"
+  },
+  {
+   "label": "counter",
+   "kind": "keyword"
+  },
+  {
+   "label": "counters",
+   "kind": "keyword"
+  },
+  {
+   "label": "cover",
+   "kind": "keyword"
+  },
+  {
+   "label": "crop",
+   "kind": "keyword"
+  },
+  {
+   "label": "cross",
+   "kind": "keyword"
+  },
+  {
+   "label": "crosshair",
+   "kind": "keyword"
+  },
+  {
+   "label": "currentcolor",
+   "kind": "keyword"
+  },
+  {
+   "label": "cursive",
+   "kind": "keyword"
+  },
+  {
+   "label": "cyclic",
+   "kind": "keyword"
+  },
+  {
+   "label": "darken",
+   "kind": "keyword"
+  },
+  {
+   "label": "dashed",
+   "kind": "keyword"
+  },
+  {
+   "label": "decimal",
+   "kind": "keyword"
+  },
+  {
+   "label": "decimal-leading-zero",
+   "kind": "keyword"
+  },
+  {
+   "label": "default",
+   "kind": "keyword"
+  },
+  {
+   "label": "default-button",
+   "kind": "keyword"
+  },
+  {
+   "label": "dense",
+   "kind": "keyword"
+  },
+  {
+   "label": "destination-atop",
+   "kind": "keyword"
+  },
+  {
+   "label": "destination-in",
+   "kind": "keyword"
+  },
+  {
+   "label": "destination-out",
+   "kind": "keyword"
+  },
+  {
+   "label": "destination-over",
+   "kind": "keyword"
+  },
+  {
+   "label": "difference",
+   "kind": "keyword"
+  },
+  {
+   "label": "disc",
+   "kind": "keyword"
+  },
+  {
+   "label": "discard",
+   "kind": "keyword"
+  },
+  {
+   "label": "disclosure-closed",
+   "kind": "keyword"
+  },
+  {
+   "label": "disclosure-open",
+   "kind": "keyword"
+  },
+  {
+   "label": "document",
+   "kind": "keyword"
+  },
+  {
+   "label": "dot-dash",
+   "kind": "keyword"
+  },
+  {
+   "label": "dot-dot-dash",
+   "kind": "keyword"
+  },
+  {
+   "label": "dotted",
+   "kind": "keyword"
+  },
+  {
+   "label": "double",
+   "kind": "keyword"
+  },
+  {
+   "label": "down",
+   "kind": "keyword"
+  },
+  {
+   "label": "e-resize",
+   "kind": "keyword"
+  },
+  {
+   "label": "ease",
+   "kind": "keyword"
+  },
+  {
+   "label": "ease-in",
+   "kind": "keyword"
+  },
+  {
+   "label": "ease-in-out",
+   "kind": "keyword"
+  },
+  {
+   "label": "ease-out",
+   "kind": "keyword"
+  },
+  {
+   "label": "element",
+   "kind": "keyword"
+  },
+  {
+   "label": "ellipse",
+   "kind": "keyword"
+  },
+  {
+   "label": "ellipsis",
+   "kind": "keyword"
+  },
+  {
+   "label": "embed",
+   "kind": "keyword"
+  },
+  {
+   "label": "end",
+   "kind": "keyword"
+  },
+  {
+   "label": "ethiopic-abegede-gez",
+   "kind": "keyword"
+  },
+  {
+   "label": "ethiopic-halehame-aa-er",
+   "kind": "keyword"
+  },
+  {
+   "label": "ethiopic-halehame-gez",
+   "kind": "keyword"
+  },
+  {
+   "label": "ew-resize",
+   "kind": "keyword"
+  },
+  {
+   "label": "exclusion",
+   "kind": "keyword"
+  },
+  {
+   "label": "expanded",
+   "kind": "keyword"
+  },
+  {
+   "label": "extends",
+   "kind": "keyword"
+  },
+  {
+   "label": "extra-condensed",
+   "kind": "keyword"
+  },
+  {
+   "label": "extra-expanded",
+   "kind": "keyword"
+  },
+  {
+   "label": "fantasy",
+   "kind": "keyword"
+  },
+  {
+   "label": "fast",
+   "kind": "keyword"
+  },
+  {
+   "label": "fill",
+   "kind": "keyword"
+  },
+  {
+   "label": "fill-box",
+   "kind": "keyword"
+  },
+  {
+   "label": "fixed",
+   "kind": "keyword"
+  },
+  {
+   "label": "flat",
+   "kind": "keyword"
+  },
+  {
+   "label": "flex",
+   "kind": "keyword"
+  },
+  {
+   "label": "flex-end",
+   "kind": "keyword"
+  },
+  {
+   "label": "flex-start",
+   "kind": "keyword"
+  },
+  {
+   "label": "footnotes",
+   "kind": "keyword"
+  },
+  {
+   "label": "forwards",
+   "kind": "keyword"
+  },
+  {
+   "label": "from",
+   "kind": "keyword"
+  },
+  {
+   "label": "geometricPrecision",
+   "kind": "keyword"
+  },
+  {
+   "label": "graytext",
+   "kind": "keyword"
+  },
+  {
+   "label": "grid",
+   "kind": "keyword"
+  },
+  {
+   "label": "groove",
+   "kind": "keyword"
+  },
+  {
+   "label": "hand",
+   "kind": "keyword"
+  },
+  {
+   "label": "hard-light",
+   "kind": "keyword"
+  },
+  {
+   "label": "help",
+   "kind": "keyword"
+  },
+  {
+   "label": "hidden",
+   "kind": "keyword"
+  },
+  {
+   "label": "hide",
+   "kind": "keyword"
+  },
+  {
+   "label": "higher",
+   "kind": "keyword"
+  },
+  {
+   "label": "highlight",
+   "kind": "keyword"
+  },
+  {
+   "label": "highlighttext",
+   "kind": "keyword"
+  },
+  {
+   "label": "horizontal",
+   "kind": "keyword"
+  },
+  {
+   "label": "hsl",
+   "kind": "keyword"
+  },
+  {
+   "label": "hsla",
+   "kind": "keyword"
+  },
+  {
+   "label": "hue",
+   "kind": "keyword"
+  },
+  {
+   "label": "icon",
+   "kind": "keyword"
+  },
+  {
+   "label": "ignore",
+   "kind": "keyword"
+  },
+  {
+   "label": "inactiveborder",
+   "kind": "keyword"
+  },
+  {
+   "label": "inactivecaption",
+   "kind": "keyword"
+  },
+  {
+   "label": "inactivecaptiontext",
+   "kind": "keyword"
+  },
+  {
+   "label": "infinite",
+   "kind": "keyword"
+  },
+  {
+   "label": "infobackground",
+   "kind": "keyword"
+  },
+  {
+   "label": "infotext",
+   "kind": "keyword"
+  },
+  {
+   "label": "inherit",
+   "kind": "keyword"
+  },
+  {
+   "label": "initial",
+   "kind": "keyword"
+  },
+  {
+   "label": "inline",
+   "kind": "keyword"
+  },
+  {
+   "label": "inline-axis",
+   "kind": "keyword"
+  },
+  {
+   "label": "inline-block",
+   "kind": "keyword"
+  },
+  {
+   "label": "inline-flex",
+   "kind": "keyword"
+  },
+  {
+   "label": "inline-grid",
+   "kind": "keyword"
+  },
+  {
+   "label": "inline-table",
+   "kind": "keyword"
+  },
+  {
+   "label": "inset",
+   "kind": "keyword"
+  },
+  {
+   "label": "inside",
+   "kind": "keyword"
+  },
+  {
+   "label": "intrinsic",
+   "kind": "keyword"
+  },
+  {
+   "label": "invert",
+   "kind": "keyword"
+  },
+  {
+   "label": "italic",
+   "kind": "keyword"
+  },
+  {
+   "label": "justify",
+   "kind": "keyword"
+  },
+  {
+   "label": "keep-all",
+   "kind": "keyword"
+  },
+  {
+   "label": "landscape",
+   "kind": "keyword"
+  },
+  {
+   "label": "large",
+   "kind": "keyword"
+  },
+  {
+   "label": "larger",
+   "kind": "keyword"
+  },
+  {
+   "label": "left",
+   "kind": "keyword"
+  },
+  {
+   "label": "level",
+   "kind": "keyword"
+  },
+  {
+   "label": "lighter",
+   "kind": "keyword"
+  },
+  {
+   "label": "lighten",
+   "kind": "keyword"
+  },
+  {
+   "label": "line-through",
+   "kind": "keyword"
+  },
+  {
+   "label": "linear",
+   "kind": "keyword"
+  },
+  {
+   "label": "linear-gradient",
+   "kind": "keyword"
+  },
+  {
+   "label": "lines",
+   "kind": "keyword"
+  },
+  {
+   "label": "list-item",
+   "kind": "keyword"
+  },
+  {
+   "label": "listbox",
+   "kind": "keyword"
+  },
+  {
+   "label": "listitem",
+   "kind": "keyword"
+  },
+  {
+   "label": "local",
+   "kind": "keyword"
+  },
+  {
+   "label": "logical",
+   "kind": "keyword"
+  },
+  {
+   "label": "loud",
+   "kind": "keyword"
+  },
+  {
+   "label": "lower",
+   "kind": "keyword"
+  },
+  {
+   "label": "lower-hexadecimal",
+   "kind": "keyword"
+  },
+  {
+   "label": "lower-latin",
+   "kind": "keyword"
+  },
+  {
+   "label": "lower-norwegian",
+   "kind": "keyword"
+  },
+  {
+   "label": "lowercase",
+   "kind": "keyword"
+  },
+  {
+   "label": "ltr",
+   "kind": "keyword"
+  },
+  {
+   "label": "luminosity",
+   "kind": "keyword"
+  },
+  {
+   "label": "manipulation",
+   "kind": "keyword"
+  },
+  {
+   "label": "match",
+   "kind": "keyword"
+  },
+  {
+   "label": "matrix",
+   "kind": "keyword"
+  },
+  {
+   "label": "matrix3d",
+   "kind": "keyword"
+  },
+  {
+   "label": "medium",
+   "kind": "keyword"
+  },
+  {
+   "label": "menu",
+   "kind": "keyword"
+  },
+  {
+   "label": "menutext",
+   "kind": "keyword"
+  },
+  {
+   "label": "message-box",
+   "kind": "keyword"
+  },
+  {
+   "label": "middle",
+   "kind": "keyword"
+  },
+  {
+   "label": "min-intrinsic",
+   "kind": "keyword"
+  },
+  {
+   "label": "mix",
+   "kind": "keyword"
+  },
+  {
+   "label": "monospace",
+   "kind": "keyword"
+  },
+  {
+   "label": "move",
+   "kind": "keyword"
+  },
+  {
+   "label": "multiple",
+   "kind": "keyword"
+  },
+  {
+   "label": "multiple_mask_images",
+   "kind": "keyword"
+  },
+  {
+   "label": "multiply",
+   "kind": "keyword"
+  },
+  {
+   "label": "n-resize",
+   "kind": "keyword"
+  },
+  {
+   "label": "narrower",
+   "kind": "keyword"
+  },
+  {
+   "label": "ne-resize",
+   "kind": "keyword"
+  },
+  {
+   "label": "nesw-resize",
+   "kind": "keyword"
+  },
+  {
+   "label": "no-close-quote",
+   "kind": "keyword"
+  },
+  {
+   "label": "no-drop",
+   "kind": "keyword"
+  },
+  {
+   "label": "no-open-quote",
+   "kind": "keyword"
+  },
+  {
+   "label": "no-repeat",
+   "kind": "keyword"
+  },
+  {
+   "label": "none",
+   "kind": "keyword"
+  },
+  {
+   "label": "normal",
+   "kind": "keyword"
+  },
+  {
+   "label": "not-allowed",
+   "kind": "keyword"
+  },
+  {
+   "label": "nowrap",
+   "kind": "keyword"
+  },
+  {
+   "label": "ns-resize",
+   "kind": "keyword"
+  },
+  {
+   "label": "numbers",
+   "kind": "keyword"
+  },
+  {
+   "label": "numeric",
+   "kind": "keyword"
+  },
+  {
+   "label": "nw-resize",
+   "kind": "keyword"
+  },
+  {
+   "label": "nwse-resize",
+   "kind": "keyword"
+  },
+  {
+   "label": "oblique",
+   "kind": "keyword"
+  },
+  {
+   "label": "opacity",
+   "kind": "keyword"
+  },
+  {
+   "label": "open-quote",
+   "kind": "keyword"
+  },
+  {
+   "label": "optimizeLegibility",
+   "kind": "keyword"
+  },
+  {
+   "label": "optimizeSpeed",
+   "kind": "keyword"
+  },
+  {
+   "label": "outset",
+   "kind": "keyword"
+  },
+  {
+   "label": "outside",
+   "kind": "keyword"
+  },
+  {
+   "label": "outside-shape",
+   "kind": "keyword"
+  },
+  {
+   "label": "overlay",
+   "kind": "keyword"
+  },
+  {
+   "label": "overline",
+   "kind": "keyword"
+  },
+  {
+   "label": "padding",
+   "kind": "keyword"
+  },
+  {
+   "label": "padding-box",
+   "kind": "keyword"
+  },
+  {
+   "label": "painted",
+   "kind": "keyword"
+  },
+  {
+   "label": "page",
+   "kind": "keyword"
+  },
+  {
+   "label": "paused",
+   "kind": "keyword"
+  },
+  {
+   "label": "perspective",
+   "kind": "keyword"
+  },
+  {
+   "label": "pinch-zoom",
+   "kind": "keyword"
+  },
+  {
+   "label": "plus-darker",
+   "kind": "keyword"
+  },
+  {
+   "label": "plus-lighter",
+   "kind": "keyword"
+  },
+  {
+   "label": "pointer",
+   "kind": "keyword"
+  },
+  {
+   "label": "polygon",
+   "kind": "keyword"
+  },
+  {
+   "label": "portrait",
+   "kind": "keyword"
+  },
+  {
+   "label": "pre",
+   "kind": "keyword"
+  },
+  {
+   "label": "pre-line",
+   "kind": "keyword"
+  },
+  {
+   "label": "pre-wrap",
+   "kind": "keyword"
+  },
+  {
+   "label": "preserve-3d",
+   "kind": "keyword"
+  },
+  {
+   "label": "progress",
+   "kind": "keyword"
+  },
+  {
+   "label": "push-button",
+   "kind": "keyword"
+  },
+  {
+   "label": "radial-gradient",
+   "kind": "keyword"
+  },
+  {
+   "label": "radio",
+   "kind": "keyword"
+  },
+  {
+   "label": "read-only",
+   "kind": "keyword"
+  },
+  {
+   "label": "read-write",
+   "kind": "keyword"
+  },
+  {
+   "label": "read-write-plaintext-only",
+   "kind": "keyword"
+  },
+  {
+   "label": "rectangle",
+   "kind": "keyword"
+  },
+  {
+   "label": "region",
+   "kind": "keyword"
+  },
+  {
+   "label": "relative",
+   "kind": "keyword"
+  },
+  {
+   "label": "repeat",
+   "kind": "keyword"
+  },
+  {
+   "label": "repeating-linear-gradient",
+   "kind": "keyword"
+  },
+  {
+   "label": "repeating-radial-gradient",
+   "kind": "keyword"
+  },
+  {
+   "label": "repeat-x",
+   "kind": "keyword"
+  },
+  {
+   "label": "repeat-y",
+   "kind": "keyword"
+  },
+  {
+   "label": "reset",
+   "kind": "keyword"
+  },
+  {
+   "label": "reverse",
+   "kind": "keyword"
+  },
+  {
+   "label": "rgb",
+   "kind": "keyword"
+  },
+  {
+   "label": "rgba",
+   "kind": "keyword"
+  },
+  {
+   "label": "ridge",
+   "kind": "keyword"
+  },
+  {
+   "label": "right",
+   "kind": "keyword"
+  },
+  {
+   "label": "rotate",
+   "kind": "keyword"
+  },
+  {
+   "label": "rotate3d",
+   "kind": "keyword"
+  },
+  {
+   "label": "rotateX",
+   "kind": "keyword"
+  },
+  {
+   "label": "rotateY",
+   "kind": "keyword"
+  },
+  {
+   "label": "rotateZ",
+   "kind": "keyword"
+  },
+  {
+   "label": "round",
+   "kind": "keyword"
+  },
+  {
+   "label": "row",
+   "kind": "keyword"
+  },
+  {
+   "label": "row-resize",
+   "kind": "keyword"
+  },
+  {
+   "label": "row-reverse",
+   "kind": "keyword"
+  },
+  {
+   "label": "rtl",
+   "kind": "keyword"
+  },
+  {
+   "label": "run-in",
+   "kind": "keyword"
+  },
+  {
+   "label": "running",
+   "kind": "keyword"
+  },
+  {
+   "label": "s-resize",
+   "kind": "keyword"
+  },
+  {
+   "label": "sans-serif",
+   "kind": "keyword"
+  },
+  {
+   "label": "saturation",
+   "kind": "keyword"
+  },
+  {
+   "label": "scale",
+   "kind": "keyword"
+  },
+  {
+   "label": "scale3d",
+   "kind": "keyword"
+  },
+  {
+   "label": "scaleX",
+   "kind": "keyword"
+  },
+  {
+   "label": "scaleY",
+   "kind": "keyword"
+  },
+  {
+   "label": "scaleZ",
+   "kind": "keyword"
+  },
+  {
+   "label": "screen",
+   "kind": "keyword"
+  },
+  {
+   "label": "scroll",
+   "kind": "keyword"
+  },
+  {
+   "label": "scrollbar",
+   "kind": "keyword"
+  },
+  {
+   "label": "scroll-position",
+   "kind": "keyword"
+  },
+  {
+   "label": "se-resize",
+   "kind": "keyword"
+  },
+  {
+   "label": "self-start",
+   "kind": "keyword"
+  },
+  {
+   "label": "self-end",
+   "kind": "keyword"
+  },
+  {
+   "label": "semi-condensed",
+   "kind": "keyword"
+  },
+  {
+   "label": "semi-expanded",
+   "kind": "keyword"
+  },
+  {
+   "label": "separate",
+   "kind": "keyword"
+  },
+  {
+   "label": "serif",
+   "kind": "keyword"
+  },
+  {
+   "label": "show",
+   "kind": "keyword"
+  },
+  {
+   "label": "single",
+   "kind": "keyword"
+  },
+  {
+   "label": "skew",
+   "kind": "keyword"
+  },
+  {
+   "label": "skewX",
+   "kind": "keyword"
+  },
+  {
+   "label": "skewY",
+   "kind": "keyword"
+  },
+  {
+   "label": "skip-white-space",
+   "kind": "keyword"
+  },
+  {
+   "label": "slide",
+   "kind": "keyword"
+  },
+  {
+   "label": "slider-horizontal",
+   "kind": "keyword"
+  },
+  {
+   "label": "slider-vertical",
+   "kind": "keyword"
+  },
+  {
+   "label": "sliderthumb-horizontal",
+   "kind": "keyword"
+  },
+  {
+   "label": "sliderthumb-vertical",
+   "kind": "keyword"
+  },
+  {
+   "label": "slow",
+   "kind": "keyword"
+  },
+  {
+   "label": "small",
+   "kind": "keyword"
+  },
+  {
+   "label": "small-caps",
+   "kind": "keyword"
+  },
+  {
+   "label": "small-caption",
+   "kind": "keyword"
+  },
+  {
+   "label": "smaller",
+   "kind": "keyword"
+  },
+  {
+   "label": "soft-light",
+   "kind": "keyword"
+  },
+  {
+   "label": "solid",
+   "kind": "keyword"
+  },
+  {
+   "label": "source-atop",
+   "kind": "keyword"
+  },
+  {
+   "label": "source-in",
+   "kind": "keyword"
+  },
+  {
+   "label": "source-out",
+   "kind": "keyword"
+  },
+  {
+   "label": "source-over",
+   "kind": "keyword"
+  },
+  {
+   "label": "space",
+   "kind": "keyword"
+  },
+  {
+   "label": "space-around",
+   "kind": "keyword"
+  },
+  {
+   "label": "space-between",
+   "kind": "keyword"
+  },
+  {
+   "label": "space-evenly",
+   "kind": "keyword"
+  },
+  {
+   "label": "spell-out",
+   "kind": "keyword"
+  },
+  {
+   "label": "square",
+   "kind": "keyword"
+  },
+  {
+   "label": "start",
+   "kind": "keyword"
+  },
+  {
+   "label": "static",
+   "kind": "keyword"
+  },
+  {
+   "label": "status-bar",
+   "kind": "keyword"
+  },
+  {
+   "label": "stretch",
+   "kind": "keyword"
+  },
+  {
+   "label": "stroke",
+   "kind": "keyword"
+  },
+  {
+   "label": "stroke-box",
+   "kind": "keyword"
+  },
+  {
+   "label": "sub",
+   "kind": "keyword"
+  },
+  {
+   "label": "subpixel-antialiased",
+   "kind": "keyword"
+  },
+  {
+   "label": "svg_masks",
+   "kind": "keyword"
+  },
+  {
+   "label": "super",
+   "kind": "keyword"
+  },
+  {
+   "label": "sw-resize",
+   "kind": "keyword"
+  },
+  {
+   "label": "symbolic",
+   "kind": "keyword"
+  },
+  {
+   "label": "symbols",
+   "kind": "keyword"
+  },
+  {
+   "label": "system-ui",
+   "kind": "keyword"
+  },
+  {
+   "label": "table",
+   "kind": "keyword"
+  },
+  {
+   "label": "table-caption",
+   "kind": "keyword"
+  },
+  {
+   "label": "table-cell",
+   "kind": "keyword"
+  },
+  {
+   "label": "table-column",
+   "kind": "keyword"
+  },
+  {
+   "label": "table-column-group",
+   "kind": "keyword"
+  },
+  {
+   "label": "table-footer-group",
+   "kind": "keyword"
+  },
+  {
+   "label": "table-header-group",
+   "kind": "keyword"
+  },
+  {
+   "label": "table-row",
+   "kind": "keyword"
+  },
+  {
+   "label": "table-row-group",
+   "kind": "keyword"
+  },
+  {
+   "label": "text",
+   "kind": "keyword"
+  },
+  {
+   "label": "text-bottom",
+   "kind": "keyword"
+  },
+  {
+   "label": "text-top",
+   "kind": "keyword"
+  },
+  {
+   "label": "textarea",
+   "kind": "keyword"
+  },
+  {
+   "label": "textfield",
+   "kind": "keyword"
+  },
+  {
+   "label": "thick",
+   "kind": "keyword"
+  },
+  {
+   "label": "thin",
+   "kind": "keyword"
+  },
+  {
+   "label": "threeddarkshadow",
+   "kind": "keyword"
+  },
+  {
+   "label": "threedface",
+   "kind": "keyword"
+  },
+  {
+   "label": "threedhighlight",
+   "kind": "keyword"
+  },
+  {
+   "label": "threedlightshadow",
+   "kind": "keyword"
+  },
+  {
+   "label": "threedshadow",
+   "kind": "keyword"
+  },
+  {
+   "label": "to",
+   "kind": "keyword"
+  },
+  {
+   "label": "top",
+   "kind": "keyword"
+  },
+  {
+   "label": "transform",
+   "kind": "keyword"
+  },
+  {
+   "label": "translate",
+   "kind": "keyword"
+  },
+  {
+   "label": "translate3d",
+   "kind": "keyword"
+  },
+  {
+   "label": "translateX",
+   "kind": "keyword"
+  },
+  {
+   "label": "translateY",
+   "kind": "keyword"
+  },
+  {
+   "label": "translateZ",
+   "kind": "keyword"
+  },
+  {
+   "label": "transparent",
+   "kind": "keyword"
+  },
+  {
+   "label": "ultra-condensed",
+   "kind": "keyword"
+  },
+  {
+   "label": "ultra-expanded",
+   "kind": "keyword"
+  },
+  {
+   "label": "underline",
+   "kind": "keyword"
+  },
+  {
+   "label": "unidirectional-pan",
+   "kind": "keyword"
+  },
+  {
+   "label": "unset",
+   "kind": "keyword"
+  },
+  {
+   "label": "up",
+   "kind": "keyword"
+  },
+  {
+   "label": "upper-latin",
+   "kind": "keyword"
+  },
+  {
+   "label": "uppercase",
+   "kind": "keyword"
+  },
+  {
+   "label": "url",
+   "kind": "keyword"
+  },
+  {
+   "label": "var",
+   "kind": "keyword"
+  },
+  {
+   "label": "vertical",
+   "kind": "keyword"
+  },
+  {
+   "label": "vertical-text",
+   "kind": "keyword"
+  },
+  {
+   "label": "view-box",
+   "kind": "keyword"
+  },
+  {
+   "label": "visible",
+   "kind": "keyword"
+  },
+  {
+   "label": "visibleFill",
+   "kind": "keyword"
+  },
+  {
+   "label": "visiblePainted",
+   "kind": "keyword"
+  },
+  {
+   "label": "visibleStroke",
+   "kind": "keyword"
+  },
+  {
+   "label": "visual",
+   "kind": "keyword"
+  },
+  {
+   "label": "w-resize",
+   "kind": "keyword"
+  },
+  {
+   "label": "wait",
+   "kind": "keyword"
+  },
+  {
+   "label": "wave",
+   "kind": "keyword"
+  },
+  {
+   "label": "wider",
+   "kind": "keyword"
+  },
+  {
+   "label": "window",
+   "kind": "keyword"
+  },
+  {
+   "label": "windowframe",
+   "kind": "keyword"
+  },
+  {
+   "label": "windowtext",
+   "kind": "keyword"
+  },
+  {
+   "label": "words",
+   "kind": "keyword"
+  },
+  {
+   "label": "wrap",
+   "kind": "keyword"
+  },
+  {
+   "label": "wrap-reverse",
+   "kind": "keyword"
+  },
+  {
+   "label": "x-large",
+   "kind": "keyword"
+  },
+  {
+   "label": "x-small",
+   "kind": "keyword"
+  },
+  {
+   "label": "xor",
+   "kind": "keyword"
+  },
+  {
+   "label": "xx-large",
+   "kind": "keyword"
+  },
+  {
+   "label": "xx-small",
+   "kind": "keyword"
+  },
+  {
+   "label": "aliceblue",
+   "kind": "constant"
+  },
+  {
+   "label": "antiquewhite",
+   "kind": "constant"
+  },
+  {
+   "label": "aqua",
+   "kind": "constant"
+  },
+  {
+   "label": "aquamarine",
+   "kind": "constant"
+  },
+  {
+   "label": "azure",
+   "kind": "constant"
+  },
+  {
+   "label": "beige",
+   "kind": "constant"
+  },
+  {
+   "label": "bisque",
+   "kind": "constant"
+  },
+  {
+   "label": "black",
+   "kind": "constant"
+  },
+  {
+   "label": "blanchedalmond",
+   "kind": "constant"
+  },
+  {
+   "label": "blue",
+   "kind": "constant"
+  },
+  {
+   "label": "blueviolet",
+   "kind": "constant"
+  },
+  {
+   "label": "brown",
+   "kind": "constant"
+  },
+  {
+   "label": "burlywood",
+   "kind": "constant"
+  },
+  {
+   "label": "cadetblue",
+   "kind": "constant"
+  },
+  {
+   "label": "chartreuse",
+   "kind": "constant"
+  },
+  {
+   "label": "chocolate",
+   "kind": "constant"
+  },
+  {
+   "label": "coral",
+   "kind": "constant"
+  },
+  {
+   "label": "cornflowerblue",
+   "kind": "constant"
+  },
+  {
+   "label": "cornsilk",
+   "kind": "constant"
+  },
+  {
+   "label": "crimson",
+   "kind": "constant"
+  },
+  {
+   "label": "cyan",
+   "kind": "constant"
+  },
+  {
+   "label": "darkblue",
+   "kind": "constant"
+  },
+  {
+   "label": "darkcyan",
+   "kind": "constant"
+  },
+  {
+   "label": "darkgoldenrod",
+   "kind": "constant"
+  },
+  {
+   "label": "darkgray",
+   "kind": "constant"
+  },
+  {
+   "label": "darkgreen",
+   "kind": "constant"
+  },
+  {
+   "label": "darkkhaki",
+   "kind": "constant"
+  },
+  {
+   "label": "darkmagenta",
+   "kind": "constant"
+  },
+  {
+   "label": "darkolivegreen",
+   "kind": "constant"
+  },
+  {
+   "label": "darkorange",
+   "kind": "constant"
+  },
+  {
+   "label": "darkorchid",
+   "kind": "constant"
+  },
+  {
+   "label": "darkred",
+   "kind": "constant"
+  },
+  {
+   "label": "darksalmon",
+   "kind": "constant"
+  },
+  {
+   "label": "darkseagreen",
+   "kind": "constant"
+  },
+  {
+   "label": "darkslateblue",
+   "kind": "constant"
+  },
+  {
+   "label": "darkslategray",
+   "kind": "constant"
+  },
+  {
+   "label": "darkturquoise",
+   "kind": "constant"
+  },
+  {
+   "label": "darkviolet",
+   "kind": "constant"
+  },
+  {
+   "label": "deeppink",
+   "kind": "constant"
+  },
+  {
+   "label": "deepskyblue",
+   "kind": "constant"
+  },
+  {
+   "label": "dimgray",
+   "kind": "constant"
+  },
+  {
+   "label": "dodgerblue",
+   "kind": "constant"
+  },
+  {
+   "label": "firebrick",
+   "kind": "constant"
+  },
+  {
+   "label": "floralwhite",
+   "kind": "constant"
+  },
+  {
+   "label": "forestgreen",
+   "kind": "constant"
+  },
+  {
+   "label": "fuchsia",
+   "kind": "constant"
+  },
+  {
+   "label": "gainsboro",
+   "kind": "constant"
+  },
+  {
+   "label": "ghostwhite",
+   "kind": "constant"
+  },
+  {
+   "label": "gold",
+   "kind": "constant"
+  },
+  {
+   "label": "goldenrod",
+   "kind": "constant"
+  },
+  {
+   "label": "gray",
+   "kind": "constant"
+  },
+  {
+   "label": "grey",
+   "kind": "constant"
+  },
+  {
+   "label": "green",
+   "kind": "constant"
+  },
+  {
+   "label": "greenyellow",
+   "kind": "constant"
+  },
+  {
+   "label": "honeydew",
+   "kind": "constant"
+  },
+  {
+   "label": "hotpink",
+   "kind": "constant"
+  },
+  {
+   "label": "indianred",
+   "kind": "constant"
+  },
+  {
+   "label": "indigo",
+   "kind": "constant"
+  },
+  {
+   "label": "ivory",
+   "kind": "constant"
+  },
+  {
+   "label": "khaki",
+   "kind": "constant"
+  },
+  {
+   "label": "lavender",
+   "kind": "constant"
+  },
+  {
+   "label": "lavenderblush",
+   "kind": "constant"
+  },
+  {
+   "label": "lawngreen",
+   "kind": "constant"
+  },
+  {
+   "label": "lemonchiffon",
+   "kind": "constant"
+  },
+  {
+   "label": "lightblue",
+   "kind": "constant"
+  },
+  {
+   "label": "lightcoral",
+   "kind": "constant"
+  },
+  {
+   "label": "lightcyan",
+   "kind": "constant"
+  },
+  {
+   "label": "lightgoldenrodyellow",
+   "kind": "constant"
+  },
+  {
+   "label": "lightgray",
+   "kind": "constant"
+  },
+  {
+   "label": "lightgreen",
+   "kind": "constant"
+  },
+  {
+   "label": "lightpink",
+   "kind": "constant"
+  },
+  {
+   "label": "lightsalmon",
+   "kind": "constant"
+  },
+  {
+   "label": "lightseagreen",
+   "kind": "constant"
+  },
+  {
+   "label": "lightskyblue",
+   "kind": "constant"
+  },
+  {
+   "label": "lightslategray",
+   "kind": "constant"
+  },
+  {
+   "label": "lightsteelblue",
+   "kind": "constant"
+  },
+  {
+   "label": "lightyellow",
+   "kind": "constant"
+  },
+  {
+   "label": "lime",
+   "kind": "constant"
+  },
+  {
+   "label": "limegreen",
+   "kind": "constant"
+  },
+  {
+   "label": "linen",
+   "kind": "constant"
+  },
+  {
+   "label": "magenta",
+   "kind": "constant"
+  },
+  {
+   "label": "maroon",
+   "kind": "constant"
+  },
+  {
+   "label": "mediumaquamarine",
+   "kind": "constant"
+  },
+  {
+   "label": "mediumblue",
+   "kind": "constant"
+  },
+  {
+   "label": "mediumorchid",
+   "kind": "constant"
+  },
+  {
+   "label": "mediumpurple",
+   "kind": "constant"
+  },
+  {
+   "label": "mediumseagreen",
+   "kind": "constant"
+  },
+  {
+   "label": "mediumslateblue",
+   "kind": "constant"
+  },
+  {
+   "label": "mediumspringgreen",
+   "kind": "constant"
+  },
+  {
+   "label": "mediumturquoise",
+   "kind": "constant"
+  },
+  {
+   "label": "mediumvioletred",
+   "kind": "constant"
+  },
+  {
+   "label": "midnightblue",
+   "kind": "constant"
+  },
+  {
+   "label": "mintcream",
+   "kind": "constant"
+  },
+  {
+   "label": "mistyrose",
+   "kind": "constant"
+  },
+  {
+   "label": "moccasin",
+   "kind": "constant"
+  },
+  {
+   "label": "navajowhite",
+   "kind": "constant"
+  },
+  {
+   "label": "navy",
+   "kind": "constant"
+  },
+  {
+   "label": "oldlace",
+   "kind": "constant"
+  },
+  {
+   "label": "olive",
+   "kind": "constant"
+  },
+  {
+   "label": "olivedrab",
+   "kind": "constant"
+  },
+  {
+   "label": "orange",
+   "kind": "constant"
+  },
+  {
+   "label": "orangered",
+   "kind": "constant"
+  },
+  {
+   "label": "orchid",
+   "kind": "constant"
+  },
+  {
+   "label": "palegoldenrod",
+   "kind": "constant"
+  },
+  {
+   "label": "palegreen",
+   "kind": "constant"
+  },
+  {
+   "label": "paleturquoise",
+   "kind": "constant"
+  },
+  {
+   "label": "palevioletred",
+   "kind": "constant"
+  },
+  {
+   "label": "papayawhip",
+   "kind": "constant"
+  },
+  {
+   "label": "peachpuff",
+   "kind": "constant"
+  },
+  {
+   "label": "peru",
+   "kind": "constant"
+  },
+  {
+   "label": "pink",
+   "kind": "constant"
+  },
+  {
+   "label": "plum",
+   "kind": "constant"
+  },
+  {
+   "label": "powderblue",
+   "kind": "constant"
+  },
+  {
+   "label": "purple",
+   "kind": "constant"
+  },
+  {
+   "label": "rebeccapurple",
+   "kind": "constant"
+  },
+  {
+   "label": "red",
+   "kind": "constant"
+  },
+  {
+   "label": "rosybrown",
+   "kind": "constant"
+  },
+  {
+   "label": "royalblue",
+   "kind": "constant"
+  },
+  {
+   "label": "saddlebrown",
+   "kind": "constant"
+  },
+  {
+   "label": "salmon",
+   "kind": "constant"
+  },
+  {
+   "label": "sandybrown",
+   "kind": "constant"
+  },
+  {
+   "label": "seagreen",
+   "kind": "constant"
+  },
+  {
+   "label": "seashell",
+   "kind": "constant"
+  },
+  {
+   "label": "sienna",
+   "kind": "constant"
+  },
+  {
+   "label": "silver",
+   "kind": "constant"
+  },
+  {
+   "label": "skyblue",
+   "kind": "constant"
+  },
+  {
+   "label": "slateblue",
+   "kind": "constant"
+  },
+  {
+   "label": "slategray",
+   "kind": "constant"
+  },
+  {
+   "label": "snow",
+   "kind": "constant"
+  },
+  {
+   "label": "springgreen",
+   "kind": "constant"
+  },
+  {
+   "label": "steelblue",
+   "kind": "constant"
+  },
+  {
+   "label": "tan",
+   "kind": "constant"
+  },
+  {
+   "label": "teal",
+   "kind": "constant"
+  },
+  {
+   "label": "thistle",
+   "kind": "constant"
+  },
+  {
+   "label": "tomato",
+   "kind": "constant"
+  },
+  {
+   "label": "turquoise",
+   "kind": "constant"
+  },
+  {
+   "label": "violet",
+   "kind": "constant"
+  },
+  {
+   "label": "wheat",
+   "kind": "constant"
+  },
+  {
+   "label": "white",
+   "kind": "constant"
+  },
+  {
+   "label": "whitesmoke",
+   "kind": "constant"
+  },
+  {
+   "label": "yellow",
+   "kind": "constant"
+  },
+  {
+   "label": "yellowgreen",
+   "kind": "constant"
+  }
+ ],
+ "css_pseudo": [
+  {
+   "label": "active",
+   "kind": "class"
+  },
+  {
+   "label": "after",
+   "kind": "class"
+  },
+  {
+   "label": "any-link",
+   "kind": "class"
+  },
+  {
+   "label": "autofill",
+   "kind": "class"
+  },
+  {
+   "label": "backdrop",
+   "kind": "class"
+  },
+  {
+   "label": "before",
+   "kind": "class"
+  },
+  {
+   "label": "checked",
+   "kind": "class"
+  },
+  {
+   "label": "cue",
+   "kind": "class"
+  },
+  {
+   "label": "default",
+   "kind": "class"
+  },
+  {
+   "label": "defined",
+   "kind": "class"
+  },
+  {
+   "label": "disabled",
+   "kind": "class"
+  },
+  {
+   "label": "empty",
+   "kind": "class"
+  },
+  {
+   "label": "enabled",
+   "kind": "class"
+  },
+  {
+   "label": "file-selector-button",
+   "kind": "class"
+  },
+  {
+   "label": "first",
+   "kind": "class"
+  },
+  {
+   "label": "first-child",
+   "kind": "class"
+  },
+  {
+   "label": "first-letter",
+   "kind": "class"
+  },
+  {
+   "label": "first-line",
+   "kind": "class"
+  },
+  {
+   "label": "first-of-type",
+   "kind": "class"
+  },
+  {
+   "label": "focus",
+   "kind": "class"
+  },
+  {
+   "label": "focus-visible",
+   "kind": "class"
+  },
+  {
+   "label": "focus-within",
+   "kind": "class"
+  },
+  {
+   "label": "fullscreen",
+   "kind": "class"
+  },
+  {
+   "label": "has",
+   "kind": "class"
+  },
+  {
+   "label": "host",
+   "kind": "class"
+  },
+  {
+   "label": "host-context",
+   "kind": "class"
+  },
+  {
+   "label": "hover",
+   "kind": "class"
+  },
+  {
+   "label": "in-range",
+   "kind": "class"
+  },
+  {
+   "label": "indeterminate",
+   "kind": "class"
+  },
+  {
+   "label": "invalid",
+   "kind": "class"
+  },
+  {
+   "label": "is",
+   "kind": "class"
+  },
+  {
+   "label": "lang",
+   "kind": "class"
+  },
+  {
+   "label": "last-child",
+   "kind": "class"
+  },
+  {
+   "label": "last-of-type",
+   "kind": "class"
+  },
+  {
+   "label": "left",
+   "kind": "class"
+  },
+  {
+   "label": "link",
+   "kind": "class"
+  },
+  {
+   "label": "marker",
+   "kind": "class"
+  },
+  {
+   "label": "modal",
+   "kind": "class"
+  },
+  {
+   "label": "not",
+   "kind": "class"
+  },
+  {
+   "label": "nth-child",
+   "kind": "class"
+  },
+  {
+   "label": "nth-last-child",
+   "kind": "class"
+  },
+  {
+   "label": "nth-last-of-type",
+   "kind": "class"
+  },
+  {
+   "label": "nth-of-type",
+   "kind": "class"
+  },
+  {
+   "label": "only-child",
+   "kind": "class"
+  },
+  {
+   "label": "only-of-type",
+   "kind": "class"
+  },
+  {
+   "label": "optional",
+   "kind": "class"
+  },
+  {
+   "label": "out-of-range",
+   "kind": "class"
+  },
+  {
+   "label": "part",
+   "kind": "class"
+  },
+  {
+   "label": "placeholder",
+   "kind": "class"
+  },
+  {
+   "label": "placeholder-shown",
+   "kind": "class"
+  },
+  {
+   "label": "read-only",
+   "kind": "class"
+  },
+  {
+   "label": "read-write",
+   "kind": "class"
+  },
+  {
+   "label": "required",
+   "kind": "class"
+  },
+  {
+   "label": "right",
+   "kind": "class"
+  },
+  {
+   "label": "root",
+   "kind": "class"
+  },
+  {
+   "label": "scope",
+   "kind": "class"
+  },
+  {
+   "label": "selection",
+   "kind": "class"
+  },
+  {
+   "label": "slotted",
+   "kind": "class"
+  },
+  {
+   "label": "target",
+   "kind": "class"
+  },
+  {
+   "label": "target-text",
+   "kind": "class"
+  },
+  {
+   "label": "valid",
+   "kind": "class"
+  },
+  {
+   "label": "visited",
+   "kind": "class"
+  },
+  {
+   "label": "where",
+   "kind": "class"
+  }
+ ],
+ "html_tags": [
+  {
+   "label": "a",
+   "kind": "type"
+  },
+  {
+   "label": "abbr",
+   "kind": "type"
+  },
+  {
+   "label": "address",
+   "kind": "type"
+  },
+  {
+   "label": "area",
+   "kind": "type"
+  },
+  {
+   "label": "article",
+   "kind": "type"
+  },
+  {
+   "label": "aside",
+   "kind": "type"
+  },
+  {
+   "label": "audio",
+   "kind": "type"
+  },
+  {
+   "label": "b",
+   "kind": "type"
+  },
+  {
+   "label": "base",
+   "kind": "type"
+  },
+  {
+   "label": "bdi",
+   "kind": "type"
+  },
+  {
+   "label": "bdo",
+   "kind": "type"
+  },
+  {
+   "label": "blockquote",
+   "kind": "type"
+  },
+  {
+   "label": "body",
+   "kind": "type"
+  },
+  {
+   "label": "br",
+   "kind": "type"
+  },
+  {
+   "label": "button",
+   "kind": "type"
+  },
+  {
+   "label": "canvas",
+   "kind": "type"
+  },
+  {
+   "label": "caption",
+   "kind": "type"
+  },
+  {
+   "label": "center",
+   "kind": "type"
+  },
+  {
+   "label": "cite",
+   "kind": "type"
+  },
+  {
+   "label": "code",
+   "kind": "type"
+  },
+  {
+   "label": "col",
+   "kind": "type"
+  },
+  {
+   "label": "colgroup",
+   "kind": "type"
+  },
+  {
+   "label": "command",
+   "kind": "type"
+  },
+  {
+   "label": "data",
+   "kind": "type"
+  },
+  {
+   "label": "datagrid",
+   "kind": "type"
+  },
+  {
+   "label": "datalist",
+   "kind": "type"
+  },
+  {
+   "label": "dd",
+   "kind": "type"
+  },
+  {
+   "label": "del",
+   "kind": "type"
+  },
+  {
+   "label": "details",
+   "kind": "type"
+  },
+  {
+   "label": "dfn",
+   "kind": "type"
+  },
+  {
+   "label": "div",
+   "kind": "type"
+  },
+  {
+   "label": "dl",
+   "kind": "type"
+  },
+  {
+   "label": "dt",
+   "kind": "type"
+  },
+  {
+   "label": "em",
+   "kind": "type"
+  },
+  {
+   "label": "embed",
+   "kind": "type"
+  },
+  {
+   "label": "eventsource",
+   "kind": "type"
+  },
+  {
+   "label": "fieldset",
+   "kind": "type"
+  },
+  {
+   "label": "figcaption",
+   "kind": "type"
+  },
+  {
+   "label": "figure",
+   "kind": "type"
+  },
+  {
+   "label": "footer",
+   "kind": "type"
+  },
+  {
+   "label": "form",
+   "kind": "type"
+  },
+  {
+   "label": "h1",
+   "kind": "type"
+  },
+  {
+   "label": "h2",
+   "kind": "type"
+  },
+  {
+   "label": "h3",
+   "kind": "type"
+  },
+  {
+   "label": "h4",
+   "kind": "type"
+  },
+  {
+   "label": "h5",
+   "kind": "type"
+  },
+  {
+   "label": "h6",
+   "kind": "type"
+  },
+  {
+   "label": "head",
+   "kind": "type"
+  },
+  {
+   "label": "header",
+   "kind": "type"
+  },
+  {
+   "label": "hgroup",
+   "kind": "type"
+  },
+  {
+   "label": "hr",
+   "kind": "type"
+  },
+  {
+   "label": "html",
+   "kind": "type"
+  },
+  {
+   "label": "i",
+   "kind": "type"
+  },
+  {
+   "label": "iframe",
+   "kind": "type"
+  },
+  {
+   "label": "img",
+   "kind": "type"
+  },
+  {
+   "label": "input",
+   "kind": "type"
+  },
+  {
+   "label": "ins",
+   "kind": "type"
+  },
+  {
+   "label": "kbd",
+   "kind": "type"
+  },
+  {
+   "label": "keygen",
+   "kind": "type"
+  },
+  {
+   "label": "label",
+   "kind": "type"
+  },
+  {
+   "label": "legend",
+   "kind": "type"
+  },
+  {
+   "label": "li",
+   "kind": "type"
+  },
+  {
+   "label": "link",
+   "kind": "type"
+  },
+  {
+   "label": "map",
+   "kind": "type"
+  },
+  {
+   "label": "mark",
+   "kind": "type"
+  },
+  {
+   "label": "menu",
+   "kind": "type"
+  },
+  {
+   "label": "meta",
+   "kind": "type"
+  },
+  {
+   "label": "meter",
+   "kind": "type"
+  },
+  {
+   "label": "nav",
+   "kind": "type"
+  },
+  {
+   "label": "noscript",
+   "kind": "type"
+  },
+  {
+   "label": "object",
+   "kind": "type"
+  },
+  {
+   "label": "ol",
+   "kind": "type"
+  },
+  {
+   "label": "optgroup",
+   "kind": "type"
+  },
+  {
+   "label": "option",
+   "kind": "type"
+  },
+  {
+   "label": "output",
+   "kind": "type"
+  },
+  {
+   "label": "p",
+   "kind": "type"
+  },
+  {
+   "label": "param",
+   "kind": "type"
+  },
+  {
+   "label": "pre",
+   "kind": "type"
+  },
+  {
+   "label": "progress",
+   "kind": "type"
+  },
+  {
+   "label": "q",
+   "kind": "type"
+  },
+  {
+   "label": "rp",
+   "kind": "type"
+  },
+  {
+   "label": "rt",
+   "kind": "type"
+  },
+  {
+   "label": "ruby",
+   "kind": "type"
+  },
+  {
+   "label": "samp",
+   "kind": "type"
+  },
+  {
+   "label": "script",
+   "kind": "type"
+  },
+  {
+   "label": "section",
+   "kind": "type"
+  },
+  {
+   "label": "select",
+   "kind": "type"
+  },
+  {
+   "label": "slot",
+   "kind": "type"
+  },
+  {
+   "label": "small",
+   "kind": "type"
+  },
+  {
+   "label": "source",
+   "kind": "type"
+  },
+  {
+   "label": "span",
+   "kind": "type"
+  },
+  {
+   "label": "strong",
+   "kind": "type"
+  },
+  {
+   "label": "style",
+   "kind": "type"
+  },
+  {
+   "label": "sub",
+   "kind": "type"
+  },
+  {
+   "label": "summary",
+   "kind": "type"
+  },
+  {
+   "label": "sup",
+   "kind": "type"
+  },
+  {
+   "label": "table",
+   "kind": "type"
+  },
+  {
+   "label": "tbody",
+   "kind": "type"
+  },
+  {
+   "label": "td",
+   "kind": "type"
+  },
+  {
+   "label": "template",
+   "kind": "type"
+  },
+  {
+   "label": "textarea",
+   "kind": "type"
+  },
+  {
+   "label": "tfoot",
+   "kind": "type"
+  },
+  {
+   "label": "th",
+   "kind": "type"
+  },
+  {
+   "label": "thead",
+   "kind": "type"
+  },
+  {
+   "label": "time",
+   "kind": "type"
+  },
+  {
+   "label": "title",
+   "kind": "type"
+  },
+  {
+   "label": "tr",
+   "kind": "type"
+  },
+  {
+   "label": "track",
+   "kind": "type"
+  },
+  {
+   "label": "ul",
+   "kind": "type"
+  },
+  {
+   "label": "var",
+   "kind": "type"
+  },
+  {
+   "label": "video",
+   "kind": "type"
+  },
+  {
+   "label": "wbr",
+   "kind": "type"
+  }
+ ],
+ "html_attributes": [
+  {
+   "label": "accesskey",
+   "kind": "property"
+  },
+  {
+   "label": "class",
+   "kind": "property"
+  },
+  {
+   "label": "contenteditable",
+   "kind": "property"
+  },
+  {
+   "label": "contextmenu",
+   "kind": "property"
+  },
+  {
+   "label": "dir",
+   "kind": "property"
+  },
+  {
+   "label": "draggable",
+   "kind": "property"
+  },
+  {
+   "label": "dropzone",
+   "kind": "property"
+  },
+  {
+   "label": "hidden",
+   "kind": "property"
+  },
+  {
+   "label": "id",
+   "kind": "property"
+  },
+  {
+   "label": "inert",
+   "kind": "property"
+  },
+  {
+   "label": "itemid",
+   "kind": "property"
+  },
+  {
+   "label": "itemprop",
+   "kind": "property"
+  },
+  {
+   "label": "itemref",
+   "kind": "property"
+  },
+  {
+   "label": "itemscope",
+   "kind": "property"
+  },
+  {
+   "label": "itemtype",
+   "kind": "property"
+  },
+  {
+   "label": "lang",
+   "kind": "property"
+  },
+  {
+   "label": "spellcheck",
+   "kind": "property"
+  },
+  {
+   "label": "autocorrect",
+   "kind": "property"
+  },
+  {
+   "label": "autocapitalize",
+   "kind": "property"
+  },
+  {
+   "label": "style",
+   "kind": "property"
+  },
+  {
+   "label": "tabindex",
+   "kind": "property"
+  },
+  {
+   "label": "title",
+   "kind": "property"
+  },
+  {
+   "label": "translate",
+   "kind": "property"
+  },
+  {
+   "label": "rel",
+   "kind": "property"
+  },
+  {
+   "label": "role",
+   "kind": "property"
+  },
+  {
+   "label": "aria-activedescendant",
+   "kind": "property"
+  },
+  {
+   "label": "aria-atomic",
+   "kind": "property"
+  },
+  {
+   "label": "aria-autocomplete",
+   "kind": "property"
+  },
+  {
+   "label": "aria-busy",
+   "kind": "property"
+  },
+  {
+   "label": "aria-checked",
+   "kind": "property"
+  },
+  {
+   "label": "aria-controls",
+   "kind": "property"
+  },
+  {
+   "label": "aria-describedby",
+   "kind": "property"
+  },
+  {
+   "label": "aria-disabled",
+   "kind": "property"
+  },
+  {
+   "label": "aria-dropeffect",
+   "kind": "property"
+  },
+  {
+   "label": "aria-expanded",
+   "kind": "property"
+  },
+  {
+   "label": "aria-flowto",
+   "kind": "property"
+  },
+  {
+   "label": "aria-grabbed",
+   "kind": "property"
+  },
+  {
+   "label": "aria-haspopup",
+   "kind": "property"
+  },
+  {
+   "label": "aria-hidden",
+   "kind": "property"
+  },
+  {
+   "label": "aria-invalid",
+   "kind": "property"
+  },
+  {
+   "label": "aria-label",
+   "kind": "property"
+  },
+  {
+   "label": "aria-labelledby",
+   "kind": "property"
+  },
+  {
+   "label": "aria-level",
+   "kind": "property"
+  },
+  {
+   "label": "aria-live",
+   "kind": "property"
+  },
+  {
+   "label": "aria-multiline",
+   "kind": "property"
+  },
+  {
+   "label": "aria-multiselectable",
+   "kind": "property"
+  },
+  {
+   "label": "aria-owns",
+   "kind": "property"
+  },
+  {
+   "label": "aria-posinset",
+   "kind": "property"
+  },
+  {
+   "label": "aria-pressed",
+   "kind": "property"
+  },
+  {
+   "label": "aria-readonly",
+   "kind": "property"
+  },
+  {
+   "label": "aria-relevant",
+   "kind": "property"
+  },
+  {
+   "label": "aria-required",
+   "kind": "property"
+  },
+  {
+   "label": "aria-selected",
+   "kind": "property"
+  },
+  {
+   "label": "aria-setsize",
+   "kind": "property"
+  },
+  {
+   "label": "aria-sort",
+   "kind": "property"
+  },
+  {
+   "label": "aria-valuemax",
+   "kind": "property"
+  },
+  {
+   "label": "aria-valuemin",
+   "kind": "property"
+  },
+  {
+   "label": "aria-valuenow",
+   "kind": "property"
+  },
+  {
+   "label": "aria-valuetext",
+   "kind": "property"
+  },
+  {
+   "label": "onbeforeunload",
+   "kind": "property"
+  },
+  {
+   "label": "oncopy",
+   "kind": "property"
+  },
+  {
+   "label": "oncut",
+   "kind": "property"
+  },
+  {
+   "label": "ondragstart",
+   "kind": "property"
+  },
+  {
+   "label": "ondragover",
+   "kind": "property"
+  },
+  {
+   "label": "ondragleave",
+   "kind": "property"
+  },
+  {
+   "label": "ondragenter",
+   "kind": "property"
+  },
+  {
+   "label": "ondragend",
+   "kind": "property"
+  },
+  {
+   "label": "ondrag",
+   "kind": "property"
+  },
+  {
+   "label": "onpaste",
+   "kind": "property"
+  },
+  {
+   "label": "onfocus",
+   "kind": "property"
+  },
+  {
+   "label": "onblur",
+   "kind": "property"
+  },
+  {
+   "label": "onchange",
+   "kind": "property"
+  },
+  {
+   "label": "onclick",
+   "kind": "property"
+  },
+  {
+   "label": "onload",
+   "kind": "property"
+  },
+  {
+   "label": "onmousedown",
+   "kind": "property"
+  },
+  {
+   "label": "onmouseenter",
+   "kind": "property"
+  },
+  {
+   "label": "onmouseleave",
+   "kind": "property"
+  },
+  {
+   "label": "onmouseup",
+   "kind": "property"
+  },
+  {
+   "label": "onkeydown",
+   "kind": "property"
+  },
+  {
+   "label": "onkeyup",
+   "kind": "property"
+  },
+  {
+   "label": "onresize",
+   "kind": "property"
+  },
+  {
+   "label": "onscroll",
+   "kind": "property"
+  },
+  {
+   "label": "onunload",
+   "kind": "property"
+  }
+ ]
+}

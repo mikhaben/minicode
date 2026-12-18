@@ -1,0 +1,12 @@
+{
+  "jest.setup.ts": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 9
+    }
+  },
+  "src/app/runtime.test.ts": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 2
+    }
+  }
+}

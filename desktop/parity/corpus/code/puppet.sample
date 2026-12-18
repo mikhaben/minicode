@@ -1,0 +1,19 @@
+class backup::schedule {
+
+  if ! ($backup::frequency in [ 'daily', 'weekly' ]) {
+    fail('frequency must be daily or weekly')
+  }
+
+  if $backup::enabled == true {
+    cron { 'nightly-backup':
+      ensure  => present,
+      command => "/usr/local/bin/backup --target ${backup::target}",
+      user    => $backup::user,
+      hour    => 2,
+      minute  => 30,
+      weekday => $backup::frequency ? { 'weekly' => 0, default => '*' },
+    }
+  }
+}
+
+# keeps one scheduled backup job per node

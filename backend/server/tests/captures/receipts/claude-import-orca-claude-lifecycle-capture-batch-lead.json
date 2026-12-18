@@ -1,0 +1,253 @@
+{
+  "source": "server/tests/captures/orca/claude-lifecycle-capture-batch-lead.jsonl",
+  "sourceRevision": "orca@c4e8735f45",
+  "scenario": "server/tests/scenarios/claude/import-orca-claude-lifecycle-capture-batch-lead.jsonl",
+  "harness": "claude",
+  "captureHeader": {
+    "at": 15,
+    "kind": "meta",
+    "scenario": "batch-lead",
+    "providerSessionId": "00000000-0000-4000-8000-00000000c1a0",
+    "note": "Recorded against Claude CLI 2.1.280 through the Agent SDK transport; scrubbed: session id, home paths, API request and message ids, initialize answer; stream_event frames dropped."
+  },
+  "fakeVersion": "2.1.280",
+  "fakeVersionEnv": "MINICODE_FAKE_VERSION_CLAUDE",
+  "sourceCliVersion": "2.1.280",
+  "replayVersionSource": "capture",
+  "driverRecords": [
+    {
+      "sourceLine": 4,
+      "record": {
+        "at": 410,
+        "kind": "dispatch",
+        "clientMessageId": "client-A",
+        "sentUuid": "0e1f8935-c61a-480b-8877-72c10dd1adda",
+        "text": "Reply with text only; do not use any tools. Write the numbers from one to two hundred in English words, one per line, lowercase, nothing else."
+      }
+    },
+    {
+      "sourceLine": 11,
+      "record": {
+        "at": 1478,
+        "kind": "dispatch",
+        "clientMessageId": "client-B",
+        "sentUuid": "ff373ed9-cde2-4a49-b83f-09157a686ee8",
+        "text": "Reply with text only; do not use any tools. Reply with exactly: B-DONE"
+      }
+    },
+    {
+      "sourceLine": 13,
+      "record": {
+        "at": 1479,
+        "kind": "dispatch",
+        "clientMessageId": "client-C",
+        "sentUuid": "19ec4a51-3c43-4197-9305-f7e6e5ae96c5",
+        "text": "Reply with text only; do not use any tools. Reply with exactly: C-DONE"
+      }
+    },
+    {
+      "sourceLine": 15,
+      "record": {
+        "at": 1479,
+        "kind": "control",
+        "request": {
+          "subtype": "cancel_async_message",
+          "message_uuid": "ff373ed9-cde2-4a49-b83f-09157a686ee8"
+        }
+      }
+    }
+  ],
+  "replayVerified": false,
+  "steps": [
+    {
+      "step": 1,
+      "sourceLine": null,
+      "adaptation": "synthetic adapter: claude/profile.rs launch protocol"
+    },
+    {
+      "step": 2,
+      "sourceLine": null,
+      "adaptation": "synthetic adapter: claude/session.rs:343-348"
+    },
+    {
+      "step": 3,
+      "sourceLine": null,
+      "adaptation": "synthetic adapter: claude/session.rs initialize; 01-plain-turn.jsonl; deterministic first control id mc_1"
+    },
+    {
+      "step": 4,
+      "sourceLine": 2,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 5,
+      "sourceLine": 3,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 6,
+      "sourceLine": 4,
+      "adaptation": "dispatch becomes Minicode user request; subset type only"
+    },
+    {
+      "step": 7,
+      "sourceLine": 5,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 8,
+      "sourceLine": 6,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 9,
+      "sourceLine": 7,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 10,
+      "sourceLine": 8,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 11,
+      "sourceLine": 9,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 12,
+      "sourceLine": 10,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 13,
+      "sourceLine": 11,
+      "adaptation": "dispatch becomes Minicode user request; subset type only"
+    },
+    {
+      "step": 14,
+      "sourceLine": 12,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 15,
+      "sourceLine": 13,
+      "adaptation": "dispatch becomes Minicode user request; subset type only"
+    },
+    {
+      "step": 16,
+      "sourceLine": 14,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 17,
+      "sourceLine": 16,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 18,
+      "sourceLine": 18,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 19,
+      "sourceLine": 19,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 20,
+      "sourceLine": 20,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 21,
+      "sourceLine": 21,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 22,
+      "sourceLine": 22,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 23,
+      "sourceLine": 23,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 24,
+      "sourceLine": 24,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 25,
+      "sourceLine": 25,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 26,
+      "sourceLine": 26,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 27,
+      "sourceLine": 27,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 28,
+      "sourceLine": 28,
+      "adaptation": "captured CLI frame unchanged"
+    }
+  ],
+  "retainedRecords": [
+    {
+      "sourceLine": 1,
+      "reason": "capture metadata; no process exit inferred from recorder shutdown",
+      "record": {
+        "at": 15,
+        "kind": "meta",
+        "scenario": "batch-lead",
+        "providerSessionId": "00000000-0000-4000-8000-00000000c1a0",
+        "note": "Recorded against Claude CLI 2.1.280 through the Agent SDK transport; scrubbed: session id, home paths, API request and message ids, initialize answer; stream_event frames dropped."
+      },
+      "rawRecord": "{\"at\": 15, \"kind\": \"meta\", \"scenario\": \"batch-lead\", \"providerSessionId\": \"00000000-0000-4000-8000-00000000c1a0\", \"note\": \"Recorded against Claude CLI 2.1.280 through the Agent SDK transport; scrubbed: session id, home paths, API request and message ids, initialize answer; stream_event frames dropped.\"}"
+    },
+    {
+      "sourceLine": 15,
+      "reason": "Minicode does not send cancel_async_message",
+      "record": {
+        "at": 1479,
+        "kind": "control",
+        "request": {
+          "subtype": "cancel_async_message",
+          "message_uuid": "ff373ed9-cde2-4a49-b83f-09157a686ee8"
+        }
+      },
+      "rawRecord": "{\"at\": 1479, \"kind\": \"control\", \"request\": {\"subtype\": \"cancel_async_message\", \"message_uuid\": \"ff373ed9-cde2-4a49-b83f-09157a686ee8\"}}"
+    },
+    {
+      "sourceLine": 17,
+      "reason": "Orca SDK control answer retained as adapter metadata; no CLI response envelope/request_id; Minicode interrupt does not await a control answer (claude/session.rs:484-506)",
+      "record": {
+        "at": 1479,
+        "kind": "control-answer",
+        "response": {
+          "cancelled": true
+        }
+      },
+      "rawRecord": "{\"at\": 1479, \"kind\": \"control-answer\", \"response\": {\"cancelled\": true}}"
+    }
+  ],
+  "replayBlockers": [
+    {
+      "sourceLine": 15,
+      "reason": "Targeted queued-message cancellation by message_uuid is not exposed by HarnessSession; interrupt can cancel all queued messages, not one selected message"
+    }
+  ],
+  "constraints": [
+    "No capture timestamps become sleeps.",
+    "Raw originals are unchanged.",
+    "Synthetic adapter replies are not captured CLI output."
+  ]
+}

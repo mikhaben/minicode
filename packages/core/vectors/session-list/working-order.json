@@ -1,0 +1,587 @@
+[
+  {
+    "input": {
+      "steps": [
+        [
+          {
+            "id": "top",
+            "projectId": "p1",
+            "cwd": "/tmp/project-a",
+            "harness": "codex",
+            "model": "gpt-5",
+            "runtimeMode": "supervised",
+            "title": "top",
+            "status": "running",
+            "revision": 1,
+            "createdAt": 1,
+            "updatedAt": 1,
+            "latestTurn": {
+              "runId": "run-top",
+              "state": "running",
+              "startedAt": 30
+            }
+          },
+          {
+            "id": "lower",
+            "projectId": "p1",
+            "cwd": "/tmp/project-a",
+            "harness": "codex",
+            "model": "gpt-5",
+            "runtimeMode": "supervised",
+            "title": "lower",
+            "status": "running",
+            "revision": 1,
+            "createdAt": 1,
+            "updatedAt": 1,
+            "latestTurn": {
+              "runId": "run-lower",
+              "state": "running",
+              "startedAt": 20
+            }
+          },
+          {
+            "id": "idle",
+            "projectId": "p1",
+            "cwd": "/tmp/project-a",
+            "harness": "codex",
+            "model": "gpt-5",
+            "runtimeMode": "supervised",
+            "title": "idle",
+            "status": "idle",
+            "revision": 1,
+            "createdAt": 1,
+            "updatedAt": 1,
+            "latestTurn": {
+              "runId": "run-idle",
+              "state": "settled",
+              "startedAt": 1,
+              "endedAt": 2
+            }
+          }
+        ],
+        [
+          {
+            "id": "top",
+            "projectId": "p1",
+            "cwd": "/tmp/project-a",
+            "harness": "codex",
+            "model": "gpt-5",
+            "runtimeMode": "supervised",
+            "title": "top",
+            "status": "running",
+            "revision": 1,
+            "createdAt": 1,
+            "updatedAt": 1,
+            "latestTurn": {
+              "runId": "run-top",
+              "state": "running",
+              "startedAt": 30
+            }
+          },
+          {
+            "id": "lower",
+            "projectId": "p1",
+            "cwd": "/tmp/project-a",
+            "harness": "codex",
+            "model": "gpt-5",
+            "runtimeMode": "supervised",
+            "title": "lower",
+            "status": "idle",
+            "revision": 1,
+            "createdAt": 1,
+            "updatedAt": 1,
+            "latestTurn": {
+              "runId": "run-lower",
+              "state": "settled",
+              "startedAt": 20,
+              "endedAt": 40
+            },
+            "backgroundTasks": 1
+          },
+          {
+            "id": "idle",
+            "projectId": "p1",
+            "cwd": "/tmp/project-a",
+            "harness": "codex",
+            "model": "gpt-5",
+            "runtimeMode": "supervised",
+            "title": "idle",
+            "status": "idle",
+            "revision": 1,
+            "createdAt": 1,
+            "updatedAt": 1,
+            "latestTurn": {
+              "runId": "run-idle",
+              "state": "settled",
+              "startedAt": 1,
+              "endedAt": 2
+            }
+          }
+        ],
+        [
+          {
+            "id": "top",
+            "projectId": "p1",
+            "cwd": "/tmp/project-a",
+            "harness": "codex",
+            "model": "gpt-5",
+            "runtimeMode": "supervised",
+            "title": "top",
+            "status": "running",
+            "revision": 1,
+            "createdAt": 1,
+            "updatedAt": 1,
+            "latestTurn": {
+              "runId": "run-top",
+              "state": "running",
+              "startedAt": 30
+            }
+          },
+          {
+            "id": "lower",
+            "projectId": "p1",
+            "cwd": "/tmp/project-a",
+            "harness": "codex",
+            "model": "gpt-5",
+            "runtimeMode": "supervised",
+            "title": "lower",
+            "status": "running",
+            "revision": 1,
+            "createdAt": 1,
+            "updatedAt": 1,
+            "latestTurn": {
+              "runId": "run-lower",
+              "state": "running",
+              "startedAt": 50
+            }
+          },
+          {
+            "id": "idle",
+            "projectId": "p1",
+            "cwd": "/tmp/project-a",
+            "harness": "codex",
+            "model": "gpt-5",
+            "runtimeMode": "supervised",
+            "title": "idle",
+            "status": "running",
+            "revision": 1,
+            "createdAt": 1,
+            "updatedAt": 1,
+            "latestTurn": {
+              "runId": "run-idle",
+              "state": "running",
+              "startedAt": 55
+            }
+          }
+        ],
+        [
+          {
+            "id": "top",
+            "projectId": "p1",
+            "cwd": "/tmp/project-a",
+            "harness": "codex",
+            "model": "gpt-5",
+            "runtimeMode": "supervised",
+            "title": "top",
+            "status": "running",
+            "revision": 1,
+            "createdAt": 1,
+            "updatedAt": 1,
+            "latestTurn": {
+              "runId": "run-top",
+              "state": "running",
+              "startedAt": 30
+            }
+          },
+          {
+            "id": "lower",
+            "projectId": "p1",
+            "cwd": "/tmp/project-a",
+            "harness": "codex",
+            "model": "gpt-5",
+            "runtimeMode": "supervised",
+            "title": "lower",
+            "status": "idle",
+            "revision": 1,
+            "createdAt": 1,
+            "updatedAt": 1,
+            "latestTurn": {
+              "runId": "run-lower",
+              "state": "settled",
+              "startedAt": 50,
+              "endedAt": 70
+            }
+          },
+          {
+            "id": "idle",
+            "projectId": "p1",
+            "cwd": "/tmp/project-a",
+            "harness": "codex",
+            "model": "gpt-5",
+            "runtimeMode": "supervised",
+            "title": "idle",
+            "status": "running",
+            "revision": 1,
+            "createdAt": 1,
+            "updatedAt": 1,
+            "latestTurn": {
+              "runId": "run-idle",
+              "state": "running",
+              "startedAt": 55
+            }
+          }
+        ]
+      ]
+    },
+    "output": [
+      {
+        "ordered": [
+          "top",
+          "lower",
+          "idle"
+        ],
+        "keys": {
+          "lower": 20,
+          "top": 30
+        }
+      },
+      {
+        "ordered": [
+          "top",
+          "lower",
+          "idle"
+        ],
+        "keys": {
+          "lower": 20,
+          "top": 30
+        }
+      },
+      {
+        "ordered": [
+          "idle",
+          "top",
+          "lower"
+        ],
+        "keys": {
+          "idle": 55,
+          "lower": 20,
+          "top": 30
+        }
+      },
+      {
+        "ordered": [
+          "idle",
+          "top",
+          "lower"
+        ],
+        "keys": {
+          "idle": 55,
+          "top": 30
+        }
+      }
+    ]
+  },
+  {
+    "input": {
+      "steps": [
+        [
+          {
+            "id": "b",
+            "projectId": "p1",
+            "cwd": "/tmp/project-a",
+            "harness": "codex",
+            "model": "gpt-5",
+            "runtimeMode": "supervised",
+            "title": "b",
+            "status": "running",
+            "revision": 1,
+            "createdAt": 1,
+            "updatedAt": 1,
+            "latestTurn": {
+              "runId": "run-b",
+              "state": "running",
+              "startedAt": 5
+            }
+          },
+          {
+            "id": "a",
+            "projectId": "p1",
+            "cwd": "/tmp/project-a",
+            "harness": "codex",
+            "model": "gpt-5",
+            "runtimeMode": "supervised",
+            "title": "a",
+            "status": "running",
+            "revision": 1,
+            "createdAt": 1,
+            "updatedAt": 1,
+            "latestTurn": {
+              "runId": "run-a",
+              "state": "running",
+              "startedAt": 5
+            }
+          },
+          {
+            "id": "asks",
+            "projectId": "p1",
+            "cwd": "/tmp/project-a",
+            "harness": "codex",
+            "model": "gpt-5",
+            "runtimeMode": "supervised",
+            "title": "asks",
+            "status": "idle",
+            "revision": 1,
+            "createdAt": 1,
+            "updatedAt": 1,
+            "latestTurn": {
+              "runId": "run-asks",
+              "state": "running",
+              "startedAt": 9
+            },
+            "needsInput": true
+          }
+        ],
+        [
+          {
+            "id": "b",
+            "projectId": "p1",
+            "cwd": "/tmp/project-a",
+            "harness": "codex",
+            "model": "gpt-5",
+            "runtimeMode": "supervised",
+            "title": "b",
+            "status": "running",
+            "revision": 1,
+            "createdAt": 1,
+            "updatedAt": 1,
+            "latestTurn": {
+              "runId": "run-b",
+              "state": "running",
+              "startedAt": 5
+            }
+          },
+          {
+            "id": "a",
+            "projectId": "p1",
+            "cwd": "/tmp/project-a",
+            "harness": "codex",
+            "model": "gpt-5",
+            "runtimeMode": "supervised",
+            "title": "a",
+            "status": "running",
+            "revision": 1,
+            "createdAt": 1,
+            "updatedAt": 1,
+            "latestTurn": {
+              "runId": "run-a",
+              "state": "running",
+              "startedAt": 5
+            }
+          },
+          {
+            "id": "asks",
+            "projectId": "p1",
+            "cwd": "/tmp/project-a",
+            "harness": "codex",
+            "model": "gpt-5",
+            "runtimeMode": "supervised",
+            "title": "asks",
+            "status": "running",
+            "revision": 1,
+            "createdAt": 1,
+            "updatedAt": 1,
+            "latestTurn": {
+              "runId": "run-asks",
+              "state": "running",
+              "startedAt": 9
+            }
+          }
+        ]
+      ]
+    },
+    "output": [
+      {
+        "ordered": [
+          "asks",
+          "a",
+          "b"
+        ],
+        "keys": {
+          "a": 5,
+          "b": 5
+        }
+      },
+      {
+        "ordered": [
+          "asks",
+          "a",
+          "b"
+        ],
+        "keys": {
+          "a": 5,
+          "asks": 9,
+          "b": 5
+        }
+      }
+    ]
+  },
+  {
+    "input": {
+      "steps": [
+        [
+          {
+            "id": "peer",
+            "projectId": "p1",
+            "cwd": "/tmp/project-a",
+            "harness": "codex",
+            "model": "gpt-5",
+            "runtimeMode": "supervised",
+            "title": "peer",
+            "status": "running",
+            "revision": 1,
+            "createdAt": 1,
+            "updatedAt": 1,
+            "latestTurn": {
+              "runId": "run-peer",
+              "state": "running",
+              "startedAt": 30,
+              "lastUserInputAt": 30
+            }
+          },
+          {
+            "id": "older",
+            "projectId": "p1",
+            "cwd": "/tmp/project-a",
+            "harness": "codex",
+            "model": "gpt-5",
+            "runtimeMode": "supervised",
+            "title": "older",
+            "status": "idle",
+            "revision": 1,
+            "createdAt": 1,
+            "updatedAt": 1,
+            "latestTurn": {
+              "runId": "run-older",
+              "state": "settled",
+              "startedAt": 10,
+              "endedAt": 20,
+              "lastUserInputAt": 10
+            },
+            "sending": true
+          }
+        ],
+        [
+          {
+            "id": "peer",
+            "projectId": "p1",
+            "cwd": "/tmp/project-a",
+            "harness": "codex",
+            "model": "gpt-5",
+            "runtimeMode": "supervised",
+            "title": "peer",
+            "status": "running",
+            "revision": 1,
+            "createdAt": 1,
+            "updatedAt": 1,
+            "latestTurn": {
+              "runId": "run-peer",
+              "state": "running",
+              "startedAt": 30,
+              "lastUserInputAt": 30
+            }
+          },
+          {
+            "id": "older",
+            "projectId": "p1",
+            "cwd": "/tmp/project-a",
+            "harness": "codex",
+            "model": "gpt-5",
+            "runtimeMode": "supervised",
+            "title": "older",
+            "status": "running",
+            "revision": 1,
+            "createdAt": 1,
+            "updatedAt": 1,
+            "latestTurn": {
+              "runId": "run-older",
+              "state": "running",
+              "startedAt": 35,
+              "lastUserInputAt": 40
+            }
+          }
+        ],
+        [
+          {
+            "id": "peer",
+            "projectId": "p1",
+            "cwd": "/tmp/project-a",
+            "harness": "codex",
+            "model": "gpt-5",
+            "runtimeMode": "supervised",
+            "title": "peer",
+            "status": "running",
+            "revision": 1,
+            "createdAt": 1,
+            "updatedAt": 60,
+            "latestTurn": {
+              "runId": "run-peer",
+              "state": "running",
+              "startedAt": 50
+            }
+          },
+          {
+            "id": "older",
+            "projectId": "p1",
+            "cwd": "/tmp/project-a",
+            "harness": "codex",
+            "model": "gpt-5",
+            "runtimeMode": "supervised",
+            "title": "older",
+            "status": "running",
+            "revision": 1,
+            "createdAt": 1,
+            "updatedAt": 1,
+            "latestTurn": {
+              "runId": "run-older",
+              "state": "running",
+              "startedAt": 35,
+              "lastUserInputAt": 40
+            }
+          }
+        ]
+      ]
+    },
+    "output": [
+      {
+        "ordered": [
+          "peer",
+          "older"
+        ],
+        "keys": {
+          "older": 20,
+          "peer": 30
+        }
+      },
+      {
+        "ordered": [
+          "older",
+          "peer"
+        ],
+        "keys": {
+          "older": 40,
+          "peer": 30
+        }
+      },
+      {
+        "ordered": [
+          "older",
+          "peer"
+        ],
+        "keys": {
+          "older": 40,
+          "peer": 30
+        }
+      }
+    ]
+  }
+]

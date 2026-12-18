@@ -1,0 +1,74 @@
+[
+  {
+    "input": {
+      "name": "only idle sessions no tab shows",
+      "tabs": [
+        {
+          "kind": "session",
+          "id": "t-chat",
+          "contentId": "s1",
+          "focusedId": "s1",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "t-focus",
+          "contentId": "s9",
+          "focusedId": "s8",
+          "editorPanes": []
+        }
+      ],
+      "sessions": [
+        {
+          "id": "s1"
+        },
+        {
+          "id": "s8"
+        },
+        {
+          "id": "s9"
+        },
+        {
+          "id": "idle"
+        },
+        {
+          "id": "ask",
+          "inboxAsk": true
+        },
+        {
+          "id": "busy",
+          "busy": true
+        },
+        {
+          "id": "prep",
+          "preparing": true
+        },
+        {
+          "id": "approval",
+          "pendingApproval": true
+        },
+        {
+          "id": "question",
+          "pendingQuestion": true
+        },
+        {
+          "id": "queued",
+          "queuedMessages": true
+        },
+        {
+          "id": "held"
+        },
+        {
+          "id": "idle2"
+        }
+      ],
+      "held": [
+        "held"
+      ]
+    },
+    "output": [
+      "idle",
+      "idle2"
+    ]
+  }
+]

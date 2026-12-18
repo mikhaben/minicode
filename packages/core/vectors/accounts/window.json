@@ -1,0 +1,593 @@
+[
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "now": 1793908800000,
+      "dayTime": {
+        "at": 1793912400000,
+        "clock": "12h"
+      }
+    },
+    "output": "4:00 PM"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "now": 1793908800000,
+      "dayTime": {
+        "at": 1793912400000,
+        "clock": "24h"
+      }
+    },
+    "output": "16:00"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "now": 1793908800000,
+      "dayTime": {
+        "at": 1793995200000,
+        "clock": "12h"
+      }
+    },
+    "output": "Tomorrow 3:00 PM"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "now": 1793908800000,
+      "dayTime": {
+        "at": 1793995200000,
+        "clock": "24h"
+      }
+    },
+    "output": "Tomorrow 15:00"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "now": 1793908800000,
+      "dayTime": {
+        "at": 1794168000000,
+        "clock": "12h"
+      }
+    },
+    "output": "Sun 3:00 PM"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "now": 1793908800000,
+      "dayTime": {
+        "at": 1794168000000,
+        "clock": "24h"
+      }
+    },
+    "output": "Sun 15:00"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "now": 1793908800000,
+      "dayTime": {
+        "at": 1795636800000,
+        "clock": "12h"
+      }
+    },
+    "output": "Nov 25, 3:00 PM"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "now": 1793908800000,
+      "dayTime": {
+        "at": 1795636800000,
+        "clock": "24h"
+      }
+    },
+    "output": "Nov 25, 15:00"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "now": 1793908800000,
+      "tightest": [
+        {
+          "kind": "session",
+          "label": "session",
+          "usedPercent": 20,
+          "windowMinutes": 300
+        },
+        {
+          "kind": "weekly",
+          "label": "weekly",
+          "usedPercent": 70,
+          "windowMinutes": 10080
+        },
+        {
+          "kind": "monthly",
+          "label": "monthly",
+          "usedPercent": 70,
+          "windowMinutes": 10080
+        }
+      ]
+    },
+    "output": {
+      "kind": "weekly",
+      "label": "weekly",
+      "usedPercent": 70,
+      "windowMinutes": 10080
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "now": 1793908800000,
+      "tightest": []
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "now": 1793908800000,
+      "meter": {
+        "resetsAt": null,
+        "clock": "24h"
+      }
+    },
+    "output": {
+      "footer": "Not started",
+      "title": "Starts with the next request",
+      "reset": null
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "now": 1793908800000,
+      "meter": {
+        "resetsAt": 1793905200000,
+        "clock": "24h"
+      }
+    },
+    "output": {
+      "footer": "Reset · Nov 5, 14:00",
+      "title": "Resets Today 14:00",
+      "reset": "Nov 5, 14:00"
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "now": 1793908800000,
+      "meter": {
+        "resetsAt": 1794326400000,
+        "clock": "24h"
+      }
+    },
+    "output": {
+      "footer": "4d 20h · Nov 10, 11:00",
+      "title": "Resets Tue 11:00",
+      "reset": "Nov 10, 11:00"
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "now": 1793908800000,
+      "failed": {
+        "error": "chatgpt.com answered 503",
+        "readAt": 1793907720000,
+        "retryAt": 1793909040000
+      }
+    },
+    "output": "Usage from 18m ago: chatgpt.com answered 503. Retrying in 4m."
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "now": 1793908800000,
+      "failed": {
+        "error": "down",
+        "readAt": null,
+        "retryAt": 1793908799999
+      }
+    },
+    "output": "Usage could not be read: down."
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "now": 1793908800000,
+      "failed": {
+        "error": "down",
+        "readAt": 1793908780000,
+        "retryAt": null
+      }
+    },
+    "output": "Usage from just now: down."
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "now": 1793908800000,
+      "failed": {
+        "error": "down",
+        "readAt": 1793131200000,
+        "retryAt": null
+      }
+    },
+    "output": "Usage from Oct 27: down."
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "now": 1793908800000,
+      "staleRead": {
+        "error": "Claude usage request failed (429)",
+        "readAt": 1793878080000,
+        "retryAt": 1793911620000,
+        "clock": "12h"
+      }
+    },
+    "output": {
+      "stale": true,
+      "text": "Usage could not be read since 6:28 AM: Claude usage request failed (429). Retrying in 47m."
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "now": 1793908800000,
+      "staleRead": {
+        "error": "Claude usage request failed (429)",
+        "readAt": 1793890800000,
+        "retryAt": null,
+        "clock": "24h"
+      }
+    },
+    "output": {
+      "stale": true,
+      "text": "Usage could not be read since 10:00: Claude usage request failed (429)."
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "now": 1793908800000,
+      "staleRead": {
+        "error": "down",
+        "readAt": 1793890800001,
+        "retryAt": null,
+        "clock": "24h"
+      }
+    },
+    "output": {
+      "stale": false,
+      "text": "Usage could not be read since 10:00: down."
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "now": 1793908800000,
+      "staleRead": {
+        "error": "down",
+        "readAt": 1793736000000,
+        "retryAt": 1793908799999,
+        "clock": "12h"
+      }
+    },
+    "output": {
+      "stale": true,
+      "text": "Usage could not be read since Tue 3:00 PM: down."
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "now": 1793908800000,
+      "details": {
+        "kind": "token",
+        "expiresAt": 1793822400000
+      }
+    },
+    "output": "Expired Nov 4"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "now": 1793908800000,
+      "details": {
+        "kind": "token",
+        "expiresAt": 1828468800000,
+        "identity": {
+          "email": "a@b",
+          "organization": "Acme"
+        }
+      }
+    },
+    "output": "Acme · Expires Dec 10, 2027"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "now": 1793908800000,
+      "details": {
+        "kind": "oauth",
+        "expiresAt": 1793908800000,
+        "keyHint": "x9",
+        "identity": {
+          "organization": "undefined's Organization"
+        }
+      }
+    },
+    "output": "Key x9"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "now": 1793908800000,
+      "details": {
+        "kind": "apiKey",
+        "keyHint": "a1b2",
+        "identity": {
+          "email": "e@x",
+          "organization": "e@x's Organization"
+        }
+      }
+    },
+    "output": "Key a1b2"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "now": 1793908800000,
+      "limitReset": {
+        "resetsAt": 1793916000000,
+        "clock": "12h"
+      }
+    },
+    "output": "5:00 PM · in 2h"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "now": 1793908800000,
+      "limitReset": {
+        "resetsAt": 1794081600000,
+        "clock": "12h"
+      }
+    },
+    "output": "Nov 7, 3:00 PM · in 2d"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "now": 1793908800000,
+      "notice": {
+        "resetsAt": 1793919600000,
+        "resumeAtReset": false
+      }
+    },
+    "output": {
+      "waiting": true,
+      "text": "The turn stopped here. The window resets at 18:00 · in 3h.",
+      "switchLabel": "Resume at reset",
+      "blocked": false,
+      "action": null
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "now": 1793908800000,
+      "rotationLine": {
+        "rotation": null,
+        "clock": "24h"
+      }
+    },
+    "output": "Off"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "now": 1793908800000,
+      "rotationLine": {
+        "rotation": {
+          "enabled": false,
+          "excludedAccountIds": [],
+          "state": "off"
+        },
+        "clock": "24h"
+      }
+    },
+    "output": "Off"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "now": 1793908800000,
+      "rotationLine": {
+        "rotation": {
+          "enabled": true,
+          "excludedAccountIds": [
+            "parked"
+          ],
+          "state": "observing"
+        },
+        "clock": "24h"
+      }
+    },
+    "output": "On · moves to the next login when one runs out"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "now": 1793908800000,
+      "rotationLine": {
+        "rotation": {
+          "enabled": true,
+          "excludedAccountIds": [],
+          "state": "waiting"
+        },
+        "clock": "24h"
+      }
+    },
+    "output": ""
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "now": 1793908800000,
+      "rotationLine": {
+        "rotation": {
+          "enabled": true,
+          "excludedAccountIds": [],
+          "state": "waiting",
+          "error": "tools busy",
+          "nextResumeAt": 1793916000000
+        },
+        "clock": "24h"
+      }
+    },
+    "output": "Waiting · tools busy · next attempt 17:00"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "now": 1793908800000,
+      "rotationLine": {
+        "rotation": {
+          "enabled": true,
+          "excludedAccountIds": [],
+          "state": "switching",
+          "fromAccountId": "own",
+          "toAccountId": "work",
+          "blockedSessions": [
+            {
+              "sessionId": "s",
+              "reason": "bash"
+            }
+          ],
+          "nextResumeAt": 1794081600000
+        },
+        "clock": "24h"
+      }
+    },
+    "output": "1 chat waits for a tool · next attempt Sat 15:00"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "now": 1793908800000,
+      "rotationLine": {
+        "rotation": {
+          "enabled": true,
+          "excludedAccountIds": [],
+          "state": "resuming",
+          "fromAccountId": "own",
+          "toAccountId": "work",
+          "blockedSessions": [
+            {
+              "sessionId": "s",
+              "reason": "bash"
+            },
+            {
+              "sessionId": "t",
+              "reason": "bash"
+            }
+          ]
+        },
+        "clock": "24h"
+      }
+    },
+    "output": "2 chats wait for a tool"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "now": 1793908800000,
+      "rotationLine": {
+        "rotation": {
+          "enabled": true,
+          "excludedAccountIds": [],
+          "state": "blocked",
+          "nextResumeAt": 1793910600000
+        },
+        "clock": "24h"
+      }
+    },
+    "output": "Every included login is out until 15:30"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "now": 1793908800000,
+      "rotationLine": {
+        "rotation": {
+          "enabled": true,
+          "excludedAccountIds": [],
+          "state": "blocked",
+          "error": "Every login is out"
+        },
+        "clock": "24h"
+      }
+    },
+    "output": "Every login is out"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "now": 1793908800000,
+      "rotationLine": {
+        "rotation": {
+          "enabled": true,
+          "excludedAccountIds": [],
+          "state": "unknown"
+        },
+        "clock": "24h"
+      }
+    },
+    "output": "Rotation status unavailable"
+  }
+]

@@ -1,0 +1,39 @@
+[profile.default]
+fail-fast = false
+# A flaky test is a defect, so nothing is retried.
+retries = 0
+# Receipt (phase 0 exit, 2026-10-06): the slowest test over three full runs took 5.767 s, 5.973 s
+# and 5.757 s (`testkit::contract_negative::parking::parking_that_leaves_the_tree_fails`); the rule is
+# 5x the slowest, rounded up to whole seconds, at least 10 s.
+slow-timeout = { period = "30s", terminate-after = 3 }
+
+# Tests that start the real daemon (`tests/it/daemon/`) need no test group to limit how many run at
+# once, except `service install`'s below. Receipt (2026-10-06, a 15-CPU Mac, 573 tests of which 22
+# start the daemon): ten consecutive full runs at `--test-threads 30`, every daemon test free to run
+# beside the others, all passed in 8.0 to 9.4 s each.
+
+# `service install`'s tests (`tests/it/daemon/service.rs`) run one at a time on macOS, in a group,
+# so a test's timeout counts only its own installs. Each install writes new copies of the host
+# binary (the runtime's and `current`'s), and macOS checks every new executable on its first run,
+# one at a time across the machine: three fresh copies of this build's debug host binary started
+# together answered after 3.2, 6.2 and 8.7 s (measured 2026-10-16). Installs side by side push the
+# new build's first answer past install's 10 s wait (four at once: 10.4 s, measured 2026-10-15).
+[test-groups]
+service-install = { max-threads = 1 }
+
+[[profile.default.overrides]]
+platform = 'cfg(target_os = "macos")'
+filter = 'binary_id(minicode-host::it) & test(/^daemon::service::/)'
+test-group = 'service-install'
+
+# Linux on x86_64 runs emulated under C-LINUX, where an install takes 20 to 40 s: side by side, 10 of
+# these tests passed the 90 s limit, and one at a time they took 62 to 83 s, the three-install ones
+# past 90 s (2026-10-31).
+# Beside the rest of the suite, an install also ran past its own 30 s check budget, twice in two
+# runs of `a_build_that_does_not_serve_is_rolled_back_to_the_last_good_one`, so each runs alone.
+[[profile.default.overrides]]
+platform = 'cfg(all(target_os = "linux", target_arch = "x86_64"))'
+filter = 'binary_id(minicode-host::it) & test(/^daemon::service::/)'
+test-group = 'service-install'
+slow-timeout = { period = "60s", terminate-after = 4 }
+threads-required = "num-test-threads"

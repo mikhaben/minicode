@@ -1,0 +1,122 @@
+{
+  "source": "server/tests/captures/orca/claude-lifecycle-capture-auth-failed.jsonl",
+  "sourceRevision": "orca@c4e8735f45",
+  "scenario": "server/tests/scenarios/claude/import-orca-claude-lifecycle-capture-auth-failed.jsonl",
+  "harness": "claude",
+  "captureHeader": {
+    "at": 1,
+    "kind": "meta",
+    "scenario": "auth-failed",
+    "providerSessionId": "00000000-0000-4000-8000-00000000c1a0",
+    "note": "Recorded against Claude CLI 2.1.280 through the Agent SDK transport; scrubbed: session id, home paths, API request and message ids, initialize answer; stream_event frames dropped."
+  },
+  "fakeVersion": "2.1.280",
+  "fakeVersionEnv": "MINICODE_FAKE_VERSION_CLAUDE",
+  "sourceCliVersion": "2.1.280",
+  "replayVersionSource": "capture",
+  "driverRecords": [
+    {
+      "sourceLine": 2,
+      "record": {
+        "at": 288,
+        "kind": "dispatch",
+        "clientMessageId": "client-A",
+        "sentUuid": "39446645-6ec0-4807-9e18-95ac04c13143",
+        "text": "Reply with text only; do not use any tools. Reply with exactly: CONTROL-DONE"
+      }
+    }
+  ],
+  "replayVerified": false,
+  "steps": [
+    {
+      "step": 1,
+      "sourceLine": null,
+      "adaptation": "synthetic adapter: claude/profile.rs launch protocol"
+    },
+    {
+      "step": 2,
+      "sourceLine": null,
+      "adaptation": "synthetic adapter: claude/session.rs:343-348"
+    },
+    {
+      "step": 3,
+      "sourceLine": null,
+      "adaptation": "synthetic adapter: claude/session.rs initialize; 01-plain-turn.jsonl; deterministic first control id mc_1"
+    },
+    {
+      "step": 4,
+      "sourceLine": 2,
+      "adaptation": "dispatch becomes Minicode user request; subset type only"
+    },
+    {
+      "step": 5,
+      "sourceLine": 3,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 6,
+      "sourceLine": 4,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 7,
+      "sourceLine": 5,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 8,
+      "sourceLine": 6,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 9,
+      "sourceLine": 7,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 10,
+      "sourceLine": 8,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 11,
+      "sourceLine": 9,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 12,
+      "sourceLine": 10,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 13,
+      "sourceLine": 11,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 14,
+      "sourceLine": 12,
+      "adaptation": "captured CLI frame unchanged"
+    }
+  ],
+  "retainedRecords": [
+    {
+      "sourceLine": 1,
+      "reason": "capture metadata; no process exit inferred from recorder shutdown",
+      "record": {
+        "at": 1,
+        "kind": "meta",
+        "scenario": "auth-failed",
+        "providerSessionId": "00000000-0000-4000-8000-00000000c1a0",
+        "note": "Recorded against Claude CLI 2.1.280 through the Agent SDK transport; scrubbed: session id, home paths, API request and message ids, initialize answer; stream_event frames dropped."
+      },
+      "rawRecord": "{\"at\": 1, \"kind\": \"meta\", \"scenario\": \"auth-failed\", \"providerSessionId\": \"00000000-0000-4000-8000-00000000c1a0\", \"note\": \"Recorded against Claude CLI 2.1.280 through the Agent SDK transport; scrubbed: session id, home paths, API request and message ids, initialize answer; stream_event frames dropped.\"}"
+    }
+  ],
+  "replayBlockers": [],
+  "constraints": [
+    "No capture timestamps become sleeps.",
+    "Raw originals are unchanged.",
+    "Synthetic adapter replies are not captured CLI output."
+  ]
+}

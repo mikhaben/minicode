@@ -1,0 +1,21 @@
+#lang racket
+
+(provide retry)
+
+(require (for-syntax syntax/parse))
+
+(define-syntax (retry stx)
+  (syntax-parse stx
+    [(_ times:expr body ...+)
+     #'(call-with-retries times (λ () body ...))]))
+
+(define (call-with-retries times thunk)
+  (let loop ([left times])
+    (with-handlers ([exn:fail? (λ (e)
+                                 (if (> left 1)
+                                     (begin (eprintf "retrying: ~a\n" (exn-message e))
+                                            (loop (sub1 left)))
+                                     (raise e)))])
+      (thunk))))
+
+;; (retry 3 (fetch-page "https://example.org"))

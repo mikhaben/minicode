@@ -1,0 +1,142 @@
+[
+  {
+    "input": {
+      "value": "Tool"
+    },
+    "output": {
+      "weak": true,
+      "editVerb": "Edit",
+      "failed": false
+    }
+  },
+  {
+    "input": {
+      "value": "  read file "
+    },
+    "output": {
+      "weak": true,
+      "editVerb": "Edit",
+      "failed": false
+    }
+  },
+  {
+    "input": {
+      "value": "mcp:   TOOL"
+    },
+    "output": {
+      "weak": true,
+      "editVerb": "Edit",
+      "failed": false
+    }
+  },
+  {
+    "input": {
+      "value": "mcp: tools"
+    },
+    "output": {
+      "weak": false,
+      "editVerb": "Edit",
+      "failed": false
+    }
+  },
+  {
+    "input": {
+      "value": "Reading"
+    },
+    "output": {
+      "weak": true,
+      "editVerb": "Edit",
+      "failed": false
+    }
+  },
+  {
+    "input": {
+      "value": "Deleted x"
+    },
+    "output": {
+      "weak": false,
+      "editVerb": "Delete",
+      "failed": false
+    }
+  },
+  {
+    "input": {
+      "value": "renamed a to b"
+    },
+    "output": {
+      "weak": false,
+      "editVerb": "Move",
+      "failed": false
+    }
+  },
+  {
+    "input": {
+      "value": "new file"
+    },
+    "output": {
+      "weak": false,
+      "editVerb": "Create",
+      "failed": false
+    }
+  },
+  {
+    "input": {
+      "value": "wrote"
+    },
+    "output": {
+      "weak": false,
+      "editVerb": "Write",
+      "failed": false
+    }
+  },
+  {
+    "input": {
+      "value": ""
+    },
+    "output": {
+      "weak": false,
+      "editVerb": "Edit",
+      "failed": false
+    }
+  },
+  {
+    "input": {
+      "value": "Failed"
+    },
+    "output": {
+      "weak": false,
+      "editVerb": "Edit",
+      "failed": true
+    }
+  },
+  {
+    "input": {
+      "value": "CANCELED"
+    },
+    "output": {
+      "weak": false,
+      "editVerb": "Edit",
+      "failed": true
+    }
+  },
+  {
+    "input": {
+      "value": "ok"
+    },
+    "output": {
+      "weak": false,
+      "editVerb": "Edit",
+      "failed": false
+    }
+  },
+  {
+    "input": {
+      "value": "run command"
+    },
+    "output": {
+      "weak": true,
+      "editVerb": "Edit",
+      "failed": false
+    }
+  }
+]

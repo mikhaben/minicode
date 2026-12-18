@@ -1,0 +1,15 @@
+pick 57ab7f2c feat(theme): tint_dark and tint_light
+reword 9711c1d3 feat(connection): redial a failed link
+edit d83dafb7 feat(client): request and tool-call rules
+squash e7cfb033 feat(native): RequestActions in the kit
+fixup eb7485e1 fix(native): RequestActions takes its look
+exec cargo nextest run --workspace
+drop dea99f70 fix(native): wrapping measures spacing
+
+# Rebase d9bfff23..dea99f70 onto d9bfff23 (7 commands)
+#
+# Commands:
+# p, pick <commit> = use commit
+# r, reword <commit> = use commit, but edit the commit message
+# e, edit <commit> = use commit, but stop for amending
+# s, squash <commit> = use commit, but meld into previous commit

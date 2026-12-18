@@ -1,0 +1,338 @@
+[
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "kind": "online",
+      "now": 1793908800000
+    },
+    "output": "Online"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "kind": "online",
+      "startedAt": 1793642341000,
+      "lastSeen": 1793908500000,
+      "now": 1793908800000
+    },
+    "output": "Online · up 3 d 2 h"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "kind": "online",
+      "startedAt": 1793893680000,
+      "lastSeen": 1793908790000,
+      "now": 1793908800000
+    },
+    "output": "Online · up 4 h 12 min"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "kind": "online",
+      "startedAt": 1793908740001,
+      "lastSeen": 1793901600000,
+      "now": 1793908800000
+    },
+    "output": "Online · up 0 min"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "kind": "connecting",
+      "now": 1793908800000
+    },
+    "output": "Connecting…"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "kind": "connecting",
+      "startedAt": 1793642341000,
+      "lastSeen": 1793908500000,
+      "now": 1793908800000
+    },
+    "output": "Connecting…"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "kind": "connecting",
+      "startedAt": 1793893680000,
+      "lastSeen": 1793908790000,
+      "now": 1793908800000
+    },
+    "output": "Connecting…"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "kind": "connecting",
+      "startedAt": 1793908740001,
+      "lastSeen": 1793901600000,
+      "now": 1793908800000
+    },
+    "output": "Connecting…"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "kind": "reconnecting",
+      "now": 1793908800000
+    },
+    "output": "Reconnecting…"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "kind": "reconnecting",
+      "startedAt": 1793642341000,
+      "lastSeen": 1793908500000,
+      "now": 1793908800000
+    },
+    "output": "Reconnecting…"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "kind": "reconnecting",
+      "startedAt": 1793893680000,
+      "lastSeen": 1793908790000,
+      "now": 1793908800000
+    },
+    "output": "Reconnecting…"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "kind": "reconnecting",
+      "startedAt": 1793908740001,
+      "lastSeen": 1793901600000,
+      "now": 1793908800000
+    },
+    "output": "Reconnecting…"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "kind": "offline",
+      "now": 1793908800000
+    },
+    "output": "Offline"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "kind": "offline",
+      "startedAt": 1793642341000,
+      "lastSeen": 1793908500000,
+      "now": 1793908800000
+    },
+    "output": "Offline · last seen 5m ago"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "kind": "offline",
+      "startedAt": 1793893680000,
+      "lastSeen": 1793908790000,
+      "now": 1793908800000
+    },
+    "output": "Offline · last seen just now"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "kind": "offline",
+      "startedAt": 1793908740001,
+      "lastSeen": 1793901600000,
+      "now": 1793908800000
+    },
+    "output": "Offline · last seen 2h ago"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "kind": "disconnected",
+      "now": 1793908800000
+    },
+    "output": "Disconnected"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "kind": "disconnected",
+      "startedAt": 1793642341000,
+      "lastSeen": 1793908500000,
+      "now": 1793908800000
+    },
+    "output": "Disconnected"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "kind": "disconnected",
+      "startedAt": 1793893680000,
+      "lastSeen": 1793908790000,
+      "now": 1793908800000
+    },
+    "output": "Disconnected"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "kind": "disconnected",
+      "startedAt": 1793908740001,
+      "lastSeen": 1793901600000,
+      "now": 1793908800000
+    },
+    "output": "Disconnected"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "kind": "needs-pairing",
+      "now": 1793908800000
+    },
+    "output": "Needs pairing"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "kind": "needs-pairing",
+      "startedAt": 1793642341000,
+      "lastSeen": 1793908500000,
+      "now": 1793908800000
+    },
+    "output": "Needs pairing"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "kind": "needs-pairing",
+      "startedAt": 1793893680000,
+      "lastSeen": 1793908790000,
+      "now": 1793908800000
+    },
+    "output": "Needs pairing"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "kind": "needs-pairing",
+      "startedAt": 1793908740001,
+      "lastSeen": 1793901600000,
+      "now": 1793908800000
+    },
+    "output": "Needs pairing"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "kind": "needs-sign-in",
+      "now": 1793908800000
+    },
+    "output": "Needs sign-in"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "kind": "needs-sign-in",
+      "startedAt": 1793642341000,
+      "lastSeen": 1793908500000,
+      "now": 1793908800000
+    },
+    "output": "Needs sign-in"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "kind": "needs-sign-in",
+      "startedAt": 1793893680000,
+      "lastSeen": 1793908790000,
+      "now": 1793908800000
+    },
+    "output": "Needs sign-in"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "kind": "needs-sign-in",
+      "startedAt": 1793908740001,
+      "lastSeen": 1793901600000,
+      "now": 1793908800000
+    },
+    "output": "Needs sign-in"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "kind": "sign-in-refused",
+      "now": 1793908800000
+    },
+    "output": "Sign-in refused"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "kind": "sign-in-refused",
+      "startedAt": 1793642341000,
+      "lastSeen": 1793908500000,
+      "now": 1793908800000
+    },
+    "output": "Sign-in refused"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "kind": "sign-in-refused",
+      "startedAt": 1793893680000,
+      "lastSeen": 1793908790000,
+      "now": 1793908800000
+    },
+    "output": "Sign-in refused"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "kind": "sign-in-refused",
+      "startedAt": 1793908740001,
+      "lastSeen": 1793901600000,
+      "now": 1793908800000
+    },
+    "output": "Sign-in refused"
+  }
+]

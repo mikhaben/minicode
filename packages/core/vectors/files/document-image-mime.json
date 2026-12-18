@@ -1,0 +1,44 @@
+[
+  {
+    "input": {
+      "path": "a.svg",
+      "hex": "3c3f786d6c2076657273696f6e3d22312e30223f3e3c5356472077696474683d2231223e3c2f5356473e"
+    },
+    "output": "image/svg+xml"
+  },
+  {
+    "input": {
+      "path": "a.svg",
+      "hex": "3c73766766616b653e"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "path": "a.svg",
+      "hex": "3c737667003e"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "path": "a.txt",
+      "hex": "3c7376673e"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "path": "a.svg",
+      "hex": "76657273696f6e2068747470733a2f2f6769742d6c66732e6769746875622e636f6d2f737065632f7631"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "path": "a.txt",
+      "hex": "89504e470d0a1a0a"
+    },
+    "output": "image/png"
+  }
+]

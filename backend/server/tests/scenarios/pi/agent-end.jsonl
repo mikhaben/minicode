@@ -1,0 +1,15 @@
+{"expect_stdin": {"type": "get_state"}}
+{"respond": {"type": "response", "id": "$id", "command": "get_state", "success": true, "data": {"sessionId": "pi-s1", "model": {"provider": "anthropic", "id": "claude-sonnet-5", "contextWindow": 200000}, "thinkingLevel": "medium", "isStreaming": false, "isCompacting": false, "pendingMessageCount": 0}}}
+{"expect_stdin": {"type": "prompt", "message": "Explain this code"}}
+{"respond": {"type": "response", "id": "$id", "command": "prompt", "success": true, "data": {"disposition": "started"}}}
+{"emit": {"type": "agent_start"}}
+{"emit": {"type": "message_start", "message": {"role": "assistant", "content": []}}}
+{"emit": {"type": "message_update", "assistantMessageEvent": {"type": "thinking_delta", "delta": "Reading"}}}
+{"emit": {"type": "message_update", "assistantMessageEvent": {"type": "text_delta", "delta": "Hello"}}}
+{"emit": {"type": "message_update", "assistantMessageEvent": {"type": "text_delta", "delta": " there"}}}
+{"emit": {"type": "message_end", "message": {"role": "assistant", "content": [{"type": "text", "text": "Hello there"}], "usage": {"input": 100, "output": 20, "cacheRead": 50, "cacheWrite": 0, "totalTokens": 170, "cost": {"total": 0.002}}}}}
+{"emit": {"type": "agent_end", "willRetry": false}}
+{"expect_stdin": {"type": "get_state"}}
+{"respond": {"type": "response", "id": "$id", "command": "get_state", "success": true, "data": {"isStreaming": false, "isCompacting": false, "pendingMessageCount": 0}}}
+{"expect_stdin": {"type": "get_session_stats"}}
+{"respond": {"type": "response", "id": "$id", "command": "get_session_stats", "success": true, "data": {"contextUsage": {"tokens": 1500, "contextWindow": 200000}}}}

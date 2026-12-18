@@ -1,0 +1,8 @@
+[package]
+name = "fx-tool"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+fx-kernel = { path = "../crates/base/kernel" }
+fx-stray = { path = "../crates/stray" }

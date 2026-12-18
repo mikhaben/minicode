@@ -1,0 +1,80 @@
+[
+  {
+    "input": {
+      "path": "src/a.ts",
+      "line": {
+        "kind": "add",
+        "text": "code",
+        "oldNumber": null,
+        "newNumber": 12
+      },
+      "comment": "  Why this?\r\nSecond\rThird  "
+    },
+    "output": "Diff comment on `src/a.ts:12`:\n\n> +code\n\nWhy this?\nSecond\nThird"
+  },
+  {
+    "input": {
+      "path": "src/a.ts",
+      "line": {
+        "kind": "del",
+        "text": "gone",
+        "oldNumber": 7,
+        "newNumber": null
+      },
+      "comment": "removed?"
+    },
+    "output": "Diff comment on `src/a.ts:7` (deleted line):\n\n> -gone\n\nremoved?"
+  },
+  {
+    "input": {
+      "path": "src/`tick`.ts",
+      "line": {
+        "kind": "context",
+        "text": "code",
+        "oldNumber": 3,
+        "newNumber": 4
+      },
+      "comment": "ctx"
+    },
+    "output": "Diff comment on `src/\\`tick\\`.ts:4`:\n\n>  code\n\nctx"
+  },
+  {
+    "input": {
+      "path": "src/a.ts",
+      "line": {
+        "kind": "hunk",
+        "text": "@@ -1 +1 @@",
+        "oldNumber": null,
+        "newNumber": null
+      },
+      "comment": "hunk"
+    },
+    "output": "Diff comment on `src/a.ts`:\n\n>  @@ -1 +1 @@\n\nhunk"
+  },
+  {
+    "input": {
+      "path": "src/a.ts",
+      "line": {
+        "kind": "add",
+        "text": "code",
+        "oldNumber": null,
+        "newNumber": 0
+      },
+      "comment": "zero"
+    },
+    "output": "Diff comment on `src/a.ts:0`:\n\n> +code\n\nzero"
+  },
+  {
+    "input": {
+      "path": "src/a.ts",
+      "line": {
+        "kind": "add",
+        "text": "code",
+        "oldNumber": null,
+        "newNumber": 1
+      },
+      "comment": " \r\n "
+    },
+    "output": ""
+  }
+]

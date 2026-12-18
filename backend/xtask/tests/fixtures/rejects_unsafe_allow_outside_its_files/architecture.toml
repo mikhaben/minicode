@@ -1,0 +1,13 @@
+# The layers and rules of this fixture.
+
+[layers]
+base = ["fx-platform"]
+app = ["fx-host"]
+
+[layer-rules]
+order = ["base", "app"]
+
+[rules]
+target_os_cfg_only_in = ["crates/base/platform/**"]
+unsafe_allowed_in = ["crates/base/platform/**"]
+isolated_units_in = []

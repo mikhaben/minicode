@@ -1,0 +1,23 @@
+[package]
+name = "minicode-package"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "minicode-package"
+path = "src/main.rs"
+
+[dependencies]
+plist.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tauri-bundler.workspace = true
+
+[dev-dependencies]
+minicode-connection.workspace = true
+tempfile.workspace = true

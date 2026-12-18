@@ -1,0 +1,761 @@
+[
+  {
+    "input": {
+      "name": "none"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "name": "done",
+      "agentMessages": [
+        {
+          "version": 1,
+          "kind": "outcome",
+          "status": "settled",
+          "from": "child-1",
+          "to": "home",
+          "body": "The check passed."
+        }
+      ]
+    },
+    "output": [
+      {
+        "sessionId": "child-1",
+        "title": "Another session",
+        "mascot": {
+          "shape": "drop",
+          "color": "#FF8A65"
+        },
+        "view": {
+          "kind": "ended",
+          "work": {
+            "key": "report",
+            "label": "Done",
+            "live": false,
+            "wave": false
+          },
+          "tone": "done",
+          "outcome": "done",
+          "tag": null
+        },
+        "body": "The check passed.",
+        "copyText": "The check passed."
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "failed",
+      "agentMessages": [
+        {
+          "version": 1,
+          "kind": "outcome",
+          "status": "failed",
+          "from": "child-1",
+          "to": "home",
+          "body": "The build broke."
+        }
+      ]
+    },
+    "output": [
+      {
+        "sessionId": "child-1",
+        "title": "Another session",
+        "mascot": {
+          "shape": "drop",
+          "color": "#FF8A65"
+        },
+        "view": {
+          "kind": "ended",
+          "work": {
+            "key": "report",
+            "label": "Failed",
+            "live": false,
+            "wave": false
+          },
+          "tone": "failed",
+          "outcome": "failed",
+          "tag": null
+        },
+        "body": "The build broke.",
+        "copyText": "The build broke."
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "stopped by you",
+      "agentMessages": [
+        {
+          "version": 1,
+          "kind": "outcome",
+          "status": "stopped",
+          "from": "child-1",
+          "to": "home",
+          "body": "",
+          "stoppedBy": {
+            "kind": "user"
+          }
+        }
+      ]
+    },
+    "output": [
+      {
+        "sessionId": "child-1",
+        "title": "Another session",
+        "mascot": {
+          "shape": "drop",
+          "color": "#FF8A65"
+        },
+        "view": {
+          "kind": "ended",
+          "work": {
+            "key": "report",
+            "label": "Stopped by you",
+            "live": false,
+            "wave": false
+          },
+          "tone": "stopped",
+          "outcome": "stopped",
+          "tag": null
+        },
+        "body": null,
+        "copyText": "Another session · Stopped by you"
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "interrupted",
+      "agentMessages": [
+        {
+          "version": 1,
+          "kind": "outcome",
+          "status": "interrupted",
+          "from": "child-1",
+          "to": "home",
+          "body": "partial"
+        }
+      ]
+    },
+    "output": [
+      {
+        "sessionId": "child-1",
+        "title": "Another session",
+        "mascot": {
+          "shape": "drop",
+          "color": "#FF8A65"
+        },
+        "view": {
+          "kind": "ended",
+          "work": {
+            "key": "report",
+            "label": "Stopped",
+            "live": false,
+            "wave": false
+          },
+          "tone": "stopped",
+          "outcome": "stopped",
+          "tag": null
+        },
+        "body": null,
+        "copyText": "Another session · Stopped"
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "answered you",
+      "agentMessages": [
+        {
+          "version": 1,
+          "kind": "outcome",
+          "status": "settled",
+          "from": "child-1",
+          "to": "home",
+          "body": "Here it is.",
+          "origin": {
+            "kind": "user"
+          }
+        }
+      ]
+    },
+    "output": [
+      {
+        "sessionId": "child-1",
+        "title": "Another session",
+        "mascot": {
+          "shape": "drop",
+          "color": "#FF8A65"
+        },
+        "view": {
+          "kind": "ended",
+          "work": {
+            "key": "report",
+            "label": "Answered you",
+            "live": false,
+            "wave": false
+          },
+          "tone": "quiet",
+          "outcome": "answered",
+          "tag": null
+        },
+        "body": null,
+        "copyText": "Another session · Answered you"
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "approval",
+      "agentMessages": [
+        {
+          "version": 1,
+          "kind": "attention",
+          "status": "approval",
+          "from": "child-1",
+          "to": "home",
+          "body": "Run rm?"
+        }
+      ]
+    },
+    "output": [
+      {
+        "sessionId": "child-1",
+        "title": "Another session",
+        "mascot": {
+          "shape": "drop",
+          "color": "#FF8A65"
+        },
+        "view": {
+          "kind": "waiting",
+          "work": {
+            "key": "report",
+            "label": "Needs approval",
+            "live": false,
+            "wave": false
+          },
+          "tone": "need",
+          "outcome": null,
+          "tag": null
+        },
+        "body": null,
+        "copyText": "Another session · Needs approval"
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "question",
+      "agentMessages": [
+        {
+          "version": 1,
+          "kind": "attention",
+          "status": "question",
+          "from": "child-1",
+          "to": "home",
+          "body": "Which repo?"
+        }
+      ]
+    },
+    "output": [
+      {
+        "sessionId": "child-1",
+        "title": "Another session",
+        "mascot": {
+          "shape": "drop",
+          "color": "#FF8A65"
+        },
+        "view": {
+          "kind": "waiting",
+          "work": {
+            "key": "report",
+            "label": "Has a question",
+            "live": false,
+            "wave": false
+          },
+          "tone": "need",
+          "outcome": null,
+          "tag": null
+        },
+        "body": null,
+        "copyText": "Another session · Has a question"
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "unknown status",
+      "agentMessages": [
+        {
+          "version": 1,
+          "kind": "outcome",
+          "status": "later",
+          "from": "child-1",
+          "to": "home",
+          "body": "The check passed."
+        }
+      ]
+    },
+    "output": [
+      {
+        "sessionId": "child-1",
+        "title": "Another session",
+        "mascot": {
+          "shape": "drop",
+          "color": "#FF8A65"
+        },
+        "view": {
+          "kind": "ended",
+          "work": {
+            "key": "report",
+            "label": "Report",
+            "live": false,
+            "wave": false
+          },
+          "tone": "quiet",
+          "outcome": null,
+          "tag": null
+        },
+        "body": null,
+        "copyText": "Another session · Report"
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "messaged",
+      "agentMessages": [
+        {
+          "version": 1,
+          "kind": "notice",
+          "from": "child-1",
+          "to": "home",
+          "body": "Look again",
+          "action": "message",
+          "origin": {
+            "kind": "user"
+          }
+        }
+      ]
+    },
+    "output": [
+      {
+        "sessionId": "child-1",
+        "title": "Another session",
+        "mascot": {
+          "shape": "drop",
+          "color": "#FF8A65"
+        },
+        "view": {
+          "kind": "ended",
+          "work": {
+            "key": "report",
+            "label": "Messaged by you",
+            "live": false,
+            "wave": false
+          },
+          "tone": "quiet",
+          "outcome": null,
+          "tag": null
+        },
+        "body": null,
+        "copyText": "Another session · Messaged by you"
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "configured",
+      "agentMessages": [
+        {
+          "version": 1,
+          "kind": "notice",
+          "from": "child-1",
+          "to": "home",
+          "body": "",
+          "action": "configure",
+          "change": {
+            "kind": "model",
+            "from": "a",
+            "to": "b"
+          }
+        }
+      ]
+    },
+    "output": [
+      {
+        "sessionId": "child-1",
+        "title": "Another session",
+        "mascot": {
+          "shape": "drop",
+          "color": "#FF8A65"
+        },
+        "view": {
+          "kind": "ended",
+          "work": {
+            "key": "report",
+            "label": "Model changed by you",
+            "live": false,
+            "wave": false
+          },
+          "tone": "quiet",
+          "outcome": null,
+          "tag": null
+        },
+        "body": null,
+        "copyText": "Another session · Model changed by you"
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "reset notice",
+      "agentMessages": [
+        {
+          "version": 1,
+          "kind": "notice",
+          "from": "child-1",
+          "to": "home",
+          "body": "",
+          "action": "reset"
+        }
+      ]
+    },
+    "output": [
+      {
+        "sessionId": "child-1",
+        "title": "Another session",
+        "mascot": {
+          "shape": "drop",
+          "color": "#FF8A65"
+        },
+        "view": {
+          "kind": "ended",
+          "work": {
+            "key": "report",
+            "label": "Report",
+            "live": false,
+            "wave": false
+          },
+          "tone": "quiet",
+          "outcome": null,
+          "tag": null
+        },
+        "body": null,
+        "copyText": "Another session · Report"
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "stopped notice",
+      "agentMessages": [
+        {
+          "version": 1,
+          "kind": "notice",
+          "status": "stopped",
+          "from": "child-1",
+          "to": "home",
+          "body": ""
+        }
+      ]
+    },
+    "output": [
+      {
+        "sessionId": "child-1",
+        "title": "Another session",
+        "mascot": {
+          "shape": "drop",
+          "color": "#FF8A65"
+        },
+        "view": {
+          "kind": "ended",
+          "work": {
+            "key": "report",
+            "label": "Stopped",
+            "live": false,
+            "wave": false
+          },
+          "tone": "stopped",
+          "outcome": "stopped",
+          "tag": null
+        },
+        "body": null,
+        "copyText": "Another session · Stopped"
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "interim truncated historical",
+      "agentMessages": [
+        {
+          "version": 1,
+          "kind": "outcome",
+          "status": "settled",
+          "from": "child-1",
+          "to": "home",
+          "body": "a",
+          "interim": true
+        },
+        {
+          "version": 1,
+          "kind": "outcome",
+          "status": "settled",
+          "from": "child-1",
+          "to": "home",
+          "body": "b",
+          "truncated": true
+        },
+        {
+          "version": 1,
+          "kind": "outcome",
+          "status": "settled",
+          "from": "child-1",
+          "to": "home",
+          "body": "c",
+          "historical": true
+        }
+      ]
+    },
+    "output": [
+      {
+        "sessionId": "child-1",
+        "title": "Another session",
+        "mascot": {
+          "shape": "drop",
+          "color": "#FF8A65"
+        },
+        "view": {
+          "kind": "ended",
+          "work": {
+            "key": "report",
+            "label": "Done · Done · Done",
+            "live": false,
+            "wave": false
+          },
+          "tone": "done",
+          "outcome": "done",
+          "tag": null
+        },
+        "body": null,
+        "copyText": "Another session · Done · Done · Done"
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "one sender twice",
+      "agentMessages": [
+        {
+          "version": 1,
+          "kind": "outcome",
+          "status": "settled",
+          "from": "child-1",
+          "to": "home",
+          "body": "First."
+        },
+        {
+          "version": 1,
+          "kind": "attention",
+          "status": "question",
+          "from": "child-1",
+          "to": "home",
+          "body": "Then?"
+        }
+      ]
+    },
+    "output": [
+      {
+        "sessionId": "child-1",
+        "title": "Another session",
+        "mascot": {
+          "shape": "drop",
+          "color": "#FF8A65"
+        },
+        "view": {
+          "kind": "waiting",
+          "work": {
+            "key": "report",
+            "label": "Done · Has a question",
+            "live": false,
+            "wave": false
+          },
+          "tone": "need",
+          "outcome": "done",
+          "tag": null
+        },
+        "body": "First.",
+        "copyText": "First."
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "two senders",
+      "agentMessages": [
+        {
+          "version": 1,
+          "kind": "outcome",
+          "status": "settled",
+          "from": "child-1",
+          "to": "home",
+          "body": "The check passed."
+        },
+        {
+          "version": 1,
+          "kind": "outcome",
+          "status": "failed",
+          "from": "child-2",
+          "to": "home",
+          "body": "No."
+        }
+      ]
+    },
+    "output": [
+      {
+        "sessionId": "child-1",
+        "title": "Another session",
+        "mascot": {
+          "shape": "drop",
+          "color": "#FF8A65"
+        },
+        "view": {
+          "kind": "ended",
+          "work": {
+            "key": "report",
+            "label": "Done",
+            "live": false,
+            "wave": false
+          },
+          "tone": "done",
+          "outcome": "done",
+          "tag": null
+        },
+        "body": "The check passed.",
+        "copyText": "The check passed."
+      },
+      {
+        "sessionId": "child-2",
+        "title": "Another session",
+        "mascot": {
+          "shape": "triangle",
+          "color": "#5AC8FF"
+        },
+        "view": {
+          "kind": "ended",
+          "work": {
+            "key": "report",
+            "label": "Failed",
+            "live": false,
+            "wave": false
+          },
+          "tone": "failed",
+          "outcome": "failed",
+          "tag": null
+        },
+        "body": "No.",
+        "copyText": "No."
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "automation",
+      "agentMessages": [
+        {
+          "version": 1,
+          "kind": "outcome",
+          "status": "settled",
+          "from": "home",
+          "to": "home",
+          "body": "Built.",
+          "automation": {
+            "id": "auto-1",
+            "name": "Nightly build"
+          }
+        }
+      ]
+    },
+    "output": [
+      {
+        "sessionId": "auto-1",
+        "title": "Nightly build",
+        "mascot": {
+          "shape": "flower",
+          "color": "#3EF0B1"
+        },
+        "view": {
+          "kind": "ended",
+          "work": {
+            "key": "report",
+            "label": "Done",
+            "live": false,
+            "wave": false
+          },
+          "tone": "done",
+          "outcome": "done",
+          "tag": null
+        },
+        "body": "Built.",
+        "copyText": "Built."
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "wide session id",
+      "agentMessages": [
+        {
+          "version": 1,
+          "kind": "outcome",
+          "status": "settled",
+          "from": "kid-ü😀-9",
+          "to": "home",
+          "body": "The check passed."
+        }
+      ]
+    },
+    "output": [
+      {
+        "sessionId": "kid-ü😀-9",
+        "title": "Another session",
+        "mascot": {
+          "shape": "drop",
+          "color": "#C6F24E"
+        },
+        "view": {
+          "kind": "ended",
+          "work": {
+            "key": "report",
+            "label": "Done",
+            "live": false,
+            "wave": false
+          },
+          "tone": "done",
+          "outcome": "done",
+          "tag": null
+        },
+        "body": "The check passed.",
+        "copyText": "The check passed."
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "task is not a report",
+      "agentMessages": [
+        {
+          "version": 1,
+          "kind": "task",
+          "from": "child-1",
+          "to": "home",
+          "body": "Do it"
+        }
+      ]
+    },
+    "output": null
+  }
+]

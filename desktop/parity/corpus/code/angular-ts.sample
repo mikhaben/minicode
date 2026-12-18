@@ -1,0 +1,37 @@
+import { Component, computed, input, output, signal } from '@angular/core';
+
+interface Lantern {
+  id: number;
+  name: string;
+  price: number;
+}
+
+@Component({
+  selector: 'app-basket-button',
+  standalone: true,
+  template: `
+    <button type="button" (click)="add()" [disabled]="soldOut()">
+      @if (count() > 0) {
+        In basket: {{ count() }}
+      } @else {
+        Add {{ lantern().name }} for {{ lantern().price }} credits
+      }
+    </button>
+  `,
+  styles: `
+    div { display: block; }
+  `,
+})
+export class BasketButtonComponent {
+  lantern = input.required<Lantern>();
+  stock = input(0);
+  added = output<number>();
+
+  count = signal(0);
+  soldOut = computed(() => this.count() >= this.stock());
+
+  add(): void {
+    this.count.update((value) => value + 1);
+    this.added.emit(this.lantern().id);
+  }
+}

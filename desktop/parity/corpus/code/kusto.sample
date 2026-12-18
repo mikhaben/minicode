@@ -1,0 +1,9 @@
+// Busiest hours of a delivery depot, last week
+let start = datetime(2026-03-02 00:00:00);
+Deliveries
+| where Timestamp between (start .. 7d) and Depot == 'east'
+| summarize parcels=count(), late=countif(DelayMinutes > 15) by bin(Timestamp, 1h)
+| extend
+    hour=format_datetime(Timestamp, 'ddd HH:mm'),
+    lateShare=round(100.0 * late / parcels, 1)
+| top 5 by parcels desc

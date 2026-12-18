@@ -1,0 +1,19 @@
+[
+  {
+    "messages": [
+      "Written."
+    ],
+    "tools": [
+      {
+        "id": "call_KrtWrCMa1IBTJ4JEr5CvdJMs",
+        "title": "Fixture Writer subagent",
+        "status": "completed"
+      },
+      {
+        "id": "call_XpVU6N1lxEZ9sxJ0yPNh4dl5",
+        "title": "Wait for subagent",
+        "status": "completed"
+      }
+    ]
+  }
+]

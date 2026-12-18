@@ -1,0 +1,247 @@
+[
+  {
+    "input": {
+      "case": "two aligned pages",
+      "size": 5,
+      "pages": [
+        {
+          "name": "shot.png",
+          "mimeType": "image/png",
+          "size": 5,
+          "offset": 3,
+          "data": "YWJj"
+        },
+        {
+          "name": "shot.png",
+          "mimeType": "image/png",
+          "size": 5,
+          "offset": 5,
+          "data": "ZGU="
+        }
+      ]
+    },
+    "output": {
+      "name": "shot.png",
+      "mimeType": "image/png",
+      "size": 5,
+      "bytes": [
+        97,
+        98,
+        99,
+        100,
+        101
+      ]
+    }
+  },
+  {
+    "input": {
+      "case": "one page holding it all",
+      "pages": [
+        {
+          "name": "shot.png",
+          "mimeType": "image/png",
+          "size": 2,
+          "offset": 2,
+          "data": "/+8="
+        }
+      ]
+    },
+    "output": {
+      "name": "shot.png",
+      "mimeType": "image/png",
+      "size": 2,
+      "bytes": [
+        255,
+        239
+      ]
+    }
+  },
+  {
+    "input": {
+      "case": "an empty blob",
+      "pages": [
+        {
+          "name": "shot.png",
+          "mimeType": "image/png",
+          "size": 0,
+          "offset": 0,
+          "data": ""
+        }
+      ]
+    },
+    "output": {
+      "name": "shot.png",
+      "mimeType": "image/png",
+      "size": 0,
+      "bytes": []
+    }
+  },
+  {
+    "input": {
+      "case": "a stated size the machine contradicts",
+      "size": 6,
+      "pages": [
+        {
+          "name": "shot.png",
+          "mimeType": "image/png",
+          "size": 5,
+          "offset": 3,
+          "data": "YWJj"
+        }
+      ]
+    },
+    "output": {
+      "error": "Blob shot has an invalid page at offset 0"
+    }
+  },
+  {
+    "input": {
+      "case": "a type that changes between pages",
+      "pages": [
+        {
+          "name": "shot.png",
+          "mimeType": "image/png",
+          "size": 5,
+          "offset": 3,
+          "data": "YWJj"
+        },
+        {
+          "name": "shot.png",
+          "mimeType": "image/jpeg",
+          "size": 5,
+          "offset": 5,
+          "data": "ZGU="
+        }
+      ]
+    },
+    "output": {
+      "error": "Blob shot has an invalid page at offset 3"
+    }
+  },
+  {
+    "input": {
+      "case": "a page that does not advance",
+      "pages": [
+        {
+          "name": "shot.png",
+          "mimeType": "image/png",
+          "size": 5,
+          "offset": 3,
+          "data": "YWJj"
+        },
+        {
+          "name": "shot.png",
+          "mimeType": "image/png",
+          "size": 5,
+          "offset": 3,
+          "data": ""
+        }
+      ]
+    },
+    "output": {
+      "error": "Blob shot has an invalid page at offset 3"
+    }
+  },
+  {
+    "input": {
+      "case": "a page past the end",
+      "pages": [
+        {
+          "name": "shot.png",
+          "mimeType": "image/png",
+          "size": 5,
+          "offset": 6,
+          "data": "YWJjZGVm"
+        }
+      ]
+    },
+    "output": {
+      "error": "Blob shot has an invalid page at offset 0"
+    }
+  },
+  {
+    "input": {
+      "case": "data that is not base64",
+      "pages": [
+        {
+          "name": "shot.png",
+          "mimeType": "image/png",
+          "size": 5,
+          "offset": 3,
+          "data": "YW*j"
+        }
+      ]
+    },
+    "output": {
+      "error": "Blob shot has an invalid page at offset 0"
+    }
+  },
+  {
+    "input": {
+      "case": "data not a multiple of four",
+      "pages": [
+        {
+          "name": "shot.png",
+          "mimeType": "image/png",
+          "size": 5,
+          "offset": 3,
+          "data": "YWJ"
+        }
+      ]
+    },
+    "output": {
+      "error": "Blob shot has an invalid page at offset 0"
+    }
+  },
+  {
+    "input": {
+      "case": "a byte count that disagrees with the offset",
+      "pages": [
+        {
+          "name": "shot.png",
+          "mimeType": "image/png",
+          "size": 5,
+          "offset": 4,
+          "data": "YWJj"
+        }
+      ]
+    },
+    "output": {
+      "error": "Blob shot has an invalid page at offset 0"
+    }
+  },
+  {
+    "input": {
+      "case": "padding before the last page",
+      "pages": [
+        {
+          "name": "shot.png",
+          "mimeType": "image/png",
+          "size": 8,
+          "offset": 2,
+          "data": "YWI="
+        }
+      ]
+    },
+    "output": {
+      "error": "Blob shot has an invalid page at offset 0"
+    }
+  },
+  {
+    "input": {
+      "case": "a size past JavaScript's safe integers",
+      "pages": [
+        {
+          "name": "shot.png",
+          "mimeType": "image/png",
+          "size": 9007199254740992,
+          "offset": 3,
+          "data": "YWJj"
+        }
+      ]
+    },
+    "output": {
+      "error": "Blob shot has an invalid page at offset 0"
+    }
+  }
+]

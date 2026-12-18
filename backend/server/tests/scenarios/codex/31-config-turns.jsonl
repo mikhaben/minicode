@@ -1,0 +1,24 @@
+{"expect_args_contain": ["app-server"]}
+{"expect_stdin": {"method": "initialize", "params": {"clientInfo": {"name": "minicode", "title": "Minicode"}, "capabilities": {"experimentalApi": true}}}}
+{"respond": {"id": "$id", "result": {"userAgent": "fake-codex"}}}
+{"expect_stdin": {"method": "initialized"}}
+{"expect_stdin": {"method": "thread/start", "params": {"model": "gpt-5.6", "sandbox": "read-only"}}}
+{"respond": {"id": "$id", "result": {"thread": {"id": "thr_1"}, "model": "gpt-5.6"}}}
+{"expect_stdin": {"method": "turn/start", "params": {"threadId": "thr_1", "model": "gpt-5.6", "approvalPolicy": "untrusted", "collaborationMode": {"mode": "default"}}}}
+{"respond": {"id": "$id", "result": {"turn": {"id": "turn_0", "status": "inProgress"}}}}
+{"emit": {"method": "turn/completed", "params": {"threadId": "thr_1", "turn": {"id": "turn_0", "status": "completed"}}}}
+{"expect_stdin": {"method": "turn/start", "params": {"threadId": "thr_1", "model": "gpt-5.6-sol", "collaborationMode": {"settings": {"model": "gpt-5.6-sol"}}}}}
+{"respond": {"id": "$id", "result": {"turn": {"id": "turn_1", "status": "inProgress"}}}}
+{"emit": {"method": "turn/completed", "params": {"threadId": "thr_1", "turn": {"id": "turn_1", "status": "completed"}}}}
+{"expect_stdin": {"method": "turn/start", "params": {"threadId": "thr_1", "model": "gpt-5.6-sol", "effort": "high", "serviceTier": "priority"}}}
+{"respond": {"id": "$id", "result": {"turn": {"id": "turn_2", "status": "inProgress"}}}}
+{"emit": {"method": "turn/completed", "params": {"threadId": "thr_1", "turn": {"id": "turn_2", "status": "completed"}}}}
+{"expect_stdin": {"method": "turn/start", "params": {"threadId": "thr_1", "approvalPolicy": "on-request", "sandboxPolicy": {"type": "workspaceWrite"}}}}
+{"respond": {"id": "$id", "result": {"turn": {"id": "turn_3", "status": "inProgress"}}}}
+{"emit": {"method": "turn/completed", "params": {"threadId": "thr_1", "turn": {"id": "turn_3", "status": "completed"}}}}
+{"expect_stdin": {"method": "turn/start", "params": {"threadId": "thr_1", "collaborationMode": {"mode": "default"}, "additionalContext": {"minicode": {"kind": "application", "value": "Operator context"}}}}}
+{"respond": {"id": "$id", "result": {"turn": {"id": "turn_4", "status": "inProgress"}}}}
+{"emit": {"method": "turn/completed", "params": {"threadId": "thr_1", "turn": {"id": "turn_4", "status": "completed"}}}}
+{"expect_stdin": {"method": "turn/start", "params": {"threadId": "thr_1", "serviceTier": "default"}}}
+{"respond": {"id": "$id", "result": {"turn": {"id": "turn_5", "status": "inProgress"}}}}
+{"emit": {"method": "turn/completed", "params": {"threadId": "thr_1", "turn": {"id": "turn_5", "status": "completed"}}}}

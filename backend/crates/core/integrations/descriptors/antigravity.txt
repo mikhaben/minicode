@@ -1,0 +1,90 @@
+HarnessDescriptor {
+    id: HarnessId("antigravity"),
+    display_name: "Antigravity",
+    binary: BinarySpec {
+        name: "agy",
+        also: [],
+        version_names_itself: false,
+        markers: [],
+        package_names: [],
+        help_markers: [],
+    },
+    models: ModelRules {
+        bundled: [],
+        default_id: "",
+        preferred_natives: [],
+        default_first_discovered: true,
+        aliases: [],
+        native_prefix: None,
+        keep_unknown_versions: false,
+        single_unversioned_fallback: true,
+    },
+    account_provider: Some(
+        "antigravity",
+    ),
+    account_folder: Some(
+        AccountFolder {
+            env: "ANTIGRAVITY_APP_DATA_DIR",
+            default_rel: ".gemini/antigravity-cli",
+            first_of_list: false,
+            place_env: [],
+            markers: [
+                "antigravity-oauth-token",
+                "settings.json",
+            ],
+        },
+    ),
+    login_place: None,
+    capabilities: Capabilities {
+        steer: true,
+        compact: false,
+        access_modes: [
+            Supervised,
+            AutoAcceptEdits,
+            FullAccess,
+        ],
+        rewind: false,
+        native_commands: false,
+        raw_slash_commands: false,
+        rewind_by_turn_id: false,
+        user_hooks: false,
+        builtin_subagents: false,
+    },
+    access_fallbacks: [
+        (
+            Auto,
+            Supervised,
+        ),
+    ],
+    in_place: InPlaceFields {
+        model: true,
+        model_settings: true,
+        runtime_mode: true,
+        instructions: false,
+    },
+    text_runs: Some(
+        TextRunSpec {
+            timeout: 45s,
+            threads: false,
+            default_model: Some(
+                "gemini-4-hydrogen",
+            ),
+            borrowable: true,
+            model_pick: Some(
+                TextModelPick {
+                    hints: [
+                        "hydrogen",
+                        "flash-lite",
+                        "flash",
+                    ],
+                    native_needs_slash: false,
+                },
+            ),
+        },
+    ),
+    update: None,
+    native_agents: NativeAgentPolicy {
+        profiles: [],
+        reporter: Harness,
+    },
+}

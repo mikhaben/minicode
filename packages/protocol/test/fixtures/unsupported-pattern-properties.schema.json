@@ -1,0 +1,13 @@
+{
+  "$defs": {
+    "Bad": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": {
+        "^a": { "type": "string" },
+        "^b": { "type": "number" }
+      }
+    }
+  },
+  "protocol": 1
+}

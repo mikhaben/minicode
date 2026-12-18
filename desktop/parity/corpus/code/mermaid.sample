@@ -1,0 +1,25 @@
+```mermaid
+graph LR
+    start[Order placed] --> pay((Payment))
+
+    subgraph Warehouse
+        pick>Pick items]-- Packed into<br/>one box --> ship
+        check{Stock left <br/> after picking?} -.-> ship(Ship<br>by<br>courier)
+        check==>reorder(Reorder from supplier)
+    end
+
+    %% the label text below wraps onto a second line
+    pay --> pick2>Express orders skip the<br>normal queue]
+
+    %% second comment line
+    pay((Card / cash<br>or a voucher <br>with symbols)) --> done(#,;:!?&-=ü)
+
+    jp[Japanese]-->jp2((Circle 出荷));
+
+     classDef fast fill:#6cf,stroke:#222,stroke-width:2px;
+     classDef slow fill:#fc6,stroke:#222,stroke-width:3px;
+     class start,pay fast
+     class check slow
+```
+
+<!-- order flow in the warehouse -->

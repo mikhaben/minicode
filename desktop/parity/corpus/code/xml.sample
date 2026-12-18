@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A small seed catalogue -->
+<!DOCTYPE catalogue [
+  <!ENTITY nbsp "&#160;">
+]>
+<catalogue xmlns="urn:example:seeds" xmlns:xlink="http://www.w3.org/1999/xlink" updated="2024-03-04">
+   <seed id="s101" season="spring">
+      <name>Scarlet Runner Bean</name>
+      <family>Fabaceae</family>
+      <price currency="EUR">3.40</price>
+      <sown>2024-02-12</sown>
+      <notes>Climbs fast; give it a pole of at least 2&nbsp;m.</notes>
+   </seed>
+   <seed id="s102" season="summer">
+      <name>Lemon Basil</name>
+      <family>Lamiaceae</family>
+      <price currency="EUR">2.10</price>
+      <sown>2024-04-30</sown>
+      <notes><![CDATA[Pinch the tips <weekly> to keep it bushy & leafy.]]></notes>
+      <link xlink:href="https://example.org/basil" xlink:type="simple"/>
+   </seed>
+   <seed id="s103" season="autumn" heirloom="true">
+      <name>Black Spanish Radish</name>
+      <family>Brassicaceae</family>
+      <price currency="EUR">1.95</price>
+      <sown>2024-08-21</sown>
+      <notes>Stores for months in damp sand.</notes>
+   </seed>
+   <?render columns="3"?>
+</catalogue>

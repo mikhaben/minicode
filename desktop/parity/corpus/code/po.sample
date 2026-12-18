@@ -1,0 +1,37 @@
+# Example Translator <translator@example.org>, 2024.
+msgid ""
+msgstr ""
+"Project-Id-Version: tidy-notes 2.1\n"
+"POT-Creation-Date: 2024-03-14 09:15+0000\n"
+"PO-Revision-Date: 2024-03-20 18:02+0100\n"
+"Last-Translator: Example Translator <translator@example.org>\n"
+"Language-Team: German <de@translations.example.org>\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Generator: Poedit 3.4\n"
+
+#. Window title of the main editor
+#: src/editor/window.c:42
+msgid "Tidy Notes"
+msgstr "Aufgeräumte Notizen"
+
+#. Shown when a note is saved
+#: src/editor/save.c:118
+#, c-format
+msgid "Saved “%s”"
+msgstr "„%s“ gespeichert"
+
+#: src/editor/list.c:77
+msgid "%d note"
+msgid_plural "%d notes"
+msgstr[0] "%d Notiz"
+msgstr[1] "%d Notizen"
+
+#. Tooltip on the archive button
+#: src/editor/toolbar.c:203
+msgid ""
+"Move the selected notes to the archive. They stay searchable."
+msgstr "Verschiebt die ausgewählten Notizen ins Archiv. Sie bleiben durchsuchbar."

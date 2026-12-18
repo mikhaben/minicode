@@ -1,0 +1,3 @@
+{"expect_args_contain": ["usage", "--json"]}
+{"emit": {"status": "SUCCESS", "num_turns": 1, "conversation_id": "c_1", "response": "Here is how you check usage..."}}
+{"exit": 0}

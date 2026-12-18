@@ -1,0 +1,26 @@
+{
+  "displayName": "Minicode",
+  "bundleName": "Minicode",
+  "bundleIdentifier": "com.minicode.desktop",
+  "executable": "minicode",
+  "version": "0.2.0-dev",
+  "archiveName": "Minicode-darwin-arm64.zip",
+  "icons": [
+    "icons/32x32.png",
+    "icons/128x128.png",
+    "icons/128x128@2x.png",
+    "icons/icon.icns",
+    "icons/icon.ico"
+  ],
+  "resources": {
+    "macos/Assets.car": "Assets.car"
+  },
+  "category": null,
+  "payloadTarget": "host-payload",
+  "infoPlist": "Info.plist",
+  "entitlements": "Entitlements.plist",
+  "linux": {
+    "category": "DeveloperTool",
+    "resources": {}
+  }
+}

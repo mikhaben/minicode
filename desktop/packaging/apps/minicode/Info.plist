@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDisplayName</key>
+	<string>Minicode</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.minicode.desktop</string>
+	<key>CFBundleIconName</key>
+	<string>AppIcon</string>
+	<key>NSDesktopFolderUsageDescription</key>
+	<string>Minicode opens project folders you choose, including Desktop.</string>
+	<key>NSDocumentsFolderUsageDescription</key>
+	<string>Minicode opens project folders you choose, including Documents.</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>Minicode opens project folders you choose, including Downloads.</string>
+</dict>
+</plist>

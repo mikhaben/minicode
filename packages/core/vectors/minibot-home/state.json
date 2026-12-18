@@ -1,0 +1,72 @@
+[
+  {
+    "input": {
+      "name": "Mini",
+      "shape": "round",
+      "color": "mint",
+      "tone": "warm",
+      "keepInMind": "",
+      "onboarded": false,
+      "updatedAt": 1
+    },
+    "output": {
+      "kind": "onboarding",
+      "home": null
+    }
+  },
+  {
+    "input": {
+      "name": "Mini",
+      "shape": "round",
+      "color": "mint",
+      "tone": "warm",
+      "keepInMind": "",
+      "onboarded": false,
+      "updatedAt": 1,
+      "home": {
+        "sessionId": "home-1",
+        "projectId": "p-home",
+        "cwd": "/Users/synthetic"
+      }
+    },
+    "output": {
+      "kind": "onboarding",
+      "home": "home-1"
+    }
+  },
+  {
+    "input": {
+      "name": "Mini",
+      "shape": "round",
+      "color": "mint",
+      "tone": "warm",
+      "keepInMind": "",
+      "onboarded": true,
+      "updatedAt": 1
+    },
+    "output": {
+      "kind": "preparing",
+      "home": null
+    }
+  },
+  {
+    "input": {
+      "name": "Mini",
+      "shape": "round",
+      "color": "mint",
+      "tone": "warm",
+      "keepInMind": "",
+      "onboarded": true,
+      "updatedAt": 1,
+      "home": {
+        "sessionId": "home-1",
+        "projectId": "p-home",
+        "cwd": "/Users/synthetic"
+      }
+    },
+    "output": {
+      "kind": "ready",
+      "home": "home-1"
+    }
+  }
+]

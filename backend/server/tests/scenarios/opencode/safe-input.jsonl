@@ -1,0 +1,39 @@
+{"http_reject_unauthenticated": {}}
+{"http_listen": {"ready_line": "opencode server listening on http://127.0.0.1:{port}"}}
+{"expect_http": {"method": "GET", "path": "/api/info", "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}}}
+{"http_respond": {"status": 200, "body": {"version": "2.0.32"}}}
+{"expect_http": {"method": "POST", "path": "/api/session", "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}}}
+{"http_respond": {"status": 200, "body": {"data": {"id": "fixture_open"}}}}
+{"sse_wait": {"path": "/api/event"}}
+{"sse_emit": {"id": "evt", "type": "server.connected", "data": {}}}
+{"expect_http": {"method": "GET", "path": "/api/agent", "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}}}
+{"http_respond": {"status": 200, "body": {"data": [{"id": "build", "mode": "primary"}]}}}
+{"expect_http": {"method": "PATCH", "path": "/api/session/fixture_open", "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}}}
+{"http_respond": {"status": 200, "body": {"data": {"id": "fixture_open"}}}}
+{"expect_http": {"method": "POST", "path": "/api/session/fixture_open/model", "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}}}
+{"http_respond": {"status": 200, "body": {"data": {}}}}
+{"expect_http": {"method": "POST", "path": "/api/session/fixture_open/agent", "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}}}
+{"http_respond": {"status": 200, "body": {"data": {}}}}
+{"expect_http": {"method": "PUT", "path": "/api/experimental/session/fixture_open/instructions/entries/minicode", "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}}}
+{"http_respond": {"status": 200, "body": {"data": true}}}
+{"expect_http": {"method": "POST", "path": "/api/session/fixture_open/prompt", "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}, "body": {"text": "hello", "files": []}}}
+{"http_respond": {"status": 200, "body": {"data": {"id": "msg_prompt"}}}}
+{"sse_emit": {"id": "evt", "type": "session.text.delta", "data": {"sessionID": "fixture_open", "assistantMessageID": "msg", "ordinal": 0, "delta": "Working"}}}
+{"sse_emit": {"id": "evt", "type": "session.tool.called", "data": {"sessionID": "fixture_open", "assistantMessageID": "msg", "id": "safe-tool", "name": "shell", "input": {"command": "work"}}}}
+{"expect_http": {"method": "POST", "path": "/api/session/fixture_open/prompt", "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}, "body": {"text": "Next", "delivery": "steer"}}}
+{"http_respond": {"status": 200, "body": {"data": {"id": "$inboxId", "sessionID": "fixture_open", "type": "user", "delivery": "steer"}}}}
+{"sse_emit": {"id": "evt", "type": "session.text.delta", "data": {"sessionID": "fixture_open", "assistantMessageID": "msg", "ordinal": 0, "delta": "Admitted"}}}
+{"pause": "opencode.safe.consume"}
+{"sse_emit": {"id": "evt", "type": "session.tool.success", "data": {"sessionID": "fixture_open", "assistantMessageID": "msg", "id": "safe-tool", "content": [{"type": "text", "text": "done"}]}}}
+{"sse_emit": {"id": "evt", "type": "session.inbox.delivered", "data": {"sessionID": "unrelated", "inboxID": "$inboxId"}}}
+{"sse_emit": {"id": "evt", "type": "session.inbox.delivered", "data": {"sessionID": "fixture_open", "inboxID": "msg_stale"}}}
+{"sse_emit": {"id": "evt", "type": "session.inbox.delivered", "data": {"sessionID": "fixture_open", "inboxID": "$inboxId"}}}
+{"sse_emit": {"id": "evt", "type": "session.inbox.delivered", "data": {"sessionID": "fixture_open", "inboxID": "$inboxId"}}}
+{"sse_emit": {"id": "evt", "type": "session.text.delta", "data": {"sessionID": "fixture_open", "assistantMessageID": "msg2", "ordinal": 0, "delta": "Consumed"}}}
+{"expect_http": {"method": "POST", "path": "/api/session/fixture_open/prompt", "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}, "body": {"text": "Next", "delivery": "steer"}}}
+{"http_respond": {"status": 200, "body": {"data": {"id": "$inboxId", "sessionID": "fixture_open", "type": "user", "delivery": "steer"}}}}
+{"sse_emit": {"id": "evt", "type": "session.text.delta", "data": {"sessionID": "fixture_open", "assistantMessageID": "msg2", "ordinal": 0, "delta": "Second admitted"}}}
+{"pause": "opencode.safe.second"}
+{"sse_emit": {"id": "evt", "type": "session.inbox.delivered", "data": {"sessionID": "fixture_open", "inboxID": "$inboxId"}}}
+{"sse_emit": {"id": "evt", "type": "session.text.ended", "data": {"sessionID": "fixture_open", "assistantMessageID": "msg3", "ordinal": 0, "text": "Both consumed"}}}
+{"sse_emit": {"id": "evt", "type": "session.execution.succeeded", "data": {"sessionID": "fixture_open"}}}

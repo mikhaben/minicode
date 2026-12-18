@@ -1,0 +1,689 @@
+[
+  {
+    "input": {
+      "query": "app",
+      "recents": [],
+      "files": [
+        {
+          "name": "app.ts",
+          "path": "/w/src/app.ts",
+          "relative": "src/app.ts"
+        },
+        {
+          "name": "pie.ts",
+          "path": "/w/src/apple/pie.ts",
+          "relative": "src/apple/pie.ts"
+        },
+        {
+          "name": "application.md",
+          "path": "/w/docs/application.md",
+          "relative": "docs/application.md"
+        },
+        {
+          "name": "paths.ts",
+          "path": "/w/packages/core/src/paths.ts",
+          "relative": "packages/core/src/paths.ts"
+        },
+        {
+          "name": "PathPicker.tsx",
+          "path": "/w/src/PathPicker.tsx",
+          "relative": "src/PathPicker.tsx"
+        },
+        {
+          "name": "README.md",
+          "path": "/w/README.md",
+          "relative": "README.md"
+        },
+        {
+          "name": "p.ts",
+          "path": "/w/src/a/p/p.ts",
+          "relative": "src/a/p/p.ts"
+        },
+        {
+          "name": "zap.rs",
+          "path": "/w/lib/zap.rs",
+          "relative": "lib/zap.rs"
+        }
+      ]
+    },
+    "output": [
+      {
+        "path": "/w/src/app.ts",
+        "score": 438,
+        "positions": [
+          4,
+          5,
+          6
+        ]
+      },
+      {
+        "path": "/w/docs/application.md",
+        "score": 430,
+        "positions": [
+          5,
+          6,
+          7
+        ]
+      },
+      {
+        "path": "/w/src/a/p/p.ts",
+        "score": 48,
+        "positions": [
+          4,
+          6,
+          8
+        ]
+      },
+      {
+        "path": "/w/src/apple/pie.ts",
+        "score": 28,
+        "positions": [
+          4,
+          5,
+          6
+        ]
+      }
+    ]
+  },
+  {
+    "input": {
+      "query": "paths",
+      "recents": [],
+      "files": [
+        {
+          "name": "app.ts",
+          "path": "/w/src/app.ts",
+          "relative": "src/app.ts"
+        },
+        {
+          "name": "pie.ts",
+          "path": "/w/src/apple/pie.ts",
+          "relative": "src/apple/pie.ts"
+        },
+        {
+          "name": "application.md",
+          "path": "/w/docs/application.md",
+          "relative": "docs/application.md"
+        },
+        {
+          "name": "paths.ts",
+          "path": "/w/packages/core/src/paths.ts",
+          "relative": "packages/core/src/paths.ts"
+        },
+        {
+          "name": "PathPicker.tsx",
+          "path": "/w/src/PathPicker.tsx",
+          "relative": "src/PathPicker.tsx"
+        },
+        {
+          "name": "README.md",
+          "path": "/w/README.md",
+          "relative": "README.md"
+        },
+        {
+          "name": "p.ts",
+          "path": "/w/src/a/p/p.ts",
+          "relative": "src/a/p/p.ts"
+        },
+        {
+          "name": "zap.rs",
+          "path": "/w/lib/zap.rs",
+          "relative": "lib/zap.rs"
+        }
+      ]
+    },
+    "output": [
+      {
+        "path": "/w/packages/core/src/paths.ts",
+        "score": 476,
+        "positions": [
+          18,
+          19,
+          20,
+          21,
+          22
+        ]
+      },
+      {
+        "path": "/w/src/PathPicker.tsx",
+        "score": 454,
+        "positions": [
+          4,
+          5,
+          6,
+          7,
+          16
+        ]
+      }
+    ]
+  },
+  {
+    "input": {
+      "query": "pp",
+      "recents": [
+        "/w/src/a/p/p.ts"
+      ],
+      "files": [
+        {
+          "name": "app.ts",
+          "path": "/w/src/app.ts",
+          "relative": "src/app.ts"
+        },
+        {
+          "name": "pie.ts",
+          "path": "/w/src/apple/pie.ts",
+          "relative": "src/apple/pie.ts"
+        },
+        {
+          "name": "application.md",
+          "path": "/w/docs/application.md",
+          "relative": "docs/application.md"
+        },
+        {
+          "name": "paths.ts",
+          "path": "/w/packages/core/src/paths.ts",
+          "relative": "packages/core/src/paths.ts"
+        },
+        {
+          "name": "PathPicker.tsx",
+          "path": "/w/src/PathPicker.tsx",
+          "relative": "src/PathPicker.tsx"
+        },
+        {
+          "name": "README.md",
+          "path": "/w/README.md",
+          "relative": "README.md"
+        },
+        {
+          "name": "p.ts",
+          "path": "/w/src/a/p/p.ts",
+          "relative": "src/a/p/p.ts"
+        },
+        {
+          "name": "zap.rs",
+          "path": "/w/lib/zap.rs",
+          "relative": "lib/zap.rs"
+        }
+      ]
+    },
+    "output": [
+      {
+        "path": "/w/src/PathPicker.tsx",
+        "score": 422,
+        "positions": [
+          4,
+          8
+        ]
+      },
+      {
+        "path": "/w/src/app.ts",
+        "score": 410,
+        "positions": [
+          5,
+          6
+        ]
+      },
+      {
+        "path": "/w/docs/application.md",
+        "score": 402,
+        "positions": [
+          6,
+          7
+        ]
+      },
+      {
+        "path": "/w/src/a/p/p.ts",
+        "score": 268,
+        "positions": [
+          6,
+          8
+        ]
+      },
+      {
+        "path": "/w/packages/core/src/paths.ts",
+        "score": 14,
+        "positions": [
+          0,
+          18
+        ]
+      },
+      {
+        "path": "/w/src/apple/pie.ts",
+        "score": 0,
+        "positions": [
+          5,
+          6
+        ]
+      }
+    ]
+  },
+  {
+    "input": {
+      "query": "src app",
+      "recents": [],
+      "files": [
+        {
+          "name": "app.ts",
+          "path": "/w/src/app.ts",
+          "relative": "src/app.ts"
+        },
+        {
+          "name": "pie.ts",
+          "path": "/w/src/apple/pie.ts",
+          "relative": "src/apple/pie.ts"
+        },
+        {
+          "name": "application.md",
+          "path": "/w/docs/application.md",
+          "relative": "docs/application.md"
+        },
+        {
+          "name": "paths.ts",
+          "path": "/w/packages/core/src/paths.ts",
+          "relative": "packages/core/src/paths.ts"
+        },
+        {
+          "name": "PathPicker.tsx",
+          "path": "/w/src/PathPicker.tsx",
+          "relative": "src/PathPicker.tsx"
+        },
+        {
+          "name": "README.md",
+          "path": "/w/README.md",
+          "relative": "README.md"
+        },
+        {
+          "name": "p.ts",
+          "path": "/w/src/a/p/p.ts",
+          "relative": "src/a/p/p.ts"
+        },
+        {
+          "name": "zap.rs",
+          "path": "/w/lib/zap.rs",
+          "relative": "lib/zap.rs"
+        }
+      ]
+    },
+    "output": [
+      {
+        "path": "/w/src/a/p/p.ts",
+        "score": 80,
+        "positions": [
+          0,
+          1,
+          2,
+          4,
+          6,
+          8
+        ]
+      },
+      {
+        "path": "/w/src/app.ts",
+        "score": 68,
+        "positions": [
+          0,
+          1,
+          2,
+          4,
+          5,
+          6
+        ]
+      },
+      {
+        "path": "/w/src/apple/pie.ts",
+        "score": 56,
+        "positions": [
+          0,
+          1,
+          2,
+          4,
+          5,
+          6
+        ]
+      }
+    ]
+  },
+  {
+    "input": {
+      "query": "PP",
+      "recents": [],
+      "files": [
+        {
+          "name": "app.ts",
+          "path": "/w/src/app.ts",
+          "relative": "src/app.ts"
+        },
+        {
+          "name": "pie.ts",
+          "path": "/w/src/apple/pie.ts",
+          "relative": "src/apple/pie.ts"
+        },
+        {
+          "name": "application.md",
+          "path": "/w/docs/application.md",
+          "relative": "docs/application.md"
+        },
+        {
+          "name": "paths.ts",
+          "path": "/w/packages/core/src/paths.ts",
+          "relative": "packages/core/src/paths.ts"
+        },
+        {
+          "name": "PathPicker.tsx",
+          "path": "/w/src/PathPicker.tsx",
+          "relative": "src/PathPicker.tsx"
+        },
+        {
+          "name": "README.md",
+          "path": "/w/README.md",
+          "relative": "README.md"
+        },
+        {
+          "name": "p.ts",
+          "path": "/w/src/a/p/p.ts",
+          "relative": "src/a/p/p.ts"
+        },
+        {
+          "name": "zap.rs",
+          "path": "/w/lib/zap.rs",
+          "relative": "lib/zap.rs"
+        }
+      ]
+    },
+    "output": [
+      {
+        "path": "/w/src/PathPicker.tsx",
+        "score": 422,
+        "positions": [
+          4,
+          8
+        ]
+      },
+      {
+        "path": "/w/src/app.ts",
+        "score": 410,
+        "positions": [
+          5,
+          6
+        ]
+      },
+      {
+        "path": "/w/docs/application.md",
+        "score": 402,
+        "positions": [
+          6,
+          7
+        ]
+      },
+      {
+        "path": "/w/src/a/p/p.ts",
+        "score": 28,
+        "positions": [
+          6,
+          8
+        ]
+      },
+      {
+        "path": "/w/packages/core/src/paths.ts",
+        "score": 14,
+        "positions": [
+          0,
+          18
+        ]
+      },
+      {
+        "path": "/w/src/apple/pie.ts",
+        "score": 0,
+        "positions": [
+          5,
+          6
+        ]
+      }
+    ]
+  },
+  {
+    "input": {
+      "query": "zzz",
+      "recents": [],
+      "files": [
+        {
+          "name": "app.ts",
+          "path": "/w/src/app.ts",
+          "relative": "src/app.ts"
+        },
+        {
+          "name": "pie.ts",
+          "path": "/w/src/apple/pie.ts",
+          "relative": "src/apple/pie.ts"
+        },
+        {
+          "name": "application.md",
+          "path": "/w/docs/application.md",
+          "relative": "docs/application.md"
+        },
+        {
+          "name": "paths.ts",
+          "path": "/w/packages/core/src/paths.ts",
+          "relative": "packages/core/src/paths.ts"
+        },
+        {
+          "name": "PathPicker.tsx",
+          "path": "/w/src/PathPicker.tsx",
+          "relative": "src/PathPicker.tsx"
+        },
+        {
+          "name": "README.md",
+          "path": "/w/README.md",
+          "relative": "README.md"
+        },
+        {
+          "name": "p.ts",
+          "path": "/w/src/a/p/p.ts",
+          "relative": "src/a/p/p.ts"
+        },
+        {
+          "name": "zap.rs",
+          "path": "/w/lib/zap.rs",
+          "relative": "lib/zap.rs"
+        }
+      ]
+    },
+    "output": []
+  },
+  {
+    "input": {
+      "query": "  ",
+      "recents": [
+        "/w/README.md",
+        "/w/gone.ts",
+        "/w/README.md",
+        "/w/src/app.ts"
+      ],
+      "files": [
+        {
+          "name": "app.ts",
+          "path": "/w/src/app.ts",
+          "relative": "src/app.ts"
+        },
+        {
+          "name": "pie.ts",
+          "path": "/w/src/apple/pie.ts",
+          "relative": "src/apple/pie.ts"
+        },
+        {
+          "name": "application.md",
+          "path": "/w/docs/application.md",
+          "relative": "docs/application.md"
+        },
+        {
+          "name": "paths.ts",
+          "path": "/w/packages/core/src/paths.ts",
+          "relative": "packages/core/src/paths.ts"
+        },
+        {
+          "name": "PathPicker.tsx",
+          "path": "/w/src/PathPicker.tsx",
+          "relative": "src/PathPicker.tsx"
+        },
+        {
+          "name": "README.md",
+          "path": "/w/README.md",
+          "relative": "README.md"
+        },
+        {
+          "name": "p.ts",
+          "path": "/w/src/a/p/p.ts",
+          "relative": "src/a/p/p.ts"
+        },
+        {
+          "name": "zap.rs",
+          "path": "/w/lib/zap.rs",
+          "relative": "lib/zap.rs"
+        }
+      ]
+    },
+    "output": [
+      {
+        "path": "/w/README.md",
+        "score": 0,
+        "positions": []
+      },
+      {
+        "path": "/w/src/app.ts",
+        "score": 0,
+        "positions": []
+      }
+    ]
+  },
+  {
+    "input": {
+      "query": "",
+      "recents": [
+        "/w/README.md",
+        "/w/src/app.ts"
+      ],
+      "limit": 1,
+      "files": [
+        {
+          "name": "app.ts",
+          "path": "/w/src/app.ts",
+          "relative": "src/app.ts"
+        },
+        {
+          "name": "pie.ts",
+          "path": "/w/src/apple/pie.ts",
+          "relative": "src/apple/pie.ts"
+        },
+        {
+          "name": "application.md",
+          "path": "/w/docs/application.md",
+          "relative": "docs/application.md"
+        },
+        {
+          "name": "paths.ts",
+          "path": "/w/packages/core/src/paths.ts",
+          "relative": "packages/core/src/paths.ts"
+        },
+        {
+          "name": "PathPicker.tsx",
+          "path": "/w/src/PathPicker.tsx",
+          "relative": "src/PathPicker.tsx"
+        },
+        {
+          "name": "README.md",
+          "path": "/w/README.md",
+          "relative": "README.md"
+        },
+        {
+          "name": "p.ts",
+          "path": "/w/src/a/p/p.ts",
+          "relative": "src/a/p/p.ts"
+        },
+        {
+          "name": "zap.rs",
+          "path": "/w/lib/zap.rs",
+          "relative": "lib/zap.rs"
+        }
+      ]
+    },
+    "output": [
+      {
+        "path": "/w/README.md",
+        "score": 0,
+        "positions": []
+      }
+    ]
+  },
+  {
+    "input": {
+      "query": "a",
+      "recents": [],
+      "limit": 3,
+      "files": [
+        {
+          "name": "app.ts",
+          "path": "/w/src/app.ts",
+          "relative": "src/app.ts"
+        },
+        {
+          "name": "pie.ts",
+          "path": "/w/src/apple/pie.ts",
+          "relative": "src/apple/pie.ts"
+        },
+        {
+          "name": "application.md",
+          "path": "/w/docs/application.md",
+          "relative": "docs/application.md"
+        },
+        {
+          "name": "paths.ts",
+          "path": "/w/packages/core/src/paths.ts",
+          "relative": "packages/core/src/paths.ts"
+        },
+        {
+          "name": "PathPicker.tsx",
+          "path": "/w/src/PathPicker.tsx",
+          "relative": "src/PathPicker.tsx"
+        },
+        {
+          "name": "README.md",
+          "path": "/w/README.md",
+          "relative": "README.md"
+        },
+        {
+          "name": "p.ts",
+          "path": "/w/src/a/p/p.ts",
+          "relative": "src/a/p/p.ts"
+        },
+        {
+          "name": "zap.rs",
+          "path": "/w/lib/zap.rs",
+          "relative": "lib/zap.rs"
+        }
+      ]
+    },
+    "output": [
+      {
+        "path": "/w/src/app.ts",
+        "score": 414,
+        "positions": [
+          4
+        ]
+      },
+      {
+        "path": "/w/docs/application.md",
+        "score": 406,
+        "positions": [
+          5
+        ]
+      },
+      {
+        "path": "/w/lib/zap.rs",
+        "score": 400,
+        "positions": [
+          5
+        ]
+      }
+    ]
+  }
+]

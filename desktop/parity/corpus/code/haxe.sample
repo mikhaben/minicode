@@ -1,0 +1,34 @@
+// Inventory.hx
+class Inventory {
+  // The program starts in the static main function
+  static function main() {
+    // Anonymous structures.
+    var hammer = { name: "Claw hammer", kind: Tool(450) }
+    var nails = { name: "Nails", kind: Supply(200, "pcs") }
+
+    // Pattern matching on enum values; a switch is an expression.
+    var label = switch [hammer.kind, nails.kind] {
+      case [Tool(grams), Supply(count, _)] if (grams > 400):
+        'heavy kit with $count items';
+
+      case [Tool(_), Supply(_, unit)] |
+           [Supply(_, unit), Tool(_)]: 'kit measured in $unit';
+
+      case _: "unsorted";
+    }
+    // String interpolation with an expression.
+    trace('${hammer.name}: ${label.toUpperCase()}');
+  }
+}
+
+// A named structure type.
+typedef Item = { name: String, kind: Kind }
+
+// Enum constructors can carry data.
+enum Kind {
+  Tool(weightGrams:Int);
+  Supply(count:Int, unit:String);
+}
+
+// A simple enum.
+enum Shelf { Top; Middle; Bottom; }

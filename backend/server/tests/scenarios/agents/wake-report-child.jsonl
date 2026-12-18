@@ -1,0 +1,10 @@
+{"expect_stdin": {"type": "control_request", "request": {"subtype": "initialize"}}}
+{"emit": {"type": "control_response", "response": {"subtype": "success", "request_id": "mc_1", "response": {}}}}
+{"expect_stdin": {"type": "user"}}
+{"emit": {"type": "system", "subtype": "init", "session_id": "55555555-5555-4555-8555-555555555555", "model": "claude-sonnet-5", "capabilities": ["msg_lifecycle_v1", "interrupt_cancel_queued_v1"]}}
+{"emit": {"type": "system", "subtype": "session_state_changed", "state": "running", "session_id": "55555555-5555-4555-8555-555555555555"}}
+{"emit": {"type": "stream_event", "event": {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": "Building"}}}}
+{"pause": "agents.child_turn"}
+{"emit": {"type": "assistant", "session_id": "55555555-5555-4555-8555-555555555555", "message": {"id": "msg_51", "role": "assistant", "content": [{"type": "text", "text": "Built."}]}}}
+{"emit": {"type": "result", "subtype": "success", "is_error": false, "session_id": "55555555-5555-4555-8555-555555555555", "usage": {"input_tokens": 10, "output_tokens": 4}}}
+{"emit": {"type": "system", "subtype": "session_state_changed", "state": "idle", "session_id": "55555555-5555-4555-8555-555555555555"}}

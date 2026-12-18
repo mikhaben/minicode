@@ -1,0 +1,13 @@
+{"expect_args_contain": ["--model", "claude-sonnet-5", "--permission-mode", "default"]}
+{"expect_stdin": {"type": "control_request", "request": {"subtype": "initialize"}}}
+{"emit": {"type": "control_response", "response": {"subtype": "success", "request_id": "mc_1", "response": {}}}}
+{"expect_stdin": {"type": "user", "message": {"role": "user", "content": [{"type": "text", "text": "Say hello"}]}}}
+{"emit": {"type": "system", "subtype": "init", "session_id": "55555555-5555-4555-8555-555555555555", "model": "claude-sonnet-5"}}
+{"emit": {"type": "system", "subtype": "session_state_changed", "state": "running", "session_id": "55555555-5555-4555-8555-555555555555"}}
+{"emit": {"type": "assistant", "session_id": "55555555-5555-4555-8555-555555555555", "message": {"id": "msg_51", "role": "assistant", "content": [{"type": "tool_use", "id": "toolu_51", "name": "Bash", "input": {"command": "ls", "description": "List files"}}]}}}
+{"emit": {"type": "control_request", "request_id": "perm_51", "request": {"subtype": "can_use_tool", "tool_name": "Bash", "input": {"command": "ls", "description": "List files"}, "tool_use_id": "toolu_51"}}}
+{"expect_stdin": {"type": "control_response", "response": {"subtype": "success", "request_id": "perm_51", "response": {"behavior": "allow"}}}}
+{"emit": {"type": "user", "session_id": "55555555-5555-4555-8555-555555555555", "message": {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "toolu_51", "content": "README.md\nsrc"}]}}}
+{"emit": {"type": "assistant", "session_id": "55555555-5555-4555-8555-555555555555", "message": {"id": "msg_52", "role": "assistant", "content": [{"type": "text", "text": "Hello."}]}}}
+{"emit": {"type": "result", "subtype": "success", "is_error": false, "session_id": "55555555-5555-4555-8555-555555555555", "total_cost_usd": 0.01, "usage": {"input_tokens": 10, "output_tokens": 4}}}
+{"emit": {"type": "system", "subtype": "session_state_changed", "state": "idle", "session_id": "55555555-5555-4555-8555-555555555555"}}

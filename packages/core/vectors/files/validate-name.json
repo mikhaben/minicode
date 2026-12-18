@@ -1,0 +1,186 @@
+[
+  {
+    "input": {
+      "raw": "a/b",
+      "siblings": []
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "raw": "/a",
+      "siblings": []
+    },
+    "output": {
+      "severity": "error",
+      "kind": "slash"
+    }
+  },
+  {
+    "input": {
+      "raw": "\\a",
+      "siblings": []
+    },
+    "output": {
+      "severity": "error",
+      "kind": "slash"
+    }
+  },
+  {
+    "input": {
+      "raw": "..",
+      "siblings": []
+    },
+    "output": {
+      "severity": "error",
+      "kind": "invalid",
+      "name": ".."
+    }
+  },
+  {
+    "input": {
+      "raw": "a/../b",
+      "siblings": []
+    },
+    "output": {
+      "severity": "error",
+      "kind": "invalid",
+      "name": "a/../b"
+    }
+  },
+  {
+    "input": {
+      "raw": "A",
+      "siblings": [
+        "a"
+      ]
+    },
+    "output": {
+      "severity": "error",
+      "kind": "exists",
+      "name": "A"
+    }
+  },
+  {
+    "input": {
+      "raw": "Ä.md",
+      "siblings": [
+        "ä.MD"
+      ]
+    },
+    "output": {
+      "severity": "error",
+      "kind": "exists",
+      "name": "Ä.md"
+    }
+  },
+  {
+    "input": {
+      "raw": " a",
+      "siblings": []
+    },
+    "output": {
+      "severity": "warning",
+      "kind": "whitespace"
+    }
+  },
+  {
+    "input": {
+      "raw": "a/b ",
+      "siblings": []
+    },
+    "output": {
+      "severity": "warning",
+      "kind": "whitespace"
+    }
+  },
+  {
+    "input": {
+      "raw": "a/ /b",
+      "siblings": []
+    },
+    "output": {
+      "severity": "error",
+      "kind": "invalid",
+      "name": "a/ /b"
+    }
+  },
+  {
+    "input": {
+      "raw": "",
+      "siblings": []
+    },
+    "output": {
+      "severity": "error",
+      "kind": "empty"
+    }
+  },
+  {
+    "input": {
+      "raw": "  ",
+      "siblings": []
+    },
+    "output": {
+      "severity": "error",
+      "kind": "empty"
+    }
+  },
+  {
+    "input": {
+      "raw": "\t/",
+      "siblings": []
+    },
+    "output": {
+      "severity": "error",
+      "kind": "empty"
+    }
+  },
+  {
+    "input": {
+      "raw": "\tsrc/new.ts/",
+      "siblings": [
+        "src"
+      ]
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "raw": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "siblings": []
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "raw": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "siblings": []
+    },
+    "output": {
+      "severity": "error",
+      "kind": "invalid",
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    }
+  },
+  {
+    "input": {
+      "raw": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "siblings": []
+    },
+    "output": {
+      "severity": "error",
+      "kind": "invalid",
+      "name": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+    }
+  },
+  {
+    "input": {
+      "raw": " name",
+      "siblings": []
+    },
+    "output": {
+      "severity": "warning",
+      "kind": "whitespace"
+    }
+  }
+]

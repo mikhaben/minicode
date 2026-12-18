@@ -1,0 +1,17 @@
+<h2>Upcoming Workshops</h2>
+<ol class="workshops">
+  {% assign open_workshops = collections.workshops.products | where: "available", true %}
+  {% for workshop in open_workshops limit: 3 %}
+    <li class="{% cycle 'odd', 'even' %}">
+      <a href="{{ workshop.url | within: collection }}">
+        {{ workshop.featured_image | image_url: width: 320 | image_tag: alt: workshop.title }}
+        {{workshop.title | upcase}}
+      </a>
+      {% if workshop.price > 0 %}{{ workshop.price | money }}{% else %}Free{% endif %}
+    </li>
+  {% else %}
+    <li>No workshops are open right now.</li>
+  {% endfor %}
+</ol>
+
+{%- comment -%} Shows the next three open workshops with their prices. {%- endcomment -%}

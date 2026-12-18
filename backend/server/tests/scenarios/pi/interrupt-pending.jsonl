@@ -1,0 +1,11 @@
+{"expect_stdin": {"type": "get_state"}}
+{"respond": {"type": "response", "id": "$id", "command": "get_state", "success": true, "data": {"sessionId": "pi-s1", "model": {"provider": "anthropic", "id": "claude-sonnet-5", "contextWindow": 200000}, "thinkingLevel": "medium", "isStreaming": false, "isCompacting": false, "pendingMessageCount": 0}}}
+{"expect_stdin": {"type": "prompt"}}
+{"respond": {"type": "response", "id": "$id", "command": "prompt", "success": true, "data": {"disposition": "started"}}}
+{"emit": {"type": "extension_ui_request", "id": "q1", "method": "input", "title": "Instructions"}}
+{"emit": {"type": "extension_ui_request", "id": "c1", "method": "confirm", "title": "Allow bash?"}}
+{"expect_stdin": {"type": "extension_ui_response"}}
+{"expect_stdin": {"type": "extension_ui_response"}}
+{"expect_stdin": {"type": "abort"}}
+{"respond": {"type": "response", "id": "$id", "command": "abort", "success": true}}
+{"emit": {"type": "message_update", "assistantMessageEvent": {"type": "text_delta", "delta": "after the stop"}}}

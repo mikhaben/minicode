@@ -1,0 +1,54 @@
+-- blink_counter_board.vhd
+
+-- purpose      :   board wrapper for a blinking counter
+-- revision     :   3
+
+-- Behaviour:
+  -- counts up on every slow tick and shows the value on the LEDs
+
+-- connections:
+   -- Reset (rst)          : KEY[0]
+    -- Speed (fast)        : SW[0]
+    -- Count (leds)        : LEDG[3:0]
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity blink_counter_board is
+    generic (
+        WIDTH   : integer := 4;
+        DIVIDER : natural := 25_000_000
+    );
+
+    port(
+        CLOCK_50: in std_logic;
+        KEY : in std_logic_vector(0 downto 0);
+        SW : in std_logic_vector(0 downto 0);
+        LEDG : out std_logic_vector(WIDTH-1 downto 0)
+        );
+end blink_counter_board;
+
+architecture rtl of blink_counter_board is
+    signal tick : std_logic := '0';
+begin
+    divider: process (CLOCK_50)
+        variable n : natural range 0 to DIVIDER := 0;
+    begin
+        if rising_edge(CLOCK_50) then
+            if n = DIVIDER / 2 or (SW(0) = '1' and n = DIVIDER / 8) then
+                tick <= '1';
+                n := 0;
+            else
+                tick <= '0';
+                n := n + 1;
+            end if;
+        end if;
+    end process;
+
+    counter: entity work.up_counter
+    generic map (WIDTH => WIDTH)
+    port map (clk=>CLOCK_50, rst=>not KEY(0),
+                    enable => tick,
+                    count => LEDG);
+end rtl;

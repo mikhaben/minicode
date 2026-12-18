@@ -1,0 +1,552 @@
+[
+  {
+    "input": {
+      "list": "elements"
+    },
+    "output": [
+      "svg",
+      "g",
+      "defs",
+      "title",
+      "desc",
+      "path",
+      "rect",
+      "circle",
+      "ellipse",
+      "line",
+      "polyline",
+      "polygon",
+      "text",
+      "tspan",
+      "linearGradient",
+      "radialGradient",
+      "stop",
+      "clipPath",
+      "mask",
+      "pattern",
+      "marker",
+      "symbol",
+      "use"
+    ]
+  },
+  {
+    "input": {
+      "list": "attributes"
+    },
+    "output": [
+      "id",
+      "style",
+      "transform",
+      "x",
+      "y",
+      "x1",
+      "y1",
+      "x2",
+      "y2",
+      "cx",
+      "cy",
+      "r",
+      "rx",
+      "ry",
+      "fx",
+      "fy",
+      "fr",
+      "width",
+      "height",
+      "d",
+      "points",
+      "viewBox",
+      "preserveAspectRatio",
+      "dx",
+      "dy",
+      "rotate",
+      "textLength",
+      "lengthAdjust",
+      "offset",
+      "gradientUnits",
+      "gradientTransform",
+      "spreadMethod",
+      "stop-color",
+      "stop-opacity",
+      "patternUnits",
+      "patternContentUnits",
+      "patternTransform",
+      "markerUnits",
+      "markerWidth",
+      "markerHeight",
+      "refX",
+      "refY",
+      "orient",
+      "maskUnits",
+      "maskContentUnits",
+      "clipPathUnits",
+      "href",
+      "xlink:href",
+      "fill",
+      "fill-opacity",
+      "fill-rule",
+      "stroke",
+      "stroke-width",
+      "stroke-opacity",
+      "stroke-linecap",
+      "stroke-linejoin",
+      "stroke-miterlimit",
+      "stroke-dasharray",
+      "stroke-dashoffset",
+      "opacity",
+      "color",
+      "visibility",
+      "display",
+      "clip-path",
+      "clip-rule",
+      "mask",
+      "marker-start",
+      "marker-mid",
+      "marker-end",
+      "vector-effect",
+      "font-family",
+      "font-size",
+      "font-weight",
+      "font-style",
+      "font-variant",
+      "font-stretch",
+      "letter-spacing",
+      "word-spacing",
+      "text-anchor",
+      "text-decoration",
+      "dominant-baseline",
+      "alignment-baseline",
+      "baseline-shift"
+    ]
+  },
+  {
+    "input": {
+      "list": "textParents"
+    },
+    "output": [
+      "text",
+      "tspan"
+    ]
+  },
+  {
+    "input": {
+      "drawable": "stroke-width"
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "drawable": "strokeWidth"
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "drawable": "xlinkHref"
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "drawable": "xlink:href"
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "drawable": "xlink-href"
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "drawable": "viewBox"
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "drawable": "ID"
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "drawable": "ref"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "drawable": "key"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "drawable": "onPress"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "drawable": "className"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "drawable": "class"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "drawable": "xmlns"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "drawable": "children"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "drawable": "dangerouslySetInnerHTML"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "textParent": "text"
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "textParent": "tspan"
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "textParent": "g"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "textParent": "svg"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "textParent": "rect"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "textParent": "title"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "textParent": "desc"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "element": "svg"
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "element": "g"
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "element": "use"
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "element": "text"
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "element": "linearGradient"
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "element": "image"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "element": "foreignObject"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "element": "script"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "element": "style"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "element": "a"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "element": "animate"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "element": "set"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "element": "feImage"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "element": "SVG"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "element": "svg:rect"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "element": "Use"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "text": "a &lt; b &#x2192;"
+    },
+    "output": "a < b →"
+  },
+  {
+    "input": {
+      "text": "a &lt; b &amp; c &#x2192;"
+    },
+    "output": "a < b & c →"
+  },
+  {
+    "input": {
+      "text": "&#65;&#x42;&quot;&apos;&gt;"
+    },
+    "output": "AB\"'>"
+  },
+  {
+    "input": {
+      "text": "plain"
+    },
+    "output": "plain"
+  },
+  {
+    "input": {
+      "text": "&nbsp;"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "text": "a & b"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "text": "&#xD800;"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "text": "&#x110000;"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "text": "&#x;"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "text": "&#xZZ;"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "attribute": "fill",
+      "value": "url(#g)"
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "attribute": "fill",
+      "value": "url( 'file:///etc/hosts' )"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "attribute": "fill",
+      "value": "url(https://tracker.invalid/p)"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "attribute": "style",
+      "value": "fill:url(\"http://x\")"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "attribute": "href",
+      "value": "#a"
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "attribute": "href",
+      "value": "https://tracker.invalid/p.png?d=secret"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "attribute": "xlinkHref",
+      "value": "#a"
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "attribute": "xlinkHref",
+      "value": "file:///etc/hosts"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "attribute": "xlink:href",
+      "value": "https://x"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "attribute": "x:href",
+      "value": "https://x/a.svg#b"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "attribute": "onLoad",
+      "value": "x()"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "attribute": "onclick",
+      "value": "x"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "attribute": "fill",
+      "value": "JavaScript:x"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "attribute": "style",
+      "value": "@import url(x)"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "attribute": "width",
+      "value": "expression(1)"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "attribute": "offset",
+      "value": "0"
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "attribute": "opacity",
+      "value": ".5"
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "attribute": "id",
+      "value": "a"
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "attribute": "fill",
+      "value": "var(--accent)"
+    },
+    "output": true
+  }
+]

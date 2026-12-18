@@ -1,0 +1,39 @@
+# Who may read and change a shop's catalogue
+actor User {}
+
+resource Shop {
+  roles = ["clerk", "manager", "owner"];
+  permissions = ["read", "edit", "price", "delete"];
+
+  "read" if "clerk";
+  "edit" if "manager";
+  "price" if "manager";
+  "delete" if "owner";
+
+  "clerk" if "manager";
+  "manager" if "owner";
+}
+
+resource Lantern {
+  permissions = ["read", "edit"];
+  relations = { shop: Shop };
+
+  "read" if "read" on "shop";
+  "edit" if "edit" on "shop";
+}
+
+has_relation(shop: Shop, "shop", lantern: Lantern) if
+  lantern.shop_id = shop.id;
+
+has_role(user: User, name: String, shop: Shop) if
+  role in user.roles and
+  role matches { name: name, shop_id: shop.id };
+
+# Suspended accounts may only read.
+allow(user: User, "read", resource) if
+  user.suspended = true and
+  has_permission(user, "read", resource);
+
+allow(user: User, action: String, resource) if
+  not user.suspended and
+  has_permission(user, action, resource);

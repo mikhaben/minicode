@@ -1,0 +1,522 @@
+[
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1793910000000,
+      "now": 1793908800000,
+      "clock": "12h",
+      "locale": "en-US"
+    },
+    "output": "in 20m at 3:20 PM"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1793910000000,
+      "now": 1793908800000,
+      "clock": "24h",
+      "locale": "en-US"
+    },
+    "output": "in 20m at 15:20"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1793910000000,
+      "now": 1793908800000,
+      "clock": "12h",
+      "locale": "en-GB"
+    },
+    "output": "in 20m at 3:20 pm"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1793910000000,
+      "now": 1793908800000,
+      "clock": "24h",
+      "locale": "en-GB"
+    },
+    "output": "in 20m at 15:20"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1793908830000,
+      "now": 1793908800000,
+      "clock": "12h",
+      "locale": "en-US"
+    },
+    "output": "in 1m at 3:00 PM"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1793908830000,
+      "now": 1793908800000,
+      "clock": "24h",
+      "locale": "en-US"
+    },
+    "output": "in 1m at 15:00"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1793908830000,
+      "now": 1793908800000,
+      "clock": "12h",
+      "locale": "en-GB"
+    },
+    "output": "in 1m at 3:00 pm"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1793908830000,
+      "now": 1793908800000,
+      "clock": "24h",
+      "locale": "en-GB"
+    },
+    "output": "in 1m at 15:00"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1793912340000,
+      "now": 1793908800000,
+      "clock": "12h",
+      "locale": "en-US"
+    },
+    "output": "in 59m at 3:59 PM"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1793912340000,
+      "now": 1793908800000,
+      "clock": "24h",
+      "locale": "en-US"
+    },
+    "output": "in 59m at 15:59"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1793912340000,
+      "now": 1793908800000,
+      "clock": "12h",
+      "locale": "en-GB"
+    },
+    "output": "in 59m at 3:59 pm"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1793912340000,
+      "now": 1793908800000,
+      "clock": "24h",
+      "locale": "en-GB"
+    },
+    "output": "in 59m at 15:59"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1793912400000,
+      "now": 1793908800000,
+      "clock": "12h",
+      "locale": "en-US"
+    },
+    "output": "in 1h at 4:00 PM"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1793912400000,
+      "now": 1793908800000,
+      "clock": "24h",
+      "locale": "en-US"
+    },
+    "output": "in 1h at 16:00"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1793912400000,
+      "now": 1793908800000,
+      "clock": "12h",
+      "locale": "en-GB"
+    },
+    "output": "in 1h at 4:00 pm"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1793912400000,
+      "now": 1793908800000,
+      "clock": "24h",
+      "locale": "en-GB"
+    },
+    "output": "in 1h at 16:00"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1793926800000,
+      "now": 1793908800000,
+      "clock": "12h",
+      "locale": "en-US"
+    },
+    "output": "in 5h at 8:00 PM"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1793926800000,
+      "now": 1793908800000,
+      "clock": "24h",
+      "locale": "en-US"
+    },
+    "output": "in 5h at 20:00"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1793926800000,
+      "now": 1793908800000,
+      "clock": "12h",
+      "locale": "en-GB"
+    },
+    "output": "in 5h at 8:00 pm"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1793926800000,
+      "now": 1793908800000,
+      "clock": "24h",
+      "locale": "en-GB"
+    },
+    "output": "in 5h at 20:00"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1793995140000,
+      "now": 1793908800000,
+      "clock": "12h",
+      "locale": "en-US"
+    },
+    "output": "in 23h at 2:59 PM"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1793995140000,
+      "now": 1793908800000,
+      "clock": "24h",
+      "locale": "en-US"
+    },
+    "output": "in 23h at 14:59"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1793995140000,
+      "now": 1793908800000,
+      "clock": "12h",
+      "locale": "en-GB"
+    },
+    "output": "in 23h at 2:59 pm"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1793995140000,
+      "now": 1793908800000,
+      "clock": "24h",
+      "locale": "en-GB"
+    },
+    "output": "in 23h at 14:59"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1793995200000,
+      "now": 1793908800000,
+      "clock": "12h",
+      "locale": "en-US"
+    },
+    "output": "next Fri 3:00 PM"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1793995200000,
+      "now": 1793908800000,
+      "clock": "24h",
+      "locale": "en-US"
+    },
+    "output": "next Fri 15:00"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1793995200000,
+      "now": 1793908800000,
+      "clock": "12h",
+      "locale": "en-GB"
+    },
+    "output": "next Fri 3:00 pm"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1793995200000,
+      "now": 1793908800000,
+      "clock": "24h",
+      "locale": "en-GB"
+    },
+    "output": "next Fri 15:00"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1794513540000,
+      "now": 1793908800000,
+      "clock": "12h",
+      "locale": "en-US"
+    },
+    "output": "next Thu 2:59 PM"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1794513540000,
+      "now": 1793908800000,
+      "clock": "24h",
+      "locale": "en-US"
+    },
+    "output": "next Thu 14:59"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1794513540000,
+      "now": 1793908800000,
+      "clock": "12h",
+      "locale": "en-GB"
+    },
+    "output": "next Thu 2:59 pm"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1794513540000,
+      "now": 1793908800000,
+      "clock": "24h",
+      "locale": "en-GB"
+    },
+    "output": "next Thu 14:59"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1794513600000,
+      "now": 1793908800000,
+      "clock": "12h",
+      "locale": "en-US"
+    },
+    "output": "Nov 12 3:00 PM"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1794513600000,
+      "now": 1793908800000,
+      "clock": "24h",
+      "locale": "en-US"
+    },
+    "output": "Nov 12 15:00"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1794513600000,
+      "now": 1793908800000,
+      "clock": "12h",
+      "locale": "en-GB"
+    },
+    "output": "12 Nov 3:00 pm"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1794513600000,
+      "now": 1793908800000,
+      "clock": "24h",
+      "locale": "en-GB"
+    },
+    "output": "12 Nov 15:00"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1797082200000,
+      "now": 1793908800000,
+      "clock": "12h",
+      "locale": "en-US"
+    },
+    "output": "Dec 12 8:30 AM"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1797082200000,
+      "now": 1793908800000,
+      "clock": "24h",
+      "locale": "en-US"
+    },
+    "output": "Dec 12 08:30"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1797082200000,
+      "now": 1793908800000,
+      "clock": "12h",
+      "locale": "en-GB"
+    },
+    "output": "12 Dec 8:30 am"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1797082200000,
+      "now": 1793908800000,
+      "clock": "24h",
+      "locale": "en-GB"
+    },
+    "output": "12 Dec 08:30"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1799760600000,
+      "now": 1793908800000,
+      "clock": "12h",
+      "locale": "en-US"
+    },
+    "output": "Jan 12, 2027, 8:30 AM"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1799760600000,
+      "now": 1793908800000,
+      "clock": "24h",
+      "locale": "en-US"
+    },
+    "output": "Jan 12, 2027, 08:30"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1799760600000,
+      "now": 1793908800000,
+      "clock": "12h",
+      "locale": "en-GB"
+    },
+    "output": "12 Jan 2027, 8:30 am"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1799760600000,
+      "now": 1793908800000,
+      "clock": "24h",
+      "locale": "en-GB"
+    },
+    "output": "12 Jan 2027, 08:30"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1798896600000,
+      "now": 1798642800000,
+      "clock": "12h",
+      "locale": "en-US"
+    },
+    "output": "next Sat 8:30 AM"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1798896600000,
+      "now": 1798642800000,
+      "clock": "24h",
+      "locale": "en-US"
+    },
+    "output": "next Sat 08:30"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1798896600000,
+      "now": 1798642800000,
+      "clock": "12h",
+      "locale": "en-GB"
+    },
+    "output": "next Sat 8:30 am"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1798896600000,
+      "now": 1798642800000,
+      "clock": "24h",
+      "locale": "en-GB"
+    },
+    "output": "next Sat 08:30"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1799760600000,
+      "now": 1798642800000,
+      "clock": "12h",
+      "locale": "en-US"
+    },
+    "output": "Jan 12, 2027, 8:30 AM"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1799760600000,
+      "now": 1798642800000,
+      "clock": "24h",
+      "locale": "en-US"
+    },
+    "output": "Jan 12, 2027, 08:30"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1799760600000,
+      "now": 1798642800000,
+      "clock": "12h",
+      "locale": "en-GB"
+    },
+    "output": "12 Jan 2027, 8:30 am"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "at": 1799760600000,
+      "now": 1798642800000,
+      "clock": "24h",
+      "locale": "en-GB"
+    },
+    "output": "12 Jan 2027, 08:30"
+  }
+]

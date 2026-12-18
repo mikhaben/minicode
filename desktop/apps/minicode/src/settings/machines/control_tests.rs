@@ -1,0 +1,365 @@
+use super::*;
+use crate::settings::flow_tests::Fixture;
+use crate::settings::view::control_tests::{click, press_debug};
+use gpui::{TestAppContext, px, size};
+
+#[gpui::test]
+fn connections_visible_nodes_actions_and_add_rows_open_their_real_targets(cx: &mut TestAppContext) {
+    let fixture = Fixture::new(cx);
+    cx.update(minicode_ui::locator::start_locating);
+    let (page, cx) = cx.add_window_view(|window, cx| {
+        window.activate_window();
+        let mut page = MachinesPage::new(fixture.machine.clone(), cx);
+        page.capture_topology(cx);
+        page
+    });
+    cx.simulate_resize(size(px(1240.), px(1600.)));
+    cx.simulate_a11y_activation();
+    for (id, selected) in [
+        (
+            "connection-device-d1",
+            topology::Selected::Device("d1".into()),
+        ),
+        (
+            "connection-device-d2",
+            topology::Selected::Device("d2".into()),
+        ),
+        (
+            "connection-device-d3",
+            topology::Selected::Device("d3".into()),
+        ),
+        (
+            "connection-ssh-relay",
+            topology::Selected::Ssh("relay".into()),
+        ),
+        ("connection-peer-m1", topology::Selected::Peer("m1".into())),
+        (
+            "connection-ssh-workshop",
+            topology::Selected::Ssh("workshop".into()),
+        ),
+        ("connection-ssh-pi", topology::Selected::Ssh("pi".into())),
+        ("connection-hub", topology::Selected::Hub),
+    ] {
+        press_debug(cx, id);
+        assert_eq!(
+            page.read_with(cx, |page, _| page.selected.clone()),
+            selected
+        );
+    }
+    for (label, action) in [
+        ("Restart", LocalAction::Restart),
+        ("Stop", LocalAction::Stop),
+    ] {
+        click(cx, label);
+        assert!(page.read_with(
+            cx,
+            |page, _| matches!(&page.confirm, Some(Removal::Service(found)) if *found == action)
+        ));
+        click(cx, "Cancel");
+        assert!(page.read_with(cx, |page, _| page.confirm.is_none()));
+    }
+    click(cx, "Edit machine");
+    assert!(page.read_with(cx, |page, _| page.editing_machine));
+    click(cx, "Close");
+    assert!(!page.read_with(cx, |page, _| page.editing_machine));
+    click(cx, "Automatic");
+    crate::settings::flow_tests::until(cx, "remote update mode saved and applied", |app| {
+        let page = page.read(app);
+        !fixture.calls("settings.set").is_empty()
+            && !page.busy
+            && page.machine_settings.values().daemon.machines_update_mode
+                == minicode_connection::minicode_protocol::settings::MachineUpdateMode::Auto
+    });
+    let updates = fixture.calls("settings.set").len();
+    click(cx, "Manual");
+    crate::settings::flow_tests::until(cx, "manual update mode saved", |_| {
+        fixture.calls("settings.set").len() > updates
+    });
+    let paired = std::rc::Rc::new(std::cell::Cell::new(false));
+    let observed = paired.clone();
+    let _event =
+        cx.update(|_, cx| cx.subscribe(&page, move |_, _: &PairRequested, _| observed.set(true)));
+    click(cx, "Pair a device");
+    assert!(paired.get());
+    click(cx, "Add a machine");
+    assert_eq!(
+        page.read_with(cx, |page, _| page.adding),
+        Some(topology::AddKind::Ssh)
+    );
+}
+
+#[gpui::test]
+fn a_paired_device_shows_its_app_and_its_pencil_opens_edit(cx: &mut TestAppContext) {
+    let fixture = Fixture::new(cx);
+    let (page, cx) = cx.add_window_view(|window, cx| {
+        window.activate_window();
+        let mut page = MachinesPage::new(fixture.machine.clone(), cx);
+        page.capture_topology(cx);
+        page.selected = topology::Selected::Device("d1".into());
+        page
+    });
+    cx.simulate_a11y_activation();
+    minicode_launch::testing::render_frame(cx);
+    assert!(cx.debug_bounds("device-app-badge").is_some());
+    click(cx, "Edit device");
+    assert_eq!(
+        page.read_with(cx, |page, _| page.editing_device.clone())
+            .as_deref(),
+        Some("d1")
+    );
+}
+
+#[gpui::test]
+fn a_refused_pairing_returns_to_the_editable_link_with_its_draft_and_error(
+    cx: &mut TestAppContext,
+) {
+    let fixture = Fixture::new(cx);
+    let (_services, _store) = fixture.services(cx);
+    let link = fixture.refused_pairing_link();
+    let (page, cx) = cx.add_window_view(|window, cx| {
+        window.activate_window();
+        let mut page = MachinesPage::new(fixture.machine.clone(), cx);
+        page.adding = Some(topology::AddKind::Link);
+        page.link
+            .update(cx, |field, cx| field.set_text(link.clone(), cx));
+        page
+    });
+    cx.simulate_a11y_activation();
+    click(cx, "Continue");
+    click(cx, "Pair");
+    crate::settings::flow_tests::until(cx, "pairing refusal returns to input", |cx| {
+        let page = page.read(cx);
+        !page.busy && page.adding == Some(topology::AddKind::Link) && page.error.is_some()
+    });
+    assert_eq!(
+        page.read_with(cx, |page, cx| page.link.read(cx).text().to_owned()),
+        link
+    );
+    click(cx, "Cancel");
+    assert!(page.read_with(cx, |page, _| page.adding.is_none()));
+}
+
+#[gpui::test]
+fn a_peer_retry_click_redials_its_link_and_history_is_visible(cx: &mut TestAppContext) {
+    use minicode_connection::link::{
+        ConnectInfoSource, HeldRetries, InfoError, InfoFuture, MachineStatus,
+    };
+    use minicode_connection::machines::MachineId;
+    use minicode_connection::minicode_peer_store::DisconnectCause;
+    use std::sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering},
+    };
+    struct Unreachable(Arc<AtomicUsize>);
+    impl ConnectInfoSource for Unreachable {
+        fn connect_info(&self) -> InfoFuture {
+            self.0.fetch_add(1, Ordering::SeqCst);
+            Box::pin(async { Err(InfoError::Unavailable("synthetic peer unavailable".into())) })
+        }
+    }
+    let fixture = Fixture::new(cx);
+    let (services, store) = fixture.services(cx);
+    let summary = serde_json::from_value(serde_json::json!({ "deviceId":"peer-device", "environmentId":"synthetic-peer", "name":"Peer fixture", "baseUrl":"https://synthetic.invalid", "state":"paired", "history":[] })).expect("peer summary");
+    store
+        .paired(summary, "synthetic-token".into(), 1)
+        .expect("synthetic pairing");
+    store
+        .disconnect("peer-device", DisconnectCause::This, 2)
+        .expect("synthetic disconnect");
+    services.peers.update(cx, |peers, cx| peers.refresh(cx));
+    let id = MachineId("synthetic-peer".into());
+    crate::settings::flow_tests::until(cx, "history loaded", |cx| {
+        !services.peers.read(cx).history(&id).is_empty()
+    });
+    services.peers.update(cx, |peers, cx| {
+        peers.rows[0].state = "paired".into();
+        cx.notify();
+    });
+    let dials = Arc::new(AtomicUsize::new(0));
+    services.machines.update(cx, |machines, cx| {
+        machines.time_retries(Arc::new(HeldRetries::default()));
+        machines.connect(id.clone(), Arc::new(Unreachable(dials.clone())), cx);
+    });
+    crate::settings::flow_tests::until(cx, "retry scheduled", |cx| {
+        matches!(
+            services.machines.read(cx).status(&id),
+            Some(MachineStatus::Reconnecting { .. })
+        )
+    });
+    let faults = fixture.faults();
+    for topic in ["machines", "auth.devices"] {
+        faults.send(serde_json::json!({ "action": "hold", "topic": topic }));
+    }
+    let (page, cx) = cx.add_window_view(|window, cx| {
+        window.activate_window();
+        let mut page = MachinesPage::new(fixture.machine.clone(), cx);
+        page.select_node(topology::Selected::Peer("synthetic-peer".into()), cx);
+        page
+    });
+    cx.simulate_a11y_activation();
+    assert_eq!(page.read_with(cx, |page, _| page.detail.id.clone()), id);
+    assert_eq!(dials.load(Ordering::SeqCst), 1);
+    assert!(page.read_with(cx, |page, _| page.machines.is_empty()
+        && page.devices.is_empty()));
+    for topic in ["machines", "auth.devices"] {
+        faults.send(serde_json::json!({ "action": "release", "topic": topic }));
+    }
+    crate::settings::flow_tests::until(cx, "topology snapshots loaded", |cx| {
+        !page.read(cx).machines.is_empty() && !page.read(cx).devices.is_empty()
+    });
+    click(cx, "Retry");
+    crate::settings::flow_tests::until(cx, "clicked retry redials", |_| {
+        dials.load(Ordering::SeqCst) == 2
+    });
+    minicode_launch::testing::render_frame(cx);
+    assert!(
+        cx.debug_bounds("connection-history").is_some(),
+        "stored paired-machine history is drawn"
+    );
+    assert!(cx.debug_bounds("paired-machines-problem").is_none());
+    services.peers.update(cx, |peers, cx| {
+        peers.problems = vec!["Synthetic peer: refused".into()];
+        cx.notify();
+    });
+    cx.run_until_parked();
+    assert!(cx.debug_bounds("paired-machines-problem").is_some());
+}
+
+fn synthetic_ssh(connection: &str, problem: Option<&str>) -> Machine {
+    serde_json::from_value(serde_json::json!({
+        "id": "synthetic-ssh",
+        "name": "Synthetic box",
+        "ssh": { "target": "me@synthetic" },
+        "environmentId": "env-synthetic",
+        "target": "linux-x64",
+        "createdAt": 1,
+        "connection": connection,
+        "problem": problem.map(|kind| serde_json::json!({ "kind": kind, "message": "Host key changed" })),
+    }))
+    .expect("a synthetic SSH machine")
+}
+
+fn mount_ssh(
+    cx: &mut TestAppContext,
+    machine: Machine,
+) -> (Fixture, Entity<MachinesPage>, &mut gpui::VisualTestContext) {
+    let fixture = Fixture::new(cx);
+    cx.update(minicode_ui::locator::start_locating);
+    let (page, cx) = cx.add_window_view(|window, cx| {
+        window.activate_window();
+        MachinesPage::new(fixture.machine.clone(), cx)
+    });
+    cx.simulate_resize(size(px(1240.), px(1600.)));
+    cx.simulate_a11y_activation();
+    crate::settings::flow_tests::until(cx, "the machines feed answers", |app| {
+        !page.read(app).machines.is_empty() && page.read(app).description.is_some()
+    });
+    page.update(cx, |page, cx| {
+        page.machines = vec![machine.clone()];
+        page.selected = topology::Selected::Ssh(machine.id.clone());
+        cx.notify();
+    });
+    (fixture, page, cx)
+}
+
+#[gpui::test]
+fn a_refused_ssh_login_offers_reconnect_which_follows_the_reconnect_job(cx: &mut TestAppContext) {
+    let (fixture, page, cx) = mount_ssh(cx, synthetic_ssh("offline", Some("host_key_refused")));
+    click(cx, "Reconnect");
+    crate::settings::flow_tests::until(cx, "machines.reconnect is sent", |_| {
+        !fixture.calls("machines.reconnect").is_empty()
+    });
+    assert!(
+        fixture
+            .calls("machines.reconnect")
+            .iter()
+            .all(|call| call["params"]["id"] == "synthetic-ssh")
+    );
+    assert!(fixture.calls("machines.connect").is_empty());
+    assert!(page.read_with(cx, |page, _| page.adding.is_none()));
+}
+
+#[gpui::test]
+fn connect_on_a_disconnected_ssh_machine_connects_it_without_a_setup_dialog(
+    cx: &mut TestAppContext,
+) {
+    let (fixture, page, cx) = mount_ssh(cx, synthetic_ssh("disconnected", None));
+    click(cx, "Connect");
+    crate::settings::flow_tests::until(cx, "machines.connect is sent", |_| {
+        !fixture.calls("machines.connect").is_empty()
+    });
+    assert_eq!(
+        fixture.calls("machines.connect")[0]["params"]["id"],
+        "synthetic-ssh"
+    );
+    assert!(fixture.calls("machines.reconnect").is_empty());
+    assert!(page.read_with(cx, |page, _| page.adding.is_none()));
+}
+
+#[gpui::test]
+fn enter_submits_the_pairing_link_and_identity_forms_and_cancel_closes_them(
+    cx: &mut TestAppContext,
+) {
+    use gpui::Focusable;
+    cx.update(minicode_ui::field::bind_keys);
+    let (fixture, page, cx) = mount_ssh(cx, synthetic_ssh("connected", None));
+    page.update_in(cx, |page, window, cx| {
+        page.adding = Some(topology::AddKind::Link);
+        page.link.update(cx, |field, cx| {
+            field.set_text("https://synthetic.example/pair#code=Hk2", cx)
+        });
+        window.focus(&page.link.focus_handle(cx), cx);
+        cx.notify();
+    });
+    cx.run_until_parked();
+    cx.simulate_keystrokes("enter");
+    assert_eq!(
+        page.read_with(cx, |page, _| page.adding),
+        Some(topology::AddKind::ConfirmLink)
+    );
+    page.update(cx, |page, cx| {
+        page.adding = Some(topology::AddKind::Ssh);
+        cx.notify();
+    });
+    click(cx, "Cancel");
+    assert_eq!(page.read_with(cx, |page, _| page.adding), None);
+    page.update_in(cx, |page, window, cx| {
+        page.editing_machine = true;
+        page.identity
+            .update(cx, |field, cx| field.set_text("Synthetic rename", cx));
+        window.focus(&page.identity.focus_handle(cx), cx);
+        cx.notify();
+    });
+    cx.run_until_parked();
+    cx.simulate_keystrokes("enter");
+    crate::settings::flow_tests::until(cx, "Enter saves the machine identity", |_| {
+        !fixture.calls("backend.identity.set").is_empty()
+    });
+    assert_eq!(
+        fixture.calls("backend.identity.set")[0]["params"]["name"],
+        "Synthetic rename"
+    );
+}
+
+#[gpui::test]
+fn an_ssh_machine_with_the_reserved_environment_shows_why_and_is_never_bridged(
+    cx: &mut TestAppContext,
+) {
+    let mut namesake = synthetic_ssh("connected", None);
+    namesake.environment_id = "local".into();
+    let (fixture, page, cx) = mount_ssh(cx, namesake.clone());
+    page.update(cx, |page, cx| {
+        page.set_machines(vec![namesake]);
+        page.select_node(topology::Selected::Ssh("synthetic-ssh".into()), cx);
+    });
+    minicode_launch::testing::render_frame(cx);
+    page.read_with(cx, |page, cx| {
+        let problem = page.machines[0].problem.as_ref().expect("a problem");
+        assert!(problem.message.contains("environment ID \"local\""));
+        assert_eq!(page.detail.id.0, "settings-ssh:synthetic-ssh");
+        assert!(page.description.is_none());
+        let machines = fixture.machine.machines.read(cx);
+        assert!(!machines.knows(&page.detail.id));
+    });
+    assert!(cx.debug_bounds("machine-problem").is_some());
+}

@@ -1,0 +1,12 @@
+[
+  {
+    "messages": [],
+    "tools": [
+      {
+        "id": "toolu_01FAyzzWN34naNJKvPcD7B1D",
+        "title": "node -e \"console.log('interrupt fixture tool started'); setTimeout(() => {}, 30000)\"",
+        "status": "pending"
+      }
+    ]
+  }
+]

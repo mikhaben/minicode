@@ -1,0 +1,491 @@
+{
+  "source": "server/tests/captures/t3code/subagent_v2_approval/codex_transcript.ndjson",
+  "sourceRevision": "t3code@0fe4fa40fe",
+  "scenario": "server/tests/scenarios/codex/import-t3code-subagent_v2_approval.jsonl",
+  "harness": "codex",
+  "captureHeader": {
+    "type": "transcript_start",
+    "provider": "codex",
+    "protocol": "codex.app-server",
+    "version": "0.156.1",
+    "scenario": "subagent_v2_approval",
+    "metadata": {
+      "source": "record-codex-app-server-replay-fixture",
+      "fileName": "subagent_v2_approval.ndjson",
+      "description": "One root turn in approval-required mode whose multi-agent v2 subagent runs a command that needs approval.",
+      "model": "gpt-6-luna"
+    }
+  },
+  "fakeVersion": "0.156.1",
+  "fakeVersionEnv": "MINICODE_FAKE_VERSION_CODEX",
+  "sourceCliVersion": "0.156.1",
+  "replayVersionSource": "capture",
+  "driverRecords": [
+    {
+      "sourceLine": 2,
+      "record": {
+        "type": "expect_outbound",
+        "label": "initialize",
+        "frame": {
+          "id": 1,
+          "method": "initialize",
+          "params": {
+            "capabilities": {
+              "experimentalApi": true,
+              "optOutNotificationMethods": [
+                "turn/diff/updated"
+              ]
+            },
+            "clientInfo": {
+              "name": "T3 Code",
+              "title": "T3 Code",
+              "version": "0.0.44"
+            }
+          }
+        }
+      }
+    },
+    {
+      "sourceLine": 4,
+      "record": {
+        "type": "expect_outbound",
+        "label": "initialized",
+        "frame": {
+          "method": "initialized"
+        }
+      }
+    },
+    {
+      "sourceLine": 5,
+      "record": {
+        "type": "expect_outbound",
+        "label": "thread/start",
+        "frame": {
+          "id": 2,
+          "method": "thread/start",
+          "params": {
+            "config": {
+              "tools.update_plan.enabled": true
+            },
+            "cwd": "<workspace>",
+            "model": "gpt-6-luna"
+          }
+        }
+      }
+    },
+    {
+      "sourceLine": 10,
+      "record": {
+        "type": "expect_outbound",
+        "label": "turn/start",
+        "frame": {
+          "id": 3,
+          "method": "turn/start",
+          "params": {
+            "approvalPolicy": "untrusted",
+            "approvalsReviewer": "user",
+            "cwd": "<workspace>",
+            "input": [
+              {
+                "text": "Do not run any commands yourself. Spawn one subagent whose only task is to run this exact shell command: printf 'subagent approval fixture' > subagent-approval.txt and then reply with exactly: Written. Wait for it to finish, then reply with exactly what it said.",
+                "type": "text"
+              }
+            ],
+            "model": "gpt-6-luna",
+            "sandboxPolicy": {
+              "type": "readOnly"
+            },
+            "summary": "detailed",
+            "threadId": "01a0da41-a28d-7271-b6f6-59123b5bb248"
+          }
+        }
+      }
+    },
+    {
+      "sourceLine": 45,
+      "record": {
+        "type": "expect_outbound",
+        "label": "item/commandExecution/requestApproval",
+        "frame": {
+          "id": 0,
+          "result": {
+            "decision": "accept"
+          }
+        }
+      }
+    }
+  ],
+  "replayVerified": false,
+  "steps": [
+    {
+      "step": 1,
+      "sourceLine": null,
+      "adaptation": "synthetic adapter: codex/session.rs launch protocol"
+    },
+    {
+      "step": 2,
+      "sourceLine": 2,
+      "adaptation": "Minicode method subset"
+    },
+    {
+      "step": 3,
+      "sourceLine": 3,
+      "adaptation": "response to initialize, captured id 1 replaced by actual request id"
+    },
+    {
+      "step": 4,
+      "sourceLine": 4,
+      "adaptation": "Minicode method subset"
+    },
+    {
+      "step": 5,
+      "sourceLine": 5,
+      "adaptation": "Minicode method subset"
+    },
+    {
+      "step": 6,
+      "sourceLine": 6,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 7,
+      "sourceLine": 7,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 8,
+      "sourceLine": 8,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 9,
+      "sourceLine": 9,
+      "adaptation": "response to thread/start, captured id 2 replaced by actual request id"
+    },
+    {
+      "step": 10,
+      "sourceLine": 10,
+      "adaptation": "Minicode method subset"
+    },
+    {
+      "step": 11,
+      "sourceLine": 11,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 12,
+      "sourceLine": 12,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 13,
+      "sourceLine": 13,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 14,
+      "sourceLine": 14,
+      "adaptation": "response to turn/start, captured id 3 replaced by actual request id"
+    },
+    {
+      "step": 15,
+      "sourceLine": 15,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 16,
+      "sourceLine": 16,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 17,
+      "sourceLine": 17,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 18,
+      "sourceLine": 18,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 19,
+      "sourceLine": 19,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 20,
+      "sourceLine": 20,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 21,
+      "sourceLine": 21,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 22,
+      "sourceLine": 22,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 23,
+      "sourceLine": 23,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 24,
+      "sourceLine": 24,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 25,
+      "sourceLine": 25,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 26,
+      "sourceLine": 26,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 27,
+      "sourceLine": 27,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 28,
+      "sourceLine": 28,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 29,
+      "sourceLine": 29,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 30,
+      "sourceLine": 30,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 31,
+      "sourceLine": 31,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 32,
+      "sourceLine": 32,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 33,
+      "sourceLine": 33,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 34,
+      "sourceLine": 34,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 35,
+      "sourceLine": 35,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 36,
+      "sourceLine": 36,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 37,
+      "sourceLine": 37,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 38,
+      "sourceLine": 38,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 39,
+      "sourceLine": 39,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 40,
+      "sourceLine": 40,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 41,
+      "sourceLine": 41,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 42,
+      "sourceLine": 42,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 43,
+      "sourceLine": 43,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 44,
+      "sourceLine": 44,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 45,
+      "sourceLine": 45,
+      "adaptation": "reply to captured server request id"
+    },
+    {
+      "step": 46,
+      "sourceLine": 46,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 47,
+      "sourceLine": 47,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 48,
+      "sourceLine": 48,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 49,
+      "sourceLine": 49,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 50,
+      "sourceLine": 50,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 51,
+      "sourceLine": 51,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 52,
+      "sourceLine": 52,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 53,
+      "sourceLine": 53,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 54,
+      "sourceLine": 54,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 55,
+      "sourceLine": 55,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 56,
+      "sourceLine": 56,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 57,
+      "sourceLine": 57,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 58,
+      "sourceLine": 58,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 59,
+      "sourceLine": 59,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 60,
+      "sourceLine": 60,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 61,
+      "sourceLine": 61,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 62,
+      "sourceLine": 62,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 63,
+      "sourceLine": 63,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 64,
+      "sourceLine": 64,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 65,
+      "sourceLine": 65,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 66,
+      "sourceLine": 66,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 67,
+      "sourceLine": 67,
+      "adaptation": "captured notification/server request unchanged"
+    }
+  ],
+  "retainedRecords": [
+    {
+      "sourceLine": 1,
+      "reason": "capture metadata",
+      "record": {
+        "type": "transcript_start",
+        "provider": "codex",
+        "protocol": "codex.app-server",
+        "version": "0.156.1",
+        "scenario": "subagent_v2_approval",
+        "metadata": {
+          "source": "record-codex-app-server-replay-fixture",
+          "fileName": "subagent_v2_approval.ndjson",
+          "description": "One root turn in approval-required mode whose multi-agent v2 subagent runs a command that needs approval.",
+          "model": "gpt-6-luna"
+        }
+      },
+      "rawRecord": "{\"type\":\"transcript_start\",\"provider\":\"codex\",\"protocol\":\"codex.app-server\",\"version\":\"0.156.1\",\"scenario\":\"subagent_v2_approval\",\"metadata\":{\"source\":\"record-codex-app-server-replay-fixture\",\"fileName\":\"subagent_v2_approval.ndjson\",\"description\":\"One root turn in approval-required mode whose multi-agent v2 subagent runs a command that needs approval.\",\"model\":\"gpt-6-luna\"}}"
+    },
+    {
+      "sourceLine": 68,
+      "reason": "capture metadata",
+      "record": {
+        "type": "runtime_exit",
+        "status": "success"
+      },
+      "rawRecord": "{\"type\":\"runtime_exit\",\"status\":\"success\"}"
+    }
+  ],
+  "replayBlockers": [],
+  "constraints": [
+    "No capture timestamps become sleeps.",
+    "Raw originals are unchanged.",
+    "Synthetic adapter replies are not captured CLI output."
+  ]
+}

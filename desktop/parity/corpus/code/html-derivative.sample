@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>{{ title }}</title>
+    <style>
+      body { font: 14px/1.5 system-ui; color: #e6edf3; }
+    </style>
+  </head>
+  <body class="reply">
+    <!-- a derived template -->
+    <h1 id="title">{{ title }}</h1>
+    <a href="https://example.com/?q=1&amp;r=2" target="_blank">Docs</a>
+    <script>
+      const items = ["one", "two"];
+      document.title = `${items.length} items`;
+    </script>
+  </body>
+</html>

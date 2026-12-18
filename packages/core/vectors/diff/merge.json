@@ -1,0 +1,1150 @@
+[
+  {
+    "input": {
+      "name": "identical",
+      "a": "same",
+      "b": "same",
+      "config": {}
+    },
+    "output": []
+  },
+  {
+    "input": {
+      "name": "a word changes",
+      "a": "the quick brown fox",
+      "b": "the slow brown fox",
+      "config": {}
+    },
+    "output": [
+      {
+        "fromA": 4,
+        "toA": 9,
+        "fromB": 4,
+        "toB": 8
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "non-BMP text on both sides of an edit",
+      "a": "a😀b😀c",
+      "b": "a😀x😀c",
+      "config": {}
+    },
+    "output": [
+      {
+        "fromA": 3,
+        "toA": 4,
+        "fromB": 3,
+        "toB": 4
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "an emoji replaces an emoji",
+      "a": "x😀y",
+      "b": "x😁y",
+      "config": {}
+    },
+    "output": [
+      {
+        "fromA": 1,
+        "toA": 3,
+        "fromB": 1,
+        "toB": 3
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "a repeated line",
+      "a": "x\ny\nx\ny\n",
+      "b": "x\ny\nx\ny\nx\ny\n",
+      "config": {}
+    },
+    "output": [
+      {
+        "fromA": 8,
+        "toA": 8,
+        "fromB": 8,
+        "toB": 12
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "insertion inside a word",
+      "a": "abcabc",
+      "b": "abcXabc",
+      "config": {}
+    },
+    "output": [
+      {
+        "fromA": 3,
+        "toA": 3,
+        "fromB": 3,
+        "toB": 4
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "half match splits",
+      "a": "1234567890abcdefghij",
+      "b": "zz34567890abcdefghzz",
+      "config": {}
+    },
+    "output": [
+      {
+        "fromA": 0,
+        "toA": 2,
+        "fromB": 0,
+        "toB": 2
+      },
+      {
+        "fromA": 18,
+        "toA": 20,
+        "fromB": 18,
+        "toB": 20
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "the scan limit forces a crude match",
+      "a": "baacabbbcbbad\naabac\nad\ncbdad\na\nc\nd\ncac\ncdda\ndddddbcddccaa\ncacaaacccbdcb\ncbabaabc\nadb\nbdd\nbcdccbbaadbdd\nacbb\nbabccbb\ndccb\nbac\nb\ndbdb\nadddcaaa\nbcbcaacdad\n\nb\n\n\ncaca\nbcbcb\ncddcdd\n\n\nd\nbd\n\nd\nddad\n\nad\nbcbdd\ncbd\n\ndcbabd\nbc\nb\nbccdcc\na\ndaaddddbadacbccddbdcabcdd\n\ndbb\ndbdabb\n\nbb\n\nbdddcb\n\na\nccbbdcaba\n\ncaa\nacc\nabdcbcb\ndbbcabbbdcaadaa\ndb\na\ncd\n\na\naada\n\naacabbbbc\nda\nddbbcbaabbdcba\nbcadccd\n\nad\n\naaa\nbbbbc\nc\nbbbabc\ndacabdcdbbdcbaacdcd\nc\nbb\nbc\nbbd\nbcd\nabaaddb\ndbdcdddcaacabadb\nbdda\nac\na\nacbcbbd\nbb\ndad\n\n\nd\ncbc\nb\ndcc\nadacacaccabdd\nacddacacabbab\nadddcadab\nc\n\nacd\naa\ndddbd\ncacbdcddaabadacd\ncc\naddaacaaacb\ndacbddd\naccdcc\n\nc\nd\naaaccdd\nccbc\nab\n\n\ndbbddbcdbadadbab\nbd\nba\nc\n\nc\nd\n\ndbbb\nadddbbdb\n\nbcddbbbdcdaccbaddabcadbadcddbadcdddcb\ndaabd\nadbcc\n\nb\ncaa\n\nac\ncca\nd\nc\n\n\nbdbdcc\ndaad\nddd\naa\n\n\nbbdcca\n\na\nbaaadd\n\nbc\ndbdaa\nadccbca\ndadacbbab\nbbaddaccba\n\nb\nc\n\n\n\nba\nbb\nbca\nd\nbdbbcac\nc\nbbabaa\ndbcb\nccbdcbbdaccbba\n\ndbac\nc\nbdcdabc\naacbc\nbca\ncbaaaaddbb\naa\naddc\n\nbc\naabcbccdaaad\nabdca\n\ndccaabb\n\nbbcdaaab\n\nc\n\nd\nccca\nd\nacbcbbcc\nb\nbbac\n\nbcacbdcc\nabaab\nbd\nccbdacc\ncccdcab\naababaabbbcaacaaac\nbd\n\ndddbaabaacb\naddbaddcddaa\nbdcbb\ndcbc\nbcadc\ndbdbd\n\ndbdbbbcdaaa\nababdbd\n\nccc\na\ncdbacbcadcb\nbdbaccac\nbcddcbdabb\n\nbaa\n\n\ndcabbcbdbabccccdcdcccbbcdb\nddacbcdb\n\nd\nb\nc\ncaccadbab\na\n\ndb\ncca\na\nb\nacc\n\nd\ncaa\nccac\ncba\naaad\nd\ndabcbc\nd\nbdccadcabda\nbcc\n\nbacd\naac\nbaadcbdcadaaa\nc\nac\n\n\ncdca\nac\ndcadccbcd\ndd\naabddddbccdcadadc\nacacbdb\ndcaaacbdb\ndcca\naaccaadbdbaac\nb\n\ndbdabdcbcdba\ndbc\na\n\ncaccb\ncbccccadb\nd\ndcb\ncbaaa\na\n\nd\nbbccbbdb\nccaa\nc\naddacdad\n\ndd\nbc\nccbad\ndbcacbc\nacacd\na\nbbbcddbdba\nadda\ncc\nadb\na\ndcab\nabbcdbc\n\nabca\ncdabdaa\na\ndb\n\ncbcd\ndbbbccd\n\n\ncbcaacbdbaddbaaddd\n\ndcbbcbbb\ndabacdcabcbccdaddcac\nd\n\ncadab\ndbbcccb\ncabbabadcbbdaba\n\n\nb\ncca\nda\ndaac\nabd\nda\nb\n\nc\nbc\n\nadcdbaac\ndbcba\nbdc\naabcbacdbdcccdccdcb\nb\nbcbcacbca\ndaa\nabc\ndbdcbd\nabda\nab\nda\ncc\n\nacbcc\ncb\n\nbbcdcb\nd\n\n\nddbbc\nacddddcbadaacdd\ndbd\nd\nc\ndbdacbd\ndba\ncccabcc\nccca\nb\nadcca\nabdd\nb\naabcbcdbcbdbdbb\nac\nb\nbdaba\n\nccbdbb\n\ndbb\n\ndaacddbabb\n\nbb\n\naadab\nbccbacaadcb\ncaca\ndacddbbabbd\nbaabbadbca\nb\nac\nacda\ncdd\n\nc\nccba\nbabdabbbcc\nbcc\n\nac\nc\n\nc\nc\nb\n\nc\ndbdabcbcaaa\n\ndc\n\nab\n\nddbadacabddda\n\ndbb\ndacdbdbcc\ncb\ncbccbaabaa\ndadabdcbcaccbadbbd\ncbdddbbaabdc\ndbb\nccbd\ncbaac\nabd\nca\nadaddabb\nbcddbb\n\n\nc\ncdac\ncba\nd\n\n\ncdbcd\n\nbcc\n\nb\ndddccbbabccaca\nb\ndcdcaca\n\n\n\n\na\nbaadadbbb\nbdc\ncabbdaad\nccaad\n\naa\nd\nd\ndb\nbd\n\na\nbcbdc\nab\n\nd\nbcaca\nbacd\nac\ncbb\nbadba\n\nbbbdd\ncdda\nda\ndda\nbb\n\n\n\n\ndacbc\nbdb\n\nacabbc\nccd\n\n\ncacdba\ncdcdbdccacd\n\nc\nabdabba\nddd\nb\ncdbdcdcbbadbbd\ndbabcddb\n\ncbabbaa\ndabadad\ndcbcdbbccbdcbbdadd\nbba\ndbc\ncccb\nad\nc\ndb\nbcdb\nddcdb\ndbbdd\n\n\ncddbbaa\nccbcadda\nad\n\nccaca\n\nbaaddbc\ndabbc\nbaba\nddbcbcdaaadd\nad\nbbb\nbd\ncd\nc\n\ncbdb\ndcaddba\nabdcb\nbadcdcbcda\ncabbadb\ndb\ndbbbddaa\n\ndbbab\ncbdb\n\na\ndbabbccc\nb\ncdaabdc\ncbaaadcadd\n\n\nbdbdbcbacaabcc\nbaad\ndcbccbbca\n\nbdaa\n\ndbacdba\ndcbdcacbd\nc\na\nac\n\n\nbbadbbcbacbab\n\ncca\n\nacddd\nca\ndcca\n\ndbcccdd\nbbcbcc\n\nbc\n\ndda\ndabb\ncbddcd\ndc\nacbdc\naddcbdcda\ncbbdaddc\na\na\ndb\n\nccdd\n\nacbca\n\n\nbcadcdcadcdbd\n\n\ncdaccccda\ndcc\ndcbaab\n\n\na\ndaddaa\n\nbdadcbbcaacc\nbdd\n\nabb\n\nb\nb\n\n\ndabdac\nca\ndb\nbdb\nbdb\nabcc\naaabbddbbdcaa\nc\nacb\nbacdad\nac\nddbccca\ncddaaddbdcddcaadbdbdb",
+      "b": "a\naa\ncdda\naaadaababddcdcabacc\nbdc\nd\nbdc\nd\n\n\na\na\ndcbddcdadcb\n\n\nadbb\nbdbbbabd\nc\nc\nc\ndcb\ndddccba\n\nbaca\n\nccbcda\ncdaa\nadadbacdb\nbabb\nd\ncbaabbcbcdcadbc\nabdcadbbbacbcb\nb\nad\nb\na\ndca\n\n\nbcdddadbdbada\na\nab\n\nddaa\nc\nbbb\nadbcaba\n\nacbbabc\nbb\ncd\nbacadbcdaad\ndcbdccaacda\ndbcabdbddadcbdb\ncddb\n\nccdb\n\na\n\nb\nddcada\nb\nbd\n\naabcdcbdb\nbbd\ncbbacc\n\ndcaaccbadc\nabbb\ncbadadddb\nb\ndcddccbdda\ndcc\n\nccbacbcccbccdc\ndbbacbbdb\nbbadddcabadbcbbccdacbdadd\nddddbaddcddcbaca\ndcc\n\naaadacc\n\ndbcdcccd\ndbd\nc\ncddab\nda\naa\nabd\n\ndb\nacaa\nb\ndbaadbc\nb\ndbaabba\n\nd\n\ndacaddc\n\ncb\nbbd\nacbaaa\naad\nab\ncb\ndcdac\nbadbdaa\n\ncaadad\ndabbcbbabc\nadacdbbcb\nd\nc\nc\n\nab\nabacc\nabddc\ndbabcbb\ndabb\nb\nccdbccb\n\n\n\na\nabd\nabbd\nbdcda\nbbdbdabcaab\n\n\naa\nabd\nccabdd\nddb\nb\n\nac\nabaccdbc\naab\nbabc\ncb\na\nabcacadbc\nbdddd\nc\nad\ndaaabcdcaaccbdbbbdaa\nb\na\nd\nb\ncdcccbbaabbbacb\nbdabadb\nbacd\n\nb\nbcc\nbcd\ndccbb\nabaddb\ncababdcbddaababcc\n\naa\nbdcbabdcccdba\n\nddccaaadd\nc\ncadadbaad\nadcccbcaddcddcdbaadcadacabc\n\n\nb\n\ncaab\ncbccc\nadbdacabc\nbd\ncccb\nc\ncdda\ndb\nb\nb\nd\nadc\n\nbb\nbcac\nb\nadd\ncdb\nbaacdcabdcaabbb\ndaadbdc\naddd\ndcbcbbb\ndc\n\naacddd\n\ndcab\nbacdabaddcbcdbb\n\ndcb\n\na\nbca\n\nc\nb\ncacaba\nbdcbb\n\n\ncac\nbccccccadbdabcaba\ncdb\na\ndbddac\nbdbbc\ndaac\ndbdda\n\n\ndabbbdbdbd\nd\n\nbcbb\na\n\naac\n\ncabab\n\n\ndd\nbd\nc\nadaab\n\naadd\nacbd\n\nbaacbacdd\ndcabaacbdabbadbaadcdba\nca\naabadacadcdd\nab\na\nbabbbd\nbbdaaddbdc\ndaadaaa\ndd\nda\nadac\nb\n\naad\nbbccc\nbc\n\nbbbda\nbaad\nbcbbbabdd\nb\n\ndccbcdbdadabc\ncd\ncb\n\nadadaddadbbc\ndc\ncaac\naaaabadbcdd\nc\ndab\ncaad\nadcd\na\n\ncadab\n\nbd\nc\nac\n\n\n\nbaccdc\naad\naca\nc\nd\nddadd\na\nba\n\nccabcb\ndacdcd\n\nacd\naa\nc\naddb\nbbac\ndc\nd\ndbb\ndacda\nc\ncc\ndbd\naba\n\nbbb\nc\naabcd\ncaa\n\ndddb\nadc\nddbab\na\nbdabdcbccd\n\nbbdbdbadbdcdc\nc\na\ncc\nd\nacbbcacddacbbbdc\n\nccacbbbca\ndbcdcabab\ndadc\ncadbc\nbdcdd\nba\n\nacc\naadd\nbdb\n\nbcac\nacdbdadabcabd\nba\na\naa\n\nb\ncdcbb\n\nddaacca\n\n\ncaaca\nbcdbcac\nccbdaa\ncbabbbbca\ndbccc\naacadc\nacdddddbacccd\n\n\naaabcbaccacaa\nb\nbaacba\ndcb\n\n\n\nab\n\ndddd\n\nbbacbca\n\ncadccaccc\n\n\nb\ncbabd\na\n\ncadaddcb\n\nad\nddbcda\nddcabb\nc\n\nacabdc\n\nbcad\n\nabbbaad\n\na\n\naa\nbdcdbacbcd\ndaddacd\nc\nbaddaaca\nacacacbaa\nbdcaddd\n\ndcdbdbaacabdbbdbd\nd\nbbccccd\ncdd\naadbacbadbd\n\n\nbadacbcbdbc\ncad\ncbc\nababcddbb\nba\nababccababcbc\nb\n\nbb\nddac\nbdbcdcdcdddddc\ncb\ncaac\n\nada\naadbcb\nd\naaad\ncdcbc\naacadddca\nccbdd\ncdccdccbcaa\nababd\nca\nbacadb\nc\n\ndadb\naaadbb\ndcd\ndbdcdcaabbb\ncc\nbcd\ncb\nbadd\ncddcbcada\n\ndcc\ndd\nbabbabdbabccaaddcbccbacab\naaa\ndadbcaacadc\ncbba\na\nabaa\na\na\nbba\n\n\nbadaaaacbddbdda\ndac\na\nbadbdbcbaab\ndccddbdbbd\nc\nbd\nacadab\n\nda\nbcbab\naac\nddaaadccb\nbbcacbcacacddb\nd\nadadcd\n\nd\n\nccddda\ncdaaacccaaba\n\n\n\ncdbcbdabbdcabc\ncacad\ndbaccdbab\ncc\nccbcaca\nbd\ncadccad\n\ndc\ncdda\nb\ndc\na\n\nadac\nba\nadcaac\n\ncbb\nb\na\n\n\nbabcdc\nccddadc\nda\n\nbad\n\nbdcccd\nd\nccbcabbbbb\nacbb\nd\n\nbc\n\ncacbcacb\nbcabdadc\nbd\ncddaad\nadddcdab\n\nc\nbddcb\n\n\ndbcbbbb\ncbbd\nbda\n\ncc\n\ndba\nbb\ndddcbbadddbabbbdcbcbbdab\nbcba\nddbd\nddc\nddda\nbdcddd\nbbbdddaba\n\naacc\nca\ncabcadbabbadbcc\n\nabc\nd\nabdcbb\nc\nabca\ndc\nbbd\n\naddddcbdabcaab\nc\nd\nbdcccdadccabb\nabbddaddabbca\n\nabddccadabaaddab\nd\n\nddaaadcc\n\n\nd\n\n\naacb\ndb\nab\nab\ncccaba\nb\nbbbaacd\nacc\nca\n\ndc\nd\nbcdbd\nabbda\naacdcc\na\na\n\ncbb\ncbabbc\ncd\ndcbdb\ncc\n\nbbcc\n\ndc\nc\nbdc\nd\nadbcc\nbcaad\n\nadabbdcbd\nad\n\nbc\ncbc\nc\n\ndbcdc\n\nd\nadaddddbba\nbbcdbbd\nbac",
+      "config": {
+        "scanLimit": 20
+      }
+    },
+    "output": [
+      {
+        "fromA": 0,
+        "toA": 3000,
+        "fromB": 0,
+        "toB": 3000
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "the timeout cut under the 1 ms clock",
+      "a": "baacabbbcbbad\naabac\nad\ncbdad\na\nc\nd\ncac\ncdda\ndddddbcddccaa\ncacaaacccbdcb\ncbabaabc\nadb\nbdd\nbcdccbbaadbdd\nacbb\nbabccbb\ndccb\nbac\nb\ndbdb\nadddcaaa\nbcbcaacdad\n\nb\n\n\ncaca\nbcbcb\ncddcdd\n\n\nd\nbd\n\nd\nddad\n\nad\nbcbdd\ncbd\n\ndcbabd\nbc\nb\nbccdcc\na\ndaaddddbadacbccddbdcabcdd\n\ndbb\ndbdabb\n\nbb\n\nbdddcb\n\na\nccbbdcaba\n\ncaa\nacc\nabdcbcb\ndbbcabbbdcaadaa\ndb\na\ncd\n\na\naada\n\naacabbbbc\nda\nddbbcbaabbdcba\nbcadccd\n\nad\n\naaa\nbbbbc\nc\nbbbabc\ndacabdcdbbdcbaacdcd\nc\nbb\nbc\nbbd\nbcd\nabaaddb\ndbdcdddcaacabadb\nbdda\nac\na\nacbcbbd\nbb\ndad\n\n\nd\ncbc\nb\ndcc\nadacacaccabdd\nacddacacabbab\nadddcadab\nc\n\nacd\naa\ndddbd\ncacbdcddaabadacd\ncc\naddaacaaacb\ndacbddd\naccdcc\n\nc\nd\naaaccdd\nccbc\nab\n\n\ndbbddbcdbadadbab\nbd\nba\nc\n\nc\nd\n\ndbbb\nadddbbdb\n\nbcddbbbdcdaccbaddabcadbadcddbadcdddcb\ndaabd\nadbcc\n\nb\ncaa\n\nac\ncca\nd\nc\n\n\nbdbdcc\ndaad\nddd\naa\n\n\nbbdcca\n\na\nbaaadd\n\nbc\ndbdaa\nadccbca\ndadacbbab\nbbaddaccba\n\nb\nc\n\n\n\nba\nbb\nbca\nd\nbdbbcac\nc\nbbabaa\ndbcb\nccbdcbbdaccbba\n\ndbac\nc\nbdcdabc\naacbc\nbca\ncbaaaaddbb\naa\naddc\n\nbc\naabcbccdaaad\nabdca\n\ndccaabb\n\nbbcdaaab\n\nc\n\nd\nccca\nd\nacbcbbcc\nb\nbbac\n\nbcacbdcc\nabaab\nbd\nccbdacc\ncccdcab\naababaabbbcaacaaac\nbd\n\ndddbaabaacb\naddbaddcddaa\nbdcbb\ndcbc\nbcadc\ndbdbd\n\ndbdbbbcdaaa\nababdbd\n\nccc\na\ncdbacbcadcb\nbdbaccac\nbcddcbdabb\n\nbaa\n\n\ndcabbcbdbabccccdcdcccbbcdb\nddacbcdb\n\nd\nb\nc\ncaccadbab\na\n\ndb\ncca\na\nb\nacc\n\nd\ncaa\nccac\ncba\naaad\nd\ndabcbc\nd\nbdccadcabda\nbcc\n\nbacd\naac\nbaadcbdcadaaa\nc\nac\n\n\ncdca\nac\ndcadccbcd\ndd\naabddddbccdcadadc\nacacbdb\ndcaaacbdb\ndcca\naaccaadbdbaac\nb\n\ndbdabdcbcdba\ndbc\na\n\ncaccb\ncbccccadb\nd\ndcb\ncbaaa\na\n\nd\nbbccbbdb\nccaa\nc\naddacdad\n\ndd\nbc\nccbad\ndbcacbc\nacacd\na\nbbbcddbdba\nadda\ncc\nadb\na\ndcab\nabbcdbc\n\nabca\ncdabdaa\na\ndb\n\ncbcd\ndbbbccd\n\n\ncbcaacbdbaddbaaddd\n\ndcbbcbbb\ndabacdcabcbccdaddcac\nd\n\ncadab\ndbbcccb\ncabbabadcbbdaba\n\n\nb\ncca\nda\ndaac\nabd\nda\nb\n\nc\nbc\n\nadcdbaac\ndbcba\nbdc\naabcbacdbdcccdccdcb\nb\nbcbcacbca\ndaa\nabc\ndbdcbd\nabda\nab\nda\ncc\n\nacbcc\ncb\n\nbbcdcb\nd\n\n\nddbbc\nacddddcbadaacdd\ndbd\nd\nc\ndbdacbd\ndba\ncccabcc\nccca\nb\nadcca\nabdd\nb\naabcbcdbcbdbdbb\nac\nb\nbdaba\n\nccbdbb\n\ndbb\n\ndaacddbabb\n\nbb\n\naadab\nbccbacaadcb\ncaca\ndacddbbabbd\nbaabbadbca\nb\nac\nacda\ncdd\n\nc\nccba\nbabdabbbcc\nbcc\n\nac\nc\n\nc\nc\nb\n\nc\ndbdabcbcaaa\n\ndc\n\nab\n\nddbadacabddda\n\ndbb\ndacdbdbcc\ncb\ncbccbaabaa\ndadabdcbcaccbadbbd\ncbdddbbaabdc\ndbb\nccbd\ncbaac\nabd\nca\nadaddabb\nbcddbb\n\n\nc\ncdac\ncba\nd\n\n\ncdbcd\n\nbcc\n\nb\ndddccbbabccaca\nb\ndcdcaca\n\n\n\n\na\nbaadadbbb\nbdc\ncabbdaad\nccaad\n\naa\nd\nd\ndb\nbd\n\na\nbcbdc\nab\n\nd\nbcaca\nbacd\nac\ncbb\nbadba\n\nbbbdd\ncdda\nda\ndda\nbb\n\n\n\n\ndacbc\nbdb\n\nacabbc\nccd\n\n\ncacdba\ncdcdbdccacd\n\nc\nabdabba\nddd\nb\ncdbdcdcbbadbbd\ndbabcddb\n\ncbabbaa\ndabadad\ndcbcdbbccbdcbbdadd\nbba\ndbc\ncccb\nad\nc\ndb\nbcdb\nddcdb\ndbbdd\n\n\ncddbbaa\nccbcadda\nad\n\nccaca\n\nbaaddbc\ndabbc\nbaba\nddbcbcdaaadd\nad\nbbb\nbd\ncd\nc\n\ncbdb\ndcaddba\nabdcb\nbadcdcbcda\ncabbadb\ndb\ndbbbddaa\n\ndbbab\ncbdb\n\na\ndbabbccc\nb\ncdaabdc\ncbaaadcadd\n\n\nbdbdbcbacaabcc\nbaad\ndcbccbbca\n\nbdaa\n\ndbacdba\ndcbdcacbd\nc\na\nac\n\n\nbbadbbcbacbab\n\ncca\n\nacddd\nca\ndcca\n\ndbcccdd\nbbcbcc\n\nbc\n\ndda\ndabb\ncbddcd\ndc\nacbdc\naddcbdcda\ncbbdaddc\na\na\ndb\n\nccdd\n\nacbca\n\n\nbcadcdcadcdbd\n\n\ncdaccccda\ndcc\ndcbaab\n\n\na\ndaddaa\n\nbdadcbbcaacc\nbdd\n\nabb\n\nb\nb\n\n\ndabdac\nca\ndb\nbdb\nbdb\nabcc\naaabbddbbdcaa\nc\nacb\nbacdad\nac\nddbccca\ncddaaddbdcddcaadbdbdb",
+      "b": "a\naa\ncdda\naaadaababddcdcabacc\nbdc\nd\nbdc\nd\n\n\na\na\ndcbddcdadcb\n\n\nadbb\nbdbbbabd\nc\nc\nc\ndcb\ndddccba\n\nbaca\n\nccbcda\ncdaa\nadadbacdb\nbabb\nd\ncbaabbcbcdcadbc\nabdcadbbbacbcb\nb\nad\nb\na\ndca\n\n\nbcdddadbdbada\na\nab\n\nddaa\nc\nbbb\nadbcaba\n\nacbbabc\nbb\ncd\nbacadbcdaad\ndcbdccaacda\ndbcabdbddadcbdb\ncddb\n\nccdb\n\na\n\nb\nddcada\nb\nbd\n\naabcdcbdb\nbbd\ncbbacc\n\ndcaaccbadc\nabbb\ncbadadddb\nb\ndcddccbdda\ndcc\n\nccbacbcccbccdc\ndbbacbbdb\nbbadddcabadbcbbccdacbdadd\nddddbaddcddcbaca\ndcc\n\naaadacc\n\ndbcdcccd\ndbd\nc\ncddab\nda\naa\nabd\n\ndb\nacaa\nb\ndbaadbc\nb\ndbaabba\n\nd\n\ndacaddc\n\ncb\nbbd\nacbaaa\naad\nab\ncb\ndcdac\nbadbdaa\n\ncaadad\ndabbcbbabc\nadacdbbcb\nd\nc\nc\n\nab\nabacc\nabddc\ndbabcbb\ndabb\nb\nccdbccb\n\n\n\na\nabd\nabbd\nbdcda\nbbdbdabcaab\n\n\naa\nabd\nccabdd\nddb\nb\n\nac\nabaccdbc\naab\nbabc\ncb\na\nabcacadbc\nbdddd\nc\nad\ndaaabcdcaaccbdbbbdaa\nb\na\nd\nb\ncdcccbbaabbbacb\nbdabadb\nbacd\n\nb\nbcc\nbcd\ndccbb\nabaddb\ncababdcbddaababcc\n\naa\nbdcbabdcccdba\n\nddccaaadd\nc\ncadadbaad\nadcccbcaddcddcdbaadcadacabc\n\n\nb\n\ncaab\ncbccc\nadbdacabc\nbd\ncccb\nc\ncdda\ndb\nb\nb\nd\nadc\n\nbb\nbcac\nb\nadd\ncdb\nbaacdcabdcaabbb\ndaadbdc\naddd\ndcbcbbb\ndc\n\naacddd\n\ndcab\nbacdabaddcbcdbb\n\ndcb\n\na\nbca\n\nc\nb\ncacaba\nbdcbb\n\n\ncac\nbccccccadbdabcaba\ncdb\na\ndbddac\nbdbbc\ndaac\ndbdda\n\n\ndabbbdbdbd\nd\n\nbcbb\na\n\naac\n\ncabab\n\n\ndd\nbd\nc\nadaab\n\naadd\nacbd\n\nbaacbacdd\ndcabaacbdabbadbaadcdba\nca\naabadacadcdd\nab\na\nbabbbd\nbbdaaddbdc\ndaadaaa\ndd\nda\nadac\nb\n\naad\nbbccc\nbc\n\nbbbda\nbaad\nbcbbbabdd\nb\n\ndccbcdbdadabc\ncd\ncb\n\nadadaddadbbc\ndc\ncaac\naaaabadbcdd\nc\ndab\ncaad\nadcd\na\n\ncadab\n\nbd\nc\nac\n\n\n\nbaccdc\naad\naca\nc\nd\nddadd\na\nba\n\nccabcb\ndacdcd\n\nacd\naa\nc\naddb\nbbac\ndc\nd\ndbb\ndacda\nc\ncc\ndbd\naba\n\nbbb\nc\naabcd\ncaa\n\ndddb\nadc\nddbab\na\nbdabdcbccd\n\nbbdbdbadbdcdc\nc\na\ncc\nd\nacbbcacddacbbbdc\n\nccacbbbca\ndbcdcabab\ndadc\ncadbc\nbdcdd\nba\n\nacc\naadd\nbdb\n\nbcac\nacdbdadabcabd\nba\na\naa\n\nb\ncdcbb\n\nddaacca\n\n\ncaaca\nbcdbcac\nccbdaa\ncbabbbbca\ndbccc\naacadc\nacdddddbacccd\n\n\naaabcbaccacaa\nb\nbaacba\ndcb\n\n\n\nab\n\ndddd\n\nbbacbca\n\ncadccaccc\n\n\nb\ncbabd\na\n\ncadaddcb\n\nad\nddbcda\nddcabb\nc\n\nacabdc\n\nbcad\n\nabbbaad\n\na\n\naa\nbdcdbacbcd\ndaddacd\nc\nbaddaaca\nacacacbaa\nbdcaddd\n\ndcdbdbaacabdbbdbd\nd\nbbccccd\ncdd\naadbacbadbd\n\n\nbadacbcbdbc\ncad\ncbc\nababcddbb\nba\nababccababcbc\nb\n\nbb\nddac\nbdbcdcdcdddddc\ncb\ncaac\n\nada\naadbcb\nd\naaad\ncdcbc\naacadddca\nccbdd\ncdccdccbcaa\nababd\nca\nbacadb\nc\n\ndadb\naaadbb\ndcd\ndbdcdcaabbb\ncc\nbcd\ncb\nbadd\ncddcbcada\n\ndcc\ndd\nbabbabdbabccaaddcbccbacab\naaa\ndadbcaacadc\ncbba\na\nabaa\na\na\nbba\n\n\nbadaaaacbddbdda\ndac\na\nbadbdbcbaab\ndccddbdbbd\nc\nbd\nacadab\n\nda\nbcbab\naac\nddaaadccb\nbbcacbcacacddb\nd\nadadcd\n\nd\n\nccddda\ncdaaacccaaba\n\n\n\ncdbcbdabbdcabc\ncacad\ndbaccdbab\ncc\nccbcaca\nbd\ncadccad\n\ndc\ncdda\nb\ndc\na\n\nadac\nba\nadcaac\n\ncbb\nb\na\n\n\nbabcdc\nccddadc\nda\n\nbad\n\nbdcccd\nd\nccbcabbbbb\nacbb\nd\n\nbc\n\ncacbcacb\nbcabdadc\nbd\ncddaad\nadddcdab\n\nc\nbddcb\n\n\ndbcbbbb\ncbbd\nbda\n\ncc\n\ndba\nbb\ndddcbbadddbabbbdcbcbbdab\nbcba\nddbd\nddc\nddda\nbdcddd\nbbbdddaba\n\naacc\nca\ncabcadbabbadbcc\n\nabc\nd\nabdcbb\nc\nabca\ndc\nbbd\n\naddddcbdabcaab\nc\nd\nbdcccdadccabb\nabbddaddabbca\n\nabddccadabaaddab\nd\n\nddaaadcc\n\n\nd\n\n\naacb\ndb\nab\nab\ncccaba\nb\nbbbaacd\nacc\nca\n\ndc\nd\nbcdbd\nabbda\naacdcc\na\na\n\ncbb\ncbabbc\ncd\ndcbdb\ncc\n\nbbcc\n\ndc\nc\nbdc\nd\nadbcc\nbcaad\n\nadabbdcbd\nad\n\nbc\ncbc\nc\n\ndbcdc\n\nd\nadaddddbba\nbbcdbbd\nbac",
+      "config": {
+        "scanLimit": 5000,
+        "timeout": 100
+      }
+    },
+    "output": [
+      {
+        "fromA": 0,
+        "toA": 1,
+        "fromB": 0,
+        "toB": 2
+      },
+      {
+        "fromA": 3,
+        "toA": 3,
+        "fromB": 4,
+        "toB": 5
+      },
+      {
+        "fromA": 4,
+        "toA": 4,
+        "fromB": 6,
+        "toB": 10
+      },
+      {
+        "fromA": 5,
+        "toA": 11,
+        "fromB": 11,
+        "toB": 12
+      },
+      {
+        "fromA": 13,
+        "toA": 14,
+        "fromB": 14,
+        "toB": 14
+      },
+      {
+        "fromA": 18,
+        "toA": 18,
+        "fromB": 18,
+        "toB": 21
+      },
+      {
+        "fromA": 19,
+        "toA": 20,
+        "fromB": 22,
+        "toB": 26
+      },
+      {
+        "fromA": 21,
+        "toA": 23,
+        "fromB": 27,
+        "toB": 27
+      },
+      {
+        "fromA": 24,
+        "toA": 24,
+        "fromB": 28,
+        "toB": 30
+      },
+      {
+        "fromA": 26,
+        "toA": 28,
+        "fromB": 32,
+        "toB": 33
+      },
+      {
+        "fromA": 29,
+        "toA": 30,
+        "fromB": 34,
+        "toB": 35
+      },
+      {
+        "fromA": 31,
+        "toA": 31,
+        "fromB": 36,
+        "toB": 38
+      },
+      {
+        "fromA": 35,
+        "toA": 36,
+        "fromB": 42,
+        "toB": 44
+      },
+      {
+        "fromA": 37,
+        "toA": 38,
+        "fromB": 45,
+        "toB": 45
+      },
+      {
+        "fromA": 39,
+        "toA": 42,
+        "fromB": 46,
+        "toB": 46
+      },
+      {
+        "fromA": 45,
+        "toA": 49,
+        "fromB": 49,
+        "toB": 50
+      },
+      {
+        "fromA": 50,
+        "toA": 51,
+        "fromB": 51,
+        "toB": 51
+      },
+      {
+        "fromA": 54,
+        "toA": 55,
+        "fromB": 54,
+        "toB": 55
+      },
+      {
+        "fromA": 56,
+        "toA": 68,
+        "fromB": 56,
+        "toB": 56
+      },
+      {
+        "fromA": 72,
+        "toA": 80,
+        "fromB": 60,
+        "toB": 61
+      },
+      {
+        "fromA": 84,
+        "toA": 85,
+        "fromB": 65,
+        "toB": 65
+      },
+      {
+        "fromA": 86,
+        "toA": 88,
+        "fromB": 66,
+        "toB": 66
+      },
+      {
+        "fromA": 90,
+        "toA": 91,
+        "fromB": 68,
+        "toB": 68
+      },
+      {
+        "fromA": 92,
+        "toA": 94,
+        "fromB": 69,
+        "toB": 69
+      },
+      {
+        "fromA": 96,
+        "toA": 97,
+        "fromB": 71,
+        "toB": 72
+      },
+      {
+        "fromA": 98,
+        "toA": 99,
+        "fromB": 73,
+        "toB": 73
+      },
+      {
+        "fromA": 101,
+        "toA": 102,
+        "fromB": 75,
+        "toB": 75
+      },
+      {
+        "fromA": 103,
+        "toA": 104,
+        "fromB": 76,
+        "toB": 76
+      },
+      {
+        "fromA": 105,
+        "toA": 107,
+        "fromB": 77,
+        "toB": 77
+      },
+      {
+        "fromA": 108,
+        "toA": 111,
+        "fromB": 78,
+        "toB": 78
+      },
+      {
+        "fromA": 112,
+        "toA": 115,
+        "fromB": 79,
+        "toB": 79
+      },
+      {
+        "fromA": 116,
+        "toA": 118,
+        "fromB": 80,
+        "toB": 80
+      },
+      {
+        "fromA": 119,
+        "toA": 120,
+        "fromB": 81,
+        "toB": 81
+      },
+      {
+        "fromA": 121,
+        "toA": 129,
+        "fromB": 82,
+        "toB": 82
+      },
+      {
+        "fromA": 130,
+        "toA": 130,
+        "fromB": 83,
+        "toB": 84
+      },
+      {
+        "fromA": 132,
+        "toA": 133,
+        "fromB": 86,
+        "toB": 86
+      },
+      {
+        "fromA": 137,
+        "toA": 151,
+        "fromB": 90,
+        "toB": 93
+      },
+      {
+        "fromA": 154,
+        "toA": 207,
+        "fromB": 96,
+        "toB": 123
+      },
+      {
+        "fromA": 210,
+        "toA": 410,
+        "fromB": 126,
+        "toB": 314
+      },
+      {
+        "fromA": 412,
+        "toA": 1503,
+        "fromB": 316,
+        "toB": 1482
+      },
+      {
+        "fromA": 1504,
+        "toA": 3000,
+        "fromB": 1483,
+        "toB": 3000
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "no budget",
+      "a": "baacabbbcbbad\naabac\nad\ncbdad\na\nc\nd\ncac\ncdda\ndddddbcddccaa\ncacaaacccbdcb\ncbabaabc\nadb\nbdd\nbcdccbbaadbdd\nacbb\nbabccbb\ndccb\nbac\nb\ndbdb\nadddcaaa\nbcbcaacdad\n\nb\n\n\ncaca\nbcbcb\ncddcdd\n\n\nd\nbd\n\nd\nddad\n\nad\nbcbdd\ncbd\n\ndcbabd\nbc\nb\nbccdcc\na\ndaaddddbadacbccddbdcabcdd\n\ndbb\ndbdabb\n\nbb\n\nbdddcb\n\na\nccbbdcaba\n\ncaa\nacc\nabdcbcb\ndbbcabbbdcaadaa\ndb\na\ncd\n\na\naada\n\naacabbbbc\nda\nddbbcbaabbdcba\nbcadccd\n\nad\n\naaa\nbbbbc\nc\nbbbabc\nd",
+      "b": "a\naa\ncdda\naaadaababddcdcabacc\nbdc\nd\nbdc\nd\n\n\na\na\ndcbddcdadcb\n\n\nadbb\nbdbbbabd\nc\nc\nc\ndcb\ndddccba\n\nbaca\n\nccbcda\ncdaa\nadadbacdb\nbabb\nd\ncbaabbcbcdcadbc\nabdcadbbbacbcb\nb\nad\nb\na\ndca\n\n\nbcdddadbdbada\na\nab\n\nddaa\nc\nbbb\nadbcaba\n\nacbbabc\nbb\ncd\nbacadbcdaad\ndcbdccaacda\ndbcabdbddadcbdb\ncddb\n\nccdb\n\na\n\nb\nddcada\nb\nbd\n\naabcdcbdb\nbbd\ncbbacc\n\ndcaaccbadc\nabbb\ncbadadddb\nb\ndcddccbdda\ndcc\n\nccbacbcccbccdc\ndbbacbbdb\nbbadddcab",
+      "config": {}
+    },
+    "output": [
+      {
+        "fromA": 0,
+        "toA": 1,
+        "fromB": 0,
+        "toB": 2
+      },
+      {
+        "fromA": 3,
+        "toA": 3,
+        "fromB": 4,
+        "toB": 5
+      },
+      {
+        "fromA": 4,
+        "toA": 4,
+        "fromB": 6,
+        "toB": 8
+      },
+      {
+        "fromA": 5,
+        "toA": 11,
+        "fromB": 9,
+        "toB": 12
+      },
+      {
+        "fromA": 13,
+        "toA": 14,
+        "fromB": 14,
+        "toB": 14
+      },
+      {
+        "fromA": 18,
+        "toA": 18,
+        "fromB": 18,
+        "toB": 21
+      },
+      {
+        "fromA": 19,
+        "toA": 21,
+        "fromB": 22,
+        "toB": 22
+      },
+      {
+        "fromA": 22,
+        "toA": 23,
+        "fromB": 23,
+        "toB": 23
+      },
+      {
+        "fromA": 24,
+        "toA": 26,
+        "fromB": 24,
+        "toB": 24
+      },
+      {
+        "fromA": 27,
+        "toA": 27,
+        "fromB": 25,
+        "toB": 34
+      },
+      {
+        "fromA": 29,
+        "toA": 31,
+        "fromB": 36,
+        "toB": 38
+      },
+      {
+        "fromA": 35,
+        "toA": 36,
+        "fromB": 42,
+        "toB": 44
+      },
+      {
+        "fromA": 37,
+        "toA": 38,
+        "fromB": 45,
+        "toB": 45
+      },
+      {
+        "fromA": 39,
+        "toA": 42,
+        "fromB": 46,
+        "toB": 46
+      },
+      {
+        "fromA": 45,
+        "toA": 49,
+        "fromB": 49,
+        "toB": 50
+      },
+      {
+        "fromA": 50,
+        "toA": 51,
+        "fromB": 51,
+        "toB": 51
+      },
+      {
+        "fromA": 54,
+        "toA": 55,
+        "fromB": 54,
+        "toB": 55
+      },
+      {
+        "fromA": 56,
+        "toA": 68,
+        "fromB": 56,
+        "toB": 56
+      },
+      {
+        "fromA": 72,
+        "toA": 80,
+        "fromB": 60,
+        "toB": 61
+      },
+      {
+        "fromA": 83,
+        "toA": 83,
+        "fromB": 64,
+        "toB": 65
+      },
+      {
+        "fromA": 87,
+        "toA": 89,
+        "fromB": 69,
+        "toB": 69
+      },
+      {
+        "fromA": 90,
+        "toA": 94,
+        "fromB": 70,
+        "toB": 70
+      },
+      {
+        "fromA": 97,
+        "toA": 99,
+        "fromB": 73,
+        "toB": 73
+      },
+      {
+        "fromA": 100,
+        "toA": 101,
+        "fromB": 74,
+        "toB": 74
+      },
+      {
+        "fromA": 103,
+        "toA": 104,
+        "fromB": 76,
+        "toB": 76
+      },
+      {
+        "fromA": 105,
+        "toA": 107,
+        "fromB": 77,
+        "toB": 77
+      },
+      {
+        "fromA": 108,
+        "toA": 111,
+        "fromB": 78,
+        "toB": 80
+      },
+      {
+        "fromA": 112,
+        "toA": 112,
+        "fromB": 81,
+        "toB": 83
+      },
+      {
+        "fromA": 113,
+        "toA": 114,
+        "fromB": 84,
+        "toB": 84
+      },
+      {
+        "fromA": 117,
+        "toA": 117,
+        "fromB": 87,
+        "toB": 89
+      },
+      {
+        "fromA": 120,
+        "toA": 120,
+        "fromB": 92,
+        "toB": 94
+      },
+      {
+        "fromA": 124,
+        "toA": 124,
+        "fromB": 98,
+        "toB": 99
+      },
+      {
+        "fromA": 125,
+        "toA": 125,
+        "fromB": 100,
+        "toB": 103
+      },
+      {
+        "fromA": 126,
+        "toA": 129,
+        "fromB": 104,
+        "toB": 105
+      },
+      {
+        "fromA": 130,
+        "toA": 132,
+        "fromB": 106,
+        "toB": 106
+      },
+      {
+        "fromA": 133,
+        "toA": 136,
+        "fromB": 107,
+        "toB": 108
+      },
+      {
+        "fromA": 137,
+        "toA": 138,
+        "fromB": 109,
+        "toB": 110
+      },
+      {
+        "fromA": 141,
+        "toA": 145,
+        "fromB": 113,
+        "toB": 113
+      },
+      {
+        "fromA": 146,
+        "toA": 148,
+        "fromB": 114,
+        "toB": 114
+      },
+      {
+        "fromA": 151,
+        "toA": 152,
+        "fromB": 117,
+        "toB": 122
+      },
+      {
+        "fromA": 154,
+        "toA": 155,
+        "fromB": 124,
+        "toB": 127
+      },
+      {
+        "fromA": 156,
+        "toA": 156,
+        "fromB": 128,
+        "toB": 129
+      },
+      {
+        "fromA": 158,
+        "toA": 158,
+        "fromB": 131,
+        "toB": 132
+      },
+      {
+        "fromA": 159,
+        "toA": 160,
+        "fromB": 133,
+        "toB": 133
+      },
+      {
+        "fromA": 161,
+        "toA": 162,
+        "fromB": 134,
+        "toB": 135
+      },
+      {
+        "fromA": 166,
+        "toA": 170,
+        "fromB": 139,
+        "toB": 139
+      },
+      {
+        "fromA": 172,
+        "toA": 172,
+        "fromB": 141,
+        "toB": 148
+      },
+      {
+        "fromA": 173,
+        "toA": 173,
+        "fromB": 149,
+        "toB": 151
+      },
+      {
+        "fromA": 174,
+        "toA": 175,
+        "fromB": 152,
+        "toB": 160
+      },
+      {
+        "fromA": 176,
+        "toA": 176,
+        "fromB": 161,
+        "toB": 162
+      },
+      {
+        "fromA": 177,
+        "toA": 177,
+        "fromB": 163,
+        "toB": 164
+      },
+      {
+        "fromA": 180,
+        "toA": 180,
+        "fromB": 167,
+        "toB": 170
+      },
+      {
+        "fromA": 181,
+        "toA": 181,
+        "fromB": 171,
+        "toB": 174
+      },
+      {
+        "fromA": 183,
+        "toA": 183,
+        "fromB": 176,
+        "toB": 178
+      },
+      {
+        "fromA": 184,
+        "toA": 185,
+        "fromB": 179,
+        "toB": 184
+      },
+      {
+        "fromA": 186,
+        "toA": 187,
+        "fromB": 185,
+        "toB": 186
+      },
+      {
+        "fromA": 189,
+        "toA": 190,
+        "fromB": 188,
+        "toB": 189
+      },
+      {
+        "fromA": 192,
+        "toA": 193,
+        "fromB": 191,
+        "toB": 191
+      },
+      {
+        "fromA": 194,
+        "toA": 196,
+        "fromB": 192,
+        "toB": 193
+      },
+      {
+        "fromA": 197,
+        "toA": 197,
+        "fromB": 194,
+        "toB": 196
+      },
+      {
+        "fromA": 199,
+        "toA": 199,
+        "fromB": 198,
+        "toB": 200
+      },
+      {
+        "fromA": 201,
+        "toA": 201,
+        "fromB": 202,
+        "toB": 205
+      },
+      {
+        "fromA": 202,
+        "toA": 202,
+        "fromB": 206,
+        "toB": 208
+      },
+      {
+        "fromA": 203,
+        "toA": 207,
+        "fromB": 209,
+        "toB": 212
+      },
+      {
+        "fromA": 209,
+        "toA": 209,
+        "fromB": 214,
+        "toB": 219
+      },
+      {
+        "fromA": 210,
+        "toA": 212,
+        "fromB": 220,
+        "toB": 221
+      },
+      {
+        "fromA": 216,
+        "toA": 217,
+        "fromB": 225,
+        "toB": 225
+      },
+      {
+        "fromA": 218,
+        "toA": 219,
+        "fromB": 226,
+        "toB": 227
+      },
+      {
+        "fromA": 221,
+        "toA": 221,
+        "fromB": 229,
+        "toB": 232
+      },
+      {
+        "fromA": 222,
+        "toA": 222,
+        "fromB": 233,
+        "toB": 236
+      },
+      {
+        "fromA": 223,
+        "toA": 226,
+        "fromB": 237,
+        "toB": 237
+      },
+      {
+        "fromA": 230,
+        "toA": 230,
+        "fromB": 241,
+        "toB": 242
+      },
+      {
+        "fromA": 231,
+        "toA": 233,
+        "fromB": 243,
+        "toB": 244
+      },
+      {
+        "fromA": 234,
+        "toA": 234,
+        "fromB": 245,
+        "toB": 248
+      },
+      {
+        "fromA": 235,
+        "toA": 235,
+        "fromB": 249,
+        "toB": 251
+      },
+      {
+        "fromA": 237,
+        "toA": 242,
+        "fromB": 253,
+        "toB": 254
+      },
+      {
+        "fromA": 244,
+        "toA": 245,
+        "fromB": 256,
+        "toB": 256
+      },
+      {
+        "fromA": 248,
+        "toA": 249,
+        "fromB": 259,
+        "toB": 261
+      },
+      {
+        "fromA": 251,
+        "toA": 253,
+        "fromB": 263,
+        "toB": 264
+      },
+      {
+        "fromA": 254,
+        "toA": 254,
+        "fromB": 265,
+        "toB": 266
+      },
+      {
+        "fromA": 255,
+        "toA": 255,
+        "fromB": 267,
+        "toB": 268
+      },
+      {
+        "fromA": 257,
+        "toA": 257,
+        "fromB": 270,
+        "toB": 272
+      },
+      {
+        "fromA": 259,
+        "toA": 259,
+        "fromB": 274,
+        "toB": 278
+      },
+      {
+        "fromA": 260,
+        "toA": 262,
+        "fromB": 279,
+        "toB": 279
+      },
+      {
+        "fromA": 265,
+        "toA": 267,
+        "fromB": 282,
+        "toB": 283
+      },
+      {
+        "fromA": 270,
+        "toA": 271,
+        "fromB": 286,
+        "toB": 287
+      },
+      {
+        "fromA": 274,
+        "toA": 274,
+        "fromB": 290,
+        "toB": 294
+      },
+      {
+        "fromA": 276,
+        "toA": 276,
+        "fromB": 296,
+        "toB": 299
+      },
+      {
+        "fromA": 278,
+        "toA": 279,
+        "fromB": 301,
+        "toB": 303
+      },
+      {
+        "fromA": 280,
+        "toA": 280,
+        "fromB": 304,
+        "toB": 305
+      },
+      {
+        "fromA": 281,
+        "toA": 281,
+        "fromB": 306,
+        "toB": 310
+      },
+      {
+        "fromA": 284,
+        "toA": 284,
+        "fromB": 313,
+        "toB": 314
+      },
+      {
+        "fromA": 285,
+        "toA": 286,
+        "fromB": 315,
+        "toB": 316
+      },
+      {
+        "fromA": 288,
+        "toA": 288,
+        "fromB": 318,
+        "toB": 320
+      },
+      {
+        "fromA": 290,
+        "toA": 290,
+        "fromB": 322,
+        "toB": 323
+      },
+      {
+        "fromA": 292,
+        "toA": 294,
+        "fromB": 325,
+        "toB": 325
+      },
+      {
+        "fromA": 297,
+        "toA": 298,
+        "fromB": 328,
+        "toB": 329
+      },
+      {
+        "fromA": 299,
+        "toA": 300,
+        "fromB": 330,
+        "toB": 330
+      },
+      {
+        "fromA": 302,
+        "toA": 305,
+        "fromB": 332,
+        "toB": 332
+      },
+      {
+        "fromA": 306,
+        "toA": 310,
+        "fromB": 333,
+        "toB": 333
+      },
+      {
+        "fromA": 314,
+        "toA": 315,
+        "fromB": 337,
+        "toB": 338
+      },
+      {
+        "fromA": 316,
+        "toA": 317,
+        "fromB": 339,
+        "toB": 340
+      },
+      {
+        "fromA": 320,
+        "toA": 322,
+        "fromB": 343,
+        "toB": 345
+      },
+      {
+        "fromA": 325,
+        "toA": 326,
+        "fromB": 348,
+        "toB": 349
+      },
+      {
+        "fromA": 327,
+        "toA": 327,
+        "fromB": 350,
+        "toB": 351
+      },
+      {
+        "fromA": 329,
+        "toA": 331,
+        "fromB": 353,
+        "toB": 359
+      },
+      {
+        "fromA": 333,
+        "toA": 335,
+        "fromB": 361,
+        "toB": 361
+      },
+      {
+        "fromA": 336,
+        "toA": 337,
+        "fromB": 362,
+        "toB": 364
+      },
+      {
+        "fromA": 339,
+        "toA": 341,
+        "fromB": 366,
+        "toB": 367
+      },
+      {
+        "fromA": 342,
+        "toA": 344,
+        "fromB": 368,
+        "toB": 368
+      },
+      {
+        "fromA": 345,
+        "toA": 345,
+        "fromB": 369,
+        "toB": 371
+      },
+      {
+        "fromA": 346,
+        "toA": 346,
+        "fromB": 372,
+        "toB": 375
+      },
+      {
+        "fromA": 348,
+        "toA": 349,
+        "fromB": 377,
+        "toB": 378
+      },
+      {
+        "fromA": 350,
+        "toA": 351,
+        "fromB": 379,
+        "toB": 380
+      },
+      {
+        "fromA": 353,
+        "toA": 354,
+        "fromB": 382,
+        "toB": 382
+      },
+      {
+        "fromA": 356,
+        "toA": 356,
+        "fromB": 384,
+        "toB": 385
+      },
+      {
+        "fromA": 358,
+        "toA": 361,
+        "fromB": 387,
+        "toB": 387
+      },
+      {
+        "fromA": 363,
+        "toA": 364,
+        "fromB": 389,
+        "toB": 389
+      },
+      {
+        "fromA": 365,
+        "toA": 366,
+        "fromB": 390,
+        "toB": 390
+      },
+      {
+        "fromA": 368,
+        "toA": 369,
+        "fromB": 392,
+        "toB": 393
+      },
+      {
+        "fromA": 371,
+        "toA": 373,
+        "fromB": 395,
+        "toB": 395
+      },
+      {
+        "fromA": 374,
+        "toA": 377,
+        "fromB": 396,
+        "toB": 396
+      },
+      {
+        "fromA": 378,
+        "toA": 388,
+        "fromB": 397,
+        "toB": 397
+      },
+      {
+        "fromA": 389,
+        "toA": 395,
+        "fromB": 398,
+        "toB": 398
+      },
+      {
+        "fromA": 397,
+        "toA": 400,
+        "fromB": 400,
+        "toB": 400
+      }
+    ]
+  }
+]

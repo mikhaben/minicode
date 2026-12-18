@@ -1,0 +1,74 @@
+[
+  {
+    "input": {
+      "path": "src/app.ts",
+      "startLine": 3,
+      "endLine": 3
+    },
+    "output": "@src/app.ts (line 3)"
+  },
+  {
+    "input": {
+      "path": "src\\app.ts",
+      "startLine": 3,
+      "endLine": 9
+    },
+    "output": "@src/app.ts (lines 3-9)"
+  },
+  {
+    "input": {
+      "path": "/abs/app.ts",
+      "startLine": 1,
+      "endLine": 2
+    },
+    "output": "`/abs/app.ts` (lines 1-2)"
+  },
+  {
+    "input": {
+      "path": "dir with space/a`b.ts",
+      "startLine": 1,
+      "endLine": 1
+    },
+    "output": "`dir with space/a'b.ts` (line 1)"
+  },
+  {
+    "input": {
+      "path": "a/../b.ts",
+      "startLine": 1,
+      "endLine": 1
+    },
+    "output": "`a/../b.ts` (line 1)"
+  },
+  {
+    "input": {
+      "path": "me@host.ts",
+      "startLine": 1,
+      "endLine": 1
+    },
+    "output": "`me@host.ts` (line 1)"
+  },
+  {
+    "input": {
+      "path": "line\nbreak.ts",
+      "startLine": 1,
+      "endLine": 1
+    },
+    "output": "`line'break.ts` (line 1)"
+  },
+  {
+    "input": {
+      "path": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "startLine": 1,
+      "endLine": 1
+    },
+    "output": "`xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` (line 1)"
+  },
+  {
+    "input": {
+      "path": "",
+      "startLine": 1,
+      "endLine": 1
+    },
+    "output": "`` (line 1)"
+  }
+]

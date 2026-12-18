@@ -1,0 +1,12 @@
+[
+  {"key":"n","meta":true},
+  {"type":"First replay session","into_label":"Ask, build,"},
+  {"key":"enter"},
+  {"key":"n","meta":true},
+  {"type":"Second replay session","into_label":"Ask, build,"},
+  {"key":"enter"},
+  {"click_label":"Ask, build,"},
+  {"key":"a","meta":true,"shift":true},
+  {"click_id":"filter-sessions"},
+  {"click_label":"Archived"}
+]

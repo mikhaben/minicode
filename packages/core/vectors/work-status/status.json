@@ -1,0 +1,866 @@
+[
+  {
+    "input": {
+      "name": "nothing",
+      "blocks": []
+    },
+    "output": {
+      "summary": "Thought",
+      "liveSummary": "Thinking",
+      "settled": {
+        "key": "summary",
+        "label": "Thought",
+        "live": false,
+        "wave": false
+      },
+      "live": {
+        "key": "thinking",
+        "label": "Thinking…",
+        "live": true,
+        "wave": true
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "status rows only",
+      "blocks": [
+        {
+          "id": "s",
+          "role": "system",
+          "text": "Model changed"
+        }
+      ]
+    },
+    "output": {
+      "summary": "Status update",
+      "liveSummary": "Status update",
+      "settled": {
+        "key": "summary",
+        "label": "Status update",
+        "live": false,
+        "wave": false
+      },
+      "live": {
+        "key": "thinking",
+        "label": "Thinking…",
+        "live": true,
+        "wave": true
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "notes",
+      "blocks": [
+        {
+          "id": "n1",
+          "role": "system",
+          "text": "Also",
+          "interjection": {
+            "customType": "review"
+          }
+        },
+        {
+          "id": "n2",
+          "role": "system",
+          "text": "And",
+          "interjection": {
+            "customType": "review",
+            "severity": "nit"
+          }
+        }
+      ]
+    },
+    "output": {
+      "summary": "2 notes",
+      "liveSummary": "2 notes",
+      "settled": {
+        "key": "summary",
+        "label": "2 notes",
+        "live": false,
+        "wave": false
+      },
+      "live": {
+        "key": "thinking",
+        "label": "Thinking…",
+        "live": true,
+        "wave": true
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "thoughts rotate",
+      "blocks": [
+        {
+          "id": "r1",
+          "role": "reasoning",
+          "text": "a"
+        },
+        {
+          "id": "p1",
+          "role": "assistant",
+          "text": "b"
+        },
+        {
+          "id": "r2",
+          "role": "reasoning",
+          "text": "c"
+        },
+        {
+          "id": "e",
+          "role": "reasoning",
+          "text": " "
+        }
+      ]
+    },
+    "output": {
+      "summary": "Thought",
+      "liveSummary": "Thinking",
+      "settled": {
+        "key": "summary",
+        "label": "Thought",
+        "live": false,
+        "wave": false
+      },
+      "live": {
+        "key": "r2",
+        "label": "Considering…",
+        "live": true,
+        "wave": true
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "reads, edits and runs",
+      "blocks": [
+        {
+          "id": "t1",
+          "role": "tool",
+          "title": "Read",
+          "kind": "read",
+          "preview": {
+            "kind": "read",
+            "path": "/w/src/a.ts"
+          }
+        },
+        {
+          "id": "t2",
+          "role": "tool",
+          "title": "Read",
+          "kind": "read",
+          "preview": {
+            "kind": "read",
+            "path": "/w/src/a.ts"
+          }
+        },
+        {
+          "id": "t3",
+          "role": "tool",
+          "title": "Edit",
+          "kind": "edit",
+          "preview": {
+            "kind": "write",
+            "path": "/w/src/b.ts/"
+          }
+        },
+        {
+          "id": "t4",
+          "role": "tool",
+          "title": "Bash",
+          "kind": "execute",
+          "status": "completed",
+          "preview": {
+            "kind": "shell",
+            "command": "pnpm test"
+          }
+        },
+        {
+          "id": "t5",
+          "role": "tool",
+          "title": "Bash",
+          "kind": "execute",
+          "status": "in_progress"
+        }
+      ]
+    },
+    "output": {
+      "summary": "Read a.ts · Edited b.ts · Ran 2 commands",
+      "liveSummary": "Read a.ts · Edited b.ts · Running 2 commands",
+      "settled": {
+        "key": "summary",
+        "label": "Read a.ts · Edited b.ts · Ran 2 commands",
+        "live": false,
+        "wave": false
+      },
+      "live": {
+        "key": "t5",
+        "label": "Running command…",
+        "live": true,
+        "wave": true
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "searches and files",
+      "blocks": [
+        {
+          "id": "t1",
+          "role": "tool",
+          "title": "Grep",
+          "kind": "search",
+          "preview": {
+            "kind": "search",
+            "query": "foo"
+          }
+        },
+        {
+          "id": "t2",
+          "role": "tool",
+          "title": "Read",
+          "kind": "read",
+          "preview": {
+            "kind": "read",
+            "fileName": "c.md"
+          }
+        },
+        {
+          "id": "t3",
+          "role": "tool",
+          "title": "Read",
+          "kind": "read",
+          "preview": {
+            "kind": "read",
+            "path": "d.md"
+          }
+        },
+        {
+          "id": "t4",
+          "role": "tool",
+          "title": "Find files",
+          "kind": "other"
+        }
+      ]
+    },
+    "output": {
+      "summary": "Explored the project",
+      "liveSummary": "Exploring the project",
+      "settled": {
+        "key": "summary",
+        "label": "Explored the project",
+        "live": false,
+        "wave": false
+      },
+      "live": {
+        "key": "t4",
+        "label": "Exploring project…",
+        "live": true,
+        "wave": true
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "only a search",
+      "blocks": [
+        {
+          "id": "t1",
+          "role": "tool",
+          "title": "Glob",
+          "kind": "search"
+        }
+      ]
+    },
+    "output": {
+      "summary": "Searched the project",
+      "liveSummary": "Searching the project",
+      "settled": {
+        "key": "summary",
+        "label": "Searched the project",
+        "live": false,
+        "wave": false
+      },
+      "live": {
+        "key": "t1",
+        "label": "Exploring project…",
+        "live": true,
+        "wave": true
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "edits by label",
+      "blocks": [
+        {
+          "id": "t1",
+          "role": "tool",
+          "title": "Write src/x.ts",
+          "kind": "other"
+        },
+        {
+          "id": "t2",
+          "role": "tool",
+          "title": "Editor",
+          "kind": "other"
+        },
+        {
+          "id": "t3",
+          "role": "tool",
+          "title": "Edit two.ts",
+          "kind": "other"
+        }
+      ]
+    },
+    "output": {
+      "summary": "Edited 2 files · Ran a tool",
+      "liveSummary": "Editing 2 files · Ran a tool",
+      "settled": {
+        "key": "summary",
+        "label": "Edited 2 files · Ran a tool",
+        "live": false,
+        "wave": false
+      },
+      "live": {
+        "key": "t3",
+        "label": "Editing file…",
+        "live": true,
+        "wave": true
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "agents and failures",
+      "blocks": [
+        {
+          "id": "t1",
+          "role": "tool",
+          "title": "Task: review",
+          "kind": "task",
+          "status": "failed"
+        },
+        {
+          "id": "t2",
+          "role": "tool",
+          "title": "Task: fix",
+          "kind": "task",
+          "status": "completed"
+        }
+      ]
+    },
+    "output": {
+      "summary": "Ran 2 subagents",
+      "liveSummary": "Running 2 subagents",
+      "settled": {
+        "key": "summary",
+        "label": "Subagent failed",
+        "live": false,
+        "wave": false
+      },
+      "live": {
+        "key": "t2",
+        "label": "Running agent…",
+        "live": true,
+        "wave": true
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "two failed agents",
+      "blocks": [
+        {
+          "id": "t1",
+          "role": "tool",
+          "title": "Task: a",
+          "kind": "task",
+          "status": "failed"
+        },
+        {
+          "id": "t2",
+          "role": "tool",
+          "title": "Agent",
+          "kind": "agent",
+          "status": "error"
+        }
+      ]
+    },
+    "output": {
+      "summary": "Ran 2 subagents",
+      "liveSummary": "Running 2 subagents",
+      "settled": {
+        "key": "summary",
+        "label": "2 subagents failed",
+        "live": false,
+        "wave": false
+      },
+      "live": {
+        "key": "t2",
+        "label": "Running agent…",
+        "live": true,
+        "wave": true
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "background commands",
+      "blocks": [
+        {
+          "id": "t1",
+          "role": "tool",
+          "title": "Bash",
+          "kind": "execute",
+          "background": true,
+          "status": "in_progress"
+        },
+        {
+          "id": "t2",
+          "role": "tool",
+          "title": "Bash",
+          "kind": "execute",
+          "background": true,
+          "status": "completed"
+        }
+      ]
+    },
+    "output": {
+      "summary": "Running in background",
+      "liveSummary": "Running in background",
+      "settled": {
+        "key": "summary",
+        "label": "Running in background",
+        "live": false,
+        "wave": false
+      },
+      "live": {
+        "key": "t2",
+        "label": "Running command…",
+        "live": true,
+        "wave": true
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "finished in background",
+      "blocks": [
+        {
+          "id": "t1",
+          "role": "tool",
+          "title": "Bash",
+          "kind": "execute",
+          "background": true,
+          "status": "completed"
+        }
+      ]
+    },
+    "output": {
+      "summary": "Finished in background",
+      "liveSummary": "Finished in background",
+      "settled": {
+        "key": "summary",
+        "label": "Finished in background",
+        "live": false,
+        "wave": false
+      },
+      "live": {
+        "key": "t1",
+        "label": "Running command…",
+        "live": true,
+        "wave": true
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "an approval waits",
+      "blocks": [
+        {
+          "id": "t1",
+          "role": "tool",
+          "title": "Bash",
+          "kind": "execute",
+          "approval": {
+            "requestId": "r"
+          }
+        },
+        {
+          "id": "p",
+          "role": "assistant",
+          "text": "x"
+        }
+      ]
+    },
+    "output": {
+      "summary": "Ran a command",
+      "liveSummary": "Running a command",
+      "settled": {
+        "key": "summary",
+        "label": "Ran a command",
+        "live": false,
+        "wave": false
+      },
+      "live": {
+        "key": "approval:t1",
+        "label": "Waiting for approval…",
+        "live": true,
+        "wave": false
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "a decided approval block",
+      "blocks": [
+        {
+          "id": "a",
+          "role": "approval",
+          "text": "Run it",
+          "requestId": "r",
+          "decided": "allow"
+        }
+      ]
+    },
+    "output": {
+      "summary": "Ran a command",
+      "liveSummary": "Running a command",
+      "settled": {
+        "key": "summary",
+        "label": "Ran a command",
+        "live": false,
+        "wave": false
+      },
+      "live": {
+        "key": "a",
+        "label": "Running command…",
+        "live": true,
+        "wave": true
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "the todo call stays hidden",
+      "blocks": [
+        {
+          "id": "t1",
+          "role": "tool",
+          "title": "TodoWrite",
+          "kind": "Tasks"
+        }
+      ]
+    },
+    "output": {
+      "summary": "Thought",
+      "liveSummary": "Thinking",
+      "settled": {
+        "key": "summary",
+        "label": "Thought",
+        "live": false,
+        "wave": false
+      },
+      "live": {
+        "key": "thinking",
+        "label": "Thinking…",
+        "live": true,
+        "wave": true
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "a question",
+      "blocks": [
+        {
+          "id": "p",
+          "role": "assistant",
+          "text": "x"
+        }
+      ],
+      "question": true
+    },
+    "output": {
+      "summary": "Thought",
+      "liveSummary": "Thinking",
+      "settled": {
+        "key": "summary",
+        "label": "Thought",
+        "live": false,
+        "wave": false
+      },
+      "live": {
+        "key": "question",
+        "label": "Asking a question…",
+        "live": true,
+        "wave": false
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "thinking over background",
+      "blocks": [
+        {
+          "id": "p",
+          "role": "assistant",
+          "text": "x"
+        }
+      ],
+      "background": {
+        "tasks": [
+          "pnpm dev"
+        ]
+      }
+    },
+    "output": {
+      "summary": "Thought",
+      "liveSummary": "Thinking",
+      "settled": {
+        "key": "summary",
+        "label": "Thought",
+        "live": false,
+        "wave": false
+      },
+      "live": {
+        "key": "background",
+        "label": "Background command · pnpm dev…",
+        "live": true,
+        "wave": true
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "a count of background agents",
+      "blocks": [],
+      "background": {
+        "tasks": 3,
+        "agents": 5
+      }
+    },
+    "output": {
+      "summary": "Thought",
+      "liveSummary": "Thinking",
+      "settled": {
+        "key": "summary",
+        "label": "Thought",
+        "live": false,
+        "wave": false
+      },
+      "live": {
+        "key": "background-agents",
+        "label": "3 background agents…",
+        "live": true,
+        "wave": true
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "other tools",
+      "blocks": [
+        {
+          "id": "t1",
+          "role": "tool",
+          "title": "mcp__x__y",
+          "kind": "other"
+        },
+        {
+          "id": "t2",
+          "role": "tool",
+          "title": "mcp__x__z",
+          "kind": "other",
+          "status": "weird"
+        }
+      ]
+    },
+    "output": {
+      "summary": "Ran 2 tools",
+      "liveSummary": "Running 2 tools",
+      "settled": {
+        "key": "summary",
+        "label": "Ran 2 tools",
+        "live": false,
+        "wave": false
+      },
+      "live": {
+        "key": "t2",
+        "label": "Using tool…",
+        "live": true,
+        "wave": true
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "a skill",
+      "blocks": [
+        {
+          "id": "t1",
+          "role": "tool",
+          "title": "Skill",
+          "kind": "skill"
+        }
+      ]
+    },
+    "output": {
+      "summary": "Ran a tool",
+      "liveSummary": "Running a tool",
+      "settled": {
+        "key": "summary",
+        "label": "Ran a tool",
+        "live": false,
+        "wave": false
+      },
+      "live": {
+        "key": "t1",
+        "label": "Using tool…",
+        "live": true,
+        "wave": true
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "an active wait after prose",
+      "blocks": [
+        {
+          "id": "p",
+          "role": "assistant",
+          "text": "I'll check back when the tests finish."
+        },
+        {
+          "id": "w",
+          "role": "tool",
+          "title": "Wait",
+          "kind": "wait",
+          "status": "in_progress"
+        }
+      ]
+    },
+    "output": {
+      "summary": "Ran a tool",
+      "liveSummary": "Running a tool",
+      "settled": {
+        "key": "summary",
+        "label": "Ran a tool",
+        "live": false,
+        "wave": false
+      },
+      "live": {
+        "key": "w",
+        "label": "Waiting…",
+        "live": true,
+        "wave": true
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "an ended wait with no further activity",
+      "blocks": [
+        {
+          "id": "w",
+          "role": "tool",
+          "title": "Wait",
+          "kind": "wait",
+          "status": "completed"
+        }
+      ]
+    },
+    "output": {
+      "summary": "Ran a tool",
+      "liveSummary": "Running a tool",
+      "settled": {
+        "key": "summary",
+        "label": "Ran a tool",
+        "live": false,
+        "wave": false
+      },
+      "live": {
+        "key": "w",
+        "label": "Working…",
+        "live": true,
+        "wave": true
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "a wait followed by a new tool",
+      "blocks": [
+        {
+          "id": "w",
+          "role": "tool",
+          "title": "Wait",
+          "kind": "wait",
+          "status": "in_progress"
+        },
+        {
+          "id": "r",
+          "role": "tool",
+          "title": "Read a.ts",
+          "kind": "read",
+          "status": "in_progress"
+        }
+      ]
+    },
+    "output": {
+      "summary": "Ran a tool · Read a.ts",
+      "liveSummary": "Ran a tool · Reading a.ts",
+      "settled": {
+        "key": "summary",
+        "label": "Ran a tool · Read a.ts",
+        "live": false,
+        "wave": false
+      },
+      "live": {
+        "key": "r",
+        "label": "Reading file…",
+        "live": true,
+        "wave": true
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "a cancelled wait with background work",
+      "blocks": [
+        {
+          "id": "w",
+          "role": "tool",
+          "title": "Wait for subagent",
+          "kind": "wait",
+          "status": "cancelled"
+        }
+      ],
+      "background": {
+        "tasks": [
+          "Review"
+        ],
+        "agents": 1
+      }
+    },
+    "output": {
+      "summary": "Ran a tool",
+      "liveSummary": "Running a tool",
+      "settled": {
+        "key": "summary",
+        "label": "Ran a tool",
+        "live": false,
+        "wave": false
+      },
+      "live": {
+        "key": "background-agents",
+        "label": "Background agent · Review…",
+        "live": true,
+        "wave": true
+      }
+    }
+  }
+]

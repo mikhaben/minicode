@@ -1,0 +1,463 @@
+[
+  {
+    "input": {
+      "status": "needs",
+      "agentsRunning": 0,
+      "draft": false
+    },
+    "output": {
+      "kind": "needs",
+      "label": "Need approval"
+    }
+  },
+  {
+    "input": {
+      "status": "needs",
+      "agentsRunning": 0,
+      "draft": true
+    },
+    "output": {
+      "kind": "needs",
+      "label": "Need approval"
+    }
+  },
+  {
+    "input": {
+      "status": "needs",
+      "agentsRunning": 1,
+      "draft": false
+    },
+    "output": {
+      "kind": "needs",
+      "label": "Need approval"
+    }
+  },
+  {
+    "input": {
+      "status": "needs",
+      "agentsRunning": 1,
+      "draft": true
+    },
+    "output": {
+      "kind": "needs",
+      "label": "Need approval"
+    }
+  },
+  {
+    "input": {
+      "status": "needs",
+      "agentsRunning": 4,
+      "draft": false
+    },
+    "output": {
+      "kind": "needs",
+      "label": "Need approval"
+    }
+  },
+  {
+    "input": {
+      "status": "needs",
+      "agentsRunning": 4,
+      "draft": true
+    },
+    "output": {
+      "kind": "needs",
+      "label": "Need approval"
+    }
+  },
+  {
+    "input": {
+      "status": "failed",
+      "agentsRunning": 0,
+      "draft": false
+    },
+    "output": {
+      "kind": "failed",
+      "label": "Failed"
+    }
+  },
+  {
+    "input": {
+      "status": "failed",
+      "agentsRunning": 0,
+      "draft": true
+    },
+    "output": {
+      "kind": "failed",
+      "label": "Failed"
+    }
+  },
+  {
+    "input": {
+      "status": "failed",
+      "agentsRunning": 1,
+      "draft": false
+    },
+    "output": {
+      "kind": "working",
+      "label": "1 working..."
+    }
+  },
+  {
+    "input": {
+      "status": "failed",
+      "agentsRunning": 1,
+      "draft": true
+    },
+    "output": {
+      "kind": "working",
+      "label": "1 working..."
+    }
+  },
+  {
+    "input": {
+      "status": "failed",
+      "agentsRunning": 4,
+      "draft": false
+    },
+    "output": {
+      "kind": "working",
+      "label": "4 working..."
+    }
+  },
+  {
+    "input": {
+      "status": "failed",
+      "agentsRunning": 4,
+      "draft": true
+    },
+    "output": {
+      "kind": "working",
+      "label": "4 working..."
+    }
+  },
+  {
+    "input": {
+      "status": "unseen",
+      "agentsRunning": 0,
+      "draft": false
+    },
+    "output": {
+      "kind": "unseen",
+      "label": "Done"
+    }
+  },
+  {
+    "input": {
+      "status": "unseen",
+      "agentsRunning": 0,
+      "draft": true
+    },
+    "output": {
+      "kind": "unseen",
+      "label": "Done"
+    }
+  },
+  {
+    "input": {
+      "status": "unseen",
+      "agentsRunning": 1,
+      "draft": false
+    },
+    "output": {
+      "kind": "working",
+      "label": "1 working..."
+    }
+  },
+  {
+    "input": {
+      "status": "unseen",
+      "agentsRunning": 1,
+      "draft": true
+    },
+    "output": {
+      "kind": "working",
+      "label": "1 working..."
+    }
+  },
+  {
+    "input": {
+      "status": "unseen",
+      "agentsRunning": 4,
+      "draft": false
+    },
+    "output": {
+      "kind": "working",
+      "label": "4 working..."
+    }
+  },
+  {
+    "input": {
+      "status": "unseen",
+      "agentsRunning": 4,
+      "draft": true
+    },
+    "output": {
+      "kind": "working",
+      "label": "4 working..."
+    }
+  },
+  {
+    "input": {
+      "status": "working",
+      "agentsRunning": 0,
+      "draft": false
+    },
+    "output": {
+      "kind": "working",
+      "label": "Working..."
+    }
+  },
+  {
+    "input": {
+      "status": "working",
+      "agentsRunning": 0,
+      "draft": true
+    },
+    "output": {
+      "kind": "working",
+      "label": "Working..."
+    }
+  },
+  {
+    "input": {
+      "status": "working",
+      "agentsRunning": 1,
+      "draft": false
+    },
+    "output": {
+      "kind": "working",
+      "label": "1 working..."
+    }
+  },
+  {
+    "input": {
+      "status": "working",
+      "agentsRunning": 1,
+      "draft": true
+    },
+    "output": {
+      "kind": "working",
+      "label": "1 working..."
+    }
+  },
+  {
+    "input": {
+      "status": "working",
+      "agentsRunning": 4,
+      "draft": false
+    },
+    "output": {
+      "kind": "working",
+      "label": "4 working..."
+    }
+  },
+  {
+    "input": {
+      "status": "working",
+      "agentsRunning": 4,
+      "draft": true
+    },
+    "output": {
+      "kind": "working",
+      "label": "4 working..."
+    }
+  },
+  {
+    "input": {
+      "status": "sending",
+      "agentsRunning": 0,
+      "draft": false
+    },
+    "output": {
+      "kind": "sending",
+      "label": "Sending…"
+    }
+  },
+  {
+    "input": {
+      "status": "sending",
+      "agentsRunning": 0,
+      "draft": true
+    },
+    "output": {
+      "kind": "sending",
+      "label": "Sending…"
+    }
+  },
+  {
+    "input": {
+      "status": "sending",
+      "agentsRunning": 1,
+      "draft": false
+    },
+    "output": {
+      "kind": "working",
+      "label": "1 working..."
+    }
+  },
+  {
+    "input": {
+      "status": "sending",
+      "agentsRunning": 1,
+      "draft": true
+    },
+    "output": {
+      "kind": "working",
+      "label": "1 working..."
+    }
+  },
+  {
+    "input": {
+      "status": "sending",
+      "agentsRunning": 4,
+      "draft": false
+    },
+    "output": {
+      "kind": "working",
+      "label": "4 working..."
+    }
+  },
+  {
+    "input": {
+      "status": "sending",
+      "agentsRunning": 4,
+      "draft": true
+    },
+    "output": {
+      "kind": "working",
+      "label": "4 working..."
+    }
+  },
+  {
+    "input": {
+      "status": "background",
+      "agentsRunning": 0,
+      "draft": false
+    },
+    "output": {
+      "kind": "background",
+      "label": "Background..."
+    }
+  },
+  {
+    "input": {
+      "status": "background",
+      "agentsRunning": 0,
+      "draft": true
+    },
+    "output": {
+      "kind": "background",
+      "label": "Background..."
+    }
+  },
+  {
+    "input": {
+      "status": "background",
+      "agentsRunning": 1,
+      "draft": false
+    },
+    "output": {
+      "kind": "working",
+      "label": "1 working..."
+    }
+  },
+  {
+    "input": {
+      "status": "background",
+      "agentsRunning": 1,
+      "draft": true
+    },
+    "output": {
+      "kind": "working",
+      "label": "1 working..."
+    }
+  },
+  {
+    "input": {
+      "status": "background",
+      "agentsRunning": 4,
+      "draft": false
+    },
+    "output": {
+      "kind": "working",
+      "label": "4 working..."
+    }
+  },
+  {
+    "input": {
+      "status": "background",
+      "agentsRunning": 4,
+      "draft": true
+    },
+    "output": {
+      "kind": "working",
+      "label": "4 working..."
+    }
+  },
+  {
+    "input": {
+      "status": "idle",
+      "agentsRunning": 0,
+      "draft": false
+    },
+    "output": {
+      "kind": "time"
+    }
+  },
+  {
+    "input": {
+      "status": "idle",
+      "agentsRunning": 0,
+      "draft": true
+    },
+    "output": {
+      "kind": "draft",
+      "label": "Draft"
+    }
+  },
+  {
+    "input": {
+      "status": "idle",
+      "agentsRunning": 1,
+      "draft": false
+    },
+    "output": {
+      "kind": "working",
+      "label": "1 working..."
+    }
+  },
+  {
+    "input": {
+      "status": "idle",
+      "agentsRunning": 1,
+      "draft": true
+    },
+    "output": {
+      "kind": "working",
+      "label": "1 working..."
+    }
+  },
+  {
+    "input": {
+      "status": "idle",
+      "agentsRunning": 4,
+      "draft": false
+    },
+    "output": {
+      "kind": "working",
+      "label": "4 working..."
+    }
+  },
+  {
+    "input": {
+      "status": "idle",
+      "agentsRunning": 4,
+      "draft": true
+    },
+    "output": {
+      "kind": "working",
+      "label": "4 working..."
+    }
+  }
+]

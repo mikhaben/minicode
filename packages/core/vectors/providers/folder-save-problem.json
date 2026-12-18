@@ -1,0 +1,36 @@
+[
+  {
+    "input": {
+      "reason": "folder_in_use",
+      "message": "3 sessions are using this folder"
+    },
+    "output": "Stop 3 sessions using it first."
+  },
+  {
+    "input": {
+      "reason": "folder_in_use",
+      "message": "1 session is using this folder"
+    },
+    "output": "Stop 1 session using it first."
+  },
+  {
+    "input": {
+      "reason": "folder_in_use",
+      "message": "sessions are using this folder"
+    },
+    "output": "Stop the sessions using it first."
+  },
+  {
+    "input": {
+      "reason": "accounts_recovering",
+      "message": "busy"
+    },
+    "output": "Logins are being restored after an interrupted change. Try again in a moment."
+  },
+  {
+    "input": {
+      "message": "disk is full"
+    },
+    "output": "disk is full"
+  }
+]

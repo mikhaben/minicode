@@ -1,0 +1,364 @@
+export const SETTINGS_GROUPS: { id: SettingsGroupId; label: string }[] = [
+  { id: "app", label: "App" },
+  { id: "agents", label: "Agents" },
+  { id: "workspace", label: "Workspace" },
+];
+
+export const SETTINGS_SECTIONS: SettingsSection[] = [
+  {
+    id: "general",
+    group: "app",
+    label: "General",
+    description: "How Minicode reaches you and the panels it shows.",
+    keywords: "sounds notifications notes rail",
+  },
+  {
+    id: "connections",
+    group: "app",
+    label: "Connections",
+    description: "Connect your machines and run agents remotely through SSH.",
+    keywords: "ssh remote host machine server environment always on backend build version update",
+  },
+  {
+    id: "permissions",
+    group: "app",
+    label: "Permissions",
+    description: "",
+    keywords: "macos privacy full disk access system settings",
+  },
+  {
+    id: "appearance",
+    group: "app",
+    label: "Appearance",
+    description:
+      "Color, translucency, layout, display and chat backgrounds.",
+    keywords:
+      "dark color accent glass blur zoom scale wallpaper rail sidebar",
+  },
+  {
+    id: "keybindings",
+    group: "app",
+    label: "Keybindings",
+    description:
+      "Every shortcut the workspace handles, from the app menu and the key handler.",
+    keywords: "shortcut hotkey keyboard binding",
+  },
+  {
+    id: "chat",
+    group: "agents",
+    label: "Chat",
+    description:
+      "What new chats start with, how transcripts read, what the composer does with a follow-up, and how files save.",
+    keywords:
+      "transcript composer prompt message layout format save editor new chat default model harness effort access reuse last used claude codex opencode pi",
+  },
+  {
+    id: "providers",
+    group: "agents",
+    label: "Providers",
+    description: "Agent CLIs, their paths and data folders.",
+    keywords: "harness claude codex opencode pi cli hooks folder path picker",
+  },
+  {
+    id: "accounts",
+    group: "agents",
+    label: "Accounts",
+    description: "",
+    keywords:
+      "account sign in login token api key credentials usage limit reset claude codex opencode",
+  },
+  {
+    id: "mcp",
+    group: "agents",
+    label: "MCP servers",
+    description: "",
+    keywords: "tools servers connections status claude codex opencode",
+  },
+  {
+    id: "skills",
+    group: "agents",
+    label: "Skills",
+    description: "",
+    keywords: "skill instructions prompt claude codex opencode pi",
+  },
+  {
+    id: "plugins",
+    group: "agents",
+    label: "Plugins",
+    description: "",
+    keywords: "plugin badge pill command script folder manifest",
+  },
+  {
+    id: "inbox",
+    group: "workspace",
+    label: "Inbox",
+    description:
+      "Manage Inbox services and notification preferences for each project.",
+    keywords:
+      "github gitlab connect token integration",
+  },
+  {
+    id: "archive",
+    group: "workspace",
+    label: "Archived",
+    description: "Projects and conversations you have archived.",
+    keywords: "archived restore delete hidden",
+  },
+  {
+    id: "worktrees",
+    group: "workspace",
+    label: "Worktrees",
+    description: "Manage additional worktrees for each project.",
+    keywords: "git branch worktree working copy project create delete",
+  },
+];
+
+export const SETTINGS_INDEX: SettingsEntry[] = [
+  { id: "undo-send", section: "chat", label: "Undo send", keywords: "composer delay grace escape message" },
+  {
+    id: "remote-machines",
+    section: "connections",
+    label: "Your machines",
+    keywords: "ssh remote connect host server environment",
+  },
+  {
+    id: "mcp-servers",
+    section: "mcp",
+    label: "MCP servers",
+    keywords: "claude tools connections status",
+  },
+  {
+    id: "project-worktrees",
+    section: "worktrees",
+    label: "Project worktrees",
+    keywords: "git branch working copy create delete manage",
+  },
+  {
+    id: "sounds",
+    section: "general",
+    label: "Sounds",
+    keywords: "audio cue chime mute volume",
+  },
+  {
+    id: "notifications",
+    section: "general",
+    label: "Notifications",
+    keywords: "notify alert toast permission reminder background attention finished automations",
+  },
+  {
+    id: "notes",
+    section: "general",
+    label: "Notes",
+    keywords: "notebook markdown rail scratchpad",
+  },
+  ...(IS_MAC
+    ? [
+        {
+          id: "quick-composer",
+          section: "general" as const,
+          label: "Quick composer",
+          keywords: "spotlight global shortcut hotkey floating prompt anywhere",
+        },
+      ]
+    : []),
+  {
+    id: "accent-color",
+    section: "appearance",
+    label: "Accent color",
+    keywords: "highlight bubble send button tint",
+  },
+  {
+    id: "hue",
+    section: "appearance",
+    label: "Hue",
+    keywords: "tint color chrome",
+  },
+  {
+    id: "saturation",
+    section: "appearance",
+    label: "Saturation",
+    keywords: "tint color neutral grey gray",
+  },
+  {
+    id: "dark-lightness",
+    section: "appearance",
+    label: "Background lightness",
+    keywords: "black brightness contrast background",
+  },
+  {
+    id: "sidebar-opacity",
+    section: "appearance",
+    label: "Sidebar opacity",
+    keywords: "glass translucent transparency vibrancy",
+  },
+  {
+    id: "blur",
+    section: "appearance",
+    label: "Blur radius",
+    keywords: "glass translucent vibrancy backdrop",
+  },
+  {
+    id: "main-pane-glass",
+    section: "appearance",
+    label: "Main pane glass",
+    keywords: "translucent transparency body window",
+  },
+  {
+    id: "interface-scale",
+    section: "appearance",
+    label: "Interface scale",
+    keywords: "zoom font size bigger smaller ui",
+  },
+  {
+    id: "show-excluded-files",
+    section: "appearance",
+    label: "Show excluded files",
+    keywords: "explorer gitignore ignored hidden files tree",
+  },
+  {
+    id: "clock-format",
+    section: "appearance",
+    label: "Clock",
+    keywords: "time format 12 24 hour am pm",
+  },
+  {
+    id: "chat-background",
+    section: "appearance",
+    label: "Chat background",
+    keywords: "wallpaper image picture opacity backdrop",
+  },
+  {
+    id: "transcript-layout",
+    section: "chat",
+    label: "Transcript layout",
+    keywords: "full width chat bubble message",
+  },
+  {
+    id: "anchor-prompts",
+    section: "chat",
+    label: "Anchor prompts to top",
+    keywords: "scroll position sticky message",
+  },
+  {
+    id: "changes-card",
+    section: "chat",
+    label: "Changed files card",
+    keywords: "edits diff undo keep review session changes",
+  },
+  {
+    id: "follow-up",
+    section: "chat",
+    label: "While it works",
+    keywords: "queue steer send while running next step command return",
+  },
+  {
+    id: "format-on-save",
+    section: "chat",
+    label: "Format on save",
+    keywords: "prettier quotes editor save format",
+  },
+  {
+    id: "diff-view",
+    section: "appearance",
+    label: "Diff view",
+    keywords: "unified editor review changes working tree",
+  },
+  {
+    id: "session-click-new-tabs",
+    section: "keybindings",
+    label: "Open sessions in new tabs",
+    keywords: "session click tab replace current modifier",
+  },
+  {
+    id: "session-new-tab-modifier",
+    section: "keybindings",
+    label: "Open in new tab with",
+    keywords: "replace current tab with modifier option alt command shift control",
+  },
+  {
+    id: "agent-clis",
+    section: "providers",
+    label: "Agent CLIs",
+    keywords:
+      "claude codex opencode pi binary path",
+  },
+  {
+    id: "provider-accounts",
+    section: "accounts",
+    label: "Provider accounts",
+    keywords:
+      "account sign in login rename remove delete credentials profile usage limit quota exhausted",
+  },
+  {
+    id: "show-remaining-usage",
+    section: "accounts",
+    label: "Show remaining usage",
+    keywords: "usage limit meter bar left used quota percent",
+  },
+  {
+    id: "reuse-last-used",
+    section: "chat",
+    label: "Reuse last used",
+    keywords: "new chat default model harness effort access fixed",
+  },
+  {
+    id: "fallback-models",
+    section: "chat",
+    label: "Fallback models",
+    keywords: "backup model overloaded unavailable rate limit usage switch automation",
+  },
+  {
+    id: "claude-hooks",
+    section: "providers",
+    label: "Claude Code hooks",
+    keywords: "pretooluse settings.json block command notification",
+  },
+  {
+    id: "idle-compaction",
+    section: "chat",
+    label: "Idle compaction",
+    keywords: "sessions compact context idle automatic 50 minutes machine",
+  },
+  {
+    id: "auto-resume-at-reset",
+    section: "chat",
+    label: "Resume automatically at reset",
+    keywords: "sessions auto resume automatic resume resume at reset usage limit quota machine",
+  },
+  {
+    id: "auto-archive",
+    section: "chat",
+    label: "Auto-archive after",
+    keywords: "sessions archive old automatic days machine",
+  },
+  {
+    id: "disable-builtin-subagents",
+    section: "providers",
+    label: "Disable built-in subagents",
+    keywords: "agent task subagent workflow multi-agent minicode-cli sessions",
+  },
+  {
+    id: "project-notifications",
+    section: "inbox",
+    label: "Project notifications",
+    keywords: "mute resume sounds banners reminders categories",
+  },
+  {
+    id: "github",
+    section: "inbox",
+    label: "GitHub",
+    keywords: "gh cli connect pull request sign in",
+  },
+  {
+    id: "gitlab",
+    section: "inbox",
+    label: "GitLab",
+    keywords: "token self-managed merge request connect",
+  },
+  {
+    id: "show-archived",
+    section: "archive",
+    label: "Show archived in the sidebar",
+    keywords: "hidden conversations list",
+  },
+];

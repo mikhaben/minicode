@@ -1,0 +1,433 @@
+[
+  {
+    "input": {
+      "tabs": [
+        {
+          "kind": "session",
+          "id": "ta",
+          "contentId": "a",
+          "focusedId": "a",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "tb",
+          "contentId": "b",
+          "focusedId": "b",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "tc",
+          "contentId": "c",
+          "focusedId": "c",
+          "editorPanes": []
+        }
+      ],
+      "sessions": [
+        {
+          "id": "a",
+          "cwd": "/p"
+        },
+        {
+          "id": "b",
+          "cwd": "/p"
+        },
+        {
+          "id": "c",
+          "cwd": "/q"
+        }
+      ],
+      "activeTabId": "tc",
+      "projectPath": "/p",
+      "memory": []
+    },
+    "output": {
+      "action": "activate",
+      "tabId": "ta",
+      "paneId": "a"
+    }
+  },
+  {
+    "input": {
+      "tabs": [
+        {
+          "kind": "session",
+          "id": "ta",
+          "contentId": "a",
+          "focusedId": "a",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "tb",
+          "contentId": "b",
+          "focusedId": "b",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "tc",
+          "contentId": "c",
+          "focusedId": "c",
+          "editorPanes": []
+        }
+      ],
+      "sessions": [
+        {
+          "id": "a",
+          "cwd": "/p"
+        },
+        {
+          "id": "b",
+          "cwd": "/p"
+        },
+        {
+          "id": "c",
+          "cwd": "/q"
+        }
+      ],
+      "activeTabId": "tc",
+      "projectPath": "/p",
+      "memory": [
+        [
+          "/p",
+          "b"
+        ]
+      ]
+    },
+    "output": {
+      "action": "activate",
+      "tabId": "tb",
+      "paneId": "b"
+    }
+  },
+  {
+    "input": {
+      "tabs": [
+        {
+          "kind": "session",
+          "id": "ta",
+          "contentId": "a",
+          "focusedId": "a",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "tb",
+          "contentId": "b",
+          "focusedId": "b",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "tc",
+          "contentId": "c",
+          "focusedId": "c",
+          "editorPanes": []
+        }
+      ],
+      "sessions": [
+        {
+          "id": "a",
+          "cwd": "/p"
+        },
+        {
+          "id": "b",
+          "cwd": "/p"
+        },
+        {
+          "id": "c",
+          "cwd": "/q"
+        }
+      ],
+      "activeTabId": "tc",
+      "projectPath": "/p",
+      "memory": [
+        [
+          "/p",
+          "gone"
+        ]
+      ]
+    },
+    "output": {
+      "action": "activate",
+      "tabId": "ta",
+      "paneId": "a"
+    }
+  },
+  {
+    "input": {
+      "tabs": [
+        {
+          "kind": "session",
+          "id": "ta",
+          "contentId": "a",
+          "focusedId": "a",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "tb",
+          "contentId": "b",
+          "focusedId": "b",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "tc",
+          "contentId": "c",
+          "focusedId": "c",
+          "editorPanes": []
+        }
+      ],
+      "sessions": [
+        {
+          "id": "a",
+          "cwd": "/p"
+        },
+        {
+          "id": "b",
+          "cwd": "/p"
+        },
+        {
+          "id": "c",
+          "cwd": "/q"
+        }
+      ],
+      "activeTabId": "ta",
+      "projectPath": "/p",
+      "memory": [
+        [
+          "/p",
+          "b"
+        ]
+      ]
+    },
+    "output": {
+      "action": "keep"
+    }
+  },
+  {
+    "input": {
+      "tabs": [
+        {
+          "kind": "session",
+          "id": "ta",
+          "contentId": "a",
+          "focusedId": "a",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "tb",
+          "contentId": "b",
+          "focusedId": "b",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "tc",
+          "contentId": "c",
+          "focusedId": "c",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "tf",
+          "contentId": "pane",
+          "focusedId": "pane",
+          "editorPanes": [
+            {
+              "id": "pane",
+              "activeFileId": "file",
+              "files": [
+                {
+                  "id": "file",
+                  "path": "/p/a.ts",
+                  "cwd": "/p/w",
+                  "projectCwd": "/p"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "sessions": [
+        {
+          "id": "a",
+          "cwd": "/p"
+        },
+        {
+          "id": "b",
+          "cwd": "/p"
+        },
+        {
+          "id": "c",
+          "cwd": "/q"
+        }
+      ],
+      "activeTabId": "tc",
+      "projectPath": "/p",
+      "memory": [
+        [
+          "/p",
+          "pane"
+        ]
+      ]
+    },
+    "output": {
+      "action": "activate",
+      "tabId": "tf",
+      "paneId": "pane"
+    }
+  },
+  {
+    "input": {
+      "tabs": [
+        {
+          "kind": "session",
+          "id": "ta",
+          "contentId": "a",
+          "focusedId": "a",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "tb",
+          "contentId": "b",
+          "focusedId": "b",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "tc",
+          "contentId": "c",
+          "focusedId": "c",
+          "editorPanes": []
+        }
+      ],
+      "sessions": [
+        {
+          "id": "a",
+          "cwd": "/p"
+        },
+        {
+          "id": "b",
+          "cwd": "/p"
+        },
+        {
+          "id": "c",
+          "cwd": "/q"
+        }
+      ],
+      "activeTabId": "tc",
+      "projectPath": "/new",
+      "memory": []
+    },
+    "output": {
+      "action": "create"
+    }
+  },
+  {
+    "input": {
+      "tabs": [
+        {
+          "kind": "session",
+          "id": "ta",
+          "contentId": "a",
+          "focusedId": "a",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "tb",
+          "contentId": "b",
+          "focusedId": "b",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "tc",
+          "contentId": "c",
+          "focusedId": "c",
+          "editorPanes": []
+        }
+      ],
+      "sessions": [
+        {
+          "id": "a",
+          "cwd": "/p",
+          "blank": false
+        },
+        {
+          "id": "b",
+          "cwd": "/p",
+          "blank": false
+        },
+        {
+          "id": "c",
+          "cwd": "/q",
+          "blank": true
+        }
+      ],
+      "activeTabId": "tc",
+      "projectPath": "/new",
+      "memory": []
+    },
+    "output": {
+      "action": "reuse-blank",
+      "sessionId": "c"
+    }
+  },
+  {
+    "input": {
+      "tabs": [
+        {
+          "kind": "session",
+          "id": "ta",
+          "contentId": "a",
+          "focusedId": "a",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "tb",
+          "contentId": "b",
+          "focusedId": "b",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "tc",
+          "contentId": "c",
+          "focusedId": "c",
+          "editorPanes": []
+        }
+      ],
+      "sessions": [
+        {
+          "id": "a",
+          "cwd": "/p",
+          "blank": true
+        },
+        {
+          "id": "b",
+          "cwd": "/p",
+          "blank": true
+        },
+        {
+          "id": "c",
+          "cwd": "remote://atlas/work/app",
+          "blank": true
+        }
+      ],
+      "activeTabId": "tc",
+      "projectPath": "/new",
+      "memory": []
+    },
+    "output": {
+      "action": "create"
+    }
+  }
+]

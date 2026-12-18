@@ -1,0 +1,74 @@
+<title>Minicode iPhone Studio</title>
+<link rel="stylesheet" href="app.css">
+
+<div class="shell">
+  <main class="stage">
+    <div class="fit">
+      <div class="device">
+        <div id="phone" data-blur="1">
+          <div class="sbar" aria-hidden="true">
+            <span>9:41</span>
+            <span class="isl"></span>
+            <span class="sr"><span class="sig"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i><i style="height:11px"></i></span><span class="bat"></span></span>
+          </div>
+          <div id="view"></div>
+          <div id="over"></div>
+          <div class="hind" aria-hidden="true"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <aside class="side">
+    <div class="brand">
+      <h1>Minicode for iPhone</h1>
+      <p>Everything in the phone works. Swipe right to go back, long-press a session for its menu.</p>
+    </div>
+    <section class="panel ctl">
+      <h2>Home</h2>
+      <div class="pseg" role="group" aria-label="Home view">
+        <button data-ui="home:projects">Projects</button>
+        <button data-ui="home:priority">Priority</button>
+      </div>
+      <h2 style="margin-top:6px">Connection banner</h2>
+      <div class="pseg" role="group" aria-label="Banner style">
+        <button data-ui="banner:card">Card</button>
+        <button data-ui="banner:strip">Strip</button>
+        <button data-ui="banner:pill">Pill</button>
+      </div>
+    </section>
+    <section class="panel ctl">
+      <h2>Theme, same knobs as the desktop</h2>
+      <label for="th-h">Hue<input type="range" id="th-h" min="0" max="360"><output>222</output></label>
+      <label for="th-s">Saturation<input type="range" id="th-s" min="0" max="100"><output>42</output></label>
+      <label for="th-l">Lightness<input type="range" id="th-l" min="0" max="30"><output>11</output></label>
+      <div style="display:flex;justify-content:space-between;align-items:center"><div class="swatches" id="accents" role="group" aria-label="Accent"></div><button class="reset" id="theme-reset">Reset</button></div>
+    </section>
+    <section class="panel">
+      <h2>Jump to</h2>
+      <div class="jumps" id="jumps"></div>
+    </section>
+    <section class="panel">
+      <h2>Host state</h2>
+      <div class="pseg" role="group" aria-label="Host state">
+        <button data-state="normal">Normal</button>
+        <button data-state="offline">Offline</button>
+        <button data-state="disconnected">Disconnected</button>
+        <button data-state="empty">Empty</button>
+      </div>
+    </section>
+    <details class="panel fmap" open>
+      <summary>Feature map</summary>
+      <h3>In the app</h3><ul><li class="in"><span>Session list, live status, search incl. messages</span><code>sessions.list · search</code></li><li class="in"><span>Chat streaming, Activity per reply</span><code>session topic</code></li><li class="in"><span>Approve, deny, answer questions</span><code>approve · answer</code></li><li class="in"><span>Steer, queue, stop</span><code>steer · queue · cancel</code></li><li class="in"><span>Edit and resend last message</span><code>editLastTurn</code></li><li class="in"><span>Model, reasoning, access per session</span><code>models.list · configure</code></li><li class="in"><span>Context meter and compact</span><code>context · compact</code></li><li class="in"><span>New session: machine, project, worktree, branch</span><code>create · worktrees</code></li><li class="in"><span>Add a project folder</span><code>projects.browse/open</code></li><li class="in"><span>Camera, photos, files</span><code>blobs.upload</code></li><li class="in"><span>Commands and skills</span><code>commands.list · skills</code></li><li class="in"><span>Notes: list, edit, save reply, attach</span><code>notes.*</code></li><li class="in"><span>Pin, rename, remind, archive, delete</span><code>update · reminders · delete</code></li><li class="in"><span>Usage windows, continue at reset</span><code>usage · usageLimit</code></li><li class="in"><span>Failed turns and retry</span><code>notices · providerRetry</code></li><li class="in"><span>Machines: pair, disconnect, forget, remove</span><code>auth · devices.revoke · machines</code></li><li class="in"><span>Notifications on device</span><code>notifications topic</code></li><li class="in"><span>Appearance shared with desktop</span><code>client.document</code></li><li class="in"><span>Automations: list, edit, turn on or off, run now, run history</span><code>automations topic · automations.upsert · delete · runNow · runs.list</code></li></ul>
+      <h3>Later</h3><ul><li class="later"><span>Diffs and changed files</span><code>checkpoint · git.fileDiff</code></li><li class="later"><span>Git: commit, push, pull, PR status</span><code>git.* · forges</code></li><li class="later"><span>File browser and @ mentions</span><code>files.*</code></li><li class="later"><span>Inbox: PRs and issues</span><code>inbox</code></li><li class="later"><span>Subagent runs inside Activity</span><code>agentRun</code></li><li class="later"><span>Queue editing: hold, reorder</span><code>queue.*</code></li></ul>
+      <h3>Not on the phone</h3><ul><li class="skip"><span>Terminal, MCP, account pool, SSH setup, provider updates</span><code>desktop only</code></li></ul>
+    </details>
+    <button class="reset" id="reset">Reset demo data</button>
+  </aside>
+</div>
+
+<script src="icons.js"></script>
+<script src="assets.js"></script>
+<script src="fileicons.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>

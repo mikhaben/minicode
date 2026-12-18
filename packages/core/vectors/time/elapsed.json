@@ -1,0 +1,74 @@
+[
+  {
+    "input": {
+      "elapsedMs": null
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "elapsedMs": 0
+    },
+    "output": "1s"
+  },
+  {
+    "input": {
+      "elapsedMs": 400
+    },
+    "output": "1s"
+  },
+  {
+    "input": {
+      "elapsedMs": 1500
+    },
+    "output": "2s"
+  },
+  {
+    "input": {
+      "elapsedMs": 2500
+    },
+    "output": "3s"
+  },
+  {
+    "input": {
+      "elapsedMs": 59499
+    },
+    "output": "59s"
+  },
+  {
+    "input": {
+      "elapsedMs": 59500
+    },
+    "output": "1m"
+  },
+  {
+    "input": {
+      "elapsedMs": 60000
+    },
+    "output": "1m"
+  },
+  {
+    "input": {
+      "elapsedMs": 61000
+    },
+    "output": "1m 1s"
+  },
+  {
+    "input": {
+      "elapsedMs": 3599000
+    },
+    "output": "59m 59s"
+  },
+  {
+    "input": {
+      "elapsedMs": 3600000
+    },
+    "output": "60m"
+  },
+  {
+    "input": {
+      "elapsedMs": -2500
+    },
+    "output": "1s"
+  }
+]

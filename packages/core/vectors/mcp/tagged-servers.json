@@ -1,0 +1,308 @@
+[
+  {
+    "input": {
+      "text": "",
+      "tags": [
+        {
+          "server": {
+            "provider": "claude",
+            "name": "github",
+            "scope": "user",
+            "configPath": "/home/u/.claude.json"
+          },
+          "token": "@mcp/github"
+        },
+        {
+          "server": {
+            "provider": "codex",
+            "name": "github",
+            "scope": "user",
+            "configPath": "/home/u/.codex/config.toml"
+          },
+          "token": "@mcp/codex/github"
+        },
+        {
+          "server": {
+            "provider": "claude",
+            "name": "linear",
+            "scope": "user",
+            "configPath": "/home/u/.claude.json"
+          },
+          "token": "@mcp/linear"
+        }
+      ]
+    },
+    "output": []
+  },
+  {
+    "input": {
+      "text": "use @mcp/github",
+      "tags": []
+    },
+    "output": []
+  },
+  {
+    "input": {
+      "text": "use @mcp/github now",
+      "tags": [
+        {
+          "server": {
+            "provider": "claude",
+            "name": "github",
+            "scope": "user",
+            "configPath": "/home/u/.claude.json"
+          },
+          "token": "@mcp/github"
+        },
+        {
+          "server": {
+            "provider": "codex",
+            "name": "github",
+            "scope": "user",
+            "configPath": "/home/u/.codex/config.toml"
+          },
+          "token": "@mcp/codex/github"
+        },
+        {
+          "server": {
+            "provider": "claude",
+            "name": "linear",
+            "scope": "user",
+            "configPath": "/home/u/.claude.json"
+          },
+          "token": "@mcp/linear"
+        }
+      ]
+    },
+    "output": [
+      {
+        "provider": "claude",
+        "name": "github",
+        "scope": "user",
+        "configPath": "/home/u/.claude.json"
+      }
+    ]
+  },
+  {
+    "input": {
+      "text": "@mcp/github.",
+      "tags": [
+        {
+          "server": {
+            "provider": "claude",
+            "name": "github",
+            "scope": "user",
+            "configPath": "/home/u/.claude.json"
+          },
+          "token": "@mcp/github"
+        },
+        {
+          "server": {
+            "provider": "codex",
+            "name": "github",
+            "scope": "user",
+            "configPath": "/home/u/.codex/config.toml"
+          },
+          "token": "@mcp/codex/github"
+        },
+        {
+          "server": {
+            "provider": "claude",
+            "name": "linear",
+            "scope": "user",
+            "configPath": "/home/u/.claude.json"
+          },
+          "token": "@mcp/linear"
+        }
+      ]
+    },
+    "output": [
+      {
+        "provider": "claude",
+        "name": "github",
+        "scope": "user",
+        "configPath": "/home/u/.claude.json"
+      }
+    ]
+  },
+  {
+    "input": {
+      "text": "x@mcp/github @mcp/githubby (@mcp/linear)",
+      "tags": [
+        {
+          "server": {
+            "provider": "claude",
+            "name": "github",
+            "scope": "user",
+            "configPath": "/home/u/.claude.json"
+          },
+          "token": "@mcp/github"
+        },
+        {
+          "server": {
+            "provider": "codex",
+            "name": "github",
+            "scope": "user",
+            "configPath": "/home/u/.codex/config.toml"
+          },
+          "token": "@mcp/codex/github"
+        },
+        {
+          "server": {
+            "provider": "claude",
+            "name": "linear",
+            "scope": "user",
+            "configPath": "/home/u/.claude.json"
+          },
+          "token": "@mcp/linear"
+        }
+      ]
+    },
+    "output": [
+      {
+        "provider": "claude",
+        "name": "linear",
+        "scope": "user",
+        "configPath": "/home/u/.claude.json"
+      }
+    ]
+  },
+  {
+    "input": {
+      "text": "@mcp/codex/github and @mcp/github",
+      "tags": [
+        {
+          "server": {
+            "provider": "claude",
+            "name": "github",
+            "scope": "user",
+            "configPath": "/home/u/.claude.json"
+          },
+          "token": "@mcp/github"
+        },
+        {
+          "server": {
+            "provider": "codex",
+            "name": "github",
+            "scope": "user",
+            "configPath": "/home/u/.codex/config.toml"
+          },
+          "token": "@mcp/codex/github"
+        },
+        {
+          "server": {
+            "provider": "claude",
+            "name": "linear",
+            "scope": "user",
+            "configPath": "/home/u/.claude.json"
+          },
+          "token": "@mcp/linear"
+        }
+      ]
+    },
+    "output": [
+      {
+        "provider": "claude",
+        "name": "github",
+        "scope": "user",
+        "configPath": "/home/u/.claude.json"
+      },
+      {
+        "provider": "codex",
+        "name": "github",
+        "scope": "user",
+        "configPath": "/home/u/.codex/config.toml"
+      }
+    ]
+  },
+  {
+    "input": {
+      "text": "😀 @mcp/linear, then é @mcp/github",
+      "tags": [
+        {
+          "server": {
+            "provider": "claude",
+            "name": "github",
+            "scope": "user",
+            "configPath": "/home/u/.claude.json"
+          },
+          "token": "@mcp/github"
+        },
+        {
+          "server": {
+            "provider": "codex",
+            "name": "github",
+            "scope": "user",
+            "configPath": "/home/u/.codex/config.toml"
+          },
+          "token": "@mcp/codex/github"
+        },
+        {
+          "server": {
+            "provider": "claude",
+            "name": "linear",
+            "scope": "user",
+            "configPath": "/home/u/.claude.json"
+          },
+          "token": "@mcp/linear"
+        }
+      ]
+    },
+    "output": [
+      {
+        "provider": "claude",
+        "name": "github",
+        "scope": "user",
+        "configPath": "/home/u/.claude.json"
+      },
+      {
+        "provider": "claude",
+        "name": "linear",
+        "scope": "user",
+        "configPath": "/home/u/.claude.json"
+      }
+    ]
+  },
+  {
+    "input": {
+      "text": "[@mcp/linear]",
+      "tags": [
+        {
+          "server": {
+            "provider": "claude",
+            "name": "github",
+            "scope": "user",
+            "configPath": "/home/u/.claude.json"
+          },
+          "token": "@mcp/github"
+        },
+        {
+          "server": {
+            "provider": "codex",
+            "name": "github",
+            "scope": "user",
+            "configPath": "/home/u/.codex/config.toml"
+          },
+          "token": "@mcp/codex/github"
+        },
+        {
+          "server": {
+            "provider": "claude",
+            "name": "linear",
+            "scope": "user",
+            "configPath": "/home/u/.claude.json"
+          },
+          "token": "@mcp/linear"
+        }
+      ]
+    },
+    "output": [
+      {
+        "provider": "claude",
+        "name": "linear",
+        "scope": "user",
+        "configPath": "/home/u/.claude.json"
+      }
+    ]
+  }
+]

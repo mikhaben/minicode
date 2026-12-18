@@ -1,0 +1,1080 @@
+[
+  {
+    "input": {
+      "blocks": [
+        {
+          "id": "one",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "preview": {
+            "kind": "shell",
+            "path": "/synthetic/out.json",
+            "fileName": "out.json",
+            "output": "  {\"planted\":\"one\"}\n"
+          },
+          "detail": "  {\"planted\":\"one\"}\n"
+        },
+        {
+          "id": "two",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "detail": "{\"planted\":\"two\"}"
+        },
+        {
+          "id": "empty",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "preview": {
+            "kind": "shell",
+            "path": "/synthetic/out.json",
+            "output": ""
+          }
+        },
+        {
+          "id": "bare",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true
+        },
+        {
+          "id": "wrapped",
+          "role": "tool",
+          "title": "/bin/zsh -lc \"tail -f /synthetic/dev.log\"",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "detail": "ready"
+        },
+        {
+          "id": "helper",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "agent",
+          "status": "in_progress",
+          "background": true
+        },
+        {
+          "id": "native",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "callId": "native-call"
+        },
+        {
+          "id": "foreground",
+          "role": "tool",
+          "title": "Bash",
+          "kind": "execute",
+          "status": "completed",
+          "detail": "done"
+        },
+        {
+          "id": "said",
+          "role": "assistant",
+          "text": "Left it running."
+        }
+      ],
+      "nativeAgents": [
+        {
+          "id": "n",
+          "name": "Native",
+          "profile": "read_only",
+          "availability": "addressable",
+          "sourceCallIds": [
+            "native-call"
+          ]
+        }
+      ],
+      "blockId": "one"
+    },
+    "output": {
+      "id": "one",
+      "title": "Read out.json",
+      "detail": "/synthetic/out.json\n\nout.json\n\ncat /synthetic/out.json\n\n  {\"planted\":\"one\"}\n",
+      "context": [
+        "/synthetic/out.json",
+        "out.json",
+        "cat /synthetic/out.json"
+      ],
+      "hasOutput": true,
+      "output": "  {\"planted\":\"one\"}\n"
+    }
+  },
+  {
+    "input": {
+      "blocks": [
+        {
+          "id": "one",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "preview": {
+            "kind": "shell",
+            "path": "/synthetic/out.json",
+            "fileName": "out.json",
+            "output": "  {\"planted\":\"one\"}\n"
+          },
+          "detail": "  {\"planted\":\"one\"}\n"
+        },
+        {
+          "id": "two",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "detail": "{\"planted\":\"two\"}"
+        },
+        {
+          "id": "empty",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "preview": {
+            "kind": "shell",
+            "path": "/synthetic/out.json",
+            "output": ""
+          }
+        },
+        {
+          "id": "bare",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true
+        },
+        {
+          "id": "wrapped",
+          "role": "tool",
+          "title": "/bin/zsh -lc \"tail -f /synthetic/dev.log\"",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "detail": "ready"
+        },
+        {
+          "id": "helper",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "agent",
+          "status": "in_progress",
+          "background": true
+        },
+        {
+          "id": "native",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "callId": "native-call"
+        },
+        {
+          "id": "foreground",
+          "role": "tool",
+          "title": "Bash",
+          "kind": "execute",
+          "status": "completed",
+          "detail": "done"
+        },
+        {
+          "id": "said",
+          "role": "assistant",
+          "text": "Left it running."
+        }
+      ],
+      "nativeAgents": [
+        {
+          "id": "n",
+          "name": "Native",
+          "profile": "read_only",
+          "availability": "addressable",
+          "sourceCallIds": [
+            "native-call"
+          ]
+        }
+      ],
+      "blockId": "two"
+    },
+    "output": {
+      "id": "two",
+      "title": "Read out.json",
+      "detail": "cat /synthetic/out.json\n\n{\"planted\":\"two\"}",
+      "context": [
+        "cat /synthetic/out.json"
+      ],
+      "hasOutput": true,
+      "output": "{\"planted\":\"two\"}"
+    }
+  },
+  {
+    "input": {
+      "blocks": [
+        {
+          "id": "one",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "preview": {
+            "kind": "shell",
+            "path": "/synthetic/out.json",
+            "fileName": "out.json",
+            "output": "  {\"planted\":\"one\"}\n"
+          },
+          "detail": "  {\"planted\":\"one\"}\n"
+        },
+        {
+          "id": "two",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "detail": "{\"planted\":\"two\"}"
+        },
+        {
+          "id": "empty",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "preview": {
+            "kind": "shell",
+            "path": "/synthetic/out.json",
+            "output": ""
+          }
+        },
+        {
+          "id": "bare",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true
+        },
+        {
+          "id": "wrapped",
+          "role": "tool",
+          "title": "/bin/zsh -lc \"tail -f /synthetic/dev.log\"",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "detail": "ready"
+        },
+        {
+          "id": "helper",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "agent",
+          "status": "in_progress",
+          "background": true
+        },
+        {
+          "id": "native",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "callId": "native-call"
+        },
+        {
+          "id": "foreground",
+          "role": "tool",
+          "title": "Bash",
+          "kind": "execute",
+          "status": "completed",
+          "detail": "done"
+        },
+        {
+          "id": "said",
+          "role": "assistant",
+          "text": "Left it running."
+        }
+      ],
+      "nativeAgents": [
+        {
+          "id": "n",
+          "name": "Native",
+          "profile": "read_only",
+          "availability": "addressable",
+          "sourceCallIds": [
+            "native-call"
+          ]
+        }
+      ],
+      "blockId": "empty"
+    },
+    "output": {
+      "id": "empty",
+      "title": "Read out.json",
+      "detail": "/synthetic/out.json\n\ncat /synthetic/out.json",
+      "context": [
+        "/synthetic/out.json",
+        "cat /synthetic/out.json"
+      ],
+      "hasOutput": false,
+      "output": null
+    }
+  },
+  {
+    "input": {
+      "blocks": [
+        {
+          "id": "one",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "preview": {
+            "kind": "shell",
+            "path": "/synthetic/out.json",
+            "fileName": "out.json",
+            "output": "  {\"planted\":\"one\"}\n"
+          },
+          "detail": "  {\"planted\":\"one\"}\n"
+        },
+        {
+          "id": "two",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "detail": "{\"planted\":\"two\"}"
+        },
+        {
+          "id": "empty",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "preview": {
+            "kind": "shell",
+            "path": "/synthetic/out.json",
+            "output": ""
+          }
+        },
+        {
+          "id": "bare",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true
+        },
+        {
+          "id": "wrapped",
+          "role": "tool",
+          "title": "/bin/zsh -lc \"tail -f /synthetic/dev.log\"",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "detail": "ready"
+        },
+        {
+          "id": "helper",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "agent",
+          "status": "in_progress",
+          "background": true
+        },
+        {
+          "id": "native",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "callId": "native-call"
+        },
+        {
+          "id": "foreground",
+          "role": "tool",
+          "title": "Bash",
+          "kind": "execute",
+          "status": "completed",
+          "detail": "done"
+        },
+        {
+          "id": "said",
+          "role": "assistant",
+          "text": "Left it running."
+        }
+      ],
+      "nativeAgents": [
+        {
+          "id": "n",
+          "name": "Native",
+          "profile": "read_only",
+          "availability": "addressable",
+          "sourceCallIds": [
+            "native-call"
+          ]
+        }
+      ],
+      "blockId": "bare"
+    },
+    "output": {
+      "id": "bare",
+      "title": "Read out.json",
+      "detail": "cat /synthetic/out.json",
+      "context": [
+        "cat /synthetic/out.json"
+      ],
+      "hasOutput": false,
+      "output": null
+    }
+  },
+  {
+    "input": {
+      "blocks": [
+        {
+          "id": "one",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "preview": {
+            "kind": "shell",
+            "path": "/synthetic/out.json",
+            "fileName": "out.json",
+            "output": "  {\"planted\":\"one\"}\n"
+          },
+          "detail": "  {\"planted\":\"one\"}\n"
+        },
+        {
+          "id": "two",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "detail": "{\"planted\":\"two\"}"
+        },
+        {
+          "id": "empty",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "preview": {
+            "kind": "shell",
+            "path": "/synthetic/out.json",
+            "output": ""
+          }
+        },
+        {
+          "id": "bare",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true
+        },
+        {
+          "id": "wrapped",
+          "role": "tool",
+          "title": "/bin/zsh -lc \"tail -f /synthetic/dev.log\"",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "detail": "ready"
+        },
+        {
+          "id": "helper",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "agent",
+          "status": "in_progress",
+          "background": true
+        },
+        {
+          "id": "native",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "callId": "native-call"
+        },
+        {
+          "id": "foreground",
+          "role": "tool",
+          "title": "Bash",
+          "kind": "execute",
+          "status": "completed",
+          "detail": "done"
+        },
+        {
+          "id": "said",
+          "role": "assistant",
+          "text": "Left it running."
+        }
+      ],
+      "nativeAgents": [
+        {
+          "id": "n",
+          "name": "Native",
+          "profile": "read_only",
+          "availability": "addressable",
+          "sourceCallIds": [
+            "native-call"
+          ]
+        }
+      ],
+      "blockId": "wrapped"
+    },
+    "output": {
+      "id": "wrapped",
+      "title": "Read dev.log",
+      "detail": "/bin/zsh -lc \"tail -f /synthetic/dev.log\"\n\nready",
+      "context": [
+        "/bin/zsh -lc \"tail -f /synthetic/dev.log\""
+      ],
+      "hasOutput": true,
+      "output": "ready"
+    }
+  },
+  {
+    "input": {
+      "blocks": [
+        {
+          "id": "one",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "preview": {
+            "kind": "shell",
+            "path": "/synthetic/out.json",
+            "fileName": "out.json",
+            "output": "  {\"planted\":\"one\"}\n"
+          },
+          "detail": "  {\"planted\":\"one\"}\n"
+        },
+        {
+          "id": "two",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "detail": "{\"planted\":\"two\"}"
+        },
+        {
+          "id": "empty",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "preview": {
+            "kind": "shell",
+            "path": "/synthetic/out.json",
+            "output": ""
+          }
+        },
+        {
+          "id": "bare",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true
+        },
+        {
+          "id": "wrapped",
+          "role": "tool",
+          "title": "/bin/zsh -lc \"tail -f /synthetic/dev.log\"",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "detail": "ready"
+        },
+        {
+          "id": "helper",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "agent",
+          "status": "in_progress",
+          "background": true
+        },
+        {
+          "id": "native",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "callId": "native-call"
+        },
+        {
+          "id": "foreground",
+          "role": "tool",
+          "title": "Bash",
+          "kind": "execute",
+          "status": "completed",
+          "detail": "done"
+        },
+        {
+          "id": "said",
+          "role": "assistant",
+          "text": "Left it running."
+        }
+      ],
+      "nativeAgents": [
+        {
+          "id": "n",
+          "name": "Native",
+          "profile": "read_only",
+          "availability": "addressable",
+          "sourceCallIds": [
+            "native-call"
+          ]
+        }
+      ],
+      "blockId": "helper"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "blocks": [
+        {
+          "id": "one",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "preview": {
+            "kind": "shell",
+            "path": "/synthetic/out.json",
+            "fileName": "out.json",
+            "output": "  {\"planted\":\"one\"}\n"
+          },
+          "detail": "  {\"planted\":\"one\"}\n"
+        },
+        {
+          "id": "two",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "detail": "{\"planted\":\"two\"}"
+        },
+        {
+          "id": "empty",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "preview": {
+            "kind": "shell",
+            "path": "/synthetic/out.json",
+            "output": ""
+          }
+        },
+        {
+          "id": "bare",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true
+        },
+        {
+          "id": "wrapped",
+          "role": "tool",
+          "title": "/bin/zsh -lc \"tail -f /synthetic/dev.log\"",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "detail": "ready"
+        },
+        {
+          "id": "helper",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "agent",
+          "status": "in_progress",
+          "background": true
+        },
+        {
+          "id": "native",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "callId": "native-call"
+        },
+        {
+          "id": "foreground",
+          "role": "tool",
+          "title": "Bash",
+          "kind": "execute",
+          "status": "completed",
+          "detail": "done"
+        },
+        {
+          "id": "said",
+          "role": "assistant",
+          "text": "Left it running."
+        }
+      ],
+      "nativeAgents": [
+        {
+          "id": "n",
+          "name": "Native",
+          "profile": "read_only",
+          "availability": "addressable",
+          "sourceCallIds": [
+            "native-call"
+          ]
+        }
+      ],
+      "blockId": "native"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "blocks": [
+        {
+          "id": "one",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "preview": {
+            "kind": "shell",
+            "path": "/synthetic/out.json",
+            "fileName": "out.json",
+            "output": "  {\"planted\":\"one\"}\n"
+          },
+          "detail": "  {\"planted\":\"one\"}\n"
+        },
+        {
+          "id": "two",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "detail": "{\"planted\":\"two\"}"
+        },
+        {
+          "id": "empty",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "preview": {
+            "kind": "shell",
+            "path": "/synthetic/out.json",
+            "output": ""
+          }
+        },
+        {
+          "id": "bare",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true
+        },
+        {
+          "id": "wrapped",
+          "role": "tool",
+          "title": "/bin/zsh -lc \"tail -f /synthetic/dev.log\"",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "detail": "ready"
+        },
+        {
+          "id": "helper",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "agent",
+          "status": "in_progress",
+          "background": true
+        },
+        {
+          "id": "native",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "callId": "native-call"
+        },
+        {
+          "id": "foreground",
+          "role": "tool",
+          "title": "Bash",
+          "kind": "execute",
+          "status": "completed",
+          "detail": "done"
+        },
+        {
+          "id": "said",
+          "role": "assistant",
+          "text": "Left it running."
+        }
+      ],
+      "nativeAgents": [
+        {
+          "id": "n",
+          "name": "Native",
+          "profile": "read_only",
+          "availability": "addressable",
+          "sourceCallIds": [
+            "native-call"
+          ]
+        }
+      ],
+      "blockId": "foreground"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "blocks": [
+        {
+          "id": "one",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "preview": {
+            "kind": "shell",
+            "path": "/synthetic/out.json",
+            "fileName": "out.json",
+            "output": "  {\"planted\":\"one\"}\n"
+          },
+          "detail": "  {\"planted\":\"one\"}\n"
+        },
+        {
+          "id": "two",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "detail": "{\"planted\":\"two\"}"
+        },
+        {
+          "id": "empty",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "preview": {
+            "kind": "shell",
+            "path": "/synthetic/out.json",
+            "output": ""
+          }
+        },
+        {
+          "id": "bare",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true
+        },
+        {
+          "id": "wrapped",
+          "role": "tool",
+          "title": "/bin/zsh -lc \"tail -f /synthetic/dev.log\"",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "detail": "ready"
+        },
+        {
+          "id": "helper",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "agent",
+          "status": "in_progress",
+          "background": true
+        },
+        {
+          "id": "native",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "callId": "native-call"
+        },
+        {
+          "id": "foreground",
+          "role": "tool",
+          "title": "Bash",
+          "kind": "execute",
+          "status": "completed",
+          "detail": "done"
+        },
+        {
+          "id": "said",
+          "role": "assistant",
+          "text": "Left it running."
+        }
+      ],
+      "nativeAgents": [
+        {
+          "id": "n",
+          "name": "Native",
+          "profile": "read_only",
+          "availability": "addressable",
+          "sourceCallIds": [
+            "native-call"
+          ]
+        }
+      ],
+      "blockId": "said"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "blocks": [
+        {
+          "id": "one",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "preview": {
+            "kind": "shell",
+            "path": "/synthetic/out.json",
+            "fileName": "out.json",
+            "output": "  {\"planted\":\"one\"}\n"
+          },
+          "detail": "  {\"planted\":\"one\"}\n"
+        },
+        {
+          "id": "two",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "detail": "{\"planted\":\"two\"}"
+        },
+        {
+          "id": "empty",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "preview": {
+            "kind": "shell",
+            "path": "/synthetic/out.json",
+            "output": ""
+          }
+        },
+        {
+          "id": "bare",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true
+        },
+        {
+          "id": "wrapped",
+          "role": "tool",
+          "title": "/bin/zsh -lc \"tail -f /synthetic/dev.log\"",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "detail": "ready"
+        },
+        {
+          "id": "helper",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "agent",
+          "status": "in_progress",
+          "background": true
+        },
+        {
+          "id": "native",
+          "role": "tool",
+          "title": "cat /synthetic/out.json",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true,
+          "callId": "native-call"
+        },
+        {
+          "id": "foreground",
+          "role": "tool",
+          "title": "Bash",
+          "kind": "execute",
+          "status": "completed",
+          "detail": "done"
+        },
+        {
+          "id": "said",
+          "role": "assistant",
+          "text": "Left it running."
+        }
+      ],
+      "nativeAgents": [
+        {
+          "id": "n",
+          "name": "Native",
+          "profile": "read_only",
+          "availability": "addressable",
+          "sourceCallIds": [
+            "native-call"
+          ]
+        }
+      ],
+      "blockId": "missing"
+    },
+    "output": null
+  }
+]

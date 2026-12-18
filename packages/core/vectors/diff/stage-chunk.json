@@ -1,0 +1,177 @@
+[
+  {
+    "input": {
+      "name": "no selection stages the whole hunk at pos",
+      "original": "one\ntwo\nthree\nfour\n",
+      "current": "one\nTWO\nTHREE\nfour\n",
+      "pos": 4,
+      "selection": null,
+      "engine": "editor"
+    },
+    "output": "one\nTWO\nTHREE\nfour\n"
+  },
+  {
+    "input": {
+      "name": "no selection stages the whole line hunk at pos",
+      "original": "one\ntwo\nthree\nfour\n",
+      "current": "one\nTWO\nTHREE\nfour\n",
+      "pos": 4,
+      "selection": null,
+      "engine": "unified"
+    },
+    "output": "one\nTWO\nTHREE\nfour\n"
+  },
+  {
+    "input": {
+      "name": "a selection covering part of one hunk stages only its lines",
+      "original": "one\ntwo\nthree\nfour\n",
+      "current": "one\nTWO\nTHREE\nfour\n",
+      "pos": 4,
+      "selection": {
+        "from": 4,
+        "to": 7
+      },
+      "engine": "editor"
+    },
+    "output": "one\nTWO\nthree\nfour\n"
+  },
+  {
+    "input": {
+      "name": "a backwards selection ending at a line start stages the line above",
+      "original": "one\ntwo\nthree\nfour\n",
+      "current": "one\nTWO\nTHREE\nfour\n",
+      "pos": 8,
+      "selection": {
+        "from": 14,
+        "to": 8
+      },
+      "engine": "unified"
+    },
+    "output": "one\ntwo\nTHREE\nfour\n"
+  },
+  {
+    "input": {
+      "name": "a selection covering the whole hunk stages it whole",
+      "original": "one\ntwo\nthree\nfour\n",
+      "current": "one\nTWO\nTHREE\nfour\n",
+      "pos": 4,
+      "selection": {
+        "from": 0,
+        "to": 19
+      },
+      "engine": "editor"
+    },
+    "output": "one\nTWO\nTHREE\nfour\n"
+  },
+  {
+    "input": {
+      "name": "a deletion-only hunk",
+      "original": "a\nb\nc\n",
+      "current": "a\nc\n",
+      "pos": 2,
+      "selection": null,
+      "engine": "unified"
+    },
+    "output": "a\nc\n"
+  },
+  {
+    "input": {
+      "name": "a deletion-only hunk found from the line below",
+      "original": "a\nb\nc\n",
+      "current": "a\nc\n",
+      "pos": 3,
+      "selection": {
+        "from": 2,
+        "to": 3
+      },
+      "engine": "editor"
+    },
+    "output": "a\nc\n"
+  },
+  {
+    "input": {
+      "name": "a deletion at the end of the file",
+      "original": "a\nb\n",
+      "current": "a\n",
+      "pos": 2,
+      "selection": null,
+      "engine": "unified"
+    },
+    "output": "a\n"
+  },
+  {
+    "input": {
+      "name": "a selection crossing two hunks stages the part in the hunk at pos",
+      "original": "a\nb\nc\nd\ne\nf\ng\nh\n",
+      "current": "a\nB\nc\nd\ne\nf\nG\nh\n",
+      "pos": 2,
+      "selection": {
+        "from": 2,
+        "to": 14
+      },
+      "engine": "unified"
+    },
+    "output": "a\nB\nc\nd\ne\nf\ng\nh\n"
+  },
+  {
+    "input": {
+      "name": "a partial selection in a hunk whose line counts differ replaces the whole old side",
+      "original": "a\nb\nc\n",
+      "current": "a\nX\nY\nZ\nc\n",
+      "pos": 4,
+      "selection": {
+        "from": 4,
+        "to": 5
+      },
+      "engine": "editor"
+    },
+    "output": "a\nY\nc\n"
+  },
+  {
+    "input": {
+      "name": "an insertion into an empty original",
+      "original": "",
+      "current": "new\nfile\n",
+      "pos": 0,
+      "selection": {
+        "from": 4,
+        "to": 8
+      },
+      "engine": "unified"
+    },
+    "output": "file\n"
+  },
+  {
+    "input": {
+      "name": "non-BMP lines",
+      "original": "😀\nkeep\n",
+      "current": "😁\nkeep\nmore 😀\n",
+      "pos": 0,
+      "selection": null,
+      "engine": "unified"
+    },
+    "output": "😁\nkeep\n"
+  },
+  {
+    "input": {
+      "name": "a missing final newline",
+      "original": "one\ntwo\n",
+      "current": "one\ntwo",
+      "pos": 4,
+      "selection": null,
+      "engine": "unified"
+    },
+    "output": "one\ntwo"
+  },
+  {
+    "input": {
+      "name": "pos on an unchanged line finds no hunk",
+      "original": "one\ntwo\nthree\nfour\n",
+      "current": "one\nTWO\nTHREE\nfour\n",
+      "pos": 16,
+      "selection": null,
+      "engine": "editor"
+    },
+    "output": null
+  }
+]

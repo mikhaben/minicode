@@ -1,0 +1,16 @@
+{"expect_stdin":{"type":"control_request","request":{"subtype":"initialize"}}}
+{"emit":{"type":"control_response","response":{"subtype":"success","request_id":"mc_1","response":{}}}}
+{"expect_stdin":{"type":"user","message":{"content":[{"type":"text","text":"/compact"}]}}}
+{"emit":{"type":"system","subtype":"init","session_id":"11111111-1111-4111-8111-111111111111","model":"claude-sonnet-5","capabilities":["msg_lifecycle_v1","interrupt_cancel_queued_v1"]}}
+{"emit":{"type":"system","subtype":"session_state_changed","state":"running"}}
+{"pause":"claude.safe.compact"}
+{"emit":{"type":"system","subtype":"compact_boundary","compact_metadata":{"trigger":"manual","pre_tokens":90000}}}
+{"emit":{"type":"result","subtype":"success","is_error":false,"usage":{"input_tokens":90000,"output_tokens":800}}}
+{"emit":{"type":"system","subtype":"session_state_changed","state":"idle"}}
+{"expect_stdin":{"type":"user","message":{"content":[{"type":"text","text":"Next"}]}}}
+{"emit":{"type":"system","subtype":"init","session_id":"11111111-1111-4111-8111-111111111111","model":"claude-sonnet-5","capabilities":["msg_lifecycle_v1","interrupt_cancel_queued_v1"]}}
+{"emit":{"type":"system","subtype":"session_state_changed","state":"running"}}
+{"emit":{"type":"assistant","message":{"id":"msg_done","role":"assistant","content":[{"type":"text","text":"Done"}]}}}
+{"emit":{"type":"result","subtype":"success","is_error":false}}
+{"emit":{"type":"system","subtype":"session_state_changed","state":"idle"}}
+{"expect_stdin":{"type":"control_request","request":{"subtype":"interrupt"}}}

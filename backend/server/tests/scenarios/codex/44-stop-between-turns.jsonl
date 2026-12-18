@@ -1,0 +1,15 @@
+{"expect_args_contain": ["app-server"]}
+{"expect_stdin": {"method": "initialize"}}
+{"respond": {"id": "$id", "result": {}}}
+{"expect_stdin": {"method": "initialized"}}
+{"expect_stdin": {"method": "thread/start"}}
+{"respond": {"id": "$id", "result": {"thread": {"id": "thr_1"}}}}
+{"expect_stdin": {"method": "turn/start", "params": {"threadId": "thr_1"}}}
+{"respond": {"id": "$id", "result": {"turn": {"id": "turn_1", "status": "inProgress"}}}}
+{"emit": {"method": "turn/started", "params": {"threadId": "thr_1", "turn": {"id": "turn_1", "status": "inProgress"}}}}
+{"emit": {"method": "item/started", "params": {"threadId": "thr_1", "turnId": "turn_1", "startedAtMs": 1782622445000, "item": {"type": "commandExecution", "id": "cmd_1", "command": "npm test", "cwd": "/repo", "processId": "4242", "source": "unifiedExecStartup", "commandActions": [{"type": "unknown", "command": "npm test"}], "status": "inProgress", "aggregatedOutput": null, "exitCode": null}}}}
+{"emit": {"method": "item/agentMessage/delta", "params": {"threadId": "thr_1", "turnId": "turn_1", "itemId": "msg_1", "delta": "The tests run in the background."}}}
+{"emit": {"method": "turn/completed", "params": {"threadId": "thr_1", "turn": {"id": "turn_1", "status": "completed"}}}}
+{"expect_stdin": {"method": "thread/backgroundTerminals/terminate", "params": {"threadId": "thr_1", "processId": "4242"}}}
+{"emit": {"method": "item/completed", "params": {"threadId": "thr_1", "turnId": "turn_1", "completedAtMs": 1782622505000, "item": {"type": "commandExecution", "id": "cmd_1", "command": "npm test", "cwd": "/repo", "processId": "4242", "source": "unifiedExecStartup", "commandActions": [{"type": "unknown", "command": "npm test"}], "status": "failed", "aggregatedOutput": "PASS src/a.test.ts\n", "exitCode": -1, "durationMs": 60000}}}}
+{"respond": {"id": "$id", "result": {"terminated": true}}}

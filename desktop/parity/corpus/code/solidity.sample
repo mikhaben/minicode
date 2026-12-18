@@ -1,0 +1,41 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+contract Guestbook {
+    // Entries are stored in a dynamic array
+    string[] public notes;
+    uint8[3] public ratings = [5, 4, 3];
+    // A mapping from author to the number of notes written
+    mapping(address => uint256) public written;
+
+    event Signed(address indexed author, uint256 index);
+
+    function sign(string calldata note) external {
+        // Store the note and remember who wrote it
+        notes.push(note);
+        written[msg.sender] += 1;
+        emit Signed(msg.sender, notes.length - 1);
+    }
+
+    // Returning the whole array copies it to memory,
+    // which gets expensive as the book grows.
+    function all() public view returns (string[] memory) {
+        return notes;
+    }
+
+    function latest() public view returns (string memory) {
+        require(notes.length > 0, "the book is empty");
+        return notes[notes.length - 1];
+    }
+
+    function erase(uint256 i) public {
+        // delete clears the slot but keeps the length
+        delete notes[i];
+    }
+
+    function preview() external pure returns (uint256) {
+        // memory arrays have a fixed length
+        uint256[] memory sizes = new uint256[](4);
+        return sizes.length;
+    }
+}

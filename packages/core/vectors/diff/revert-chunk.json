@@ -1,0 +1,68 @@
+[
+  {
+    "input": {
+      "name": "no selection reverts the whole hunk at pos",
+      "original": "one\ntwo\nthree\nfour\n",
+      "current": "one\nTWO\nTHREE\nfour\n",
+      "pos": 4,
+      "selection": null
+    },
+    "output": "one\ntwo\nthree\nfour\n"
+  },
+  {
+    "input": {
+      "name": "a selection restores only those lines",
+      "original": "one\ntwo\nthree\nfour\n",
+      "current": "one\nTWO\nTHREE\nfour\n",
+      "pos": 8,
+      "selection": {
+        "from": 8,
+        "to": 10
+      }
+    },
+    "output": "one\nTWO\nthree\nfour\n"
+  },
+  {
+    "input": {
+      "name": "a deletion-only hunk comes back",
+      "original": "a\nb\nc\n",
+      "current": "a\nc\n",
+      "pos": 2,
+      "selection": null
+    },
+    "output": "a\nb\nc\n"
+  },
+  {
+    "input": {
+      "name": "a partial selection in a hunk whose line counts differ puts the whole old side in its place",
+      "original": "a\nb\nc\n",
+      "current": "a\nX\nY\nZ\nc\n",
+      "pos": 4,
+      "selection": {
+        "from": 4,
+        "to": 5
+      }
+    },
+    "output": "a\nX\nb\nZ\nc\n"
+  },
+  {
+    "input": {
+      "name": "an added tail is removed",
+      "original": "a\n",
+      "current": "a\nb\nc\n",
+      "pos": 2,
+      "selection": null
+    },
+    "output": "a\n"
+  },
+  {
+    "input": {
+      "name": "pos on an unchanged line finds no hunk",
+      "original": "one\ntwo\nthree\nfour\n",
+      "current": "one\nTWO\nTHREE\nfour\n",
+      "pos": 0,
+      "selection": null
+    },
+    "output": null
+  }
+]

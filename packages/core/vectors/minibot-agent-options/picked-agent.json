@@ -1,0 +1,753 @@
+[
+  {
+    "input": {
+      "settings": {},
+      "catalog": {
+        "errors": {
+          "opencode": "not installed"
+        },
+        "models": {
+          "claude": [
+            {
+              "id": "claude:opus",
+              "harness": "claude",
+              "name": "claude:opus",
+              "settings": [
+                {
+                  "id": "effort",
+                  "label": "Effort",
+                  "kind": "select",
+                  "value": "medium",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "Low"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "Medium"
+                    },
+                    {
+                      "value": "high",
+                      "label": "High"
+                    }
+                  ]
+                },
+                {
+                  "id": "thinking",
+                  "label": "Thinking",
+                  "kind": "toggle",
+                  "value": "on",
+                  "options": [
+                    {
+                      "value": "on",
+                      "label": "On"
+                    },
+                    {
+                      "value": "off",
+                      "label": "Off"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "claude:sonnet",
+              "harness": "claude",
+              "name": "claude:sonnet",
+              "settings": [
+                {
+                  "id": "effort",
+                  "label": "Effort",
+                  "kind": "select",
+                  "value": "medium",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "Low"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "Medium"
+                    },
+                    {
+                      "value": "high",
+                      "label": "High"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "codex": [
+            {
+              "id": "codex:gpt",
+              "harness": "codex",
+              "name": "codex:gpt",
+              "settings": [
+                {
+                  "id": "reasoningEffort",
+                  "label": "Effort",
+                  "kind": "select",
+                  "value": "high",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "Low"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "Medium"
+                    },
+                    {
+                      "value": "high",
+                      "label": "High"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "codex:mini",
+              "harness": "codex",
+              "name": "codex:mini",
+              "settings": []
+            }
+          ],
+          "opencode": [
+            {
+              "id": "opencode:x",
+              "harness": "opencode",
+              "name": "opencode:x",
+              "settings": [
+                {
+                  "id": "agent",
+                  "label": "Effort",
+                  "kind": "select",
+                  "value": "medium",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "Low"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "Medium"
+                    },
+                    {
+                      "value": "high",
+                      "label": "High"
+                    }
+                  ]
+                },
+                {
+                  "id": "effort",
+                  "label": "Effort",
+                  "kind": "select",
+                  "value": "medium",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "Low"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "Medium"
+                    },
+                    {
+                      "value": "high",
+                      "label": "High"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "pi": []
+        }
+      },
+      "row": {
+        "harness": "claude",
+        "modelSettings": {
+          "effort": "low",
+          "gone": "1"
+        }
+      },
+      "model": {
+        "harness": "claude",
+        "id": "claude:sonnet"
+      }
+    },
+    "output": {
+      "harness": "claude",
+      "model": "claude:sonnet",
+      "modelSettings": {
+        "effort": "low"
+      }
+    }
+  },
+  {
+    "input": {
+      "settings": {},
+      "catalog": {
+        "errors": {
+          "opencode": "not installed"
+        },
+        "models": {
+          "claude": [
+            {
+              "id": "claude:opus",
+              "harness": "claude",
+              "name": "claude:opus",
+              "settings": [
+                {
+                  "id": "effort",
+                  "label": "Effort",
+                  "kind": "select",
+                  "value": "medium",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "Low"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "Medium"
+                    },
+                    {
+                      "value": "high",
+                      "label": "High"
+                    }
+                  ]
+                },
+                {
+                  "id": "thinking",
+                  "label": "Thinking",
+                  "kind": "toggle",
+                  "value": "on",
+                  "options": [
+                    {
+                      "value": "on",
+                      "label": "On"
+                    },
+                    {
+                      "value": "off",
+                      "label": "Off"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "claude:sonnet",
+              "harness": "claude",
+              "name": "claude:sonnet",
+              "settings": [
+                {
+                  "id": "effort",
+                  "label": "Effort",
+                  "kind": "select",
+                  "value": "medium",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "Low"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "Medium"
+                    },
+                    {
+                      "value": "high",
+                      "label": "High"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "codex": [
+            {
+              "id": "codex:gpt",
+              "harness": "codex",
+              "name": "codex:gpt",
+              "settings": [
+                {
+                  "id": "reasoningEffort",
+                  "label": "Effort",
+                  "kind": "select",
+                  "value": "high",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "Low"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "Medium"
+                    },
+                    {
+                      "value": "high",
+                      "label": "High"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "codex:mini",
+              "harness": "codex",
+              "name": "codex:mini",
+              "settings": []
+            }
+          ],
+          "opencode": [
+            {
+              "id": "opencode:x",
+              "harness": "opencode",
+              "name": "opencode:x",
+              "settings": [
+                {
+                  "id": "agent",
+                  "label": "Effort",
+                  "kind": "select",
+                  "value": "medium",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "Low"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "Medium"
+                    },
+                    {
+                      "value": "high",
+                      "label": "High"
+                    }
+                  ]
+                },
+                {
+                  "id": "effort",
+                  "label": "Effort",
+                  "kind": "select",
+                  "value": "medium",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "Low"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "Medium"
+                    },
+                    {
+                      "value": "high",
+                      "label": "High"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "pi": []
+        }
+      },
+      "row": {
+        "harness": "claude",
+        "modelSettings": {
+          "effort": "low"
+        }
+      },
+      "model": {
+        "harness": "codex",
+        "id": "codex:gpt"
+      }
+    },
+    "output": {
+      "harness": "codex",
+      "model": "codex:gpt",
+      "modelSettings": {
+        "reasoningEffort": "high"
+      }
+    }
+  },
+  {
+    "input": {
+      "settings": {
+        "models.lastUsed": {
+          "harness": "claude",
+          "model": "claude:sonnet",
+          "settingsByHarness": {
+            "claude": {
+              "effort": "high",
+              "stray": "x"
+            }
+          },
+          "runtimeMode": "auto"
+        },
+        "models.pickerHidden": [
+          "codex",
+          "gemini"
+        ]
+      },
+      "catalog": {
+        "errors": {
+          "opencode": "not installed"
+        },
+        "models": {
+          "claude": [
+            {
+              "id": "claude:opus",
+              "harness": "claude",
+              "name": "claude:opus",
+              "settings": [
+                {
+                  "id": "effort",
+                  "label": "Effort",
+                  "kind": "select",
+                  "value": "medium",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "Low"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "Medium"
+                    },
+                    {
+                      "value": "high",
+                      "label": "High"
+                    }
+                  ]
+                },
+                {
+                  "id": "thinking",
+                  "label": "Thinking",
+                  "kind": "toggle",
+                  "value": "on",
+                  "options": [
+                    {
+                      "value": "on",
+                      "label": "On"
+                    },
+                    {
+                      "value": "off",
+                      "label": "Off"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "claude:sonnet",
+              "harness": "claude",
+              "name": "claude:sonnet",
+              "settings": [
+                {
+                  "id": "effort",
+                  "label": "Effort",
+                  "kind": "select",
+                  "value": "medium",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "Low"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "Medium"
+                    },
+                    {
+                      "value": "high",
+                      "label": "High"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "codex": [
+            {
+              "id": "codex:gpt",
+              "harness": "codex",
+              "name": "codex:gpt",
+              "settings": [
+                {
+                  "id": "reasoningEffort",
+                  "label": "Effort",
+                  "kind": "select",
+                  "value": "high",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "Low"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "Medium"
+                    },
+                    {
+                      "value": "high",
+                      "label": "High"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "codex:mini",
+              "harness": "codex",
+              "name": "codex:mini",
+              "settings": []
+            }
+          ],
+          "opencode": [
+            {
+              "id": "opencode:x",
+              "harness": "opencode",
+              "name": "opencode:x",
+              "settings": [
+                {
+                  "id": "agent",
+                  "label": "Effort",
+                  "kind": "select",
+                  "value": "medium",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "Low"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "Medium"
+                    },
+                    {
+                      "value": "high",
+                      "label": "High"
+                    }
+                  ]
+                },
+                {
+                  "id": "effort",
+                  "label": "Effort",
+                  "kind": "select",
+                  "value": "medium",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "Low"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "Medium"
+                    },
+                    {
+                      "value": "high",
+                      "label": "High"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "pi": []
+        }
+      },
+      "row": {
+        "harness": "codex",
+        "modelSettings": null
+      },
+      "model": {
+        "harness": "claude",
+        "id": "claude:sonnet"
+      }
+    },
+    "output": {
+      "harness": "claude",
+      "model": "claude:sonnet",
+      "modelSettings": {
+        "effort": "high"
+      }
+    }
+  },
+  {
+    "input": {
+      "settings": {},
+      "catalog": {
+        "errors": {
+          "opencode": "not installed"
+        },
+        "models": {
+          "claude": [
+            {
+              "id": "claude:opus",
+              "harness": "claude",
+              "name": "claude:opus",
+              "settings": [
+                {
+                  "id": "effort",
+                  "label": "Effort",
+                  "kind": "select",
+                  "value": "medium",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "Low"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "Medium"
+                    },
+                    {
+                      "value": "high",
+                      "label": "High"
+                    }
+                  ]
+                },
+                {
+                  "id": "thinking",
+                  "label": "Thinking",
+                  "kind": "toggle",
+                  "value": "on",
+                  "options": [
+                    {
+                      "value": "on",
+                      "label": "On"
+                    },
+                    {
+                      "value": "off",
+                      "label": "Off"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "claude:sonnet",
+              "harness": "claude",
+              "name": "claude:sonnet",
+              "settings": [
+                {
+                  "id": "effort",
+                  "label": "Effort",
+                  "kind": "select",
+                  "value": "medium",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "Low"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "Medium"
+                    },
+                    {
+                      "value": "high",
+                      "label": "High"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "codex": [
+            {
+              "id": "codex:gpt",
+              "harness": "codex",
+              "name": "codex:gpt",
+              "settings": [
+                {
+                  "id": "reasoningEffort",
+                  "label": "Effort",
+                  "kind": "select",
+                  "value": "high",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "Low"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "Medium"
+                    },
+                    {
+                      "value": "high",
+                      "label": "High"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "codex:mini",
+              "harness": "codex",
+              "name": "codex:mini",
+              "settings": []
+            }
+          ],
+          "opencode": [
+            {
+              "id": "opencode:x",
+              "harness": "opencode",
+              "name": "opencode:x",
+              "settings": [
+                {
+                  "id": "agent",
+                  "label": "Effort",
+                  "kind": "select",
+                  "value": "medium",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "Low"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "Medium"
+                    },
+                    {
+                      "value": "high",
+                      "label": "High"
+                    }
+                  ]
+                },
+                {
+                  "id": "effort",
+                  "label": "Effort",
+                  "kind": "select",
+                  "value": "medium",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "Low"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "Medium"
+                    },
+                    {
+                      "value": "high",
+                      "label": "High"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "pi": []
+        }
+      },
+      "row": {
+        "harness": "claude",
+        "modelSettings": {}
+      },
+      "model": {
+        "harness": "claude",
+        "id": "claude:retired"
+      }
+    },
+    "output": null
+  }
+]

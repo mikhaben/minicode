@@ -1,0 +1,15 @@
+{
+  "name": "@minicode/protocol",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts", "./schema": "./src/schema.ts" },
+  "scripts": {
+    "generate": "node scripts/generate.ts",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "node --test test/"
+  },
+  "devDependencies": {
+    "typescript": "catalog:tooling",
+    "@types/node": "catalog:"
+  }
+}

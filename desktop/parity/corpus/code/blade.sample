@@ -1,0 +1,39 @@
+<x-shop-layout :title="$product->name">
+    <x-breadcrumbs :items="$trail"/>
+
+    <x-product-card :product="$product" class="mb-6">
+
+        {!! $product->description_html !!}
+
+        @unless($product->isDiscontinued())
+            @if($product->stock > 0)
+                <p class="mt-4">
+                    <a href="{{ route('cart.add', $product) }}">
+                        Add to cart</a>
+                    <span class="text-sm text-gray-600">[{{ $product->stock }} left]</span>
+                </p>
+            @else
+                <p class="mt-4 text-red-700">Back soon</p>
+            @endif
+        @endunless
+    </x-product-card>
+
+    @include('shop.partials.reviews', [
+        'reviews' => $product->reviews,
+    ])
+
+    {{-- related items are cached for an hour --}}
+    @forelse($related as $item)
+        <x-product-tile :product="$item"/>
+    @empty
+        <p>Nothing related yet.</p>
+    @endforelse
+
+    <x-slot name="meta">
+        <meta property="og:title" content="{{ $product->name }} | Corner Shop"/>
+        <meta property="og:price:amount" content="{{ number_format($product->price, 2) }}"/>
+        @foreach($product->tags as $tag)
+            <meta property="product:tag" content="{{ $tag->name }}"/>
+        @endforeach
+    </x-slot>
+</x-shop-layout>

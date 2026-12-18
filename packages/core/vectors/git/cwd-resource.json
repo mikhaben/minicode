@@ -1,0 +1,224 @@
+[
+  {
+    "input": [
+      {
+        "read": false
+      },
+      {
+        "read": false
+      },
+      {
+        "finish": 1
+      }
+    ],
+    "output": [
+      {
+        "calls": 1,
+        "snapshot": {
+          "settled": false
+        }
+      },
+      {
+        "calls": 1,
+        "snapshot": {
+          "settled": false
+        }
+      },
+      {
+        "calls": 1,
+        "snapshot": {
+          "data": 1,
+          "settled": true
+        }
+      }
+    ]
+  },
+  {
+    "input": [
+      {
+        "read": false
+      },
+      {
+        "read": true
+      },
+      {
+        "read": true
+      },
+      {
+        "finish": 1
+      },
+      {
+        "finish": 2
+      }
+    ],
+    "output": [
+      {
+        "calls": 1,
+        "snapshot": {
+          "settled": false
+        }
+      },
+      {
+        "calls": 1,
+        "snapshot": {
+          "settled": false
+        }
+      },
+      {
+        "calls": 1,
+        "snapshot": {
+          "settled": false
+        }
+      },
+      {
+        "calls": 2,
+        "snapshot": {
+          "data": 1,
+          "settled": true
+        }
+      },
+      {
+        "calls": 2,
+        "snapshot": {
+          "data": 2,
+          "settled": true
+        }
+      }
+    ]
+  },
+  {
+    "input": [
+      {
+        "read": false
+      },
+      {
+        "seed": 7
+      },
+      {
+        "finish": 1
+      }
+    ],
+    "output": [
+      {
+        "calls": 1,
+        "snapshot": {
+          "settled": false
+        }
+      },
+      {
+        "calls": 1,
+        "snapshot": {
+          "data": 7,
+          "settled": true
+        }
+      },
+      {
+        "calls": 1,
+        "snapshot": {
+          "data": 7,
+          "settled": true
+        }
+      }
+    ]
+  },
+  {
+    "input": [
+      {
+        "read": false
+      },
+      {
+        "finish": 3
+      },
+      {
+        "read": true
+      },
+      {
+        "error": "offline"
+      }
+    ],
+    "output": [
+      {
+        "calls": 1,
+        "snapshot": {
+          "settled": false
+        }
+      },
+      {
+        "calls": 1,
+        "snapshot": {
+          "data": 3,
+          "settled": true
+        }
+      },
+      {
+        "calls": 2,
+        "snapshot": {
+          "data": 3,
+          "settled": true
+        }
+      },
+      {
+        "calls": 2,
+        "snapshot": {
+          "data": 3,
+          "settled": true,
+          "error": "offline"
+        }
+      }
+    ]
+  },
+  {
+    "input": [
+      {
+        "read": false
+      },
+      {
+        "read": true
+      },
+      {
+        "seed": 7
+      },
+      {
+        "finish": 1
+      },
+      {
+        "finish": 9
+      }
+    ],
+    "output": [
+      {
+        "calls": 1,
+        "snapshot": {
+          "settled": false
+        }
+      },
+      {
+        "calls": 1,
+        "snapshot": {
+          "settled": false
+        }
+      },
+      {
+        "calls": 1,
+        "snapshot": {
+          "data": 7,
+          "settled": true
+        }
+      },
+      {
+        "calls": 2,
+        "snapshot": {
+          "data": 7,
+          "settled": true
+        }
+      },
+      {
+        "calls": 2,
+        "snapshot": {
+          "data": 9,
+          "settled": true
+        }
+      }
+    ]
+  }
+]

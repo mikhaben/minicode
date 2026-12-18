@@ -1,0 +1,27 @@
+(define CANVAS-WIDTH 200)
+(define CANVAS-HEIGHT 120)
+
+; A world is a height in pixels.
+; Its picture is a green bar that tall.
+; draw-world : world -> image
+(define (draw-world height)
+  (rectangle 20 height "solid" "green"))
+"Examples of draw-world:"
+(draw-world 0) "should be an empty bar"
+(draw-world 30) "should be" (rectangle 20 30 "solid" "green")
+
+; The plant grows two pixels each tick.
+; grow : world -> world
+(define (grow height)
+  (if (>= height CANVAS-HEIGHT)
+      height
+      (+ height 2)))
+"Examples of grow:"
+(grow 10) "should be" 12
+(grow 120) "should be" 120
+
+"Watch it grow!"
+
+(big-bang CANVAS-WIDTH CANVAS-HEIGHT 1/10 0)
+(on-redraw draw-world)
+(on-tick-event grow)

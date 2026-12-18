@@ -1,0 +1,8 @@
+{"expect_args_contain": ["acp"]}
+{"expect_stdin": {"method": "initialize"}}
+{"respond": {"jsonrpc":"2.0","id":"$id","result":{"protocolVersion":1,"agentCapabilities":{"loadSession":true,"sessionCapabilities":{"resume":{}}}}}}
+{"expect_stdin": {"method": "session/resume", "params": {"sessionId": "agy_1"}}}
+{"respond": {"jsonrpc":"2.0","id":"$id","result":{"configOptions":[{"id":"model","category":"model","type":"select","currentValue":"gemini-3.5-flash","options":[{"value":"gemini-3.5-flash","name":"Gemini 3.5 Flash"}]},{"id":"mode","category":"mode","type":"select","currentValue":"default","options":[{"value":"default","name":"Default"}]}]}}}
+{"expect_stdin": {"method":"session/prompt","params":{"sessionId":"agy_1"}}}
+{"emit": {"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"agy_1","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"Resumed under the original Google login."}}}}}
+{"respond": {"jsonrpc":"2.0","id":"$id","result":{"stopReason":"end_turn"}}}

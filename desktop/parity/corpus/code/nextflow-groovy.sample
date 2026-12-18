@@ -1,0 +1,19 @@
+def greet(String name, int times = 1) {
+    def lines = []
+    times.times { i ->
+        lines << "Hello, ${name}! (${i + 1})"
+    }
+    return lines.join('\n')
+}
+
+class Sample {
+    String id
+    List<String> reads = []
+
+    boolean isPaired() { reads.size() == 2 }
+}
+
+def samples = [new Sample(id: 'a', reads: ['a_1.fq', 'a_2.fq'])]
+samples.findAll { it.paired }.each { println greet(it.id, 2) }
+// a comment
+/* a block comment */

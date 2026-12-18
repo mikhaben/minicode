@@ -1,0 +1,13 @@
+{"step":"connect","dir":"sent","frame":{"t":"hello","protocol":7,"client":{"id":"test-socket-<uuid:1>","kind":"cli","name":"test-socket"}}}
+{"step":"list a folder","dir":"sent","frame":{"t":"req","id":1,"method":"projects.browse","params":{"path":"<root>/browse"}}}
+{"step":"list a folder","dir":"received","frame":{"t":"res","id":1,"ok":{"path":"<root>/browse","parent":"<root>","entries":[{"name":".config","path":"<root>/browse/.config"},{"name":"10-items","path":"<root>/browse/10-items"},{"name":"2nd","path":"<root>/browse/2nd"},{"name":"_drafts","path":"<root>/browse/_drafts"},{"name":"alpha","path":"<root>/browse/alpha"},{"name":"Beta","path":"<root>/browse/Beta"},{"name":"Zeta","path":"<root>/browse/Zeta"}]}}}
+{"step":"list a folder named through ..","dir":"sent","frame":{"t":"req","id":2,"method":"projects.browse","params":{"path":"<root>/browse/alpha/.."}}}
+{"step":"list a folder named through ..","dir":"received","frame":{"t":"res","id":2,"ok":{"path":"<root>/browse","parent":"<root>","entries":[{"name":".config","path":"<root>/browse/.config"},{"name":"10-items","path":"<root>/browse/10-items"},{"name":"2nd","path":"<root>/browse/2nd"},{"name":"_drafts","path":"<root>/browse/_drafts"},{"name":"alpha","path":"<root>/browse/alpha"},{"name":"Beta","path":"<root>/browse/Beta"},{"name":"Zeta","path":"<root>/browse/Zeta"}]}}}
+{"step":"list the home folder","dir":"sent","frame":{"t":"req","id":3,"method":"projects.browse","params":{}}}
+{"step":"list the home folder","dir":"received","frame":{"t":"res","id":3,"ok":{"path":"<root>/home","parent":"<root>"}}}
+{"step":"refuse a relative path","dir":"sent","frame":{"t":"req","id":4,"method":"projects.browse","params":{"path":"relative/path"}}}
+{"step":"refuse a relative path","dir":"received","frame":{"t":"res","id":4,"err":{"code":"bad_request","reason":"path_not_absolute","message":"relative/path is not an absolute path","retryable":false,"uncertain":false}}}
+{"step":"refuse a file","dir":"sent","frame":{"t":"req","id":5,"method":"projects.browse","params":{"path":"<root>/browse/notes.txt"}}}
+{"step":"refuse a file","dir":"received","frame":{"t":"res","id":5,"err":{"code":"bad_request","reason":"not_a_directory","message":"<root>/browse/notes.txt is not a directory","retryable":false,"uncertain":false}}}
+{"step":"refuse a missing path","dir":"sent","frame":{"t":"req","id":6,"method":"projects.browse","params":{"path":"<root>/browse/missing"}}}
+{"step":"refuse a missing path","dir":"received","frame":{"t":"res","id":6,"err":{"code":"not_found","message":"<root>/browse/missing does not exist","retryable":false,"uncertain":false}}}

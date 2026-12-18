@@ -1,0 +1,12 @@
+{"expect_args_contain": ["app-server"]}
+{"expect_stdin": {"method": "initialize"}}
+{"respond": {"id": "$id", "result": {}}}
+{"expect_stdin": {"method": "initialized"}}
+{"expect_stdin": {"method": "thread/start"}}
+{"respond": {"id": "$id", "result": {"thread": {"id": "thr_1"}, "model": "gpt-5.6"}}}
+{"expect_stdin": {"method": "turn/start", "params": {"threadId": "thr_1"}}}
+{"respond": {"id": "$id", "result": {"turn": {"id": "turn_1", "status": "inProgress"}}}}
+{"emit": {"method": "turn/started", "params": {"threadId": "thr_1", "turn": {"id": "turn_1", "status": "inProgress"}}}}
+{"emit": {"method": "item/started", "params": {"threadId": "thr_1", "turnId": "turn_1", "item": {"id": "collab_1", "type": "collabAgentToolCall", "tool": "spawnAgent", "status": "inProgress", "prompt": "Draw the logo", "agentsStates": {"thr_child": {"status": "running"}}}}}}
+{"emit": {"method": "item/completed", "params": {"threadId": "thr_child", "turnId": "child_turn", "item": {"id": "child_image", "type": "imageGeneration", "status": "completed", "result": "iVBORw0KGgppbWFnZS1ieXRlcw=="}}}}
+{"emit": {"method": "turn/completed", "params": {"threadId": "thr_1", "turn": {"id": "turn_1", "status": "completed"}}}}

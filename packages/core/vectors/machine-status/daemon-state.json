@@ -1,0 +1,911 @@
+[
+  {
+    "input": {
+      "status": {
+        "kind": "connecting"
+      },
+      "grace": false,
+      "slow": false,
+      "network": true
+    },
+    "output": {
+      "kind": "offline"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "connecting"
+      },
+      "grace": false,
+      "slow": false,
+      "network": false,
+      "lastSeen": 1793908620000
+    },
+    "output": {
+      "kind": "offline",
+      "lastSeen": 1793908620000,
+      "network": false
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "connecting"
+      },
+      "grace": true,
+      "slow": false,
+      "network": true
+    },
+    "output": {
+      "kind": "connecting"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "connecting"
+      },
+      "grace": true,
+      "slow": true,
+      "network": true
+    },
+    "output": {
+      "kind": "connecting",
+      "progress": "Connecting"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "connecting"
+      },
+      "grace": true,
+      "slow": true,
+      "network": true,
+      "lastSeen": 1793908740000
+    },
+    "output": {
+      "kind": "connecting",
+      "progress": "Reconnecting"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "open"
+      },
+      "grace": false,
+      "slow": false,
+      "network": true
+    },
+    "output": {
+      "kind": "connected"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "open"
+      },
+      "grace": false,
+      "slow": false,
+      "network": false,
+      "lastSeen": 1793908620000
+    },
+    "output": {
+      "kind": "connected"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "open"
+      },
+      "grace": true,
+      "slow": false,
+      "network": true
+    },
+    "output": {
+      "kind": "connected"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "open"
+      },
+      "grace": true,
+      "slow": true,
+      "network": true
+    },
+    "output": {
+      "kind": "connected"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "open"
+      },
+      "grace": true,
+      "slow": true,
+      "network": true,
+      "lastSeen": 1793908740000
+    },
+    "output": {
+      "kind": "connected"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "reconnecting",
+        "attempt": 3,
+        "lastError": {
+          "reason": "closed",
+          "message": "Connection closed"
+        },
+        "nextRetryAt": null
+      },
+      "grace": false,
+      "slow": false,
+      "network": true
+    },
+    "output": {
+      "kind": "offline",
+      "attempt": 3,
+      "message": "Connection closed"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "reconnecting",
+        "attempt": 3,
+        "lastError": {
+          "reason": "closed",
+          "message": "Connection closed"
+        },
+        "nextRetryAt": null
+      },
+      "grace": false,
+      "slow": false,
+      "network": false,
+      "lastSeen": 1793908620000
+    },
+    "output": {
+      "kind": "offline",
+      "lastSeen": 1793908620000,
+      "network": false,
+      "attempt": 3,
+      "message": "Connection closed"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "reconnecting",
+        "attempt": 3,
+        "lastError": {
+          "reason": "closed",
+          "message": "Connection closed"
+        },
+        "nextRetryAt": null
+      },
+      "grace": true,
+      "slow": false,
+      "network": true
+    },
+    "output": {
+      "kind": "connecting"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "reconnecting",
+        "attempt": 3,
+        "lastError": {
+          "reason": "closed",
+          "message": "Connection closed"
+        },
+        "nextRetryAt": null
+      },
+      "grace": true,
+      "slow": true,
+      "network": true
+    },
+    "output": {
+      "kind": "connecting",
+      "progress": "Connecting"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "reconnecting",
+        "attempt": 3,
+        "lastError": {
+          "reason": "closed",
+          "message": "Connection closed"
+        },
+        "nextRetryAt": null
+      },
+      "grace": true,
+      "slow": true,
+      "network": true,
+      "lastSeen": 1793908740000
+    },
+    "output": {
+      "kind": "connecting",
+      "progress": "Reconnecting"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "unpaired",
+        "message": "Revoked"
+      },
+      "grace": false,
+      "slow": false,
+      "network": true
+    },
+    "output": {
+      "kind": "unpaired"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "unpaired",
+        "message": "Revoked"
+      },
+      "grace": false,
+      "slow": false,
+      "network": false,
+      "lastSeen": 1793908620000
+    },
+    "output": {
+      "kind": "unpaired"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "unpaired",
+        "message": "Revoked"
+      },
+      "grace": true,
+      "slow": false,
+      "network": true
+    },
+    "output": {
+      "kind": "connecting"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "unpaired",
+        "message": "Revoked"
+      },
+      "grace": true,
+      "slow": true,
+      "network": true
+    },
+    "output": {
+      "kind": "connecting",
+      "progress": "Connecting"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "unpaired",
+        "message": "Revoked"
+      },
+      "grace": true,
+      "slow": true,
+      "network": true,
+      "lastSeen": 1793908740000
+    },
+    "output": {
+      "kind": "connecting",
+      "progress": "Reconnecting"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "environment_mismatch",
+        "message": "Reset"
+      },
+      "grace": false,
+      "slow": false,
+      "network": true
+    },
+    "output": {
+      "kind": "reset"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "environment_mismatch",
+        "message": "Reset"
+      },
+      "grace": false,
+      "slow": false,
+      "network": false,
+      "lastSeen": 1793908620000
+    },
+    "output": {
+      "kind": "reset"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "environment_mismatch",
+        "message": "Reset"
+      },
+      "grace": true,
+      "slow": false,
+      "network": true
+    },
+    "output": {
+      "kind": "connecting"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "environment_mismatch",
+        "message": "Reset"
+      },
+      "grace": true,
+      "slow": true,
+      "network": true
+    },
+    "output": {
+      "kind": "connecting",
+      "progress": "Connecting"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "environment_mismatch",
+        "message": "Reset"
+      },
+      "grace": true,
+      "slow": true,
+      "network": true,
+      "lastSeen": 1793908740000
+    },
+    "output": {
+      "kind": "connecting",
+      "progress": "Reconnecting"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "app_outdated",
+        "message": "Local backend is newer"
+      },
+      "grace": false,
+      "slow": false,
+      "network": true
+    },
+    "output": {
+      "kind": "offline",
+      "message": "Local backend is newer",
+      "update": "app"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "app_outdated",
+        "message": "Local backend is newer"
+      },
+      "grace": false,
+      "slow": false,
+      "network": false,
+      "lastSeen": 1793908620000
+    },
+    "output": {
+      "kind": "offline",
+      "lastSeen": 1793908620000,
+      "network": false,
+      "message": "Local backend is newer",
+      "update": "app"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "app_outdated",
+        "message": "Local backend is newer"
+      },
+      "grace": true,
+      "slow": false,
+      "network": true
+    },
+    "output": {
+      "kind": "connecting"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "app_outdated",
+        "message": "Local backend is newer"
+      },
+      "grace": true,
+      "slow": true,
+      "network": true
+    },
+    "output": {
+      "kind": "connecting",
+      "progress": "Connecting"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "app_outdated",
+        "message": "Local backend is newer"
+      },
+      "grace": true,
+      "slow": true,
+      "network": true,
+      "lastSeen": 1793908740000
+    },
+    "output": {
+      "kind": "connecting",
+      "progress": "Reconnecting"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "protocol_mismatch",
+        "message": "This app is older than this machine's backend. Install the latest app."
+      },
+      "grace": false,
+      "slow": false,
+      "network": true
+    },
+    "output": {
+      "kind": "offline",
+      "message": "This app is older than this machine's backend. Install the latest app.",
+      "update": "app"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "protocol_mismatch",
+        "message": "This app is older than this machine's backend. Install the latest app."
+      },
+      "grace": false,
+      "slow": false,
+      "network": false,
+      "lastSeen": 1793908620000
+    },
+    "output": {
+      "kind": "offline",
+      "lastSeen": 1793908620000,
+      "network": false,
+      "message": "This app is older than this machine's backend. Install the latest app.",
+      "update": "app"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "protocol_mismatch",
+        "message": "This app is older than this machine's backend. Install the latest app."
+      },
+      "grace": true,
+      "slow": false,
+      "network": true
+    },
+    "output": {
+      "kind": "connecting"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "protocol_mismatch",
+        "message": "This app is older than this machine's backend. Install the latest app."
+      },
+      "grace": true,
+      "slow": true,
+      "network": true
+    },
+    "output": {
+      "kind": "connecting",
+      "progress": "Connecting"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "protocol_mismatch",
+        "message": "This app is older than this machine's backend. Install the latest app."
+      },
+      "grace": true,
+      "slow": true,
+      "network": true,
+      "lastSeen": 1793908740000
+    },
+    "output": {
+      "kind": "connecting",
+      "progress": "Reconnecting"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "protocol_mismatch",
+        "message": "This machine's backend is older than this app. Update the backend on that machine."
+      },
+      "grace": false,
+      "slow": false,
+      "network": true
+    },
+    "output": {
+      "kind": "offline",
+      "message": "This machine's backend is older than this app. Update the backend on that machine.",
+      "update": "backend"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "protocol_mismatch",
+        "message": "This machine's backend is older than this app. Update the backend on that machine."
+      },
+      "grace": false,
+      "slow": false,
+      "network": false,
+      "lastSeen": 1793908620000
+    },
+    "output": {
+      "kind": "offline",
+      "lastSeen": 1793908620000,
+      "network": false,
+      "message": "This machine's backend is older than this app. Update the backend on that machine.",
+      "update": "backend"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "protocol_mismatch",
+        "message": "This machine's backend is older than this app. Update the backend on that machine."
+      },
+      "grace": true,
+      "slow": false,
+      "network": true
+    },
+    "output": {
+      "kind": "connecting"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "protocol_mismatch",
+        "message": "This machine's backend is older than this app. Update the backend on that machine."
+      },
+      "grace": true,
+      "slow": true,
+      "network": true
+    },
+    "output": {
+      "kind": "connecting",
+      "progress": "Connecting"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "protocol_mismatch",
+        "message": "This machine's backend is older than this app. Update the backend on that machine."
+      },
+      "grace": true,
+      "slow": true,
+      "network": true,
+      "lastSeen": 1793908740000
+    },
+    "output": {
+      "kind": "connecting",
+      "progress": "Reconnecting"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "protocol_mismatch",
+        "message": "This app and this machine's backend are incompatible versions. Update both."
+      },
+      "grace": false,
+      "slow": false,
+      "network": true
+    },
+    "output": {
+      "kind": "offline",
+      "message": "This app and this machine's backend are incompatible versions. Update both.",
+      "update": "both"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "protocol_mismatch",
+        "message": "This app and this machine's backend are incompatible versions. Update both."
+      },
+      "grace": false,
+      "slow": false,
+      "network": false,
+      "lastSeen": 1793908620000
+    },
+    "output": {
+      "kind": "offline",
+      "lastSeen": 1793908620000,
+      "network": false,
+      "message": "This app and this machine's backend are incompatible versions. Update both.",
+      "update": "both"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "protocol_mismatch",
+        "message": "This app and this machine's backend are incompatible versions. Update both."
+      },
+      "grace": true,
+      "slow": false,
+      "network": true
+    },
+    "output": {
+      "kind": "connecting"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "protocol_mismatch",
+        "message": "This app and this machine's backend are incompatible versions. Update both."
+      },
+      "grace": true,
+      "slow": true,
+      "network": true
+    },
+    "output": {
+      "kind": "connecting",
+      "progress": "Connecting"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "protocol_mismatch",
+        "message": "This app and this machine's backend are incompatible versions. Update both."
+      },
+      "grace": true,
+      "slow": true,
+      "network": true,
+      "lastSeen": 1793908740000
+    },
+    "output": {
+      "kind": "connecting",
+      "progress": "Reconnecting"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "protocol_mismatch",
+        "message": "raw"
+      },
+      "grace": false,
+      "slow": false,
+      "network": true
+    },
+    "output": {
+      "kind": "offline",
+      "message": "raw",
+      "update": "both"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "protocol_mismatch",
+        "message": "raw"
+      },
+      "grace": false,
+      "slow": false,
+      "network": false,
+      "lastSeen": 1793908620000
+    },
+    "output": {
+      "kind": "offline",
+      "lastSeen": 1793908620000,
+      "network": false,
+      "message": "raw",
+      "update": "both"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "protocol_mismatch",
+        "message": "raw"
+      },
+      "grace": true,
+      "slow": false,
+      "network": true
+    },
+    "output": {
+      "kind": "connecting"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "protocol_mismatch",
+        "message": "raw"
+      },
+      "grace": true,
+      "slow": true,
+      "network": true
+    },
+    "output": {
+      "kind": "connecting",
+      "progress": "Connecting"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "protocol_mismatch",
+        "message": "raw"
+      },
+      "grace": true,
+      "slow": true,
+      "network": true,
+      "lastSeen": 1793908740000
+    },
+    "output": {
+      "kind": "connecting",
+      "progress": "Reconnecting"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "forbidden",
+        "message": "Origin refused"
+      },
+      "grace": false,
+      "slow": false,
+      "network": true
+    },
+    "output": {
+      "kind": "offline",
+      "message": "Origin refused"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "forbidden",
+        "message": "Origin refused"
+      },
+      "grace": false,
+      "slow": false,
+      "network": false,
+      "lastSeen": 1793908620000
+    },
+    "output": {
+      "kind": "offline",
+      "lastSeen": 1793908620000,
+      "network": false,
+      "message": "Origin refused"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "forbidden",
+        "message": "Origin refused"
+      },
+      "grace": true,
+      "slow": false,
+      "network": true
+    },
+    "output": {
+      "kind": "connecting"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "forbidden",
+        "message": "Origin refused"
+      },
+      "grace": true,
+      "slow": true,
+      "network": true
+    },
+    "output": {
+      "kind": "connecting",
+      "progress": "Connecting"
+    }
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "forbidden",
+        "message": "Origin refused"
+      },
+      "grace": true,
+      "slow": true,
+      "network": true,
+      "lastSeen": 1793908740000
+    },
+    "output": {
+      "kind": "connecting",
+      "progress": "Reconnecting"
+    }
+  }
+]

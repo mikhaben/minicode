@@ -1,0 +1,12 @@
+pub mod automation;
+pub mod checkpoints;
+pub mod cleanup;
+pub mod error;
+pub mod git;
+pub mod module;
+mod registration_removal;
+pub mod removal;
+mod reviewed_removal;
+pub mod worktree_git;
+pub mod worktree_paths;
+pub mod worktrees;

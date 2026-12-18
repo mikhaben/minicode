@@ -1,0 +1,6 @@
+{"expect_args_contain":["app-server"]}
+{"expect_stdin":{"method":"initialize"}}
+{"respond":{"id":"$id","result":{}}}
+{"expect_stdin":{"method":"initialized"}}
+{"expect_stdin":{"method":"account/rateLimits/read"}}
+{"respond":{"id":"$id","error":{"code":-32603,"message":"probe temporarily unavailable"}}}

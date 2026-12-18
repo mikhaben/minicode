@@ -1,0 +1,37 @@
+[
+  {
+    "input": {
+      "harness": "claude",
+      "title": "Plan the trip"
+    },
+    "output": "claude · Plan the trip"
+  },
+  {
+    "input": {
+      "harness": "codex",
+      "title": "  Spaced\t"
+    },
+    "output": "codex · Spaced"
+  },
+  {
+    "input": {
+      "harness": "opencode",
+      "title": "   "
+    },
+    "output": "opencode"
+  },
+  {
+    "input": {
+      "harness": "pi",
+      "title": ""
+    },
+    "output": "pi"
+  },
+  {
+    "input": {
+      "harness": "claude",
+      "title": " Wide　"
+    },
+    "output": "claude · Wide"
+  }
+]

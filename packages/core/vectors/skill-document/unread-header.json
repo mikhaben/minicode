@@ -1,0 +1,23 @@
+[
+  {
+    "input": {
+      "source": "a: 1",
+      "body": "Body"
+    },
+    "output": "```yaml\na: 1\n```\n\nBody"
+  },
+  {
+    "input": {
+      "source": "a: ````fixture",
+      "body": "Body"
+    },
+    "output": "`````yaml\na: ````fixture\n`````\n\nBody"
+  },
+  {
+    "input": {
+      "source": "a: `one` and ```two",
+      "body": "Body"
+    },
+    "output": "````yaml\na: `one` and ```two\n````\n\nBody"
+  }
+]

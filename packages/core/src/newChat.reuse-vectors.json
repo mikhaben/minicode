@@ -1,0 +1,10 @@
+[
+  { "defaults": {}, "reuse": true },
+  { "defaults": { "defaultModels": {}, "defaultModelSettings": {} }, "reuse": true },
+  { "defaults": { "defaultHarness": "claude" }, "reuse": false },
+  { "defaults": { "runtimeMode": "full-access" }, "reuse": false },
+  { "defaults": { "runtimeMode": "unknown" }, "reuse": false },
+  { "defaults": { "defaultModels": { "codex": "codex:gpt" } }, "reuse": false },
+  { "defaults": { "defaultModelSettings": { "pi": {} } }, "reuse": false },
+  { "defaults": { "defaultModelSettings": { "claude": { "effort": "high" } } }, "reuse": false }
+]

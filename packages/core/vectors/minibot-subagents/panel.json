@@ -1,0 +1,1378 @@
+[
+  {
+    "input": {
+      "name": "every kind of row across two turns",
+      "main": {
+        "sessionId": "home",
+        "shape": "star",
+        "color": "#5AC8FF"
+      },
+      "followed": [
+        {
+          "projectId": "p",
+          "app": "minibot",
+          "revision": 1,
+          "status": "running",
+          "createdAt": 0,
+          "updatedAt": 0,
+          "session": {
+            "id": "c2",
+            "cwd": "/w",
+            "harness": "claude",
+            "model": "codex:gpt-6",
+            "modelSettings": {},
+            "runtimeMode": "supervised",
+            "title": "Mini",
+            "busy": true,
+            "blocks": [
+              {
+                "id": "c2-ask",
+                "role": "user",
+                "text": "c2-ask",
+                "turn": {
+                  "runId": "c2-ask",
+                  "state": "settled"
+                },
+                "startedAt": 250
+              },
+              {
+                "id": "c2-think",
+                "role": "reasoning",
+                "text": "Looking at the repos"
+              }
+            ],
+            "nativeAgents": []
+          }
+        }
+      ],
+      "home": {
+        "projectId": "p",
+        "app": "minibot",
+        "revision": 1,
+        "status": "running",
+        "createdAt": 0,
+        "updatedAt": 0,
+        "session": {
+          "id": "home",
+          "cwd": "/w",
+          "harness": "claude",
+          "model": "claude:opus-5-5",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "title": "Mini",
+          "busy": true,
+          "blocks": [
+            {
+              "id": "a1",
+              "role": "user",
+              "text": "a1",
+              "turn": {
+                "runId": "a1",
+                "state": "settled"
+              },
+              "startedAt": 100
+            },
+            {
+              "id": "t1",
+              "role": "tool",
+              "title": "Task: t1 brief",
+              "kind": "task",
+              "status": "completed",
+              "callId": "call-t1",
+              "agentRun": {
+                "name": "Task: t1 brief",
+                "model": "claude-haiku-4-5",
+                "steps": [
+                  {
+                    "id": "t1-1",
+                    "kind": "tool",
+                    "text": "Read MAP.md",
+                    "toolKind": "read",
+                    "status": "completed"
+                  },
+                  {
+                    "id": "t1-2",
+                    "kind": "message",
+                    "text": "All 160 repos are listed."
+                  }
+                ]
+              }
+            },
+            {
+              "id": "rejected",
+              "role": "tool",
+              "title": "Task: rejected brief",
+              "kind": "task",
+              "status": "failed",
+              "callId": "call-rejected",
+              "agentRun": {
+                "name": "Task: rejected brief",
+                "model": "claude-haiku-4-5",
+                "steps": [
+                  {
+                    "id": "r-1",
+                    "kind": "tool",
+                    "text": "Read x",
+                    "toolKind": "read",
+                    "status": "completed"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "a2",
+              "role": "user",
+              "text": "a2",
+              "turn": {
+                "runId": "a2",
+                "state": "settled"
+              },
+              "startedAt": 200
+            },
+            {
+              "id": "t2",
+              "role": "tool",
+              "title": "Task: t2 brief",
+              "kind": "task",
+              "status": "in_progress",
+              "callId": "call-t2",
+              "agentRun": {
+                "name": "Task: t2 brief",
+                "model": "claude-haiku-4-5",
+                "steps": [
+                  {
+                    "id": "t2-1",
+                    "kind": "reasoning",
+                    "text": "Thinking about it"
+                  },
+                  {
+                    "id": "t2-2",
+                    "kind": "tool",
+                    "text": "Read README.md",
+                    "toolKind": "read",
+                    "status": "in_progress"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "n1",
+              "role": "tool",
+              "title": "Task: n1 brief",
+              "kind": "task",
+              "status": "in_progress",
+              "callId": "call-n1",
+              "agentRun": {
+                "name": "Task: n1 brief",
+                "model": "claude-haiku-4-5",
+                "steps": [
+                  {
+                    "id": "n1-1",
+                    "kind": "tool",
+                    "text": "Run git fetch",
+                    "toolKind": "read",
+                    "status": "completed"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "n2",
+              "role": "tool",
+              "title": "Task: n2 brief",
+              "kind": "task",
+              "status": "completed",
+              "callId": "call-n2",
+              "agentRun": {
+                "name": "Task: n2 brief",
+                "model": "claude-haiku-4-5",
+                "steps": [
+                  {
+                    "id": "n2-1",
+                    "kind": "message",
+                    "text": "Done reading."
+                  }
+                ]
+              },
+              "detail": "  The report.  "
+            },
+            {
+              "id": "waiting",
+              "role": "tool",
+              "title": "Task: waiting brief",
+              "kind": "task",
+              "status": "pending",
+              "callId": "call-waiting",
+              "agentRun": {
+                "name": "Task: waiting brief",
+                "model": "claude-haiku-4-5",
+                "steps": []
+              },
+              "approval": {
+                "requestId": "req-1"
+              }
+            }
+          ],
+          "nativeAgents": [
+            {
+              "id": "n1",
+              "name": "Run n1",
+              "profile": "running_steer",
+              "availability": "addressable",
+              "sourceCallIds": [
+                "call-n1"
+              ],
+              "model": "claude-opus-5-5",
+              "effort": "high",
+              "execution": {
+                "id": "exec-n1",
+                "state": "running",
+                "startedAt": 0
+              },
+              "lastOperation": {
+                "operationId": "op1",
+                "action": "steer",
+                "actor": {
+                  "kind": "user"
+                },
+                "at": 1,
+                "admission": "accepted",
+                "reportedBy": "daemon"
+              }
+            },
+            {
+              "id": "n2",
+              "name": "Run n2",
+              "profile": "direct_conversation",
+              "availability": "addressable",
+              "sourceCallIds": [
+                "call-n2"
+              ],
+              "model": "claude-opus-5-5",
+              "effort": "high",
+              "execution": {
+                "id": "exec-n2",
+                "state": "settled",
+                "startedAt": 0
+              }
+            },
+            {
+              "id": "d1",
+              "name": "Run d1",
+              "profile": "stop_only",
+              "availability": "addressable",
+              "sourceCallIds": [],
+              "model": "claude-opus-5-5",
+              "effort": "high",
+              "execution": {
+                "id": "exec-d1",
+                "state": "running",
+                "startedAt": 0
+              },
+              "interactions": [
+                {
+                  "requestId": "q1",
+                  "kind": "approval",
+                  "title": "Run rm",
+                  "command": "rm -rf build",
+                  "executionId": "exec-d1"
+                }
+              ]
+            },
+            {
+              "id": "u1",
+              "name": "Run u1",
+              "profile": "stop_only",
+              "availability": "process_gone",
+              "sourceCallIds": [],
+              "model": "claude-opus-5-5",
+              "effort": "high",
+              "execution": {
+                "id": "exec-u1",
+                "state": "running",
+                "startedAt": 0
+              },
+              "lastOperation": {
+                "operationId": "op2",
+                "action": "stop",
+                "actor": {
+                  "kind": "user"
+                },
+                "at": 1,
+                "admission": "refused",
+                "reportedBy": "daemon",
+                "reason": "gone"
+              }
+            },
+            {
+              "id": "p1",
+              "name": "Run p1",
+              "profile": "stop_only",
+              "availability": "addressable",
+              "sourceCallIds": [],
+              "model": "claude-opus-5-5",
+              "effort": "high",
+              "execution": {
+                "id": "exec-p1",
+                "state": "running",
+                "startedAt": 0
+              },
+              "lastOperation": {
+                "operationId": "op3",
+                "action": "stop",
+                "actor": {
+                  "kind": "user"
+                },
+                "at": 1,
+                "admission": "requested",
+                "reportedBy": "daemon"
+              }
+            },
+            {
+              "id": "x1",
+              "name": "Run x1",
+              "profile": "stop_only",
+              "availability": "addressable",
+              "sourceCallIds": [],
+              "model": "claude-opus-5-5",
+              "effort": "high"
+            },
+            {
+              "id": "f1",
+              "name": "Run f1",
+              "profile": "stop_only",
+              "availability": "addressable",
+              "sourceCallIds": [],
+              "model": "claude-opus-5-5",
+              "effort": "high",
+              "execution": {
+                "id": "exec-f1",
+                "state": "failed",
+                "startedAt": 0
+              },
+              "lastOperation": {
+                "operationId": "op4",
+                "action": "steer",
+                "actor": {
+                  "kind": "user"
+                },
+                "at": 1,
+                "admission": "refused",
+                "reportedBy": "daemon",
+                "reason": "The account is out of credits\nAdd credits to continue"
+              }
+            }
+          ]
+        }
+      },
+      "watching": {
+        "sessions": [
+          {
+            "sessionId": "c1",
+            "relation": "child",
+            "reports": true,
+            "row": {
+              "title": "Child c1",
+              "projectId": "p",
+              "status": "idle",
+              "needsInput": false,
+              "createdAt": 150,
+              "harness": "codex",
+              "modelSettings": {
+                "effort": "high"
+              },
+              "latestTurn": {
+                "runId": "r-c1",
+                "state": "settled",
+                "startedAt": 150,
+                "endedAt": 160
+              }
+            }
+          },
+          {
+            "sessionId": "c2",
+            "relation": "child",
+            "reports": true,
+            "row": {
+              "title": "Child c2",
+              "projectId": "p",
+              "status": "running",
+              "needsInput": false,
+              "createdAt": 250,
+              "harness": "codex",
+              "modelSettings": {
+                "effort": "high"
+              },
+              "latestTurn": {
+                "runId": "r-c2",
+                "state": "running",
+                "startedAt": 250
+              }
+            }
+          },
+          {
+            "sessionId": "c3",
+            "relation": "child",
+            "reports": true,
+            "tombstone": {
+              "title": "Gone child",
+              "createdAt": 120,
+              "harness": "claude",
+              "deletedAt": 300,
+              "deletedBy": {
+                "kind": "user"
+              },
+              "affected": 1
+            }
+          },
+          {
+            "sessionId": "w1",
+            "relation": "watch",
+            "reports": true,
+            "row": {
+              "title": "Child w1",
+              "projectId": "p",
+              "status": "idle",
+              "needsInput": false,
+              "createdAt": 260,
+              "harness": "codex",
+              "modelSettings": {
+                "effort": "high"
+              },
+              "latestTurn": {
+                "runId": "r-w1",
+                "state": "settled",
+                "startedAt": 260,
+                "endedAt": 270
+              }
+            }
+          },
+          {
+            "sessionId": "c5",
+            "relation": "child",
+            "reports": true,
+            "row": {
+              "title": "Child c5",
+              "projectId": "p",
+              "status": "idle",
+              "needsInput": false,
+              "createdAt": 140,
+              "harness": "codex",
+              "modelSettings": {
+                "effort": "high"
+              },
+              "latestTurn": {
+                "runId": "r-c5",
+                "state": "failed",
+                "startedAt": 140,
+                "endedAt": 150,
+                "error": "Codex exited with code 1\nusage limit reached"
+              }
+            }
+          },
+          {
+            "sessionId": "c4",
+            "relation": "child",
+            "reports": true,
+            "row": {
+              "title": "codex · Sorted",
+              "projectId": "p",
+              "status": "idle",
+              "needsInput": true,
+              "createdAt": 90,
+              "harness": "codex",
+              "modelSettings": {
+                "reasoningEffort": "low"
+              },
+              "latestTurn": {
+                "runId": "r-c4",
+                "state": "settled",
+                "startedAt": 90,
+                "endedAt": 100
+              },
+              "attention": {
+                "kind": "question",
+                "title": "Which one?"
+              }
+            }
+          }
+        ]
+      },
+      "listed": [
+        {
+          "id": "arch",
+          "projectId": "p",
+          "app": "minibot",
+          "revision": 1,
+          "status": "idle",
+          "createdAt": 210,
+          "updatedAt": 5,
+          "archived": true,
+          "title": "Chat arch",
+          "cwd": "/w",
+          "harness": "claude",
+          "model": "claude:opus-5-5",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "needsInput": false,
+          "parentSessionId": "home"
+        },
+        {
+          "id": "side",
+          "projectId": "p",
+          "app": "minibot",
+          "revision": 1,
+          "status": "idle",
+          "createdAt": 5,
+          "updatedAt": 9,
+          "archived": true,
+          "title": "Chat side",
+          "cwd": "/w",
+          "harness": "claude",
+          "model": "claude:opus-5-5",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "needsInput": false
+        },
+        {
+          "id": "side2",
+          "projectId": "p",
+          "app": "minibot",
+          "revision": 1,
+          "status": "idle",
+          "createdAt": 5,
+          "updatedAt": 12,
+          "archived": true,
+          "title": "Chat side2",
+          "cwd": "/w",
+          "harness": "claude",
+          "model": "claude:opus-5-5",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "needsInput": false
+        },
+        {
+          "id": "live",
+          "projectId": "p",
+          "app": "minibot",
+          "revision": 1,
+          "status": "idle",
+          "createdAt": 5,
+          "updatedAt": 5,
+          "archived": false,
+          "title": "Chat live",
+          "cwd": "/w",
+          "harness": "claude",
+          "model": "claude:opus-5-5",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "needsInput": false
+        }
+      ]
+    },
+    "output": {
+      "agents": [
+        {
+          "kind": "agent",
+          "id": "agent:c4",
+          "sessionId": "c4",
+          "deleted": false,
+          "title": "Sorted",
+          "face": {
+            "kind": "session",
+            "sessionId": "c4",
+            "mascot": {
+              "shape": "triangle",
+              "color": "#E9E7E1"
+            }
+          },
+          "view": {
+            "kind": "waiting",
+            "work": {
+              "key": "needs",
+              "label": "Asking a question…",
+              "live": false,
+              "wave": false
+            },
+            "tone": "need"
+          },
+          "needsYou": true,
+          "busy": false,
+          "active": true,
+          "priority": 0,
+          "harness": "codex",
+          "effort": "low",
+          "at": 90,
+          "turnId": "a1"
+        },
+        {
+          "kind": "agent",
+          "id": "agent:c2",
+          "sessionId": "c2",
+          "deleted": false,
+          "title": "Child c2",
+          "face": {
+            "kind": "session",
+            "sessionId": "c2",
+            "mascot": {
+              "shape": "circle",
+              "color": "#3EF0B1"
+            }
+          },
+          "view": {
+            "kind": "running",
+            "work": {
+              "key": "Thinking…",
+              "label": "Thinking…",
+              "live": true,
+              "wave": true
+            },
+            "tone": "run"
+          },
+          "needsYou": false,
+          "busy": true,
+          "active": true,
+          "priority": 1,
+          "harness": "codex",
+          "model": "codex:gpt-6",
+          "effort": "high",
+          "at": 250,
+          "turnId": "a2"
+        }
+      ],
+      "builtin": [
+        {
+          "kind": "builtin",
+          "id": "builtin:d1",
+          "run": {
+            "id": "d1",
+            "native": "d1",
+            "name": "Run d1",
+            "mascot": "mushroom",
+            "brief": "",
+            "model": "claude-opus-5-5",
+            "state": "working",
+            "status": {
+              "key": "needs",
+              "label": "Waiting for approval…",
+              "live": false,
+              "wave": false
+            },
+            "startedAt": 0
+          },
+          "title": "Run d1",
+          "face": {
+            "kind": "helper"
+          },
+          "view": {
+            "kind": "waiting",
+            "work": {
+              "key": "needs",
+              "label": "Waiting for approval…",
+              "live": false,
+              "wave": false
+            },
+            "tone": "need"
+          },
+          "needsYou": true,
+          "busy": false,
+          "active": true,
+          "priority": 0,
+          "harness": "claude",
+          "model": "claude-opus-5-5",
+          "effort": "high",
+          "at": 0,
+          "turnId": "a1"
+        },
+        {
+          "kind": "builtin",
+          "id": "builtin:t2",
+          "run": {
+            "id": "t2",
+            "name": "t2 brief",
+            "brief": "t2 brief",
+            "mascot": "robot",
+            "state": "working",
+            "status": {
+              "key": "Reading file…",
+              "label": "Reading file…",
+              "live": true,
+              "wave": true
+            },
+            "model": "claude-haiku-4-5",
+            "startedAt": 200
+          },
+          "title": "t2 brief",
+          "face": {
+            "kind": "helper"
+          },
+          "view": {
+            "kind": "running",
+            "work": {
+              "key": "Reading file…",
+              "label": "Reading file…",
+              "live": true,
+              "wave": true
+            },
+            "tone": "run"
+          },
+          "needsYou": false,
+          "busy": true,
+          "active": true,
+          "priority": 1,
+          "harness": "claude",
+          "model": "claude-haiku-4-5",
+          "at": 200,
+          "turnId": "a2"
+        },
+        {
+          "kind": "builtin",
+          "id": "builtin:p1",
+          "run": {
+            "id": "p1",
+            "native": "p1",
+            "name": "Run p1",
+            "mascot": "dino",
+            "brief": "",
+            "model": "claude-opus-5-5",
+            "state": "working",
+            "status": {
+              "key": "Thinking…",
+              "label": "Thinking…",
+              "live": true,
+              "wave": true
+            },
+            "tag": "Stop requested",
+            "startedAt": 0
+          },
+          "title": "Run p1",
+          "face": {
+            "kind": "helper"
+          },
+          "view": {
+            "kind": "running",
+            "work": {
+              "key": "Thinking…",
+              "label": "Thinking…",
+              "live": true,
+              "wave": true
+            },
+            "tone": "run",
+            "tag": "Stop requested"
+          },
+          "needsYou": false,
+          "busy": true,
+          "active": true,
+          "priority": 1,
+          "harness": "claude",
+          "model": "claude-opus-5-5",
+          "effort": "high",
+          "at": 0,
+          "turnId": "a1"
+        },
+        {
+          "kind": "builtin",
+          "id": "builtin:n1",
+          "run": {
+            "id": "n1",
+            "blockId": "n1",
+            "native": "n1",
+            "name": "Run n1",
+            "mascot": "mushroom",
+            "brief": "n1 brief",
+            "model": "claude-opus-5-5",
+            "state": "working",
+            "status": {
+              "key": "Reading file…",
+              "label": "Reading file…",
+              "live": true,
+              "wave": true
+            },
+            "tag": "Messaged by you",
+            "startedAt": 0
+          },
+          "title": "Run n1",
+          "face": {
+            "kind": "helper"
+          },
+          "view": {
+            "kind": "running",
+            "work": {
+              "key": "Reading file…",
+              "label": "Reading file…",
+              "live": true,
+              "wave": true
+            },
+            "tone": "run",
+            "tag": "Messaged by you"
+          },
+          "needsYou": false,
+          "busy": true,
+          "active": true,
+          "priority": 1,
+          "harness": "claude",
+          "model": "claude-opus-5-5",
+          "effort": "high",
+          "at": 0,
+          "turnId": "a2"
+        },
+        {
+          "kind": "builtin",
+          "id": "builtin:n2",
+          "run": {
+            "id": "n2",
+            "blockId": "n2",
+            "native": "n2",
+            "name": "Run n2",
+            "mascot": "rocket",
+            "brief": "n2 brief",
+            "model": "claude-opus-5-5",
+            "state": "done",
+            "status": {
+              "key": "ended",
+              "label": "Done",
+              "live": false,
+              "wave": false
+            },
+            "startedAt": 0,
+            "report": "The report."
+          },
+          "title": "Run n2",
+          "face": {
+            "kind": "helper"
+          },
+          "view": {
+            "kind": "ended",
+            "work": {
+              "key": "done",
+              "label": "Done",
+              "live": false,
+              "wave": false
+            },
+            "tone": "done",
+            "outcome": "done"
+          },
+          "needsYou": false,
+          "busy": false,
+          "active": false,
+          "priority": 2,
+          "harness": "claude",
+          "model": "claude-opus-5-5",
+          "effort": "high",
+          "at": 0,
+          "turnId": "a2"
+        }
+      ],
+      "earlier": [
+        {
+          "kind": "agent",
+          "id": "agent:c1",
+          "sessionId": "c1",
+          "deleted": false,
+          "title": "Child c1",
+          "face": {
+            "kind": "session",
+            "sessionId": "c1",
+            "mascot": {
+              "shape": "squircle",
+              "color": "#5AC8FF"
+            }
+          },
+          "view": {
+            "kind": "ended",
+            "work": {
+              "key": "done",
+              "label": "Done",
+              "live": false,
+              "wave": false
+            },
+            "tone": "done",
+            "outcome": "done"
+          },
+          "needsYou": false,
+          "busy": false,
+          "active": false,
+          "priority": 2,
+          "harness": "codex",
+          "effort": "high",
+          "at": 150,
+          "turnId": "a1"
+        },
+        {
+          "kind": "agent",
+          "id": "agent:c5",
+          "sessionId": "c5",
+          "deleted": false,
+          "title": "Child c5",
+          "face": {
+            "kind": "session",
+            "sessionId": "c5",
+            "mascot": {
+              "shape": "flower",
+              "color": "#FF8A65"
+            }
+          },
+          "view": {
+            "kind": "ended",
+            "work": {
+              "key": "failed",
+              "label": "Failed",
+              "live": false,
+              "wave": false
+            },
+            "tone": "failed",
+            "outcome": "failed"
+          },
+          "needsYou": false,
+          "busy": false,
+          "active": false,
+          "priority": 0,
+          "reason": "Codex exited with code 1\nusage limit reached",
+          "harness": "codex",
+          "effort": "high",
+          "at": 140,
+          "turnId": "a1"
+        },
+        {
+          "kind": "builtin",
+          "id": "builtin:rejected",
+          "run": {
+            "id": "rejected",
+            "name": "rejected brief",
+            "brief": "rejected brief",
+            "mascot": "robot",
+            "state": "failed",
+            "status": {
+              "key": "failed",
+              "label": "Failed",
+              "live": false,
+              "wave": false
+            },
+            "model": "claude-haiku-4-5",
+            "startedAt": 100
+          },
+          "title": "rejected brief",
+          "face": {
+            "kind": "helper"
+          },
+          "view": {
+            "kind": "ended",
+            "work": {
+              "key": "failed",
+              "label": "Failed",
+              "live": false,
+              "wave": false
+            },
+            "tone": "failed",
+            "outcome": "failed"
+          },
+          "needsYou": false,
+          "busy": false,
+          "active": false,
+          "priority": 0,
+          "harness": "claude",
+          "model": "claude-haiku-4-5",
+          "at": 100,
+          "turnId": "a1"
+        },
+        {
+          "kind": "builtin",
+          "id": "builtin:t1",
+          "run": {
+            "id": "t1",
+            "name": "t1 brief",
+            "brief": "t1 brief",
+            "mascot": "cat",
+            "state": "done",
+            "status": {
+              "key": "done",
+              "label": "Done",
+              "live": false,
+              "wave": false
+            },
+            "model": "claude-haiku-4-5",
+            "startedAt": 100
+          },
+          "title": "t1 brief",
+          "face": {
+            "kind": "helper"
+          },
+          "view": {
+            "kind": "ended",
+            "work": {
+              "key": "done",
+              "label": "Done",
+              "live": false,
+              "wave": false
+            },
+            "tone": "done",
+            "outcome": "done"
+          },
+          "needsYou": false,
+          "busy": false,
+          "active": false,
+          "priority": 2,
+          "harness": "claude",
+          "model": "claude-haiku-4-5",
+          "at": 100,
+          "turnId": "a1"
+        },
+        {
+          "kind": "builtin",
+          "id": "builtin:f1",
+          "run": {
+            "id": "f1",
+            "native": "f1",
+            "name": "Run f1",
+            "mascot": "dino",
+            "brief": "",
+            "model": "claude-opus-5-5",
+            "state": "failed",
+            "status": {
+              "key": "failed",
+              "label": "Failed",
+              "live": false,
+              "wave": false
+            },
+            "startedAt": 0
+          },
+          "title": "Run f1",
+          "face": {
+            "kind": "helper"
+          },
+          "view": {
+            "kind": "ended",
+            "work": {
+              "key": "failed",
+              "label": "Failed",
+              "live": false,
+              "wave": false
+            },
+            "tone": "failed",
+            "outcome": "failed"
+          },
+          "needsYou": false,
+          "busy": false,
+          "active": false,
+          "priority": 0,
+          "reason": "The account is out of credits\nAdd credits to continue",
+          "harness": "claude",
+          "model": "claude-opus-5-5",
+          "effort": "high",
+          "at": 0,
+          "turnId": "a1"
+        },
+        {
+          "kind": "builtin",
+          "id": "builtin:u1",
+          "run": {
+            "id": "u1",
+            "native": "u1",
+            "name": "Run u1",
+            "mascot": "cat",
+            "brief": "",
+            "model": "claude-opus-5-5",
+            "state": "working",
+            "status": {
+              "key": "failed",
+              "label": "Process ended · Stop refused · gone",
+              "live": false,
+              "wave": false
+            },
+            "startedAt": 0
+          },
+          "title": "Run u1",
+          "face": {
+            "kind": "helper"
+          },
+          "view": {
+            "kind": "quiet",
+            "work": {
+              "key": "failed",
+              "label": "Process ended · Stop refused · gone",
+              "live": false,
+              "wave": false
+            },
+            "tone": "quiet"
+          },
+          "needsYou": false,
+          "busy": false,
+          "active": false,
+          "priority": 0,
+          "harness": "claude",
+          "model": "claude-opus-5-5",
+          "effort": "high",
+          "at": 0,
+          "turnId": "a1"
+        },
+        {
+          "kind": "builtin",
+          "id": "builtin:x1",
+          "run": {
+            "id": "x1",
+            "native": "x1",
+            "name": "Run x1",
+            "mascot": "mushroom",
+            "brief": "",
+            "model": "claude-opus-5-5",
+            "state": "stopped",
+            "status": {
+              "key": "unknown",
+              "label": "State unknown",
+              "live": false,
+              "wave": false
+            }
+          },
+          "title": "Run x1",
+          "face": {
+            "kind": "helper"
+          },
+          "view": {
+            "kind": "quiet",
+            "work": {
+              "key": "unknown",
+              "label": "State unknown",
+              "live": false,
+              "wave": false
+            },
+            "tone": "quiet"
+          },
+          "needsYou": false,
+          "busy": false,
+          "active": false,
+          "priority": 2,
+          "harness": "claude",
+          "model": "claude-opus-5-5",
+          "effort": "high",
+          "at": 0
+        }
+      ],
+      "count": 14,
+      "children": [
+        "agent:c1",
+        "agent:c2",
+        "agent:c3",
+        "agent:c5",
+        "agent:c4",
+        "agent:arch"
+      ]
+    }
+  },
+  {
+    "input": {
+      "name": "a home that is itself an agent of another session",
+      "followed": [],
+      "home": {
+        "projectId": "p",
+        "app": "minibot",
+        "revision": 1,
+        "status": "idle",
+        "createdAt": 0,
+        "updatedAt": 0,
+        "session": {
+          "id": "home",
+          "cwd": "/w",
+          "harness": "claude",
+          "model": "claude:opus-5-5",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "title": "Mini",
+          "busy": false,
+          "blocks": [
+            {
+              "id": "b1",
+              "role": "user",
+              "text": "b1",
+              "turn": {
+                "runId": "b1",
+                "state": "settled"
+              },
+              "startedAt": 10
+            },
+            {
+              "id": "only",
+              "role": "tool",
+              "title": "Task: only brief",
+              "kind": "task",
+              "status": "completed",
+              "callId": "call-only",
+              "agentRun": {
+                "name": "Task: only brief",
+                "model": "claude-haiku-4-5",
+                "steps": []
+              }
+            }
+          ],
+          "nativeAgents": [],
+          "parentSessionId": "boss"
+        }
+      },
+      "watching": {
+        "sessions": [
+          {
+            "sessionId": "k1",
+            "relation": "child",
+            "reports": true,
+            "row": {
+              "title": "Child k1",
+              "projectId": "p",
+              "status": "idle",
+              "needsInput": false,
+              "createdAt": 20,
+              "harness": "codex",
+              "modelSettings": {
+                "effort": "high"
+              },
+              "latestTurn": {
+                "runId": "r-k1",
+                "state": "settled",
+                "startedAt": 20,
+                "endedAt": 30
+              }
+            }
+          }
+        ]
+      },
+      "listed": [
+        {
+          "id": "boss",
+          "projectId": "p",
+          "app": "minibot",
+          "revision": 1,
+          "status": "idle",
+          "createdAt": 5,
+          "updatedAt": 5,
+          "archived": false,
+          "title": "Chat boss",
+          "cwd": "/w",
+          "harness": "claude",
+          "model": "claude:opus-5-5",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "needsInput": false
+        }
+      ]
+    },
+    "output": {
+      "agents": [
+        {
+          "kind": "agent",
+          "id": "agent:k1",
+          "sessionId": "k1",
+          "deleted": false,
+          "title": "Child k1",
+          "face": {
+            "kind": "session",
+            "sessionId": "k1",
+            "mascot": {
+              "shape": "star",
+              "color": "#E9E7E1"
+            }
+          },
+          "view": {
+            "kind": "ended",
+            "work": {
+              "key": "done",
+              "label": "Done",
+              "live": false,
+              "wave": false
+            },
+            "tone": "done",
+            "outcome": "done"
+          },
+          "needsYou": false,
+          "busy": false,
+          "active": false,
+          "priority": 2,
+          "harness": "codex",
+          "effort": "high",
+          "at": 20,
+          "turnId": "b1"
+        }
+      ],
+      "builtin": [
+        {
+          "kind": "builtin",
+          "id": "builtin:only",
+          "run": {
+            "id": "only",
+            "name": "only brief",
+            "brief": "only brief",
+            "mascot": "skull",
+            "state": "done",
+            "status": {
+              "key": "done",
+              "label": "Done",
+              "live": false,
+              "wave": false
+            },
+            "model": "claude-haiku-4-5",
+            "startedAt": 10
+          },
+          "title": "only brief",
+          "face": {
+            "kind": "helper"
+          },
+          "view": {
+            "kind": "ended",
+            "work": {
+              "key": "done",
+              "label": "Done",
+              "live": false,
+              "wave": false
+            },
+            "tone": "done",
+            "outcome": "done"
+          },
+          "needsYou": false,
+          "busy": false,
+          "active": false,
+          "priority": 2,
+          "harness": "claude",
+          "model": "claude-haiku-4-5",
+          "at": 10,
+          "turnId": "b1"
+        }
+      ],
+      "earlier": [],
+      "count": 2,
+      "children": [
+        "agent:k1"
+      ]
+    }
+  },
+  {
+    "input": {
+      "name": "nothing yet",
+      "followed": [],
+      "home": {
+        "projectId": "p",
+        "app": "minibot",
+        "revision": 1,
+        "status": "idle",
+        "createdAt": 0,
+        "updatedAt": 0,
+        "session": {
+          "id": "home",
+          "cwd": "/w",
+          "harness": "claude",
+          "model": "claude:opus-5-5",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "title": "Mini",
+          "busy": false,
+          "blocks": [],
+          "nativeAgents": []
+        }
+      },
+      "listed": []
+    },
+    "output": {
+      "agents": [],
+      "builtin": [],
+      "earlier": [],
+      "count": 0,
+      "children": []
+    }
+  }
+]

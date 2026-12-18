@@ -1,0 +1,823 @@
+[
+  {
+    "input": {
+      "local": false,
+      "online": true
+    },
+    "output": {
+      "state": "Online",
+      "controls": [
+        "disconnect"
+      ],
+      "notice": null,
+      "line": null,
+      "plans": [
+        {
+          "force": true,
+          "confirm": false,
+          "stops": null
+        },
+        {
+          "force": true,
+          "confirm": false,
+          "stops": null
+        },
+        {
+          "force": true,
+          "confirm": false,
+          "stops": null
+        },
+        {
+          "force": true,
+          "confirm": false,
+          "stops": null
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "local": false,
+      "online": false
+    },
+    "output": {
+      "state": "Offline",
+      "controls": [
+        "disconnect"
+      ],
+      "notice": null,
+      "line": null,
+      "plans": [
+        {
+          "force": true,
+          "confirm": false,
+          "stops": null
+        },
+        {
+          "force": true,
+          "confirm": false,
+          "stops": null
+        },
+        {
+          "force": true,
+          "confirm": false,
+          "stops": null
+        },
+        {
+          "force": true,
+          "confirm": false,
+          "stops": null
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "local": true,
+      "online": false
+    },
+    "output": {
+      "state": "Checking…",
+      "controls": [
+        "refresh"
+      ],
+      "notice": null,
+      "line": null,
+      "plans": [
+        {
+          "force": true,
+          "confirm": false,
+          "stops": null
+        },
+        {
+          "force": true,
+          "confirm": false,
+          "stops": null
+        },
+        {
+          "force": true,
+          "confirm": false,
+          "stops": null
+        },
+        {
+          "force": true,
+          "confirm": false,
+          "stops": null
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "local": true,
+      "online": true,
+      "busy": "starting",
+      "info": {
+        "installed": true,
+        "state": {
+          "state": "stopped"
+        },
+        "candidate": "same"
+      }
+    },
+    "output": {
+      "state": "Starting…",
+      "controls": [
+        "start"
+      ],
+      "notice": null,
+      "line": null,
+      "plans": [
+        {
+          "force": true,
+          "confirm": false,
+          "stops": null
+        },
+        {
+          "force": true,
+          "confirm": false,
+          "stops": null
+        },
+        {
+          "force": true,
+          "confirm": false,
+          "stops": null
+        },
+        {
+          "force": true,
+          "confirm": false,
+          "stops": null
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "local": true,
+      "online": false,
+      "info": {
+        "installed": false,
+        "state": {
+          "state": "stopped"
+        },
+        "candidate": "same"
+      }
+    },
+    "output": {
+      "state": "Not installed",
+      "controls": [
+        "start"
+      ],
+      "notice": null,
+      "line": null,
+      "plans": [
+        {
+          "force": true,
+          "confirm": false,
+          "stops": null
+        },
+        {
+          "force": true,
+          "confirm": false,
+          "stops": null
+        },
+        {
+          "force": true,
+          "confirm": false,
+          "stops": null
+        },
+        {
+          "force": true,
+          "confirm": false,
+          "stops": null
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "local": true,
+      "online": false,
+      "info": {
+        "installed": true,
+        "state": {
+          "state": "starting"
+        },
+        "candidate": "newer",
+        "installedBuild": {
+          "protocol": 1
+        },
+        "candidateBuild": {
+          "protocol": 1
+        }
+      }
+    },
+    "output": {
+      "state": "Starting…",
+      "controls": [],
+      "notice": {
+        "kind": "update-ready"
+      },
+      "line": "Starting… · Update ready",
+      "plans": [
+        {
+          "force": true,
+          "confirm": false,
+          "stops": null
+        },
+        {
+          "force": true,
+          "confirm": false,
+          "stops": null
+        },
+        {
+          "force": true,
+          "confirm": false,
+          "stops": null
+        },
+        {
+          "force": true,
+          "confirm": false,
+          "stops": null
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "local": true,
+      "online": false,
+      "info": {
+        "installed": true,
+        "state": {
+          "state": "starting_overdue"
+        },
+        "candidate": "newer",
+        "installedBuild": {
+          "protocol": 1
+        },
+        "candidateBuild": {
+          "protocol": 1
+        }
+      }
+    },
+    "output": {
+      "state": "Starting…",
+      "controls": [
+        "restart"
+      ],
+      "notice": {
+        "kind": "update-ready"
+      },
+      "line": "Starting… · Update ready",
+      "plans": [
+        {
+          "force": true,
+          "confirm": false,
+          "stops": null
+        },
+        {
+          "force": true,
+          "confirm": false,
+          "stops": null
+        },
+        {
+          "force": true,
+          "confirm": false,
+          "stops": null
+        },
+        {
+          "force": true,
+          "confirm": false,
+          "stops": null
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "local": true,
+      "online": true,
+      "info": {
+        "installed": true,
+        "state": {
+          "state": "running"
+        },
+        "candidate": "newer",
+        "installedBuild": {
+          "protocol": 1
+        },
+        "candidateBuild": {
+          "protocol": 1
+        }
+      }
+    },
+    "output": {
+      "state": "Update ready",
+      "controls": [
+        "update",
+        "restart",
+        "stop"
+      ],
+      "notice": {
+        "kind": "update-ready"
+      },
+      "line": "Update ready",
+      "plans": [
+        {
+          "force": true,
+          "confirm": true,
+          "stops": "any running work"
+        },
+        {
+          "force": false,
+          "confirm": false,
+          "stops": null
+        },
+        {
+          "force": true,
+          "confirm": true,
+          "stops": "2 sessions, 1 terminal"
+        },
+        {
+          "force": true,
+          "confirm": true,
+          "stops": "1 mystery"
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "local": true,
+      "online": true,
+      "info": {
+        "installed": true,
+        "state": {
+          "state": "running"
+        },
+        "candidate": "same",
+        "installedBuild": {
+          "protocol": 1
+        },
+        "candidateBuild": {
+          "protocol": 1
+        }
+      }
+    },
+    "output": {
+      "state": "Running",
+      "controls": [
+        "restart",
+        "stop"
+      ],
+      "notice": null,
+      "line": null,
+      "plans": [
+        {
+          "force": true,
+          "confirm": true,
+          "stops": "any running work"
+        },
+        {
+          "force": false,
+          "confirm": false,
+          "stops": null
+        },
+        {
+          "force": true,
+          "confirm": true,
+          "stops": "2 sessions, 1 terminal"
+        },
+        {
+          "force": true,
+          "confirm": true,
+          "stops": "1 mystery"
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "local": true,
+      "online": true,
+      "info": {
+        "installed": true,
+        "state": {
+          "state": "running",
+          "detail": "kept"
+        },
+        "candidate": "unordered",
+        "detail": "kept",
+        "installedBuild": {
+          "protocol": 1
+        },
+        "candidateBuild": {
+          "protocol": 1
+        }
+      }
+    },
+    "output": {
+      "state": "Update available",
+      "controls": [
+        "update",
+        "restart",
+        "stop"
+      ],
+      "notice": {
+        "kind": "update-available"
+      },
+      "line": "Update available: this app bundles a different build",
+      "plans": [
+        {
+          "force": true,
+          "confirm": true,
+          "stops": "any running work"
+        },
+        {
+          "force": true,
+          "confirm": true,
+          "stops": null
+        },
+        {
+          "force": true,
+          "confirm": true,
+          "stops": "2 sessions, 1 terminal"
+        },
+        {
+          "force": true,
+          "confirm": true,
+          "stops": "1 mystery"
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "local": true,
+      "online": true,
+      "info": {
+        "installed": true,
+        "state": {
+          "state": "running",
+          "detail": "schema_changed: refused"
+        },
+        "candidate": "newer",
+        "installedBuild": {
+          "protocol": 1
+        },
+        "candidateBuild": {
+          "protocol": 2
+        }
+      }
+    },
+    "output": {
+      "state": "Running",
+      "controls": [
+        "update",
+        "restart",
+        "stop"
+      ],
+      "notice": {
+        "kind": "update-failed",
+        "detail": "schema_changed: refused"
+      },
+      "line": "Update not installed: schema_changed: refused",
+      "plans": [
+        {
+          "force": true,
+          "confirm": true,
+          "stops": "any running work"
+        },
+        {
+          "force": true,
+          "confirm": true,
+          "stops": null
+        },
+        {
+          "force": true,
+          "confirm": true,
+          "stops": "2 sessions, 1 terminal"
+        },
+        {
+          "force": true,
+          "confirm": true,
+          "stops": "1 mystery"
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "local": true,
+      "online": true,
+      "info": {
+        "installed": true,
+        "state": {
+          "state": "update_pending",
+          "detail": "running work holds the update: 2 sessions"
+        },
+        "candidate": "newer",
+        "installedBuild": {
+          "protocol": 1
+        },
+        "candidateBuild": {
+          "protocol": 1
+        }
+      }
+    },
+    "output": {
+      "state": "Update pending",
+      "controls": [
+        "update",
+        "restart",
+        "stop"
+      ],
+      "notice": {
+        "kind": "update-ready",
+        "waiting": true
+      },
+      "line": "Update ready, waiting for running work",
+      "plans": [
+        {
+          "force": true,
+          "confirm": true,
+          "stops": "any running work"
+        },
+        {
+          "force": false,
+          "confirm": false,
+          "stops": null
+        },
+        {
+          "force": true,
+          "confirm": true,
+          "stops": "2 sessions, 1 terminal"
+        },
+        {
+          "force": true,
+          "confirm": true,
+          "stops": "1 mystery"
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "local": true,
+      "online": true,
+      "info": {
+        "installed": true,
+        "state": {
+          "state": "update_pending",
+          "detail": "disk full"
+        },
+        "candidate": "newer",
+        "installedBuild": {
+          "protocol": 1
+        },
+        "candidateBuild": {
+          "protocol": 1
+        }
+      }
+    },
+    "output": {
+      "state": "Update pending",
+      "controls": [
+        "update",
+        "restart",
+        "stop"
+      ],
+      "notice": {
+        "kind": "update-failed",
+        "detail": "disk full"
+      },
+      "line": "Update not installed: disk full",
+      "plans": [
+        {
+          "force": true,
+          "confirm": true,
+          "stops": "any running work"
+        },
+        {
+          "force": true,
+          "confirm": true,
+          "stops": null
+        },
+        {
+          "force": true,
+          "confirm": true,
+          "stops": "2 sessions, 1 terminal"
+        },
+        {
+          "force": true,
+          "confirm": true,
+          "stops": "1 mystery"
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "local": true,
+      "online": false,
+      "info": {
+        "installed": true,
+        "state": {
+          "state": "failed",
+          "detail": "exited 5 times"
+        },
+        "candidate": "newer",
+        "installedBuild": {
+          "protocol": 1
+        },
+        "candidateBuild": {
+          "protocol": 1
+        }
+      }
+    },
+    "output": {
+      "state": "Failed",
+      "controls": [
+        "update",
+        "start",
+        "refresh"
+      ],
+      "notice": null,
+      "line": null,
+      "plans": [
+        {
+          "force": true,
+          "confirm": false,
+          "stops": null
+        },
+        {
+          "force": true,
+          "confirm": false,
+          "stops": null
+        },
+        {
+          "force": true,
+          "confirm": false,
+          "stops": null
+        },
+        {
+          "force": true,
+          "confirm": false,
+          "stops": null
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "local": true,
+      "online": false,
+      "info": {
+        "installed": true,
+        "state": {
+          "state": "stopped"
+        },
+        "candidate": "newer",
+        "installedBuild": {
+          "protocol": 1
+        },
+        "candidateBuild": {
+          "protocol": 1
+        }
+      }
+    },
+    "output": {
+      "state": "Stopped",
+      "controls": [
+        "update",
+        "start"
+      ],
+      "notice": {
+        "kind": "update-ready"
+      },
+      "line": "Stopped · Update ready",
+      "plans": [
+        {
+          "force": true,
+          "confirm": false,
+          "stops": null
+        },
+        {
+          "force": true,
+          "confirm": false,
+          "stops": null
+        },
+        {
+          "force": true,
+          "confirm": false,
+          "stops": null
+        },
+        {
+          "force": true,
+          "confirm": false,
+          "stops": null
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "local": true,
+      "online": true,
+      "info": {
+        "installed": true,
+        "state": {
+          "state": "running"
+        },
+        "candidate": "older",
+        "installedBuild": {
+          "protocol": 2
+        },
+        "candidateBuild": {
+          "protocol": 1
+        }
+      }
+    },
+    "output": {
+      "state": "Running",
+      "controls": [
+        "restart",
+        "stop"
+      ],
+      "notice": {
+        "kind": "app-outdated"
+      },
+      "line": "This app is older than its backend. Install the latest MiniBot.",
+      "plans": [
+        {
+          "force": true,
+          "confirm": true,
+          "stops": "any running work"
+        },
+        {
+          "force": true,
+          "confirm": true,
+          "stops": null
+        },
+        {
+          "force": true,
+          "confirm": true,
+          "stops": "2 sessions, 1 terminal"
+        },
+        {
+          "force": true,
+          "confirm": true,
+          "stops": "1 mystery"
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "local": true,
+      "online": true,
+      "refusal": "app_outdated",
+      "info": {
+        "installed": true,
+        "state": {
+          "state": "running"
+        },
+        "candidate": "same"
+      }
+    },
+    "output": {
+      "state": "Running",
+      "controls": [
+        "restart",
+        "stop"
+      ],
+      "notice": {
+        "kind": "app-outdated"
+      },
+      "line": "This app is older than its backend. Install the latest MiniBot.",
+      "plans": [
+        {
+          "force": true,
+          "confirm": true,
+          "stops": "any running work"
+        },
+        {
+          "force": false,
+          "confirm": false,
+          "stops": null
+        },
+        {
+          "force": true,
+          "confirm": true,
+          "stops": "2 sessions, 1 terminal"
+        },
+        {
+          "force": true,
+          "confirm": true,
+          "stops": "1 mystery"
+        }
+      ]
+    }
+  }
+]

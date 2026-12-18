@@ -1,0 +1,30 @@
+{"station": "North Pier", "readings": [["06:00", "11.5°C"], ["12:00", "17.25°C"]]}
+{"station": "Hill Farm", "readings": [["06:00", "8°C"], ["12:00", "14.5°C"]]}
+{"station": "Old Mill", "readings": []}
+{"station": "Bay Road", "readings": [["06:00", "−2°C"]], "offline": false, "battery": null}
+{
+  "station": "North Pier",
+  "readings": [
+    [
+      "06:00",
+      "11.5°C"
+    ],
+    [
+      "12:00",
+      "17.25°C"
+    ]
+  ]
+}
+{
+  "station": "Hill Farm",
+  "readings": [
+    [
+      "06:00",
+      "8°C"
+    ],
+    [
+      "12:00",
+      "14.5°C"
+    ]
+  ]
+}

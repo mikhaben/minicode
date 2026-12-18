@@ -1,0 +1,21 @@
+{"step":"connect","dir":"sent","frame":{"t":"hello","protocol":7,"client":{"id":"test-socket-<uuid:1>","kind":"cli","name":"test-socket"}}}
+{"step":"open the project","dir":"sent","frame":{"t":"req","id":1,"method":"projects.open","params":{"cwd":"<root>/project"}}}
+{"step":"open the project","dir":"received","frame":{"t":"res","id":1,"ok":{"id":"<uuid:2>","cwd":"<root>/project","name":"project"}}}
+{"step":"create a Claude session","dir":"sent","frame":{"t":"req","id":2,"method":"sessions.create","params":{"projectId":"<uuid:2>","harness":"claude","model":"claude:sonnet-5","runtimeMode":"supervised"},"commandId":"create-1"}}
+{"step":"create a Claude session","dir":"received","frame":{"t":"res","id":2,"ok":{"commandId":"create-1","sessionId":"<uuid:3>","revision":"<revision>"}}}
+{"step":"save a draft","dir":"sent","frame":{"t":"req","id":3,"method":"sessions.draft","params":{"sessionId":"<uuid:3>","text":"Later"},"commandId":"draft-1"}}
+{"step":"save a draft","dir":"received","frame":{"t":"res","id":3,"ok":{"commandId":"draft-1","sessionId":"<uuid:3>","revision":"<revision>"}}}
+{"step":"remove the draft","dir":"sent","frame":{"t":"req","id":4,"method":"sessions.removeDraft","params":{"sessionId":"<uuid:3>","draftBlockId":"draft-1"},"commandId":"remove-1"}}
+{"step":"remove the draft","dir":"received","frame":{"t":"res","id":4,"ok":{"commandId":"remove-1","sessionId":"<uuid:3>","revision":"<revision>"}}}
+{"step":"save another draft","dir":"sent","frame":{"t":"req","id":5,"method":"sessions.draft","params":{"sessionId":"<uuid:3>","text":"Remember the cookie"},"commandId":"draft-2"}}
+{"step":"save another draft","dir":"received","frame":{"t":"res","id":5,"ok":{"commandId":"draft-2","sessionId":"<uuid:3>","revision":"<revision>"}}}
+{"step":"read the transcript","dir":"sent","frame":{"t":"sub","id":6,"topic":"session","params":{"sessionId":"<uuid:3>"}}}
+{"step":"read the transcript","dir":"received","frame":{"t":"snap","id":6,"data":{"kind":"snapshot","value":{"projectId":"<uuid:2>","revision":"<revision>","status":"idle","createdAt":"<time>","updatedAt":"<time>","session":{"id":"<uuid:3>","harness":"claude","model":"claude:sonnet-5","modelSettings":{},"runtimeMode":"supervised","title":"claude · Remember the cookie","cwd":"<root>/project","blocks":[{"role":"user","id":"draft-2","text":"Remember the cookie","draft":true}]}}},"cursor":"<cursor>"}}
+{"step":"read the transcript","dir":"sent","frame":{"t":"unsub","id":6}}
+{"step":"read the transcript","dir":"received","frame":{"t":"end","id":6,"reason":"unsubscribed"}}
+{"step":"send the note alone","dir":"sent","frame":{"t":"req","id":7,"method":"sessions.send","params":{"sessionId":"<uuid:3>","text":"","presentation":{"noteCard":{"id":"note-1","slug":"design","title":"Design","body":"Keep sessions in a cookie."}}},"commandId":"send-1"}}
+{"step":"send the note alone","dir":"received","frame":{"t":"res","id":7,"ok":{"commandId":"send-1","sessionId":"<uuid:3>","revision":"<revision>"}}}
+{"step":"read the transcript","dir":"sent","frame":{"t":"sub","id":8,"topic":"session","params":{"sessionId":"<uuid:3>"}}}
+{"step":"read the transcript","dir":"received","frame":{"t":"snap","id":8,"data":{"kind":"snapshot","value":{"projectId":"<uuid:2>","revision":"<revision>","runId":"<uuid:4>","status":"idle","createdAt":"<time>","updatedAt":"<time>","session":{"id":"<uuid:3>","harness":"claude","model":"claude:sonnet-5","modelSettings":{},"runtimeMode":"supervised","title":"claude · Remember the cookie","cwd":"<root>/project","providerSessionId":"<uuid:5>","context":{"used":14},"blocks":[{"role":"user","id":"send-1","text":"","startedAt":"<time>","durationMs":"<duration>","turnModel":{"harness":"claude","id":"claude:sonnet-5","name":"Claude Sonnet 5"},"turnMetrics":{"inputTokens":10,"outputTokens":4},"noteCard":{"id":"note-1","slug":"design","title":"Design"},"turn":{"runId":"<uuid:4>","state":"settled","dispatchedAt":"<time>","acceptedAt":"<time>"}},{"role":"assistant","id":"<uuid:6>","text":"Noted."}]}}},"cursor":"<cursor>"}}
+{"step":"read the transcript","dir":"sent","frame":{"t":"unsub","id":8}}
+{"step":"read the transcript","dir":"received","frame":{"t":"end","id":8,"reason":"unsubscribed"}}

@@ -1,0 +1,6 @@
+{"expect_args_contain": ["app-server"]}
+{"expect_stdin": {"method": "initialize"}}
+{"respond": {"id": "$id", "result": {}}}
+{"expect_stdin": {"method": "initialized"}}
+{"expect_stdin": {"method": "thread/resume", "params": {"threadId": "thr_old"}}}
+{"respond": {"id": "$id", "error": {"code": -32600, "message": "thread not found: thr_old"}}}

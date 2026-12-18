@@ -1,0 +1,161 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_INCREMENTAL: '0'
+  NODE_VERSION: '24.19.0'
+  PNPM_VERSION: '11.20.0'
+  NEXTEST_VERSION: '0.9.146'
+
+jobs:
+  workspace:
+    if: github.event_name != 'schedule'
+    name: ${{ matrix.name }}
+    runs-on: macos-15
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Workspace (macOS)
+            command: check
+          - name: Native (macOS)
+            command: check:native
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check the native runner's Metal prerequisites and free disk
+        if: matrix.command == 'check:native'
+        run: |
+          df -h "$GITHUB_WORKSPACE"
+          xcodebuild -version
+          xcrun --sdk macosx metal --version
+          xcrun --sdk macosx --find metallib
+          xcrun swift -e '
+            import Darwin
+            import Metal
+            guard let device = MTLCopyAllDevices().first ?? MTLCreateSystemDefaultDevice() else {
+              print("Native tests require a Metal device. This runner exposed none.")
+              exit(1)
+            }
+            print("Metal device: \(device.name)")
+          '
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+      - name: Set up pnpm and Rust
+        id: tools
+        run: |
+          npm install --global "pnpm@$PNPM_VERSION"
+          rustup show
+          pnpm_store=$(pnpm store path)
+          printf 'pnpm-store=%s\n' "$pnpm_store" >> "$GITHUB_OUTPUT"
+      - name: Restore the pnpm store
+        id: pnpm-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ steps.tools.outputs.pnpm-store }}
+          key: pnpm-${{ runner.os }}-${{ runner.arch }}-${{ env.NODE_VERSION }}-${{ env.PNPM_VERSION }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-${{ runner.arch }}-${{ env.NODE_VERSION }}-${{ env.PNPM_VERSION }}-
+      - name: Cache Cargo downloads
+        uses: Swatinem/rust-cache@e18b497796c12c097a38f9edb9d0641fb99eee32
+        with:
+          prefix-key: ci-rust
+          key: ${{ matrix.command }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/rust-toolchain.toml') }}
+          workspaces: |
+            backend -> target
+            desktop -> target
+          cache-targets: false
+          cache-bin: false
+          save-if: ${{ github.event_name == 'push' }}
+      - name: Provide the replay timeout tool
+        run: test -x /opt/homebrew/bin/gtimeout || brew install coreutils
+      - run: pnpm install --frozen-lockfile
+      - name: Save the pnpm store
+        if: github.event_name == 'push' && steps.pnpm-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ steps.tools.outputs.pnpm-store }}
+          key: ${{ steps.pnpm-cache.outputs.cache-primary-key }}
+      - name: Fetch the backend's locked crates for the offline daemon builds
+        working-directory: backend
+        run: cargo fetch --locked
+      - name: Install cargo-nextest
+        if: matrix.command == 'check:native'
+        working-directory: desktop
+        run: cargo install --locked cargo-nextest --version "=$NEXTEST_VERSION"
+      - name: Run the gate
+        id: gate
+        shell: bash
+        env:
+          GATE: ${{ matrix.command }}
+        run: pnpm "$GATE" 2>&1 | tee "$RUNNER_TEMP/gate.log"
+      - name: Report native runner disk usage
+        if: ${{ !cancelled() && matrix.command == 'check:native' }}
+        run: df -h "$GITHUB_WORKSPACE"
+      - name: Retain the failed gate log
+        if: failure() && steps.gate.outcome == 'failure'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: macos-${{ matrix.command == 'check' && 'workspace' || 'native' }}-log
+          path: ${{ runner.temp }}/gate.log
+          retention-days: 7
+
+  backend:
+    name: Backend (Linux${{ github.event_name == 'schedule' && ' ARM64' || '' }})
+    runs-on: ${{ github.event_name == 'schedule' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+      - name: Set up Rust
+        working-directory: backend
+        run: rustup show
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@e18b497796c12c097a38f9edb9d0641fb99eee32
+        with:
+          prefix-key: ci-rust
+          key: ${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('backend/rust-toolchain.toml') }}
+          workspaces: backend -> target
+          cache-bin: false
+          save-if: ${{ github.event_name == 'push' || github.event_name == 'schedule' }}
+      - name: Install cargo-nextest
+        working-directory: backend
+        run: cargo install --locked cargo-nextest --version "=$NEXTEST_VERSION"
+      - name: Check the backend
+        id: gate
+        shell: bash
+        working-directory: backend
+        run: cargo xtask check 2>&1 | tee "$RUNNER_TEMP/gate.log"
+      - name: Retain the failed gate log
+        if: failure() && steps.gate.outcome == 'failure'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: backend-${{ runner.arch }}-log
+          path: ${{ runner.temp }}/gate.log
+          retention-days: 7

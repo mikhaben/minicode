@@ -1,0 +1,1218 @@
+[
+  {
+    "input": {
+      "name": "a new file goes beside the active tab",
+      "tabs": [
+        {
+          "kind": "session",
+          "id": "t-chat",
+          "contentId": "s1",
+          "focusedId": "s1",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "t-b",
+          "contentId": "p-b",
+          "focusedId": "p-b",
+          "editorPanes": [
+            {
+              "id": "p-b",
+              "files": [
+                {
+                  "id": "f-b",
+                  "path": "/w/b.ts",
+                  "cwd": "/w"
+                }
+              ],
+              "activeFileId": "f-b"
+            }
+          ]
+        }
+      ],
+      "file": {
+        "id": "f-n",
+        "path": "/w/n.ts",
+        "cwd": "/w",
+        "preview": true
+      },
+      "activeId": "t-chat",
+      "created": {
+        "kind": "session",
+        "id": "t-new",
+        "contentId": "p-new",
+        "focusedId": "p-new",
+        "editorPanes": [
+          {
+            "id": "p-new",
+            "files": [
+              {
+                "id": "f-n",
+                "path": "/w/n.ts",
+                "cwd": "/w",
+                "preview": true
+              }
+            ],
+            "activeFileId": "f-n"
+          }
+        ]
+      }
+    },
+    "output": {
+      "tabs": [
+        {
+          "kind": "session",
+          "id": "t-chat",
+          "contentId": "s1",
+          "focusedId": "s1",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "t-new",
+          "contentId": "p-new",
+          "focusedId": "p-new",
+          "editorPanes": [
+            {
+              "id": "p-new",
+              "files": [
+                {
+                  "id": "f-n",
+                  "path": "/w/n.ts",
+                  "cwd": "/w",
+                  "preview": true
+                }
+              ],
+              "activeFileId": "f-n"
+            }
+          ]
+        },
+        {
+          "kind": "session",
+          "id": "t-b",
+          "contentId": "p-b",
+          "focusedId": "p-b",
+          "editorPanes": [
+            {
+              "id": "p-b",
+              "files": [
+                {
+                  "id": "f-b",
+                  "path": "/w/b.ts",
+                  "cwd": "/w"
+                }
+              ],
+              "activeFileId": "f-b"
+            }
+          ]
+        }
+      ],
+      "tabId": "t-new"
+    }
+  },
+  {
+    "input": {
+      "name": "without an active tab it goes last",
+      "tabs": [
+        {
+          "kind": "session",
+          "id": "t-chat",
+          "contentId": "s1",
+          "focusedId": "s1",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "t-b",
+          "contentId": "p-b",
+          "focusedId": "p-b",
+          "editorPanes": [
+            {
+              "id": "p-b",
+              "files": [
+                {
+                  "id": "f-b",
+                  "path": "/w/b.ts",
+                  "cwd": "/w"
+                }
+              ],
+              "activeFileId": "f-b"
+            }
+          ]
+        }
+      ],
+      "file": {
+        "id": "f-n",
+        "path": "/w/n.ts",
+        "cwd": "/w",
+        "preview": true
+      },
+      "created": {
+        "kind": "session",
+        "id": "t-new",
+        "contentId": "p-new",
+        "focusedId": "p-new",
+        "editorPanes": [
+          {
+            "id": "p-new",
+            "files": [
+              {
+                "id": "f-n",
+                "path": "/w/n.ts",
+                "cwd": "/w",
+                "preview": true
+              }
+            ],
+            "activeFileId": "f-n"
+          }
+        ]
+      }
+    },
+    "output": {
+      "tabs": [
+        {
+          "kind": "session",
+          "id": "t-chat",
+          "contentId": "s1",
+          "focusedId": "s1",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "t-b",
+          "contentId": "p-b",
+          "focusedId": "p-b",
+          "editorPanes": [
+            {
+              "id": "p-b",
+              "files": [
+                {
+                  "id": "f-b",
+                  "path": "/w/b.ts",
+                  "cwd": "/w"
+                }
+              ],
+              "activeFileId": "f-b"
+            }
+          ]
+        },
+        {
+          "kind": "session",
+          "id": "t-new",
+          "contentId": "p-new",
+          "focusedId": "p-new",
+          "editorPanes": [
+            {
+              "id": "p-new",
+              "files": [
+                {
+                  "id": "f-n",
+                  "path": "/w/n.ts",
+                  "cwd": "/w",
+                  "preview": true
+                }
+              ],
+              "activeFileId": "f-n"
+            }
+          ]
+        }
+      ],
+      "tabId": "t-new"
+    }
+  },
+  {
+    "input": {
+      "name": "an open file is focused, not opened twice",
+      "tabs": [
+        {
+          "kind": "session",
+          "id": "t-chat",
+          "contentId": "s1",
+          "focusedId": "s1",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "t-b",
+          "contentId": "p-b",
+          "focusedId": "p-b",
+          "editorPanes": [
+            {
+              "id": "p-b",
+              "files": [
+                {
+                  "id": "f-b",
+                  "path": "/w/b.ts",
+                  "cwd": "/w"
+                }
+              ],
+              "activeFileId": "f-b"
+            }
+          ]
+        }
+      ],
+      "file": {
+        "id": "f-n",
+        "path": "/w/b.ts",
+        "cwd": "/w",
+        "preview": true
+      },
+      "activeId": "t-chat",
+      "created": {
+        "kind": "session",
+        "id": "t-new",
+        "contentId": "p-new",
+        "focusedId": "p-new",
+        "editorPanes": [
+          {
+            "id": "p-new",
+            "files": [
+              {
+                "id": "f-n",
+                "path": "/w/b.ts",
+                "cwd": "/w",
+                "preview": true
+              }
+            ],
+            "activeFileId": "f-n"
+          }
+        ]
+      }
+    },
+    "output": {
+      "tabs": [
+        {
+          "kind": "session",
+          "id": "t-chat",
+          "contentId": "s1",
+          "focusedId": "s1",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "t-b",
+          "contentId": "p-b",
+          "focusedId": "p-b",
+          "editorPanes": [
+            {
+              "id": "p-b",
+              "files": [
+                {
+                  "id": "f-b",
+                  "path": "/w/b.ts",
+                  "cwd": "/w"
+                }
+              ],
+              "activeFileId": "f-b"
+            }
+          ]
+        }
+      ],
+      "tabId": "t-b",
+      "paneId": "p-b"
+    }
+  },
+  {
+    "input": {
+      "name": "the project's preview tab is reused",
+      "tabs": [
+        {
+          "kind": "session",
+          "id": "t-chat",
+          "contentId": "s1",
+          "focusedId": "s1",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "t-preview",
+          "contentId": "p-preview",
+          "focusedId": "p-preview",
+          "editorPanes": [
+            {
+              "id": "p-preview",
+              "files": [
+                {
+                  "id": "f-a",
+                  "path": "/w/a.ts",
+                  "cwd": "/w",
+                  "preview": true
+                }
+              ],
+              "activeFileId": "f-a"
+            }
+          ]
+        }
+      ],
+      "file": {
+        "id": "f-n",
+        "path": "/w/n.ts",
+        "cwd": "/w"
+      },
+      "activeId": "t-chat",
+      "created": {
+        "kind": "session",
+        "id": "t-new",
+        "contentId": "p-new",
+        "focusedId": "p-new",
+        "editorPanes": [
+          {
+            "id": "p-new",
+            "files": [
+              {
+                "id": "f-n",
+                "path": "/w/n.ts",
+                "cwd": "/w"
+              }
+            ],
+            "activeFileId": "f-n"
+          }
+        ]
+      }
+    },
+    "output": {
+      "tabs": [
+        {
+          "kind": "session",
+          "id": "t-chat",
+          "contentId": "s1",
+          "focusedId": "s1",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "t-preview",
+          "contentId": "p-preview",
+          "focusedId": "p-preview",
+          "editorPanes": [
+            {
+              "id": "p-preview",
+              "files": [
+                {
+                  "id": "f-n",
+                  "path": "/w/n.ts",
+                  "cwd": "/w",
+                  "preview": true
+                }
+              ],
+              "activeFileId": "f-n"
+            }
+          ]
+        }
+      ],
+      "tabId": "t-preview",
+      "paneId": "p-preview"
+    }
+  },
+  {
+    "input": {
+      "name": "a preview in another worktree is not reused",
+      "tabs": [
+        {
+          "kind": "session",
+          "id": "t-chat",
+          "contentId": "s1",
+          "focusedId": "s1",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "t-wt",
+          "contentId": "p-wt",
+          "focusedId": "p-wt",
+          "editorPanes": [
+            {
+              "id": "p-wt",
+              "files": [
+                {
+                  "id": "f-wt",
+                  "path": "/w-wt/c.ts",
+                  "cwd": "/w-wt",
+                  "projectCwd": "/w",
+                  "preview": true
+                }
+              ],
+              "activeFileId": "f-wt"
+            }
+          ]
+        }
+      ],
+      "file": {
+        "id": "f-n",
+        "path": "/w/n.ts",
+        "cwd": "/w"
+      },
+      "activeId": "t-chat",
+      "created": {
+        "kind": "session",
+        "id": "t-new",
+        "contentId": "p-new",
+        "focusedId": "p-new",
+        "editorPanes": [
+          {
+            "id": "p-new",
+            "files": [
+              {
+                "id": "f-n",
+                "path": "/w/n.ts",
+                "cwd": "/w"
+              }
+            ],
+            "activeFileId": "f-n"
+          }
+        ]
+      }
+    },
+    "output": {
+      "tabs": [
+        {
+          "kind": "session",
+          "id": "t-chat",
+          "contentId": "s1",
+          "focusedId": "s1",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "t-new",
+          "contentId": "p-new",
+          "focusedId": "p-new",
+          "editorPanes": [
+            {
+              "id": "p-new",
+              "files": [
+                {
+                  "id": "f-n",
+                  "path": "/w/n.ts",
+                  "cwd": "/w"
+                }
+              ],
+              "activeFileId": "f-n"
+            }
+          ]
+        },
+        {
+          "kind": "session",
+          "id": "t-wt",
+          "contentId": "p-wt",
+          "focusedId": "p-wt",
+          "editorPanes": [
+            {
+              "id": "p-wt",
+              "files": [
+                {
+                  "id": "f-wt",
+                  "path": "/w-wt/c.ts",
+                  "cwd": "/w-wt",
+                  "projectCwd": "/w",
+                  "preview": true
+                }
+              ],
+              "activeFileId": "f-wt"
+            }
+          ]
+        }
+      ],
+      "tabId": "t-new"
+    }
+  },
+  {
+    "input": {
+      "name": "pinning never reuses a preview tab",
+      "tabs": [
+        {
+          "kind": "session",
+          "id": "t-chat",
+          "contentId": "s1",
+          "focusedId": "s1",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "t-preview",
+          "contentId": "p-preview",
+          "focusedId": "p-preview",
+          "editorPanes": [
+            {
+              "id": "p-preview",
+              "files": [
+                {
+                  "id": "f-a",
+                  "path": "/w/a.ts",
+                  "cwd": "/w",
+                  "preview": true
+                }
+              ],
+              "activeFileId": "f-a"
+            }
+          ]
+        }
+      ],
+      "file": {
+        "id": "f-n",
+        "path": "/w/n.ts",
+        "cwd": "/w"
+      },
+      "activeId": "t-chat",
+      "pin": true,
+      "created": {
+        "kind": "session",
+        "id": "t-new",
+        "contentId": "p-new",
+        "focusedId": "p-new",
+        "editorPanes": [
+          {
+            "id": "p-new",
+            "files": [
+              {
+                "id": "f-n",
+                "path": "/w/n.ts",
+                "cwd": "/w"
+              }
+            ],
+            "activeFileId": "f-n"
+          }
+        ]
+      }
+    },
+    "output": {
+      "tabs": [
+        {
+          "kind": "session",
+          "id": "t-chat",
+          "contentId": "s1",
+          "focusedId": "s1",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "t-new",
+          "contentId": "p-new",
+          "focusedId": "p-new",
+          "editorPanes": [
+            {
+              "id": "p-new",
+              "files": [
+                {
+                  "id": "f-n",
+                  "path": "/w/n.ts",
+                  "cwd": "/w"
+                }
+              ],
+              "activeFileId": "f-n"
+            }
+          ]
+        },
+        {
+          "kind": "session",
+          "id": "t-preview",
+          "contentId": "p-preview",
+          "focusedId": "p-preview",
+          "editorPanes": [
+            {
+              "id": "p-preview",
+              "files": [
+                {
+                  "id": "f-a",
+                  "path": "/w/a.ts",
+                  "cwd": "/w",
+                  "preview": true
+                }
+              ],
+              "activeFileId": "f-a"
+            }
+          ]
+        }
+      ],
+      "tabId": "t-new"
+    }
+  },
+  {
+    "input": {
+      "name": "pinning an open preview makes it permanent",
+      "tabs": [
+        {
+          "kind": "session",
+          "id": "t-chat",
+          "contentId": "s1",
+          "focusedId": "s1",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "t-preview",
+          "contentId": "p-preview",
+          "focusedId": "p-preview",
+          "editorPanes": [
+            {
+              "id": "p-preview",
+              "files": [
+                {
+                  "id": "f-a",
+                  "path": "/w/a.ts",
+                  "cwd": "/w",
+                  "preview": true
+                }
+              ],
+              "activeFileId": "f-a"
+            }
+          ]
+        }
+      ],
+      "file": {
+        "id": "f-n",
+        "path": "/w/a.ts",
+        "cwd": "/w"
+      },
+      "activeId": "t-chat",
+      "pin": true,
+      "created": {
+        "kind": "session",
+        "id": "t-new",
+        "contentId": "p-new",
+        "focusedId": "p-new",
+        "editorPanes": [
+          {
+            "id": "p-new",
+            "files": [
+              {
+                "id": "f-n",
+                "path": "/w/a.ts",
+                "cwd": "/w"
+              }
+            ],
+            "activeFileId": "f-n"
+          }
+        ]
+      }
+    },
+    "output": {
+      "tabs": [
+        {
+          "kind": "session",
+          "id": "t-chat",
+          "contentId": "s1",
+          "focusedId": "s1",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "t-preview",
+          "contentId": "p-preview",
+          "focusedId": "p-preview",
+          "editorPanes": [
+            {
+              "id": "p-preview",
+              "files": [
+                {
+                  "id": "f-a",
+                  "path": "/w/a.ts",
+                  "cwd": "/w"
+                }
+              ],
+              "activeFileId": "f-a"
+            }
+          ]
+        }
+      ],
+      "tabId": "t-preview",
+      "paneId": "p-preview"
+    }
+  },
+  {
+    "input": {
+      "name": "an open preview stays a preview",
+      "tabs": [
+        {
+          "kind": "session",
+          "id": "t-chat",
+          "contentId": "s1",
+          "focusedId": "s1",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "t-preview",
+          "contentId": "p-preview",
+          "focusedId": "p-preview",
+          "editorPanes": [
+            {
+              "id": "p-preview",
+              "files": [
+                {
+                  "id": "f-a",
+                  "path": "/w/a.ts",
+                  "cwd": "/w",
+                  "preview": true
+                }
+              ],
+              "activeFileId": "f-a"
+            }
+          ]
+        }
+      ],
+      "file": {
+        "id": "f-n",
+        "path": "/w/a.ts",
+        "cwd": "/w"
+      },
+      "activeId": "t-chat",
+      "created": {
+        "kind": "session",
+        "id": "t-new",
+        "contentId": "p-new",
+        "focusedId": "p-new",
+        "editorPanes": [
+          {
+            "id": "p-new",
+            "files": [
+              {
+                "id": "f-n",
+                "path": "/w/a.ts",
+                "cwd": "/w"
+              }
+            ],
+            "activeFileId": "f-n"
+          }
+        ]
+      }
+    },
+    "output": {
+      "tabs": [
+        {
+          "kind": "session",
+          "id": "t-chat",
+          "contentId": "s1",
+          "focusedId": "s1",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "t-preview",
+          "contentId": "p-preview",
+          "focusedId": "p-preview",
+          "editorPanes": [
+            {
+              "id": "p-preview",
+              "files": [
+                {
+                  "id": "f-a",
+                  "path": "/w/a.ts",
+                  "cwd": "/w",
+                  "preview": true
+                }
+              ],
+              "activeFileId": "f-a"
+            }
+          ]
+        }
+      ],
+      "tabId": "t-preview",
+      "paneId": "p-preview"
+    }
+  },
+  {
+    "input": {
+      "name": "a terminal never replaces a preview",
+      "tabs": [
+        {
+          "kind": "session",
+          "id": "t-chat",
+          "contentId": "s1",
+          "focusedId": "s1",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "t-preview",
+          "contentId": "p-preview",
+          "focusedId": "p-preview",
+          "editorPanes": [
+            {
+              "id": "p-preview",
+              "files": [
+                {
+                  "id": "f-a",
+                  "path": "/w/a.ts",
+                  "cwd": "/w",
+                  "preview": true
+                }
+              ],
+              "activeFileId": "f-a"
+            }
+          ]
+        }
+      ],
+      "file": {
+        "id": "f-n",
+        "path": "zsh",
+        "cwd": "/w",
+        "terminal": true
+      },
+      "activeId": "t-chat",
+      "created": {
+        "kind": "session",
+        "id": "t-new",
+        "contentId": "p-new",
+        "focusedId": "p-new",
+        "editorPanes": [
+          {
+            "id": "p-new",
+            "files": [
+              {
+                "id": "f-n",
+                "path": "zsh",
+                "cwd": "/w",
+                "terminal": true
+              }
+            ],
+            "activeFileId": "f-n"
+          }
+        ]
+      }
+    },
+    "output": {
+      "tabs": [
+        {
+          "kind": "session",
+          "id": "t-chat",
+          "contentId": "s1",
+          "focusedId": "s1",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "t-new",
+          "contentId": "p-new",
+          "focusedId": "p-new",
+          "editorPanes": [
+            {
+              "id": "p-new",
+              "files": [
+                {
+                  "id": "f-n",
+                  "path": "zsh",
+                  "cwd": "/w",
+                  "terminal": true
+                }
+              ],
+              "activeFileId": "f-n"
+            }
+          ]
+        },
+        {
+          "kind": "session",
+          "id": "t-preview",
+          "contentId": "p-preview",
+          "focusedId": "p-preview",
+          "editorPanes": [
+            {
+              "id": "p-preview",
+              "files": [
+                {
+                  "id": "f-a",
+                  "path": "/w/a.ts",
+                  "cwd": "/w",
+                  "preview": true
+                }
+              ],
+              "activeFileId": "f-a"
+            }
+          ]
+        }
+      ],
+      "tabId": "t-new"
+    }
+  },
+  {
+    "input": {
+      "name": "a review reopened takes the new side",
+      "tabs": [
+        {
+          "kind": "session",
+          "id": "t-chat",
+          "contentId": "s1",
+          "focusedId": "s1",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "t-review",
+          "contentId": "p-review",
+          "focusedId": "p-review",
+          "editorPanes": [
+            {
+              "id": "p-review",
+              "files": [
+                {
+                  "id": "f-r",
+                  "path": "/w/r.ts",
+                  "cwd": "/w",
+                  "review": true,
+                  "changeKind": "unstaged"
+                }
+              ],
+              "activeFileId": "f-r"
+            }
+          ]
+        }
+      ],
+      "file": {
+        "id": "f-n",
+        "path": "/w/r.ts",
+        "cwd": "/w",
+        "review": true,
+        "changeKind": "staged"
+      },
+      "activeId": "t-chat",
+      "created": {
+        "kind": "session",
+        "id": "t-new",
+        "contentId": "p-new",
+        "focusedId": "p-new",
+        "editorPanes": [
+          {
+            "id": "p-new",
+            "files": [
+              {
+                "id": "f-n",
+                "path": "/w/r.ts",
+                "cwd": "/w",
+                "review": true,
+                "changeKind": "staged"
+              }
+            ],
+            "activeFileId": "f-n"
+          }
+        ]
+      }
+    },
+    "output": {
+      "tabs": [
+        {
+          "kind": "session",
+          "id": "t-chat",
+          "contentId": "s1",
+          "focusedId": "s1",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "t-review",
+          "contentId": "p-review",
+          "focusedId": "p-review",
+          "editorPanes": [
+            {
+              "id": "p-review",
+              "files": [
+                {
+                  "id": "f-r",
+                  "path": "/w/r.ts",
+                  "cwd": "/w",
+                  "review": true,
+                  "changeKind": "staged"
+                }
+              ],
+              "activeFileId": "f-r"
+            }
+          ]
+        }
+      ],
+      "tabId": "t-review",
+      "paneId": "p-review"
+    }
+  },
+  {
+    "input": {
+      "name": "a review reopened without a side clears it",
+      "tabs": [
+        {
+          "kind": "session",
+          "id": "t-chat",
+          "contentId": "s1",
+          "focusedId": "s1",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "t-review",
+          "contentId": "p-review",
+          "focusedId": "p-review",
+          "editorPanes": [
+            {
+              "id": "p-review",
+              "files": [
+                {
+                  "id": "f-r",
+                  "path": "/w/r.ts",
+                  "cwd": "/w",
+                  "review": true,
+                  "changeKind": "unstaged"
+                }
+              ],
+              "activeFileId": "f-r"
+            }
+          ]
+        }
+      ],
+      "file": {
+        "id": "f-n",
+        "path": "/w/r.ts",
+        "cwd": "/w",
+        "review": true
+      },
+      "activeId": "t-chat",
+      "created": {
+        "kind": "session",
+        "id": "t-new",
+        "contentId": "p-new",
+        "focusedId": "p-new",
+        "editorPanes": [
+          {
+            "id": "p-new",
+            "files": [
+              {
+                "id": "f-n",
+                "path": "/w/r.ts",
+                "cwd": "/w",
+                "review": true
+              }
+            ],
+            "activeFileId": "f-n"
+          }
+        ]
+      }
+    },
+    "output": {
+      "tabs": [
+        {
+          "kind": "session",
+          "id": "t-chat",
+          "contentId": "s1",
+          "focusedId": "s1",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "t-review",
+          "contentId": "p-review",
+          "focusedId": "p-review",
+          "editorPanes": [
+            {
+              "id": "p-review",
+              "files": [
+                {
+                  "id": "f-r",
+                  "path": "/w/r.ts",
+                  "cwd": "/w",
+                  "review": true
+                }
+              ],
+              "activeFileId": "f-r"
+            }
+          ]
+        }
+      ],
+      "tabId": "t-review",
+      "paneId": "p-review"
+    }
+  },
+  {
+    "input": {
+      "name": "the changes tab follows the new focus path",
+      "tabs": [
+        {
+          "kind": "session",
+          "id": "t-chat",
+          "contentId": "s1",
+          "focusedId": "s1",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "t-changes",
+          "contentId": "p-changes",
+          "focusedId": "p-changes",
+          "editorPanes": [
+            {
+              "id": "p-changes",
+              "files": [
+                {
+                  "id": "f-c",
+                  "path": "/w/x.ts",
+                  "cwd": "/w",
+                  "review": true,
+                  "changes": true
+                }
+              ],
+              "activeFileId": "f-c"
+            }
+          ]
+        }
+      ],
+      "file": {
+        "id": "f-n",
+        "path": "/w/y.ts",
+        "cwd": "/w",
+        "review": true,
+        "changes": true
+      },
+      "activeId": "t-chat",
+      "created": {
+        "kind": "session",
+        "id": "t-new",
+        "contentId": "p-new",
+        "focusedId": "p-new",
+        "editorPanes": [
+          {
+            "id": "p-new",
+            "files": [
+              {
+                "id": "f-n",
+                "path": "/w/y.ts",
+                "cwd": "/w",
+                "review": true,
+                "changes": true
+              }
+            ],
+            "activeFileId": "f-n"
+          }
+        ]
+      }
+    },
+    "output": {
+      "tabs": [
+        {
+          "kind": "session",
+          "id": "t-chat",
+          "contentId": "s1",
+          "focusedId": "s1",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "t-changes",
+          "contentId": "p-changes",
+          "focusedId": "p-changes",
+          "editorPanes": [
+            {
+              "id": "p-changes",
+              "files": [
+                {
+                  "id": "f-c",
+                  "path": "/w/y.ts",
+                  "cwd": "/w",
+                  "review": true,
+                  "changes": true
+                }
+              ],
+              "activeFileId": "f-c"
+            }
+          ]
+        }
+      ],
+      "tabId": "t-changes",
+      "paneId": "p-changes"
+    }
+  }
+]

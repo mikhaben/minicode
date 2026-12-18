@@ -1,0 +1,549 @@
+[
+  {
+    "input": {
+      "agent": {
+        "id": "native",
+        "name": "Reviewer",
+        "profile": "stop_only",
+        "availability": "addressable",
+        "execution": {
+          "id": "exec",
+          "state": "running"
+        },
+        "lastOperation": {
+          "operationId": "operation",
+          "action": "steer",
+          "actor": {
+            "kind": "user"
+          },
+          "at": 1,
+          "executionId": "exec",
+          "admission": "accepted",
+          "reportedBy": "harness"
+        }
+      }
+    },
+    "output": {
+      "kind": "running",
+      "tag": "Messaged by you",
+      "failed": false
+    }
+  },
+  {
+    "input": {
+      "agent": {
+        "id": "native",
+        "name": "Reviewer",
+        "profile": "stop_only",
+        "availability": "addressable",
+        "execution": {
+          "id": "exec",
+          "state": "running"
+        },
+        "lastOperation": {
+          "operationId": "operation",
+          "action": "start",
+          "actor": {
+            "kind": "user"
+          },
+          "at": 1,
+          "executionId": "exec",
+          "admission": "accepted",
+          "reportedBy": "harness"
+        }
+      }
+    },
+    "output": {
+      "kind": "running",
+      "tag": "Messaged by you",
+      "failed": false
+    }
+  },
+  {
+    "input": {
+      "agent": {
+        "id": "native",
+        "name": "Reviewer",
+        "profile": "stop_only",
+        "availability": "addressable",
+        "execution": {
+          "id": "exec",
+          "state": "running"
+        },
+        "lastOperation": {
+          "operationId": "operation",
+          "action": "steer",
+          "actor": {
+            "kind": "agent",
+            "sessionId": "s1"
+          },
+          "at": 1,
+          "executionId": "exec",
+          "admission": "accepted",
+          "reportedBy": "harness"
+        }
+      }
+    },
+    "output": {
+      "kind": "running",
+      "failed": false
+    }
+  },
+  {
+    "input": {
+      "agent": {
+        "id": "native",
+        "name": "Reviewer",
+        "profile": "stop_only",
+        "availability": "addressable",
+        "execution": {
+          "id": "exec",
+          "state": "running"
+        },
+        "lastOperation": {
+          "operationId": "operation",
+          "action": "approve",
+          "actor": {
+            "kind": "user"
+          },
+          "at": 1,
+          "executionId": "exec",
+          "admission": "accepted",
+          "reportedBy": "harness"
+        }
+      }
+    },
+    "output": {
+      "kind": "running",
+      "failed": false
+    }
+  },
+  {
+    "input": {
+      "agent": {
+        "id": "native",
+        "name": "Reviewer",
+        "profile": "stop_only",
+        "availability": "addressable",
+        "execution": {
+          "id": "exec",
+          "state": "running"
+        },
+        "lastOperation": {
+          "operationId": "operation",
+          "action": "stop",
+          "actor": {
+            "kind": "user"
+          },
+          "at": 1,
+          "executionId": "exec",
+          "admission": "requested",
+          "reportedBy": "harness"
+        }
+      }
+    },
+    "output": {
+      "kind": "running",
+      "tag": "Stop requested",
+      "failed": false
+    }
+  },
+  {
+    "input": {
+      "agent": {
+        "id": "native",
+        "name": "Reviewer",
+        "profile": "stop_only",
+        "availability": "addressable",
+        "execution": {
+          "id": "exec",
+          "state": "running"
+        },
+        "lastOperation": {
+          "operationId": "operation",
+          "action": "stop",
+          "actor": {
+            "kind": "user"
+          },
+          "at": 1,
+          "executionId": "exec",
+          "admission": "refused",
+          "reportedBy": "harness",
+          "reason": "The harness is busy"
+        }
+      }
+    },
+    "output": {
+      "kind": "running",
+      "tag": "Stop refused · The harness is busy",
+      "failed": true
+    }
+  },
+  {
+    "input": {
+      "agent": {
+        "id": "native",
+        "name": "Reviewer",
+        "profile": "stop_only",
+        "availability": "addressable",
+        "execution": {
+          "id": "exec",
+          "state": "running"
+        },
+        "lastOperation": {
+          "operationId": "operation",
+          "action": "steer",
+          "actor": {
+            "kind": "user"
+          },
+          "at": 1,
+          "executionId": "exec",
+          "admission": "uncertain",
+          "reportedBy": "harness",
+          "reason": ""
+        }
+      }
+    },
+    "output": {
+      "kind": "running",
+      "tag": "Message uncertain",
+      "failed": false
+    }
+  },
+  {
+    "input": {
+      "agent": {
+        "id": "native",
+        "name": "Reviewer",
+        "profile": "stop_only",
+        "availability": "addressable",
+        "execution": {
+          "id": "exec",
+          "state": "running"
+        },
+        "lastOperation": {
+          "operationId": "operation",
+          "action": "unknown",
+          "actor": {
+            "kind": "user"
+          },
+          "at": 1,
+          "executionId": "exec",
+          "admission": "unknown",
+          "reportedBy": "harness"
+        }
+      }
+    },
+    "output": {
+      "kind": "running",
+      "tag": "Operation outcome unknown",
+      "failed": false
+    }
+  },
+  {
+    "input": {
+      "agent": {
+        "id": "native",
+        "name": "Reviewer",
+        "profile": "stop_only",
+        "availability": "addressable",
+        "execution": {
+          "id": "exec",
+          "state": "running"
+        },
+        "interactions": [
+          {
+            "kind": "approval",
+            "requestId": "a",
+            "title": "Shell",
+            "executionId": "exec"
+          }
+        ]
+      }
+    },
+    "output": {
+      "kind": "waiting",
+      "label": "Waiting for approval…",
+      "failed": false
+    }
+  },
+  {
+    "input": {
+      "agent": {
+        "id": "native",
+        "name": "Reviewer",
+        "profile": "stop_only",
+        "availability": "addressable",
+        "execution": {
+          "id": "exec",
+          "state": "running"
+        },
+        "interactions": [
+          {
+            "kind": "question",
+            "requestId": "q",
+            "title": "Choose",
+            "executionId": "exec"
+          }
+        ]
+      }
+    },
+    "output": {
+      "kind": "waiting",
+      "label": "Asking a question…",
+      "failed": false
+    }
+  },
+  {
+    "input": {
+      "agent": {
+        "id": "native",
+        "name": "Reviewer",
+        "profile": "stop_only",
+        "availability": "addressable",
+        "execution": {
+          "id": "exec",
+          "state": "waiting"
+        }
+      }
+    },
+    "output": {
+      "kind": "waiting",
+      "label": "Waiting…",
+      "failed": false
+    }
+  },
+  {
+    "input": {
+      "agent": {
+        "id": "native",
+        "name": "Reviewer",
+        "profile": "stop_only",
+        "availability": "addressable",
+        "execution": {
+          "id": "exec",
+          "state": "starting"
+        }
+      }
+    },
+    "output": {
+      "kind": "running",
+      "failed": false
+    }
+  },
+  {
+    "input": {
+      "agent": {
+        "id": "native",
+        "name": "Reviewer",
+        "profile": "stop_only",
+        "availability": "addressable",
+        "execution": {
+          "id": "exec",
+          "state": "failed"
+        },
+        "lastOperation": {
+          "operationId": "operation",
+          "action": "steer",
+          "actor": {
+            "kind": "user"
+          },
+          "at": 1,
+          "executionId": "exec",
+          "admission": "accepted",
+          "reportedBy": "harness"
+        }
+      }
+    },
+    "output": {
+      "kind": "ended",
+      "label": "Failed",
+      "failed": true
+    }
+  },
+  {
+    "input": {
+      "agent": {
+        "id": "native",
+        "name": "Reviewer",
+        "profile": "stop_only",
+        "availability": "addressable",
+        "execution": {
+          "id": "exec",
+          "state": "settled"
+        }
+      }
+    },
+    "output": {
+      "kind": "ended",
+      "label": "Done",
+      "failed": false
+    }
+  },
+  {
+    "input": {
+      "agent": {
+        "id": "native",
+        "name": "Reviewer",
+        "profile": "stop_only",
+        "availability": "addressable",
+        "execution": {
+          "id": "exec",
+          "state": "stopped",
+          "stoppedBy": {
+            "kind": "user"
+          }
+        },
+        "lastOperation": {
+          "operationId": "operation",
+          "action": "stop",
+          "actor": {
+            "kind": "user"
+          },
+          "at": 1,
+          "executionId": "exec",
+          "admission": "accepted",
+          "reportedBy": "harness"
+        }
+      }
+    },
+    "output": {
+      "kind": "ended",
+      "label": "Stopped by you",
+      "failed": false
+    }
+  },
+  {
+    "input": {
+      "agent": {
+        "id": "native",
+        "name": "Reviewer",
+        "profile": "stop_only",
+        "availability": "addressable",
+        "execution": {
+          "id": "exec",
+          "state": "interrupted"
+        },
+        "lastOperation": {
+          "operationId": "operation",
+          "action": "stop",
+          "actor": {
+            "kind": "user"
+          },
+          "at": 1,
+          "executionId": "exec",
+          "admission": "requested",
+          "reportedBy": "harness"
+        }
+      }
+    },
+    "output": {
+      "kind": "ended",
+      "label": "Stop requested · Stopped",
+      "failed": false
+    }
+  },
+  {
+    "input": {
+      "agent": {
+        "id": "native",
+        "name": "Reviewer",
+        "profile": "stop_only",
+        "availability": "addressable",
+        "execution": {
+          "id": "exec",
+          "state": "unknown"
+        }
+      }
+    },
+    "output": {
+      "kind": "unknown",
+      "label": "State unknown",
+      "failed": false
+    }
+  },
+  {
+    "input": {
+      "agent": {
+        "id": "native",
+        "name": "Reviewer",
+        "profile": "stop_only",
+        "availability": "addressable"
+      }
+    },
+    "output": {
+      "kind": "unknown",
+      "label": "State unknown",
+      "failed": false
+    }
+  },
+  {
+    "input": {
+      "agent": {
+        "id": "native",
+        "name": "Reviewer",
+        "profile": "stop_only",
+        "availability": "process_gone",
+        "execution": {
+          "id": "exec",
+          "state": "running"
+        }
+      }
+    },
+    "output": {
+      "kind": "unavailable",
+      "label": "Process ended",
+      "failed": false
+    }
+  },
+  {
+    "input": {
+      "agent": {
+        "id": "native",
+        "name": "Reviewer",
+        "profile": "stop_only",
+        "availability": "unaddressable",
+        "execution": {
+          "id": "exec",
+          "state": "running"
+        },
+        "lastOperation": {
+          "operationId": "operation",
+          "action": "stop",
+          "actor": {
+            "kind": "user"
+          },
+          "at": 1,
+          "executionId": "exec",
+          "admission": "refused",
+          "reportedBy": "harness",
+          "reason": "Gone"
+        }
+      }
+    },
+    "output": {
+      "kind": "unavailable",
+      "label": "Not addressable · Stop refused · Gone",
+      "failed": true
+    }
+  },
+  {
+    "input": {
+      "agent": {
+        "id": "native",
+        "name": "Reviewer",
+        "profile": "stop_only",
+        "availability": "unknown",
+        "execution": {
+          "id": "exec",
+          "state": "running"
+        }
+      }
+    },
+    "output": {
+      "kind": "unavailable",
+      "label": "Availability unknown",
+      "failed": false
+    }
+  }
+]

@@ -1,0 +1,18 @@
+{"expect_args_contain": ["app-server"]}
+{"expect_stdin": {"method": "initialize"}}
+{"respond": {"id": "$id", "result": {}}}
+{"expect_stdin": {"method": "initialized"}}
+{"expect_stdin": {"method": "thread/start"}}
+{"respond": {"id": "$id", "result": {"thread": {"id": "thr_1"}}}}
+{"expect_stdin": {"method": "turn/start", "params": {"threadId": "thr_1"}}}
+{"respond": {"id": "$id", "result": {"turn": {"id": "turn_1", "status": "inProgress"}}}}
+{"emit": {"method": "turn/started", "params": {"threadId": "thr_1", "turn": {"id": "turn_1", "status": "inProgress"}}}}
+{"emit": {"method": "item/started", "params": {"threadId": "thr_1", "turnId": "turn_1", "startedAtMs": 1782622445000, "item": {"type": "commandExecution", "id": "cmd_1", "command": "npm test", "cwd": "/repo", "processId": "4242", "source": "unifiedExecStartup", "commandActions": [{"type": "unknown", "command": "npm test"}], "status": "inProgress", "aggregatedOutput": null, "exitCode": null}}}}
+{"emit": {"method": "item/agentMessage/delta", "params": {"threadId": "thr_1", "turnId": "turn_1", "itemId": "msg_1", "delta": "The tests run in the background."}}}
+{"emit": {"method": "turn/completed", "params": {"threadId": "thr_1", "turn": {"id": "turn_1", "status": "completed"}}}}
+{"emit": {"method": "item/completed", "params": {"threadId": "thr_1", "turnId": "turn_1", "completedAtMs": 1782622505000, "item": {"type": "commandExecution", "id": "cmd_1", "command": "npm test", "cwd": "/repo", "processId": "4242", "source": "unifiedExecStartup", "commandActions": [{"type": "unknown", "command": "npm test"}], "status": "failed", "aggregatedOutput": "PASS src/a.test.ts\nFAIL src/app.test.ts\nTests: 1 failed, 4 passed\n", "exitCode": 1, "durationMs": 60000}}}}
+{"expect_stdin": {"method": "turn/start", "params": {"threadId": "thr_1"}}}
+{"respond": {"id": "$id", "result": {"turn": {"id": "turn_2", "status": "inProgress"}}}}
+{"emit": {"method": "turn/started", "params": {"threadId": "thr_1", "turn": {"id": "turn_2", "status": "inProgress"}}}}
+{"emit": {"method": "item/agentMessage/delta", "params": {"threadId": "thr_1", "turnId": "turn_2", "itemId": "msg_2", "delta": "One test failed: src/app.test.ts."}}}
+{"emit": {"method": "turn/completed", "params": {"threadId": "thr_1", "turn": {"id": "turn_2", "status": "completed"}}}}

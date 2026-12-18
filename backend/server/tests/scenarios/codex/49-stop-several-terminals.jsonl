@@ -1,0 +1,25 @@
+{"expect_args_contain": ["app-server"]}
+{"expect_stdin": {"method": "initialize"}}
+{"respond": {"id": "$id", "result": {}}}
+{"expect_stdin": {"method": "initialized"}}
+{"expect_stdin": {"method": "thread/start"}}
+{"respond": {"id": "$id", "result": {"thread": {"id": "thr_1"}}}}
+{"expect_stdin": {"method": "turn/start", "params": {"threadId": "thr_1"}}}
+{"respond": {"id": "$id", "result": {"turn": {"id": "turn_1", "status": "inProgress"}}}}
+{"emit": {"method": "turn/started", "params": {"threadId": "thr_1", "turn": {"id": "turn_1", "status": "inProgress"}}}}
+{"emit": {"method": "item/started", "params": {"threadId": "thr_1", "turnId": "turn_1", "item": {"id": "cmd_1", "type": "commandExecution", "command": "serve 101", "processId": "101", "status": "inProgress"}}}}
+{"emit": {"method": "item/started", "params": {"threadId": "thr_1", "turnId": "turn_1", "item": {"id": "cmd_2", "type": "commandExecution", "command": "serve 102", "processId": "102", "status": "inProgress"}}}}
+{"emit": {"method": "item/started", "params": {"threadId": "thr_1", "turnId": "turn_1", "item": {"id": "cmd_3", "type": "commandExecution", "command": "serve 103", "processId": "103", "status": "inProgress"}}}}
+{"emit": {"method": "item/agentMessage/delta", "params": {"threadId": "thr_1", "turnId": "turn_1", "itemId": "msg_1", "delta": "Three servers."}}}
+{"expect_stdin": {"method": "turn/interrupt", "params": {"threadId": "thr_1", "turnId": "turn_1"}}}
+{"respond": {"id": "$id", "result": {}}}
+{"expect_stdin": {"method": "thread/backgroundTerminals/terminate", "params": {"threadId": "thr_1", "processId": "101"}}}
+{"pause": "codex.terminal_1_held"}
+{"respond": {"id": "$id", "result": {"terminated": true}}}
+{"expect_stdin": {"method": "thread/backgroundTerminals/terminate", "params": {"threadId": "thr_1", "processId": "102"}}}
+{"pause": "codex.terminal_2_held"}
+{"respond": {"id": "$id", "result": {"terminated": true}}}
+{"expect_stdin": {"method": "thread/backgroundTerminals/terminate", "params": {"threadId": "thr_1", "processId": "103"}}}
+{"pause": "codex.terminal_3_held"}
+{"respond": {"id": "$id", "result": {"terminated": true}}}
+{"emit": {"method": "turn/completed", "params": {"threadId": "thr_1", "turn": {"id": "turn_1", "status": "interrupted"}}}}

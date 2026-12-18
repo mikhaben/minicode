@@ -1,0 +1,40 @@
+import crafttweaker.api.BracketHandlers;
+
+val stick = <item:minecraft:stick>;
+val torch = <item:minecraft:torch>;
+var stones = ["stone","granite","diorite","andesite"];
+
+for name in stones {
+    val block = BracketHandlers.getItem("minecraft:" + name);
+    craftingTable.addShaped(name + "_torches", torch * 2, [[block], [stick]]);
+}
+
+function stackLabel(count as int) as string {
+    if(count >= 64) {
+        if(count % 64 == 0) {
+            return (count / 64) ~ " full stacks";
+        } else {
+            return "stacks and a rest";
+        }
+    } else if(count > 0) {
+        return "less than a stack";
+    } else {
+        return "empty";
+    }
+}
+
+print("128 items: " ~ stackLabel(128));
+print("70 items: " ~ stackLabel(70));
+print("12 items: " ~ stackLabel(12));
+print("0 items: " ~ stackLabel(0));
+
+
+//Note: the same check as one expression
+function isFullStacks(count as int) as bool {
+    return count > 0 && (count % 64 == 0 || count == 1);
+}
+
+print("128 full (expression): " ~ isFullStacks(128));
+print("70 full (expression): " ~ isFullStacks(70));
+
+# recipes and helpers for a small modpack

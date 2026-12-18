@@ -1,0 +1,22 @@
+[
+  {
+    "input": "claude",
+    "output": "217 119 87"
+  },
+  {
+    "input": "codex",
+    "output": "120 130 255"
+  },
+  {
+    "input": "opencode",
+    "output": "221 225 248"
+  },
+  {
+    "input": "pi",
+    "output": "221 225 248"
+  },
+  {
+    "input": "antigravity",
+    "output": "66 133 244"
+  }
+]

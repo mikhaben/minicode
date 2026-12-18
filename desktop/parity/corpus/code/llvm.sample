@@ -1,0 +1,27 @@
+define dso_local i64 @count_above(ptr nocapture noundef readonly %values, i32 noundef %n, i32 noundef %limit) local_unnamed_addr {
+entry:
+  %nonempty = icmp sgt i32 %n, 0
+  br i1 %nonempty, label %loop.preheader, label %done
+
+loop.preheader:
+  %trip = zext nneg i32 %n to i64
+  br label %loop
+
+loop:
+  %i = phi i64 [ 0, %loop.preheader ], [ %i.next, %loop ]
+  %count = phi i64 [ 0, %loop.preheader ], [ %count.next, %loop ]
+  %slot = getelementptr inbounds i32, ptr %values, i64 %i
+  %v = load i32, ptr %slot, align 4
+  %above = icmp sgt i32 %v, %limit
+  %inc = zext i1 %above to i64
+  %count.next = add nuw nsw i64 %count, %inc
+  %i.next = add nuw nsw i64 %i, 1
+  %finished = icmp eq i64 %i.next, %trip
+  br i1 %finished, label %done, label %loop
+
+done:
+  %result = phi i64 [ 0, %entry ], [ %count.next, %loop ]
+  ret i64 %result
+}
+
+; counts the values greater than %limit

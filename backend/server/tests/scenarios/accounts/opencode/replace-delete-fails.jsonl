@@ -1,0 +1,16 @@
+{"http_reject_unauthenticated": {}}
+{"http_listen": {"ready_line": "opencode server listening on http://127.0.0.1:{port}"}}
+{"expect_http": {"method": "GET", "path": "/api/info", "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}}}
+{"http_respond": {"status": 200, "body": {"version": "2.0.26"}}}
+{"expect_http": {"method": "GET", "path": "/api/credential", "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}}}
+{"http_respond": {"status": 200, "body": {"data": [{"id": "c1", "integrationID": "opencode-go", "label": "Minicode", "active": true, "value": {"type": "key", "key": "sk-go-key-1111"}}]}}}
+{"expect_http": {"method": "GET", "path": "/api/credential", "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}}}
+{"http_respond": {"status": 200, "body": {"data": [{"id": "c1", "integrationID": "opencode-go", "label": "Minicode", "active": true, "value": {"type": "key", "key": "sk-go-key-1111"}}]}}}
+{"expect_http": {"method": "POST", "path": "/api/credential", "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}, "body": {"integrationID": "opencode-go", "value": {"type": "key", "key": "sk-go-key-2222"}, "activate": true}}}
+{"http_respond": {"status": 200, "body": {"data": {"id": "c2", "integrationID": "opencode-go", "label": "Minicode", "active": true, "value": {"type": "key", "key": "sk-go-key-2222"}}}}}
+{"expect_http": {"method": "DELETE", "path": "/api/credential/c1", "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}}}
+{"http_respond": {"status": 500, "body": {"message": "database is locked"}}}
+{"expect_http": {"method": "POST", "path": "/api/credential/c1/activate", "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}}}
+{"http_respond": {"status": 204}}
+{"expect_http": {"method": "DELETE", "path": "/api/credential/c2", "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}}}
+{"http_respond": {"status": 204}}

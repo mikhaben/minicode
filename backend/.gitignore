@@ -1,0 +1,12 @@
+target/
+.DS_Store
+*.log
+
+# secrets
+.env
+*.key
+*.pem
+id_rsa*
+
+# Agent worktrees (host-managed)
+/.claude/

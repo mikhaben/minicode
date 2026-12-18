@@ -1,0 +1,293 @@
+use crate::settings::flow_tests::{Fixture, until};
+use crate::source_control::branch_picker::BranchPicker;
+use gpui::{AppContext, TestAppContext};
+
+struct PollWindow {
+    panel: Option<gpui::Entity<crate::source_control::changes::ChangesPanel>>,
+}
+
+impl gpui::Render for PollWindow {
+    fn render(
+        &mut self,
+        _: &mut gpui::Window,
+        _: &mut gpui::Context<Self>,
+    ) -> impl gpui::IntoElement {
+        use gpui::ParentElement;
+        gpui::div().children(self.panel.clone())
+    }
+}
+
+#[gpui::test]
+fn two_changes_windows_share_one_poll_clock_until_the_last_poller_leaves(cx: &mut TestAppContext) {
+    use super::INDEX_POLL;
+    use crate::settings::appearance::Preferences;
+    use crate::source_control::changes::ChangesPanel;
+    use minicode_connection::minicode_protocol::HarnessId;
+
+    let fixture = Fixture::new(cx);
+    cx.update(|cx| Preferences::default().apply(cx));
+    let cwd = "/synthetic/shared-changes-clock";
+    let reads = || {
+        fixture
+            .calls("git.diffIndex")
+            .into_iter()
+            .filter(|call| call["params"]["cwd"] == cwd)
+            .count()
+    };
+    let source = cx.update(|cx| super::index(&fixture.machine, cwd, cx));
+    let make = |window: &mut gpui::Window, cx: &mut gpui::Context<PollWindow>| PollWindow {
+        panel: Some(cx.new(|cx| {
+            ChangesPanel::new(
+                fixture.machine.clone(),
+                cwd.into(),
+                false,
+                HarnessId::new("claude"),
+                window,
+                cx,
+            )
+        })),
+    };
+    let (first, first_cx) = cx.add_window_view(make);
+    let mut first_cx = first_cx.clone();
+    until(cx, "the first index settles", |cx| {
+        source.read(cx).reading.is_none() && source.read(cx).snapshot.data.is_some()
+    });
+    assert_eq!(reads(), 1);
+    cx.executor().advance_clock(INDEX_POLL / 2);
+    let (second, second_cx) = cx.add_window_view(make);
+    let mut second_cx = second_cx.clone();
+    cx.run_until_parked();
+    assert_eq!(reads(), 1, "another subscriber shares the cached index");
+    cx.executor().advance_clock(INDEX_POLL / 2);
+    until(cx, "the first poll settles", |cx| {
+        reads() == 2 && source.read(cx).reading.is_none()
+    });
+    cx.executor().advance_clock(INDEX_POLL / 2);
+    cx.run_until_parked();
+    until(cx, "any second-window read settles", |cx| {
+        source.read(cx).reading.is_none()
+    });
+    assert_eq!(
+        reads(),
+        2,
+        "the offset window must not start its own poll clock"
+    );
+    first.update(cx, |window, cx| {
+        window.panel = None;
+        cx.notify();
+    });
+    minicode_launch::testing::render_frame(&mut first_cx);
+    cx.executor().advance_clock(INDEX_POLL / 2);
+    until(cx, "the remaining window keeps the shared clock", |cx| {
+        reads() == 3 && source.read(cx).reading.is_none()
+    });
+    second.update(cx, |window, cx| {
+        window.panel = None;
+        cx.notify();
+    });
+    minicode_launch::testing::render_frame(&mut second_cx);
+    cx.executor().advance_clock(INDEX_POLL * 2);
+    cx.run_until_parked();
+    assert_eq!(
+        reads(),
+        3,
+        "the final release stops polling cached resources"
+    );
+}
+
+#[gpui::test]
+fn branch_readers_share_an_inflight_read_and_reopen_from_the_last_snapshot(
+    cx: &mut TestAppContext,
+) {
+    let fixture = Fixture::new(cx);
+    let faults = fixture.faults();
+    faults.send(serde_json::json!({ "action": "hold", "method": "git.branches" }));
+    let first = cx.new(|cx| {
+        BranchPicker::new(
+            fixture.machine.clone(),
+            "/Users/demo/code/minicode".into(),
+            cx,
+        )
+    });
+    let second = cx.new(|cx| {
+        BranchPicker::new(
+            fixture.machine.clone(),
+            "/Users/demo/code/minicode".into(),
+            cx,
+        )
+    });
+    cx.run_until_parked();
+    faults.send(serde_json::json!({ "action": "release", "method": "git.branches" }));
+    until(cx, "both branch readers settle", |cx| {
+        first.read(cx).branches().is_some() && second.read(cx).branches().is_some()
+    });
+    assert_eq!(
+        fixture.calls("git.branches").len(),
+        1,
+        "one checkout has one shared read"
+    );
+    drop(first);
+    drop(second);
+    faults.send(serde_json::json!({ "action": "hold", "method": "git.branches" }));
+    let reopened = cx.new(|cx| {
+        BranchPicker::new(
+            fixture.machine.clone(),
+            "/Users/demo/code/minicode".into(),
+            cx,
+        )
+    });
+    assert!(
+        reopened.read_with(cx, |picker, _| picker.branches().is_some()),
+        "a held revalidation must not erase the last snapshot on remount"
+    );
+    let elsewhere =
+        cx.new(|cx| BranchPicker::new(fixture.machine.clone(), "/unrelated-checkout".into(), cx));
+    assert!(
+        elsewhere.read_with(cx, |picker, _| picker.branches().is_none()),
+        "another checkout must not inherit this listing"
+    );
+    faults.send(serde_json::json!({ "action": "release", "method": "git.branches" }));
+}
+
+struct Badge {
+    stats: Option<minicode_connection::minicode_protocol::git::GitDiffStats>,
+    binding: Option<super::Binding<minicode_connection::minicode_protocol::git::GitDiffStats>>,
+}
+
+#[gpui::test]
+fn an_explorer_first_index_keeps_sync_metadata_for_later_changes_readers(cx: &mut TestAppContext) {
+    use minicode_theme::{DEFAULT_APPEARANCE, derive_theme};
+    let fixture = Fixture::new(cx);
+    cx.update(|cx| {
+        let theme = derive_theme(&DEFAULT_APPEARANCE);
+        cx.set_global(minicode_ui::field::FieldColors::minicode(&theme));
+        cx.set_global(theme);
+    });
+    let (tree, cx) = cx.add_window_view(|window, cx| {
+        crate::files::tree::FileTree::new(fixture.machine.clone(), true, window, cx)
+    });
+    tree.update(cx, |tree, cx| {
+        tree.set_root("/Users/demo/code/minicode", None, cx)
+    });
+    until(cx, "the Explorer sends its index read", |_| {
+        !fixture.calls("git.diffIndex").is_empty()
+    });
+    let panel = cx.update(|window, cx| {
+        cx.new(|cx| {
+            crate::source_control::changes::ChangesPanel::new(
+                fixture.machine.clone(),
+                "/Users/demo/code/minicode".into(),
+                false,
+                minicode_connection::minicode_protocol::HarnessId::new("claude"),
+                window,
+                cx,
+            )
+        })
+    });
+    until(cx, "the changes reader has its shared index", |cx| {
+        panel.read(cx).index().is_some()
+    });
+    assert!(
+        fixture
+            .calls("git.diffIndex")
+            .iter()
+            .all(|call| call["params"]["sync"].as_bool() != Some(false)),
+        "the shared index must not suppress remote/upstream/ahead counts for a later Changes reader"
+    );
+    assert_eq!(
+        panel
+            .read_with(cx, |panel, _| panel
+                .index()
+                .and_then(|index| index.sync.remote.clone()))
+            .as_deref(),
+        Some("origin")
+    );
+}
+
+fn badge(machine: &crate::machine::Machine, cx: &mut gpui::Context<Badge>) -> Badge {
+    use minicode_connection::minicode_protocol::git::{GitCwdParams, GitDiffStatsMethod};
+    let source = super::method::<GitDiffStatsMethod>(
+        machine,
+        "/Users/demo/code/minicode",
+        GitCwdParams {
+            cwd: "/Users/demo/code/minicode".into(),
+        },
+        cx,
+    );
+    let stats = source.read(cx).snapshot.data.clone();
+    let mut badge = Badge {
+        stats,
+        binding: None,
+    };
+    super::follow(
+        &mut badge.binding,
+        source,
+        |badge, snapshot, cx| {
+            badge.stats = snapshot.data.clone();
+            cx.notify();
+        },
+        cx,
+    );
+    badge
+}
+
+#[gpui::test]
+fn a_complete_index_seed_beats_the_old_badge_read_and_survives_its_last_hold(
+    cx: &mut TestAppContext,
+) {
+    use minicode_connection::minicode_protocol::git::GitDiffStats;
+    let fixture = Fixture::new(cx);
+    let faults = fixture.faults();
+    faults.send(serde_json::json!({ "action": "hold", "method": "git.diffStats" }));
+    let first = cx.new(|cx| badge(&fixture.machine, cx));
+    let second = cx.new(|cx| badge(&fixture.machine, cx));
+    until(cx, "badge read is on the wire", |_| {
+        fixture.calls("git.diffStats").len() == 1
+    });
+    let source = first.read_with(cx, |badge, _| {
+        badge
+            .binding
+            .as_ref()
+            .expect("badge holds source")
+            .source
+            .clone()
+    });
+    let seeded = GitDiffStats {
+        files: 3,
+        additions: 7,
+        deletions: 2,
+    };
+    source.update(cx, |resource, cx| resource.seed(seeded.clone(), cx));
+    faults.send(serde_json::json!({ "action": "release", "method": "git.diffStats" }));
+    until(cx, "older badge read finishes", |cx| {
+        source.read(cx).reading.is_none()
+    });
+    assert_eq!(
+        first.read_with(cx, |badge, _| badge.stats.clone()),
+        Some(seeded.clone())
+    );
+    assert_eq!(
+        second.read_with(cx, |badge, _| badge.stats.clone()),
+        Some(seeded.clone())
+    );
+    drop(first);
+    drop(second);
+    cx.update(|cx| super::refresh(&fixture.machine, "/Users/demo/code/minicode", false, cx));
+    cx.run_until_parked();
+    assert_eq!(
+        fixture.calls("git.diffStats").len(),
+        1,
+        "released holds do not listen to writes"
+    );
+    let reopened = cx.new(|cx| badge(&fixture.machine, cx));
+    assert_eq!(
+        reopened.read_with(cx, |badge, _| badge.stats.clone()),
+        Some(seeded)
+    );
+    cx.run_until_parked();
+    assert_eq!(
+        fixture.calls("git.diffStats").len(),
+        1,
+        "a cached badge retains its 30 second freshness on remount"
+    );
+}

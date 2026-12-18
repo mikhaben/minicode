@@ -1,0 +1,23 @@
+/*
+    Synthetic fixture for the syntax corpus.
+*/
+
+import QtQuick 2.15
+import QtQuick.Controls 2.15 as Controls
+
+Controls.Dialog {
+    id: dialog
+    title: "Choose a notebook"
+    property string selected: ""
+    Component.onCompleted: {
+        open();
+        if (typeof(initialNotebook) !== "undefined" && initialNotebook.length > 0) {
+            selected = initialNotebook;
+        }
+    }
+    onVisibleChanged: {
+        if (visible === false) {
+            Qt.quit();
+        }
+    }
+}

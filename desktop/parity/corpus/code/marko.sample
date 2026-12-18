@@ -1,0 +1,13 @@
+<await(loadForecast(city)) timeout=3000>
+  <@then|forecast|>Tomorrow: ${forecast.summary}</@then>
+  <@catch|error|>
+    <if(error.code === "OFFLINE")>
+      You are offline; showing the last saved forecast.
+    </if>
+    <else>
+      Forecast unavailable: ${error.message}.
+    </else>
+  </@catch>
+</await>
+
+<!-- the weather panel on the start page -->

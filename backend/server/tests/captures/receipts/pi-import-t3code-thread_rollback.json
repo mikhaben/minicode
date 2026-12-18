@@ -1,0 +1,1433 @@
+{
+  "source": "server/tests/captures/t3code/thread_rollback/pi_transcript.ndjson",
+  "sourceRevision": "t3code@0fe4fa40fe",
+  "scenario": "server/tests/scenarios/pi/import-t3code-thread_rollback.jsonl",
+  "harness": "pi",
+  "captureHeader": {
+    "type": "transcript_start",
+    "provider": "pi",
+    "protocol": "pi.rpc-jsonl",
+    "version": "1.0.0",
+    "scenario": "thread_rollback",
+    "metadata": {
+      "generatedBy": "live-pi-recorder",
+      "piVersion": "1.0.0",
+      "model": "openrouter/deepseek/deepseek-v4-flash",
+      "launchArgs": "--provider openrouter --model deepseek/deepseek-v4-flash --no-extensions --no-skills --no-prompt-templates --no-context-files --approve"
+    }
+  },
+  "fakeVersion": "1.0.0",
+  "fakeVersionEnv": "MINICODE_FAKE_VERSION_PI",
+  "sourceCliVersion": "1.0.0",
+  "replayVersionSource": "capture",
+  "driverRecords": [
+    {
+      "sourceLine": 2,
+      "record": {
+        "type": "expect_outbound",
+        "label": "process_start",
+        "frame": {
+          "type": "process_start",
+          "args": [
+            "--mode",
+            "rpc",
+            "--provider",
+            "openrouter",
+            "--model",
+            "deepseek/deepseek-v4-flash",
+            "--no-extensions",
+            "--no-skills",
+            "--no-prompt-templates",
+            "--no-context-files",
+            "--approve",
+            "--extension",
+            "<any>"
+          ]
+        }
+      }
+    },
+    {
+      "sourceLine": 3,
+      "record": {
+        "type": "expect_outbound",
+        "label": "get_state",
+        "frame": {
+          "type": "get_state",
+          "id": "t3-0"
+        }
+      }
+    },
+    {
+      "sourceLine": 4,
+      "record": {
+        "type": "expect_outbound",
+        "label": "get_commands",
+        "frame": {
+          "type": "get_commands",
+          "id": "t3-1"
+        }
+      }
+    },
+    {
+      "sourceLine": 7,
+      "record": {
+        "type": "expect_outbound",
+        "label": "get_available_models",
+        "frame": {
+          "type": "get_available_models",
+          "id": "t3-2"
+        }
+      }
+    },
+    {
+      "sourceLine": 10,
+      "record": {
+        "type": "expect_outbound",
+        "label": "get_entries",
+        "frame": {
+          "type": "get_entries",
+          "id": "t3-3"
+        }
+      }
+    },
+    {
+      "sourceLine": 12,
+      "record": {
+        "type": "expect_outbound",
+        "label": "set_model",
+        "frame": {
+          "type": "set_model",
+          "provider": "openrouter",
+          "modelId": "deepseek/deepseek-v4-flash",
+          "id": "t3-4"
+        }
+      }
+    },
+    {
+      "sourceLine": 14,
+      "record": {
+        "type": "expect_outbound",
+        "label": "set_session_name",
+        "frame": {
+          "type": "set_session_name",
+          "name": "Replay fixture: thread_rollback",
+          "id": "t3-5"
+        }
+      }
+    },
+    {
+      "sourceLine": 17,
+      "record": {
+        "type": "expect_outbound",
+        "label": "prompt",
+        "frame": {
+          "type": "prompt",
+          "message": "Respond with exactly: rollback fixture first turn complete"
+        }
+      }
+    },
+    {
+      "sourceLine": 51,
+      "record": {
+        "type": "expect_outbound",
+        "label": "get_state",
+        "frame": {
+          "type": "get_state",
+          "id": "t3-6"
+        }
+      }
+    },
+    {
+      "sourceLine": 53,
+      "record": {
+        "type": "expect_outbound",
+        "label": "get_entries",
+        "frame": {
+          "type": "get_entries",
+          "since": "00c31b78",
+          "id": "t3-7"
+        }
+      }
+    },
+    {
+      "sourceLine": 55,
+      "record": {
+        "type": "expect_outbound",
+        "label": "get_session_stats",
+        "frame": {
+          "type": "get_session_stats",
+          "id": "t3-8"
+        }
+      }
+    },
+    {
+      "sourceLine": 57,
+      "record": {
+        "type": "expect_outbound",
+        "label": "prompt",
+        "frame": {
+          "type": "prompt",
+          "message": "Respond with exactly: rollback fixture second turn complete"
+        }
+      }
+    },
+    {
+      "sourceLine": 78,
+      "record": {
+        "type": "expect_outbound",
+        "label": "get_state",
+        "frame": {
+          "type": "get_state",
+          "id": "t3-9"
+        }
+      }
+    },
+    {
+      "sourceLine": 80,
+      "record": {
+        "type": "expect_outbound",
+        "label": "get_entries",
+        "frame": {
+          "type": "get_entries",
+          "since": "c906b4e2",
+          "id": "t3-10"
+        }
+      }
+    },
+    {
+      "sourceLine": 82,
+      "record": {
+        "type": "expect_outbound",
+        "label": "get_session_stats",
+        "frame": {
+          "type": "get_session_stats",
+          "id": "t3-11"
+        }
+      }
+    },
+    {
+      "sourceLine": 84,
+      "record": {
+        "type": "expect_outbound",
+        "label": "fork",
+        "frame": {
+          "type": "fork",
+          "entryId": "022fe9c1",
+          "id": "t3-12"
+        }
+      }
+    },
+    {
+      "sourceLine": 88,
+      "record": {
+        "type": "expect_outbound",
+        "label": "get_state",
+        "frame": {
+          "type": "get_state",
+          "id": "t3-13"
+        }
+      }
+    },
+    {
+      "sourceLine": 90,
+      "record": {
+        "type": "expect_outbound",
+        "label": "get_entries",
+        "frame": {
+          "type": "get_entries",
+          "id": "t3-14"
+        }
+      }
+    },
+    {
+      "sourceLine": 92,
+      "record": {
+        "type": "expect_outbound",
+        "label": "switch_session",
+        "frame": {
+          "type": "switch_session",
+          "sessionPath": "/pi-sessions/session-2.jsonl",
+          "id": "t3-15"
+        }
+      }
+    },
+    {
+      "sourceLine": 96,
+      "record": {
+        "type": "expect_outbound",
+        "label": "get_state",
+        "frame": {
+          "type": "get_state",
+          "id": "t3-16"
+        }
+      }
+    },
+    {
+      "sourceLine": 98,
+      "record": {
+        "type": "expect_outbound",
+        "label": "get_entries",
+        "frame": {
+          "type": "get_entries",
+          "id": "t3-17"
+        }
+      }
+    },
+    {
+      "sourceLine": 100,
+      "record": {
+        "type": "expect_outbound",
+        "label": "set_model",
+        "frame": {
+          "type": "set_model",
+          "provider": "openrouter",
+          "modelId": "deepseek/deepseek-v4-flash",
+          "id": "t3-18"
+        }
+      }
+    },
+    {
+      "sourceLine": 102,
+      "record": {
+        "type": "expect_outbound",
+        "label": "set_session_name",
+        "frame": {
+          "type": "set_session_name",
+          "name": "Replay fixture: thread_rollback",
+          "id": "t3-19"
+        }
+      }
+    },
+    {
+      "sourceLine": 105,
+      "record": {
+        "type": "expect_outbound",
+        "label": "prompt",
+        "frame": {
+          "type": "prompt",
+          "message": "Repeat the conversation verbatim."
+        }
+      }
+    },
+    {
+      "sourceLine": 158,
+      "record": {
+        "type": "expect_outbound",
+        "label": "get_state",
+        "frame": {
+          "type": "get_state",
+          "id": "t3-20"
+        }
+      }
+    },
+    {
+      "sourceLine": 160,
+      "record": {
+        "type": "expect_outbound",
+        "label": "get_entries",
+        "frame": {
+          "type": "get_entries",
+          "since": "c906b4e2",
+          "id": "t3-21"
+        }
+      }
+    },
+    {
+      "sourceLine": 162,
+      "record": {
+        "type": "expect_outbound",
+        "label": "get_session_stats",
+        "frame": {
+          "type": "get_session_stats",
+          "id": "t3-22"
+        }
+      }
+    }
+  ],
+  "replayVerified": false,
+  "steps": [
+    {
+      "step": 1,
+      "sourceLine": null,
+      "adaptation": "synthetic adapter: pi/session.rs launch protocol"
+    },
+    {
+      "step": 2,
+      "sourceLine": 5,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 3,
+      "sourceLine": 6,
+      "adaptation": "Minicode state confirmation order"
+    },
+    {
+      "step": 4,
+      "sourceLine": 6,
+      "adaptation": "captured response associated by command and captured id; actual id substituted"
+    },
+    {
+      "step": 5,
+      "sourceLine": 8,
+      "adaptation": "unused donor response retained unchanged as unsolicited stdio frame"
+    },
+    {
+      "step": 6,
+      "sourceLine": 9,
+      "adaptation": "unused donor response retained unchanged as unsolicited stdio frame"
+    },
+    {
+      "step": 7,
+      "sourceLine": 11,
+      "adaptation": "unused donor response retained unchanged as unsolicited stdio frame"
+    },
+    {
+      "step": 8,
+      "sourceLine": 13,
+      "adaptation": "unused donor response retained unchanged as unsolicited stdio frame"
+    },
+    {
+      "step": 9,
+      "sourceLine": 15,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 10,
+      "sourceLine": 16,
+      "adaptation": "unused donor response retained unchanged as unsolicited stdio frame"
+    },
+    {
+      "step": 11,
+      "sourceLine": 17,
+      "adaptation": "Minicode request type subset"
+    },
+    {
+      "step": 12,
+      "sourceLine": 18,
+      "adaptation": "captured response associated by command and captured id; actual id substituted"
+    },
+    {
+      "step": 13,
+      "sourceLine": 19,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 14,
+      "sourceLine": 20,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 15,
+      "sourceLine": 21,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 16,
+      "sourceLine": 22,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 17,
+      "sourceLine": 23,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 18,
+      "sourceLine": 24,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 19,
+      "sourceLine": 25,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 20,
+      "sourceLine": 26,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 21,
+      "sourceLine": 27,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 22,
+      "sourceLine": 28,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 23,
+      "sourceLine": 29,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 24,
+      "sourceLine": 30,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 25,
+      "sourceLine": 31,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 26,
+      "sourceLine": 32,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 27,
+      "sourceLine": 33,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 28,
+      "sourceLine": 34,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 29,
+      "sourceLine": 35,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 30,
+      "sourceLine": 36,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 31,
+      "sourceLine": 37,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 32,
+      "sourceLine": 38,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 33,
+      "sourceLine": 39,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 34,
+      "sourceLine": 40,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 35,
+      "sourceLine": 41,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 36,
+      "sourceLine": 42,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 37,
+      "sourceLine": 43,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 38,
+      "sourceLine": 44,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 39,
+      "sourceLine": 45,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 40,
+      "sourceLine": 46,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 41,
+      "sourceLine": 47,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 42,
+      "sourceLine": 48,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 43,
+      "sourceLine": 49,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 44,
+      "sourceLine": 50,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 45,
+      "sourceLine": 52,
+      "adaptation": "unused donor response retained unchanged as unsolicited stdio frame"
+    },
+    {
+      "step": 46,
+      "sourceLine": 54,
+      "adaptation": "unused donor response retained unchanged as unsolicited stdio frame"
+    },
+    {
+      "step": 47,
+      "sourceLine": 56,
+      "adaptation": "Minicode settlement metadata order"
+    },
+    {
+      "step": 48,
+      "sourceLine": 56,
+      "adaptation": "captured response associated by command and captured id; actual id substituted"
+    },
+    {
+      "step": 49,
+      "sourceLine": 57,
+      "adaptation": "Minicode request type subset"
+    },
+    {
+      "step": 50,
+      "sourceLine": 58,
+      "adaptation": "captured response associated by command and captured id; actual id substituted"
+    },
+    {
+      "step": 51,
+      "sourceLine": 59,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 52,
+      "sourceLine": 60,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 53,
+      "sourceLine": 61,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 54,
+      "sourceLine": 62,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 55,
+      "sourceLine": 63,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 56,
+      "sourceLine": 64,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 57,
+      "sourceLine": 65,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 58,
+      "sourceLine": 66,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 59,
+      "sourceLine": 67,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 60,
+      "sourceLine": 68,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 61,
+      "sourceLine": 69,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 62,
+      "sourceLine": 70,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 63,
+      "sourceLine": 71,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 64,
+      "sourceLine": 72,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 65,
+      "sourceLine": 73,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 66,
+      "sourceLine": 74,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 67,
+      "sourceLine": 75,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 68,
+      "sourceLine": 76,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 69,
+      "sourceLine": 77,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 70,
+      "sourceLine": 79,
+      "adaptation": "unused donor response retained unchanged as unsolicited stdio frame"
+    },
+    {
+      "step": 71,
+      "sourceLine": 81,
+      "adaptation": "unused donor response retained unchanged as unsolicited stdio frame"
+    },
+    {
+      "step": 72,
+      "sourceLine": 83,
+      "adaptation": "Minicode settlement metadata order"
+    },
+    {
+      "step": 73,
+      "sourceLine": 83,
+      "adaptation": "captured response associated by command and captured id; actual id substituted"
+    },
+    {
+      "step": 74,
+      "sourceLine": 84,
+      "adaptation": "Minicode request type subset"
+    },
+    {
+      "step": 75,
+      "sourceLine": 85,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 76,
+      "sourceLine": 86,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 77,
+      "sourceLine": 87,
+      "adaptation": "captured response associated by command and captured id; actual id substituted"
+    },
+    {
+      "step": 78,
+      "sourceLine": 89,
+      "adaptation": "Minicode state confirmation order"
+    },
+    {
+      "step": 79,
+      "sourceLine": 89,
+      "adaptation": "captured response associated by command and captured id; actual id substituted"
+    },
+    {
+      "step": 80,
+      "sourceLine": 91,
+      "adaptation": "unused donor response retained unchanged as unsolicited stdio frame"
+    },
+    {
+      "step": 81,
+      "sourceLine": 93,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 82,
+      "sourceLine": 94,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 83,
+      "sourceLine": 95,
+      "adaptation": "unused donor response retained unchanged as unsolicited stdio frame"
+    },
+    {
+      "step": 84,
+      "sourceLine": 97,
+      "adaptation": "unused donor response retained unchanged as unsolicited stdio frame"
+    },
+    {
+      "step": 85,
+      "sourceLine": 99,
+      "adaptation": "unused donor response retained unchanged as unsolicited stdio frame"
+    },
+    {
+      "step": 86,
+      "sourceLine": 101,
+      "adaptation": "unused donor response retained unchanged as unsolicited stdio frame"
+    },
+    {
+      "step": 87,
+      "sourceLine": 103,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 88,
+      "sourceLine": 104,
+      "adaptation": "unused donor response retained unchanged as unsolicited stdio frame"
+    },
+    {
+      "step": 89,
+      "sourceLine": 105,
+      "adaptation": "Minicode request type subset"
+    },
+    {
+      "step": 90,
+      "sourceLine": 106,
+      "adaptation": "captured response associated by command and captured id; actual id substituted"
+    },
+    {
+      "step": 91,
+      "sourceLine": 107,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 92,
+      "sourceLine": 108,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 93,
+      "sourceLine": 109,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 94,
+      "sourceLine": 110,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 95,
+      "sourceLine": 111,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 96,
+      "sourceLine": 112,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 97,
+      "sourceLine": 113,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 98,
+      "sourceLine": 114,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 99,
+      "sourceLine": 115,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 100,
+      "sourceLine": 116,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 101,
+      "sourceLine": 117,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 102,
+      "sourceLine": 118,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 103,
+      "sourceLine": 119,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 104,
+      "sourceLine": 120,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 105,
+      "sourceLine": 121,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 106,
+      "sourceLine": 122,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 107,
+      "sourceLine": 123,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 108,
+      "sourceLine": 124,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 109,
+      "sourceLine": 125,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 110,
+      "sourceLine": 126,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 111,
+      "sourceLine": 127,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 112,
+      "sourceLine": 128,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 113,
+      "sourceLine": 129,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 114,
+      "sourceLine": 130,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 115,
+      "sourceLine": 131,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 116,
+      "sourceLine": 132,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 117,
+      "sourceLine": 133,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 118,
+      "sourceLine": 134,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 119,
+      "sourceLine": 135,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 120,
+      "sourceLine": 136,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 121,
+      "sourceLine": 137,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 122,
+      "sourceLine": 138,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 123,
+      "sourceLine": 139,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 124,
+      "sourceLine": 140,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 125,
+      "sourceLine": 141,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 126,
+      "sourceLine": 142,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 127,
+      "sourceLine": 143,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 128,
+      "sourceLine": 144,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 129,
+      "sourceLine": 145,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 130,
+      "sourceLine": 146,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 131,
+      "sourceLine": 147,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 132,
+      "sourceLine": 148,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 133,
+      "sourceLine": 149,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 134,
+      "sourceLine": 150,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 135,
+      "sourceLine": 151,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 136,
+      "sourceLine": 152,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 137,
+      "sourceLine": 153,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 138,
+      "sourceLine": 154,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 139,
+      "sourceLine": 155,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 140,
+      "sourceLine": 156,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 141,
+      "sourceLine": 157,
+      "adaptation": "captured event unchanged"
+    },
+    {
+      "step": 142,
+      "sourceLine": 159,
+      "adaptation": "unused donor response retained unchanged as unsolicited stdio frame"
+    },
+    {
+      "step": 143,
+      "sourceLine": 161,
+      "adaptation": "unused donor response retained unchanged as unsolicited stdio frame"
+    },
+    {
+      "step": 144,
+      "sourceLine": 163,
+      "adaptation": "Minicode settlement metadata order"
+    },
+    {
+      "step": 145,
+      "sourceLine": 163,
+      "adaptation": "captured response associated by command and captured id; actual id substituted"
+    }
+  ],
+  "retainedRecords": [
+    {
+      "sourceLine": 1,
+      "reason": "capture metadata",
+      "record": {
+        "type": "transcript_start",
+        "provider": "pi",
+        "protocol": "pi.rpc-jsonl",
+        "version": "1.0.0",
+        "scenario": "thread_rollback",
+        "metadata": {
+          "generatedBy": "live-pi-recorder",
+          "piVersion": "1.0.0",
+          "model": "openrouter/deepseek/deepseek-v4-flash",
+          "launchArgs": "--provider openrouter --model deepseek/deepseek-v4-flash --no-extensions --no-skills --no-prompt-templates --no-context-files --approve"
+        }
+      },
+      "rawRecord": "{\"type\":\"transcript_start\",\"provider\":\"pi\",\"protocol\":\"pi.rpc-jsonl\",\"version\":\"1.0.0\",\"scenario\":\"thread_rollback\",\"metadata\":{\"generatedBy\":\"live-pi-recorder\",\"piVersion\":\"1.0.0\",\"model\":\"openrouter/deepseek/deepseek-v4-flash\",\"launchArgs\":\"--provider openrouter --model deepseek/deepseek-v4-flash --no-extensions --no-skills --no-prompt-templates --no-context-files --approve\"}}"
+    },
+    {
+      "sourceLine": 2,
+      "reason": "donor request omitted or reassociated at its response in Minicode order",
+      "record": {
+        "type": "expect_outbound",
+        "label": "process_start",
+        "frame": {
+          "type": "process_start",
+          "args": [
+            "--mode",
+            "rpc",
+            "--provider",
+            "openrouter",
+            "--model",
+            "deepseek/deepseek-v4-flash",
+            "--no-extensions",
+            "--no-skills",
+            "--no-prompt-templates",
+            "--no-context-files",
+            "--approve",
+            "--extension",
+            "<any>"
+          ]
+        }
+      },
+      "rawRecord": "{\"type\":\"expect_outbound\",\"label\":\"process_start\",\"frame\":{\"type\":\"process_start\",\"args\":[\"--mode\",\"rpc\",\"--provider\",\"openrouter\",\"--model\",\"deepseek/deepseek-v4-flash\",\"--no-extensions\",\"--no-skills\",\"--no-prompt-templates\",\"--no-context-files\",\"--approve\",\"--extension\",\"<any>\"]}}"
+    },
+    {
+      "sourceLine": 3,
+      "reason": "donor request omitted or reassociated at its response in Minicode order",
+      "record": {
+        "type": "expect_outbound",
+        "label": "get_state",
+        "frame": {
+          "type": "get_state",
+          "id": "t3-0"
+        }
+      },
+      "rawRecord": "{\"type\":\"expect_outbound\",\"label\":\"get_state\",\"frame\":{\"type\":\"get_state\",\"id\":\"t3-0\"}}"
+    },
+    {
+      "sourceLine": 4,
+      "reason": "donor request omitted or reassociated at its response in Minicode order",
+      "record": {
+        "type": "expect_outbound",
+        "label": "get_commands",
+        "frame": {
+          "type": "get_commands",
+          "id": "t3-1"
+        }
+      },
+      "rawRecord": "{\"type\":\"expect_outbound\",\"label\":\"get_commands\",\"frame\":{\"type\":\"get_commands\",\"id\":\"t3-1\"}}"
+    },
+    {
+      "sourceLine": 7,
+      "reason": "donor request omitted or reassociated at its response in Minicode order",
+      "record": {
+        "type": "expect_outbound",
+        "label": "get_available_models",
+        "frame": {
+          "type": "get_available_models",
+          "id": "t3-2"
+        }
+      },
+      "rawRecord": "{\"type\":\"expect_outbound\",\"label\":\"get_available_models\",\"frame\":{\"type\":\"get_available_models\",\"id\":\"t3-2\"}}"
+    },
+    {
+      "sourceLine": 10,
+      "reason": "donor request omitted or reassociated at its response in Minicode order",
+      "record": {
+        "type": "expect_outbound",
+        "label": "get_entries",
+        "frame": {
+          "type": "get_entries",
+          "id": "t3-3"
+        }
+      },
+      "rawRecord": "{\"type\":\"expect_outbound\",\"label\":\"get_entries\",\"frame\":{\"type\":\"get_entries\",\"id\":\"t3-3\"}}"
+    },
+    {
+      "sourceLine": 12,
+      "reason": "donor request omitted or reassociated at its response in Minicode order",
+      "record": {
+        "type": "expect_outbound",
+        "label": "set_model",
+        "frame": {
+          "type": "set_model",
+          "provider": "openrouter",
+          "modelId": "deepseek/deepseek-v4-flash",
+          "id": "t3-4"
+        }
+      },
+      "rawRecord": "{\"type\":\"expect_outbound\",\"label\":\"set_model\",\"frame\":{\"type\":\"set_model\",\"provider\":\"openrouter\",\"modelId\":\"deepseek/deepseek-v4-flash\",\"id\":\"t3-4\"}}"
+    },
+    {
+      "sourceLine": 14,
+      "reason": "donor request omitted or reassociated at its response in Minicode order",
+      "record": {
+        "type": "expect_outbound",
+        "label": "set_session_name",
+        "frame": {
+          "type": "set_session_name",
+          "name": "Replay fixture: thread_rollback",
+          "id": "t3-5"
+        }
+      },
+      "rawRecord": "{\"type\":\"expect_outbound\",\"label\":\"set_session_name\",\"frame\":{\"type\":\"set_session_name\",\"name\":\"Replay fixture: thread_rollback\",\"id\":\"t3-5\"}}"
+    },
+    {
+      "sourceLine": 51,
+      "reason": "donor request omitted or reassociated at its response in Minicode order",
+      "record": {
+        "type": "expect_outbound",
+        "label": "get_state",
+        "frame": {
+          "type": "get_state",
+          "id": "t3-6"
+        }
+      },
+      "rawRecord": "{\"type\":\"expect_outbound\",\"label\":\"get_state\",\"frame\":{\"type\":\"get_state\",\"id\":\"t3-6\"}}"
+    },
+    {
+      "sourceLine": 53,
+      "reason": "donor request omitted or reassociated at its response in Minicode order",
+      "record": {
+        "type": "expect_outbound",
+        "label": "get_entries",
+        "frame": {
+          "type": "get_entries",
+          "since": "00c31b78",
+          "id": "t3-7"
+        }
+      },
+      "rawRecord": "{\"type\":\"expect_outbound\",\"label\":\"get_entries\",\"frame\":{\"type\":\"get_entries\",\"since\":\"00c31b78\",\"id\":\"t3-7\"}}"
+    },
+    {
+      "sourceLine": 55,
+      "reason": "donor request omitted or reassociated at its response in Minicode order",
+      "record": {
+        "type": "expect_outbound",
+        "label": "get_session_stats",
+        "frame": {
+          "type": "get_session_stats",
+          "id": "t3-8"
+        }
+      },
+      "rawRecord": "{\"type\":\"expect_outbound\",\"label\":\"get_session_stats\",\"frame\":{\"type\":\"get_session_stats\",\"id\":\"t3-8\"}}"
+    },
+    {
+      "sourceLine": 78,
+      "reason": "donor request omitted or reassociated at its response in Minicode order",
+      "record": {
+        "type": "expect_outbound",
+        "label": "get_state",
+        "frame": {
+          "type": "get_state",
+          "id": "t3-9"
+        }
+      },
+      "rawRecord": "{\"type\":\"expect_outbound\",\"label\":\"get_state\",\"frame\":{\"type\":\"get_state\",\"id\":\"t3-9\"}}"
+    },
+    {
+      "sourceLine": 80,
+      "reason": "donor request omitted or reassociated at its response in Minicode order",
+      "record": {
+        "type": "expect_outbound",
+        "label": "get_entries",
+        "frame": {
+          "type": "get_entries",
+          "since": "c906b4e2",
+          "id": "t3-10"
+        }
+      },
+      "rawRecord": "{\"type\":\"expect_outbound\",\"label\":\"get_entries\",\"frame\":{\"type\":\"get_entries\",\"since\":\"c906b4e2\",\"id\":\"t3-10\"}}"
+    },
+    {
+      "sourceLine": 82,
+      "reason": "donor request omitted or reassociated at its response in Minicode order",
+      "record": {
+        "type": "expect_outbound",
+        "label": "get_session_stats",
+        "frame": {
+          "type": "get_session_stats",
+          "id": "t3-11"
+        }
+      },
+      "rawRecord": "{\"type\":\"expect_outbound\",\"label\":\"get_session_stats\",\"frame\":{\"type\":\"get_session_stats\",\"id\":\"t3-11\"}}"
+    },
+    {
+      "sourceLine": 88,
+      "reason": "donor request omitted or reassociated at its response in Minicode order",
+      "record": {
+        "type": "expect_outbound",
+        "label": "get_state",
+        "frame": {
+          "type": "get_state",
+          "id": "t3-13"
+        }
+      },
+      "rawRecord": "{\"type\":\"expect_outbound\",\"label\":\"get_state\",\"frame\":{\"type\":\"get_state\",\"id\":\"t3-13\"}}"
+    },
+    {
+      "sourceLine": 90,
+      "reason": "donor request omitted or reassociated at its response in Minicode order",
+      "record": {
+        "type": "expect_outbound",
+        "label": "get_entries",
+        "frame": {
+          "type": "get_entries",
+          "id": "t3-14"
+        }
+      },
+      "rawRecord": "{\"type\":\"expect_outbound\",\"label\":\"get_entries\",\"frame\":{\"type\":\"get_entries\",\"id\":\"t3-14\"}}"
+    },
+    {
+      "sourceLine": 92,
+      "reason": "donor restore after rewind; Minicode rewind does not switch back",
+      "record": {
+        "type": "expect_outbound",
+        "label": "switch_session",
+        "frame": {
+          "type": "switch_session",
+          "sessionPath": "/pi-sessions/session-2.jsonl",
+          "id": "t3-15"
+        }
+      },
+      "rawRecord": "{\"type\":\"expect_outbound\",\"label\":\"switch_session\",\"frame\":{\"type\":\"switch_session\",\"sessionPath\":\"/pi-sessions/session-2.jsonl\",\"id\":\"t3-15\"}}"
+    },
+    {
+      "sourceLine": 96,
+      "reason": "donor request omitted or reassociated at its response in Minicode order",
+      "record": {
+        "type": "expect_outbound",
+        "label": "get_state",
+        "frame": {
+          "type": "get_state",
+          "id": "t3-16"
+        }
+      },
+      "rawRecord": "{\"type\":\"expect_outbound\",\"label\":\"get_state\",\"frame\":{\"type\":\"get_state\",\"id\":\"t3-16\"}}"
+    },
+    {
+      "sourceLine": 98,
+      "reason": "donor request omitted or reassociated at its response in Minicode order",
+      "record": {
+        "type": "expect_outbound",
+        "label": "get_entries",
+        "frame": {
+          "type": "get_entries",
+          "id": "t3-17"
+        }
+      },
+      "rawRecord": "{\"type\":\"expect_outbound\",\"label\":\"get_entries\",\"frame\":{\"type\":\"get_entries\",\"id\":\"t3-17\"}}"
+    },
+    {
+      "sourceLine": 100,
+      "reason": "donor request omitted or reassociated at its response in Minicode order",
+      "record": {
+        "type": "expect_outbound",
+        "label": "set_model",
+        "frame": {
+          "type": "set_model",
+          "provider": "openrouter",
+          "modelId": "deepseek/deepseek-v4-flash",
+          "id": "t3-18"
+        }
+      },
+      "rawRecord": "{\"type\":\"expect_outbound\",\"label\":\"set_model\",\"frame\":{\"type\":\"set_model\",\"provider\":\"openrouter\",\"modelId\":\"deepseek/deepseek-v4-flash\",\"id\":\"t3-18\"}}"
+    },
+    {
+      "sourceLine": 102,
+      "reason": "donor request omitted or reassociated at its response in Minicode order",
+      "record": {
+        "type": "expect_outbound",
+        "label": "set_session_name",
+        "frame": {
+          "type": "set_session_name",
+          "name": "Replay fixture: thread_rollback",
+          "id": "t3-19"
+        }
+      },
+      "rawRecord": "{\"type\":\"expect_outbound\",\"label\":\"set_session_name\",\"frame\":{\"type\":\"set_session_name\",\"name\":\"Replay fixture: thread_rollback\",\"id\":\"t3-19\"}}"
+    },
+    {
+      "sourceLine": 158,
+      "reason": "donor request omitted or reassociated at its response in Minicode order",
+      "record": {
+        "type": "expect_outbound",
+        "label": "get_state",
+        "frame": {
+          "type": "get_state",
+          "id": "t3-20"
+        }
+      },
+      "rawRecord": "{\"type\":\"expect_outbound\",\"label\":\"get_state\",\"frame\":{\"type\":\"get_state\",\"id\":\"t3-20\"}}"
+    },
+    {
+      "sourceLine": 160,
+      "reason": "donor request omitted or reassociated at its response in Minicode order",
+      "record": {
+        "type": "expect_outbound",
+        "label": "get_entries",
+        "frame": {
+          "type": "get_entries",
+          "since": "c906b4e2",
+          "id": "t3-21"
+        }
+      },
+      "rawRecord": "{\"type\":\"expect_outbound\",\"label\":\"get_entries\",\"frame\":{\"type\":\"get_entries\",\"since\":\"c906b4e2\",\"id\":\"t3-21\"}}"
+    },
+    {
+      "sourceLine": 162,
+      "reason": "donor request omitted or reassociated at its response in Minicode order",
+      "record": {
+        "type": "expect_outbound",
+        "label": "get_session_stats",
+        "frame": {
+          "type": "get_session_stats",
+          "id": "t3-22"
+        }
+      },
+      "rawRecord": "{\"type\":\"expect_outbound\",\"label\":\"get_session_stats\",\"frame\":{\"type\":\"get_session_stats\",\"id\":\"t3-22\"}}"
+    }
+  ],
+  "replayBlockers": [
+    {
+      "sourceLine": 84,
+      "reason": "Minicode rewind requires get_fork_messages before fork; capture records fork of a user entry without that reply"
+    },
+    {
+      "sourceLine": 92,
+      "reason": "thread_rollback restores original session with switch_session; Minicode exposes last-turn rewind only"
+    }
+  ],
+  "constraints": [
+    "No capture timestamps become sleeps.",
+    "Raw originals are unchanged.",
+    "Synthetic adapter replies are not captured CLI output."
+  ]
+}

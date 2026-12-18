@@ -1,0 +1,14 @@
+{"expect_args_contain": ["app-server"]}
+{"expect_stdin": {"method": "initialize"}}
+{"respond": {"id": "$id", "result": {}}}
+{"expect_stdin": {"method": "initialized"}}
+{"expect_stdin": {"method": "thread/resume", "params": {"approvalPolicy": "untrusted", "sandbox": "read-only", "threadId": "thr_old", "excludeTurns": true}}}
+{"respond": {"id": "$id", "result": {"thread": {"id": "thr_old"}}}}
+{"emit": {"method": "thread/tokenUsage/updated", "params": {"threadId": "thr_old", "turnId": "turn_0", "tokenUsage": {"total": {"totalTokens": 21100, "inputTokens": 21095, "cachedInputTokens": 0, "cacheWriteInputTokens": 0, "outputTokens": 5, "reasoningOutputTokens": 0}, "last": {"totalTokens": 21100, "inputTokens": 21095, "cachedInputTokens": 0, "cacheWriteInputTokens": 0, "outputTokens": 5, "reasoningOutputTokens": 0}, "modelContextWindow": 448400}}}}
+{"expect_stdin": {"method": "turn/start", "params": {"threadId": "thr_old"}}}
+{"respond": {"id": "$id", "result": {"turn": {"id": "turn_1", "status": "inProgress"}}}}
+{"emit": {"method": "turn/started", "params": {"threadId": "thr_old", "turn": {"id": "turn_1", "status": "inProgress"}}}}
+{"emit": {"method": "item/started", "params": {"threadId": "thr_old", "turnId": "turn_1", "item": {"id": "msg_1", "type": "agentMessage", "text": ""}}}}
+{"emit": {"method": "item/agentMessage/delta", "params": {"threadId": "thr_old", "turnId": "turn_1", "itemId": "msg_1", "delta": "Picking up where we left off."}}}
+{"emit": {"method": "item/completed", "params": {"threadId": "thr_old", "turnId": "turn_1", "item": {"id": "msg_1", "type": "agentMessage", "text": "Picking up where we left off."}}}}
+{"emit": {"method": "turn/completed", "params": {"threadId": "thr_old", "turn": {"id": "turn_1", "status": "completed"}}}}

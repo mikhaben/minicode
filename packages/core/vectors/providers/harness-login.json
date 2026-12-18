@@ -1,0 +1,228 @@
+[
+  {
+    "input": {
+      "message": "Authentication required"
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "message": "You are NOT signed in."
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "message": "not logged in yet"
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "message": "Sign-in has expired"
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "message": "session expired!"
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "message": "Please log in to continue"
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "message": "Run `claude login` first"
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "message": "run codex auth login"
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "message": "run 'pi' login now"
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "message": "Run\tclaude login"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "message": "run  claude login"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "message": "rerun claude login"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "message": "Sign in to continue with this provider."
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "message": "authentication requiredness"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "message": "unauthenticated"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "message": "Login expired"
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "message": "run x loginx"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "message": "Run claude login."
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "message": "relogin expired"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "message": ""
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "blocks": [
+        {
+          "id": "u",
+          "role": "user",
+          "text": "go"
+        },
+        {
+          "id": "e",
+          "role": "system",
+          "text": "Not authenticated",
+          "notice": "error"
+        }
+      ]
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "blocks": [
+        {
+          "id": "u",
+          "role": "user",
+          "text": "go"
+        },
+        {
+          "id": "e",
+          "role": "system",
+          "text": "Sign in to continue with this provider.",
+          "authRequired": true
+        }
+      ]
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "blocks": [
+        {
+          "id": "e",
+          "role": "system",
+          "text": "Not authenticated",
+          "notice": "error"
+        },
+        {
+          "id": "u",
+          "role": "user",
+          "text": "again"
+        }
+      ]
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "blocks": [
+        {
+          "id": "u",
+          "role": "user",
+          "text": "go"
+        },
+        {
+          "id": "e",
+          "role": "system",
+          "text": "Not authenticated",
+          "notice": "interrupt"
+        },
+        {
+          "id": "a",
+          "role": "assistant",
+          "text": "done"
+        }
+      ]
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "blocks": [
+        {
+          "id": "u",
+          "role": "user",
+          "text": "go"
+        },
+        {
+          "id": "e",
+          "role": "system",
+          "text": "Please sign in",
+          "notice": "error"
+        },
+        {
+          "id": "a",
+          "role": "assistant",
+          "text": "after"
+        }
+      ]
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "blocks": []
+    },
+    "output": false
+  }
+]

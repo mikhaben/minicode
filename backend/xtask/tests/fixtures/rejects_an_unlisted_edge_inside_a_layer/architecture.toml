@@ -1,0 +1,16 @@
+# The layers and rules of this fixture.
+
+[layers]
+base = ["fx-kernel", "fx-store"]
+features = ["fx-files", "fx-git"]
+
+[layer-rules]
+order = ["base", "features"]
+
+[layer-rules.within]
+fx-store = ["fx-kernel"]
+
+[rules]
+target_os_cfg_only_in = ["crates/base/platform/**"]
+unsafe_allowed_in = ["crates/base/platform/**"]
+isolated_units_in = []

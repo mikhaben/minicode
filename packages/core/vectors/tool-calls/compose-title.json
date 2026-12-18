@@ -1,0 +1,221 @@
+[
+  {
+    "input": {
+      "kind": "execute",
+      "title": "bash",
+      "command": "cat package.json"
+    },
+    "output": "Read package.json"
+  },
+  {
+    "input": {
+      "kind": "execute",
+      "title": "Run pnpm test"
+    },
+    "output": "Run pnpm test"
+  },
+  {
+    "input": {
+      "kind": "execute",
+      "title": "Bash: npm run build"
+    },
+    "output": "npm run build"
+  },
+  {
+    "input": {
+      "kind": "execute",
+      "title": "shell - git log"
+    },
+    "output": "git log"
+  },
+  {
+    "input": {
+      "kind": "read",
+      "title": "Read",
+      "path": "src/a.ts"
+    },
+    "output": "Read src/a.ts"
+  },
+  {
+    "input": {
+      "kind": "read",
+      "title": "Reading file foo.md"
+    },
+    "output": "Read foo.md"
+  },
+  {
+    "input": {
+      "kind": "read",
+      "title": "read files"
+    },
+    "output": "Read files"
+  },
+  {
+    "input": {
+      "kind": "read",
+      "title": "Read file notes.md"
+    },
+    "output": "Read notes.md"
+  },
+  {
+    "input": {
+      "kind": "read",
+      "title": "Read",
+      "previewKind": "read"
+    },
+    "output": "Read"
+  },
+  {
+    "input": {
+      "kind": "search",
+      "title": "grep",
+      "query": "TODO"
+    },
+    "output": "Find TODO"
+  },
+  {
+    "input": {
+      "kind": "search",
+      "title": "Finding things"
+    },
+    "output": "Find things"
+  },
+  {
+    "input": {
+      "kind": "search",
+      "title": "findings"
+    },
+    "output": "Find findings"
+  },
+  {
+    "input": {
+      "kind": "agent",
+      "title": "Task Explore the repo"
+    },
+    "output": "Explore the repo"
+  },
+  {
+    "input": {
+      "kind": "agent",
+      "title": "agent"
+    },
+    "output": "Subagent"
+  },
+  {
+    "input": {
+      "kind": "skill",
+      "title": "skill review"
+    },
+    "output": "Skill /review"
+  },
+  {
+    "input": {
+      "kind": "other",
+      "skill": "/deploy",
+      "title": "x"
+    },
+    "output": "Skill /deploy"
+  },
+  {
+    "input": {
+      "title": "Skill  /foo"
+    },
+    "output": "Skill /foo"
+  },
+  {
+    "input": {
+      "title": "List ."
+    },
+    "output": "List ."
+  },
+  {
+    "input": {
+      "title": "Edit src/x.ts",
+      "kind": "edit"
+    },
+    "output": "Edit src/x.ts"
+  },
+  {
+    "input": {
+      "kind": "mcp",
+      "title": "mcp: tool"
+    },
+    "output": "mcp: tool"
+  },
+  {
+    "input": {
+      "kind": "fetch",
+      "title": "Fetch https://example.com"
+    },
+    "output": "Fetch https://example.com"
+  },
+  {
+    "input": {
+      "previewKind": "shell",
+      "title": "Shell",
+      "command": "/bin/zsh -lc 'ls src'",
+      "cwd": "/p"
+    },
+    "output": "List src"
+  },
+  {
+    "input": {
+      "previewKind": "shell",
+      "title": "Read src/a.ts",
+      "path": "lib/b.ts"
+    },
+    "output": "Read lib/b.ts"
+  },
+  {
+    "input": {
+      "previewKind": "shell",
+      "title": "find src",
+      "query": "*.md"
+    },
+    "output": "Find *.md"
+  },
+  {
+    "input": {
+      "kind": "execute",
+      "title": "cat /p/src/a.ts",
+      "cwd": "/p"
+    },
+    "output": "Read src/a.ts"
+  },
+  {
+    "input": {
+      "kind": "execute",
+      "title": "execute"
+    },
+    "output": "Shell"
+  },
+  {
+    "input": {
+      "kind": "execute",
+      "title": "",
+      "command": "git status\ngit diff"
+    },
+    "output": "git status"
+  },
+  {
+    "input": {
+      "kind": "READ ",
+      "title": "x",
+      "path": "  "
+    },
+    "output": "Read x"
+  },
+  {
+    "input": {
+      "kind": "other",
+      "title": "Update README.md"
+    },
+    "output": "Update README.md"
+  },
+  {
+    "input": {
+      "title": ""
+    },
+    "output": ""
+  }
+]

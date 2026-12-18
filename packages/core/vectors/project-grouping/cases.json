@@ -1,0 +1,75 @@
+[
+  {
+    "name": "a filter keeps the repository key but never acts on its hidden primary member",
+    "projects": [
+      {"machine":"local","path":"/repo","name":"p","repositoryKey":"host/owner/p","updatedAt":100,"hidden":true},
+      {"machine":"remote","path":"/repo","name":"p","repositoryKey":"host/owner/p","updatedAt":10}
+    ],
+    "merge":true,"primary":"local",
+    "groups":[{"key":"[\"repository\",\"host/owner/p\"]","members":[1],"representative":1}]
+  },
+  {
+    "name": "ambiguous same-machine copies stay separate even with another machine's matching checkout",
+    "projects": [
+      {"machine":"local","path":"/a","name":"p","repositoryKey":"host/owner/p","updatedAt":20},
+      {"machine":"local","path":"/b","name":"p","repositoryKey":"host/owner/p","updatedAt":10},
+      {"machine":"remote","path":"/p","name":"p","repositoryKey":"host/owner/p","updatedAt":30}
+    ],
+    "merge":true,"primary":"local",
+    "groups":[{"key":"[\"project\",\"local\",\"/a\"]","members":[0],"representative":0},{"key":"[\"project\",\"local\",\"/b\"]","members":[1],"representative":1},{"key":"[\"project\",\"remote\",\"/p\"]","members":[2],"representative":2}]
+  },
+  {
+    "name": "different repository subfolders never merge across machines",
+    "projects": [
+      {"machine":"local","path":"/repo/a","name":"a","repositoryKey":"host/owner/p//a","updatedAt":20},
+      {"machine":"remote","path":"/repo/b","name":"b","repositoryKey":"host/owner/p//b","updatedAt":30}
+    ],
+    "merge":true,"primary":"local",
+    "groups":[{"key":"[\"project\",\"local\",\"/repo/a\"]","members":[0],"representative":0},{"key":"[\"project\",\"remote\",\"/repo/b\"]","members":[1],"representative":1}]
+  },
+  {
+    "name": "one machine keeps its checkouts separate even with merging enabled",
+    "projects": [
+      {"machine":"local","path":"/work/p","name":"p","repositoryKey":"host/owner/p","updatedAt":20},
+      {"machine":"local","path":"/copy/p","name":"p","repositoryKey":"host/owner/p","updatedAt":10}
+    ],
+    "merge":true,"primary":"local",
+    "groups":[{"key":"[\"project\",\"local\",\"/work/p\"]","members":[0],"representative":0},{"key":"[\"project\",\"local\",\"/copy/p\"]","members":[1],"representative":1}]
+  },
+  {
+    "name": "same repository across machines merges and actions prefer this Mac over newer remote activity",
+    "projects": [
+      {"machine":"studio","path":"/work/p","name":"p","repositoryKey":"host/owner/p","updatedAt":20},
+      {"machine":"local","path":"/home/p","name":"p","repositoryKey":"host/owner/p","updatedAt":10}
+    ],
+    "merge":true,"primary":"local",
+    "groups":[{"key":"[\"repository\",\"host/owner/p\"]","members":[0,1],"representative":1}]
+  },
+  {
+    "name": "toggle off keeps physical checkouts separate",
+    "projects": [
+      {"machine":"studio","path":"/work/p","name":"p","repositoryKey":"host/owner/p","updatedAt":20},
+      {"machine":"local","path":"/home/p","name":"p","repositoryKey":"host/owner/p","updatedAt":10}
+    ],
+    "merge":false,"primary":"local",
+    "groups":[{"key":"[\"project\",\"studio\",\"/work/p\"]","members":[0],"representative":0},{"key":"[\"project\",\"local\",\"/home/p\"]","members":[1],"representative":1}]
+  },
+  {
+    "name": "no remote never merges even with identical project names and paths",
+    "projects": [
+      {"machine":"studio","path":"/work/p","name":"p","updatedAt":20},
+      {"machine":"local","path":"/work/p","name":"p","updatedAt":10}
+    ],
+    "merge":true,"primary":null,
+    "groups":[{"key":"[\"project\",\"studio\",\"/work/p\"]","members":[0],"representative":0},{"key":"[\"project\",\"local\",\"/work/p\"]","members":[1],"representative":1}]
+  },
+  {
+    "name": "without a primary member actions choose the most recently active machine",
+    "projects": [
+      {"machine":"studio","path":"/work/p","name":"p","repositoryKey":"host/owner/p","updatedAt":10},
+      {"machine":"server","path":"/srv/p","name":"p","repositoryKey":"host/owner/p","updatedAt":20}
+    ],
+    "merge":true,"primary":null,
+    "groups":[{"key":"[\"repository\",\"host/owner/p\"]","members":[0,1],"representative":1}]
+  }
+]

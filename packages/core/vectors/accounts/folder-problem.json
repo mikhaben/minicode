@@ -1,0 +1,58 @@
+[
+  {
+    "input": {
+      "harness": "claude",
+      "inspection": {
+        "path": "/x",
+        "found": [
+          "settings.json"
+        ]
+      }
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "harness": "claude",
+      "inspection": {
+        "path": "/x",
+        "found": [],
+        "error": "not_found"
+      }
+    },
+    "output": "No folder at /x."
+  },
+  {
+    "input": {
+      "harness": "codex",
+      "inspection": {
+        "path": "/x/f",
+        "found": [],
+        "error": "not_a_directory"
+      }
+    },
+    "output": "/x/f is a file."
+  },
+  {
+    "input": {
+      "harness": "pi",
+      "inspection": {
+        "path": "/y",
+        "found": [],
+        "error": "no_markers"
+      }
+    },
+    "output": "/y has no Pi files."
+  },
+  {
+    "input": {
+      "harness": "opencode",
+      "inspection": {
+        "path": "/z",
+        "found": [],
+        "error": "unknown"
+      }
+    },
+    "output": "/z can't be OpenCode's folder."
+  }
+]

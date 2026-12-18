@@ -1,0 +1,48 @@
+Imports System
+Imports System.Collections.Generic
+Imports System.Windows.Forms
+
+Public Class TallyWindow
+
+   Inherits Form
+
+   Private ReadOnly counts As New Dictionary(Of String, Integer)
+   Private lblTotal As Label
+
+   Public Shared Sub Main()
+      Application.Run(New TallyWindow())
+   End Sub
+
+   Public Sub New()
+      lblTotal = New Label()
+      With lblTotal
+         .AutoSize = True
+         .Text = "Nothing counted yet"
+         .Top = 12
+         .Left = 12
+      End With
+
+      Me.Text = "Tally"
+      ClientSize = New Drawing.Size(320, 96)
+      Controls.Add(lblTotal)
+      AddHandler Me.Click, AddressOf OnClicked
+   End Sub
+
+   ' Count one click per button, then show the running total.
+   Private Sub OnClicked(sender As Object, e As EventArgs)
+      Dim key As String = If(TypeOf e Is MouseEventArgs, CType(e, MouseEventArgs).Button.ToString(), "Other")
+      Dim current As Integer = 0
+      counts.TryGetValue(key, current)
+      counts(key) = current + 1
+      lblTotal.Text = $"{key}: {counts(key)} of {Total()} clicks"
+   End Sub
+
+   Private Function Total() As Integer
+      Dim sum As Integer = 0
+      For Each pair As KeyValuePair(Of String, Integer) In counts
+         sum += pair.Value
+      Next
+      Return sum
+   End Function
+
+End Class

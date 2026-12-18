@@ -1,0 +1,22 @@
+{"expect_stdin": {"type": "control_request", "request": {"subtype": "initialize"}}}
+{"emit": {"type": "control_response", "response": {"subtype": "success", "request_id": "mc_1", "response": {}}}}
+{"expect_stdin": {"type": "user"}}
+{"emit": {"type": "system", "subtype": "init", "session_id": "22222222-2222-4222-8222-222222222222", "model": "claude-sonnet-5", "capabilities": ["msg_lifecycle_v1", "interrupt_cancel_queued_v1"]}}
+{"emit": {"type": "system", "subtype": "session_state_changed", "state": "running", "session_id": "22222222-2222-4222-8222-222222222222"}}
+{"emit": {"type": "stream_event", "event": {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": "Working"}}}}
+{"expect_stdin": {"type": "control_request", "request": {"subtype": "interrupt"}}}
+{"emit": {"type": "result", "subtype": "error_during_execution", "is_error": true, "terminal_reason": "aborted_streaming", "session_id": "22222222-2222-4222-8222-222222222222"}}
+{"emit": {"type": "system", "subtype": "session_state_changed", "state": "idle", "session_id": "22222222-2222-4222-8222-222222222222"}}
+{"expect_stdin": {"type": "user"}}
+{"emit": {"type": "system", "subtype": "session_state_changed", "state": "running", "session_id": "22222222-2222-4222-8222-222222222222"}}
+{"emit": {"type": "stream_event", "event": {"type": "message_start", "message": {"id": "msg_21"}}}}
+{"emit": {"type": "stream_event", "event": {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": "Busy again"}}}}
+{"expect_stdin": {"type": "user", "priority": "next"}}
+{"respond": {"type": "command_lifecycle", "command_uuid": "$uuid", "state": "queued"}}
+{"respond": {"type": "command_lifecycle", "command_uuid": "$uuid", "state": "started"}}
+{"emit": {"type": "stream_event", "event": {"type": "message_stop"}}}
+{"emit": {"type": "stream_event", "event": {"type": "message_start", "message": {"id": "msg_22"}}}}
+{"emit": {"type": "stream_event", "event": {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": "Steered"}}}}
+{"pause": "agents.child_steered"}
+{"emit": {"type": "result", "subtype": "success", "is_error": false, "session_id": "22222222-2222-4222-8222-222222222222", "usage": {"input_tokens": 10, "output_tokens": 8}}}
+{"emit": {"type": "system", "subtype": "session_state_changed", "state": "idle", "session_id": "22222222-2222-4222-8222-222222222222"}}

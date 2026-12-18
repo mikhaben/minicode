@@ -1,0 +1,20 @@
+-- restock check for the lantern shop
+DECLARE
+   lamps_left  NUMBER(5);
+BEGIN
+   SELECT on_hand INTO lamps_left FROM stock
+      WHERE sku = 'HARBOR LANTERN'
+      FOR UPDATE OF on_hand;
+   IF lamps_left > 0 THEN  -- one can still be sold
+      UPDATE stock SET on_hand = on_hand - 1
+         WHERE sku = 'HARBOR LANTERN';
+      INSERT INTO sales_log
+         VALUES ('Harbor lantern sold', SYSDATE);
+   ELSE
+      INSERT INTO sales_log
+         VALUES ('Harbor lanterns sold out', SYSDATE);
+   END IF;
+   COMMIT;
+END;
+
+-- Lantern stock block for the syntax corpus

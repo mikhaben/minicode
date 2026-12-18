@@ -1,0 +1,14 @@
+{"expect_args_contain": ["app-server"]}
+{"expect_stdin": {"method": "initialize"}}
+{"respond": {"id": "$id", "result": {}}}
+{"expect_stdin": {"method": "initialized"}}
+{"expect_stdin": {"method": "thread/resume", "params": {"threadId": "thr_old"}}}
+{"respond": {"id": "$id", "error": {"code": -32600, "message": "session thr_old is archived; run `codex unarchive thr_old` to restore it"}}}
+{"expect_stdin": {"method": "thread/unarchive", "params": {"threadId": "thr_old"}}}
+{"respond": {"id": "$id", "result": {"thread": {"id": "thr_old"}}}}
+{"expect_stdin": {"method": "thread/resume", "params": {"threadId": "thr_old"}}}
+{"respond": {"id": "$id", "result": {"thread": {"id": "thr_old"}}}}
+{"expect_stdin": {"method": "turn/start", "params": {"threadId": "thr_old"}}}
+{"respond": {"id": "$id", "result": {"turn": {"id": "turn_1", "status": "inProgress"}}}}
+{"emit": {"method": "item/agentMessage/delta", "params": {"threadId": "thr_old", "turnId": "turn_1", "itemId": "msg_1", "delta": "Back again."}}}
+{"emit": {"method": "turn/completed", "params": {"threadId": "thr_old", "turn": {"id": "turn_1", "status": "completed"}}}}

@@ -1,0 +1,218 @@
+[
+  {
+    "input": {
+      "name": "shot.png",
+      "mimeType": "image/png",
+      "size": 1280
+    },
+    "output": {
+      "mime": "image/png",
+      "category": "image",
+      "meta": "PNG · 1.3 KB"
+    }
+  },
+  {
+    "input": {
+      "name": "photo",
+      "mimeType": "image/heic",
+      "size": 0
+    },
+    "output": {
+      "mime": "image/heic",
+      "category": "image",
+      "meta": "FILE · 0 B"
+    }
+  },
+  {
+    "input": {
+      "name": "Photo.HEIC",
+      "mimeType": "application/octet-stream",
+      "size": 1023
+    },
+    "output": {
+      "mime": "image/heic",
+      "category": "image",
+      "meta": "HEIC · 1023 B"
+    }
+  },
+  {
+    "input": {
+      "name": "scan.pdf",
+      "mimeType": "image/png",
+      "size": 1024
+    },
+    "output": {
+      "mime": "application/pdf",
+      "category": "file",
+      "meta": "PDF · 1.0 KB"
+    }
+  },
+  {
+    "input": {
+      "name": "notes.txt",
+      "mimeType": "",
+      "size": 10189
+    },
+    "output": {
+      "mime": "text/plain",
+      "category": "file",
+      "meta": "TXT · 10.0 KB"
+    }
+  },
+  {
+    "input": {
+      "name": "clip.mov",
+      "mimeType": "video/quicktime",
+      "size": 10240
+    },
+    "output": {
+      "mime": "video/quicktime",
+      "category": "video",
+      "meta": "MOV · 10 KB"
+    }
+  },
+  {
+    "input": {
+      "name": "song",
+      "mimeType": "audio/mpeg",
+      "size": 1048576
+    },
+    "output": {
+      "mime": "audio/mpeg",
+      "category": "audio",
+      "meta": "FILE · 1.0 MB"
+    }
+  },
+  {
+    "input": {
+      "name": "bundle.tar.gz",
+      "mimeType": "application/gzip",
+      "size": 26214400
+    },
+    "output": {
+      "mime": "application/gzip",
+      "category": "archive",
+      "meta": "GZ · 25 MB"
+    }
+  },
+  {
+    "input": {
+      "name": "backup.7Z",
+      "mimeType": "application/octet-stream",
+      "size": 1073741824
+    },
+    "output": {
+      "mime": "application/octet-stream",
+      "category": "archive",
+      "meta": "7Z · 1.0 GB"
+    }
+  },
+  {
+    "input": {
+      "name": ".zip",
+      "mimeType": "",
+      "size": 5497558138880
+    },
+    "output": {
+      "mime": "application/octet-stream",
+      "category": "archive",
+      "meta": "FILE · 5120 GB"
+    }
+  },
+  {
+    "input": {
+      "name": "archive.zip/inside",
+      "mimeType": "",
+      "size": 10188
+    },
+    "output": {
+      "mime": "application/octet-stream",
+      "category": "file",
+      "meta": "FILE · 9.9 KB"
+    }
+  },
+  {
+    "input": {
+      "name": "dir/",
+      "mimeType": "inode/directory",
+      "size": 10239
+    },
+    "output": {
+      "mime": "inode/directory",
+      "category": "file",
+      "meta": "FILE · 10.0 KB"
+    }
+  },
+  {
+    "input": {
+      "name": "/",
+      "mimeType": "",
+      "size": 2
+    },
+    "output": {
+      "mime": "application/octet-stream",
+      "category": "file",
+      "meta": "FILE · 2 B"
+    }
+  },
+  {
+    "input": {
+      "name": "report.final.docx",
+      "mimeType": "",
+      "size": 1536
+    },
+    "output": {
+      "mime": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "category": "file",
+      "meta": "DOCX · 1.5 KB"
+    }
+  },
+  {
+    "input": {
+      "name": "Makefile.longextension",
+      "mimeType": "text/x-makefile",
+      "size": 512000
+    },
+    "output": {
+      "mime": "text/x-makefile",
+      "category": "file",
+      "meta": "LONGE · 500 KB"
+    }
+  },
+  {
+    "input": {
+      "name": "trailing.",
+      "mimeType": "text/plain",
+      "size": 1
+    },
+    "output": {
+      "mime": "text/plain",
+      "category": "file",
+      "meta": "FILE · 1 B"
+    }
+  },
+  {
+    "input": {
+      "name": "café.SVG",
+      "mimeType": "",
+      "size": 2621
+    },
+    "output": {
+      "mime": "image/svg+xml",
+      "category": "image",
+      "meta": "SVG · 2.6 KB"
+    }
+  },
+  {
+    "input": {
+      "name": "notes.lua",
+      "mimeType": "application/octet-stream",
+      "size": 1025
+    },
+    "output": {
+      "mime": "text/plain",
+      "category": "file",
+      "meta": "LUA · 1.0 KB"
+    }
+  }
+]

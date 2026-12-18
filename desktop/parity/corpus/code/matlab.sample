@@ -1,0 +1,22 @@
+
+
+clear
+year = input('Enter a year: ');
+by4 = mod(year,4);
+by100 = mod(year,100);
+
+if by4==0 & by100~=0
+    'That year is a leap year'
+else
+    if mod(year,400)==0
+        'That year is a leap year (divisible by 400)'
+    else
+        if by4==0
+            'Divisible by 4, but a century: not a leap year'
+        else
+            'That year is not a leap year'
+        end
+    end
+end
+
+% leap-year rule: every 4 years, except centuries not divisible by 400

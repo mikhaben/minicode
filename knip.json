@@ -1,0 +1,38 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "includeEntryExports": true,
+  "ignore": [
+    "docs/plans/refs/**"
+  ],
+  "workspaces": {
+    ".": {
+      "entry": [
+        "scripts/**/*.mjs"
+      ]
+    },
+    "desktop": {
+      "entry": [
+        "**/*.test.{js,mjs,cjs,ts,mts,tsx}",
+        "**/*.test.node.mjs"
+      ]
+    },
+    "desktop/*": {
+      "entry": [
+        "**/*.test.{js,mjs,cjs,ts,mts,tsx}",
+        "**/*.test.node.mjs"
+      ]
+    },
+    "mobile/*": {
+      "entry": [
+        "**/*.test.{js,mjs,cjs,ts,mts,tsx}",
+        "**/*.test.node.mjs"
+      ]
+    },
+    "packages/*": {
+      "entry": [
+        "**/*.test.{js,mjs,cjs,ts,mts,tsx}",
+        "**/*.test.node.mjs"
+      ]
+    }
+  }
+}

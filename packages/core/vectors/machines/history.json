@@ -1,0 +1,586 @@
+[
+  {
+    "input": {
+      "history": [
+        {
+          "event": "disconnected",
+          "actor": "machine",
+          "at": 1000
+        },
+        {
+          "event": "paired",
+          "actor": "machine",
+          "at": 999
+        },
+        {
+          "event": "disconnected",
+          "actor": "machine",
+          "at": 998
+        },
+        {
+          "event": "paired",
+          "actor": "machine",
+          "at": 997
+        },
+        {
+          "event": "disconnected",
+          "actor": "machine",
+          "at": 996
+        },
+        {
+          "event": "paired",
+          "actor": "machine",
+          "at": 995
+        },
+        {
+          "event": "disconnected",
+          "actor": "machine",
+          "at": 994
+        },
+        {
+          "event": "paired",
+          "actor": "machine",
+          "at": 993
+        },
+        {
+          "event": "disconnected",
+          "actor": "machine",
+          "at": 992
+        },
+        {
+          "event": "paired",
+          "actor": "machine",
+          "at": 991
+        },
+        {
+          "event": "disconnected",
+          "actor": "machine",
+          "at": 990
+        },
+        {
+          "event": "paired",
+          "actor": "machine",
+          "at": 989
+        },
+        {
+          "event": "disconnected",
+          "actor": "machine",
+          "at": 988
+        },
+        {
+          "event": "paired",
+          "actor": "machine",
+          "at": 987
+        },
+        {
+          "event": "disconnected",
+          "actor": "machine",
+          "at": 986
+        },
+        {
+          "event": "paired",
+          "actor": "machine",
+          "at": 985
+        },
+        {
+          "event": "disconnected",
+          "actor": "machine",
+          "at": 984
+        },
+        {
+          "event": "paired",
+          "actor": "machine",
+          "at": 983
+        },
+        {
+          "event": "disconnected",
+          "actor": "machine",
+          "at": 982
+        },
+        {
+          "event": "paired",
+          "actor": "machine",
+          "at": 981
+        },
+        {
+          "event": "disconnected",
+          "actor": "machine",
+          "at": 980
+        },
+        {
+          "event": "paired",
+          "actor": "machine",
+          "at": 979
+        },
+        {
+          "event": "disconnected",
+          "actor": "machine",
+          "at": 978
+        },
+        {
+          "event": "paired",
+          "actor": "machine",
+          "at": 977
+        },
+        {
+          "event": "disconnected",
+          "actor": "machine",
+          "at": 976
+        },
+        {
+          "event": "paired",
+          "actor": "machine",
+          "at": 975
+        },
+        {
+          "event": "disconnected",
+          "actor": "machine",
+          "at": 974
+        },
+        {
+          "event": "paired",
+          "actor": "machine",
+          "at": 973
+        },
+        {
+          "event": "disconnected",
+          "actor": "machine",
+          "at": 972
+        },
+        {
+          "event": "paired",
+          "actor": "machine",
+          "at": 971
+        },
+        {
+          "event": "disconnected",
+          "actor": "machine",
+          "at": 970
+        },
+        {
+          "event": "paired",
+          "actor": "machine",
+          "at": 969
+        },
+        {
+          "event": "disconnected",
+          "actor": "machine",
+          "at": 968
+        },
+        {
+          "event": "paired",
+          "actor": "machine",
+          "at": 967
+        },
+        {
+          "event": "disconnected",
+          "actor": "machine",
+          "at": 966
+        },
+        {
+          "event": "paired",
+          "actor": "machine",
+          "at": 965
+        },
+        {
+          "event": "disconnected",
+          "actor": "machine",
+          "at": 964
+        },
+        {
+          "event": "paired",
+          "actor": "machine",
+          "at": 963
+        },
+        {
+          "event": "disconnected",
+          "actor": "machine",
+          "at": 962
+        },
+        {
+          "event": "paired",
+          "actor": "machine",
+          "at": 961
+        },
+        {
+          "event": "disconnected",
+          "actor": "machine",
+          "at": 960
+        },
+        {
+          "event": "paired",
+          "actor": "machine",
+          "at": 959
+        },
+        {
+          "event": "disconnected",
+          "actor": "machine",
+          "at": 958
+        },
+        {
+          "event": "paired",
+          "actor": "machine",
+          "at": 957
+        },
+        {
+          "event": "disconnected",
+          "actor": "machine",
+          "at": 956
+        },
+        {
+          "event": "paired",
+          "actor": "machine",
+          "at": 955
+        },
+        {
+          "event": "disconnected",
+          "actor": "machine",
+          "at": 954
+        },
+        {
+          "event": "paired",
+          "actor": "machine",
+          "at": 953
+        },
+        {
+          "event": "disconnected",
+          "actor": "machine",
+          "at": 952
+        },
+        {
+          "event": "paired",
+          "actor": "machine",
+          "at": 951
+        }
+      ],
+      "event": {
+        "event": "disconnected",
+        "actor": "this",
+        "at": 3
+      }
+    },
+    "output": {
+      "history": [
+        {
+          "event": "disconnected",
+          "actor": "this",
+          "at": 3
+        },
+        {
+          "event": "disconnected",
+          "actor": "machine",
+          "at": 1000
+        },
+        {
+          "event": "paired",
+          "actor": "machine",
+          "at": 999
+        },
+        {
+          "event": "disconnected",
+          "actor": "machine",
+          "at": 998
+        },
+        {
+          "event": "paired",
+          "actor": "machine",
+          "at": 997
+        },
+        {
+          "event": "disconnected",
+          "actor": "machine",
+          "at": 996
+        },
+        {
+          "event": "paired",
+          "actor": "machine",
+          "at": 995
+        },
+        {
+          "event": "disconnected",
+          "actor": "machine",
+          "at": 994
+        },
+        {
+          "event": "paired",
+          "actor": "machine",
+          "at": 993
+        },
+        {
+          "event": "disconnected",
+          "actor": "machine",
+          "at": 992
+        },
+        {
+          "event": "paired",
+          "actor": "machine",
+          "at": 991
+        },
+        {
+          "event": "disconnected",
+          "actor": "machine",
+          "at": 990
+        },
+        {
+          "event": "paired",
+          "actor": "machine",
+          "at": 989
+        },
+        {
+          "event": "disconnected",
+          "actor": "machine",
+          "at": 988
+        },
+        {
+          "event": "paired",
+          "actor": "machine",
+          "at": 987
+        },
+        {
+          "event": "disconnected",
+          "actor": "machine",
+          "at": 986
+        },
+        {
+          "event": "paired",
+          "actor": "machine",
+          "at": 985
+        },
+        {
+          "event": "disconnected",
+          "actor": "machine",
+          "at": 984
+        },
+        {
+          "event": "paired",
+          "actor": "machine",
+          "at": 983
+        },
+        {
+          "event": "disconnected",
+          "actor": "machine",
+          "at": 982
+        },
+        {
+          "event": "paired",
+          "actor": "machine",
+          "at": 981
+        },
+        {
+          "event": "disconnected",
+          "actor": "machine",
+          "at": 980
+        },
+        {
+          "event": "paired",
+          "actor": "machine",
+          "at": 979
+        },
+        {
+          "event": "disconnected",
+          "actor": "machine",
+          "at": 978
+        },
+        {
+          "event": "paired",
+          "actor": "machine",
+          "at": 977
+        },
+        {
+          "event": "disconnected",
+          "actor": "machine",
+          "at": 976
+        },
+        {
+          "event": "paired",
+          "actor": "machine",
+          "at": 975
+        },
+        {
+          "event": "disconnected",
+          "actor": "machine",
+          "at": 974
+        },
+        {
+          "event": "paired",
+          "actor": "machine",
+          "at": 973
+        },
+        {
+          "event": "disconnected",
+          "actor": "machine",
+          "at": 972
+        },
+        {
+          "event": "paired",
+          "actor": "machine",
+          "at": 971
+        },
+        {
+          "event": "disconnected",
+          "actor": "machine",
+          "at": 970
+        },
+        {
+          "event": "paired",
+          "actor": "machine",
+          "at": 969
+        },
+        {
+          "event": "disconnected",
+          "actor": "machine",
+          "at": 968
+        },
+        {
+          "event": "paired",
+          "actor": "machine",
+          "at": 967
+        },
+        {
+          "event": "disconnected",
+          "actor": "machine",
+          "at": 966
+        },
+        {
+          "event": "paired",
+          "actor": "machine",
+          "at": 965
+        },
+        {
+          "event": "disconnected",
+          "actor": "machine",
+          "at": 964
+        },
+        {
+          "event": "paired",
+          "actor": "machine",
+          "at": 963
+        },
+        {
+          "event": "disconnected",
+          "actor": "machine",
+          "at": 962
+        },
+        {
+          "event": "paired",
+          "actor": "machine",
+          "at": 961
+        },
+        {
+          "event": "disconnected",
+          "actor": "machine",
+          "at": 960
+        },
+        {
+          "event": "paired",
+          "actor": "machine",
+          "at": 959
+        },
+        {
+          "event": "disconnected",
+          "actor": "machine",
+          "at": 958
+        },
+        {
+          "event": "paired",
+          "actor": "machine",
+          "at": 957
+        },
+        {
+          "event": "disconnected",
+          "actor": "machine",
+          "at": 956
+        },
+        {
+          "event": "paired",
+          "actor": "machine",
+          "at": 955
+        },
+        {
+          "event": "disconnected",
+          "actor": "machine",
+          "at": 954
+        },
+        {
+          "event": "paired",
+          "actor": "machine",
+          "at": 953
+        },
+        {
+          "event": "disconnected",
+          "actor": "machine",
+          "at": 952
+        }
+      ],
+      "limit": 50,
+      "page": 20
+    }
+  },
+  {
+    "input": {
+      "history": [],
+      "event": {
+        "event": "paired",
+        "at": 1
+      }
+    },
+    "output": {
+      "history": [
+        {
+          "event": "paired",
+          "at": 1
+        }
+      ],
+      "limit": 50,
+      "page": 20
+    }
+  },
+  {
+    "input": {
+      "title": {
+        "event": "paired",
+        "at": 1
+      }
+    },
+    "output": "Paired"
+  },
+  {
+    "input": {
+      "title": {
+        "event": "disconnected",
+        "at": 2
+      }
+    },
+    "output": "Disconnected"
+  },
+  {
+    "input": {
+      "title": {
+        "event": "disconnected",
+        "actor": "this",
+        "at": 3
+      }
+    },
+    "output": "Disconnected by this iPhone"
+  },
+  {
+    "input": {
+      "title": {
+        "event": "disconnected",
+        "actor": "machine",
+        "at": 4
+      }
+    },
+    "output": "Disconnected by Studio"
+  },
+  {
+    "input": {
+      "title": {
+        "event": "accessEnded",
+        "actor": "this",
+        "at": 5
+      }
+    },
+    "output": "Access ended"
+  }
+]

@@ -1,0 +1,2506 @@
+[
+  {
+    "input": {
+      "name": "the first viewport",
+      "reveals": {},
+      "canStageHunk": true,
+      "viewTop": 0,
+      "viewBottom": 300,
+      "overscan": 0,
+      "original": {
+        "template": "row {i}\n",
+        "count": 200
+      },
+      "current": {
+        "template": "row {i}\n",
+        "count": 200,
+        "replace": [
+          [
+            40,
+            "changed 40\n"
+          ],
+          [
+            120,
+            ""
+          ],
+          [
+            190,
+            "changed 190\nadded\n"
+          ]
+        ]
+      }
+    },
+    "output": {
+      "rows": [
+        {
+          "type": "fold",
+          "id": "fold-0",
+          "hidden": 37,
+          "height": 32
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 37",
+            "oldNumber": 38,
+            "newNumber": 38
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 38",
+            "oldNumber": 39,
+            "newNumber": 39
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 39",
+            "oldNumber": 40,
+            "newNumber": 40
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "del",
+            "text": "row 40",
+            "oldNumber": 41,
+            "newNumber": null,
+            "pos": 270
+          },
+          "stage": true,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "add",
+            "text": "changed 40",
+            "oldNumber": null,
+            "newNumber": 41,
+            "pos": 270
+          },
+          "stage": true,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 41",
+            "oldNumber": 42,
+            "newNumber": 42
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 42",
+            "oldNumber": 43,
+            "newNumber": 43
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 43",
+            "oldNumber": 44,
+            "newNumber": 44
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "fold",
+          "id": "fold-1",
+          "hidden": 73,
+          "height": 32
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 117",
+            "oldNumber": 118,
+            "newNumber": 118
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 118",
+            "oldNumber": 119,
+            "newNumber": 119
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 119",
+            "oldNumber": 120,
+            "newNumber": 120
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "del",
+            "text": "row 120",
+            "oldNumber": 121,
+            "newNumber": null,
+            "pos": 854
+          },
+          "stage": true,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 121",
+            "oldNumber": 122,
+            "newNumber": 121
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 122",
+            "oldNumber": 123,
+            "newNumber": 122
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 123",
+            "oldNumber": 124,
+            "newNumber": 123
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "fold",
+          "id": "fold-2",
+          "hidden": 63,
+          "height": 32
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 187",
+            "oldNumber": 188,
+            "newNumber": 187
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 188",
+            "oldNumber": 189,
+            "newNumber": 188
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 189",
+            "oldNumber": 190,
+            "newNumber": 189
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "del",
+            "text": "row 190",
+            "oldNumber": 191,
+            "newNumber": null,
+            "pos": 1406
+          },
+          "stage": true,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "add",
+            "text": "changed 190",
+            "oldNumber": null,
+            "newNumber": 190,
+            "pos": 1406
+          },
+          "stage": true,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "add",
+            "text": "added",
+            "oldNumber": null,
+            "newNumber": 191,
+            "pos": 1406
+          },
+          "stage": true,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 191",
+            "oldNumber": 192,
+            "newNumber": 192
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 192",
+            "oldNumber": 193,
+            "newNumber": 193
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 193",
+            "oldNumber": 194,
+            "newNumber": 194
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "fold",
+          "id": "fold-3",
+          "hidden": 6,
+          "height": 32
+        }
+      ],
+      "window": {
+        "start": 0,
+        "end": 14,
+        "padTop": 0,
+        "padBottom": 304
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "window_rows at the last viewport",
+      "reveals": {},
+      "canStageHunk": true,
+      "viewTop": 400,
+      "viewBottom": 700,
+      "overscan": 0,
+      "original": {
+        "template": "row {i}\n",
+        "count": 200
+      },
+      "current": {
+        "template": "row {i}\n",
+        "count": 200,
+        "replace": [
+          [
+            40,
+            "changed 40\n"
+          ],
+          [
+            120,
+            ""
+          ],
+          [
+            190,
+            "changed 190\nadded\n"
+          ]
+        ]
+      }
+    },
+    "output": {
+      "rows": [
+        {
+          "type": "fold",
+          "id": "fold-0",
+          "hidden": 37,
+          "height": 32
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 37",
+            "oldNumber": 38,
+            "newNumber": 38
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 38",
+            "oldNumber": 39,
+            "newNumber": 39
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 39",
+            "oldNumber": 40,
+            "newNumber": 40
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "del",
+            "text": "row 40",
+            "oldNumber": 41,
+            "newNumber": null,
+            "pos": 270
+          },
+          "stage": true,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "add",
+            "text": "changed 40",
+            "oldNumber": null,
+            "newNumber": 41,
+            "pos": 270
+          },
+          "stage": true,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 41",
+            "oldNumber": 42,
+            "newNumber": 42
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 42",
+            "oldNumber": 43,
+            "newNumber": 43
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 43",
+            "oldNumber": 44,
+            "newNumber": 44
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "fold",
+          "id": "fold-1",
+          "hidden": 73,
+          "height": 32
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 117",
+            "oldNumber": 118,
+            "newNumber": 118
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 118",
+            "oldNumber": 119,
+            "newNumber": 119
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 119",
+            "oldNumber": 120,
+            "newNumber": 120
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "del",
+            "text": "row 120",
+            "oldNumber": 121,
+            "newNumber": null,
+            "pos": 854
+          },
+          "stage": true,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 121",
+            "oldNumber": 122,
+            "newNumber": 121
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 122",
+            "oldNumber": 123,
+            "newNumber": 122
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 123",
+            "oldNumber": 124,
+            "newNumber": 123
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "fold",
+          "id": "fold-2",
+          "hidden": 63,
+          "height": 32
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 187",
+            "oldNumber": 188,
+            "newNumber": 187
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 188",
+            "oldNumber": 189,
+            "newNumber": 188
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 189",
+            "oldNumber": 190,
+            "newNumber": 189
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "del",
+            "text": "row 190",
+            "oldNumber": 191,
+            "newNumber": null,
+            "pos": 1406
+          },
+          "stage": true,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "add",
+            "text": "changed 190",
+            "oldNumber": null,
+            "newNumber": 190,
+            "pos": 1406
+          },
+          "stage": true,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "add",
+            "text": "added",
+            "oldNumber": null,
+            "newNumber": 191,
+            "pos": 1406
+          },
+          "stage": true,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 191",
+            "oldNumber": 192,
+            "newNumber": 192
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 192",
+            "oldNumber": 193,
+            "newNumber": 193
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 193",
+            "oldNumber": 194,
+            "newNumber": 194
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "fold",
+          "id": "fold-3",
+          "hidden": 6,
+          "height": 32
+        }
+      ],
+      "window": {
+        "start": 18,
+        "end": 28,
+        "padTop": 396,
+        "padBottom": 0
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "a revealed fold head and tail",
+      "reveals": {
+        "fold-1": {
+          "start": 5,
+          "end": 2
+        }
+      },
+      "canStageHunk": false,
+      "viewTop": 100.5,
+      "viewBottom": 340.25,
+      "overscan": 40,
+      "original": {
+        "template": "row {i}\n",
+        "count": 200
+      },
+      "current": {
+        "template": "row {i}\n",
+        "count": 200,
+        "replace": [
+          [
+            40,
+            "changed 40\n"
+          ],
+          [
+            120,
+            ""
+          ],
+          [
+            190,
+            "changed 190\nadded\n"
+          ]
+        ]
+      }
+    },
+    "output": {
+      "rows": [
+        {
+          "type": "fold",
+          "id": "fold-0",
+          "hidden": 37,
+          "height": 32
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 37",
+            "oldNumber": 38,
+            "newNumber": 38
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 38",
+            "oldNumber": 39,
+            "newNumber": 39
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 39",
+            "oldNumber": 40,
+            "newNumber": 40
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "del",
+            "text": "row 40",
+            "oldNumber": 41,
+            "newNumber": null,
+            "pos": 270
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "add",
+            "text": "changed 40",
+            "oldNumber": null,
+            "newNumber": 41,
+            "pos": 270
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 41",
+            "oldNumber": 42,
+            "newNumber": 42
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 42",
+            "oldNumber": 43,
+            "newNumber": 43
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 43",
+            "oldNumber": 44,
+            "newNumber": 44
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 44",
+            "oldNumber": 45,
+            "newNumber": 45
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 45",
+            "oldNumber": 46,
+            "newNumber": 46
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 46",
+            "oldNumber": 47,
+            "newNumber": 47
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 47",
+            "oldNumber": 48,
+            "newNumber": 48
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 48",
+            "oldNumber": 49,
+            "newNumber": 49
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "fold",
+          "id": "fold-1",
+          "hidden": 66,
+          "height": 32
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 115",
+            "oldNumber": 116,
+            "newNumber": 116
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 116",
+            "oldNumber": 117,
+            "newNumber": 117
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 117",
+            "oldNumber": 118,
+            "newNumber": 118
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 118",
+            "oldNumber": 119,
+            "newNumber": 119
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 119",
+            "oldNumber": 120,
+            "newNumber": 120
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "del",
+            "text": "row 120",
+            "oldNumber": 121,
+            "newNumber": null,
+            "pos": 854
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 121",
+            "oldNumber": 122,
+            "newNumber": 121
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 122",
+            "oldNumber": 123,
+            "newNumber": 122
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 123",
+            "oldNumber": 124,
+            "newNumber": 123
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "fold",
+          "id": "fold-2",
+          "hidden": 63,
+          "height": 32
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 187",
+            "oldNumber": 188,
+            "newNumber": 187
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 188",
+            "oldNumber": 189,
+            "newNumber": 188
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 189",
+            "oldNumber": 190,
+            "newNumber": 189
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "del",
+            "text": "row 190",
+            "oldNumber": 191,
+            "newNumber": null,
+            "pos": 1406
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "add",
+            "text": "changed 190",
+            "oldNumber": null,
+            "newNumber": 190,
+            "pos": 1406
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "add",
+            "text": "added",
+            "oldNumber": null,
+            "newNumber": 191,
+            "pos": 1406
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 191",
+            "oldNumber": 192,
+            "newNumber": 192
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 192",
+            "oldNumber": 193,
+            "newNumber": 193
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 193",
+            "oldNumber": 194,
+            "newNumber": 194
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "fold",
+          "id": "fold-3",
+          "hidden": 6,
+          "height": 32
+        }
+      ],
+      "window": {
+        "start": 2,
+        "end": 18,
+        "padTop": 52,
+        "padBottom": 364
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "a fully revealed fold",
+      "reveals": {
+        "fold-0": {
+          "start": 400,
+          "end": 0
+        }
+      },
+      "canStageHunk": true,
+      "viewTop": 0,
+      "viewBottom": 200,
+      "overscan": 1200,
+      "original": {
+        "template": "row {i}\n",
+        "count": 200
+      },
+      "current": {
+        "template": "row {i}\n",
+        "count": 200,
+        "replace": [
+          [
+            40,
+            "changed 40\n"
+          ],
+          [
+            120,
+            ""
+          ],
+          [
+            190,
+            "changed 190\nadded\n"
+          ]
+        ]
+      }
+    },
+    "output": {
+      "rows": [
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 0",
+            "oldNumber": 1,
+            "newNumber": 1
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 1",
+            "oldNumber": 2,
+            "newNumber": 2
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 2",
+            "oldNumber": 3,
+            "newNumber": 3
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 3",
+            "oldNumber": 4,
+            "newNumber": 4
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 4",
+            "oldNumber": 5,
+            "newNumber": 5
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 5",
+            "oldNumber": 6,
+            "newNumber": 6
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 6",
+            "oldNumber": 7,
+            "newNumber": 7
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 7",
+            "oldNumber": 8,
+            "newNumber": 8
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 8",
+            "oldNumber": 9,
+            "newNumber": 9
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 9",
+            "oldNumber": 10,
+            "newNumber": 10
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 10",
+            "oldNumber": 11,
+            "newNumber": 11
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 11",
+            "oldNumber": 12,
+            "newNumber": 12
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 12",
+            "oldNumber": 13,
+            "newNumber": 13
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 13",
+            "oldNumber": 14,
+            "newNumber": 14
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 14",
+            "oldNumber": 15,
+            "newNumber": 15
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 15",
+            "oldNumber": 16,
+            "newNumber": 16
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 16",
+            "oldNumber": 17,
+            "newNumber": 17
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 17",
+            "oldNumber": 18,
+            "newNumber": 18
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 18",
+            "oldNumber": 19,
+            "newNumber": 19
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 19",
+            "oldNumber": 20,
+            "newNumber": 20
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 20",
+            "oldNumber": 21,
+            "newNumber": 21
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 21",
+            "oldNumber": 22,
+            "newNumber": 22
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 22",
+            "oldNumber": 23,
+            "newNumber": 23
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 23",
+            "oldNumber": 24,
+            "newNumber": 24
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 24",
+            "oldNumber": 25,
+            "newNumber": 25
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 25",
+            "oldNumber": 26,
+            "newNumber": 26
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 26",
+            "oldNumber": 27,
+            "newNumber": 27
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 27",
+            "oldNumber": 28,
+            "newNumber": 28
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 28",
+            "oldNumber": 29,
+            "newNumber": 29
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 29",
+            "oldNumber": 30,
+            "newNumber": 30
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 30",
+            "oldNumber": 31,
+            "newNumber": 31
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 31",
+            "oldNumber": 32,
+            "newNumber": 32
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 32",
+            "oldNumber": 33,
+            "newNumber": 33
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 33",
+            "oldNumber": 34,
+            "newNumber": 34
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 34",
+            "oldNumber": 35,
+            "newNumber": 35
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 35",
+            "oldNumber": 36,
+            "newNumber": 36
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 36",
+            "oldNumber": 37,
+            "newNumber": 37
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 37",
+            "oldNumber": 38,
+            "newNumber": 38
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 38",
+            "oldNumber": 39,
+            "newNumber": 39
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 39",
+            "oldNumber": 40,
+            "newNumber": 40
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "del",
+            "text": "row 40",
+            "oldNumber": 41,
+            "newNumber": null,
+            "pos": 270
+          },
+          "stage": true,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "add",
+            "text": "changed 40",
+            "oldNumber": null,
+            "newNumber": 41,
+            "pos": 270
+          },
+          "stage": true,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 41",
+            "oldNumber": 42,
+            "newNumber": 42
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 42",
+            "oldNumber": 43,
+            "newNumber": 43
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 43",
+            "oldNumber": 44,
+            "newNumber": 44
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "fold",
+          "id": "fold-1",
+          "hidden": 73,
+          "height": 32
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 117",
+            "oldNumber": 118,
+            "newNumber": 118
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 118",
+            "oldNumber": 119,
+            "newNumber": 119
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 119",
+            "oldNumber": 120,
+            "newNumber": 120
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "del",
+            "text": "row 120",
+            "oldNumber": 121,
+            "newNumber": null,
+            "pos": 854
+          },
+          "stage": true,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 121",
+            "oldNumber": 122,
+            "newNumber": 121
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 122",
+            "oldNumber": 123,
+            "newNumber": 122
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 123",
+            "oldNumber": 124,
+            "newNumber": 123
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "fold",
+          "id": "fold-2",
+          "hidden": 63,
+          "height": 32
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 187",
+            "oldNumber": 188,
+            "newNumber": 187
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 188",
+            "oldNumber": 189,
+            "newNumber": 188
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 189",
+            "oldNumber": 190,
+            "newNumber": 189
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "del",
+            "text": "row 190",
+            "oldNumber": 191,
+            "newNumber": null,
+            "pos": 1406
+          },
+          "stage": true,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "add",
+            "text": "changed 190",
+            "oldNumber": null,
+            "newNumber": 190,
+            "pos": 1406
+          },
+          "stage": true,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "add",
+            "text": "added",
+            "oldNumber": null,
+            "newNumber": 191,
+            "pos": 1406
+          },
+          "stage": true,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 191",
+            "oldNumber": 192,
+            "newNumber": 192
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 192",
+            "oldNumber": 193,
+            "newNumber": 193
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 193",
+            "oldNumber": 194,
+            "newNumber": 194
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "fold",
+          "id": "fold-3",
+          "hidden": 6,
+          "height": 32
+        }
+      ],
+      "window": {
+        "start": 0,
+        "end": 64,
+        "padTop": 0,
+        "padBottom": 0
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "past the end",
+      "reveals": {},
+      "canStageHunk": false,
+      "viewTop": 5000,
+      "viewBottom": 5400,
+      "overscan": 100,
+      "original": {
+        "template": "row {i}\n",
+        "count": 200
+      },
+      "current": {
+        "template": "row {i}\n",
+        "count": 200,
+        "replace": [
+          [
+            40,
+            "changed 40\n"
+          ],
+          [
+            120,
+            ""
+          ],
+          [
+            190,
+            "changed 190\nadded\n"
+          ]
+        ]
+      }
+    },
+    "output": {
+      "rows": [
+        {
+          "type": "fold",
+          "id": "fold-0",
+          "hidden": 37,
+          "height": 32
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 37",
+            "oldNumber": 38,
+            "newNumber": 38
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 38",
+            "oldNumber": 39,
+            "newNumber": 39
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 39",
+            "oldNumber": 40,
+            "newNumber": 40
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "del",
+            "text": "row 40",
+            "oldNumber": 41,
+            "newNumber": null,
+            "pos": 270
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "add",
+            "text": "changed 40",
+            "oldNumber": null,
+            "newNumber": 41,
+            "pos": 270
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 41",
+            "oldNumber": 42,
+            "newNumber": 42
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 42",
+            "oldNumber": 43,
+            "newNumber": 43
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 43",
+            "oldNumber": 44,
+            "newNumber": 44
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "fold",
+          "id": "fold-1",
+          "hidden": 73,
+          "height": 32
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 117",
+            "oldNumber": 118,
+            "newNumber": 118
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 118",
+            "oldNumber": 119,
+            "newNumber": 119
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 119",
+            "oldNumber": 120,
+            "newNumber": 120
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "del",
+            "text": "row 120",
+            "oldNumber": 121,
+            "newNumber": null,
+            "pos": 854
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 121",
+            "oldNumber": 122,
+            "newNumber": 121
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 122",
+            "oldNumber": 123,
+            "newNumber": 122
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 123",
+            "oldNumber": 124,
+            "newNumber": 123
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "fold",
+          "id": "fold-2",
+          "hidden": 63,
+          "height": 32
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 187",
+            "oldNumber": 188,
+            "newNumber": 187
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 188",
+            "oldNumber": 189,
+            "newNumber": 188
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 189",
+            "oldNumber": 190,
+            "newNumber": 189
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "del",
+            "text": "row 190",
+            "oldNumber": 191,
+            "newNumber": null,
+            "pos": 1406
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "add",
+            "text": "changed 190",
+            "oldNumber": null,
+            "newNumber": 190,
+            "pos": 1406
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "add",
+            "text": "added",
+            "oldNumber": null,
+            "newNumber": 191,
+            "pos": 1406
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 191",
+            "oldNumber": 192,
+            "newNumber": 192
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 192",
+            "oldNumber": 193,
+            "newNumber": 193
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 193",
+            "oldNumber": 194,
+            "newNumber": 194
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "fold",
+          "id": "fold-3",
+          "hidden": 6,
+          "height": 32
+        }
+      ],
+      "window": {
+        "start": 28,
+        "end": 28,
+        "padTop": 608,
+        "padBottom": 0
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "above the top",
+      "reveals": {},
+      "canStageHunk": false,
+      "viewTop": -800,
+      "viewBottom": -500,
+      "overscan": 100,
+      "original": {
+        "template": "row {i}\n",
+        "count": 200
+      },
+      "current": {
+        "template": "row {i}\n",
+        "count": 200,
+        "replace": [
+          [
+            40,
+            "changed 40\n"
+          ],
+          [
+            120,
+            ""
+          ],
+          [
+            190,
+            "changed 190\nadded\n"
+          ]
+        ]
+      }
+    },
+    "output": {
+      "rows": [
+        {
+          "type": "fold",
+          "id": "fold-0",
+          "hidden": 37,
+          "height": 32
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 37",
+            "oldNumber": 38,
+            "newNumber": 38
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 38",
+            "oldNumber": 39,
+            "newNumber": 39
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 39",
+            "oldNumber": 40,
+            "newNumber": 40
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "del",
+            "text": "row 40",
+            "oldNumber": 41,
+            "newNumber": null,
+            "pos": 270
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "add",
+            "text": "changed 40",
+            "oldNumber": null,
+            "newNumber": 41,
+            "pos": 270
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 41",
+            "oldNumber": 42,
+            "newNumber": 42
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 42",
+            "oldNumber": 43,
+            "newNumber": 43
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 43",
+            "oldNumber": 44,
+            "newNumber": 44
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "fold",
+          "id": "fold-1",
+          "hidden": 73,
+          "height": 32
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 117",
+            "oldNumber": 118,
+            "newNumber": 118
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 118",
+            "oldNumber": 119,
+            "newNumber": 119
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 119",
+            "oldNumber": 120,
+            "newNumber": 120
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "del",
+            "text": "row 120",
+            "oldNumber": 121,
+            "newNumber": null,
+            "pos": 854
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 121",
+            "oldNumber": 122,
+            "newNumber": 121
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 122",
+            "oldNumber": 123,
+            "newNumber": 122
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 123",
+            "oldNumber": 124,
+            "newNumber": 123
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "fold",
+          "id": "fold-2",
+          "hidden": 63,
+          "height": 32
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 187",
+            "oldNumber": 188,
+            "newNumber": 187
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 188",
+            "oldNumber": 189,
+            "newNumber": 188
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 189",
+            "oldNumber": 190,
+            "newNumber": 189
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "del",
+            "text": "row 190",
+            "oldNumber": 191,
+            "newNumber": null,
+            "pos": 1406
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "add",
+            "text": "changed 190",
+            "oldNumber": null,
+            "newNumber": 190,
+            "pos": 1406
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "add",
+            "text": "added",
+            "oldNumber": null,
+            "newNumber": 191,
+            "pos": 1406
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 191",
+            "oldNumber": 192,
+            "newNumber": 192
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 192",
+            "oldNumber": 193,
+            "newNumber": 193
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "line",
+          "line": {
+            "kind": "context",
+            "text": "row 193",
+            "oldNumber": 194,
+            "newNumber": 194
+          },
+          "stage": false,
+          "height": 20
+        },
+        {
+          "type": "fold",
+          "id": "fold-3",
+          "hidden": 6,
+          "height": 32
+        }
+      ],
+      "window": {
+        "start": 0,
+        "end": 0,
+        "padTop": 0,
+        "padBottom": 608
+      }
+    }
+  }
+]

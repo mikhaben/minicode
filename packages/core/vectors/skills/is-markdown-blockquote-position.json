@@ -1,0 +1,58 @@
+[
+  {
+    "input": {
+      "text": "/one\n> /two\n@file",
+      "position": 0
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "text": "/one\n> /two\n@file",
+      "position": 7
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "text": "/one\n> /two\n@file",
+      "position": 12
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "text": "   > three spaces",
+      "position": 6
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "text": "    > four spaces",
+      "position": 7
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "text": ">",
+      "position": 1
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "text": "> quote",
+      "position": 0
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "text": "x",
+      "position": 40
+    },
+    "output": false
+  }
+]

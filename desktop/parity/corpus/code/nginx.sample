@@ -1,0 +1,64 @@
+user       app staff;  ## Default: nobody
+worker_processes  auto;  ## Default: 1
+error_log  /var/log/nginx/error.log warn;
+pid        /run/nginx.pid;
+worker_rlimit_nofile 16384;
+
+events {
+  worker_connections  2048;  ## Default: 1024
+}
+
+http {
+  include    mime.types;
+  include    /etc/nginx/conf.d/headers.conf;
+  index    index.html;
+
+  default_type application/octet-stream;
+  log_format   timed '$remote_addr [$time_local] "$request" '
+    '$status $request_time "$http_user_agent"';
+  access_log   /var/log/nginx/access.log  timed;
+  sendfile     on;
+  gzip         on;
+  client_max_body_size 20m; # photo uploads
+
+  server { # static site
+    listen       80;
+    server_name  photos.example www.photos.example;
+    root         /srv/photos/public;
+
+    location ~* \.(jpg|png|webp)$ {
+      expires 7d;
+      add_header Cache-Control "public";
+    }
+  }
+
+  server { # app behind a proxy
+    listen       443 ssl;
+    server_name  app.photos.example;
+    ssl_certificate     /etc/ssl/app.pem;
+
+    # uploads go straight to the storage service
+    location ^~ /upload/ {
+      proxy_pass      http://127.0.0.1:9000;
+      proxy_set_header Host $host;
+    }
+
+    # everything else
+    location / {
+      try_files $uri $uri/ @app;
+    }
+
+    location @app {
+      proxy_pass      http://app_pool;
+    }
+  }
+
+  upstream app_pool {
+    least_conn;
+    server 10.0.0.11:3000 weight=3;
+    server 10.0.0.12:3000;
+    server 10.0.0.13:3000 backup;
+  }
+}
+
+# photo site configuration

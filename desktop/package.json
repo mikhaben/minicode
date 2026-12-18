@@ -1,0 +1,17 @@
+{
+  "name": "@minicode/desktop",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "cargo build --locked --bin minicode-native --bin minibot-native",
+    "check:capabilities": "node scripts/check-capabilities.mjs",
+    "install:app": "node scripts/install-app.mjs",
+    "install:widget": "node scripts/install-widget.mjs",
+    "typecheck": "tsc --noEmit -p scripts",
+    "test": "node --test scripts/*.test.node.mjs scripts/*.test.mjs scripts/docker/*.test.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:tooling"
+  }
+}

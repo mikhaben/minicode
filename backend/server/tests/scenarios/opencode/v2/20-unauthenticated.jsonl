@@ -1,0 +1,4 @@
+# P3-D4: a server that answers without its password is refused
+{"http_listen": {"ready_line": "opencode server listening on http://127.0.0.1:{port}"}}
+{"expect_http": {"method": "GET", "path": "/api/info", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": "none"}}
+{"http_respond": {"status": 200, "body": {"version": "2.0.22"}}}

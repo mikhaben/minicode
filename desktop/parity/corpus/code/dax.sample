@@ -1,0 +1,20 @@
+--  Late shipments per warehouse, with a placeholder
+--  for warehouses that have no supervisor on record
+EVALUATE
+ADDCOLUMNS (
+    FILTER ( VALUES ( Warehouse[Warehouse Name] ), NOT ISBLANK ( Warehouse[Warehouse Name] ) ),
+    "Supervisor",
+        COALESCE ( CALCULATE ( MAX ( Warehouse[Supervisor] ) ), "-- vacant --" ),
+    "Late orders",
+        CALCULATE (
+            COUNTROWS ( Orders ),
+            Orders[Shipped Date] > Orders[Promised Date]
+        ),
+    "Late share",
+        DIVIDE (
+            CALCULATE ( COUNTROWS ( Orders ), Orders[Shipped Date] > Orders[Promised Date] ),
+            COUNTROWS ( Orders ),
+            0
+        )
+)
+ORDER BY [Late orders] DESC

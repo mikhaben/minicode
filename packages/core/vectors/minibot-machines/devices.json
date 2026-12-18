@@ -1,0 +1,79 @@
+[
+  {
+    "input": [],
+    "output": {
+      "groups": [],
+      "count": "Loading devices…",
+      "renamable": []
+    }
+  },
+  {
+    "input": [
+      {
+        "deviceId": "phone",
+        "name": "phone",
+        "kind": "desktop",
+        "app": "minibot",
+        "createdAt": 1,
+        "lastSeenAt": 2
+      },
+      {
+        "deviceId": "mac",
+        "name": "mac",
+        "kind": "desktop",
+        "app": "minicode",
+        "createdAt": 1,
+        "lastSeenAt": 2
+      },
+      {
+        "deviceId": "this",
+        "name": "this",
+        "kind": "desktop",
+        "app": "minibot",
+        "createdAt": 1,
+        "lastSeenAt": 2
+      },
+      {
+        "deviceId": "cli",
+        "name": "cli",
+        "kind": "desktop",
+        "app": "other",
+        "createdAt": 1,
+        "lastSeenAt": 2
+      }
+    ],
+    "output": {
+      "groups": [
+        {
+          "app": "minibot",
+          "label": "MiniBot",
+          "devices": [
+            "phone",
+            "this"
+          ]
+        },
+        {
+          "app": "minicode",
+          "label": "Minicode",
+          "devices": [
+            "mac"
+          ]
+        },
+        {
+          "app": "other",
+          "label": "other",
+          "devices": [
+            "cli"
+          ]
+        }
+      ],
+      "count": "4 devices",
+      "renamable": [
+        false,
+        false,
+        true,
+        false
+      ]
+    }
+  }
+]

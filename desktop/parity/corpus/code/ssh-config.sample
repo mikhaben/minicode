@@ -1,0 +1,37 @@
+### defaults for every host ##
+Host *
+     AddKeysToAgent yes
+     ForwardAgent no
+     IdentitiesOnly yes
+     User builder
+     Port 22
+     ServerAliveInterval 30
+     ServerAliveCountMax 4
+
+## build machine on a custom port ##
+Host ci-runner
+     HostName runner.build.example
+     User ci
+     Port 2222
+     IdentityFile ~/.ssh/ci_runner_ed25519
+
+## Raspberry Pi in the garage ##
+Host garage-pi
+     HostName 10.0.0.42
+     User pi
+     IdentityFile ~/.ssh/garage_pi.key
+
+## lab hosts reached through a bastion ##
+## $ ssh lab-db ##
+Host lab-db lab-cache
+     HostName 172.16.4.10
+     User admin
+     ProxyJump bastion.lab.example
+
+## local port forward for the dashboard ##
+## $ ssh -f -N dashboard ##
+Host dashboard
+    HostName bastion.lab.example
+    User viewer
+    LocalForward 8443 172.16.4.20:443
+    ProxyCommand  ssh viewer@bastion.lab.example -W %h:%p 2> /dev/null

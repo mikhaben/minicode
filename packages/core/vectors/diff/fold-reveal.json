@@ -1,0 +1,173 @@
+[
+  {
+    "input": {
+      "total": 50,
+      "direction": "down"
+    },
+    "output": {
+      "expanded": {
+        "start": 20,
+        "end": 0
+      },
+      "revealed": {
+        "head": 20,
+        "tail": 0,
+        "hidden": 30
+      },
+      "revealedInput": {
+        "head": 0,
+        "tail": 0,
+        "hidden": 50
+      }
+    }
+  },
+  {
+    "input": {
+      "total": 50,
+      "direction": "up"
+    },
+    "output": {
+      "expanded": {
+        "start": 0,
+        "end": 20
+      },
+      "revealed": {
+        "head": 0,
+        "tail": 20,
+        "hidden": 30
+      },
+      "revealedInput": {
+        "head": 0,
+        "tail": 0,
+        "hidden": 50
+      }
+    }
+  },
+  {
+    "input": {
+      "total": 50,
+      "direction": "all",
+      "reveal": {
+        "start": 20,
+        "end": 0
+      }
+    },
+    "output": {
+      "expanded": {
+        "start": 50,
+        "end": 0
+      },
+      "revealed": {
+        "head": 50,
+        "tail": 0,
+        "hidden": 0
+      },
+      "revealedInput": {
+        "head": 20,
+        "tail": 0,
+        "hidden": 30
+      }
+    }
+  },
+  {
+    "input": {
+      "reveal": {
+        "start": 20,
+        "end": 0
+      },
+      "total": 50,
+      "direction": "down"
+    },
+    "output": {
+      "expanded": {
+        "start": 40,
+        "end": 0
+      },
+      "revealed": {
+        "head": 40,
+        "tail": 0,
+        "hidden": 10
+      },
+      "revealedInput": {
+        "head": 20,
+        "tail": 0,
+        "hidden": 30
+      }
+    }
+  },
+  {
+    "input": {
+      "reveal": {
+        "start": 40,
+        "end": 20
+      },
+      "total": 50,
+      "direction": "up"
+    },
+    "output": {
+      "expanded": {
+        "start": 40,
+        "end": 40
+      },
+      "revealed": {
+        "head": 40,
+        "tail": 10,
+        "hidden": 0
+      },
+      "revealedInput": {
+        "head": 40,
+        "tail": 10,
+        "hidden": 0
+      }
+    }
+  },
+  {
+    "input": {
+      "total": 0,
+      "direction": "down"
+    },
+    "output": {
+      "expanded": {
+        "start": 0,
+        "end": 0
+      },
+      "revealed": {
+        "head": 0,
+        "tail": 0,
+        "hidden": 0
+      },
+      "revealedInput": {
+        "head": 0,
+        "tail": 0,
+        "hidden": 0
+      }
+    }
+  },
+  {
+    "input": {
+      "reveal": {
+        "start": 2,
+        "end": 3
+      },
+      "total": 9,
+      "direction": "up",
+      "step": 4
+    },
+    "output": {
+      "expanded": {
+        "start": 2,
+        "end": 7
+      },
+      "revealed": {
+        "head": 2,
+        "tail": 7,
+        "hidden": 0
+      },
+      "revealedInput": {
+        "head": 2,
+        "tail": 3,
+        "hidden": 4
+      }
+    }
+  }
+]

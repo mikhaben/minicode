@@ -1,0 +1,242 @@
+[
+  {
+    "input": {
+      "timezone": "UTC",
+      "now": 1792411200000,
+      "preset": "reminder:1h"
+    },
+    "output": 1792414800000
+  },
+  {
+    "input": {
+      "timezone": "UTC",
+      "now": 1792411200000,
+      "preset": "reminder:3h"
+    },
+    "output": 1792422000000
+  },
+  {
+    "input": {
+      "timezone": "UTC",
+      "now": 1792411200000,
+      "preset": "reminder:evening"
+    },
+    "output": 1792432800000
+  },
+  {
+    "input": {
+      "timezone": "UTC",
+      "now": 1792411200000,
+      "preset": "reminder:tomorrow"
+    },
+    "output": 1792486800000
+  },
+  {
+    "input": {
+      "timezone": "UTC",
+      "now": 1792411200000,
+      "preset": "reminder:next-week"
+    },
+    "output": 1793005200000
+  },
+  {
+    "input": {
+      "timezone": "UTC",
+      "now": 1792411200000,
+      "preset": "other"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "timezone": "UTC",
+      "now": 1792965600000,
+      "preset": "reminder:1h"
+    },
+    "output": 1792969200000
+  },
+  {
+    "input": {
+      "timezone": "UTC",
+      "now": 1792965600000,
+      "preset": "reminder:3h"
+    },
+    "output": 1792976400000
+  },
+  {
+    "input": {
+      "timezone": "UTC",
+      "now": 1792965600000,
+      "preset": "reminder:evening"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "timezone": "UTC",
+      "now": 1792965600000,
+      "preset": "reminder:tomorrow"
+    },
+    "output": 1793005200000
+  },
+  {
+    "input": {
+      "timezone": "UTC",
+      "now": 1792965600000,
+      "preset": "reminder:next-week"
+    },
+    "output": 1793005200000
+  },
+  {
+    "input": {
+      "timezone": "UTC",
+      "now": 1792965600000,
+      "preset": "other"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "timezone": "Europe/Prague",
+      "now": 1774733400000,
+      "preset": "reminder:1h"
+    },
+    "output": 1774737000000
+  },
+  {
+    "input": {
+      "timezone": "Europe/Prague",
+      "now": 1774733400000,
+      "preset": "reminder:3h"
+    },
+    "output": 1774744200000
+  },
+  {
+    "input": {
+      "timezone": "Europe/Prague",
+      "now": 1774733400000,
+      "preset": "reminder:evening"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "timezone": "Europe/Prague",
+      "now": 1774733400000,
+      "preset": "reminder:tomorrow"
+    },
+    "output": 1774767600000
+  },
+  {
+    "input": {
+      "timezone": "Europe/Prague",
+      "now": 1774733400000,
+      "preset": "reminder:next-week"
+    },
+    "output": 1774854000000
+  },
+  {
+    "input": {
+      "timezone": "Europe/Prague",
+      "now": 1774733400000,
+      "preset": "other"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "timezone": "America/New_York",
+      "now": 1793489400000,
+      "preset": "reminder:1h"
+    },
+    "output": 1793493000000
+  },
+  {
+    "input": {
+      "timezone": "America/New_York",
+      "now": 1793489400000,
+      "preset": "reminder:3h"
+    },
+    "output": 1793500200000
+  },
+  {
+    "input": {
+      "timezone": "America/New_York",
+      "now": 1793489400000,
+      "preset": "reminder:evening"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "timezone": "America/New_York",
+      "now": 1793489400000,
+      "preset": "reminder:tomorrow"
+    },
+    "output": 1793541600000
+  },
+  {
+    "input": {
+      "timezone": "America/New_York",
+      "now": 1793489400000,
+      "preset": "reminder:next-week"
+    },
+    "output": 1793628000000
+  },
+  {
+    "input": {
+      "timezone": "America/New_York",
+      "now": 1793489400000,
+      "preset": "other"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "timezone": "UTC",
+      "now": 1792432800000,
+      "preset": "reminder:1h"
+    },
+    "output": 1792436400000
+  },
+  {
+    "input": {
+      "timezone": "UTC",
+      "now": 1792432800000,
+      "preset": "reminder:3h"
+    },
+    "output": 1792443600000
+  },
+  {
+    "input": {
+      "timezone": "UTC",
+      "now": 1792432800000,
+      "preset": "reminder:evening"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "timezone": "UTC",
+      "now": 1792432800000,
+      "preset": "reminder:tomorrow"
+    },
+    "output": 1792486800000
+  },
+  {
+    "input": {
+      "timezone": "UTC",
+      "now": 1792432800000,
+      "preset": "reminder:next-week"
+    },
+    "output": 1793005200000
+  },
+  {
+    "input": {
+      "timezone": "UTC",
+      "now": 1792432800000,
+      "preset": "other"
+    },
+    "output": null
+  }
+]

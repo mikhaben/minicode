@@ -1,0 +1,89 @@
+use starknet::ContractAddress;
+
+#[starknet::interface]
+pub trait ILibrary<TContractState> {
+    fn add_copies(ref self: TContractState, amount: u32);
+    fn lend(ref self: TContractState, reader: ContractAddress);
+    fn give_back(ref self: TContractState);
+    fn librarian(self: @TContractState) -> ContractAddress;
+    fn available(self: @TContractState) -> u32;
+}
+
+#[starknet::contract]
+pub mod Library {
+    use starknet::ContractAddress;
+    use starknet::get_caller_address;
+    use starknet::storage::{StoragePointerReadAccess, StoragePointerWriteAccess};
+
+    #[storage]
+    pub struct Storage {
+        copies: u32,
+        on_loan: u32,
+        librarian: ContractAddress,
+    }
+
+    #[constructor]
+    fn constructor(ref self: ContractState, librarian: ContractAddress, copies: u32) {
+        self.librarian.write(librarian);
+        self.copies.write(copies);
+    }
+
+    #[event]
+    #[derive(Drop, starknet::Event)]
+    pub enum Event {
+        Lent: Lent,
+        Returned: Returned,
+    }
+
+    #[derive(Drop, starknet::Event)]
+    pub struct Lent {
+        #[key]
+        pub reader: ContractAddress,
+        pub left: u32,
+    }
+
+    #[derive(Drop, starknet::Event)]
+    pub struct Returned {
+        pub left: u32,
+    }
+
+    #[abi(embed_v0)]
+    impl LibraryImpl of super::ILibrary<ContractState> {
+        fn add_copies(ref self: ContractState, amount: u32) {
+            self.only_librarian();
+            assert!(amount > 0, "Add at least one copy");
+            self.copies.write(self.copies.read() + amount);
+        }
+
+        fn lend(ref self: ContractState, reader: ContractAddress) {
+            // the event reports what is left after this loan
+            let left = self.available();
+            assert!(left > 0, "No copies left");
+            self.on_loan.write(self.on_loan.read() + 1);
+            self.emit(Lent { reader, left: left - 1 });
+        }
+
+        fn give_back(ref self: ContractState) {
+            let lent = self.on_loan.read();
+            assert!(lent != 0, "Nothing is on loan");
+            self.on_loan.write(lent - 1);
+            self.emit(Returned { left: self.available() });
+        }
+
+        fn librarian(self: @ContractState) -> ContractAddress {
+            self.librarian.read()
+        }
+
+        fn available(self: @ContractState) -> u32 {
+            self.copies.read() - self.on_loan.read()
+        }
+    }
+
+    #[generate_trait]
+    impl InternalImpl of InternalTrait {
+        fn only_librarian(self: @ContractState) {
+            let caller: ContractAddress = get_caller_address();
+            assert!(caller == self.librarian.read(), "Only the librarian can do this");
+        }
+    }
+}

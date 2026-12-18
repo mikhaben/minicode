@@ -1,0 +1,192 @@
+[
+  {
+    "input": {
+      "source": "name: fixture\ndescription: >-\n  First line\n  Second line\n# harness\nmodel: fixture\nallowed-tools: Read, Bash(git add:*, git commit:*)"
+    },
+    "output": [
+      {
+        "key": "name",
+        "value": "fixture"
+      },
+      {
+        "key": "description",
+        "value": "First line Second line"
+      },
+      {
+        "key": "model",
+        "value": "fixture"
+      },
+      {
+        "key": "allowed-tools",
+        "value": [
+          "Read",
+          "Bash(git add:*, git commit:*)"
+        ]
+      }
+    ]
+  },
+  {
+    "input": {
+      "source": "description: |+\n  First line\n    Indented\n  # kept\n"
+    },
+    "output": [
+      {
+        "key": "description",
+        "value": "First line\n  Indented\n# kept"
+      }
+    ]
+  },
+  {
+    "input": {
+      "source": "description: >\n  first\n  second\n\n  next paragraph\n"
+    },
+    "output": [
+      {
+        "key": "description",
+        "value": "first second\nnext paragraph"
+      }
+    ]
+  },
+  {
+    "input": {
+      "source": "description: runs on\n  a second line"
+    },
+    "output": [
+      {
+        "key": "description",
+        "value": "runs on a second line"
+      }
+    ]
+  },
+  {
+    "input": {
+      "source": "allowed-tools:\n  - Read\n  - 'Bash(git status:*)'\ntags:\n- mac\n- disk # ignored\ntools: [Grep, \"Glob\"]"
+    },
+    "output": [
+      {
+        "key": "allowed-tools",
+        "value": [
+          "Read",
+          "Bash(git status:*)"
+        ]
+      },
+      {
+        "key": "tags",
+        "value": [
+          "mac",
+          "disk"
+        ]
+      },
+      {
+        "key": "tools",
+        "value": [
+          "Grep",
+          "Glob"
+        ]
+      }
+    ]
+  },
+  {
+    "input": {
+      "source": "name: x\nmetadata:\n  author: Fixture\n  short-description: Synthetic\nlicense: 'Apache ''2'' quotes'\nmodel: \"escaped \\\"quotes\\\" and \\n newline\" # ignored"
+    },
+    "output": [
+      {
+        "key": "name",
+        "value": "x"
+      },
+      {
+        "key": "author",
+        "value": "Fixture"
+      },
+      {
+        "key": "short-description",
+        "value": "Synthetic"
+      },
+      {
+        "key": "license",
+        "value": "Apache '2' quotes"
+      },
+      {
+        "key": "model",
+        "value": "escaped \"quotes\" and \n newline"
+      }
+    ]
+  },
+  {
+    "input": {
+      "source": "description: [one, two]\ndisallowed-tools: Write Grep\nuser-invocable: false"
+    },
+    "output": [
+      {
+        "key": "description",
+        "value": [
+          "one",
+          "two"
+        ]
+      },
+      {
+        "key": "disallowed-tools",
+        "value": [
+          "Write",
+          "Grep"
+        ]
+      },
+      {
+        "key": "user-invocable",
+        "value": "false"
+      }
+    ]
+  },
+  {
+    "input": {
+      "source": "description: \"never closed"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "source": "just a line"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "source": "meta: {deep: value}"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "source": "meta:\n  deep:\n    key: value"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "source": "meta:\n  - one\n  other: mixed"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "source": "allowed-tools: [Read,\n  Bash(git add:*, git commit:*), Write]"
+    },
+    "output": [
+      {
+        "key": "allowed-tools",
+        "value": [
+          "Read",
+          "Bash(git add:*, git commit:*)",
+          "Write"
+        ]
+      }
+    ]
+  },
+  {
+    "input": {
+      "source": ""
+    },
+    "output": []
+  }
+]

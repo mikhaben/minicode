@@ -1,0 +1,7 @@
+[
+  {"key": "n", "meta": true},
+  {"type": "Say hello", "into_label": "Ask, build,"},
+  {"key": "enter"},
+  {"type": "Say hello again", "into_label": "Ask, build,"},
+  {"key": "enter"}
+]

@@ -1,0 +1,272 @@
+[
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "hhmm": "9:05",
+      "clock": "12h"
+    },
+    "output": "9:05 AM"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "hhmm": "9:05",
+      "clock": "24h"
+    },
+    "output": "09:05"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "hhmm": "09:05",
+      "clock": "12h"
+    },
+    "output": "9:05 AM"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "hhmm": "09:05",
+      "clock": "24h"
+    },
+    "output": "09:05"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "hhmm": "21:40",
+      "clock": "12h"
+    },
+    "output": "9:40 PM"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "hhmm": "21:40",
+      "clock": "24h"
+    },
+    "output": "21:40"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "hhmm": "00:00",
+      "clock": "12h"
+    },
+    "output": "12:00 AM"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "hhmm": "00:00",
+      "clock": "24h"
+    },
+    "output": "00:00"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "hhmm": "12:00",
+      "clock": "12h"
+    },
+    "output": "12:00 PM"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "hhmm": "12:00",
+      "clock": "24h"
+    },
+    "output": "12:00"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "hhmm": "24:00",
+      "clock": "12h"
+    },
+    "output": "12:00 AM"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "hhmm": "24:00",
+      "clock": "24h"
+    },
+    "output": "00:00"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "hhmm": "7:75",
+      "clock": "12h"
+    },
+    "output": "8:15 AM"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "hhmm": "7:75",
+      "clock": "24h"
+    },
+    "output": "08:15"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "hhmm": "99:99",
+      "clock": "12h"
+    },
+    "output": "4:39 AM"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "hhmm": "99:99",
+      "clock": "24h"
+    },
+    "output": "04:39"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "hhmm": "9:5",
+      "clock": "12h"
+    },
+    "output": "9:5"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "hhmm": "9:5",
+      "clock": "24h"
+    },
+    "output": "9:5"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "hhmm": "123:00",
+      "clock": "12h"
+    },
+    "output": "123:00"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "hhmm": "123:00",
+      "clock": "24h"
+    },
+    "output": "123:00"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "hhmm": " 9:05",
+      "clock": "12h"
+    },
+    "output": " 9:05"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "hhmm": " 9:05",
+      "clock": "24h"
+    },
+    "output": " 9:05"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "hhmm": "09:05 ",
+      "clock": "12h"
+    },
+    "output": "09:05 "
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "hhmm": "09:05 ",
+      "clock": "24h"
+    },
+    "output": "09:05 "
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "hhmm": "abc",
+      "clock": "12h"
+    },
+    "output": "abc"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "hhmm": "abc",
+      "clock": "24h"
+    },
+    "output": "abc"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "hhmm": "",
+      "clock": "12h"
+    },
+    "output": ""
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "hhmm": "",
+      "clock": "24h"
+    },
+    "output": ""
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "hhmm": "٠٩:٠٥",
+      "clock": "12h"
+    },
+    "output": "٠٩:٠٥"
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "hhmm": "٠٩:٠٥",
+      "clock": "24h"
+    },
+    "output": "٠٩:٠٥"
+  }
+]

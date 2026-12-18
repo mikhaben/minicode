@@ -1,0 +1,15 @@
+{
+  "methods": {
+    "backend.permissions.get": "Permissions settings receive the initial report and later updates through the backend.permissions topic.",
+    "client.document.set": "native desktops keep the session tab deck device-local (shell lane decision 2026-11-08); the phones never used it",
+    "machines.describe": "Native remote project and machine screens call BackendDescribe on the selected Machine bridge in desktop/apps/minicode/src/remote_project.rs and desktop/apps/minicode/src/settings/view/permissions_target.rs; MachinesTopic supplies connection state, so the React machines.describe envelope is unnecessary.",
+    "projects.browse": "The phone's folder browser calls it; neither native desktop uses that folder-browser method.",
+    "sessionNotes.list": "Minicode iOS refreshes a refused response through listSessionPins in features/pins/feed.ts. Desktop reads the initial snapshot and updates through sessionNotes.changed.",
+    "sessions.archive": "The phone's Archive pages archived sessions through it; both native desktops derive archived rows from SessionsListTopic and do not page the archive.",
+    "sessions.list": "Both native desktops follow SessionsListTopic instead of the one-shot history method, in desktop/apps/minicode/src/workspace/connection.rs::follow_project and desktop/apps/minibot/src/side_data.rs::project_feed.",
+    "sessions.listLinked": "Native Inbox derives related sessions from every project's live SessionsListTopic rows, including blank sessions, in desktop/apps/minicode/src/workspace/inbox_surface.rs::sync_inbox_links; no separate listLinked query is needed.",
+    "sessions.reset": "Backend capability with no UI caller yet (platform-core plan, Ceiling)."
+  },
+  "topics": {},
+  "clientRequests": {}
+}

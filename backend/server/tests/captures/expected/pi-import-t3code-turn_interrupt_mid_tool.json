@@ -1,0 +1,12 @@
+[
+  {
+    "messages": [],
+    "tools": [
+      {
+        "id": "call_9726ad99cc114832996228eb",
+        "title": "node -e \"console.log('interrupt fixture tool started'); setTimeout(() => {}, 30000)\"",
+        "status": "running"
+      }
+    ]
+  }
+]

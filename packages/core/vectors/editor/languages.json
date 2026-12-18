@@ -1,0 +1,434 @@
+[
+  {
+    "input": {
+      "path": "a.js"
+    },
+    "output": "javascript"
+  },
+  {
+    "input": {
+      "path": "a.jsx"
+    },
+    "output": "javascript"
+  },
+  {
+    "input": {
+      "path": "a.mjs"
+    },
+    "output": "javascript"
+  },
+  {
+    "input": {
+      "path": "a.cjs"
+    },
+    "output": "javascript"
+  },
+  {
+    "input": {
+      "path": "a.ts"
+    },
+    "output": "typescript"
+  },
+  {
+    "input": {
+      "path": "a.tsx"
+    },
+    "output": "typescript"
+  },
+  {
+    "input": {
+      "path": "src/A.TS"
+    },
+    "output": "typescript"
+  },
+  {
+    "input": {
+      "path": "a.json"
+    },
+    "output": "json"
+  },
+  {
+    "input": {
+      "path": "package-lock.json"
+    },
+    "output": "json"
+  },
+  {
+    "input": {
+      "path": "a.jsonc"
+    },
+    "output": "json"
+  },
+  {
+    "input": {
+      "path": "a.css"
+    },
+    "output": "css"
+  },
+  {
+    "input": {
+      "path": "a.html"
+    },
+    "output": "html"
+  },
+  {
+    "input": {
+      "path": "a.htm"
+    },
+    "output": "html"
+  },
+  {
+    "input": {
+      "path": "a.md"
+    },
+    "output": "markdown"
+  },
+  {
+    "input": {
+      "path": "a.mdx"
+    },
+    "output": "markdown"
+  },
+  {
+    "input": {
+      "path": "a.markdown"
+    },
+    "output": "markdown"
+  },
+  {
+    "input": {
+      "path": "a.rs"
+    },
+    "output": "rust"
+  },
+  {
+    "input": {
+      "path": "a.py"
+    },
+    "output": "python"
+  },
+  {
+    "input": {
+      "path": "a.c"
+    },
+    "output": "c"
+  },
+  {
+    "input": {
+      "path": "a.h"
+    },
+    "output": "cpp"
+  },
+  {
+    "input": {
+      "path": "a.cc"
+    },
+    "output": "cpp"
+  },
+  {
+    "input": {
+      "path": "a.cpp"
+    },
+    "output": "cpp"
+  },
+  {
+    "input": {
+      "path": "a.cxx"
+    },
+    "output": "cpp"
+  },
+  {
+    "input": {
+      "path": "a.hh"
+    },
+    "output": "cpp"
+  },
+  {
+    "input": {
+      "path": "a.hpp"
+    },
+    "output": "cpp"
+  },
+  {
+    "input": {
+      "path": "a.hxx"
+    },
+    "output": "cpp"
+  },
+  {
+    "input": {
+      "path": "a.java"
+    },
+    "output": "java"
+  },
+  {
+    "input": {
+      "path": "a.php"
+    },
+    "output": "php"
+  },
+  {
+    "input": {
+      "path": "a.phtml"
+    },
+    "output": "php"
+  },
+  {
+    "input": {
+      "path": "a.sql"
+    },
+    "output": "sql"
+  },
+  {
+    "input": {
+      "path": "a.xml"
+    },
+    "output": "xml"
+  },
+  {
+    "input": {
+      "path": "a.svg"
+    },
+    "output": "xml"
+  },
+  {
+    "input": {
+      "path": "a.yaml"
+    },
+    "output": "yaml"
+  },
+  {
+    "input": {
+      "path": "a.yml"
+    },
+    "output": "yaml"
+  },
+  {
+    "input": {
+      "path": "a.cs"
+    },
+    "output": "csharp"
+  },
+  {
+    "input": {
+      "path": "a.go"
+    },
+    "output": "go"
+  },
+  {
+    "input": {
+      "path": "a.dart"
+    },
+    "output": "dart"
+  },
+  {
+    "input": {
+      "path": "a.swift"
+    },
+    "output": "swift"
+  },
+  {
+    "input": {
+      "path": "a.kt"
+    },
+    "output": "kotlin"
+  },
+  {
+    "input": {
+      "path": "a.kts"
+    },
+    "output": "kotlin"
+  },
+  {
+    "input": {
+      "path": "a.rb"
+    },
+    "output": "ruby"
+  },
+  {
+    "input": {
+      "path": "a.rake"
+    },
+    "output": "ruby"
+  },
+  {
+    "input": {
+      "path": "Gemfile"
+    },
+    "output": "ruby"
+  },
+  {
+    "input": {
+      "path": "Rakefile"
+    },
+    "output": "ruby"
+  },
+  {
+    "input": {
+      "path": "a.sh"
+    },
+    "output": "shell"
+  },
+  {
+    "input": {
+      "path": "a.bash"
+    },
+    "output": "shell"
+  },
+  {
+    "input": {
+      "path": "a.zsh"
+    },
+    "output": "shell"
+  },
+  {
+    "input": {
+      "path": ".bashrc"
+    },
+    "output": "shell"
+  },
+  {
+    "input": {
+      "path": ".bash_profile"
+    },
+    "output": "shell"
+  },
+  {
+    "input": {
+      "path": ".zshrc"
+    },
+    "output": "shell"
+  },
+  {
+    "input": {
+      "path": ".zprofile"
+    },
+    "output": "shell"
+  },
+  {
+    "input": {
+      "path": "a.toml"
+    },
+    "output": "toml"
+  },
+  {
+    "input": {
+      "path": "a.scala"
+    },
+    "output": "scala"
+  },
+  {
+    "input": {
+      "path": "a.sc"
+    },
+    "output": "scala"
+  },
+  {
+    "input": {
+      "path": "a.lua"
+    },
+    "output": "lua"
+  },
+  {
+    "input": {
+      "path": "a.r"
+    },
+    "output": "r"
+  },
+  {
+    "input": {
+      "path": "a.pl"
+    },
+    "output": "perl"
+  },
+  {
+    "input": {
+      "path": "a.pm"
+    },
+    "output": "perl"
+  },
+  {
+    "input": {
+      "path": "a.ps1"
+    },
+    "output": "powershell"
+  },
+  {
+    "input": {
+      "path": "a.psd1"
+    },
+    "output": "powershell"
+  },
+  {
+    "input": {
+      "path": "a.psm1"
+    },
+    "output": "powershell"
+  },
+  {
+    "input": {
+      "path": "a.m"
+    },
+    "output": "objectivec"
+  },
+  {
+    "input": {
+      "path": "a.mm"
+    },
+    "output": "objectivecpp"
+  },
+  {
+    "input": {
+      "path": "a.proto"
+    },
+    "output": "protobuf"
+  },
+  {
+    "input": {
+      "path": "Dockerfile"
+    },
+    "output": ""
+  },
+  {
+    "input": {
+      "path": "dockerfile.dev"
+    },
+    "output": ""
+  },
+  {
+    "input": {
+      "path": "Dockerfile.dev"
+    },
+    "output": ""
+  },
+  {
+    "input": {
+      "path": "notes.txt"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "path": "Makefile"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "path": "a"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "path": ".env"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "path": "dir.js/readme"
+    },
+    "output": null
+  }
+]

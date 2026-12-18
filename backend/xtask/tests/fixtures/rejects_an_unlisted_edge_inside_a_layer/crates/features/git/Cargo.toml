@@ -1,0 +1,10 @@
+[package]
+name = "fx-git"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+fx-store = { path = "../../base/store" }
+
+[dev-dependencies]
+fx-files = { path = "../files" }

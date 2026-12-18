@@ -1,0 +1,770 @@
+[
+  {
+    "input": {
+      "name": "a default runs its command",
+      "event": {
+        "code": "KeyN",
+        "key": "n",
+        "metaKey": true,
+        "ctrlKey": false,
+        "altKey": false,
+        "shiftKey": false
+      },
+      "physical": "Command+KeyN",
+      "overrides": {},
+      "isComposing": false,
+      "localFiles": true
+    },
+    "output": {
+      "typed": "Command+KeyN",
+      "holder": null,
+      "pressed": [
+        "App: New Session"
+      ],
+      "app": "App: New Session",
+      "scope": null,
+      "zoom": null
+    }
+  },
+  {
+    "input": {
+      "name": "Control takes the same default",
+      "event": {
+        "code": "KeyK",
+        "key": "k",
+        "metaKey": false,
+        "ctrlKey": true,
+        "altKey": false,
+        "shiftKey": false
+      },
+      "physical": "Control+KeyK",
+      "overrides": {},
+      "isComposing": false,
+      "localFiles": true
+    },
+    "output": {
+      "typed": "Control+KeyK",
+      "holder": null,
+      "pressed": [
+        "App: Search"
+      ],
+      "app": "App: Search",
+      "scope": null,
+      "zoom": null
+    }
+  },
+  {
+    "input": {
+      "name": "a user override hides its default",
+      "event": {
+        "code": "KeyN",
+        "key": "n",
+        "metaKey": true,
+        "ctrlKey": false,
+        "altKey": false,
+        "shiftKey": false
+      },
+      "physical": "Command+KeyN",
+      "overrides": {
+        "App: New Session": {
+          "shortcut": "Command+Option+KeyN"
+        }
+      },
+      "isComposing": false,
+      "localFiles": true
+    },
+    "output": {
+      "typed": "Command+KeyN",
+      "holder": null,
+      "pressed": [],
+      "app": null,
+      "scope": null,
+      "zoom": null
+    }
+  },
+  {
+    "input": {
+      "name": "the override runs its command",
+      "event": {
+        "code": "KeyN",
+        "key": "˜",
+        "metaKey": true,
+        "ctrlKey": false,
+        "altKey": true,
+        "shiftKey": false
+      },
+      "physical": "Command+Option+KeyN",
+      "overrides": {
+        "App: New Session": {
+          "shortcut": "Command+Option+KeyN"
+        }
+      },
+      "isComposing": false,
+      "localFiles": true
+    },
+    "output": {
+      "typed": "Command+Option+KeyN",
+      "holder": "App: New Session",
+      "pressed": [
+        "App: New Session"
+      ],
+      "app": "App: New Session",
+      "scope": null,
+      "zoom": null
+    }
+  },
+  {
+    "input": {
+      "name": "a rebound chord holds the press against another default",
+      "event": {
+        "code": "KeyK",
+        "key": "k",
+        "metaKey": true,
+        "ctrlKey": false,
+        "altKey": false,
+        "shiftKey": false
+      },
+      "physical": "Command+KeyK",
+      "overrides": {
+        "App: Settings": {
+          "shortcut": "Command+KeyK"
+        }
+      },
+      "isComposing": false,
+      "localFiles": true
+    },
+    "output": {
+      "typed": "Command+KeyK",
+      "holder": "App: Settings",
+      "pressed": [
+        "App: Settings"
+      ],
+      "app": "App: Settings",
+      "scope": null,
+      "zoom": null
+    }
+  },
+  {
+    "input": {
+      "name": "a disabled command runs nothing",
+      "event": {
+        "code": "KeyB",
+        "key": "b",
+        "metaKey": true,
+        "ctrlKey": false,
+        "altKey": false,
+        "shiftKey": false
+      },
+      "physical": "Command+KeyB",
+      "overrides": {
+        "App: Toggle Sidebar": {
+          "disabled": true
+        }
+      },
+      "isComposing": false,
+      "localFiles": true
+    },
+    "output": {
+      "typed": "Command+KeyB",
+      "holder": null,
+      "pressed": [],
+      "app": null,
+      "scope": null,
+      "zoom": null
+    }
+  },
+  {
+    "input": {
+      "name": "a single chord beats a rebound range",
+      "event": {
+        "code": "Digit3",
+        "key": "3",
+        "metaKey": true,
+        "ctrlKey": false,
+        "altKey": true,
+        "shiftKey": false
+      },
+      "physical": "Command+Option+Digit3",
+      "overrides": {
+        "Tab: Activate 1–8": {
+          "shortcut": "Command+Option+Digit1"
+        },
+        "App: Search": {
+          "shortcut": "Command+Option+Digit3"
+        }
+      },
+      "isComposing": false,
+      "localFiles": true
+    },
+    "output": {
+      "typed": "Command+Option+Digit3",
+      "holder": "App: Search",
+      "pressed": [
+        "App: Search"
+      ],
+      "app": "App: Search",
+      "scope": null,
+      "zoom": null
+    }
+  },
+  {
+    "input": {
+      "name": "a rebound range answers to each digit",
+      "event": {
+        "code": "Digit5",
+        "key": "5",
+        "metaKey": true,
+        "ctrlKey": false,
+        "altKey": true,
+        "shiftKey": false
+      },
+      "physical": "Command+Option+Digit5",
+      "overrides": {
+        "Tab: Activate 1–8": {
+          "shortcut": "Command+Option+Digit1"
+        }
+      },
+      "isComposing": false,
+      "localFiles": true
+    },
+    "output": {
+      "typed": "Command+Option+Digit5",
+      "holder": "Tab: Activate 1–8",
+      "pressed": [
+        "Tab: Activate 1–8"
+      ],
+      "app": null,
+      "scope": null,
+      "zoom": null
+    }
+  },
+  {
+    "input": {
+      "name": "a scope chord shares tab activation",
+      "event": {
+        "code": "Digit2",
+        "key": "2",
+        "metaKey": true,
+        "ctrlKey": false,
+        "altKey": false,
+        "shiftKey": false
+      },
+      "physical": "Command+Digit2",
+      "overrides": {},
+      "isComposing": false,
+      "localFiles": true
+    },
+    "output": {
+      "typed": "Command+Digit2",
+      "holder": null,
+      "pressed": [
+        "Tab: Activate 1–8",
+        "Search: Conversations"
+      ],
+      "app": null,
+      "scope": "conversations",
+      "zoom": null
+    }
+  },
+  {
+    "input": {
+      "name": "a rebound scope chord never holds a global press",
+      "event": {
+        "code": "KeyK",
+        "key": "k",
+        "metaKey": true,
+        "ctrlKey": false,
+        "altKey": false,
+        "shiftKey": false
+      },
+      "physical": "Command+KeyK",
+      "overrides": {
+        "Search: Files": {
+          "shortcut": "Command+KeyK"
+        }
+      },
+      "isComposing": false,
+      "localFiles": true
+    },
+    "output": {
+      "typed": "Command+KeyK",
+      "holder": null,
+      "pressed": [
+        "App: Search",
+        "Search: Files"
+      ],
+      "app": "App: Search",
+      "scope": "files",
+      "zoom": null
+    }
+  },
+  {
+    "input": {
+      "name": "composition runs nothing",
+      "event": {
+        "code": "KeyN",
+        "key": "n",
+        "metaKey": true,
+        "ctrlKey": false,
+        "altKey": false,
+        "shiftKey": false
+      },
+      "physical": "Command+KeyN",
+      "overrides": {},
+      "isComposing": true,
+      "localFiles": true
+    },
+    "output": {
+      "typed": "Command+KeyN",
+      "holder": null,
+      "pressed": [
+        "App: New Session"
+      ],
+      "app": null,
+      "scope": null,
+      "zoom": null
+    }
+  },
+  {
+    "input": {
+      "name": "New Window needs local files",
+      "event": {
+        "code": "KeyN",
+        "key": "N",
+        "metaKey": true,
+        "ctrlKey": false,
+        "altKey": false,
+        "shiftKey": true
+      },
+      "physical": "Command+Shift+KeyN",
+      "overrides": {},
+      "isComposing": false,
+      "localFiles": false
+    },
+    "output": {
+      "typed": "Command+Shift+KeyN",
+      "holder": null,
+      "pressed": [
+        "App: New Window"
+      ],
+      "app": null,
+      "scope": null,
+      "zoom": null
+    }
+  },
+  {
+    "input": {
+      "name": "New Window with local files",
+      "event": {
+        "code": "KeyN",
+        "key": "N",
+        "metaKey": true,
+        "ctrlKey": false,
+        "altKey": false,
+        "shiftKey": true
+      },
+      "physical": "Command+Shift+KeyN",
+      "overrides": {},
+      "isComposing": false,
+      "localFiles": true
+    },
+    "output": {
+      "typed": "Command+Shift+KeyN",
+      "holder": null,
+      "pressed": [
+        "App: New Window"
+      ],
+      "app": "App: New Window",
+      "scope": null,
+      "zoom": null
+    }
+  },
+  {
+    "input": {
+      "name": "a hidden command's override holds nothing",
+      "event": {
+        "code": "KeyK",
+        "key": "k",
+        "metaKey": true,
+        "ctrlKey": false,
+        "altKey": false,
+        "shiftKey": false
+      },
+      "physical": "Command+KeyK",
+      "overrides": {
+        "App: New Window": {
+          "shortcut": "Command+KeyK"
+        }
+      },
+      "isComposing": false,
+      "localFiles": false
+    },
+    "output": {
+      "typed": "Command+KeyK",
+      "holder": null,
+      "pressed": [
+        "App: Search",
+        "App: New Window"
+      ],
+      "app": "App: Search",
+      "scope": null,
+      "zoom": null
+    }
+  },
+  {
+    "input": {
+      "name": "zoom in with Shift",
+      "event": {
+        "code": "Equal",
+        "key": "+",
+        "metaKey": true,
+        "ctrlKey": false,
+        "altKey": false,
+        "shiftKey": true
+      },
+      "physical": "Command+Shift+Equal",
+      "overrides": {},
+      "isComposing": false,
+      "localFiles": true
+    },
+    "output": {
+      "typed": "Command+Shift+Equal",
+      "holder": null,
+      "pressed": [
+        "View: Zoom In"
+      ],
+      "app": null,
+      "scope": null,
+      "zoom": "zoom-in"
+    }
+  },
+  {
+    "input": {
+      "name": "zoom out on the keypad",
+      "event": {
+        "code": "NumpadSubtract",
+        "key": "-",
+        "metaKey": true,
+        "ctrlKey": false,
+        "altKey": false,
+        "shiftKey": false
+      },
+      "physical": "Command+NumpadSubtract",
+      "overrides": {},
+      "isComposing": false,
+      "localFiles": true
+    },
+    "output": {
+      "typed": "Command+Minus",
+      "holder": null,
+      "pressed": [
+        "View: Zoom Out"
+      ],
+      "app": null,
+      "scope": null,
+      "zoom": "zoom-out"
+    }
+  },
+  {
+    "input": {
+      "name": "reset zoom",
+      "event": {
+        "code": "Digit0",
+        "key": "0",
+        "metaKey": true,
+        "ctrlKey": false,
+        "altKey": false,
+        "shiftKey": false
+      },
+      "physical": "Command+Digit0",
+      "overrides": {},
+      "isComposing": false,
+      "localFiles": true
+    },
+    "output": {
+      "typed": "Command+Digit0",
+      "holder": null,
+      "pressed": [
+        "View: Reset Zoom"
+      ],
+      "app": null,
+      "scope": null,
+      "zoom": "zoom-reset"
+    }
+  },
+  {
+    "input": {
+      "name": "AZERTY digit row reads as digits",
+      "event": {
+        "code": "Digit1",
+        "key": "&",
+        "metaKey": true,
+        "ctrlKey": false,
+        "altKey": false,
+        "shiftKey": false
+      },
+      "physical": "Command+Digit1",
+      "overrides": {},
+      "isComposing": false,
+      "localFiles": true
+    },
+    "output": {
+      "typed": "Command+Digit1",
+      "holder": null,
+      "pressed": [
+        "Tab: Activate 1–8",
+        "Search: All"
+      ],
+      "app": null,
+      "scope": "all",
+      "zoom": null
+    }
+  },
+  {
+    "input": {
+      "name": "a Dvorak letter reads as the typed key",
+      "event": {
+        "code": "KeyL",
+        "key": "p",
+        "metaKey": true,
+        "ctrlKey": false,
+        "altKey": false,
+        "shiftKey": false
+      },
+      "physical": "Command+KeyL",
+      "overrides": {},
+      "isComposing": false,
+      "localFiles": true
+    },
+    "output": {
+      "typed": "Command+KeyP",
+      "holder": null,
+      "pressed": [
+        "App: Go to File"
+      ],
+      "app": "App: Go to File",
+      "scope": null,
+      "zoom": null
+    }
+  },
+  {
+    "input": {
+      "name": "a Cyrillic letter reads as the physical key",
+      "event": {
+        "code": "KeyP",
+        "key": "з",
+        "metaKey": true,
+        "ctrlKey": false,
+        "altKey": false,
+        "shiftKey": false
+      },
+      "physical": "Command+KeyP",
+      "overrides": {},
+      "isComposing": false,
+      "localFiles": true
+    },
+    "output": {
+      "typed": "Command+KeyP",
+      "holder": null,
+      "pressed": [
+        "App: Go to File"
+      ],
+      "app": "App: Go to File",
+      "scope": null,
+      "zoom": null
+    }
+  },
+  {
+    "input": {
+      "name": "a named key keeps its name",
+      "event": {
+        "code": "ArrowUp",
+        "key": "ArrowUp",
+        "metaKey": true,
+        "ctrlKey": false,
+        "altKey": false,
+        "shiftKey": false
+      },
+      "physical": "Command+ArrowUp",
+      "overrides": {},
+      "isComposing": false,
+      "localFiles": true
+    },
+    "output": {
+      "typed": "Command+ArrowUp",
+      "holder": null,
+      "pressed": [
+        "Session: Previous in Current Tab"
+      ],
+      "app": null,
+      "scope": null,
+      "zoom": null
+    }
+  },
+  {
+    "input": {
+      "name": "Control Tab cycles",
+      "event": {
+        "code": "Tab",
+        "key": "Tab",
+        "metaKey": false,
+        "ctrlKey": true,
+        "altKey": false,
+        "shiftKey": false
+      },
+      "physical": "Control+Tab",
+      "overrides": {},
+      "isComposing": false,
+      "localFiles": true
+    },
+    "output": {
+      "typed": "Control+Tab",
+      "holder": null,
+      "pressed": [
+        "Tab: Cycle Next"
+      ],
+      "app": null,
+      "scope": null,
+      "zoom": null
+    }
+  },
+  {
+    "input": {
+      "name": "F3 steps find without a modifier",
+      "event": {
+        "code": "F3",
+        "key": "F3",
+        "metaKey": false,
+        "ctrlKey": false,
+        "altKey": false,
+        "shiftKey": false
+      },
+      "physical": null,
+      "overrides": {},
+      "isComposing": false,
+      "localFiles": true
+    },
+    "output": {
+      "typed": "F3",
+      "holder": null,
+      "pressed": [
+        "Editor: Find Next"
+      ],
+      "app": null,
+      "scope": null,
+      "zoom": null
+    }
+  },
+  {
+    "input": {
+      "name": "the backquote opens a terminal",
+      "event": {
+        "code": "Backquote",
+        "key": "`",
+        "metaKey": true,
+        "ctrlKey": false,
+        "altKey": false,
+        "shiftKey": false
+      },
+      "physical": "Command+Backquote",
+      "overrides": {},
+      "isComposing": false,
+      "localFiles": true
+    },
+    "output": {
+      "typed": "Command+Backquote",
+      "holder": null,
+      "pressed": [
+        "Terminal: New"
+      ],
+      "app": null,
+      "scope": null,
+      "zoom": null
+    }
+  },
+  {
+    "input": {
+      "name": "a missing key reads the physical code",
+      "event": {
+        "code": "KeyW",
+        "metaKey": true,
+        "ctrlKey": false,
+        "altKey": false,
+        "shiftKey": false
+      },
+      "physical": "Command+KeyW",
+      "overrides": {},
+      "isComposing": false,
+      "localFiles": true
+    },
+    "output": {
+      "typed": "Command+KeyW",
+      "holder": null,
+      "pressed": [
+        "Tab: Close"
+      ],
+      "app": null,
+      "scope": null,
+      "zoom": null
+    }
+  },
+  {
+    "input": {
+      "name": "find next yields to the workspace toggle's override",
+      "event": {
+        "code": "KeyG",
+        "key": "g",
+        "metaKey": true,
+        "ctrlKey": false,
+        "altKey": false,
+        "shiftKey": false
+      },
+      "physical": "Command+KeyG",
+      "overrides": {
+        "Composer: Toggle Workspace": {
+          "shortcut": "Command+KeyG"
+        }
+      },
+      "isComposing": false,
+      "localFiles": true
+    },
+    "output": {
+      "typed": "Command+KeyG",
+      "holder": "Composer: Toggle Workspace",
+      "pressed": [
+        "Composer: Toggle Workspace",
+        "Editor: Find Next"
+      ],
+      "app": null,
+      "scope": null,
+      "zoom": null
+    }
+  },
+  {
+    "input": {
+      "name": "focus chat answers to Mod+L by default",
+      "event": {
+        "code": "KeyL",
+        "key": "l",
+        "metaKey": true,
+        "ctrlKey": false,
+        "altKey": false,
+        "shiftKey": false
+      },
+      "physical": "Command+KeyL",
+      "overrides": {},
+      "isComposing": false,
+      "localFiles": true
+    },
+    "output": {
+      "typed": "Command+KeyL",
+      "holder": null,
+      "pressed": [
+        "Composer: Focus Chat"
+      ],
+      "app": null,
+      "scope": null,
+      "zoom": null
+    }
+  }
+]

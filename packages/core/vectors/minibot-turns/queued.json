@@ -1,0 +1,297 @@
+[
+  {
+    "input": {
+      "name": "yours, active",
+      "message": {
+        "id": "q1",
+        "text": "Ship it"
+      },
+      "busy": true,
+      "queueStatus": "active"
+    },
+    "output": {
+      "copy": {
+        "text": "Ship it",
+        "note": "Queued"
+      },
+      "automation": null,
+      "steer": false,
+      "report": false
+    }
+  },
+  {
+    "input": {
+      "name": "yours, paused and steered",
+      "message": {
+        "id": "q1",
+        "text": "Ship it",
+        "followUp": "steer"
+      },
+      "busy": false,
+      "queueStatus": "paused"
+    },
+    "output": {
+      "copy": {
+        "text": "Ship it",
+        "note": "Queued · Paused · Steered"
+      },
+      "automation": null,
+      "steer": false,
+      "report": false
+    }
+  },
+  {
+    "input": {
+      "name": "another session's task shows its body",
+      "message": {
+        "id": "q1",
+        "text": "<minicode kind=\"task\" from=\"child-1\">Look again</minicode>",
+        "agentMessages": [
+          {
+            "version": 1,
+            "kind": "task",
+            "from": "child-1",
+            "to": "home",
+            "body": "Look again"
+          }
+        ]
+      },
+      "busy": false,
+      "queueStatus": "active"
+    },
+    "output": {
+      "copy": {
+        "text": "Look again",
+        "note": "Queued"
+      },
+      "automation": null,
+      "steer": false,
+      "report": false
+    }
+  },
+  {
+    "input": {
+      "name": "automation, active",
+      "message": {
+        "id": "q1",
+        "text": "Ship it",
+        "agentMessages": [
+          {
+            "version": 1,
+            "kind": "task",
+            "from": "home",
+            "to": "home",
+            "body": "Check the build.",
+            "automation": {
+              "id": "nightly",
+              "name": "Nightly build"
+            }
+          }
+        ]
+      },
+      "busy": true,
+      "queueStatus": "active"
+    },
+    "output": {
+      "copy": {
+        "text": "Check the build.",
+        "note": "Queued"
+      },
+      "automation": {
+        "name": "Nightly build",
+        "body": "Check the build.",
+        "note": "Queued",
+        "discardable": false
+      },
+      "steer": false,
+      "report": false
+    }
+  },
+  {
+    "input": {
+      "name": "automation, paused",
+      "message": {
+        "id": "q1",
+        "text": "Ship it",
+        "agentMessages": [
+          {
+            "version": 1,
+            "kind": "task",
+            "from": "home",
+            "to": "home",
+            "body": "Check the build.",
+            "automation": {
+              "id": "nightly",
+              "name": "Nightly build"
+            }
+          }
+        ]
+      },
+      "busy": false,
+      "queueStatus": "paused"
+    },
+    "output": {
+      "copy": {
+        "text": "Check the build.",
+        "note": "Queued · Paused"
+      },
+      "automation": {
+        "name": "Nightly build",
+        "body": "Check the build.",
+        "note": "Queued · Paused",
+        "discardable": true
+      },
+      "steer": false,
+      "report": false
+    }
+  },
+  {
+    "input": {
+      "name": "automation steering a running turn",
+      "message": {
+        "id": "q1",
+        "text": "Ship it",
+        "followUp": "steer",
+        "agentMessages": [
+          {
+            "version": 1,
+            "kind": "task",
+            "from": "home",
+            "to": "home",
+            "body": "Check the build.",
+            "automation": {
+              "id": "nightly",
+              "name": "Nightly build"
+            }
+          }
+        ]
+      },
+      "busy": true,
+      "queueStatus": "paused"
+    },
+    "output": {
+      "copy": {
+        "text": "Check the build.",
+        "note": "Queued · Paused · Steered"
+      },
+      "automation": {
+        "name": "Nightly build",
+        "body": "Check the build.",
+        "discardable": false
+      },
+      "steer": true,
+      "report": false
+    }
+  },
+  {
+    "input": {
+      "name": "automation steering, delivery uncertain",
+      "message": {
+        "id": "q1",
+        "text": "Ship it",
+        "followUp": "steer",
+        "agentMessages": [
+          {
+            "version": 1,
+            "kind": "task",
+            "from": "home",
+            "to": "home",
+            "body": "Check the build.",
+            "automation": {
+              "id": "nightly",
+              "name": "Nightly build"
+            }
+          }
+        ]
+      },
+      "busy": true,
+      "queueStatus": "active",
+      "uncertainQueueIds": [
+        "q1"
+      ]
+    },
+    "output": {
+      "copy": {
+        "text": "Check the build.",
+        "note": "Queued · Steered"
+      },
+      "automation": {
+        "name": "Nightly build",
+        "body": "Check the build.",
+        "note": "Delivery uncertain",
+        "discardable": true
+      },
+      "steer": true,
+      "report": false
+    }
+  },
+  {
+    "input": {
+      "name": "automation steer with nothing running",
+      "message": {
+        "id": "q1",
+        "text": "Ship it",
+        "followUp": "steer",
+        "agentMessages": [
+          {
+            "version": 1,
+            "kind": "task",
+            "from": "home",
+            "to": "home",
+            "body": "Check the build.",
+            "automation": {
+              "id": "nightly",
+              "name": "Nightly build"
+            }
+          }
+        ]
+      },
+      "busy": false,
+      "queueStatus": "paused"
+    },
+    "output": {
+      "copy": {
+        "text": "Check the build.",
+        "note": "Queued · Paused · Steered"
+      },
+      "automation": {
+        "name": "Nightly build",
+        "body": "Check the build.",
+        "note": "Queued · Paused",
+        "discardable": true
+      },
+      "steer": false,
+      "report": false
+    }
+  },
+  {
+    "input": {
+      "name": "report",
+      "message": {
+        "id": "q1",
+        "text": "Ship it",
+        "agentMessages": [
+          {
+            "version": 1,
+            "kind": "outcome",
+            "status": "settled",
+            "from": "child-1",
+            "to": "home",
+            "body": "The check passed."
+          }
+        ]
+      },
+      "busy": false,
+      "queueStatus": "paused"
+    },
+    "output": {
+      "copy": {
+        "text": "The check passed.",
+        "note": "Queued · Paused"
+      },
+      "automation": null,
+      "steer": false,
+      "report": true
+    }
+  }
+]

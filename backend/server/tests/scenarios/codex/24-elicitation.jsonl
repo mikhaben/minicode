@@ -1,0 +1,14 @@
+{"expect_args_contain": ["app-server"]}
+{"expect_stdin": {"method": "initialize", "params": {"clientInfo": {"name": "minicode", "title": "Minicode"}, "capabilities": {"experimentalApi": true}}}}
+{"respond": {"id": "$id", "result": {"userAgent": "fake-codex"}}}
+{"expect_stdin": {"method": "initialized"}}
+{"expect_stdin": {"method": "thread/start", "params": {"approvalPolicy": "on-request", "sandbox": "danger-full-access", "sandboxPolicy": {"type": "dangerFullAccess"}, "approvalsReviewer": "user"}}}
+{"respond": {"id": "$id", "result": {"thread": {"id": "thr_1"}, "model": "gpt-5.6"}}}
+{"expect_stdin": {"method": "turn/start", "params": {"threadId": "thr_1"}}}
+{"respond": {"id": "$id", "result": {"turn": {"id": "turn_1", "status": "inProgress"}}}}
+{"emit": {"method": "turn/started", "params": {"threadId": "thr_1", "turn": {"id": "turn_1", "status": "inProgress"}}}}
+{"emit": {"id": 91, "method": "mcpServer/elicitation/request", "params": {"serverName": "example", "mode": "form", "message": "Read this source?", "requestedSchema": {"type": "object", "properties": {"approved": {"type": "boolean"}}, "required": ["approved"]}, "threadId": "thr_1"}}}
+{"expect_stdin": {"id": 91, "result": {"action": "accept", "content": {"approved": true}, "_meta": null}}}
+{"emit": {"id": 92, "method": "mcpServer/elicitation/request", "params": {"serverName": "example", "mode": "form", "message": "Your name?", "requestedSchema": {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]}, "threadId": "thr_1"}}}
+{"expect_stdin": {"id": 92, "result": {"action": "cancel", "content": null, "_meta": null}}}
+{"emit": {"method": "turn/completed", "params": {"threadId": "thr_1", "turn": {"id": "turn_1", "status": "completed"}}}}

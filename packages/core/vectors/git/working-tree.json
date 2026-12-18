@@ -1,0 +1,481 @@
+[
+  {
+    "input": {
+      "files": [
+        {
+          "path": "/repo/both.ts",
+          "relative": "both.ts",
+          "status": "modified",
+          "additions": 1,
+          "deletions": 0,
+          "staged": true,
+          "unstaged": true
+        },
+        {
+          "path": "/repo/staged.ts",
+          "relative": "staged.ts",
+          "status": "added",
+          "additions": 1,
+          "deletions": 0,
+          "staged": true,
+          "unstaged": false
+        },
+        {
+          "path": "/repo/unstaged.ts",
+          "relative": "unstaged.ts",
+          "status": "modified",
+          "additions": 1,
+          "deletions": 0,
+          "staged": false,
+          "unstaged": true
+        }
+      ]
+    },
+    "output": {
+      "entries": [
+        {
+          "id": "staged:both.ts",
+          "kind": "staged",
+          "label": "both.ts (Staged)"
+        },
+        {
+          "id": "staged:staged.ts",
+          "kind": "staged",
+          "label": "staged.ts"
+        },
+        {
+          "id": "unstaged:both.ts",
+          "kind": "unstaged",
+          "label": "both.ts (Unstaged)"
+        },
+        {
+          "id": "unstaged:unstaged.ts",
+          "kind": "unstaged",
+          "label": "unstaged.ts"
+        }
+      ],
+      "focusId": null,
+      "prioritized": [
+        "staged:both.ts",
+        "staged:staged.ts",
+        "unstaged:both.ts",
+        "unstaged:unstaged.ts"
+      ],
+      "prioritizedFiles": [
+        "both.ts",
+        "staged.ts",
+        "unstaged.ts"
+      ]
+    }
+  },
+  {
+    "input": {
+      "files": [
+        {
+          "path": "/repo/both.ts",
+          "relative": "both.ts",
+          "status": "modified",
+          "additions": 1,
+          "deletions": 0,
+          "staged": true,
+          "unstaged": true
+        },
+        {
+          "path": "/repo/staged.ts",
+          "relative": "staged.ts",
+          "status": "added",
+          "additions": 1,
+          "deletions": 0,
+          "staged": true,
+          "unstaged": false
+        },
+        {
+          "path": "/repo/unstaged.ts",
+          "relative": "unstaged.ts",
+          "status": "modified",
+          "additions": 1,
+          "deletions": 0,
+          "staged": false,
+          "unstaged": true
+        }
+      ],
+      "scope": "unstaged"
+    },
+    "output": {
+      "entries": [
+        {
+          "id": "unstaged:both.ts",
+          "kind": "unstaged",
+          "label": "both.ts (Unstaged)"
+        },
+        {
+          "id": "unstaged:unstaged.ts",
+          "kind": "unstaged",
+          "label": "unstaged.ts"
+        }
+      ],
+      "focusId": null,
+      "prioritized": [
+        "unstaged:both.ts",
+        "unstaged:unstaged.ts"
+      ],
+      "prioritizedFiles": [
+        "both.ts",
+        "staged.ts",
+        "unstaged.ts"
+      ]
+    }
+  },
+  {
+    "input": {
+      "files": [
+        {
+          "path": "/repo/both.ts",
+          "relative": "both.ts",
+          "status": "modified",
+          "additions": 1,
+          "deletions": 0,
+          "staged": true,
+          "unstaged": true
+        },
+        {
+          "path": "/repo/staged.ts",
+          "relative": "staged.ts",
+          "status": "added",
+          "additions": 1,
+          "deletions": 0,
+          "staged": true,
+          "unstaged": false
+        },
+        {
+          "path": "/repo/unstaged.ts",
+          "relative": "unstaged.ts",
+          "status": "modified",
+          "additions": 1,
+          "deletions": 0,
+          "staged": false,
+          "unstaged": true
+        }
+      ],
+      "focusPath": "both.ts"
+    },
+    "output": {
+      "entries": [
+        {
+          "id": "staged:both.ts",
+          "kind": "staged",
+          "label": "both.ts (Staged)"
+        },
+        {
+          "id": "staged:staged.ts",
+          "kind": "staged",
+          "label": "staged.ts"
+        },
+        {
+          "id": "unstaged:both.ts",
+          "kind": "unstaged",
+          "label": "both.ts (Unstaged)"
+        },
+        {
+          "id": "unstaged:unstaged.ts",
+          "kind": "unstaged",
+          "label": "unstaged.ts"
+        }
+      ],
+      "focusId": "staged:both.ts",
+      "prioritized": [
+        "staged:both.ts",
+        "staged:staged.ts",
+        "unstaged:both.ts",
+        "unstaged:unstaged.ts"
+      ],
+      "prioritizedFiles": [
+        "both.ts",
+        "staged.ts",
+        "unstaged.ts"
+      ]
+    }
+  },
+  {
+    "input": {
+      "files": [
+        {
+          "path": "/repo/both.ts",
+          "relative": "both.ts",
+          "status": "modified",
+          "additions": 1,
+          "deletions": 0,
+          "staged": true,
+          "unstaged": true
+        },
+        {
+          "path": "/repo/staged.ts",
+          "relative": "staged.ts",
+          "status": "added",
+          "additions": 1,
+          "deletions": 0,
+          "staged": true,
+          "unstaged": false
+        },
+        {
+          "path": "/repo/unstaged.ts",
+          "relative": "unstaged.ts",
+          "status": "modified",
+          "additions": 1,
+          "deletions": 0,
+          "staged": false,
+          "unstaged": true
+        }
+      ],
+      "focusPath": "/repo/both.ts",
+      "focusKind": "unstaged"
+    },
+    "output": {
+      "entries": [
+        {
+          "id": "staged:both.ts",
+          "kind": "staged",
+          "label": "both.ts (Staged)"
+        },
+        {
+          "id": "staged:staged.ts",
+          "kind": "staged",
+          "label": "staged.ts"
+        },
+        {
+          "id": "unstaged:both.ts",
+          "kind": "unstaged",
+          "label": "both.ts (Unstaged)"
+        },
+        {
+          "id": "unstaged:unstaged.ts",
+          "kind": "unstaged",
+          "label": "unstaged.ts"
+        }
+      ],
+      "focusId": "unstaged:both.ts",
+      "prioritized": [
+        "unstaged:both.ts",
+        "staged:both.ts",
+        "staged:staged.ts",
+        "unstaged:unstaged.ts"
+      ],
+      "prioritizedFiles": [
+        "both.ts",
+        "staged.ts",
+        "unstaged.ts"
+      ]
+    }
+  },
+  {
+    "input": {
+      "files": [
+        {
+          "path": "/repo/both.ts",
+          "relative": "both.ts",
+          "status": "modified",
+          "additions": 1,
+          "deletions": 0,
+          "staged": true,
+          "unstaged": true
+        },
+        {
+          "path": "/repo/staged.ts",
+          "relative": "staged.ts",
+          "status": "added",
+          "additions": 1,
+          "deletions": 0,
+          "staged": true,
+          "unstaged": false
+        },
+        {
+          "path": "/repo/unstaged.ts",
+          "relative": "unstaged.ts",
+          "status": "modified",
+          "additions": 1,
+          "deletions": 0,
+          "staged": false,
+          "unstaged": true
+        }
+      ],
+      "focusPath": "unstaged.ts",
+      "focusKind": "staged"
+    },
+    "output": {
+      "entries": [
+        {
+          "id": "staged:both.ts",
+          "kind": "staged",
+          "label": "both.ts (Staged)"
+        },
+        {
+          "id": "staged:staged.ts",
+          "kind": "staged",
+          "label": "staged.ts"
+        },
+        {
+          "id": "unstaged:both.ts",
+          "kind": "unstaged",
+          "label": "both.ts (Unstaged)"
+        },
+        {
+          "id": "unstaged:unstaged.ts",
+          "kind": "unstaged",
+          "label": "unstaged.ts"
+        }
+      ],
+      "focusId": null,
+      "prioritized": [
+        "staged:both.ts",
+        "staged:staged.ts",
+        "unstaged:both.ts",
+        "unstaged:unstaged.ts"
+      ],
+      "prioritizedFiles": [
+        "unstaged.ts",
+        "both.ts",
+        "staged.ts"
+      ]
+    }
+  },
+  {
+    "input": {
+      "files": [
+        {
+          "path": "/repo/both.ts",
+          "relative": "both.ts",
+          "status": "modified",
+          "additions": 1,
+          "deletions": 0,
+          "staged": true,
+          "unstaged": true
+        },
+        {
+          "path": "/repo/staged.ts",
+          "relative": "staged.ts",
+          "status": "added",
+          "additions": 1,
+          "deletions": 0,
+          "staged": true,
+          "unstaged": false
+        },
+        {
+          "path": "/repo/unstaged.ts",
+          "relative": "unstaged.ts",
+          "status": "modified",
+          "additions": 1,
+          "deletions": 0,
+          "staged": false,
+          "unstaged": true
+        }
+      ],
+      "focusPath": ""
+    },
+    "output": {
+      "entries": [
+        {
+          "id": "staged:both.ts",
+          "kind": "staged",
+          "label": "both.ts (Staged)"
+        },
+        {
+          "id": "staged:staged.ts",
+          "kind": "staged",
+          "label": "staged.ts"
+        },
+        {
+          "id": "unstaged:both.ts",
+          "kind": "unstaged",
+          "label": "both.ts (Unstaged)"
+        },
+        {
+          "id": "unstaged:unstaged.ts",
+          "kind": "unstaged",
+          "label": "unstaged.ts"
+        }
+      ],
+      "focusId": null,
+      "prioritized": [
+        "staged:both.ts",
+        "staged:staged.ts",
+        "unstaged:both.ts",
+        "unstaged:unstaged.ts"
+      ],
+      "prioritizedFiles": [
+        "both.ts",
+        "staged.ts",
+        "unstaged.ts"
+      ]
+    }
+  },
+  {
+    "input": {
+      "files": [
+        {
+          "path": "/repo/both.ts",
+          "relative": "both.ts",
+          "status": "modified",
+          "additions": 1,
+          "deletions": 0,
+          "staged": true,
+          "unstaged": true
+        },
+        {
+          "path": "/repo/staged.ts",
+          "relative": "staged.ts",
+          "status": "added",
+          "additions": 1,
+          "deletions": 0,
+          "staged": true,
+          "unstaged": false
+        },
+        {
+          "path": "/repo/unstaged.ts",
+          "relative": "unstaged.ts",
+          "status": "modified",
+          "additions": 1,
+          "deletions": 0,
+          "staged": false,
+          "unstaged": true
+        }
+      ],
+      "focusPath": "nowhere.ts"
+    },
+    "output": {
+      "entries": [
+        {
+          "id": "staged:both.ts",
+          "kind": "staged",
+          "label": "both.ts (Staged)"
+        },
+        {
+          "id": "staged:staged.ts",
+          "kind": "staged",
+          "label": "staged.ts"
+        },
+        {
+          "id": "unstaged:both.ts",
+          "kind": "unstaged",
+          "label": "both.ts (Unstaged)"
+        },
+        {
+          "id": "unstaged:unstaged.ts",
+          "kind": "unstaged",
+          "label": "unstaged.ts"
+        }
+      ],
+      "focusId": null,
+      "prioritized": [
+        "staged:both.ts",
+        "staged:staged.ts",
+        "unstaged:both.ts",
+        "unstaged:unstaged.ts"
+      ],
+      "prioritizedFiles": [
+        "both.ts",
+        "staged.ts",
+        "unstaged.ts"
+      ]
+    }
+  }
+]

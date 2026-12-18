@@ -1,0 +1,19 @@
+print word "rain "bow
+; rainbow
+
+print sentence "blue [green red]
+; blue green red
+
+print 7 * word "1 "2
+; 84
+
+to sum.to :n
+if :n = 0 [output 0]
+output :n + sum.to :n - 1
+end
+
+print sum.to 4
+; 10
+
+repeat 4 [forward 50 right 90]
+; draws a square

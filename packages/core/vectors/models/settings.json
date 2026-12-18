@@ -1,0 +1,511 @@
+[
+  {
+    "input": {
+      "effortId": "effort"
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "effortId": "reasoning"
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "effortId": "reasoningEffort"
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "effortId": "thinking"
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "effortId": "variant"
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "effortId": "agent"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "effortId": "fast"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "effortId": "Effort"
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "menu": {
+        "id": "claude:opus",
+        "harness": "claude",
+        "name": "Opus",
+        "settings": [
+          {
+            "id": "effort",
+            "label": "effort",
+            "kind": "select",
+            "value": "high",
+            "options": [
+              {
+                "value": "low",
+                "label": "LOW"
+              },
+              {
+                "value": "medium",
+                "label": "MEDIUM"
+              },
+              {
+                "value": "high",
+                "label": "HIGH"
+              },
+              {
+                "value": "xhigh",
+                "label": "XHIGH"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "output": [
+      "effort"
+    ]
+  },
+  {
+    "input": {
+      "menu": {
+        "id": "codex:gpt-6",
+        "harness": "codex",
+        "name": "GPT-6",
+        "settings": [
+          {
+            "id": "reasoning",
+            "label": "reasoning",
+            "kind": "select",
+            "value": "medium",
+            "options": [
+              {
+                "value": "low",
+                "label": "LOW"
+              },
+              {
+                "value": "medium",
+                "label": "MEDIUM"
+              },
+              {
+                "value": "high",
+                "label": "HIGH"
+              }
+            ]
+          },
+          {
+            "id": "fast",
+            "label": "fast",
+            "kind": "toggle",
+            "value": "off",
+            "options": [
+              {
+                "value": "on",
+                "label": "On"
+              },
+              {
+                "value": "off",
+                "label": "Off"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "output": [
+      "reasoning",
+      "fast"
+    ]
+  },
+  {
+    "input": {
+      "menu": {
+        "id": "opencode:zen-1",
+        "harness": "opencode",
+        "name": "Zen 1",
+        "nativeId": "opencode/zen-1",
+        "settings": [
+          {
+            "id": "variant",
+            "label": "variant",
+            "kind": "select",
+            "value": "default",
+            "options": [
+              {
+                "value": "default",
+                "label": "DEFAULT"
+              },
+              {
+                "value": "max",
+                "label": "MAX"
+              }
+            ]
+          },
+          {
+            "id": "agent",
+            "label": "agent",
+            "kind": "select",
+            "value": "build",
+            "options": [
+              {
+                "value": "build",
+                "label": "BUILD"
+              },
+              {
+                "value": "plan",
+                "label": "PLAN"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "output": [
+      "variant"
+    ]
+  },
+  {
+    "input": {
+      "menu": {
+        "id": "claude:haiku",
+        "harness": "claude",
+        "name": "Haiku"
+      }
+    },
+    "output": []
+  },
+  {
+    "input": {
+      "menu": {
+        "id": "opencode:plain",
+        "harness": "opencode",
+        "name": "Plain",
+        "settings": [
+          {
+            "id": "agent",
+            "label": "agent",
+            "kind": "select",
+            "value": "build",
+            "options": [
+              {
+                "value": "build",
+                "label": "BUILD"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "output": []
+  },
+  {
+    "input": {
+      "project": {
+        "model": {
+          "id": "claude:opus",
+          "harness": "claude",
+          "name": "Opus",
+          "settings": [
+            {
+              "id": "effort",
+              "label": "effort",
+              "kind": "select",
+              "value": "high",
+              "options": [
+                {
+                  "value": "low",
+                  "label": "LOW"
+                },
+                {
+                  "value": "medium",
+                  "label": "MEDIUM"
+                },
+                {
+                  "value": "high",
+                  "label": "HIGH"
+                },
+                {
+                  "value": "xhigh",
+                  "label": "XHIGH"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "output": {
+      "effort": "high"
+    }
+  },
+  {
+    "input": {
+      "project": {
+        "model": {
+          "id": "claude:opus",
+          "harness": "claude",
+          "name": "Opus",
+          "settings": [
+            {
+              "id": "effort",
+              "label": "effort",
+              "kind": "select",
+              "value": "high",
+              "options": [
+                {
+                  "value": "low",
+                  "label": "LOW"
+                },
+                {
+                  "value": "medium",
+                  "label": "MEDIUM"
+                },
+                {
+                  "value": "high",
+                  "label": "HIGH"
+                },
+                {
+                  "value": "xhigh",
+                  "label": "XHIGH"
+                }
+              ]
+            }
+          ]
+        },
+        "values": {
+          "effort": "xhigh"
+        }
+      }
+    },
+    "output": {
+      "effort": "xhigh"
+    }
+  },
+  {
+    "input": {
+      "project": {
+        "model": {
+          "id": "claude:sonnet",
+          "harness": "claude",
+          "name": "Sonnet",
+          "settings": [
+            {
+              "id": "effort",
+              "label": "effort",
+              "kind": "select",
+              "value": "medium",
+              "options": [
+                {
+                  "value": "low",
+                  "label": "LOW"
+                },
+                {
+                  "value": "medium",
+                  "label": "MEDIUM"
+                },
+                {
+                  "value": "high",
+                  "label": "HIGH"
+                }
+              ]
+            }
+          ]
+        },
+        "values": {
+          "effort": "xhigh"
+        }
+      }
+    },
+    "output": {
+      "effort": "medium"
+    }
+  },
+  {
+    "input": {
+      "project": {
+        "model": {
+          "id": "claude:sonnet",
+          "harness": "claude",
+          "name": "Sonnet",
+          "settings": [
+            {
+              "id": "effort",
+              "label": "effort",
+              "kind": "select",
+              "value": "medium",
+              "options": [
+                {
+                  "value": "low",
+                  "label": "LOW"
+                },
+                {
+                  "value": "medium",
+                  "label": "MEDIUM"
+                },
+                {
+                  "value": "high",
+                  "label": "HIGH"
+                }
+              ]
+            }
+          ]
+        },
+        "values": {
+          "effort": "max",
+          "stray": "x"
+        }
+      }
+    },
+    "output": {
+      "effort": "medium"
+    }
+  },
+  {
+    "input": {
+      "project": {
+        "model": {
+          "id": "codex:gpt-6",
+          "harness": "codex",
+          "name": "GPT-6",
+          "settings": [
+            {
+              "id": "reasoning",
+              "label": "reasoning",
+              "kind": "select",
+              "value": "medium",
+              "options": [
+                {
+                  "value": "low",
+                  "label": "LOW"
+                },
+                {
+                  "value": "medium",
+                  "label": "MEDIUM"
+                },
+                {
+                  "value": "high",
+                  "label": "HIGH"
+                }
+              ]
+            },
+            {
+              "id": "fast",
+              "label": "fast",
+              "kind": "toggle",
+              "value": "off",
+              "options": [
+                {
+                  "value": "on",
+                  "label": "On"
+                },
+                {
+                  "value": "off",
+                  "label": "Off"
+                }
+              ]
+            }
+          ]
+        },
+        "values": {
+          "reasoning": "high",
+          "fast": "on"
+        }
+      }
+    },
+    "output": {
+      "reasoning": "high",
+      "fast": "on"
+    }
+  },
+  {
+    "input": {
+      "project": {
+        "model": {
+          "id": "codex:gpt-6",
+          "harness": "codex",
+          "name": "GPT-6",
+          "settings": [
+            {
+              "id": "reasoning",
+              "label": "reasoning",
+              "kind": "select",
+              "value": "medium",
+              "options": [
+                {
+                  "value": "low",
+                  "label": "LOW"
+                },
+                {
+                  "value": "medium",
+                  "label": "MEDIUM"
+                },
+                {
+                  "value": "high",
+                  "label": "HIGH"
+                }
+              ]
+            },
+            {
+              "id": "fast",
+              "label": "fast",
+              "kind": "toggle",
+              "value": "off",
+              "options": [
+                {
+                  "value": "on",
+                  "label": "On"
+                },
+                {
+                  "value": "off",
+                  "label": "Off"
+                }
+              ]
+            }
+          ]
+        },
+        "values": {
+          "reasoning": "extra-high",
+          "fast": "maybe"
+        }
+      }
+    },
+    "output": {
+      "reasoning": "medium",
+      "fast": "off"
+    }
+  },
+  {
+    "input": {
+      "project": {
+        "model": {
+          "id": "claude:haiku",
+          "harness": "claude",
+          "name": "Haiku"
+        },
+        "values": {
+          "effort": "high"
+        }
+      }
+    },
+    "output": {}
+  }
+]

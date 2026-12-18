@@ -1,0 +1,25 @@
+report zcarrier_summary no standard page heading.
+tables: scarr.
+data: begin of carriers occurs 0,
+carrid like scarr-carrid,
+carrname like scarr-carrname,
+currcode like scarr-currcode,
+end of carriers.
+data count type i value 0.
+
+start-of-selection.
+
+select * from scarr.
+clear carriers.
+move-corresponding scarr to carriers.
+append carriers.
+add 1 to count.
+endselect.
+
+end-of-selection.
+sort carriers by currcode carrname.
+loop at carriers.
+* print one line per airline
+write: / carriers-carrid, carriers-carrname, carriers-currcode.
+endloop.
+write: / 'Airlines:', count.

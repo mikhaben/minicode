@@ -1,0 +1,479 @@
+[
+  {
+    "input": {
+      "rows": [
+        {
+          "id": "parent",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · parent",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100
+        },
+        {
+          "id": "agent",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · agent",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "parentSessionId": "parent"
+        },
+        {
+          "id": "orphan",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · orphan",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "parentSessionId": "deleted"
+        }
+      ],
+      "sessions": [
+        {
+          "id": "parent",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · parent",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100
+        },
+        {
+          "id": "agent",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · agent",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "parentSessionId": "parent"
+        },
+        {
+          "id": "orphan",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · orphan",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "parentSessionId": "deleted"
+        }
+      ]
+    },
+    "output": [
+      "parent",
+      "orphan"
+    ]
+  },
+  {
+    "input": {
+      "rows": [
+        {
+          "id": "parent",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · parent",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100
+        },
+        {
+          "id": "below",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · below",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "parentSessionId": "middle"
+        }
+      ],
+      "sessions": [
+        {
+          "id": "parent",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · parent",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100
+        },
+        {
+          "id": "middle",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · middle",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "parentSessionId": "parent"
+        },
+        {
+          "id": "below",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · below",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "parentSessionId": "middle"
+        }
+      ]
+    },
+    "output": [
+      "parent"
+    ]
+  },
+  {
+    "input": {
+      "rows": [
+        {
+          "id": "parent",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · parent",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100
+        },
+        {
+          "id": "below",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · below",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "parentSessionId": "middle"
+        }
+      ],
+      "sessions": [
+        {
+          "id": "parent",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · parent",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100
+        },
+        {
+          "id": "below",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · below",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "parentSessionId": "middle"
+        }
+      ]
+    },
+    "output": [
+      "parent",
+      "below"
+    ]
+  },
+  {
+    "input": {
+      "rows": [
+        {
+          "id": "agent",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · agent",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "parentSessionId": "parent"
+        }
+      ],
+      "sessions": [
+        {
+          "id": "parent",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · parent",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100
+        },
+        {
+          "id": "agent",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · agent",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "parentSessionId": "parent"
+        }
+      ]
+    },
+    "output": [
+      "agent"
+    ]
+  },
+  {
+    "input": {
+      "rows": [
+        {
+          "id": "loop-a",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · loop-a",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "parentSessionId": "loop-b"
+        },
+        {
+          "id": "loop-b",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · loop-b",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "parentSessionId": "loop-a"
+        }
+      ],
+      "sessions": [
+        {
+          "id": "loop-a",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · loop-a",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "parentSessionId": "loop-b"
+        },
+        {
+          "id": "loop-b",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · loop-b",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "parentSessionId": "loop-a"
+        }
+      ]
+    },
+    "output": []
+  },
+  {
+    "input": {
+      "rows": [
+        {
+          "id": "loop-a",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · loop-a",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "parentSessionId": "loop-b"
+        }
+      ],
+      "sessions": [
+        {
+          "id": "loop-a",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · loop-a",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "parentSessionId": "loop-b"
+        },
+        {
+          "id": "loop-b",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · loop-b",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "parentSessionId": "loop-a"
+        }
+      ]
+    },
+    "output": [
+      "loop-a"
+    ]
+  },
+  {
+    "input": {
+      "rows": [
+        {
+          "id": "self",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · self",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "parentSessionId": "self"
+        },
+        {
+          "id": "empty",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · empty",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "parentSessionId": ""
+        }
+      ],
+      "sessions": [
+        {
+          "id": "self",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · self",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "parentSessionId": "self"
+        },
+        {
+          "id": "empty",
+          "projectId": "p1",
+          "cwd": "/tmp/project-a",
+          "harness": "codex",
+          "model": "gpt-5",
+          "runtimeMode": "supervised",
+          "title": "codex · empty",
+          "status": "idle",
+          "revision": 1,
+          "createdAt": 1,
+          "updatedAt": 100,
+          "parentSessionId": ""
+        }
+      ]
+    },
+    "output": [
+      "self",
+      "empty"
+    ]
+  }
+]

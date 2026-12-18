@@ -1,0 +1,26 @@
+{
+  "name": "minicode",
+  "private": true,
+  "packageManager": "pnpm@11.20.0",
+  "scripts": {
+    "typecheck": "pnpm -r typecheck && tsc --noEmit -p scripts/tsconfig.pi.json",
+    "test": "pnpm -r test",
+    "test:process": "pnpm --filter @minicode/desktop-replay test:process",
+    "build": "pnpm --filter @minicode/desktop build",
+    "check:catalog": "node scripts/check-catalog.mjs",
+    "lint": "node scripts/check-code-standards.mjs",
+    "check:capabilities": "node desktop/scripts/check-capabilities.mjs",
+    "check:backend": "node scripts/run-gate.mjs backend",
+    "check:native": "node scripts/run-gate.mjs native",
+    "check": "node scripts/run-gate.mjs check"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-coding-agent": "catalog:tooling",
+    "@types/node": "catalog:",
+    "knip": "catalog:tooling",
+    "typescript": "catalog:tooling",
+    "@hugeicons/core-free-icons": "catalog:",
+    "lucide-react": "catalog:tooling",
+    "react-material-icon-theme": "catalog:tooling"
+  }
+}

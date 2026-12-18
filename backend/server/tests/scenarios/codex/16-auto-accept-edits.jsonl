@@ -1,0 +1,20 @@
+{"expect_args_contain": ["app-server"]}
+{"expect_stdin": {"method": "initialize", "params": {"clientInfo": {"name": "minicode", "title": "Minicode"}, "capabilities": {"experimentalApi": true}}}}
+{"respond": {"id": "$id", "result": {"userAgent": "fake-codex"}}}
+{"expect_stdin": {"method": "initialized"}}
+{"expect_stdin": {"method": "thread/start", "params": {"approvalPolicy": "on-request", "sandbox": "workspace-write", "sandboxPolicy": {"type": "workspaceWrite"}, "approvalsReviewer": "user"}}}
+{"respond": {"id": "$id", "result": {"thread": {"id": "thr_1"}, "model": "gpt-5.6"}}}
+{"expect_stdin": {"method": "turn/start", "params": {"threadId": "thr_1"}}}
+{"respond": {"id": "$id", "result": {"turn": {"id": "turn_1", "status": "inProgress"}}}}
+{"emit": {"method": "turn/started", "params": {"threadId": "thr_1", "turn": {"id": "turn_1", "status": "inProgress"}}}}
+{"emit": {"method": "item/started", "params": {"threadId": "thr_1", "turnId": "turn_1", "item": {"id": "edit_in", "type": "fileChange", "status": "inProgress", "changes": [{"path": "src/lib.rs", "kind": {"type": "update"}, "diff": "@@ -1 +1 @@\n-a\n+b\n"}]}}}}
+{"emit": {"id": 91, "method": "item/fileChange/requestApproval", "params": {"threadId": "thr_1", "turnId": "turn_1", "itemId": "edit_in"}}}
+{"expect_stdin": {"id": 91, "result": {"decision": "accept"}}}
+{"emit": {"method": "item/started", "params": {"threadId": "thr_1", "turnId": "turn_1", "item": {"id": "edit_out", "type": "fileChange", "status": "inProgress", "changes": [{"path": "/etc/hosts", "kind": {"type": "update"}, "diff": "@@ -1 +1 @@\n-a\n+b\n"}]}}}}
+{"emit": {"id": 92, "method": "item/fileChange/requestApproval", "params": {"threadId": "thr_1", "turnId": "turn_1", "itemId": "edit_out"}}}
+{"expect_stdin": {"id": 92, "result": {"decision": "decline"}}}
+{"emit": {"id": 93, "method": "item/commandExecution/requestApproval", "params": {"threadId": "thr_1", "turnId": "turn_1", "itemId": "cmd_1", "command": "cargo test"}}}
+{"expect_stdin": {"id": 93, "result": {"decision": "decline"}}}
+{"emit": {"id": 94, "method": "item/permissions/requestApproval", "params": {"threadId": "thr_1", "turnId": "turn_1", "itemId": "p_1", "permissions": {"network": {"enabled": true}}}}}
+{"expect_stdin": {"id": 94, "result": {"permissions": {}}}}
+{"emit": {"method": "turn/completed", "params": {"threadId": "thr_1", "turn": {"id": "turn_1", "status": "completed"}}}}

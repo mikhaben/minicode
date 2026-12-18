@@ -1,0 +1,729 @@
+use super::*;
+use minicode_protocol::session_notes::{
+    SessionNote, SessionNoteAction, SessionNoteIdParams, SessionNoteKind, SessionNoteResolver,
+    SessionNoteState, SessionNotesChangedTopic, SessionNotesDismiss, SessionNotesList,
+    SessionNotesParams, SessionNotesRespond, SessionNotesRespondParams,
+};
+use minicode_protocol::sessions::{SessionAttention, SessionAttentionKind, SessionsListEvent};
+
+fn sticky_flow(scenarios: &[&str], pauses: &str) -> Flow {
+    Flow::with_fake(Fake::claude(scenarios), &[("MINICODE_TEST_PAUSE", pauses)])
+}
+
+async fn listed(client: &TestClient, session: &str) -> Vec<SessionNote> {
+    client
+        .call::<SessionNotesList>(SessionNotesParams {
+            session_id: session.to_owned(),
+            app: None,
+        })
+        .await
+        .unwrap()
+        .notes
+}
+
+async fn respond(
+    client: &TestClient,
+    note: &str,
+    action: SessionNoteAction,
+    text: Option<&str>,
+) -> Result<SessionNote, CallError> {
+    client
+        .call::<SessionNotesRespond>(SessionNotesRespondParams {
+            note_id: note.to_owned(),
+            action,
+            text: text.map(str::to_owned),
+            app: None,
+        })
+        .await
+}
+
+async fn dismiss(client: &TestClient, note: &str) -> Result<SessionNote, CallError> {
+    client
+        .call::<SessionNotesDismiss>(SessionNoteIdParams {
+            note_id: note.to_owned(),
+            app: None,
+        })
+        .await
+}
+
+fn refused(result: Result<SessionNote, CallError>) -> minicode_protocol::WireError {
+    match result {
+        Err(CallError::Server(error)) => error,
+        other => panic!("expected a refusal, got {other:?}"),
+    }
+}
+
+fn id(sticky: &Value) -> String {
+    sticky["id"].as_str().unwrap().to_owned()
+}
+
+fn sticky_deliveries(flow: &Flow) -> Vec<String> {
+    let db = rusqlite::Connection::open(flow.daemon.data("db/host.db")).unwrap();
+    let mut rows = db
+        .prepare(
+            "SELECT delivery_id FROM agent_batches WHERE delivery_id LIKE 'sticky:%' ORDER BY rowid",
+        )
+        .unwrap();
+    rows.query_map([], |row| row.get(0))
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap()
+}
+
+fn delivered_texts(flow: &Flow) -> Vec<String> {
+    crate::support::fake::stdin(&flow.fake.log())
+        .into_iter()
+        .filter(|data| data["type"] == "user")
+        .filter_map(|data| {
+            data["message"]["content"][0]["text"]
+                .as_str()
+                .map(str::to_owned)
+        })
+        .collect()
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_agent_sticks_each_kind_and_the_clients_see_them_live() {
+    let flow = sticky_flow(&["agents/operator.jsonl"], HELD_TURNS[0]);
+    let client = flow.daemon.connect().await;
+    let project = flow.open_project(&client).await;
+    let (session, env) = held_turn(&flow, &client, &project, "create-sticky", "off", 1).await;
+    let mut live = client
+        .subscribe::<SessionNotesChangedTopic>(SessionNotesParams {
+            session_id: session.clone(),
+            app: None,
+        })
+        .await
+        .unwrap();
+    match live.next().await {
+        Step::Snapshot { data, .. } => assert!(data.notes.is_empty(), "{data:?}"),
+        other => panic!("expected the empty snapshot, got {other:?}"),
+    }
+    let (note, ok) = cli_args(
+        &flow,
+        &env,
+        &["sticky", "add", "--text", "Staging resets at 02:00"],
+    )
+    .await;
+    assert!(ok, "{note}");
+    let (question, ok) = cli_args(
+        &flow,
+        &env,
+        &[
+            "sticky",
+            "async-ask",
+            "--prompt",
+            "Keep the CSV export?",
+            "--choices",
+            r#"["Keep it","Drop it"]"#,
+        ],
+    )
+    .await;
+    assert!(ok, "{question}");
+    let (decision, ok) = cli_args(
+        &flow,
+        &env,
+        &["sticky", "decide", "--prompt", "Split the migration in two"],
+    )
+    .await;
+    assert!(ok, "{decision}");
+    assert_eq!(question["result"]["choices"], json!(["Keep it", "Drop it"]));
+    assert_eq!(question["result"]["state"], "open");
+    assert_eq!(question["result"]["sessionId"], session.as_str());
+
+    let notes = listed(&client, &session).await;
+    let kinds: Vec<_> = notes.iter().map(|note| note.kind).collect();
+    assert_eq!(
+        kinds,
+        [
+            SessionNoteKind::Note,
+            SessionNoteKind::Question,
+            SessionNoteKind::Decision
+        ]
+    );
+    assert_eq!(
+        notes.iter().map(|note| note.id.clone()).collect::<Vec<_>>(),
+        [
+            id(&note["result"]),
+            id(&question["result"]),
+            id(&decision["result"])
+        ]
+    );
+    assert!(
+        notes
+            .iter()
+            .all(|note| note.state == SessionNoteState::Open && note.resolved_at.is_none())
+    );
+    assert_eq!(notes[0].text, "Staging resets at 02:00");
+    assert_eq!(notes[2].choices, None);
+
+    let mut seen = Vec::new();
+    while seen.len() < 3 {
+        match live.next().await {
+            Step::Event { data, .. } => seen = data.notes,
+            other => panic!("expected the sticky notes to arrive live, got {other:?}"),
+        }
+    }
+    assert_eq!(seen, notes);
+    let own = cli_ok(&flow, &env, "sticky.list", json!({}), None).await;
+    assert_eq!(own["notes"].as_array().unwrap().len(), 3, "{own}");
+    release(&flow, HELD_TURNS[0]);
+}
+
+async fn open_ask_becomes(
+    list: &mut crate::support::daemon::TestSubscription<SessionsListTopic>,
+    session: &str,
+    want: Option<(SessionAttentionKind, &str)>,
+) {
+    let want = want.map(|(kind, title)| SessionAttention {
+        kind,
+        title: title.to_owned(),
+    });
+    loop {
+        match list.next().await {
+            Step::Event {
+                data: SessionsListEvent::Upsert { session: row },
+                ..
+            } if row.id == session => {
+                assert!(!row.needs_input, "{row:?}");
+                if row.open_ask == want {
+                    return;
+                }
+            }
+            Step::Event { .. } => {}
+            other => panic!("expected the row's open ask to become {want:?}, got {other:?}"),
+        }
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_session_row_carries_its_oldest_open_ask_until_it_closes() {
+    let flow = sticky_flow(&["agents/operator.jsonl"], HELD_TURNS[0]);
+    let client = flow.daemon.connect().await;
+    let project = flow.open_project(&client).await;
+    let (session, env) = held_turn(&flow, &client, &project, "create-sticky", "off", 1).await;
+    let mut list = client
+        .subscribe::<SessionsListTopic>(SessionsListParams {
+            app: None,
+            project_id: project.id.clone(),
+            accept_unchanged: None,
+            filter: None,
+            known: None,
+        })
+        .await
+        .unwrap();
+    assert!(matches!(list.next().await, Step::Snapshot { .. }));
+    let note = json!({ "text": "Staging resets at 02:00" });
+    cli_ok(&flow, &env, "sticky.add", note, None).await;
+    let question = json!({ "prompt": "Keep the CSV export?" });
+    let question = id(&cli_ok(&flow, &env, "sticky.async-ask", question, None).await);
+    let asked = Some((SessionAttentionKind::Question, "Keep the CSV export?"));
+    open_ask_becomes(&mut list, &session, asked).await;
+    let decision = json!({ "prompt": "Split the migration in two" });
+    let decision = id(&cli_ok(&flow, &env, "sticky.decide", decision, None).await);
+    let row = crate::flow::summary(&client, &project, &session).await;
+    assert_eq!(row.status, SessionStatus::Running);
+    assert_eq!(
+        row.open_ask.map(|ask| ask.kind),
+        Some(SessionAttentionKind::Question)
+    );
+
+    dismiss(&client, &question).await.unwrap();
+    let proposed = Some((SessionAttentionKind::Approval, "Split the migration in two"));
+    open_ask_becomes(&mut list, &session, proposed).await;
+    dismiss(&client, &decision).await.unwrap();
+    open_ask_becomes(&mut list, &session, None).await;
+    release(&flow, HELD_TURNS[0]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_response_steers_a_running_turn_and_starts_an_idle_one() {
+    let flow = sticky_flow(&["agents/sticky.jsonl"], "agents.sticky_turn");
+    let client = flow.daemon.connect().await;
+    let project = flow.open_project(&client).await;
+    let params = json!({ "projectId": project.id, "harness": "claude",
+        "model": "claude:sonnet-5", "runtimeMode": "supervised", "agentMode": "off",
+        "initialMessage": { "text": "Leave sticky notes" } });
+    let session = command::<SessionsCreate>(&client, "create-sticky", params)
+        .await
+        .unwrap()
+        .session_id;
+    reached(&flow, "agents.sticky_turn");
+    let env = flow.fake.starts()[0].env.clone();
+    let mut feed = Follower::new(&client, &session).await;
+    let question = cli_ok(
+        &flow,
+        &env,
+        "sticky.async-ask",
+        json!({ "prompt": "Keep the CSV export?", "choices": ["Keep it", "Drop it"] }),
+        Some("ask-1"),
+    )
+    .await;
+    let decision = cli_ok(
+        &flow,
+        &env,
+        "sticky.decide",
+        json!({ "prompt": "Split the migration in two" }),
+        Some("decide-1"),
+    )
+    .await;
+    let (question, decision) = (id(&question), id(&decision));
+
+    let answered = respond(
+        &client,
+        &question,
+        SessionNoteAction::Answer,
+        Some("Keep it"),
+    )
+    .await
+    .unwrap();
+    assert_eq!(answered.state, SessionNoteState::Answered);
+    assert_eq!(answered.resolved_by, Some(SessionNoteResolver::User));
+    assert_eq!(answered.response.as_deref(), Some("Keep it"));
+    assert!(answered.resolved_at.is_some());
+    let again = respond(
+        &client,
+        &question,
+        SessionNoteAction::Answer,
+        Some("Keep it"),
+    )
+    .await
+    .unwrap();
+    assert_eq!(again, answered);
+    let other = refused(
+        respond(
+            &client,
+            &question,
+            SessionNoteAction::Answer,
+            Some("Drop it"),
+        )
+        .await,
+    );
+    assert_eq!(other.code, ErrorCode::Conflict);
+    assert_eq!(other.reason.as_deref(), Some("session_note_resolved"));
+    assert_eq!(sticky_deliveries(&flow), [format!("sticky:{question}")]);
+
+    release(&flow, "agents.sticky_turn");
+    let steered = feed
+        .until("the answer steers the running turn", |value| {
+            idle(value)
+                && super::super::texts(value, "assistant")
+                    .iter()
+                    .any(|text| text == "Heard the answer.")
+        })
+        .await;
+    let blocks = agent_blocks(steered);
+    assert_eq!(blocks.len(), 1, "{blocks:?}");
+    let message = &blocks[0].agent_messages[0];
+    assert_eq!(message.kind, AgentMessageKind::Notice);
+    assert_eq!(message.to, session);
+    assert!(
+        message
+            .body
+            .starts_with(&format!("Async ask {question} answered: Keep it")),
+        "{}",
+        message.body
+    );
+    assert!(message.body.contains("You asked: Keep the CSV export?"));
+    let steers: Vec<_> = crate::support::fake::stdin(&flow.fake.log())
+        .into_iter()
+        .filter(|data| data["priority"] == "next")
+        .collect();
+    assert_eq!(steers.len(), 1, "{steers:?}");
+
+    let changed = respond(
+        &client,
+        &decision,
+        SessionNoteAction::Change,
+        Some("One commit is enough"),
+    )
+    .await
+    .unwrap();
+    assert_eq!(changed.state, SessionNoteState::Changed);
+    let woken = feed
+        .until("the change starts a turn in the idle session", |value| {
+            idle(value)
+                && super::super::texts(value, "assistant")
+                    .iter()
+                    .any(|text| text == "Changing the plan.")
+        })
+        .await;
+    let blocks = agent_blocks(woken);
+    assert_eq!(blocks.len(), 2, "{blocks:?}");
+    assert!(
+        blocks[1].agent_messages[0].body.starts_with(&format!(
+            "Decision {decision} changed: One commit is enough"
+        )),
+        "{:?}",
+        blocks[1].agent_messages
+    );
+    assert!(
+        delivered_texts(&flow)
+            .iter()
+            .any(|text| text.contains(&format!("Decision {decision} changed"))),
+        "{:?}",
+        delivered_texts(&flow)
+    );
+    assert_eq!(
+        sticky_deliveries(&flow),
+        [format!("sticky:{question}"), format!("sticky:{decision}")]
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn dismissing_sends_nothing_and_the_agent_resolves_its_own_sticky_notes() {
+    let flow = sticky_flow(&["agents/operator.jsonl"], HELD_TURNS[0]);
+    let client = flow.daemon.connect().await;
+    let project = flow.open_project(&client).await;
+    let (session, env) = held_turn(&flow, &client, &project, "create-sticky", "off", 1).await;
+    let note = id(&cli_ok(
+        &flow,
+        &env,
+        "sticky.add",
+        json!({ "text": "Remember the flag" }),
+        None,
+    )
+    .await);
+    let question = id(&cli_ok(
+        &flow,
+        &env,
+        "sticky.async-ask",
+        json!({ "prompt": "Which region?" }),
+        None,
+    )
+    .await);
+    let decision = id(&cli_ok(
+        &flow,
+        &env,
+        "sticky.decide",
+        json!({ "prompt": "Rename the table" }),
+        None,
+    )
+    .await);
+
+    let dismissed = dismiss(&client, &note).await.unwrap();
+    assert_eq!(dismissed.state, SessionNoteState::Dismissed);
+    assert_eq!(dismissed.resolved_by, Some(SessionNoteResolver::User));
+    assert_eq!(dismiss(&client, &note).await.unwrap(), dismissed);
+
+    let resolved = cli_ok(
+        &flow,
+        &env,
+        "sticky.resolve",
+        json!({ "id": question, "text": "Found it in the config" }),
+        None,
+    )
+    .await;
+    assert_eq!(resolved["state"], "resolved");
+    assert_eq!(resolved["resolvedBy"], "agent");
+    assert_eq!(resolved["response"], "Found it in the config");
+    let stale = refused(
+        respond(
+            &client,
+            &question,
+            SessionNoteAction::Answer,
+            Some("eu-west"),
+        )
+        .await,
+    );
+    assert_eq!(stale.code, ErrorCode::Conflict);
+    assert_eq!(stale.reason.as_deref(), Some("session_note_resolved"));
+    let stale = refused(dismiss(&client, &question).await);
+    assert_eq!(stale.reason.as_deref(), Some("session_note_resolved"));
+    let again = cli_refused(
+        &flow,
+        &env,
+        "sticky.resolve",
+        json!({ "id": note }),
+        None,
+        "stale_request",
+    )
+    .await;
+    assert_eq!(again["data"]["reason"], "session_note_resolved", "{again}");
+
+    let wrong = refused(respond(&client, &decision, SessionNoteAction::Answer, Some("yes")).await);
+    assert_eq!(wrong.code, ErrorCode::BadRequest);
+    assert_eq!(wrong.reason.as_deref(), Some("session_note_action"));
+    let bare = refused(respond(&client, &decision, SessionNoteAction::Change, None).await);
+    assert_eq!(bare.reason.as_deref(), Some("session_note_action"));
+    let approved = respond(&client, &decision, SessionNoteAction::Approve, None)
+        .await
+        .unwrap();
+    assert_eq!(approved.state, SessionNoteState::Approved);
+    assert_eq!(approved.response, None);
+
+    let open = cli_ok(&flow, &env, "sticky.list", json!({}), None).await;
+    assert_eq!(open["notes"], json!([]), "{open}");
+    let all = cli_ok(&flow, &env, "sticky.list", json!({ "all": true }), None).await;
+    let states: Vec<_> = all["notes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|note| note["state"].as_str().unwrap().to_owned())
+        .collect();
+    assert_eq!(states, ["dismissed", "resolved", "approved"]);
+    assert_eq!(sticky_deliveries(&flow), [format!("sticky:{decision}")]);
+    assert_eq!(listed(&client, &session).await.len(), 3);
+    release(&flow, HELD_TURNS[0]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn each_sticky_limit_fails_naming_the_limit_and_the_value() {
+    let flow = sticky_flow(&["agents/operator.jsonl"], HELD_TURNS[0]);
+    let client = flow.daemon.connect().await;
+    let project = flow.open_project(&client).await;
+    let (session, env) = held_turn(&flow, &client, &project, "create-sticky", "off", 1).await;
+    let limited = |reply: &Value, name: &str, max: u64, actual: u64| {
+        assert_eq!(
+            reply["data"]["limit"],
+            json!({ "name": name, "max": max, "actual": actual }),
+            "{reply}"
+        );
+        assert!(
+            reply["error"]
+                .as_str()
+                .unwrap()
+                .ends_with(&format!("{name}={max}, asked for {actual}")),
+            "{reply}"
+        );
+    };
+    let long = "a".repeat(1001);
+    let reply = cli_refused(
+        &flow,
+        &env,
+        "sticky.add",
+        json!({ "text": long }),
+        None,
+        "limit",
+    )
+    .await;
+    limited(&reply, "session_note_text_chars", 1000, 1001);
+    let reply = cli_refused(
+        &flow,
+        &env,
+        "sticky.decide",
+        json!({ "prompt": long }),
+        None,
+        "limit",
+    )
+    .await;
+    limited(&reply, "session_note_text_chars", 1000, 1001);
+    let reply = cli_refused(
+        &flow,
+        &env,
+        "sticky.async-ask",
+        json!({ "prompt": "Pick one", "choices": ["a", "b", "c", "d", "e"] }),
+        None,
+        "limit",
+    )
+    .await;
+    limited(&reply, "session_note_choices", 4, 5);
+    let reply = cli_refused(
+        &flow,
+        &env,
+        "sticky.async-ask",
+        json!({ "prompt": "Pick one", "choices": ["a", "b".repeat(81)] }),
+        None,
+        "limit",
+    )
+    .await;
+    limited(&reply, "session_note_choice_chars", 80, 81);
+    cli_refused(
+        &flow,
+        &env,
+        "sticky.add",
+        json!({ "text": "  " }),
+        None,
+        "invalid_input",
+    )
+    .await;
+
+    let mut question = String::new();
+    for index in 0..20 {
+        let text = format!("Sticky {index}");
+        let (action, input) = if index == 0 {
+            ("sticky.async-ask", json!({ "prompt": text }))
+        } else {
+            ("sticky.add", json!({ "text": text }))
+        };
+        let added = cli_ok(&flow, &env, action, input, None).await;
+        if index == 0 {
+            question = id(&added);
+        }
+    }
+    let reply = cli_refused(
+        &flow,
+        &env,
+        "sticky.add",
+        json!({ "text": "One more" }),
+        None,
+        "limit",
+    )
+    .await;
+    limited(&reply, "session_open_notes", 20, 21);
+    assert_eq!(listed(&client, &session).await.len(), 20);
+
+    let error = refused(respond(&client, &question, SessionNoteAction::Answer, Some(&long)).await);
+    assert_eq!(error.code, ErrorCode::LimitExceeded);
+    let limit = error.limit.unwrap();
+    assert_eq!(
+        (limit.name.as_str(), limit.max, limit.actual),
+        ("session_note_text_chars", 1000, 1001)
+    );
+    cli_ok(
+        &flow,
+        &env,
+        "sticky.resolve",
+        json!({ "id": question }),
+        None,
+    )
+    .await;
+    cli_ok(
+        &flow,
+        &env,
+        "sticky.add",
+        json!({ "text": "Room again" }),
+        None,
+    )
+    .await;
+    assert!(sticky_deliveries(&flow).is_empty());
+    release(&flow, HELD_TURNS[0]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_session_cannot_reach_another_sessions_sticky_notes() {
+    let flow = sticky_flow(
+        &["agents/operator.jsonl", "agents/operator-second.jsonl"],
+        &HELD_TURNS.join(","),
+    );
+    let client = flow.daemon.connect().await;
+    let project = flow.open_project(&client).await;
+    let (first, first_env) = held_turn(&flow, &client, &project, "create-first", "off", 1).await;
+    let (second, second_env) = held_turn(&flow, &client, &project, "create-second", "off", 2).await;
+    let question = id(&cli_ok(
+        &flow,
+        &first_env,
+        "sticky.async-ask",
+        json!({ "prompt": "Ship it?" }),
+        None,
+    )
+    .await);
+
+    let reply = cli_refused(
+        &flow,
+        &second_env,
+        "sticky.resolve",
+        json!({ "id": question }),
+        None,
+        "not_found",
+    )
+    .await;
+    assert!(
+        !reply["error"].as_str().unwrap().contains("Ship it?"),
+        "{reply}"
+    );
+    let theirs = cli_ok(
+        &flow,
+        &second_env,
+        "sticky.list",
+        json!({ "all": true }),
+        None,
+    )
+    .await;
+    assert_eq!(theirs["notes"], json!([]));
+    assert!(listed(&client, &second).await.is_empty());
+    assert_eq!(
+        listed(&client, &first).await[0].state,
+        SessionNoteState::Open
+    );
+
+    let bot = flow.daemon.connect_app(MINIBOT).await;
+    let hidden = bot
+        .call::<SessionNotesList>(SessionNotesParams {
+            session_id: first.clone(),
+            app: None,
+        })
+        .await;
+    match hidden {
+        Err(CallError::Server(error)) => {
+            assert_eq!(error.code, ErrorCode::NotFound);
+            assert_eq!(error.reason.as_deref(), Some("session_not_found"));
+        }
+        other => panic!("MiniBot read Minicode's sticky notes: {other:?}"),
+    }
+    let hidden = refused(respond(&bot, &question, SessionNoteAction::Answer, Some("yes")).await);
+    assert_eq!(hidden.reason.as_deref(), Some("session_note_not_found"));
+    let hidden = refused(dismiss(&bot, &question).await);
+    assert_eq!(hidden.reason.as_deref(), Some("session_note_not_found"));
+    assert_eq!(
+        listed(&client, &first).await[0].state,
+        SessionNoteState::Open
+    );
+    release(&flow, HELD_TURNS[0]);
+    release(&flow, HELD_TURNS[1]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn sticky_notes_survive_a_daemon_restart_and_answers_still_reach_the_session() {
+    let mut flow = sticky_flow(
+        &["agents/operator.jsonl", "agents/sticky-resumed.jsonl"],
+        HELD_TURNS[0],
+    );
+    let client = flow.daemon.connect().await;
+    let project = flow.open_project(&client).await;
+    let (session, env) = held_turn(&flow, &client, &project, "create-sticky", "off", 1).await;
+    let note = cli_ok(
+        &flow,
+        &env,
+        "sticky.add",
+        json!({ "text": "Staging resets nightly" }),
+        None,
+    )
+    .await;
+    let question = id(&cli_ok(
+        &flow,
+        &env,
+        "sticky.async-ask",
+        json!({ "prompt": "Which region?", "choices": ["eu-west", "us-east"] }),
+        None,
+    )
+    .await);
+    let before = listed(&client, &session).await;
+    release(&flow, HELD_TURNS[0]);
+    Follower::new(&client, &session)
+        .await
+        .until("the turn settles before the restart", idle)
+        .await;
+    drop(client);
+    flow.daemon.stop();
+    flow.daemon.restart();
+
+    let client = flow.daemon.connect().await;
+    assert_eq!(listed(&client, &session).await, before);
+    assert_eq!(before[0].id, id(&note));
+    let answered = respond(
+        &client,
+        &question,
+        SessionNoteAction::Answer,
+        Some("eu-west"),
+    )
+    .await
+    .unwrap();
+    assert_eq!(answered.state, SessionNoteState::Answered);
+    let mut feed = Follower::new(&client, &session).await;
+    let woken = feed
+        .until("the answer starts a resumed turn", |value| {
+            idle(value)
+                && super::super::texts(value, "assistant")
+                    .iter()
+                    .any(|text| text == "Answer received after the restart.")
+        })
+        .await;
+    let blocks = agent_blocks(woken);
+    assert!(
+        blocks.iter().any(|block| block.agent_messages[0]
+            .body
+            .starts_with(&format!("Async ask {question} answered: eu-west"))),
+        "{blocks:?}"
+    );
+}

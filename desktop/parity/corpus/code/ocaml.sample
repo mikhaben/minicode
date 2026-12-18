@@ -1,0 +1,22 @@
+
+utop # type book = { title: string ; pages: int ; lent : bool };;
+type book = { title : string; pages : int; lent : bool; }
+
+utop # let atlas = { title = "atlas" ; pages = 212 ; lent = false };;
+val atlas : book = {title = "atlas"; pages = 212; lent = false}
+
+utop # let guide = { atlas with title = "guide" };;
+val guide : book = {title = "guide"; pages = 212; lent = false}
+
+utop # let lend (b : book) = { b with lent = not b.lent };;
+val lend : book -> book = <fun>
+
+utop # let () =
+  let atlas' = lend atlas in
+  match atlas'.lent with
+  | true -> Printf.printf "%s is out (%d pages)\n" atlas'.title atlas'.pages
+  | false -> print_endline "atlas is on the shelf"
+;;
+atlas is out (212 pages)
+
+(** records are copied with [with]; the original is unchanged *)

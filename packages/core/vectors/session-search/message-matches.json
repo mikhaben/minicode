@@ -1,0 +1,246 @@
+[
+  {
+    "input": {
+      "query": "   ",
+      "results": []
+    },
+    "output": {
+      "asked": [],
+      "hits": [],
+      "truncated": false
+    }
+  },
+  {
+    "input": {
+      "query": "hotel",
+      "results": [
+        [
+          "hotel",
+          {
+            "hits": [
+              {
+                "kind": "message",
+                "sessionId": "s1",
+                "title": "Trip",
+                "cwd": "/tmp/p",
+                "harness": "claude",
+                "updatedAt": 1,
+                "preview": "found in b1",
+                "blockId": "b1",
+                "role": "user"
+              },
+              {
+                "kind": "conversation",
+                "sessionId": "s2",
+                "title": "Hotel",
+                "cwd": "/tmp/p",
+                "harness": "claude",
+                "updatedAt": 1,
+                "preview": ""
+              }
+            ]
+          }
+        ]
+      ]
+    },
+    "output": {
+      "asked": [
+        "hotel"
+      ],
+      "hits": [
+        [
+          "s1",
+          "b1"
+        ]
+      ],
+      "truncated": false
+    }
+  },
+  {
+    "input": {
+      "query": "hotel paris",
+      "results": [
+        [
+          "hotel",
+          {
+            "hits": [
+              {
+                "kind": "message",
+                "sessionId": "s1",
+                "title": "Trip",
+                "cwd": "/tmp/p",
+                "harness": "claude",
+                "updatedAt": 1,
+                "preview": "found in b1",
+                "blockId": "b1",
+                "role": "user"
+              },
+              {
+                "kind": "message",
+                "sessionId": "s2",
+                "title": "Paris weekend",
+                "cwd": "/tmp/p",
+                "harness": "claude",
+                "updatedAt": 1,
+                "preview": "found in b2",
+                "blockId": "b2",
+                "role": "user"
+              },
+              {
+                "kind": "message",
+                "sessionId": "s3",
+                "title": "Other",
+                "cwd": "/tmp/p",
+                "harness": "claude",
+                "updatedAt": 1,
+                "preview": "found in b3",
+                "blockId": "b3",
+                "role": "user"
+              }
+            ]
+          }
+        ],
+        [
+          "paris",
+          {
+            "hits": [
+              {
+                "kind": "message",
+                "sessionId": "s1",
+                "title": "Trip",
+                "cwd": "/tmp/p",
+                "harness": "claude",
+                "updatedAt": 1,
+                "preview": "found in b9",
+                "blockId": "b9",
+                "role": "user"
+              },
+              {
+                "kind": "message",
+                "sessionId": "s4",
+                "title": "Paris",
+                "cwd": "/tmp/p",
+                "harness": "claude",
+                "updatedAt": 1,
+                "preview": "found in b4",
+                "blockId": "b4",
+                "role": "user"
+              }
+            ],
+            "truncated": true
+          }
+        ]
+      ]
+    },
+    "output": {
+      "asked": [
+        "hotel",
+        "paris"
+      ],
+      "hits": [
+        [
+          "s1",
+          "b1"
+        ],
+        [
+          "s2",
+          "b2"
+        ]
+      ],
+      "truncated": true
+    }
+  },
+  {
+    "input": {
+      "query": "Café cafe",
+      "results": [
+        [
+          "cafe",
+          {
+            "hits": [
+              {
+                "kind": "message",
+                "sessionId": "s5",
+                "title": "Notes",
+                "cwd": "/tmp/p",
+                "harness": "claude",
+                "updatedAt": 1,
+                "preview": "found in b5",
+                "blockId": "b5",
+                "role": "user"
+              }
+            ]
+          }
+        ]
+      ]
+    },
+    "output": {
+      "asked": [
+        "cafe"
+      ],
+      "hits": [
+        [
+          "s5",
+          "b5"
+        ]
+      ],
+      "truncated": false
+    }
+  },
+  {
+    "input": {
+      "query": "a b",
+      "results": [
+        [
+          "a",
+          {
+            "hits": [
+              {
+                "kind": "message",
+                "sessionId": "s6",
+                "title": "x",
+                "cwd": "/tmp/p",
+                "harness": "claude",
+                "updatedAt": 1,
+                "preview": "found in b6",
+                "blockId": "b6",
+                "role": "user"
+              }
+            ]
+          }
+        ],
+        [
+          "b",
+          {
+            "hits": [
+              {
+                "kind": "message",
+                "sessionId": "s6",
+                "title": "x",
+                "cwd": "/tmp/p",
+                "harness": "claude",
+                "updatedAt": 1,
+                "preview": "found in b7",
+                "blockId": "b7",
+                "role": "user"
+              }
+            ]
+          }
+        ]
+      ]
+    },
+    "output": {
+      "asked": [
+        "a",
+        "b"
+      ],
+      "hits": [
+        [
+          "s6",
+          "b6"
+        ]
+      ],
+      "truncated": false
+    }
+  }
+]

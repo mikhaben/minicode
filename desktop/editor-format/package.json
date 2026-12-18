@@ -1,0 +1,25 @@
+{
+  "name": "@minicode/native-editor-format",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build && node write-notice.mjs && node check-bundle.mjs",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "prettier": "catalog:tooling",
+    "typescript": "catalog:tooling",
+    "vite": "catalog:tooling",
+    "vitest": "catalog:",
+    "@codemirror/state": "catalog:tooling",
+    "@codemirror/autocomplete": "catalog:tooling",
+    "@codemirror/language": "catalog:tooling",
+    "@codemirror/lang-javascript": "catalog:tooling",
+    "@codemirror/lang-python": "catalog:tooling",
+    "@codemirror/lang-css": "catalog:tooling",
+    "@codemirror/lang-html": "catalog:tooling",
+    "@codemirror/lang-sql": "catalog:tooling"
+  }
+}

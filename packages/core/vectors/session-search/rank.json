@@ -1,0 +1,547 @@
+[
+  {
+    "input": {
+      "rows": [
+        {
+          "id": "a",
+          "title": "Trip notes"
+        },
+        {
+          "id": "b",
+          "title": "trip"
+        },
+        {
+          "id": "c",
+          "title": "Plan the trip"
+        },
+        {
+          "id": "d",
+          "title": "Roadtrip budget"
+        },
+        {
+          "id": "e",
+          "title": "Café plans"
+        },
+        {
+          "id": "f",
+          "title": "Weekly sync"
+        },
+        {
+          "id": "g",
+          "title": "snake_case helper"
+        },
+        {
+          "id": "h",
+          "title": ""
+        },
+        {
+          "id": "i",
+          "title": "Ready to get going"
+        }
+      ],
+      "query": "",
+      "messages": []
+    },
+    "output": [
+      "a",
+      "b",
+      "c",
+      "d",
+      "e",
+      "f",
+      "g",
+      "h",
+      "i"
+    ]
+  },
+  {
+    "input": {
+      "rows": [
+        {
+          "id": "a",
+          "title": "Trip notes"
+        },
+        {
+          "id": "b",
+          "title": "trip"
+        },
+        {
+          "id": "c",
+          "title": "Plan the trip"
+        },
+        {
+          "id": "d",
+          "title": "Roadtrip budget"
+        },
+        {
+          "id": "e",
+          "title": "Café plans"
+        },
+        {
+          "id": "f",
+          "title": "Weekly sync"
+        },
+        {
+          "id": "g",
+          "title": "snake_case helper"
+        },
+        {
+          "id": "h",
+          "title": ""
+        },
+        {
+          "id": "i",
+          "title": "Ready to get going"
+        }
+      ],
+      "query": "trip",
+      "messages": []
+    },
+    "output": [
+      "b",
+      "a",
+      "c",
+      "d"
+    ]
+  },
+  {
+    "input": {
+      "rows": [
+        {
+          "id": "a",
+          "title": "Trip notes"
+        },
+        {
+          "id": "b",
+          "title": "trip"
+        },
+        {
+          "id": "c",
+          "title": "Plan the trip"
+        },
+        {
+          "id": "d",
+          "title": "Roadtrip budget"
+        },
+        {
+          "id": "e",
+          "title": "Café plans"
+        },
+        {
+          "id": "f",
+          "title": "Weekly sync"
+        },
+        {
+          "id": "g",
+          "title": "snake_case helper"
+        },
+        {
+          "id": "h",
+          "title": ""
+        },
+        {
+          "id": "i",
+          "title": "Ready to get going"
+        }
+      ],
+      "query": "TRIP",
+      "messages": [
+        "f"
+      ]
+    },
+    "output": [
+      "b",
+      "a",
+      "c",
+      "d",
+      "f"
+    ]
+  },
+  {
+    "input": {
+      "rows": [
+        {
+          "id": "a",
+          "title": "Trip notes"
+        },
+        {
+          "id": "b",
+          "title": "trip"
+        },
+        {
+          "id": "c",
+          "title": "Plan the trip"
+        },
+        {
+          "id": "d",
+          "title": "Roadtrip budget"
+        },
+        {
+          "id": "e",
+          "title": "Café plans"
+        },
+        {
+          "id": "f",
+          "title": "Weekly sync"
+        },
+        {
+          "id": "g",
+          "title": "snake_case helper"
+        },
+        {
+          "id": "h",
+          "title": ""
+        },
+        {
+          "id": "i",
+          "title": "Ready to get going"
+        }
+      ],
+      "query": "plan trip",
+      "messages": []
+    },
+    "output": [
+      "c"
+    ]
+  },
+  {
+    "input": {
+      "rows": [
+        {
+          "id": "a",
+          "title": "Trip notes"
+        },
+        {
+          "id": "b",
+          "title": "trip"
+        },
+        {
+          "id": "c",
+          "title": "Plan the trip"
+        },
+        {
+          "id": "d",
+          "title": "Roadtrip budget"
+        },
+        {
+          "id": "e",
+          "title": "Café plans"
+        },
+        {
+          "id": "f",
+          "title": "Weekly sync"
+        },
+        {
+          "id": "g",
+          "title": "snake_case helper"
+        },
+        {
+          "id": "h",
+          "title": ""
+        },
+        {
+          "id": "i",
+          "title": "Ready to get going"
+        }
+      ],
+      "query": "cafe",
+      "messages": []
+    },
+    "output": [
+      "e"
+    ]
+  },
+  {
+    "input": {
+      "rows": [
+        {
+          "id": "a",
+          "title": "Trip notes"
+        },
+        {
+          "id": "b",
+          "title": "trip"
+        },
+        {
+          "id": "c",
+          "title": "Plan the trip"
+        },
+        {
+          "id": "d",
+          "title": "Roadtrip budget"
+        },
+        {
+          "id": "e",
+          "title": "Café plans"
+        },
+        {
+          "id": "f",
+          "title": "Weekly sync"
+        },
+        {
+          "id": "g",
+          "title": "snake_case helper"
+        },
+        {
+          "id": "h",
+          "title": ""
+        },
+        {
+          "id": "i",
+          "title": "Ready to get going"
+        }
+      ],
+      "query": "ip no",
+      "messages": []
+    },
+    "output": [
+      "a"
+    ]
+  },
+  {
+    "input": {
+      "rows": [
+        {
+          "id": "a",
+          "title": "Trip notes"
+        },
+        {
+          "id": "b",
+          "title": "trip"
+        },
+        {
+          "id": "c",
+          "title": "Plan the trip"
+        },
+        {
+          "id": "d",
+          "title": "Roadtrip budget"
+        },
+        {
+          "id": "e",
+          "title": "Café plans"
+        },
+        {
+          "id": "f",
+          "title": "Weekly sync"
+        },
+        {
+          "id": "g",
+          "title": "snake_case helper"
+        },
+        {
+          "id": "h",
+          "title": ""
+        },
+        {
+          "id": "i",
+          "title": "Ready to get going"
+        }
+      ],
+      "query": "snake_c",
+      "messages": []
+    },
+    "output": [
+      "g"
+    ]
+  },
+  {
+    "input": {
+      "rows": [
+        {
+          "id": "a",
+          "title": "Trip notes"
+        },
+        {
+          "id": "b",
+          "title": "trip"
+        },
+        {
+          "id": "c",
+          "title": "Plan the trip"
+        },
+        {
+          "id": "d",
+          "title": "Roadtrip budget"
+        },
+        {
+          "id": "e",
+          "title": "Café plans"
+        },
+        {
+          "id": "f",
+          "title": "Weekly sync"
+        },
+        {
+          "id": "g",
+          "title": "snake_case helper"
+        },
+        {
+          "id": "h",
+          "title": ""
+        },
+        {
+          "id": "i",
+          "title": "Ready to get going"
+        }
+      ],
+      "query": "case",
+      "messages": []
+    },
+    "output": [
+      "g"
+    ]
+  },
+  {
+    "input": {
+      "rows": [
+        {
+          "id": "a",
+          "title": "Trip notes"
+        },
+        {
+          "id": "b",
+          "title": "trip"
+        },
+        {
+          "id": "c",
+          "title": "Plan the trip"
+        },
+        {
+          "id": "d",
+          "title": "Roadtrip budget"
+        },
+        {
+          "id": "e",
+          "title": "Café plans"
+        },
+        {
+          "id": "f",
+          "title": "Weekly sync"
+        },
+        {
+          "id": "g",
+          "title": "snake_case helper"
+        },
+        {
+          "id": "h",
+          "title": ""
+        },
+        {
+          "id": "i",
+          "title": "Ready to get going"
+        }
+      ],
+      "query": "budget",
+      "messages": [
+        "a",
+        "d",
+        "h"
+      ]
+    },
+    "output": [
+      "d",
+      "a",
+      "h"
+    ]
+  },
+  {
+    "input": {
+      "rows": [
+        {
+          "id": "a",
+          "title": "Trip notes"
+        },
+        {
+          "id": "b",
+          "title": "trip"
+        },
+        {
+          "id": "c",
+          "title": "Plan the trip"
+        },
+        {
+          "id": "d",
+          "title": "Roadtrip budget"
+        },
+        {
+          "id": "e",
+          "title": "Café plans"
+        },
+        {
+          "id": "f",
+          "title": "Weekly sync"
+        },
+        {
+          "id": "g",
+          "title": "snake_case helper"
+        },
+        {
+          "id": "h",
+          "title": ""
+        },
+        {
+          "id": "i",
+          "title": "Ready to get going"
+        }
+      ],
+      "query": "get",
+      "messages": []
+    },
+    "output": [
+      "i",
+      "d"
+    ]
+  },
+  {
+    "input": {
+      "rows": [
+        {
+          "id": "a",
+          "title": "Trip notes"
+        },
+        {
+          "id": "b",
+          "title": "trip"
+        },
+        {
+          "id": "c",
+          "title": "Plan the trip"
+        },
+        {
+          "id": "d",
+          "title": "Roadtrip budget"
+        },
+        {
+          "id": "e",
+          "title": "Café plans"
+        },
+        {
+          "id": "f",
+          "title": "Weekly sync"
+        },
+        {
+          "id": "g",
+          "title": "snake_case helper"
+        },
+        {
+          "id": "h",
+          "title": ""
+        },
+        {
+          "id": "i",
+          "title": "Ready to get going"
+        }
+      ],
+      "query": "zzz",
+      "messages": [
+        "h",
+        "b"
+      ]
+    },
+    "output": [
+      "b",
+      "h"
+    ]
+  }
+]

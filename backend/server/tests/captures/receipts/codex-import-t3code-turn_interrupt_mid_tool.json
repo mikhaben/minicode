@@ -1,0 +1,345 @@
+{
+  "source": "server/tests/captures/t3code/turn_interrupt_mid_tool/codex_transcript.ndjson",
+  "sourceRevision": "t3code@0fe4fa40fe",
+  "scenario": "server/tests/scenarios/codex/import-t3code-turn_interrupt_mid_tool.jsonl",
+  "harness": "codex",
+  "captureHeader": {
+    "type": "transcript_start",
+    "provider": "codex",
+    "protocol": "codex.app-server",
+    "version": "0.156.1",
+    "scenario": "turn_interrupt_mid_tool",
+    "metadata": {
+      "source": "record-codex-app-server-replay-fixture",
+      "fileName": "turn_interrupt_mid_tool.ndjson",
+      "description": "One active turn is interrupted after Codex has already executed a local command.",
+      "model": "gpt-6-luna"
+    }
+  },
+  "fakeVersion": "0.156.1",
+  "fakeVersionEnv": "MINICODE_FAKE_VERSION_CODEX",
+  "sourceCliVersion": "0.156.1",
+  "replayVersionSource": "capture",
+  "driverRecords": [
+    {
+      "sourceLine": 2,
+      "record": {
+        "type": "expect_outbound",
+        "label": "initialize",
+        "frame": {
+          "id": 1,
+          "method": "initialize",
+          "params": {
+            "capabilities": {
+              "experimentalApi": true,
+              "optOutNotificationMethods": [
+                "turn/diff/updated"
+              ]
+            },
+            "clientInfo": {
+              "name": "T3 Code",
+              "title": "T3 Code",
+              "version": "0.0.44"
+            }
+          }
+        }
+      }
+    },
+    {
+      "sourceLine": 4,
+      "record": {
+        "type": "expect_outbound",
+        "label": "initialized",
+        "frame": {
+          "method": "initialized"
+        }
+      }
+    },
+    {
+      "sourceLine": 5,
+      "record": {
+        "type": "expect_outbound",
+        "label": "thread/start",
+        "frame": {
+          "id": 2,
+          "method": "thread/start",
+          "params": {
+            "config": {
+              "tools.update_plan.enabled": true
+            },
+            "cwd": "<workspace>",
+            "model": "gpt-6-luna"
+          }
+        }
+      }
+    },
+    {
+      "sourceLine": 9,
+      "record": {
+        "type": "expect_outbound",
+        "label": "turn/start",
+        "frame": {
+          "id": 3,
+          "method": "turn/start",
+          "params": {
+            "approvalPolicy": "never",
+            "approvalsReviewer": "user",
+            "cwd": "<workspace>",
+            "input": [
+              {
+                "text": "Run this exact local command: `node -e \"console.log('interrupt fixture tool started'); setTimeout(() => {}, 30000)\"`. Do not answer until it completes, then respond exactly: interrupt fixture should not finish naturally.",
+                "type": "text"
+              }
+            ],
+            "model": "gpt-6-luna",
+            "sandboxPolicy": {
+              "networkAccess": false,
+              "type": "workspaceWrite",
+              "writableRoots": []
+            },
+            "summary": "detailed",
+            "threadId": "01a0d60e-f7cc-7a50-bdff-90174e2c3b56"
+          }
+        }
+      }
+    },
+    {
+      "sourceLine": 28,
+      "record": {
+        "type": "expect_outbound",
+        "label": "turn/interrupt",
+        "frame": {
+          "id": 4,
+          "method": "turn/interrupt",
+          "params": {
+            "threadId": "01a0d60e-f7cc-7a50-bdff-90174e2c3b56",
+            "turnId": "01a0d60e-f90f-7f23-b6ba-9ca7ee20b5cd"
+          }
+        }
+      }
+    },
+    {
+      "sourceLine": 31,
+      "record": {
+        "type": "expect_outbound",
+        "label": "thread/backgroundTerminals/terminate",
+        "frame": {
+          "id": 5,
+          "method": "thread/backgroundTerminals/terminate",
+          "params": {
+            "threadId": "01a0d60e-f7cc-7a50-bdff-90174e2c3b56",
+            "processId": "87302"
+          }
+        }
+      }
+    }
+  ],
+  "replayVerified": false,
+  "steps": [
+    {
+      "step": 1,
+      "sourceLine": null,
+      "adaptation": "synthetic adapter: codex/session.rs launch protocol"
+    },
+    {
+      "step": 2,
+      "sourceLine": 2,
+      "adaptation": "Minicode method subset"
+    },
+    {
+      "step": 3,
+      "sourceLine": 3,
+      "adaptation": "response to initialize, captured id 1 replaced by actual request id"
+    },
+    {
+      "step": 4,
+      "sourceLine": 4,
+      "adaptation": "Minicode method subset"
+    },
+    {
+      "step": 5,
+      "sourceLine": 5,
+      "adaptation": "Minicode method subset"
+    },
+    {
+      "step": 6,
+      "sourceLine": 6,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 7,
+      "sourceLine": 7,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 8,
+      "sourceLine": 8,
+      "adaptation": "response to thread/start, captured id 2 replaced by actual request id"
+    },
+    {
+      "step": 9,
+      "sourceLine": 9,
+      "adaptation": "Minicode method subset"
+    },
+    {
+      "step": 10,
+      "sourceLine": 10,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 11,
+      "sourceLine": 11,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 12,
+      "sourceLine": 12,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 13,
+      "sourceLine": 13,
+      "adaptation": "response to turn/start, captured id 3 replaced by actual request id"
+    },
+    {
+      "step": 14,
+      "sourceLine": 14,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 15,
+      "sourceLine": 15,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 16,
+      "sourceLine": 16,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 17,
+      "sourceLine": 17,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 18,
+      "sourceLine": 18,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 19,
+      "sourceLine": 19,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 20,
+      "sourceLine": 20,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 21,
+      "sourceLine": 21,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 22,
+      "sourceLine": 22,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 23,
+      "sourceLine": 23,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 24,
+      "sourceLine": 24,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 25,
+      "sourceLine": 25,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 26,
+      "sourceLine": 26,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 27,
+      "sourceLine": 27,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 28,
+      "sourceLine": 28,
+      "adaptation": "Minicode method subset"
+    },
+    {
+      "step": 29,
+      "sourceLine": 29,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 30,
+      "sourceLine": 30,
+      "adaptation": "response to turn/interrupt, captured id 4 replaced by actual request id"
+    },
+    {
+      "step": 31,
+      "sourceLine": 31,
+      "adaptation": "Minicode method subset"
+    },
+    {
+      "step": 32,
+      "sourceLine": 32,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 33,
+      "sourceLine": 33,
+      "adaptation": "captured notification/server request unchanged"
+    },
+    {
+      "step": 34,
+      "sourceLine": 34,
+      "adaptation": "response to thread/backgroundTerminals/terminate, captured id 5 replaced by actual request id"
+    }
+  ],
+  "retainedRecords": [
+    {
+      "sourceLine": 1,
+      "reason": "capture metadata",
+      "record": {
+        "type": "transcript_start",
+        "provider": "codex",
+        "protocol": "codex.app-server",
+        "version": "0.156.1",
+        "scenario": "turn_interrupt_mid_tool",
+        "metadata": {
+          "source": "record-codex-app-server-replay-fixture",
+          "fileName": "turn_interrupt_mid_tool.ndjson",
+          "description": "One active turn is interrupted after Codex has already executed a local command.",
+          "model": "gpt-6-luna"
+        }
+      },
+      "rawRecord": "{\"type\":\"transcript_start\",\"provider\":\"codex\",\"protocol\":\"codex.app-server\",\"version\":\"0.156.1\",\"scenario\":\"turn_interrupt_mid_tool\",\"metadata\":{\"source\":\"record-codex-app-server-replay-fixture\",\"fileName\":\"turn_interrupt_mid_tool.ndjson\",\"description\":\"One active turn is interrupted after Codex has already executed a local command.\",\"model\":\"gpt-6-luna\"}}"
+    },
+    {
+      "sourceLine": 35,
+      "reason": "capture metadata",
+      "record": {
+        "type": "runtime_exit",
+        "status": "success"
+      },
+      "rawRecord": "{\"type\":\"runtime_exit\",\"status\":\"success\"}"
+    }
+  ],
+  "replayBlockers": [],
+  "constraints": [
+    "No capture timestamps become sleeps.",
+    "Raw originals are unchanged.",
+    "Synthetic adapter replies are not captured CLI output."
+  ]
+}

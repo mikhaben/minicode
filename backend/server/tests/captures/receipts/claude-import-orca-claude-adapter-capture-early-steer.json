@@ -1,0 +1,423 @@
+{
+  "source": "server/tests/captures/orca/claude-adapter-capture-early-steer.jsonl",
+  "sourceRevision": "orca@c4e8735f45",
+  "scenario": "server/tests/scenarios/claude/import-orca-claude-adapter-capture-early-steer.jsonl",
+  "harness": "claude",
+  "captureHeader": {
+    "at": 0,
+    "kind": "meta",
+    "scenario": "early-steer",
+    "providerSessionId": "00000000-0000-4000-8000-00000000c1a0",
+    "note": "Recorded through Orca adapter vs Claude CLI 2.1.280; scrubbed: session id, home/tmp paths."
+  },
+  "fakeVersion": "2.1.280",
+  "fakeVersionEnv": "MINICODE_FAKE_VERSION_CLAUDE",
+  "sourceCliVersion": "2.1.280",
+  "replayVersionSource": "capture",
+  "driverRecords": [
+    {
+      "sourceLine": 4,
+      "record": {
+        "at": 242,
+        "kind": "dispatch",
+        "clientMessageId": "client-A",
+        "sentUuid": "c64cdf14-1349-4be1-b0a4-5613890d57bd",
+        "text": "Use the Bash tool to run `sleep 8` two separate times, one call at a time, waiting for each. Then reply exactly: FIRST DONE",
+        "outcome": {
+          "state": "admitted"
+        }
+      }
+    },
+    {
+      "sourceLine": 10,
+      "record": {
+        "at": 492,
+        "kind": "dispatch",
+        "clientMessageId": "client-B",
+        "sentUuid": "3a4cf7ae-5121-45d4-8c99-76625c847c4e",
+        "text": "Also say the word banana at the end of your reply.",
+        "outcome": {
+          "state": "admitted"
+        }
+      }
+    }
+  ],
+  "replayVerified": false,
+  "steps": [
+    {
+      "step": 1,
+      "sourceLine": null,
+      "adaptation": "synthetic adapter: claude/profile.rs launch protocol"
+    },
+    {
+      "step": 2,
+      "sourceLine": null,
+      "adaptation": "synthetic adapter: claude/session.rs:343-348"
+    },
+    {
+      "step": 3,
+      "sourceLine": null,
+      "adaptation": "synthetic adapter: claude/session.rs initialize; 01-plain-turn.jsonl; deterministic first control id mc_1"
+    },
+    {
+      "step": 4,
+      "sourceLine": 2,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 5,
+      "sourceLine": 3,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 6,
+      "sourceLine": 4,
+      "adaptation": "dispatch becomes Minicode user request; subset type only"
+    },
+    {
+      "step": 7,
+      "sourceLine": 5,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 8,
+      "sourceLine": 6,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 9,
+      "sourceLine": 7,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 10,
+      "sourceLine": 8,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 11,
+      "sourceLine": 9,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 12,
+      "sourceLine": 10,
+      "adaptation": "dispatch becomes Minicode user request; subset type only"
+    },
+    {
+      "step": 13,
+      "sourceLine": 11,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 14,
+      "sourceLine": 12,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 15,
+      "sourceLine": 13,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 16,
+      "sourceLine": 14,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 17,
+      "sourceLine": 15,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 18,
+      "sourceLine": 16,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 19,
+      "sourceLine": 17,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 20,
+      "sourceLine": 18,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 21,
+      "sourceLine": 19,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 22,
+      "sourceLine": 20,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 23,
+      "sourceLine": 21,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 24,
+      "sourceLine": 22,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 25,
+      "sourceLine": 23,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 26,
+      "sourceLine": 24,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 27,
+      "sourceLine": 25,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 28,
+      "sourceLine": 26,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 29,
+      "sourceLine": 27,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 30,
+      "sourceLine": 28,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 31,
+      "sourceLine": 29,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 32,
+      "sourceLine": 30,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 33,
+      "sourceLine": 31,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 34,
+      "sourceLine": 32,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 35,
+      "sourceLine": 33,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 36,
+      "sourceLine": 34,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 37,
+      "sourceLine": 35,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 38,
+      "sourceLine": 36,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 39,
+      "sourceLine": 37,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 40,
+      "sourceLine": 38,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 41,
+      "sourceLine": 39,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 42,
+      "sourceLine": 40,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 43,
+      "sourceLine": 41,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 44,
+      "sourceLine": 42,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 45,
+      "sourceLine": 43,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 46,
+      "sourceLine": 44,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 47,
+      "sourceLine": 45,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 48,
+      "sourceLine": 46,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 49,
+      "sourceLine": 47,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 50,
+      "sourceLine": 48,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 51,
+      "sourceLine": 49,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 52,
+      "sourceLine": 50,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 53,
+      "sourceLine": 51,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 54,
+      "sourceLine": 52,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 55,
+      "sourceLine": 53,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 56,
+      "sourceLine": 54,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 57,
+      "sourceLine": 55,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 58,
+      "sourceLine": 56,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 59,
+      "sourceLine": 57,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 60,
+      "sourceLine": 58,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 61,
+      "sourceLine": 59,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 62,
+      "sourceLine": 60,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 63,
+      "sourceLine": 61,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 64,
+      "sourceLine": 62,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 65,
+      "sourceLine": 63,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 66,
+      "sourceLine": 64,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 67,
+      "sourceLine": 65,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 68,
+      "sourceLine": 66,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 69,
+      "sourceLine": 67,
+      "adaptation": "captured CLI frame unchanged"
+    }
+  ],
+  "retainedRecords": [
+    {
+      "sourceLine": 1,
+      "reason": "capture metadata; no process exit inferred from recorder shutdown",
+      "record": {
+        "at": 0,
+        "kind": "meta",
+        "scenario": "early-steer",
+        "providerSessionId": "00000000-0000-4000-8000-00000000c1a0",
+        "note": "Recorded through Orca adapter vs Claude CLI 2.1.280; scrubbed: session id, home/tmp paths."
+      },
+      "rawRecord": "{\"at\": 0, \"kind\": \"meta\", \"scenario\": \"early-steer\", \"providerSessionId\": \"00000000-0000-4000-8000-00000000c1a0\", \"note\": \"Recorded through Orca adapter vs Claude CLI 2.1.280; scrubbed: session id, home/tmp paths.\"}"
+    },
+    {
+      "sourceLine": 68,
+      "reason": "capture metadata; no process exit inferred from recorder shutdown",
+      "record": {
+        "at": 24574,
+        "kind": "end",
+        "results": 1
+      },
+      "rawRecord": "{\"at\": 24574, \"kind\": \"end\", \"results\": 1}"
+    }
+  ],
+  "replayBlockers": [],
+  "constraints": [
+    "No capture timestamps become sleeps.",
+    "Raw originals are unchanged.",
+    "Synthetic adapter replies are not captured CLI output."
+  ]
+}

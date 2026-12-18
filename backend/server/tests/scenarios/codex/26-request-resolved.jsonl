@@ -1,0 +1,19 @@
+{"expect_args_contain": ["app-server"]}
+{"expect_stdin": {"method": "initialize", "params": {"clientInfo": {"name": "minicode", "title": "Minicode"}, "capabilities": {"experimentalApi": true}}}}
+{"respond": {"id": "$id", "result": {"userAgent": "fake-codex"}}}
+{"expect_stdin": {"method": "initialized"}}
+{"expect_stdin": {"method": "thread/start", "params": {}}}
+{"respond": {"id": "$id", "result": {"thread": {"id": "thr_1"}, "model": "gpt-5.6"}}}
+{"expect_stdin": {"method": "turn/start", "params": {"threadId": "thr_1"}}}
+{"respond": {"id": "$id", "result": {"turn": {"id": "turn_1", "status": "inProgress"}}}}
+{"emit": {"method": "turn/started", "params": {"threadId": "thr_1", "turn": {"id": "turn_1", "status": "inProgress"}}}}
+{"emit": {"id": 91, "method": "item/commandExecution/requestApproval", "params": {"threadId": "thr_1", "turnId": "turn_1", "itemId": "cmd_1", "command": "git status"}}}
+{"emit": {"method": "serverRequest/resolved", "params": {"threadId": "unrelated", "requestId": 91}}}
+{"emit": {"method": "serverRequest/resolved", "params": {"threadId": "thr_1", "requestId": 91}}}
+{"expect_stdin": {"method": "turn/steer", "params": {"threadId": "thr_1", "expectedTurnId": "turn_1", "input": [{"type": "text", "text": "after the withdrawal"}]}}}
+{"respond": {"id": "$id", "result": {"turnId": "turn_1"}}}
+{"emit": {"id": 92, "method": "item/tool/requestUserInput", "params": {"threadId": "thr_1", "turnId": "turn_1", "itemId": "q_1", "questions": [{"id": "q", "question": "Which source?", "isOther": true, "options": null}]}}}
+{"emit": {"method": "serverRequest/resolved", "params": {"threadId": "thr_1", "requestId": 92}}}
+{"expect_stdin": {"method": "turn/steer", "params": {"threadId": "thr_1", "expectedTurnId": "turn_1", "input": [{"type": "text", "text": "after the withdrawal"}]}}}
+{"respond": {"id": "$id", "result": {"turnId": "turn_1"}}}
+{"emit": {"method": "turn/completed", "params": {"threadId": "thr_1", "turn": {"id": "turn_1", "status": "completed"}}}}

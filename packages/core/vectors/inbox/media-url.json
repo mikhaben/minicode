@@ -1,0 +1,182 @@
+[
+  {
+    "input": {
+      "url": "HTTPS://raw.githubusercontent.com/acme/main/a.png"
+    },
+    "output": {
+      "key": "HTTPS://raw.githubusercontent.com/acme/main/a.png",
+      "allowed": true
+    }
+  },
+  {
+    "input": {
+      "url": "https://github.com:bad/user-attachments/a.png"
+    },
+    "output": {
+      "key": "https://github.com:bad/user-attachments/a.png",
+      "allowed": false
+    }
+  },
+  {
+    "input": {
+      "url": "https://github.com:65536/user-attachments/a.png"
+    },
+    "output": {
+      "key": "https://github.com:65536/user-attachments/a.png",
+      "allowed": false
+    }
+  },
+  {
+    "input": {
+      "url": "https://github.com:443/user-attachments/a.png"
+    },
+    "output": {
+      "key": "https://github.com:443/user-attachments/a.png",
+      "allowed": true
+    }
+  },
+  {
+    "input": {
+      "url": "https://github.com./user-attachments/a.png"
+    },
+    "output": {
+      "key": "https://github.com./user-attachments/a.png",
+      "allowed": true
+    }
+  },
+  {
+    "input": {
+      "url": "https://github.com../user-attachments/a.png"
+    },
+    "output": {
+      "key": "https://github.com../user-attachments/a.png",
+      "allowed": false
+    }
+  },
+  {
+    "input": {
+      "url": "﻿https://github.com/user-attachments/a.png﻿"
+    },
+    "output": {
+      "key": "https://github.com/user-attachments/a.png",
+      "allowed": true
+    }
+  },
+  {
+    "input": {
+      "url": "https://github.com/user-attachments/a.png"
+    },
+    "output": {
+      "key": "https://github.com/user-attachments/a.png",
+      "allowed": false
+    }
+  },
+  {
+    "input": {
+      "url": "https://raw.githubusercontent.com/a/%2E%2E/b.png"
+    },
+    "output": {
+      "key": "https://raw.githubusercontent.com/a/%2E%2E/b.png",
+      "allowed": true
+    }
+  },
+  {
+    "input": {
+      "url": "https://github.com/user-attachments/%2e%2e/login"
+    },
+    "output": {
+      "key": "https://github.com/user-attachments/%2e%2e/login",
+      "allowed": false
+    }
+  },
+  {
+    "input": {
+      "url": "https://github.com/user-attachments/../login"
+    },
+    "output": {
+      "key": "https://github.com/user-attachments/../login",
+      "allowed": false
+    }
+  },
+  {
+    "input": {
+      "url": "https://github.com/acme/web/assets/123/a.png"
+    },
+    "output": {
+      "key": "https://github.com/acme/web/assets/123/a.png",
+      "allowed": true
+    }
+  },
+  {
+    "input": {
+      "url": "https://github.com/acme/web/assets/x/a.png"
+    },
+    "output": {
+      "key": "https://github.com/acme/web/assets/x/a.png",
+      "allowed": false
+    }
+  },
+  {
+    "input": {
+      "url": "https://user:pass@raw.githubusercontent.com/a.png"
+    },
+    "output": {
+      "key": "https://user:pass@raw.githubusercontent.com/a.png",
+      "allowed": false
+    }
+  },
+  {
+    "input": {
+      "url": "https://raw.githubusercontent.com.evil.example/a.png"
+    },
+    "output": {
+      "key": "https://raw.githubusercontent.com.evil.example/a.png",
+      "allowed": false
+    }
+  },
+  {
+    "input": {
+      "url": "https://githubusercontent.com/a.png"
+    },
+    "output": {
+      "key": "https://githubusercontent.com/a.png",
+      "allowed": true
+    }
+  },
+  {
+    "input": {
+      "url": "https://github.com\\user-attachments\\a.png"
+    },
+    "output": {
+      "key": "https://github.com\\user-attachments\\a.png",
+      "allowed": true
+    }
+  },
+  {
+    "input": {
+      "url": "https://github.com/user-attachments/a.png?q=../#x"
+    },
+    "output": {
+      "key": "https://github.com/user-attachments/a.png?q=../#x",
+      "allowed": true
+    }
+  },
+  {
+    "input": {
+      "url": "http://raw.githubusercontent.com/a.png"
+    },
+    "output": {
+      "key": "http://raw.githubusercontent.com/a.png",
+      "allowed": false
+    }
+  },
+  {
+    "input": {
+      "url": "not a URL"
+    },
+    "output": {
+      "key": "not a URL",
+      "allowed": false
+    }
+  }
+]

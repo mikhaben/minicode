@@ -1,0 +1,569 @@
+use super::*;
+use crate::agents::interactions::pending_interaction;
+use crate::agents::reports::{add_report_capacity, delivery_text, refresh_attempts};
+use crate::ports::{ClaimedReport, PendingReport};
+use minicode_harness::api::TurnInput;
+use minicode_protocol::sessions::{
+    AgentMessage, AgentMessageKind, Coordination, DeliveryPolicy, HostSession, QueueStatus,
+};
+use minicode_transcript::agent_app::AgentTextSize;
+use minicode_transcript::handoff::split_handoff;
+use minicode_transcript::message_queue::dequeue_queued_message;
+use minicode_transcript::turns::last_turn_block;
+
+pub(super) const REPORT_WAKE_PREFIX: &str = "report-wake:";
+
+pub(super) fn context_report_ids(reports: Vec<PendingReport>, quota_resume: bool) -> Vec<String> {
+    let mut selected = Vec::new();
+    for report in reports {
+        if (report.passive || (quota_resume && !report.assignment))
+            && report
+                .prior_findings
+                .iter()
+                .all(|finding| selected.contains(finding))
+        {
+            selected.push(report.delivery_id);
+        }
+    }
+    selected
+}
+
+pub(super) fn has_report(messages: &[AgentMessage]) -> bool {
+    messages.iter().any(|message| message.delivery_id.is_some())
+}
+
+fn interaction_holds_report(session: &Session) -> bool {
+    matches!(
+        session.queue_status,
+        Some(QueueStatus::Paused | QueueStatus::Resuming)
+    ) || pending_interaction(session).is_some()
+}
+
+fn report_attempt(messages: &[AgentMessage]) -> Option<(&str, &str)> {
+    let first = messages.first()?;
+    let attempt = first.attempt_id.as_deref()?;
+    messages
+        .iter()
+        .all(|message| {
+            message.delivery_id.is_some()
+                && matches!(
+                    message.kind,
+                    AgentMessageKind::Message | AgentMessageKind::Outcome
+                )
+                && message.from == first.from
+                && message.attempt_id.as_deref() == Some(attempt)
+        })
+        .then_some((&first.from, attempt))
+}
+
+fn child_report(value: &HostSession, message: &AgentMessage) -> bool {
+    value.app == AppId::MINICODE
+        && message.delivery_id.is_some()
+        && message.attempt_id.is_some()
+        && matches!(
+            message.kind,
+            AgentMessageKind::Message | AgentMessageKind::Outcome
+        )
+        && value.session.parent_session_id.as_deref() != Some(&message.from)
+}
+
+fn finding_attempts<'a>(
+    messages: impl Iterator<Item = &'a AgentMessage>,
+) -> HashSet<(String, String)> {
+    messages
+        .filter(|message| {
+            message.delivery_id.is_some()
+                && (message.kind == AgentMessageKind::Message
+                    || message.coordination == Some(Coordination::Finding))
+        })
+        .filter_map(|message| Some((message.from.clone(), message.attempt_id.clone()?)))
+        .collect()
+}
+
+fn outcome_follows(report: &ClaimedReport, findings: &HashSet<(String, String)>) -> bool {
+    report.messages.iter().any(|message| {
+        message.kind == AgentMessageKind::Outcome
+            && findings.iter().any(|(from, attempt)| {
+                message.from == *from && message.attempt_id.as_ref() == Some(attempt)
+            })
+    })
+}
+
+fn queued_report_attempt<'a>(
+    session: &Session,
+    entry: &'a QueuedMessage,
+) -> Option<(&'a str, &'a str)> {
+    if entry.follow_up != Some(minicode_protocol::settings::FollowUpBehavior::Queue)
+        || session.uncertain_queue_ids.contains(&entry.id)
+        || session.editing_queued_message_id.as_deref() == Some(&entry.id)
+        || !entry.attachments.is_empty()
+        || entry.note_card.is_some()
+        || entry.ci_context.is_some()
+        || entry.wake.is_some()
+    {
+        return None;
+    }
+    report_attempt(&entry.agent_messages)
+}
+
+fn queued_report_siblings<'a>(
+    value: &'a HostSession,
+    head: &QueuedMessage,
+) -> Vec<&'a QueuedMessage> {
+    let session = &value.session;
+    let Some(attempt) = queued_report_attempt(session, head) else {
+        return Vec::new();
+    };
+    if !child_report(value, &head.agent_messages[0])
+        || !session
+            .queued_messages
+            .first()
+            .is_some_and(|entry| entry.id == head.id)
+    {
+        return Vec::new();
+    }
+    let mut group = Vec::new();
+    let mut size = AgentTextSize::default();
+    add_report_capacity(&mut size, &head.agent_messages);
+    for entry in session.queued_messages.iter().skip(1) {
+        if queued_report_attempt(session, entry) != Some(attempt) {
+            break;
+        }
+        add_report_capacity(&mut size, &entry.agent_messages);
+        if size.chars() as u64 > crate::command::PROMPT_CHARS {
+            break;
+        }
+        group.push(entry);
+    }
+    group
+}
+
+pub(super) fn remove_projected(messages: &mut Vec<AgentMessage>, transferred: &[String]) {
+    messages.retain(|message| {
+        message
+            .delivery_id
+            .as_ref()
+            .is_none_or(|id| !transferred.contains(id))
+    });
+}
+
+pub(crate) fn passive_reports(messages: &[AgentMessage]) -> bool {
+    !messages.is_empty()
+        && messages.iter().all(|message| {
+            message.delivery_id.is_some() && message.policy == Some(DeliveryPolicy::Passive)
+        })
+}
+
+pub(super) fn waits_for_independent_turn(head: &QueuedMessage) -> bool {
+    passive_reports(&head.agent_messages) && !head.id.starts_with(REPORT_WAKE_PREFIX)
+}
+
+impl SessionCore {
+    pub(super) fn queued_report_can_wait(&self, id: &str, head: &QueuedMessage) -> bool {
+        waits_for_independent_turn(head)
+            && self.state.sessions.get(id).is_none_or(|state| {
+                queued_report_siblings(&state.value, head)
+                    .iter()
+                    .all(|entry| waits_for_independent_turn(entry))
+            })
+    }
+
+    pub(super) async fn report_offer_pending(&self, watcher: &str) -> bool {
+        if self
+            .runtime
+            .get(watcher)
+            .is_some_and(|runtime| runtime.steers.offering_report())
+        {
+            return true;
+        }
+        let Some(state) = self.state.sessions.get(watcher) else {
+            return false;
+        };
+        let queue = &state.value.session.queued_messages;
+        if !queue.iter().any(|entry| has_report(&entry.agent_messages)) {
+            return false;
+        }
+        self.deliveries(watcher).await.is_ok_and(|deliveries| {
+            deliveries.iter().any(|delivery| {
+                queue.iter().any(|entry| {
+                    entry.id == delivery.queue_id
+                        && has_report(&entry.agent_messages)
+                        && delivery.phase != super::safe_input::Phase::Uncertain
+                })
+            })
+        })
+    }
+
+    pub(super) fn report_can_steer(&self, watcher: &str, messages: &[AgentMessage]) -> bool {
+        self.state.sessions.get(watcher).is_some_and(|state| {
+            let session = &state.value.session;
+            state.value.status == SessionStatus::Running
+                && !interaction_holds_report(session)
+                && (!messages
+                    .iter()
+                    .any(|message| child_report(&state.value, message))
+                    || (!queue::passive_waits(&self.state, &state.value)
+                        && session.queued_messages.is_empty()
+                        && !self
+                            .runtime
+                            .get(watcher)
+                            .is_some_and(|runtime| runtime.steers.refused_report())))
+        })
+    }
+
+    pub(super) fn report_handoff_held(&self, id: &str) -> bool {
+        self.reports_held(id)
+            || self
+                .state
+                .sessions
+                .get(id)
+                .is_some_and(|state| interaction_holds_report(&state.value.session))
+            || self
+                .runtime
+                .get(id)
+                .and_then(|runtime| runtime.process.as_ref())
+                .is_some_and(|process| process.responses_pending != 0)
+    }
+
+    pub(super) async fn retry_report_handoffs(&mut self, id: &str) {
+        if !self.report_handoff_held(id) {
+            self.pump_steers(id).await;
+            self.pump_safe_input(id).await;
+            self.reports_dirty = true;
+        }
+    }
+
+    pub(super) async fn prepare_queued_reports(
+        &self,
+        send: &mut SessionSendParams,
+        ctx: &mut CommandContext,
+    ) -> Result<(), SessionError> {
+        let Some(id) = ctx.queued_message_id.as_deref() else {
+            return Ok(());
+        };
+        let Some(state) = self.state.sessions.get(&send.session_id) else {
+            return Ok(());
+        };
+        let session = &state.value.session;
+        let Some(head) = session
+            .queued_messages
+            .first()
+            .filter(|entry| entry.id == id)
+        else {
+            return Ok(());
+        };
+        let group = queued_report_siblings(&state.value, head);
+        if group.is_empty() {
+            return Ok(());
+        }
+        let ids = group.iter().map(|entry| entry.id.clone()).collect();
+        let mut messages = ctx.messages.clone();
+        messages.extend(
+            group
+                .iter()
+                .flat_map(|entry| entry.agent_messages.iter().cloned()),
+        );
+        let messages = SessionStore::read(&self.store, move |conn| {
+            refresh_attempts(conn, &mut messages)?;
+            Ok(messages)
+        })
+        .await?;
+        send.text = delivery_text(&messages);
+        ctx.queued_report_ids = ids;
+        ctx.messages = messages;
+        Ok(())
+    }
+
+    pub(super) fn ready_report_group(&self, watcher: &str, reports: &[PendingReport]) -> bool {
+        let Some(state) = self.state.sessions.get(watcher) else {
+            return false;
+        };
+        let running = state.value.status == SessionStatus::Running;
+        let held = self.reports_held(watcher);
+        let queue = running && !held && reports.iter().any(|r| r.queue_after_turn);
+        reports.iter().any(|r| !r.passive)
+            || (running && !held && (queue || !queue::passive_waits(&self.state, &state.value)))
+    }
+
+    pub(super) fn pending_projection_watchers(&self, mut watchers: Vec<String>) -> Vec<String> {
+        for id in &self.pending_recipients {
+            if !watchers.contains(id) {
+                watchers.push(id.clone());
+            }
+        }
+        watchers
+    }
+
+    pub(super) async fn refresh_pending_addressed(
+        &mut self,
+        recipient: &str,
+    ) -> Result<(), SessionError> {
+        let Some(ledger) = self.agents.clone() else {
+            return Ok(());
+        };
+        let id = recipient.to_owned();
+        let pending = SessionStore::read(&self.store, move |conn| {
+            Ok(ledger.pending_addressed(conn, &id)?)
+        })
+        .await?;
+        if pending.is_empty() && !self.pending_recipients.contains(recipient) {
+            return Ok(());
+        }
+        if let Err(error) = self.load(recipient).await {
+            if matches!(error, SessionError::SessionNotFound(_)) {
+                self.pending_recipients.remove(recipient);
+            }
+            return Err(error);
+        }
+        let state = self
+            .state
+            .sessions
+            .get_mut(recipient)
+            .ok_or_else(|| SessionError::SessionNotFound(recipient.to_owned()))?;
+        let empty = pending.is_empty();
+        if state.saved.session.pending_agent_messages != pending {
+            state.value.session.pending_agent_messages = pending;
+            state.pending.fields = true;
+            let next = state.clone();
+            Box::pin(self.apply(recipient, crate::decide::save_now(next))).await?;
+        }
+        if empty {
+            self.pending_recipients.remove(recipient);
+        } else {
+            self.pending_recipients.insert(recipient.to_owned());
+        }
+        Ok(())
+    }
+
+    pub(super) async fn refresh_drain(
+        &mut self,
+        recipient: &str,
+        action: queue::DrainAction,
+    ) -> Result<Option<queue::DrainAction>, SessionError> {
+        use queue::DrainAction::{Nothing, Send, Steer};
+        Ok(match action {
+            Send(message) => self
+                .refresh_queue_report(recipient, message)
+                .await?
+                .map(Send),
+            Steer(message) => self
+                .refresh_queue_report(recipient, message)
+                .await?
+                .map(Steer),
+            Nothing => Some(Nothing),
+        })
+    }
+    pub(super) async fn refresh_queue_report(
+        &mut self,
+        recipient: &str,
+        mut message: QueuedMessage,
+    ) -> Result<Option<QueuedMessage>, SessionError> {
+        if message
+            .agent_messages
+            .iter()
+            .all(|m| m.delivery_id.is_none())
+        {
+            return Ok(Some(message));
+        }
+        let current = message.agent_messages.clone();
+        let ledger = self.agents.clone();
+        let watcher = recipient.to_owned();
+        let updated = SessionStore::read(&self.store, move |conn| {
+            let mut messages = Vec::with_capacity(current.len());
+            for entry in current {
+                if entry.coordination == Some(Coordination::Question)
+                    && let (Some(ledger), Some(question)) = (&ledger, entry.question_id.as_deref())
+                    && ledger.question_resolved(conn, &watcher, question)?
+                {
+                    continue;
+                }
+                messages.push(entry);
+            }
+            refresh_attempts(conn, &mut messages)?;
+            Ok(messages)
+        })
+        .await?;
+        if updated.is_empty() {
+            self.remove_expired_report(recipient, message.id).await?;
+            return Ok(None);
+        }
+        if updated == message.agent_messages
+            && message.text.chars().count() as u64 <= crate::command::PROMPT_CHARS
+        {
+            return Ok(Some(message));
+        }
+        message.text = delivery_text(&updated);
+        message.agent_messages = updated;
+        let mut next = self
+            .state
+            .sessions
+            .get(recipient)
+            .ok_or(SessionError::SessionNotFound(recipient.to_owned()))?
+            .clone();
+        let queued = next
+            .value
+            .session
+            .queued_messages
+            .iter_mut()
+            .find(|q| q.id == message.id)
+            .ok_or_else(|| queue::not_queued(&message.id))?;
+        queued.clone_from(&message);
+        next.pending.fields = true;
+        Box::pin(self.apply(recipient, crate::decide::save_now(next))).await?;
+        Ok(Some(message))
+    }
+
+    async fn remove_expired_report(
+        &mut self,
+        recipient: &str,
+        queue_id: String,
+    ) -> Result<(), SessionError> {
+        let mut next = self
+            .state
+            .sessions
+            .get(recipient)
+            .ok_or_else(|| SessionError::SessionNotFound(recipient.to_owned()))?
+            .clone();
+        let session = &mut next.value.session;
+        let was_paused = session.queue_status == Some(QueueStatus::Paused);
+        dequeue_queued_message(session, &queue_id);
+        if was_paused {
+            session.queue_status = Some(QueueStatus::Paused);
+        }
+        queue::tidy(session);
+        let mut changed = next.pending.clone();
+        changed.fields = true;
+        let id = recipient.to_owned();
+        let also: effects::AlsoWrite = Box::new(move |tx| {
+            let mut deliveries = SessionStore::queued_deliveries(tx, &id)?;
+            deliveries.retain(|delivery| delivery.queue_id != queue_id);
+            SessionStore::set_queued_deliveries(tx, &id, &deliveries)?;
+            Ok(Vec::new())
+        });
+        Box::pin(effects::persist_with(
+            &self.store,
+            &mut next,
+            &changed,
+            self.clock.now_ms(),
+            &self.agents,
+            also,
+        ))
+        .await?;
+        effects::publish(&self.events, &next);
+        self.state.sessions.insert(recipient.to_owned(), next);
+        Ok(())
+    }
+
+    pub(super) async fn context_into(
+        &mut self,
+        session_id: &str,
+        run_id: &str,
+        input: &mut TurnInput,
+    ) {
+        let Some(mut context) = self
+            .runtime
+            .get_mut(session_id)
+            .and_then(|r| r.context.take_if(|c| c.run_id == run_id))
+        else {
+            return;
+        };
+        let native = self.state.sessions.get(session_id).is_some_and(|s| {
+            super::intents::raw_command(&self.state, &s.value.session, &input.text)
+        });
+        let (current_findings, queued_findings) = self
+            .state
+            .sessions
+            .get(session_id)
+            .map(|state| {
+                let session = &state.value.session;
+                let current = last_turn_block(&session.blocks)
+                    .and_then(|index| match &*session.blocks[index] {
+                        Block::User(user) => Some(user.agent_messages.as_slice()),
+                        _ => None,
+                    })
+                    .unwrap_or_default();
+                (
+                    finding_attempts(current.iter()),
+                    finding_attempts(
+                        session
+                            .queued_messages
+                            .iter()
+                            .flat_map(|entry| &entry.agent_messages),
+                    ),
+                )
+            })
+            .unwrap_or_default();
+        let ids: Vec<_> = context
+            .reports
+            .iter()
+            .map(|r| r.delivery_id.clone())
+            .collect();
+        let reports = context.reports;
+        let room =
+            (crate::command::PROMPT_CHARS as usize).saturating_sub(input.text.chars().count() + 2);
+        let selected = SessionStore::read(&self.store, move |conn| {
+            let mut kept: Vec<ClaimedReport> = Vec::new();
+            let mut size = minicode_transcript::agent_app::AgentTextSize::default();
+            if !native {
+                for mut report in reports {
+                    if outcome_follows(&report, &queued_findings) {
+                        continue;
+                    }
+                    refresh_attempts(conn, &mut report.messages)?;
+                    for message in &report.messages {
+                        size.push(message);
+                    }
+                    if size.chars() > room
+                        && (!kept.is_empty()
+                            || delivery_text(&report.messages).chars().count() > room)
+                    {
+                        break;
+                    }
+                    kept.push(report);
+                }
+            }
+            Ok(kept)
+        })
+        .await;
+        let kept = match selected {
+            Ok(kept) => kept,
+            Err(error) => {
+                self.save_failed(session_id, &error);
+                self.context_waits(session_id, ids).await;
+                return;
+            }
+        };
+        if kept.len() < ids.len() {
+            let taken: HashSet<_> = kept.iter().map(|r| r.delivery_id.as_str()).collect();
+            let waiting = ids
+                .into_iter()
+                .filter(|id| !taken.contains(id.as_str()))
+                .collect();
+            self.context_waits(session_id, waiting).await;
+        }
+        if kept.is_empty() {
+            return;
+        }
+        let messages: Vec<AgentMessage> = kept
+            .iter()
+            .flat_map(|r| r.messages.iter().cloned())
+            .collect();
+        let text = delivery_text(&messages);
+        input.text = if kept
+            .iter()
+            .any(|report| outcome_follows(report, &current_findings))
+        {
+            format!("{}\n\n{text}", input.text)
+        } else {
+            match split_handoff(&input.text) {
+                Some((handoff, rest)) => format!("{handoff}{text}\n\n{rest}"),
+                None => format!("{text}\n\n{}", input.text),
+            }
+        };
+        context.reports = kept;
+        self.runtime
+            .entry(session_id.to_owned())
+            .or_default()
+            .context = Some(context);
+    }
+}

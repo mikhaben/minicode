@@ -1,0 +1,182 @@
+[
+  {
+    "input": {
+      "commands": [
+        {
+          "name": "review-pr",
+          "description": "Review",
+          "invocation": "review-pr",
+          "source": "claude",
+          "kind": "file",
+          "path": "/home/.claude/skills/review-pr/SKILL.md",
+          "scope": "user"
+        },
+        {
+          "name": "notes",
+          "description": "",
+          "invocation": "notes",
+          "source": "codex",
+          "kind": "file",
+          "path": "/p/.agents/skills/notes/SKILL.md",
+          "scope": "project"
+        },
+        {
+          "name": "odd",
+          "description": "",
+          "invocation": "odd",
+          "source": "unknown-cli",
+          "kind": "file",
+          "path": "/p/odd/SKILL.md",
+          "scope": "project"
+        },
+        {
+          "name": "no-path",
+          "description": "",
+          "invocation": "no-path",
+          "source": "claude",
+          "kind": "file",
+          "scope": "user"
+        },
+        {
+          "name": "empty-path",
+          "description": "",
+          "invocation": "empty-path",
+          "source": "claude",
+          "kind": "file",
+          "path": "",
+          "scope": "user"
+        },
+        {
+          "name": "no-scope",
+          "description": "",
+          "invocation": "no-scope",
+          "source": "claude",
+          "kind": "file",
+          "path": "/x/SKILL.md"
+        },
+        {
+          "name": "other-scope",
+          "description": "",
+          "invocation": "other-scope",
+          "source": "claude",
+          "kind": "file",
+          "path": "/x/SKILL.md",
+          "scope": "workspace"
+        }
+      ]
+    },
+    "output": [
+      {
+        "kind": "file",
+        "name": "review-pr",
+        "description": "Review",
+        "invocation": "review-pr",
+        "path": "/home/.claude/skills/review-pr/SKILL.md",
+        "scope": "user",
+        "harnesses": [
+          "claude"
+        ]
+      },
+      {
+        "kind": "file",
+        "name": "notes",
+        "description": "",
+        "invocation": "notes",
+        "path": "/p/.agents/skills/notes/SKILL.md",
+        "scope": "project",
+        "harnesses": [
+          "codex"
+        ]
+      },
+      {
+        "kind": "file",
+        "name": "odd",
+        "description": "",
+        "invocation": "odd",
+        "path": "/p/odd/SKILL.md",
+        "scope": "project",
+        "harnesses": []
+      }
+    ]
+  },
+  {
+    "input": {
+      "commands": [
+        {
+          "name": "skill:architect",
+          "description": "Architect",
+          "invocation": "skill:architect",
+          "source": "pi",
+          "kind": "native",
+          "inputHint": "<task>"
+        },
+        {
+          "name": "compact",
+          "description": "Compact",
+          "invocation": "compact",
+          "source": "claude",
+          "kind": "native",
+          "inputHint": ""
+        },
+        {
+          "name": "model",
+          "description": "",
+          "invocation": "model",
+          "source": "codex",
+          "kind": "native"
+        },
+        {
+          "name": "gem",
+          "description": "",
+          "invocation": "gem",
+          "source": "gemini",
+          "kind": "native"
+        },
+        {
+          "name": "app",
+          "description": "",
+          "invocation": "app",
+          "source": "minicode",
+          "kind": "app"
+        },
+        {
+          "name": "macro",
+          "description": "",
+          "invocation": "macro",
+          "source": "claude",
+          "kind": "macro"
+        }
+      ]
+    },
+    "output": [
+      {
+        "kind": "native",
+        "name": "skill:architect",
+        "description": "Architect",
+        "invocation": "skill:architect",
+        "source": "pi",
+        "inputHint": "<task>"
+      },
+      {
+        "kind": "native",
+        "name": "compact",
+        "description": "Compact",
+        "invocation": "compact",
+        "source": "claude"
+      },
+      {
+        "kind": "native",
+        "name": "model",
+        "description": "",
+        "invocation": "model",
+        "source": "codex"
+      }
+    ]
+  },
+  {
+    "input": {
+      "commands": []
+    },
+    "output": []
+  }
+]

@@ -1,0 +1,88 @@
+[
+  {
+    "input": {
+      "create": {
+        "parent": "/w",
+        "name": "a/b/c.ts"
+      }
+    },
+    "output": [
+      "/w",
+      "/w/a",
+      "/w/a/b"
+    ]
+  },
+  {
+    "input": {
+      "create": {
+        "parent": "/w",
+        "name": "c.ts"
+      }
+    },
+    "output": [
+      "/w"
+    ]
+  },
+  {
+    "input": {
+      "create": {
+        "parent": "/",
+        "name": "x\\y/z"
+      }
+    },
+    "output": [
+      "/",
+      "/x",
+      "/x/y"
+    ]
+  },
+  {
+    "input": {
+      "create": {
+        "parent": "/w",
+        "name": "a/../b/c"
+      }
+    },
+    "output": [
+      "/w",
+      "/w/a",
+      "/w",
+      "/w/b"
+    ]
+  },
+  {
+    "input": {
+      "move": {
+        "from": "x/a",
+        "to": "y/b/a"
+      }
+    },
+    "output": [
+      "x",
+      "y/b"
+    ]
+  },
+  {
+    "input": {
+      "move": {
+        "from": "/w/a",
+        "to": "/w/b"
+      }
+    },
+    "output": [
+      "/w"
+    ]
+  },
+  {
+    "input": {
+      "move": {
+        "from": "/a",
+        "to": "/w/a"
+      }
+    },
+    "output": [
+      "/",
+      "/w"
+    ]
+  }
+]

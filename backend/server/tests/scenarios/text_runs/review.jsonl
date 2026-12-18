@@ -1,0 +1,13 @@
+{"expect_args_contain": ["--output-format", "stream-json", "--verbose", "--input-format", "stream-json", "--include-partial-messages", "--no-session-persistence", "--strict-mcp-config", "--mcp-config", "{\"mcpServers\":{}}", "--settings", "{\"disableAllHooks\":true}", "--model", "claude-haiku-4-5"]}
+{"expect_stdin": {"type": "control_request", "request": {"subtype": "initialize"}}}
+{"emit": {"type": "control_response", "response": {"subtype": "success", "request_id": "mc_1", "response": {}}}}
+{"expect_stdin": {"type": "user", "message": {"role": "user", "content": [{"type": "text", "text": "Review the design"}]}}}
+{"pause": "text_runs.golden.held"}
+{"emit": {"type": "system", "subtype": "init", "session_id": "33333333-3333-4333-8333-333333333333", "model": "claude-haiku-4-5"}}
+{"emit": {"type": "system", "subtype": "session_state_changed", "state": "running", "session_id": "33333333-3333-4333-8333-333333333333"}}
+{"emit": {"type": "stream_event", "session_id": "33333333-3333-4333-8333-333333333333", "event": {"type": "message_start", "message": {"id": "msg_01"}}}}
+{"emit": {"type": "stream_event", "session_id": "33333333-3333-4333-8333-333333333333", "event": {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": "Looks "}}}}
+{"emit": {"type": "stream_event", "session_id": "33333333-3333-4333-8333-333333333333", "event": {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": "good."}}}}
+{"emit": {"type": "assistant", "session_id": "33333333-3333-4333-8333-333333333333", "message": {"id": "msg_01", "role": "assistant", "content": [{"type": "text", "text": "Looks good."}]}}}
+{"emit": {"type": "result", "subtype": "success", "is_error": false, "result": "Looks good.", "session_id": "33333333-3333-4333-8333-333333333333", "total_cost_usd": 0.001, "usage": {"input_tokens": 9, "output_tokens": 3}}}
+{"emit": {"type": "system", "subtype": "session_state_changed", "state": "idle", "session_id": "33333333-3333-4333-8333-333333333333"}}

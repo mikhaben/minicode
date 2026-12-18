@@ -1,0 +1,2576 @@
+{
+  "shiki": "3.23.0",
+  "languages": [
+    {
+      "id": "abap",
+      "aliases": [],
+      "root": "abap",
+      "grammars": [
+        "abap"
+      ]
+    },
+    {
+      "id": "actionscript-3",
+      "aliases": [],
+      "root": "actionscript-3",
+      "grammars": [
+        "actionscript-3"
+      ]
+    },
+    {
+      "id": "ada",
+      "aliases": [],
+      "root": "ada",
+      "grammars": [
+        "ada"
+      ]
+    },
+    {
+      "id": "angular-html",
+      "aliases": [],
+      "root": "angular-html",
+      "grammars": [
+        "javascript",
+        "css",
+        "html",
+        "angular-expression",
+        "angular-expression",
+        "angular-let-declaration",
+        "angular-expression",
+        "angular-template",
+        "angular-expression",
+        "angular-expression",
+        "angular-template",
+        "angular-template-blocks",
+        "angular-html"
+      ]
+    },
+    {
+      "id": "angular-ts",
+      "aliases": [],
+      "root": "angular-ts",
+      "grammars": [
+        "angular-expression",
+        "css",
+        "scss",
+        "angular-inline-style",
+        "javascript",
+        "css",
+        "html",
+        "angular-expression",
+        "angular-expression",
+        "angular-let-declaration",
+        "angular-expression",
+        "angular-template",
+        "angular-expression",
+        "angular-expression",
+        "angular-template",
+        "angular-template-blocks",
+        "angular-html",
+        "angular-expression",
+        "angular-template",
+        "angular-inline-template",
+        "angular-expression",
+        "angular-let-declaration",
+        "angular-expression",
+        "angular-template",
+        "angular-expression",
+        "angular-expression",
+        "angular-template",
+        "angular-template-blocks",
+        "angular-ts"
+      ]
+    },
+    {
+      "id": "apache",
+      "aliases": [],
+      "root": "apache",
+      "grammars": [
+        "apache"
+      ]
+    },
+    {
+      "id": "apex",
+      "aliases": [],
+      "root": "apex",
+      "grammars": [
+        "apex"
+      ]
+    },
+    {
+      "id": "apl",
+      "aliases": [],
+      "root": "apl",
+      "grammars": [
+        "javascript",
+        "css",
+        "html",
+        "java",
+        "xml",
+        "css",
+        "javascript",
+        "json",
+        "apl"
+      ]
+    },
+    {
+      "id": "applescript",
+      "aliases": [],
+      "root": "applescript",
+      "grammars": [
+        "applescript"
+      ]
+    },
+    {
+      "id": "ara",
+      "aliases": [],
+      "root": "ara",
+      "grammars": [
+        "ara"
+      ]
+    },
+    {
+      "id": "asciidoc",
+      "aliases": [
+        "adoc"
+      ],
+      "root": "asciidoc",
+      "grammars": [
+        "asciidoc"
+      ]
+    },
+    {
+      "id": "asm",
+      "aliases": [],
+      "root": "asm",
+      "grammars": [
+        "asm"
+      ]
+    },
+    {
+      "id": "astro",
+      "aliases": [],
+      "root": "astro",
+      "grammars": [
+        "json",
+        "javascript",
+        "typescript",
+        "css",
+        "postcss",
+        "tsx",
+        "astro"
+      ]
+    },
+    {
+      "id": "awk",
+      "aliases": [],
+      "root": "awk",
+      "grammars": [
+        "awk"
+      ]
+    },
+    {
+      "id": "ballerina",
+      "aliases": [],
+      "root": "ballerina",
+      "grammars": [
+        "ballerina"
+      ]
+    },
+    {
+      "id": "bat",
+      "aliases": [
+        "batch"
+      ],
+      "root": "bat",
+      "grammars": [
+        "bat"
+      ]
+    },
+    {
+      "id": "beancount",
+      "aliases": [],
+      "root": "beancount",
+      "grammars": [
+        "beancount"
+      ]
+    },
+    {
+      "id": "berry",
+      "aliases": [
+        "be"
+      ],
+      "root": "berry",
+      "grammars": [
+        "berry"
+      ]
+    },
+    {
+      "id": "bibtex",
+      "aliases": [],
+      "root": "bibtex",
+      "grammars": [
+        "bibtex"
+      ]
+    },
+    {
+      "id": "bicep",
+      "aliases": [],
+      "root": "bicep",
+      "grammars": [
+        "bicep"
+      ]
+    },
+    {
+      "id": "bird2",
+      "aliases": [
+        "bird"
+      ],
+      "root": "bird2",
+      "grammars": [
+        "bird2"
+      ]
+    },
+    {
+      "id": "blade",
+      "aliases": [],
+      "root": "blade",
+      "grammars": [
+        "javascript",
+        "css",
+        "html",
+        "html-derivative",
+        "javascript",
+        "css",
+        "html",
+        "java",
+        "xml",
+        "sql",
+        "javascript",
+        "json",
+        "css",
+        "blade"
+      ]
+    },
+    {
+      "id": "bsl",
+      "aliases": [
+        "1c"
+      ],
+      "root": "bsl",
+      "grammars": [
+        "sdbl",
+        "bsl"
+      ]
+    },
+    {
+      "id": "c",
+      "aliases": [],
+      "root": "c",
+      "grammars": [
+        "c"
+      ]
+    },
+    {
+      "id": "c3",
+      "aliases": [],
+      "root": "c3",
+      "grammars": [
+        "c3"
+      ]
+    },
+    {
+      "id": "cadence",
+      "aliases": [
+        "cdc"
+      ],
+      "root": "cadence",
+      "grammars": [
+        "cadence"
+      ]
+    },
+    {
+      "id": "cairo",
+      "aliases": [],
+      "root": "cairo",
+      "grammars": [
+        "python",
+        "cairo"
+      ]
+    },
+    {
+      "id": "clarity",
+      "aliases": [],
+      "root": "clarity",
+      "grammars": [
+        "clarity"
+      ]
+    },
+    {
+      "id": "clojure",
+      "aliases": [
+        "clj"
+      ],
+      "root": "clojure",
+      "grammars": [
+        "clojure"
+      ]
+    },
+    {
+      "id": "cmake",
+      "aliases": [],
+      "root": "cmake",
+      "grammars": [
+        "cmake"
+      ]
+    },
+    {
+      "id": "cobol",
+      "aliases": [],
+      "root": "cobol",
+      "grammars": [
+        "javascript",
+        "css",
+        "html",
+        "java",
+        "cobol"
+      ]
+    },
+    {
+      "id": "codeowners",
+      "aliases": [],
+      "root": "codeowners",
+      "grammars": [
+        "codeowners"
+      ]
+    },
+    {
+      "id": "codeql",
+      "aliases": [
+        "ql"
+      ],
+      "root": "codeql",
+      "grammars": [
+        "codeql"
+      ]
+    },
+    {
+      "id": "coffee",
+      "aliases": [
+        "coffeescript"
+      ],
+      "root": "coffee",
+      "grammars": [
+        "javascript",
+        "coffee"
+      ]
+    },
+    {
+      "id": "common-lisp",
+      "aliases": [
+        "lisp"
+      ],
+      "root": "common-lisp",
+      "grammars": [
+        "common-lisp"
+      ]
+    },
+    {
+      "id": "coq",
+      "aliases": [],
+      "root": "coq",
+      "grammars": [
+        "coq"
+      ]
+    },
+    {
+      "id": "cpp",
+      "aliases": [
+        "c++"
+      ],
+      "root": "cpp",
+      "grammars": [
+        "regexp",
+        "c",
+        "glsl",
+        "sql",
+        "cpp-macro",
+        "regexp",
+        "c",
+        "glsl",
+        "sql",
+        "cpp"
+      ]
+    },
+    {
+      "id": "crystal",
+      "aliases": [],
+      "root": "crystal",
+      "grammars": [
+        "javascript",
+        "css",
+        "html",
+        "sql",
+        "css",
+        "c",
+        "javascript",
+        "shellscript",
+        "crystal"
+      ]
+    },
+    {
+      "id": "csharp",
+      "aliases": [
+        "c#",
+        "cs"
+      ],
+      "root": "csharp",
+      "grammars": [
+        "csharp"
+      ]
+    },
+    {
+      "id": "css",
+      "aliases": [],
+      "root": "css",
+      "grammars": [
+        "css"
+      ]
+    },
+    {
+      "id": "csv",
+      "aliases": [],
+      "root": "csv",
+      "grammars": [
+        "csv"
+      ]
+    },
+    {
+      "id": "cue",
+      "aliases": [],
+      "root": "cue",
+      "grammars": [
+        "cue"
+      ]
+    },
+    {
+      "id": "cypher",
+      "aliases": [
+        "cql"
+      ],
+      "root": "cypher",
+      "grammars": [
+        "cypher"
+      ]
+    },
+    {
+      "id": "d",
+      "aliases": [],
+      "root": "d",
+      "grammars": [
+        "d"
+      ]
+    },
+    {
+      "id": "dart",
+      "aliases": [],
+      "root": "dart",
+      "grammars": [
+        "dart"
+      ]
+    },
+    {
+      "id": "dax",
+      "aliases": [],
+      "root": "dax",
+      "grammars": [
+        "dax"
+      ]
+    },
+    {
+      "id": "desktop",
+      "aliases": [],
+      "root": "desktop",
+      "grammars": [
+        "desktop"
+      ]
+    },
+    {
+      "id": "diff",
+      "aliases": [],
+      "root": "diff",
+      "grammars": [
+        "diff"
+      ]
+    },
+    {
+      "id": "docker",
+      "aliases": [
+        "dockerfile"
+      ],
+      "root": "docker",
+      "grammars": [
+        "docker"
+      ]
+    },
+    {
+      "id": "dotenv",
+      "aliases": [],
+      "root": "dotenv",
+      "grammars": [
+        "dotenv"
+      ]
+    },
+    {
+      "id": "dream-maker",
+      "aliases": [],
+      "root": "dream-maker",
+      "grammars": [
+        "dream-maker"
+      ]
+    },
+    {
+      "id": "edge",
+      "aliases": [],
+      "root": "edge",
+      "grammars": [
+        "typescript",
+        "javascript",
+        "css",
+        "html",
+        "javascript",
+        "css",
+        "html",
+        "html-derivative",
+        "edge"
+      ]
+    },
+    {
+      "id": "elixir",
+      "aliases": [],
+      "root": "elixir",
+      "grammars": [
+        "javascript",
+        "css",
+        "html",
+        "elixir"
+      ]
+    },
+    {
+      "id": "elm",
+      "aliases": [],
+      "root": "elm",
+      "grammars": [
+        "c",
+        "glsl",
+        "elm"
+      ]
+    },
+    {
+      "id": "emacs-lisp",
+      "aliases": [
+        "elisp"
+      ],
+      "root": "emacs-lisp",
+      "grammars": [
+        "emacs-lisp"
+      ]
+    },
+    {
+      "id": "erb",
+      "aliases": [],
+      "root": "erb",
+      "grammars": [
+        "javascript",
+        "css",
+        "html",
+        "javascript",
+        "css",
+        "html",
+        "javascript",
+        "css",
+        "haml",
+        "java",
+        "xml",
+        "sql",
+        "javascript",
+        "typescript",
+        "jsx",
+        "tsx",
+        "graphql",
+        "css",
+        "regexp",
+        "c",
+        "glsl",
+        "sql",
+        "cpp-macro",
+        "regexp",
+        "c",
+        "glsl",
+        "sql",
+        "cpp",
+        "c",
+        "javascript",
+        "shellscript",
+        "c",
+        "lua",
+        "yaml",
+        "ruby",
+        "erb"
+      ]
+    },
+    {
+      "id": "erlang",
+      "aliases": [
+        "erl"
+      ],
+      "root": "erlang",
+      "grammars": [
+        "markdown",
+        "erlang"
+      ]
+    },
+    {
+      "id": "fennel",
+      "aliases": [],
+      "root": "fennel",
+      "grammars": [
+        "fennel"
+      ]
+    },
+    {
+      "id": "fish",
+      "aliases": [],
+      "root": "fish",
+      "grammars": [
+        "fish"
+      ]
+    },
+    {
+      "id": "fluent",
+      "aliases": [
+        "ftl"
+      ],
+      "root": "fluent",
+      "grammars": [
+        "fluent"
+      ]
+    },
+    {
+      "id": "fortran-fixed-form",
+      "aliases": [
+        "f",
+        "for",
+        "f77"
+      ],
+      "root": "fortran-fixed-form",
+      "grammars": [
+        "fortran-free-form",
+        "fortran-fixed-form"
+      ]
+    },
+    {
+      "id": "fortran-free-form",
+      "aliases": [
+        "f90",
+        "f95",
+        "f03",
+        "f08",
+        "f18"
+      ],
+      "root": "fortran-free-form",
+      "grammars": [
+        "fortran-free-form"
+      ]
+    },
+    {
+      "id": "fsharp",
+      "aliases": [
+        "f#",
+        "fs"
+      ],
+      "root": "fsharp",
+      "grammars": [
+        "markdown",
+        "fsharp"
+      ]
+    },
+    {
+      "id": "gdresource",
+      "aliases": [
+        "tscn",
+        "tres"
+      ],
+      "root": "gdresource",
+      "grammars": [
+        "gdshader",
+        "gdscript",
+        "gdresource"
+      ]
+    },
+    {
+      "id": "gdscript",
+      "aliases": [
+        "gd"
+      ],
+      "root": "gdscript",
+      "grammars": [
+        "gdscript"
+      ]
+    },
+    {
+      "id": "gdshader",
+      "aliases": [],
+      "root": "gdshader",
+      "grammars": [
+        "gdshader"
+      ]
+    },
+    {
+      "id": "genie",
+      "aliases": [],
+      "root": "genie",
+      "grammars": [
+        "genie"
+      ]
+    },
+    {
+      "id": "gherkin",
+      "aliases": [],
+      "root": "gherkin",
+      "grammars": [
+        "gherkin"
+      ]
+    },
+    {
+      "id": "git-commit",
+      "aliases": [],
+      "root": "git-commit",
+      "grammars": [
+        "diff",
+        "git-commit"
+      ]
+    },
+    {
+      "id": "git-rebase",
+      "aliases": [],
+      "root": "git-rebase",
+      "grammars": [
+        "shellscript",
+        "git-rebase"
+      ]
+    },
+    {
+      "id": "gleam",
+      "aliases": [],
+      "root": "gleam",
+      "grammars": [
+        "gleam"
+      ]
+    },
+    {
+      "id": "glimmer-js",
+      "aliases": [
+        "gjs"
+      ],
+      "root": "glimmer-js",
+      "grammars": [
+        "javascript",
+        "typescript",
+        "css",
+        "javascript",
+        "css",
+        "html",
+        "glimmer-js"
+      ]
+    },
+    {
+      "id": "glimmer-ts",
+      "aliases": [
+        "gts"
+      ],
+      "root": "glimmer-ts",
+      "grammars": [
+        "typescript",
+        "css",
+        "javascript",
+        "javascript",
+        "css",
+        "html",
+        "glimmer-ts"
+      ]
+    },
+    {
+      "id": "glsl",
+      "aliases": [],
+      "root": "glsl",
+      "grammars": [
+        "c",
+        "glsl"
+      ]
+    },
+    {
+      "id": "gn",
+      "aliases": [],
+      "root": "gn",
+      "grammars": [
+        "gn"
+      ]
+    },
+    {
+      "id": "gnuplot",
+      "aliases": [],
+      "root": "gnuplot",
+      "grammars": [
+        "gnuplot"
+      ]
+    },
+    {
+      "id": "go",
+      "aliases": [],
+      "root": "go",
+      "grammars": [
+        "go"
+      ]
+    },
+    {
+      "id": "graphql",
+      "aliases": [
+        "gql"
+      ],
+      "root": "graphql",
+      "grammars": [
+        "javascript",
+        "typescript",
+        "jsx",
+        "tsx",
+        "graphql"
+      ]
+    },
+    {
+      "id": "groovy",
+      "aliases": [],
+      "root": "groovy",
+      "grammars": [
+        "groovy"
+      ]
+    },
+    {
+      "id": "hack",
+      "aliases": [],
+      "root": "hack",
+      "grammars": [
+        "javascript",
+        "css",
+        "html",
+        "sql",
+        "hack"
+      ]
+    },
+    {
+      "id": "haml",
+      "aliases": [],
+      "root": "haml",
+      "grammars": [
+        "javascript",
+        "css",
+        "haml"
+      ]
+    },
+    {
+      "id": "handlebars",
+      "aliases": [
+        "hbs"
+      ],
+      "root": "handlebars",
+      "grammars": [
+        "javascript",
+        "css",
+        "html",
+        "css",
+        "javascript",
+        "yaml",
+        "handlebars"
+      ]
+    },
+    {
+      "id": "haskell",
+      "aliases": [
+        "hs"
+      ],
+      "root": "haskell",
+      "grammars": [
+        "haskell"
+      ]
+    },
+    {
+      "id": "haxe",
+      "aliases": [],
+      "root": "haxe",
+      "grammars": [
+        "haxe"
+      ]
+    },
+    {
+      "id": "hcl",
+      "aliases": [],
+      "root": "hcl",
+      "grammars": [
+        "hcl"
+      ]
+    },
+    {
+      "id": "hjson",
+      "aliases": [],
+      "root": "hjson",
+      "grammars": [
+        "hjson"
+      ]
+    },
+    {
+      "id": "hlsl",
+      "aliases": [],
+      "root": "hlsl",
+      "grammars": [
+        "hlsl"
+      ]
+    },
+    {
+      "id": "html",
+      "aliases": [],
+      "root": "html",
+      "grammars": [
+        "javascript",
+        "css",
+        "html"
+      ]
+    },
+    {
+      "id": "html-derivative",
+      "aliases": [],
+      "root": "html-derivative",
+      "grammars": [
+        "javascript",
+        "css",
+        "html",
+        "html-derivative"
+      ]
+    },
+    {
+      "id": "http",
+      "aliases": [],
+      "root": "http",
+      "grammars": [
+        "shellscript",
+        "json",
+        "java",
+        "xml",
+        "javascript",
+        "typescript",
+        "jsx",
+        "tsx",
+        "graphql",
+        "http"
+      ]
+    },
+    {
+      "id": "hurl",
+      "aliases": [],
+      "root": "hurl",
+      "grammars": [
+        "javascript",
+        "typescript",
+        "jsx",
+        "tsx",
+        "graphql",
+        "java",
+        "xml",
+        "csv",
+        "hurl"
+      ]
+    },
+    {
+      "id": "hxml",
+      "aliases": [],
+      "root": "hxml",
+      "grammars": [
+        "haxe",
+        "hxml"
+      ]
+    },
+    {
+      "id": "hy",
+      "aliases": [],
+      "root": "hy",
+      "grammars": [
+        "hy"
+      ]
+    },
+    {
+      "id": "imba",
+      "aliases": [],
+      "root": "imba",
+      "grammars": [
+        "imba"
+      ]
+    },
+    {
+      "id": "ini",
+      "aliases": [
+        "properties"
+      ],
+      "root": "ini",
+      "grammars": [
+        "ini"
+      ]
+    },
+    {
+      "id": "java",
+      "aliases": [],
+      "root": "java",
+      "grammars": [
+        "java"
+      ]
+    },
+    {
+      "id": "javascript",
+      "aliases": [
+        "js",
+        "cjs",
+        "mjs"
+      ],
+      "root": "javascript",
+      "grammars": [
+        "javascript"
+      ]
+    },
+    {
+      "id": "jinja",
+      "aliases": [],
+      "root": "jinja",
+      "grammars": [
+        "javascript",
+        "css",
+        "html",
+        "jinja-html",
+        "jinja"
+      ]
+    },
+    {
+      "id": "jison",
+      "aliases": [],
+      "root": "jison",
+      "grammars": [
+        "javascript",
+        "jison"
+      ]
+    },
+    {
+      "id": "json",
+      "aliases": [],
+      "root": "json",
+      "grammars": [
+        "json"
+      ]
+    },
+    {
+      "id": "json5",
+      "aliases": [],
+      "root": "json5",
+      "grammars": [
+        "json5"
+      ]
+    },
+    {
+      "id": "jsonc",
+      "aliases": [],
+      "root": "jsonc",
+      "grammars": [
+        "jsonc"
+      ]
+    },
+    {
+      "id": "jsonl",
+      "aliases": [],
+      "root": "jsonl",
+      "grammars": [
+        "jsonl"
+      ]
+    },
+    {
+      "id": "jsonnet",
+      "aliases": [],
+      "root": "jsonnet",
+      "grammars": [
+        "jsonnet"
+      ]
+    },
+    {
+      "id": "jssm",
+      "aliases": [
+        "fsl"
+      ],
+      "root": "jssm",
+      "grammars": [
+        "jssm"
+      ]
+    },
+    {
+      "id": "jsx",
+      "aliases": [],
+      "root": "jsx",
+      "grammars": [
+        "jsx"
+      ]
+    },
+    {
+      "id": "julia",
+      "aliases": [
+        "jl"
+      ],
+      "root": "julia",
+      "grammars": [
+        "regexp",
+        "c",
+        "glsl",
+        "sql",
+        "cpp-macro",
+        "regexp",
+        "c",
+        "glsl",
+        "sql",
+        "cpp",
+        "python",
+        "javascript",
+        "r",
+        "sql",
+        "julia"
+      ]
+    },
+    {
+      "id": "just",
+      "aliases": [],
+      "root": "just",
+      "grammars": [
+        "shellscript",
+        "javascript",
+        "typescript",
+        "javascript",
+        "css",
+        "html",
+        "java",
+        "xml",
+        "css",
+        "javascript",
+        "sql",
+        "perl",
+        "python",
+        "javascript",
+        "css",
+        "html",
+        "javascript",
+        "css",
+        "haml",
+        "java",
+        "xml",
+        "sql",
+        "javascript",
+        "typescript",
+        "jsx",
+        "tsx",
+        "graphql",
+        "css",
+        "regexp",
+        "c",
+        "glsl",
+        "sql",
+        "cpp-macro",
+        "regexp",
+        "c",
+        "glsl",
+        "sql",
+        "cpp",
+        "c",
+        "javascript",
+        "shellscript",
+        "c",
+        "lua",
+        "yaml",
+        "ruby",
+        "just"
+      ]
+    },
+    {
+      "id": "kdl",
+      "aliases": [],
+      "root": "kdl",
+      "grammars": [
+        "kdl"
+      ]
+    },
+    {
+      "id": "kotlin",
+      "aliases": [
+        "kt",
+        "kts"
+      ],
+      "root": "kotlin",
+      "grammars": [
+        "kotlin"
+      ]
+    },
+    {
+      "id": "kusto",
+      "aliases": [
+        "kql"
+      ],
+      "root": "kusto",
+      "grammars": [
+        "kusto"
+      ]
+    },
+    {
+      "id": "latex",
+      "aliases": [],
+      "root": "latex",
+      "grammars": [
+        "r",
+        "tex",
+        "latex"
+      ]
+    },
+    {
+      "id": "lean",
+      "aliases": [
+        "lean4"
+      ],
+      "root": "lean",
+      "grammars": [
+        "lean"
+      ]
+    },
+    {
+      "id": "less",
+      "aliases": [],
+      "root": "less",
+      "grammars": [
+        "less"
+      ]
+    },
+    {
+      "id": "liquid",
+      "aliases": [],
+      "root": "liquid",
+      "grammars": [
+        "javascript",
+        "css",
+        "html",
+        "css",
+        "json",
+        "javascript",
+        "liquid"
+      ]
+    },
+    {
+      "id": "llvm",
+      "aliases": [],
+      "root": "llvm",
+      "grammars": [
+        "llvm"
+      ]
+    },
+    {
+      "id": "log",
+      "aliases": [],
+      "root": "log",
+      "grammars": [
+        "log"
+      ]
+    },
+    {
+      "id": "logo",
+      "aliases": [],
+      "root": "logo",
+      "grammars": [
+        "logo"
+      ]
+    },
+    {
+      "id": "lua",
+      "aliases": [],
+      "root": "lua",
+      "grammars": [
+        "c",
+        "lua"
+      ]
+    },
+    {
+      "id": "luau",
+      "aliases": [],
+      "root": "luau",
+      "grammars": [
+        "luau"
+      ]
+    },
+    {
+      "id": "make",
+      "aliases": [
+        "makefile"
+      ],
+      "root": "make",
+      "grammars": [
+        "make"
+      ]
+    },
+    {
+      "id": "markdown",
+      "aliases": [
+        "md"
+      ],
+      "root": "markdown",
+      "grammars": [
+        "markdown"
+      ]
+    },
+    {
+      "id": "marko",
+      "aliases": [],
+      "root": "marko",
+      "grammars": [
+        "css",
+        "less",
+        "css",
+        "scss",
+        "typescript",
+        "marko"
+      ]
+    },
+    {
+      "id": "matlab",
+      "aliases": [],
+      "root": "matlab",
+      "grammars": [
+        "matlab"
+      ]
+    },
+    {
+      "id": "mdc",
+      "aliases": [],
+      "root": "mdc",
+      "grammars": [
+        "markdown",
+        "yaml",
+        "javascript",
+        "css",
+        "html",
+        "html-derivative",
+        "mdc"
+      ]
+    },
+    {
+      "id": "mdx",
+      "aliases": [],
+      "root": "mdx",
+      "grammars": [
+        "mdx"
+      ]
+    },
+    {
+      "id": "mermaid",
+      "aliases": [
+        "mmd"
+      ],
+      "root": "mermaid",
+      "grammars": [
+        "mermaid"
+      ]
+    },
+    {
+      "id": "mipsasm",
+      "aliases": [
+        "mips"
+      ],
+      "root": "mipsasm",
+      "grammars": [
+        "mipsasm"
+      ]
+    },
+    {
+      "id": "mojo",
+      "aliases": [],
+      "root": "mojo",
+      "grammars": [
+        "mojo"
+      ]
+    },
+    {
+      "id": "moonbit",
+      "aliases": [
+        "mbt",
+        "mbti"
+      ],
+      "root": "moonbit",
+      "grammars": [
+        "moonbit"
+      ]
+    },
+    {
+      "id": "move",
+      "aliases": [],
+      "root": "move",
+      "grammars": [
+        "move"
+      ]
+    },
+    {
+      "id": "narrat",
+      "aliases": [
+        "nar"
+      ],
+      "root": "narrat",
+      "grammars": [
+        "narrat"
+      ]
+    },
+    {
+      "id": "nextflow",
+      "aliases": [
+        "nf"
+      ],
+      "root": "nextflow",
+      "grammars": [
+        "nextflow-groovy",
+        "nextflow"
+      ]
+    },
+    {
+      "id": "nextflow-groovy",
+      "aliases": [],
+      "root": "nextflow-groovy",
+      "grammars": [
+        "nextflow-groovy"
+      ]
+    },
+    {
+      "id": "nginx",
+      "aliases": [],
+      "root": "nginx",
+      "grammars": [
+        "c",
+        "lua",
+        "nginx"
+      ]
+    },
+    {
+      "id": "nim",
+      "aliases": [],
+      "root": "nim",
+      "grammars": [
+        "c",
+        "javascript",
+        "css",
+        "html",
+        "java",
+        "xml",
+        "javascript",
+        "css",
+        "c",
+        "glsl",
+        "markdown",
+        "nim"
+      ]
+    },
+    {
+      "id": "nix",
+      "aliases": [],
+      "root": "nix",
+      "grammars": [
+        "markdown-nix",
+        "nix"
+      ]
+    },
+    {
+      "id": "nushell",
+      "aliases": [
+        "nu"
+      ],
+      "root": "nushell",
+      "grammars": [
+        "nushell"
+      ]
+    },
+    {
+      "id": "objective-c",
+      "aliases": [
+        "objc"
+      ],
+      "root": "objective-c",
+      "grammars": [
+        "objective-c"
+      ]
+    },
+    {
+      "id": "objective-cpp",
+      "aliases": [],
+      "root": "objective-cpp",
+      "grammars": [
+        "objective-cpp"
+      ]
+    },
+    {
+      "id": "ocaml",
+      "aliases": [],
+      "root": "ocaml",
+      "grammars": [
+        "ocaml"
+      ]
+    },
+    {
+      "id": "odin",
+      "aliases": [],
+      "root": "odin",
+      "grammars": [
+        "odin"
+      ]
+    },
+    {
+      "id": "openscad",
+      "aliases": [
+        "scad"
+      ],
+      "root": "openscad",
+      "grammars": [
+        "openscad"
+      ]
+    },
+    {
+      "id": "pascal",
+      "aliases": [],
+      "root": "pascal",
+      "grammars": [
+        "pascal"
+      ]
+    },
+    {
+      "id": "perl",
+      "aliases": [],
+      "root": "perl",
+      "grammars": [
+        "javascript",
+        "css",
+        "html",
+        "java",
+        "xml",
+        "css",
+        "javascript",
+        "sql",
+        "perl"
+      ]
+    },
+    {
+      "id": "php",
+      "aliases": [],
+      "root": "php",
+      "grammars": [
+        "javascript",
+        "css",
+        "html",
+        "java",
+        "xml",
+        "sql",
+        "javascript",
+        "json",
+        "css",
+        "php"
+      ]
+    },
+    {
+      "id": "pkl",
+      "aliases": [],
+      "root": "pkl",
+      "grammars": [
+        "pkl"
+      ]
+    },
+    {
+      "id": "plsql",
+      "aliases": [],
+      "root": "plsql",
+      "grammars": [
+        "plsql"
+      ]
+    },
+    {
+      "id": "po",
+      "aliases": [
+        "pot",
+        "potx"
+      ],
+      "root": "po",
+      "grammars": [
+        "po"
+      ]
+    },
+    {
+      "id": "polar",
+      "aliases": [],
+      "root": "polar",
+      "grammars": [
+        "polar"
+      ]
+    },
+    {
+      "id": "postcss",
+      "aliases": [],
+      "root": "postcss",
+      "grammars": [
+        "postcss"
+      ]
+    },
+    {
+      "id": "powerquery",
+      "aliases": [],
+      "root": "powerquery",
+      "grammars": [
+        "powerquery"
+      ]
+    },
+    {
+      "id": "powershell",
+      "aliases": [
+        "ps",
+        "ps1"
+      ],
+      "root": "powershell",
+      "grammars": [
+        "powershell"
+      ]
+    },
+    {
+      "id": "prisma",
+      "aliases": [],
+      "root": "prisma",
+      "grammars": [
+        "prisma"
+      ]
+    },
+    {
+      "id": "prolog",
+      "aliases": [],
+      "root": "prolog",
+      "grammars": [
+        "prolog"
+      ]
+    },
+    {
+      "id": "proto",
+      "aliases": [
+        "protobuf"
+      ],
+      "root": "proto",
+      "grammars": [
+        "proto"
+      ]
+    },
+    {
+      "id": "pug",
+      "aliases": [
+        "jade"
+      ],
+      "root": "pug",
+      "grammars": [
+        "javascript",
+        "css",
+        "javascript",
+        "css",
+        "html",
+        "pug"
+      ]
+    },
+    {
+      "id": "puppet",
+      "aliases": [],
+      "root": "puppet",
+      "grammars": [
+        "puppet"
+      ]
+    },
+    {
+      "id": "purescript",
+      "aliases": [],
+      "root": "purescript",
+      "grammars": [
+        "purescript"
+      ]
+    },
+    {
+      "id": "python",
+      "aliases": [
+        "py"
+      ],
+      "root": "python",
+      "grammars": [
+        "python"
+      ]
+    },
+    {
+      "id": "qml",
+      "aliases": [],
+      "root": "qml",
+      "grammars": [
+        "javascript",
+        "qml"
+      ]
+    },
+    {
+      "id": "qmldir",
+      "aliases": [],
+      "root": "qmldir",
+      "grammars": [
+        "qmldir"
+      ]
+    },
+    {
+      "id": "qss",
+      "aliases": [],
+      "root": "qss",
+      "grammars": [
+        "qss"
+      ]
+    },
+    {
+      "id": "r",
+      "aliases": [],
+      "root": "r",
+      "grammars": [
+        "r"
+      ]
+    },
+    {
+      "id": "racket",
+      "aliases": [],
+      "root": "racket",
+      "grammars": [
+        "racket"
+      ]
+    },
+    {
+      "id": "raku",
+      "aliases": [
+        "perl6"
+      ],
+      "root": "raku",
+      "grammars": [
+        "raku"
+      ]
+    },
+    {
+      "id": "razor",
+      "aliases": [],
+      "root": "razor",
+      "grammars": [
+        "javascript",
+        "css",
+        "html",
+        "csharp",
+        "razor"
+      ]
+    },
+    {
+      "id": "reg",
+      "aliases": [],
+      "root": "reg",
+      "grammars": [
+        "reg"
+      ]
+    },
+    {
+      "id": "regexp",
+      "aliases": [
+        "regex"
+      ],
+      "root": "regexp",
+      "grammars": [
+        "regexp"
+      ]
+    },
+    {
+      "id": "rel",
+      "aliases": [],
+      "root": "rel",
+      "grammars": [
+        "rel"
+      ]
+    },
+    {
+      "id": "riscv",
+      "aliases": [],
+      "root": "riscv",
+      "grammars": [
+        "riscv"
+      ]
+    },
+    {
+      "id": "ron",
+      "aliases": [],
+      "root": "ron",
+      "grammars": [
+        "ron"
+      ]
+    },
+    {
+      "id": "rosmsg",
+      "aliases": [],
+      "root": "rosmsg",
+      "grammars": [
+        "rosmsg"
+      ]
+    },
+    {
+      "id": "rst",
+      "aliases": [],
+      "root": "rst",
+      "grammars": [
+        "javascript",
+        "css",
+        "html",
+        "html-derivative",
+        "regexp",
+        "c",
+        "glsl",
+        "sql",
+        "cpp-macro",
+        "regexp",
+        "c",
+        "glsl",
+        "sql",
+        "cpp",
+        "python",
+        "javascript",
+        "shellscript",
+        "yaml",
+        "cmake",
+        "javascript",
+        "css",
+        "html",
+        "javascript",
+        "css",
+        "haml",
+        "java",
+        "xml",
+        "sql",
+        "javascript",
+        "typescript",
+        "jsx",
+        "tsx",
+        "graphql",
+        "css",
+        "regexp",
+        "c",
+        "glsl",
+        "sql",
+        "cpp-macro",
+        "regexp",
+        "c",
+        "glsl",
+        "sql",
+        "cpp",
+        "c",
+        "javascript",
+        "shellscript",
+        "c",
+        "lua",
+        "yaml",
+        "ruby",
+        "rst"
+      ]
+    },
+    {
+      "id": "ruby",
+      "aliases": [
+        "rb"
+      ],
+      "root": "ruby",
+      "grammars": [
+        "javascript",
+        "css",
+        "html",
+        "javascript",
+        "css",
+        "haml",
+        "java",
+        "xml",
+        "sql",
+        "javascript",
+        "typescript",
+        "jsx",
+        "tsx",
+        "graphql",
+        "css",
+        "regexp",
+        "c",
+        "glsl",
+        "sql",
+        "cpp-macro",
+        "regexp",
+        "c",
+        "glsl",
+        "sql",
+        "cpp",
+        "c",
+        "javascript",
+        "shellscript",
+        "c",
+        "lua",
+        "yaml",
+        "ruby"
+      ]
+    },
+    {
+      "id": "rust",
+      "aliases": [
+        "rs"
+      ],
+      "root": "rust",
+      "grammars": [
+        "rust"
+      ]
+    },
+    {
+      "id": "sas",
+      "aliases": [],
+      "root": "sas",
+      "grammars": [
+        "sql",
+        "sas"
+      ]
+    },
+    {
+      "id": "sass",
+      "aliases": [],
+      "root": "sass",
+      "grammars": [
+        "sass"
+      ]
+    },
+    {
+      "id": "scala",
+      "aliases": [],
+      "root": "scala",
+      "grammars": [
+        "scala"
+      ]
+    },
+    {
+      "id": "scheme",
+      "aliases": [],
+      "root": "scheme",
+      "grammars": [
+        "scheme"
+      ]
+    },
+    {
+      "id": "scss",
+      "aliases": [],
+      "root": "scss",
+      "grammars": [
+        "css",
+        "scss"
+      ]
+    },
+    {
+      "id": "sdbl",
+      "aliases": [
+        "1c-query"
+      ],
+      "root": "sdbl",
+      "grammars": [
+        "sdbl"
+      ]
+    },
+    {
+      "id": "shaderlab",
+      "aliases": [
+        "shader"
+      ],
+      "root": "shaderlab",
+      "grammars": [
+        "hlsl",
+        "shaderlab"
+      ]
+    },
+    {
+      "id": "shellscript",
+      "aliases": [
+        "bash",
+        "sh",
+        "shell",
+        "zsh"
+      ],
+      "root": "shellscript",
+      "grammars": [
+        "shellscript"
+      ]
+    },
+    {
+      "id": "shellsession",
+      "aliases": [
+        "console"
+      ],
+      "root": "shellsession",
+      "grammars": [
+        "shellscript",
+        "shellsession"
+      ]
+    },
+    {
+      "id": "smalltalk",
+      "aliases": [],
+      "root": "smalltalk",
+      "grammars": [
+        "smalltalk"
+      ]
+    },
+    {
+      "id": "solidity",
+      "aliases": [],
+      "root": "solidity",
+      "grammars": [
+        "solidity"
+      ]
+    },
+    {
+      "id": "soy",
+      "aliases": [
+        "closure-templates"
+      ],
+      "root": "soy",
+      "grammars": [
+        "javascript",
+        "css",
+        "html",
+        "soy"
+      ]
+    },
+    {
+      "id": "sparql",
+      "aliases": [],
+      "root": "sparql",
+      "grammars": [
+        "turtle",
+        "sparql"
+      ]
+    },
+    {
+      "id": "splunk",
+      "aliases": [
+        "spl"
+      ],
+      "root": "splunk",
+      "grammars": [
+        "splunk"
+      ]
+    },
+    {
+      "id": "sql",
+      "aliases": [],
+      "root": "sql",
+      "grammars": [
+        "sql"
+      ]
+    },
+    {
+      "id": "ssh-config",
+      "aliases": [],
+      "root": "ssh-config",
+      "grammars": [
+        "ssh-config"
+      ]
+    },
+    {
+      "id": "stata",
+      "aliases": [],
+      "root": "stata",
+      "grammars": [
+        "sql",
+        "stata"
+      ]
+    },
+    {
+      "id": "stylus",
+      "aliases": [
+        "styl"
+      ],
+      "root": "stylus",
+      "grammars": [
+        "stylus"
+      ]
+    },
+    {
+      "id": "surrealql",
+      "aliases": [
+        "surql"
+      ],
+      "root": "surrealql",
+      "grammars": [
+        "javascript",
+        "surrealql"
+      ]
+    },
+    {
+      "id": "svelte",
+      "aliases": [],
+      "root": "svelte",
+      "grammars": [
+        "javascript",
+        "typescript",
+        "css",
+        "postcss",
+        "svelte"
+      ]
+    },
+    {
+      "id": "swift",
+      "aliases": [],
+      "root": "swift",
+      "grammars": [
+        "swift"
+      ]
+    },
+    {
+      "id": "system-verilog",
+      "aliases": [],
+      "root": "system-verilog",
+      "grammars": [
+        "system-verilog"
+      ]
+    },
+    {
+      "id": "systemd",
+      "aliases": [],
+      "root": "systemd",
+      "grammars": [
+        "systemd"
+      ]
+    },
+    {
+      "id": "talonscript",
+      "aliases": [
+        "talon"
+      ],
+      "root": "talonscript",
+      "grammars": [
+        "talonscript"
+      ]
+    },
+    {
+      "id": "tasl",
+      "aliases": [],
+      "root": "tasl",
+      "grammars": [
+        "tasl"
+      ]
+    },
+    {
+      "id": "tcl",
+      "aliases": [],
+      "root": "tcl",
+      "grammars": [
+        "tcl"
+      ]
+    },
+    {
+      "id": "templ",
+      "aliases": [],
+      "root": "templ",
+      "grammars": [
+        "go",
+        "javascript",
+        "css",
+        "templ"
+      ]
+    },
+    {
+      "id": "terraform",
+      "aliases": [
+        "tf",
+        "tfvars"
+      ],
+      "root": "terraform",
+      "grammars": [
+        "terraform"
+      ]
+    },
+    {
+      "id": "tex",
+      "aliases": [],
+      "root": "tex",
+      "grammars": [
+        "r",
+        "tex"
+      ]
+    },
+    {
+      "id": "toml",
+      "aliases": [],
+      "root": "toml",
+      "grammars": [
+        "toml"
+      ]
+    },
+    {
+      "id": "ts-tags",
+      "aliases": [
+        "lit"
+      ],
+      "root": "ts-tags",
+      "grammars": [
+        "typescript",
+        "typescript",
+        "css",
+        "javascript",
+        "es-tag-css",
+        "typescript",
+        "c",
+        "glsl",
+        "javascript",
+        "es-tag-glsl",
+        "typescript",
+        "javascript",
+        "css",
+        "html",
+        "javascript",
+        "es-tag-html",
+        "typescript",
+        "sql",
+        "es-tag-sql",
+        "java",
+        "xml",
+        "es-tag-xml",
+        "ts-tags"
+      ]
+    },
+    {
+      "id": "tsv",
+      "aliases": [],
+      "root": "tsv",
+      "grammars": [
+        "tsv"
+      ]
+    },
+    {
+      "id": "tsx",
+      "aliases": [],
+      "root": "tsx",
+      "grammars": [
+        "tsx"
+      ]
+    },
+    {
+      "id": "turtle",
+      "aliases": [],
+      "root": "turtle",
+      "grammars": [
+        "turtle"
+      ]
+    },
+    {
+      "id": "twig",
+      "aliases": [],
+      "root": "twig",
+      "grammars": [
+        "css",
+        "javascript",
+        "css",
+        "scss",
+        "javascript",
+        "css",
+        "html",
+        "java",
+        "xml",
+        "sql",
+        "javascript",
+        "json",
+        "css",
+        "php",
+        "python",
+        "javascript",
+        "css",
+        "html",
+        "javascript",
+        "css",
+        "haml",
+        "java",
+        "xml",
+        "sql",
+        "javascript",
+        "typescript",
+        "jsx",
+        "tsx",
+        "graphql",
+        "css",
+        "regexp",
+        "c",
+        "glsl",
+        "sql",
+        "cpp-macro",
+        "regexp",
+        "c",
+        "glsl",
+        "sql",
+        "cpp",
+        "c",
+        "javascript",
+        "shellscript",
+        "c",
+        "lua",
+        "yaml",
+        "ruby",
+        "twig"
+      ]
+    },
+    {
+      "id": "typescript",
+      "aliases": [
+        "ts",
+        "cts",
+        "mts"
+      ],
+      "root": "typescript",
+      "grammars": [
+        "typescript"
+      ]
+    },
+    {
+      "id": "typespec",
+      "aliases": [
+        "tsp"
+      ],
+      "root": "typespec",
+      "grammars": [
+        "typespec"
+      ]
+    },
+    {
+      "id": "typst",
+      "aliases": [
+        "typ"
+      ],
+      "root": "typst",
+      "grammars": [
+        "typst"
+      ]
+    },
+    {
+      "id": "v",
+      "aliases": [],
+      "root": "v",
+      "grammars": [
+        "v"
+      ]
+    },
+    {
+      "id": "vala",
+      "aliases": [],
+      "root": "vala",
+      "grammars": [
+        "vala"
+      ]
+    },
+    {
+      "id": "vb",
+      "aliases": [
+        "cmd"
+      ],
+      "root": "vb",
+      "grammars": [
+        "vb"
+      ]
+    },
+    {
+      "id": "verilog",
+      "aliases": [],
+      "root": "verilog",
+      "grammars": [
+        "verilog"
+      ]
+    },
+    {
+      "id": "vhdl",
+      "aliases": [],
+      "root": "vhdl",
+      "grammars": [
+        "vhdl"
+      ]
+    },
+    {
+      "id": "viml",
+      "aliases": [
+        "vim",
+        "vimscript"
+      ],
+      "root": "viml",
+      "grammars": [
+        "viml"
+      ]
+    },
+    {
+      "id": "vue",
+      "aliases": [],
+      "root": "vue",
+      "grammars": [
+        "css",
+        "javascript",
+        "typescript",
+        "json",
+        "javascript",
+        "css",
+        "html",
+        "javascript",
+        "css",
+        "html",
+        "html-derivative",
+        "markdown-vue",
+        "vue-directives",
+        "vue-interpolations",
+        "javascript",
+        "vue-sfc-style-variable-injection",
+        "vue"
+      ]
+    },
+    {
+      "id": "vue-html",
+      "aliases": [],
+      "root": "vue-html",
+      "grammars": [
+        "javascript",
+        "vue-html"
+      ]
+    },
+    {
+      "id": "vue-vine",
+      "aliases": [],
+      "root": "vue-vine",
+      "grammars": [
+        "css",
+        "css",
+        "scss",
+        "less",
+        "stylus",
+        "postcss",
+        "javascript",
+        "vue-vine"
+      ]
+    },
+    {
+      "id": "vyper",
+      "aliases": [
+        "vy"
+      ],
+      "root": "vyper",
+      "grammars": [
+        "vyper"
+      ]
+    },
+    {
+      "id": "wasm",
+      "aliases": [],
+      "root": "wasm",
+      "grammars": [
+        "wasm"
+      ]
+    },
+    {
+      "id": "wenyan",
+      "aliases": [
+        "文言"
+      ],
+      "root": "wenyan",
+      "grammars": [
+        "wenyan"
+      ]
+    },
+    {
+      "id": "wgsl",
+      "aliases": [],
+      "root": "wgsl",
+      "grammars": [
+        "wgsl"
+      ]
+    },
+    {
+      "id": "wikitext",
+      "aliases": [
+        "mediawiki",
+        "wiki"
+      ],
+      "root": "wikitext",
+      "grammars": [
+        "wikitext"
+      ]
+    },
+    {
+      "id": "wit",
+      "aliases": [],
+      "root": "wit",
+      "grammars": [
+        "wit"
+      ]
+    },
+    {
+      "id": "wolfram",
+      "aliases": [
+        "wl"
+      ],
+      "root": "wolfram",
+      "grammars": [
+        "wolfram"
+      ]
+    },
+    {
+      "id": "xml",
+      "aliases": [],
+      "root": "xml",
+      "grammars": [
+        "java",
+        "xml"
+      ]
+    },
+    {
+      "id": "xsl",
+      "aliases": [],
+      "root": "xsl",
+      "grammars": [
+        "java",
+        "xml",
+        "xsl"
+      ]
+    },
+    {
+      "id": "yaml",
+      "aliases": [
+        "yml"
+      ],
+      "root": "yaml",
+      "grammars": [
+        "yaml"
+      ]
+    },
+    {
+      "id": "zenscript",
+      "aliases": [],
+      "root": "zenscript",
+      "grammars": [
+        "zenscript"
+      ]
+    },
+    {
+      "id": "zig",
+      "aliases": [],
+      "root": "zig",
+      "grammars": [
+        "zig"
+      ]
+    }
+  ]
+}

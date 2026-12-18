@@ -1,0 +1,23 @@
+{"expect_args_contain": ["app-server"]}
+{"expect_stdin": {"method": "initialize", "params": {"clientInfo": {"name": "minicode", "title": "Minicode"}, "capabilities": {"experimentalApi": true}}}}
+{"respond": {"id": "$id", "result": {"userAgent": "fake-codex"}}}
+{"expect_stdin": {"method": "initialized"}}
+{"expect_stdin": {"method": "thread/start", "params": {}}}
+{"respond": {"id": "$id", "result": {"thread": {"id": "thr_1"}, "model": "gpt-5.6"}}}
+{"expect_stdin": {"method": "turn/start", "params": {"threadId": "thr_1"}}}
+{"respond": {"id": "$id", "result": {"turn": {"id": "turn_1", "status": "inProgress"}}}}
+{"emit": {"method": "turn/started", "params": {"threadId": "thr_1", "turn": {"id": "turn_1", "status": "inProgress"}}}}
+{"emit": {"method": "item/started", "params": {"threadId": "thr_1", "turnId": "turn_1", "item": {"id": "collab_1", "type": "collabAgentToolCall", "tool": "spawnAgent", "status": "inProgress", "prompt": "Correctness review\n\nLook for regressions.", "agentsStates": {"thr_child": {"status": "running"}}}}}}
+{"emit": {"method": "thread/started", "params": {"thread": {"id": "thr_child", "parentThreadId": "thr_1", "model": "gpt-5.6-sol"}}}}
+{"emit": {"method": "turn/started", "params": {"threadId": "thr_child", "turn": {"id": "child_turn", "status": "inProgress"}}}}
+{"emit": {"method": "item/started", "params": {"threadId": "thr_child", "item": {"id": "child_cmd", "type": "commandExecution", "command": "npm test", "cwd": "/repo", "status": "inProgress"}}}}
+{"emit": {"method": "item/agentMessage/delta", "params": {"threadId": "thr_child", "itemId": "child_msg", "delta": "No regr"}}}
+{"emit": {"method": "item/completed", "params": {"threadId": "thr_child", "item": {"id": "child_msg", "type": "agentMessage", "text": "No regressions found."}}}}
+{"emit": {"method": "turn/completed", "params": {"threadId": "thr_child", "turn": {"id": "child_turn", "status": "completed"}}}}
+{"emit": {"method": "error", "params": {"threadId": "thr_child", "willRetry": false, "error": {"message": "Child failed"}}}}
+{"emit": {"method": "turn/plan/updated", "params": {"threadId": "thr_1", "turnId": "turn_1", "plan": [{"step": "Spawn a reviewer", "status": "completed"}, {"step": "Summarize", "status": "inProgress"}]}}}
+{"emit": {"method": "item/completed", "params": {"threadId": "thr_1", "turnId": "turn_1", "item": {"id": "collab_2", "type": "collabAgentToolCall", "tool": "wait", "status": "completed", "receiverThreadIds": ["thr_child"], "agentsStates": {"thr_child": {"status": "completed", "message": "ok"}}}}}}
+{"emit": {"method": "item/started", "params": {"threadId": "thr_1", "turnId": "turn_1", "item": {"id": "msg_1", "type": "agentMessage", "text": ""}}}}
+{"emit": {"method": "item/agentMessage/delta", "params": {"threadId": "thr_1", "turnId": "turn_1", "itemId": "msg_1", "delta": "The reviewer found nothing."}}}
+{"emit": {"method": "item/completed", "params": {"threadId": "thr_1", "turnId": "turn_1", "item": {"id": "msg_1", "type": "agentMessage", "text": "The reviewer found nothing."}}}}
+{"emit": {"method": "turn/completed", "params": {"threadId": "thr_1", "turn": {"id": "turn_1", "status": "completed"}}}}

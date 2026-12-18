@@ -1,0 +1,104 @@
+[
+  {
+    "input": {
+      "before": {
+        "text": "Run the tests",
+        "files": [
+          "a.png"
+        ]
+      },
+      "after": {
+        "text": "Run the tests ",
+        "files": [
+          "a.png"
+        ]
+      }
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "before": {
+        "text": "Run the tests",
+        "files": [
+          "a.png"
+        ]
+      },
+      "after": {
+        "text": "﻿Run the tests ",
+        "files": [
+          "a.png"
+        ]
+      }
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "before": {
+        "text": "Run the tests",
+        "files": [
+          "a.png"
+        ]
+      },
+      "after": {
+        "text": "Run the tests",
+        "files": [
+          "a.png"
+        ]
+      }
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "before": {
+        "text": "Run the tests",
+        "files": [
+          "a.png"
+        ]
+      },
+      "after": {
+        "text": "Run the tests twice",
+        "files": [
+          "a.png"
+        ]
+      }
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "before": {
+        "text": "Run the tests",
+        "files": [
+          "a.png"
+        ]
+      },
+      "after": {
+        "text": "Run the tests",
+        "files": []
+      }
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "before": {
+        "text": "Run the tests",
+        "files": [
+          "a.png",
+          "b.png"
+        ]
+      },
+      "after": {
+        "text": "Run the tests",
+        "files": [
+          "b.png",
+          "a.png"
+        ]
+      }
+    },
+    "output": true
+  }
+]

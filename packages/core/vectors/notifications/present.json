@@ -1,0 +1,232 @@
+[
+  {
+    "input": {
+      "batch": [
+        {
+          "id": "a",
+          "kind": "finished",
+          "title": "a",
+          "createdAt": 10,
+          "projectId": "p",
+          "category": "agentFinished",
+          "sessionId": null,
+          "body": null,
+          "acknowledgedAt": null,
+          "openedAt": null,
+          "openConsumedAt": null
+        },
+        {
+          "id": "b",
+          "kind": "finished",
+          "title": "b",
+          "createdAt": 10,
+          "projectId": "p",
+          "category": "automationFinished",
+          "sessionId": null,
+          "body": null,
+          "acknowledgedAt": null,
+          "openedAt": null,
+          "openConsumedAt": null
+        },
+        {
+          "id": "c",
+          "kind": "approval",
+          "title": "c",
+          "createdAt": 10,
+          "projectId": "muted",
+          "category": "agentInput",
+          "sessionId": null,
+          "body": null,
+          "acknowledgedAt": null,
+          "openedAt": null,
+          "openConsumedAt": null
+        },
+        {
+          "id": "d",
+          "kind": "inbox",
+          "title": "d",
+          "createdAt": 10,
+          "projectId": "p",
+          "sessionId": null,
+          "category": null,
+          "body": null,
+          "acknowledgedAt": null,
+          "openedAt": null,
+          "openConsumedAt": null
+        },
+        {
+          "id": "e",
+          "kind": "finished",
+          "title": "e",
+          "createdAt": 10,
+          "sessionId": null,
+          "projectId": null,
+          "category": null,
+          "body": null,
+          "acknowledgedAt": null,
+          "openedAt": null,
+          "openConsumedAt": null
+        },
+        {
+          "id": "f",
+          "kind": "reminder",
+          "title": "f",
+          "createdAt": 10,
+          "projectId": "p",
+          "sessionId": null,
+          "category": null,
+          "body": null,
+          "acknowledgedAt": null,
+          "openedAt": null,
+          "openConsumedAt": null
+        },
+        {
+          "id": "g",
+          "kind": "inbox",
+          "title": "g",
+          "createdAt": 10,
+          "projectId": "p",
+          "sessionId": null,
+          "category": null,
+          "body": null,
+          "acknowledgedAt": null,
+          "openedAt": null,
+          "openConsumedAt": null
+        }
+      ],
+      "deny": [
+        "muted"
+      ],
+      "banner": [
+        "b",
+        "e",
+        "f"
+      ],
+      "failing": [
+        "b"
+      ],
+      "cueRefused": false
+    },
+    "output": [
+      {
+        "allows": {
+          "projectId": "p",
+          "category": "agentFinished",
+          "occurredAt": 10
+        }
+      },
+      {
+        "cue": "turnFinished",
+        "projectId": "p"
+      },
+      {
+        "allows": {
+          "projectId": "p",
+          "category": "agentFinished",
+          "occurredAt": 10
+        }
+      },
+      {
+        "banner": "id:b"
+      },
+      {
+        "allows": {
+          "projectId": "muted",
+          "category": "agentInput",
+          "occurredAt": 10
+        }
+      },
+      {
+        "allows": {
+          "projectId": "p",
+          "category": "agentInput",
+          "occurredAt": 10
+        }
+      },
+      {
+        "cue": "inboxUnseen",
+        "projectId": "p"
+      },
+      {
+        "banner": "id:e"
+      },
+      {
+        "allows": {
+          "projectId": "p",
+          "category": "reminders",
+          "occurredAt": 10
+        }
+      },
+      {
+        "banner": "id:f"
+      },
+      {
+        "allows": {
+          "projectId": "p",
+          "category": "agentInput",
+          "occurredAt": 10
+        }
+      }
+    ]
+  },
+  {
+    "input": {
+      "batch": [
+        {
+          "id": "a",
+          "kind": "finished",
+          "title": "a",
+          "createdAt": 10,
+          "projectId": "p",
+          "sessionId": null,
+          "category": null,
+          "body": null,
+          "acknowledgedAt": null,
+          "openedAt": null,
+          "openConsumedAt": null
+        },
+        {
+          "id": "b",
+          "kind": "finished",
+          "title": "b",
+          "createdAt": 10,
+          "projectId": "q",
+          "sessionId": null,
+          "category": null,
+          "body": null,
+          "acknowledgedAt": null,
+          "openedAt": null,
+          "openConsumedAt": null
+        }
+      ],
+      "deny": [],
+      "banner": [],
+      "failing": [],
+      "cueRefused": true
+    },
+    "output": [
+      {
+        "allows": {
+          "projectId": "p",
+          "category": "agentFinished",
+          "occurredAt": 10
+        }
+      },
+      {
+        "cue": "turnFinished",
+        "projectId": "p"
+      },
+      {
+        "allows": {
+          "projectId": "q",
+          "category": "agentFinished",
+          "occurredAt": 10
+        }
+      },
+      {
+        "cue": "turnFinished",
+        "projectId": "q"
+      }
+    ]
+  }
+]

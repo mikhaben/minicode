@@ -1,0 +1,17 @@
+# The audit's s13_order.log: the newest user message of a steered turn is its steer; the rewind pages past it to the prompt (packages/server/src/handlers/message.ts)
+{"http_reject_unauthenticated": {}}
+{"http_listen": {"ready_line": "server listening on http://127.0.0.1:{port}"}}
+{"expect_http": {"method": "GET", "path": "/api/info", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}}}
+{"http_respond": {"status": 200, "body": {"version": "2.0.29"}}}
+{"expect_http": {"method": "POST", "path": "/api/session", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}, "body": {"location": {"directory": "$CWD"}}}}
+{"http_respond": {"status": 200, "body": {"data": {"id": "ses_1", "location": {"directory": "$CWD"}}}}}
+{"sse_wait": {"path": "/api/event"}}
+{"sse_emit": {"id": "evt", "type": "server.connected", "data": {}}}
+{"expect_http": {"method": "GET", "path": "/api/session/ses_1/message", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}, "query": {"order": "desc", "type": "user", "limit": "1"}}}
+{"http_respond": {"status": 200, "body": {"data": [{"id": "msg_minicode_steer_8f0c", "type": "user", "delivery": "steer"}], "cursor": {"previous": "p1", "next": "c1"}}}}
+{"expect_http": {"method": "GET", "path": "/api/session/ses_1/message", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}, "query": {"cursor": "c1", "type": "user", "limit": "1"}}}
+{"http_respond": {"status": 200, "body": {"data": [{"id": "msg_prompt", "type": "user", "delivery": "steer"}], "cursor": {"previous": "p2", "next": "c2"}}}}
+{"expect_http": {"method": "POST", "path": "/api/session/ses_1/revert/stage", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}, "body": {"messageID": "msg_prompt", "files": false}}}
+{"http_respond": {"status": 200, "body": {"data": {}}}}
+{"expect_http": {"method": "POST", "path": "/api/session/ses_1/revert/commit", "headers": {"x-opencode-directory": "$CWD_ENC"}, "auth": {"basic_user": "opencode", "password_env": "OPENCODE_SERVER_PASSWORD"}}}
+{"http_respond": {"status": 200, "body": {"data": {}}}}

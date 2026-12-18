@@ -1,0 +1,354 @@
+[
+  {
+    "input": {
+      "status": {
+        "kind": "connecting"
+      }
+    },
+    "output": "connecting"
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "connecting"
+      },
+      "grace": true
+    },
+    "output": "connecting"
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "connecting"
+      },
+      "grace": false
+    },
+    "output": "offline"
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "open"
+      }
+    },
+    "output": "online"
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "open"
+      },
+      "grace": true
+    },
+    "output": "online"
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "open"
+      },
+      "grace": false
+    },
+    "output": "online"
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "reconnecting",
+        "attempt": 3,
+        "lastError": {
+          "reason": "closed",
+          "message": "Connection closed"
+        },
+        "nextRetryAt": null
+      }
+    },
+    "output": "reconnecting"
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "reconnecting",
+        "attempt": 3,
+        "lastError": {
+          "reason": "closed",
+          "message": "Connection closed"
+        },
+        "nextRetryAt": null
+      },
+      "grace": true
+    },
+    "output": "reconnecting"
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "reconnecting",
+        "attempt": 3,
+        "lastError": {
+          "reason": "closed",
+          "message": "Connection closed"
+        },
+        "nextRetryAt": null
+      },
+      "grace": false
+    },
+    "output": "offline"
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "unpaired",
+        "message": "Revoked"
+      }
+    },
+    "output": "needs-pairing"
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "unpaired",
+        "message": "Revoked"
+      },
+      "grace": true
+    },
+    "output": "needs-pairing"
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "unpaired",
+        "message": "Revoked"
+      },
+      "grace": false
+    },
+    "output": "needs-pairing"
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "environment_mismatch",
+        "message": "Reset"
+      }
+    },
+    "output": "needs-pairing"
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "environment_mismatch",
+        "message": "Reset"
+      },
+      "grace": true
+    },
+    "output": "needs-pairing"
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "environment_mismatch",
+        "message": "Reset"
+      },
+      "grace": false
+    },
+    "output": "needs-pairing"
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "app_outdated",
+        "message": "Local backend is newer"
+      }
+    },
+    "output": "offline"
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "app_outdated",
+        "message": "Local backend is newer"
+      },
+      "grace": true
+    },
+    "output": "offline"
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "app_outdated",
+        "message": "Local backend is newer"
+      },
+      "grace": false
+    },
+    "output": "offline"
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "protocol_mismatch",
+        "message": "This app is older than this machine's backend. Install the latest app."
+      }
+    },
+    "output": "offline"
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "protocol_mismatch",
+        "message": "This app is older than this machine's backend. Install the latest app."
+      },
+      "grace": true
+    },
+    "output": "offline"
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "protocol_mismatch",
+        "message": "This app is older than this machine's backend. Install the latest app."
+      },
+      "grace": false
+    },
+    "output": "offline"
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "protocol_mismatch",
+        "message": "This machine's backend is older than this app. Update the backend on that machine."
+      }
+    },
+    "output": "offline"
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "protocol_mismatch",
+        "message": "This machine's backend is older than this app. Update the backend on that machine."
+      },
+      "grace": true
+    },
+    "output": "offline"
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "protocol_mismatch",
+        "message": "This machine's backend is older than this app. Update the backend on that machine."
+      },
+      "grace": false
+    },
+    "output": "offline"
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "protocol_mismatch",
+        "message": "This app and this machine's backend are incompatible versions. Update both."
+      }
+    },
+    "output": "offline"
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "protocol_mismatch",
+        "message": "This app and this machine's backend are incompatible versions. Update both."
+      },
+      "grace": true
+    },
+    "output": "offline"
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "protocol_mismatch",
+        "message": "This app and this machine's backend are incompatible versions. Update both."
+      },
+      "grace": false
+    },
+    "output": "offline"
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "protocol_mismatch",
+        "message": "raw"
+      }
+    },
+    "output": "offline"
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "protocol_mismatch",
+        "message": "raw"
+      },
+      "grace": true
+    },
+    "output": "offline"
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "protocol_mismatch",
+        "message": "raw"
+      },
+      "grace": false
+    },
+    "output": "offline"
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "forbidden",
+        "message": "Origin refused"
+      }
+    },
+    "output": "offline"
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "forbidden",
+        "message": "Origin refused"
+      },
+      "grace": true
+    },
+    "output": "offline"
+  },
+  {
+    "input": {
+      "status": {
+        "kind": "failed",
+        "reason": "forbidden",
+        "message": "Origin refused"
+      },
+      "grace": false
+    },
+    "output": "offline"
+  }
+]

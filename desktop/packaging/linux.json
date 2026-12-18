@@ -1,0 +1,15 @@
+{
+  "libraries": [
+    { "soname": "libasound.so.2", "deb": "libasound2" },
+    { "soname": "libxcb.so.1", "deb": "libxcb1" },
+    { "soname": "libxkbcommon.so.0", "deb": "libxkbcommon0" },
+    { "soname": "libxkbcommon-x11.so.0", "deb": "libxkbcommon-x11-0" },
+    { "soname": "libdbus-1.so.3", "deb": "libdbus-1-3" },
+    { "soname": "libvulkan.so.1", "deb": "libvulkan1" },
+    { "soname": "libwayland-client.so.0", "deb": "libwayland-client0" },
+    { "soname": "libwayland-egl.so.1", "deb": "libwayland-egl1" },
+    { "soname": "libEGL.so.1", "deb": "libegl1" }
+  ],
+  "certificates": { "deb": "ca-certificates", "rpm": "ca-certificates" },
+  "system": ["libc.so.6", "libm.so.6", "libgcc_s.so.1"]
+}

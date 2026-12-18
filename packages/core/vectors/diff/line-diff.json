@@ -1,0 +1,167 @@
+[
+  {
+    "input": {
+      "name": "one line changes",
+      "a": "a\nb\nc\n",
+      "b": "a\nB\nc\n"
+    },
+    "output": [
+      {
+        "fromA": 2,
+        "toA": 4,
+        "fromB": 2,
+        "toB": 4
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "a missing final newline shows as a change",
+      "a": "one\ntwo\n",
+      "b": "one\ntwo"
+    },
+    "output": [
+      {
+        "fromA": 4,
+        "toA": 8,
+        "fromB": 4,
+        "toB": 7
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "a repeated line",
+      "a": "x\ny\nx\ny\n",
+      "b": "x\ny\nx\ny\nx\ny\n"
+    },
+    "output": [
+      {
+        "fromA": 8,
+        "toA": 8,
+        "fromB": 8,
+        "toB": 12
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "non-BMP lines",
+      "a": "😀\nkeep\n",
+      "b": "😁\nkeep\n"
+    },
+    "output": [
+      {
+        "fromA": 0,
+        "toA": 3,
+        "fromB": 0,
+        "toB": 3
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "a 6,000-line file with spread edits stays line-precise",
+      "a": {
+        "template": "line {i}\n",
+        "count": 6000
+      },
+      "b": {
+        "template": "line {i}\n",
+        "count": 6000,
+        "replace": [
+          [
+            100,
+            "changed 100\n"
+          ],
+          [
+            2500,
+            "changed 2500\n"
+          ],
+          [
+            2501,
+            "changed 2501\n"
+          ],
+          [
+            5900,
+            "changed 5900\n"
+          ]
+        ]
+      }
+    },
+    "output": [
+      {
+        "fromA": 790,
+        "toA": 799,
+        "fromB": 790,
+        "toB": 802
+      },
+      {
+        "fromA": 23890,
+        "toA": 23910,
+        "fromB": 23893,
+        "toB": 23919
+      },
+      {
+        "fromA": 57890,
+        "toA": 57900,
+        "fromB": 57899,
+        "toB": 57912
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "line-id exhaustion falls back to the character diff",
+      "a": {
+        "template": "row {i}\n",
+        "count": 63490
+      },
+      "b": {
+        "template": "row {i}\n",
+        "count": 63490,
+        "replace": [
+          [
+            40000,
+            "changed\n"
+          ]
+        ]
+      }
+    },
+    "output": [
+      {
+        "fromA": 388890,
+        "toA": 388899,
+        "fromB": 388890,
+        "toB": 388897
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "ids past the surrogate block",
+      "a": {
+        "template": "id {i}\n",
+        "count": 56000
+      },
+      "b": {
+        "template": "id {i}\n",
+        "count": 56000,
+        "replace": [
+          [
+            55990,
+            "moved\n"
+          ]
+        ]
+      }
+    },
+    "output": [
+      {
+        "fromA": 492800,
+        "toA": 492809,
+        "fromB": 492800,
+        "toB": 492806
+      }
+    ]
+  }
+]

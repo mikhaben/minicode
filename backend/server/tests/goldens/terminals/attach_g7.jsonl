@@ -1,0 +1,16 @@
+{"step":"connect","dir":"sent","frame":{"t":"hello","protocol":7,"client":{"id":"test-socket-<uuid:1>","kind":"cli","name":"test-socket"},"features":["binary","terminal-v1"]}}
+{"step":"create","dir":"sent","frame":{"t":"req","id":1,"method":"terminals.create","params":{"cwd":"<root>/home","cols":80,"rows":24},"commandId":"terminal-1"}}
+{"step":"create","dir":"received","frame":{"t":"res","id":1,"ok":{"terminalId":"<uuid:2>"}}}
+{"step":"attach","dir":"sent","frame":{"t":"sub","id":2,"topic":"terminal","params":{"terminalId":"<uuid:2>","inputStream":"stream-1"}}}
+{"step":"attach","dir":"received","frame":{"t":"snap","id":2,"data":{"cols":80,"rows":24,"truncated":false,"end":0,"replayBytes":0,"input":{"applied":0,"started":true}},"cursor":"<cursor>"}}
+{"step":"type","dir":"received","frame":{"t":"evt","id":2,"data":{"inputAck":{"seq":1,"applied":1}},"cursor":"<cursor>"}}
+{"step":"detach","dir":"sent","frame":{"t":"unsub","id":2}}
+{"step":"detach","dir":"received","frame":{"t":"end","id":2,"reason":"unsubscribed"}}
+{"step":"attach with replay","dir":"sent","frame":{"t":"sub","id":3,"topic":"terminal","params":{"terminalId":"<uuid:2>","inputStream":"stream-2"}}}
+{"step":"attach with replay","dir":"received","frame":{"t":"snap","id":3,"data":{"cols":80,"rows":24,"truncated":false,"end":6,"replayBytes":6,"input":{"applied":0,"started":true}},"cursor":"<cursor>"}}
+{"step":"resize","dir":"sent","frame":{"t":"req","id":4,"method":"terminals.resize","params":{"terminalId":"<uuid:2>","cols":101,"rows":37}}}
+{"step":"resize","dir":"received","frame":{"t":"res","id":4,"ok":{"terminalId":"<uuid:2>","cwd":"<root>/home","shell":"<shells>/fake-shell","cols":101,"rows":37,"running":true}}}
+{"step":"resize","dir":"received","frame":{"t":"evt","id":3,"data":{"inputAck":{"seq":1,"applied":1}},"cursor":"<cursor>"}}
+{"step":"kill","dir":"sent","frame":{"t":"req","id":5,"method":"terminals.kill","params":{"terminalId":"<uuid:2>"}}}
+{"step":"kill","dir":"received","frame":{"t":"res","id":5,"ok":{}}}
+{"step":"kill","dir":"received","frame":{"t":"evt","id":3,"data":{"exit":{"code":129,"signal":null}},"cursor":"<cursor>"}}

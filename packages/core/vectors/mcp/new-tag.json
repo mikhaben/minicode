@@ -1,0 +1,116 @@
+[
+  {
+    "input": {
+      "server": {
+        "provider": "claude",
+        "name": "github",
+        "scope": "user",
+        "configPath": "/home/u/.claude.json"
+      },
+      "existing": []
+    },
+    "output": "@mcp/github"
+  },
+  {
+    "input": {
+      "server": {
+        "provider": "codex",
+        "name": "github",
+        "scope": "user",
+        "configPath": "/home/u/.codex/config.toml"
+      },
+      "existing": [
+        {
+          "server": {
+            "provider": "claude",
+            "name": "github",
+            "scope": "user",
+            "configPath": "/home/u/.claude.json"
+          },
+          "token": "@mcp/github"
+        }
+      ]
+    },
+    "output": "@mcp/codex/github"
+  },
+  {
+    "input": {
+      "server": {
+        "provider": "claude",
+        "name": "github",
+        "scope": "project",
+        "configPath": "/work/.mcp.json"
+      },
+      "existing": [
+        {
+          "server": {
+            "provider": "claude",
+            "name": "github",
+            "scope": "user",
+            "configPath": "/home/u/.claude.json"
+          },
+          "token": "@mcp/github"
+        },
+        {
+          "server": {
+            "provider": "codex",
+            "name": "github",
+            "scope": "user",
+            "configPath": "/home/u/.codex/config.toml"
+          },
+          "token": "@mcp/claude/github"
+        }
+      ]
+    },
+    "output": "@mcp/claude/project/github"
+  },
+  {
+    "input": {
+      "server": {
+        "provider": "claude",
+        "name": "github",
+        "scope": "project",
+        "configPath": "/work/.mcp.json"
+      },
+      "existing": [
+        {
+          "server": {
+            "provider": "claude",
+            "name": "github",
+            "scope": "user",
+            "configPath": "/home/u/.claude.json"
+          },
+          "token": "@mcp/github"
+        },
+        {
+          "server": {
+            "provider": "codex",
+            "name": "github",
+            "scope": "user",
+            "configPath": "/home/u/.codex/config.toml"
+          },
+          "token": "@mcp/claude/github"
+        },
+        {
+          "server": {
+            "provider": "claude",
+            "name": "linear",
+            "scope": "user",
+            "configPath": "/home/u/.claude.json"
+          },
+          "token": "@mcp/claude/project/github"
+        },
+        {
+          "server": {
+            "provider": "claude",
+            "name": "linear",
+            "scope": "user",
+            "configPath": "/home/u/.claude.json"
+          },
+          "token": "@mcp/claude/project/github-2"
+        }
+      ]
+    },
+    "output": "@mcp/claude/project/github-3"
+  }
+]

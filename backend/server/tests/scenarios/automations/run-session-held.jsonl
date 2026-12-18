@@ -1,0 +1,10 @@
+{"expect_stdin": {"type": "control_request", "request": {"subtype": "initialize"}}}
+{"emit": {"type": "control_response", "response": {"subtype": "success", "request_id": "mc_1", "response": {}}}}
+{"expect_stdin": {"type": "user", "message": {"role": "user", "content": [{"type": "text", "text": "Say hello"}]}}}
+{"emit": {"type": "system", "subtype": "init", "session_id": "22222222-2222-4222-8222-222222222222", "model": "claude-sonnet-5"}}
+{"emit": {"type": "system", "subtype": "session_state_changed", "state": "running", "session_id": "22222222-2222-4222-8222-222222222222"}}
+{"emit": {"type": "assistant", "session_id": "22222222-2222-4222-8222-222222222222", "message": {"id": "msg_01", "role": "assistant", "content": [{"type": "text", "text": "Working."}]}}}
+{"pause": "automations.run_session"}
+{"expect_stdin": {"type": "control_request", "request": {"subtype": "interrupt"}}}
+{"emit": {"type": "result", "subtype": "error_during_execution", "is_error": true, "terminal_reason": "aborted_streaming", "session_id": "22222222-2222-4222-8222-222222222222"}}
+{"emit": {"type": "system", "subtype": "session_state_changed", "state": "idle", "session_id": "22222222-2222-4222-8222-222222222222"}}

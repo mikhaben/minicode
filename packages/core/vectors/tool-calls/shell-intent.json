@@ -1,0 +1,634 @@
+[
+  {
+    "input": {
+      "command": "cat package.json"
+    },
+    "output": {
+      "intent": {
+        "verb": "Read",
+        "path": "package.json"
+      },
+      "unwrapped": "cat package.json"
+    }
+  },
+  {
+    "input": {
+      "command": "/bin/zsh -lc \"cat package.json\""
+    },
+    "output": {
+      "intent": {
+        "verb": "Read",
+        "path": "package.json"
+      },
+      "unwrapped": "cat package.json"
+    }
+  },
+  {
+    "input": {
+      "command": "bash -lc 'sed -n 1,40p src/app.ts'"
+    },
+    "output": {
+      "intent": {
+        "verb": "Read",
+        "path": "src/app.ts",
+        "startLine": 1
+      },
+      "unwrapped": "sed -n 1,40p src/app.ts"
+    }
+  },
+  {
+    "input": {
+      "command": "\"/bin/bash\" -lc \"cat x.txt\""
+    },
+    "output": {
+      "intent": {
+        "verb": "Read",
+        "path": "x.txt"
+      },
+      "unwrapped": "cat x.txt"
+    }
+  },
+  {
+    "input": {
+      "command": "sh -c \"cat a.txt\" extra"
+    },
+    "output": {
+      "intent": {
+        "verb": "Read",
+        "path": "a.txt"
+      },
+      "unwrapped": "cat a.txt"
+    }
+  },
+  {
+    "input": {
+      "command": "zsh -l script.sh"
+    },
+    "output": {
+      "intent": null,
+      "unwrapped": "zsh -l script.sh"
+    }
+  },
+  {
+    "input": {
+      "command": "pwsh.exe -Command Get-Content package.json"
+    },
+    "output": {
+      "intent": null,
+      "unwrapped": "Get-Content package.json"
+    }
+  },
+  {
+    "input": {
+      "command": "powershell -File x.ps1 -Command cat y"
+    },
+    "output": {
+      "intent": null,
+      "unwrapped": "powershell -File x.ps1 -Command cat y"
+    }
+  },
+  {
+    "input": {
+      "command": "cmd /c type a.txt"
+    },
+    "output": {
+      "intent": null,
+      "unwrapped": "type a.txt"
+    }
+  },
+  {
+    "input": {
+      "command": "cmd.exe /C cat a.txt b.txt"
+    },
+    "output": {
+      "intent": {
+        "verb": "Read",
+        "path": "b.txt"
+      },
+      "unwrapped": "cat a.txt b.txt"
+    }
+  },
+  {
+    "input": {
+      "command": "rg -n \"foo bar\" src"
+    },
+    "output": {
+      "intent": {
+        "verb": "Find",
+        "query": "foo bar",
+        "path": "src"
+      },
+      "unwrapped": "rg -n \"foo bar\" src"
+    }
+  },
+  {
+    "input": {
+      "command": "rg --files"
+    },
+    "output": {
+      "intent": {
+        "verb": "Find",
+        "query": "files"
+      },
+      "unwrapped": "rg --files"
+    }
+  },
+  {
+    "input": {
+      "command": "grep -e pat -- file.txt"
+    },
+    "output": {
+      "intent": {
+        "verb": "Find",
+        "query": "pat",
+        "path": "file.txt"
+      },
+      "unwrapped": "grep -e pat -- file.txt"
+    }
+  },
+  {
+    "input": {
+      "command": "grep -rn TODO ."
+    },
+    "output": {
+      "intent": {
+        "verb": "Find",
+        "query": "TODO"
+      },
+      "unwrapped": "grep -rn TODO ."
+    }
+  },
+  {
+    "input": {
+      "command": "grep -epat src/"
+    },
+    "output": {
+      "intent": {
+        "verb": "Find",
+        "query": "pat",
+        "path": "src"
+      },
+      "unwrapped": "grep -epat src/"
+    }
+  },
+  {
+    "input": {
+      "command": "grep -- -x f"
+    },
+    "output": {
+      "intent": {
+        "verb": "Find",
+        "query": "-x",
+        "path": "f"
+      },
+      "unwrapped": "grep -- -x f"
+    }
+  },
+  {
+    "input": {
+      "command": "ag foo"
+    },
+    "output": {
+      "intent": {
+        "verb": "Find",
+        "query": "foo"
+      },
+      "unwrapped": "ag foo"
+    }
+  },
+  {
+    "input": {
+      "command": "find . -name '*.ts' -type f"
+    },
+    "output": {
+      "intent": {
+        "verb": "Find",
+        "query": "*.ts"
+      },
+      "unwrapped": "find . -name '*.ts' -type f"
+    }
+  },
+  {
+    "input": {
+      "command": "find src -iname '*.md'"
+    },
+    "output": {
+      "intent": {
+        "verb": "Find",
+        "query": "*.md",
+        "path": "src"
+      },
+      "unwrapped": "find src -iname '*.md'"
+    }
+  },
+  {
+    "input": {
+      "command": "find . -type f"
+    },
+    "output": {
+      "intent": null,
+      "unwrapped": "find . -type f"
+    }
+  },
+  {
+    "input": {
+      "command": "ls -la src/"
+    },
+    "output": {
+      "intent": {
+        "verb": "List",
+        "path": "src"
+      },
+      "unwrapped": "ls -la src/"
+    }
+  },
+  {
+    "input": {
+      "command": "ls -I node_modules"
+    },
+    "output": {
+      "intent": null,
+      "unwrapped": "ls -I node_modules"
+    }
+  },
+  {
+    "input": {
+      "command": "tree"
+    },
+    "output": {
+      "intent": null,
+      "unwrapped": "tree"
+    }
+  },
+  {
+    "input": {
+      "command": "head -n 20 README.md"
+    },
+    "output": {
+      "intent": {
+        "verb": "Read",
+        "path": "README.md"
+      },
+      "unwrapped": "head -n 20 README.md"
+    }
+  },
+  {
+    "input": {
+      "command": "tail -f log.txt"
+    },
+    "output": {
+      "intent": {
+        "verb": "Read",
+        "path": "log.txt"
+      },
+      "unwrapped": "tail -f log.txt"
+    }
+  },
+  {
+    "input": {
+      "command": "head -5 a b"
+    },
+    "output": {
+      "intent": {
+        "verb": "Read",
+        "path": "b"
+      },
+      "unwrapped": "head -5 a b"
+    }
+  },
+  {
+    "input": {
+      "command": "sed -i 's/a/b/' src/x.ts"
+    },
+    "output": {
+      "intent": {
+        "verb": "Edit",
+        "path": "src/x.ts"
+      },
+      "unwrapped": "sed -i 's/a/b/' src/x.ts"
+    }
+  },
+  {
+    "input": {
+      "command": "sed -n 5p file"
+    },
+    "output": {
+      "intent": {
+        "verb": "Read",
+        "path": "file",
+        "startLine": 5
+      },
+      "unwrapped": "sed -n 5p file"
+    }
+  },
+  {
+    "input": {
+      "command": "sed -n '0p' f"
+    },
+    "output": {
+      "intent": {
+        "verb": "Read",
+        "path": "f"
+      },
+      "unwrapped": "sed -n '0p' f"
+    }
+  },
+  {
+    "input": {
+      "command": "sed -n -e '3,9p' notes.md"
+    },
+    "output": {
+      "intent": {
+        "verb": "Read",
+        "path": "notes.md",
+        "startLine": 3
+      },
+      "unwrapped": "sed -n -e '3,9p' notes.md"
+    }
+  },
+  {
+    "input": {
+      "command": "sed -f script.sed f"
+    },
+    "output": {
+      "intent": null,
+      "unwrapped": "sed -f script.sed f"
+    }
+  },
+  {
+    "input": {
+      "command": "echo hi > out.txt"
+    },
+    "output": {
+      "intent": {
+        "verb": "Write",
+        "path": "out.txt"
+      },
+      "unwrapped": "echo hi > out.txt"
+    }
+  },
+  {
+    "input": {
+      "command": "echo hi >> out.txt"
+    },
+    "output": {
+      "intent": {
+        "verb": "Edit",
+        "path": "out.txt"
+      },
+      "unwrapped": "echo hi >> out.txt"
+    }
+  },
+  {
+    "input": {
+      "command": "echo hi > /dev/null"
+    },
+    "output": {
+      "intent": null,
+      "unwrapped": "echo hi > /dev/null"
+    }
+  },
+  {
+    "input": {
+      "command": "cat a.txt 2>&1 >/dev/null"
+    },
+    "output": {
+      "intent": {
+        "verb": "Read",
+        "path": "a.txt"
+      },
+      "unwrapped": "cat a.txt 2>&1 >/dev/null"
+    }
+  },
+  {
+    "input": {
+      "command": "cat a.txt | tee -a b.txt"
+    },
+    "output": {
+      "intent": {
+        "verb": "Edit",
+        "path": "b.txt"
+      },
+      "unwrapped": "cat a.txt | tee -a b.txt"
+    }
+  },
+  {
+    "input": {
+      "command": "cat a.txt | tee c.txt"
+    },
+    "output": {
+      "intent": {
+        "verb": "Write",
+        "path": "c.txt"
+      },
+      "unwrapped": "cat a.txt | tee c.txt"
+    }
+  },
+  {
+    "input": {
+      "command": "cd src && cat main.rs"
+    },
+    "output": {
+      "intent": {
+        "verb": "Read",
+        "path": "main.rs"
+      },
+      "unwrapped": "cd src && cat main.rs"
+    }
+  },
+  {
+    "input": {
+      "command": "cd x\ncat y"
+    },
+    "output": {
+      "intent": {
+        "verb": "Read",
+        "path": "y"
+      },
+      "unwrapped": "cd x\ncat y"
+    }
+  },
+  {
+    "input": {
+      "command": "cat a; ls b"
+    },
+    "output": {
+      "intent": {
+        "verb": "Read",
+        "path": "a"
+      },
+      "unwrapped": "cat a; ls b"
+    }
+  },
+  {
+    "input": {
+      "command": "wc -l a.txt"
+    },
+    "output": {
+      "intent": null,
+      "unwrapped": "wc -l a.txt"
+    }
+  },
+  {
+    "input": {
+      "command": "git status"
+    },
+    "output": {
+      "intent": null,
+      "unwrapped": "git status"
+    }
+  },
+  {
+    "input": {
+      "command": "npm test"
+    },
+    "output": {
+      "intent": null,
+      "unwrapped": "npm test"
+    }
+  },
+  {
+    "input": {
+      "command": "cat $(ls)"
+    },
+    "output": {
+      "intent": null,
+      "unwrapped": "cat $(ls)"
+    }
+  },
+  {
+    "input": {
+      "command": "cat `x`"
+    },
+    "output": {
+      "intent": null,
+      "unwrapped": "cat `x`"
+    }
+  },
+  {
+    "input": {
+      "command": "echo 'unterminated"
+    },
+    "output": {
+      "intent": null,
+      "unwrapped": "echo 'unterminated"
+    }
+  },
+  {
+    "input": {
+      "command": "Read src/a.ts"
+    },
+    "output": {
+      "intent": null,
+      "unwrapped": "Read src/a.ts"
+    }
+  },
+  {
+    "input": {
+      "command": "cat 'héllo wörld.txt'"
+    },
+    "output": {
+      "intent": {
+        "verb": "Read",
+        "path": "héllo wörld.txt"
+      },
+      "unwrapped": "cat 'héllo wörld.txt'"
+    }
+  },
+  {
+    "input": {
+      "command": "cat \"a\\\"b.txt\""
+    },
+    "output": {
+      "intent": {
+        "verb": "Read",
+        "path": "a\"b.txt"
+      },
+      "unwrapped": "cat \"a\\\"b.txt\""
+    }
+  },
+  {
+    "input": {
+      "command": "cat 123"
+    },
+    "output": {
+      "intent": null,
+      "unwrapped": "cat 123"
+    }
+  },
+  {
+    "input": {
+      "command": "cat C:\\dir\\f.txt\\"
+    },
+    "output": {
+      "intent": {
+        "verb": "Read",
+        "path": "C:dirf.txt"
+      },
+      "unwrapped": "cat C:\\dir\\f.txt\\"
+    }
+  },
+  {
+    "input": {
+      "command": "cat 👋.txt"
+    },
+    "output": {
+      "intent": {
+        "verb": "Read",
+        "path": "👋.txt"
+      },
+      "unwrapped": "cat 👋.txt"
+    }
+  },
+  {
+    "input": {
+      "command": "cat a.txt # comment"
+    },
+    "output": {
+      "intent": {
+        "verb": "Read",
+        "path": "a.txt"
+      },
+      "unwrapped": "cat a.txt # comment"
+    }
+  },
+  {
+    "input": {
+      "command": "cat ./"
+    },
+    "output": {
+      "intent": null,
+      "unwrapped": "cat ./"
+    }
+  },
+  {
+    "input": {
+      "command": "cat xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "output": {
+      "intent": {
+        "verb": "Read",
+        "path": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "unwrapped": "cat xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    }
+  },
+  {
+    "input": {
+      "command": "cat xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "output": {
+      "intent": null,
+      "unwrapped": "cat xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    }
+  },
+  {
+    "input": {
+      "command": ""
+    },
+    "output": {
+      "intent": null,
+      "unwrapped": ""
+    }
+  }
+]

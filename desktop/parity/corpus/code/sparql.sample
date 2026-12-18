@@ -1,0 +1,11 @@
+PREFIX dc: <http://purl.org/dc/elements/1.1/>
+PREFIX ex: <http://example.org/library#>
+SELECT ?author (COUNT(?book) AS ?books)
+WHERE {
+    ?book dc:creator ?author .
+    ?book ex:shelf "fiction" .
+} GROUP BY ?author
+ORDER BY DESC(?books)
+LIMIT 10
+
+# authors with the most fiction titles

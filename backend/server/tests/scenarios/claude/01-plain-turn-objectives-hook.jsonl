@@ -1,0 +1,18 @@
+{"expect_args_contain": ["--output-format", "stream-json", "--verbose", "--input-format", "stream-json", "--permission-prompt-tool", "stdio", "--include-partial-messages"]}
+{"expect_args_contain": ["--setting-sources=user,project,local", "--settings", "{\"showThinkingSummaries\":true,\"hooks\":{\"SessionStart\":[{\"matcher\":\"compact\",\"hooks\":[{\"type\":\"command\",\"command\":\"cat '$objectivesFile'\"}]}]}}"]}
+{"expect_args_contain": ["--model", "claude-sonnet-5", "--permission-mode", "default"]}
+{"expect_stdin": {"type": "control_request", "request": {"subtype": "initialize"}}}
+{"emit": {"type": "control_response", "response": {"subtype": "success", "request_id": "mc_1", "response": {}}}}
+{"expect_stdin": {"type": "user", "message": {"role": "user", "content": [{"type": "text", "text": "contract turn"}]}}}
+{"emit": {"type": "system", "subtype": "init", "session_id": "11111111-1111-4111-8111-111111111111", "model": "claude-sonnet-5", "capabilities": ["interrupt_receipt_v1"]}}
+{"emit": {"type": "system", "subtype": "session_state_changed", "state": "running", "session_id": "11111111-1111-4111-8111-111111111111"}}
+{"spawn_grandchild": {"setsid": true}}
+{"emit": {"type": "stream_event", "session_id": "11111111-1111-4111-8111-111111111111", "event": {"type": "message_start", "message": {"id": "msg_01"}}}}
+{"emit": {"type": "stream_event", "session_id": "11111111-1111-4111-8111-111111111111", "event": {"type": "content_block_delta", "index": 0, "delta": {"type": "thinking_delta", "thinking": "Reading the question."}}}}
+{"emit": {"type": "stream_event", "session_id": "11111111-1111-4111-8111-111111111111", "event": {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": "Hello"}}}}
+{"emit": {"type": "stream_event", "session_id": "11111111-1111-4111-8111-111111111111", "event": {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": ", world."}}}}
+{"emit": {"type": "assistant", "session_id": "11111111-1111-4111-8111-111111111111", "message": {"id": "msg_01", "role": "assistant", "content": [{"type": "thinking", "thinking": "Reading the question."}, {"type": "text", "text": "Hello, world."}]}}}
+{"emit": {"type": "mystery_frame", "session_id": "11111111-1111-4111-8111-111111111111"}}
+{"emit": {"type": "rate_limit_event", "rate_limit_info": {"status": "allowed"}, "session_id": "11111111-1111-4111-8111-111111111111"}}
+{"emit": {"type": "result", "subtype": "success", "is_error": false, "result": "Hello, world.", "session_id": "11111111-1111-4111-8111-111111111111", "total_cost_usd": 0.0125, "usage": {"input_tokens": 12, "output_tokens": 5}}}
+{"emit": {"type": "system", "subtype": "session_state_changed", "state": "idle", "session_id": "11111111-1111-4111-8111-111111111111"}}

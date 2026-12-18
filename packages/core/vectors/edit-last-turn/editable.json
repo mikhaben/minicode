@@ -1,0 +1,597 @@
+[
+  {
+    "input": {
+      "name": "a settled pi turn",
+      "session": {
+        "id": "s",
+        "cwd": "/w",
+        "harness": "pi",
+        "model": "pi:m",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "title": "T",
+        "blocks": [
+          {
+            "id": "u",
+            "role": "user",
+            "text": "Go",
+            "providerTurnId": "pt",
+            "turn": {
+              "runId": "r",
+              "state": "settled"
+            },
+            "startedAt": 1000
+          },
+          {
+            "id": "a",
+            "role": "assistant",
+            "text": "Done."
+          }
+        ]
+      }
+    },
+    "output": {
+      "editable": true,
+      "block": "u"
+    }
+  },
+  {
+    "input": {
+      "name": "a settled opencode turn",
+      "session": {
+        "id": "s",
+        "cwd": "/w",
+        "harness": "opencode",
+        "model": "pi:m",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "title": "T",
+        "blocks": [
+          {
+            "id": "u",
+            "role": "user",
+            "text": "Go",
+            "providerTurnId": "pt",
+            "turn": {
+              "runId": "r",
+              "state": "settled"
+            },
+            "startedAt": 1000
+          },
+          {
+            "id": "a",
+            "role": "assistant",
+            "text": "Done."
+          }
+        ]
+      }
+    },
+    "output": {
+      "editable": true,
+      "block": "u"
+    }
+  },
+  {
+    "input": {
+      "name": "claude cannot rewind",
+      "session": {
+        "id": "s",
+        "cwd": "/w",
+        "harness": "claude",
+        "model": "pi:m",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "title": "T",
+        "blocks": [
+          {
+            "id": "u",
+            "role": "user",
+            "text": "Go",
+            "providerTurnId": "pt",
+            "turn": {
+              "runId": "r",
+              "state": "settled"
+            },
+            "startedAt": 1000
+          },
+          {
+            "id": "a",
+            "role": "assistant",
+            "text": "Done."
+          }
+        ]
+      }
+    },
+    "output": {
+      "editable": false,
+      "block": "u"
+    }
+  },
+  {
+    "input": {
+      "name": "a running turn",
+      "session": {
+        "id": "s",
+        "cwd": "/w",
+        "harness": "pi",
+        "model": "pi:m",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "title": "T",
+        "blocks": [
+          {
+            "id": "u",
+            "role": "user",
+            "text": "Go",
+            "providerTurnId": "pt",
+            "turn": {
+              "runId": "r",
+              "state": "settled"
+            },
+            "startedAt": 1000
+          },
+          {
+            "id": "a",
+            "role": "assistant",
+            "text": "Done."
+          }
+        ],
+        "busy": true
+      }
+    },
+    "output": {
+      "editable": false,
+      "block": "u"
+    }
+  },
+  {
+    "input": {
+      "name": "a question waits",
+      "session": {
+        "id": "s",
+        "cwd": "/w",
+        "harness": "pi",
+        "model": "pi:m",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "title": "T",
+        "blocks": [
+          {
+            "id": "u",
+            "role": "user",
+            "text": "Go",
+            "providerTurnId": "pt",
+            "turn": {
+              "runId": "r",
+              "state": "settled"
+            },
+            "startedAt": 1000
+          },
+          {
+            "id": "a",
+            "role": "assistant",
+            "text": "Done."
+          }
+        ],
+        "pendingQuestion": {
+          "requestId": "q",
+          "questions": [
+            {
+              "id": "q1",
+              "prompt": "Which?",
+              "options": [
+                {
+                  "id": "o",
+                  "label": "A"
+                }
+              ],
+              "allowCustom": false,
+              "multiSelect": false
+            }
+          ]
+        }
+      }
+    },
+    "output": {
+      "editable": false,
+      "block": "u"
+    }
+  },
+  {
+    "input": {
+      "name": "a queued message waits",
+      "session": {
+        "id": "s",
+        "cwd": "/w",
+        "harness": "pi",
+        "model": "pi:m",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "title": "T",
+        "blocks": [
+          {
+            "id": "u",
+            "role": "user",
+            "text": "Go",
+            "providerTurnId": "pt",
+            "turn": {
+              "runId": "r",
+              "state": "settled"
+            },
+            "startedAt": 1000
+          },
+          {
+            "id": "a",
+            "role": "assistant",
+            "text": "Done."
+          }
+        ],
+        "queuedMessages": [
+          {
+            "id": "m",
+            "text": "Next"
+          }
+        ]
+      }
+    },
+    "output": {
+      "editable": false,
+      "block": "u"
+    }
+  },
+  {
+    "input": {
+      "name": "a queued message is being edited",
+      "session": {
+        "id": "s",
+        "cwd": "/w",
+        "harness": "pi",
+        "model": "pi:m",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "title": "T",
+        "blocks": [
+          {
+            "id": "u",
+            "role": "user",
+            "text": "Go",
+            "providerTurnId": "pt",
+            "turn": {
+              "runId": "r",
+              "state": "settled"
+            },
+            "startedAt": 1000
+          },
+          {
+            "id": "a",
+            "role": "assistant",
+            "text": "Done."
+          }
+        ],
+        "editingQueuedMessageId": "m"
+      }
+    },
+    "output": {
+      "editable": false,
+      "block": "u"
+    }
+  },
+  {
+    "input": {
+      "name": "an inbox ask",
+      "session": {
+        "id": "s",
+        "cwd": "/w",
+        "harness": "pi",
+        "model": "pi:m",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "title": "T",
+        "blocks": [
+          {
+            "id": "u",
+            "role": "user",
+            "text": "Go",
+            "providerTurnId": "pt",
+            "turn": {
+              "runId": "r",
+              "state": "settled"
+            },
+            "startedAt": 1000
+          },
+          {
+            "id": "a",
+            "role": "assistant",
+            "text": "Done."
+          }
+        ],
+        "inboxAsk": {
+          "key": "k",
+          "provider": "github",
+          "title": "Issue",
+          "url": "https://example.test/1"
+        }
+      }
+    },
+    "output": {
+      "editable": false,
+      "block": "u"
+    }
+  },
+  {
+    "input": {
+      "name": "codex with its provider turn",
+      "session": {
+        "id": "s",
+        "cwd": "/w",
+        "harness": "codex",
+        "model": "pi:m",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "title": "T",
+        "blocks": [
+          {
+            "id": "u",
+            "role": "user",
+            "text": "Go",
+            "providerTurnId": "pt",
+            "turn": {
+              "runId": "r",
+              "state": "settled"
+            },
+            "startedAt": 1000
+          },
+          {
+            "id": "a",
+            "role": "assistant",
+            "text": "Done."
+          }
+        ]
+      }
+    },
+    "output": {
+      "editable": true,
+      "block": "u"
+    }
+  },
+  {
+    "input": {
+      "name": "codex without its provider turn",
+      "session": {
+        "id": "s",
+        "cwd": "/w",
+        "harness": "codex",
+        "model": "pi:m",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "title": "T",
+        "blocks": [
+          {
+            "id": "u",
+            "role": "user",
+            "text": "Go",
+            "providerTurnId": null,
+            "turn": {
+              "runId": "r",
+              "state": "settled"
+            },
+            "startedAt": 1000
+          },
+          {
+            "id": "a",
+            "role": "assistant",
+            "text": "Done."
+          }
+        ]
+      }
+    },
+    "output": {
+      "editable": false,
+      "block": "u"
+    }
+  },
+  {
+    "input": {
+      "name": "a draft after the last turn is skipped",
+      "session": {
+        "id": "s",
+        "cwd": "/w",
+        "harness": "pi",
+        "model": "pi:m",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "title": "T",
+        "blocks": [
+          {
+            "id": "u",
+            "role": "user",
+            "text": "Go",
+            "providerTurnId": "pt",
+            "turn": {
+              "runId": "r",
+              "state": "settled"
+            },
+            "startedAt": 1000
+          },
+          {
+            "id": "a",
+            "role": "assistant",
+            "text": "Done."
+          },
+          {
+            "id": "d",
+            "role": "user",
+            "text": "Later",
+            "draft": true
+          }
+        ]
+      }
+    },
+    "output": {
+      "editable": true,
+      "block": "u"
+    }
+  },
+  {
+    "input": {
+      "name": "a note card turn",
+      "session": {
+        "id": "s",
+        "cwd": "/w",
+        "harness": "pi",
+        "model": "pi:m",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "title": "T",
+        "blocks": [
+          {
+            "id": "u",
+            "role": "user",
+            "text": "Go",
+            "providerTurnId": "pt",
+            "turn": {
+              "runId": "r",
+              "state": "settled"
+            },
+            "startedAt": 1000,
+            "noteCard": {
+              "id": "n",
+              "slug": "n",
+              "title": "Note"
+            }
+          },
+          {
+            "id": "a",
+            "role": "assistant",
+            "text": "Done."
+          }
+        ]
+      }
+    },
+    "output": {
+      "editable": false,
+      "block": "u"
+    }
+  },
+  {
+    "input": {
+      "name": "a wake turn",
+      "session": {
+        "id": "s",
+        "cwd": "/w",
+        "harness": "pi",
+        "model": "pi:m",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "title": "T",
+        "blocks": [
+          {
+            "id": "u",
+            "role": "user",
+            "text": "Go",
+            "providerTurnId": "pt",
+            "turn": {
+              "runId": "r",
+              "state": "settled"
+            },
+            "startedAt": 1000
+          },
+          {
+            "id": "a",
+            "role": "assistant",
+            "text": "Done."
+          },
+          {
+            "id": "w",
+            "role": "user",
+            "text": "",
+            "wake": {
+              "reason": "background"
+            },
+            "turn": {
+              "runId": "rw",
+              "state": "settled"
+            }
+          }
+        ]
+      }
+    },
+    "output": {
+      "editable": false,
+      "block": "w"
+    }
+  },
+  {
+    "input": {
+      "name": "a compaction turn",
+      "session": {
+        "id": "s",
+        "cwd": "/w",
+        "harness": "pi",
+        "model": "pi:m",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "title": "T",
+        "blocks": [
+          {
+            "id": "u",
+            "role": "user",
+            "text": "Go",
+            "providerTurnId": "pt",
+            "turn": {
+              "runId": "r",
+              "state": "settled"
+            },
+            "startedAt": 1000
+          },
+          {
+            "id": "a",
+            "role": "assistant",
+            "text": "Done."
+          },
+          {
+            "id": "c",
+            "role": "user",
+            "text": "/compact",
+            "turn": {
+              "runId": "rc",
+              "state": "settled"
+            },
+            "compaction": {
+              "origin": "user"
+            }
+          }
+        ]
+      }
+    },
+    "output": {
+      "editable": false,
+      "block": "c"
+    }
+  },
+  {
+    "input": {
+      "name": "no user turn",
+      "session": {
+        "id": "s",
+        "cwd": "/w",
+        "harness": "pi",
+        "model": "pi:m",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "title": "T",
+        "blocks": [
+          {
+            "id": "a",
+            "role": "assistant",
+            "text": "Done."
+          }
+        ]
+      }
+    },
+    "output": {
+      "editable": false,
+      "block": null
+    }
+  }
+]

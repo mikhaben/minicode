@@ -1,0 +1,497 @@
+[
+  {
+    "input": {
+      "steps": [
+        {
+          "do": "attach",
+          "key": "local"
+        },
+        {
+          "do": "taken",
+          "ids": []
+        },
+        {
+          "do": "rows",
+          "key": "local",
+          "rows": [
+            {
+              "id": "n1",
+              "kind": "finished",
+              "title": "n1",
+              "sessionId": "s1",
+              "createdAt": 1
+            },
+            {
+              "id": "n2",
+              "kind": "finished",
+              "title": "n2",
+              "sessionId": "s1",
+              "createdAt": 1,
+              "acknowledgedAt": 5
+            }
+          ]
+        },
+        {
+          "do": "rows",
+          "key": "local",
+          "rows": [
+            {
+              "id": "n1",
+              "kind": "finished",
+              "title": "n1",
+              "sessionId": "s1",
+              "createdAt": 1
+            },
+            {
+              "id": "n3",
+              "kind": "finished",
+              "title": "n3",
+              "sessionId": "s1",
+              "createdAt": 1
+            }
+          ]
+        },
+        {
+          "do": "opened",
+          "key": "local"
+        },
+        {
+          "do": "taken",
+          "ids": []
+        },
+        {
+          "do": "rows",
+          "key": "local",
+          "rows": [
+            {
+              "id": "n1",
+              "kind": "finished",
+              "title": "n1",
+              "sessionId": "s1",
+              "createdAt": 1
+            },
+            {
+              "id": "n3",
+              "kind": "finished",
+              "title": "n3",
+              "sessionId": "s1",
+              "createdAt": 1
+            }
+          ]
+        },
+        {
+          "do": "claimedElsewhere",
+          "key": "local",
+          "ids": [
+            "n4"
+          ]
+        },
+        {
+          "do": "rows",
+          "key": "local",
+          "rows": [
+            {
+              "id": "n4",
+              "kind": "finished",
+              "title": "n4",
+              "sessionId": "s1",
+              "createdAt": 1
+            }
+          ]
+        }
+      ]
+    },
+    "output": [
+      [
+        {
+          "takeOpen": {
+            "key": "local",
+            "namespace": "prod"
+          }
+        }
+      ],
+      [],
+      [
+        {
+          "call": {
+            "key": "local",
+            "method": "notifications.claim",
+            "params": {
+              "ids": [
+                "n1"
+              ]
+            }
+          }
+        },
+        {
+          "show": {
+            "key": "local",
+            "env": null,
+            "identifiers": [
+              "backend-notification:prod:n1"
+            ]
+          }
+        }
+      ],
+      [
+        {
+          "call": {
+            "key": "local",
+            "method": "notifications.claim",
+            "params": {
+              "ids": [
+                "n1",
+                "n3"
+              ]
+            }
+          }
+        },
+        {
+          "show": {
+            "key": "local",
+            "env": null,
+            "identifiers": [
+              "backend-notification:prod:n3"
+            ]
+          }
+        }
+      ],
+      [
+        {
+          "takeOpen": {
+            "key": "local",
+            "namespace": "prod"
+          }
+        },
+        {
+          "call": {
+            "key": "local",
+            "method": "notifications.claim",
+            "params": {
+              "ids": [
+                "n1"
+              ]
+            }
+          }
+        }
+      ],
+      [
+        {
+          "call": {
+            "key": "local",
+            "method": "notifications.claim",
+            "params": {
+              "ids": [
+                "n1"
+              ]
+            }
+          }
+        }
+      ],
+      [
+        {
+          "call": {
+            "key": "local",
+            "method": "notifications.claim",
+            "params": {
+              "ids": [
+                "n1",
+                "n3"
+              ]
+            }
+          }
+        }
+      ],
+      [],
+      [
+        {
+          "call": {
+            "key": "local",
+            "method": "notifications.claim",
+            "params": {
+              "ids": [
+                "n4"
+              ]
+            }
+          }
+        }
+      ]
+    ]
+  },
+  {
+    "input": {
+      "steps": [
+        {
+          "do": "attach",
+          "key": "a",
+          "env": "A"
+        },
+        {
+          "do": "attach",
+          "key": "b",
+          "env": "B"
+        },
+        {
+          "do": "taken",
+          "ids": [
+            "remote:A:n1",
+            "remote:B:n9"
+          ]
+        },
+        {
+          "do": "taken",
+          "ids": []
+        },
+        {
+          "do": "rows",
+          "key": "a",
+          "rows": [
+            {
+              "id": "n1",
+              "kind": "finished",
+              "title": "n1",
+              "sessionId": "s1",
+              "createdAt": 1,
+              "openedAt": 3
+            }
+          ]
+        },
+        {
+          "do": "rows",
+          "key": "b",
+          "rows": [
+            {
+              "id": "n1",
+              "kind": "finished",
+              "title": "n1",
+              "sessionId": "s1",
+              "createdAt": 1,
+              "openedAt": 3
+            }
+          ]
+        },
+        {
+          "do": "dispose",
+          "key": "a"
+        },
+        {
+          "do": "dispose",
+          "key": "b"
+        }
+      ]
+    },
+    "output": [
+      [
+        {
+          "takeOpen": {
+            "key": "a",
+            "namespace": "prod"
+          }
+        }
+      ],
+      [
+        {
+          "takeOpen": {
+            "key": "b",
+            "namespace": "prod"
+          }
+        }
+      ],
+      [
+        {
+          "call": {
+            "key": "a",
+            "method": "notifications.open",
+            "params": {
+              "id": "n1"
+            }
+          }
+        },
+        {
+          "call": {
+            "key": "b",
+            "method": "notifications.open",
+            "params": {
+              "id": "n9"
+            }
+          }
+        }
+      ],
+      [],
+      [
+        {
+          "call": {
+            "key": "a",
+            "method": "notifications.consumeOpen",
+            "params": {
+              "ids": [
+                "n1"
+              ]
+            }
+          }
+        },
+        {
+          "open": {
+            "key": "a",
+            "env": "A",
+            "id": "n1"
+          }
+        }
+      ],
+      [
+        {
+          "call": {
+            "key": "b",
+            "method": "notifications.consumeOpen",
+            "params": {
+              "ids": [
+                "n1"
+              ]
+            }
+          }
+        },
+        {
+          "open": {
+            "key": "b",
+            "env": "B",
+            "id": "n1"
+          }
+        }
+      ],
+      [],
+      []
+    ]
+  },
+  {
+    "input": {
+      "steps": [
+        {
+          "do": "attach",
+          "key": "local"
+        },
+        {
+          "do": "dispose",
+          "key": "local"
+        },
+        {
+          "do": "attach",
+          "key": "local"
+        },
+        {
+          "do": "taken",
+          "ids": [
+            "c1"
+          ]
+        },
+        {
+          "do": "taken",
+          "ids": []
+        },
+        {
+          "do": "rows",
+          "key": "local",
+          "rows": [
+            {
+              "id": "c1",
+              "kind": "finished",
+              "title": "c1",
+              "sessionId": "s1",
+              "createdAt": 1,
+              "openedAt": 2,
+              "acknowledgedAt": 1
+            }
+          ]
+        },
+        {
+          "do": "dispose",
+          "key": "local"
+        }
+      ]
+    },
+    "output": [
+      [
+        {
+          "takeOpen": {
+            "key": "local",
+            "namespace": "prod"
+          }
+        }
+      ],
+      [],
+      [
+        {
+          "takeOpen": {
+            "key": "local",
+            "namespace": "prod"
+          }
+        }
+      ],
+      [
+        {
+          "call": {
+            "key": "local",
+            "method": "notifications.open",
+            "params": {
+              "id": "c1"
+            }
+          }
+        }
+      ],
+      [],
+      [
+        {
+          "call": {
+            "key": "local",
+            "method": "notifications.consumeOpen",
+            "params": {
+              "ids": [
+                "c1"
+              ]
+            }
+          }
+        },
+        {
+          "open": {
+            "key": "local",
+            "env": null,
+            "id": "c1"
+          }
+        }
+      ],
+      []
+    ]
+  },
+  {
+    "input": {
+      "steps": [
+        {
+          "do": "attach",
+          "key": "quiet",
+          "namespace": null
+        },
+        {
+          "do": "rows",
+          "key": "quiet",
+          "rows": [
+            {
+              "id": "q1",
+              "kind": "finished",
+              "title": "q1",
+              "sessionId": "s1",
+              "createdAt": 1
+            }
+          ]
+        },
+        {
+          "do": "dispose",
+          "key": "quiet"
+        }
+      ]
+    },
+    "output": [
+      [],
+      [],
+      []
+    ]
+  }
+]

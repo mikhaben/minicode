@@ -1,0 +1,8 @@
+{"expect_args_contain": ["acp", "--login"]}
+{"emit_text": "Open this link in a browser to sign in:"}
+{"emit_text": "https://accounts.google.com/o/oauth2/auth?client_id=agy&redirect_uri=https%3A%2F%2Fantigravity.google%2Foauth-callback&response_type=code&scope=openid&state=st-synthetic"}
+{"emit_text": "Paste the code shown on the page:"}
+{"expect_stdin_text": "4/0synthetic-code"}
+{"write_home_file": {"path": ".gemini/antigravity-cli/antigravity-oauth-token", "text": "{\"token\":{\"access_token\":\"synthetic-crash-access\",\"refresh_token\":\"synthetic-crash-refresh\",\"expiry\":\"2099-01-01T00:00:00Z\"},\"auth_method\":\"consumer\",\"id_token\":\"h.eyJzdWIiOiJnLTEifQ.s\"}"}}
+{"pause": "agy-private-oauth.copied"}
+{"exit": 0}

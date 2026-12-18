@@ -1,0 +1,32 @@
+# Intl.DateTimeFormat of node v26.8.2, ICU 78.3, CLDR 48.0; regenerate with node desktop/scripts/intl-date-vectors.mjs
+locale	date	date_march	date_with_year	weekday	weekday_long	month	clock_12_morning	clock_12_evening	clock_24_morning	clock_24_evening	date_time	clock
+en-US	Nov 6	Mar 7	Mar 7, 2025	Fri	Friday	November	9:05 AM	9:40 PM	09:05	21:40	11/6/2026, 9:05:09 PM	12h
+en-GB	6 Nov	7 Mar	7 Mar 2025	Fri	Friday	November	9:05 am	9:40 pm	09:05	21:40	06/11/2026, 21:05:09	24h
+de-DE	6. Nov.	7. März	7. März 2025	Fr	Freitag	November	9:05 AM	9:40 PM	09:05	21:40	6.11.2026, 21:05:09	24h
+fr-FR	6 nov.	7 mars	7 mars 2025	ven.	vendredi	novembre	9:05 AM	9:40 PM	09:05	21:40	06/11/2026 21:05:09	24h
+es-ES	6 nov	7 mar	7 mar 2025	vie	viernes	noviembre	9:05 a. m.	9:40 p. m.	09:05	21:40	6/11/2026, 21:05:09	24h
+it-IT	6 nov	7 mar	7 mar 2025	ven	venerdì	novembre	9:05 AM	9:40 PM	09:05	21:40	06/11/2026, 21:05:09	24h
+pt-BR	6 de nov.	7 de mar.	7 de mar. de 2025	sex.	sexta-feira	novembro	9:05 AM	9:40 PM	09:05	21:40	06/11/2026, 21:05:09	24h
+nl-NL	6 nov	7 mrt	7 mrt 2025	vr	vrijdag	november	9:05 a.m.	9:40 p.m.	09:05	21:40	6-11-2026, 21:05:09	24h
+sv-SE	6 nov.	7 mars	7 mars 2025	fre	fredag	november	9:05 fm	9:40 em	09:05	21:40	2026-11-06 21:05:09	24h
+da-DK	6. nov.	7. mar.	7. mar. 2025	fre.	fredag	november	9.05 AM	9.40 PM	09.05	21.40	6.11.2026, 21.05.09	24h
+nb-NO	6. nov.	7. mars	7. mars 2025	fre.	fredag	november	9:05 a.m.	9:40 p.m.	09:05	21:40	6.11.2026, 21:05:09	24h
+fi-FI	6.11.	7.3.	7.3.2025	pe	perjantai	marraskuu	9.05 ap.	9.40 ip.	09.05	21.40	6.11.2026 klo 21.05.09	24h
+pl-PL	6 lis	7 mar	7 mar 2025	pt.	piątek	listopad	9:05 AM	9:40 PM	09:05	21:40	6.11.2026, 21:05:09	24h
+cs-CZ	6. 11.	7. 3.	7. 3. 2025	pá	pátek	listopad	9:05 dop.	9:40 odp.	09:05	21:40	6. 11. 2026 21:05:09	24h
+ru-RU	6 нояб.	7 мар.	7 мар. 2025 г.	пт	пятница	ноябрь	9:05 AM	9:40 PM	09:05	21:40	06.11.2026, 21:05:09	24h
+uk-UA	6 лист.	7 бер.	7 бер. 2025 р.	пт	пʼятниця	листопад	9:05 дп	9:40 пп	09:05	21:40	06.11.2026, 21:05:09	24h
+tr-TR	6 Kas	7 Mar	7 Mar 2025	Cum	Cuma	Kasım	ÖÖ 9:05	ÖS 9:40	09:05	21:40	06.11.2026 21:05:09	24h
+el-GR	6 Νοε	7 Μαρ	7 Μαρ 2025	Παρ	Παρασκευή	Νοεμβρίου	9:05 π.μ.	9:40 μ.μ.	09:05	21:40	6/11/2026, 9:05:09 μ.μ.	12h
+hu-HU	nov. 6.	márc. 7.	2025. márc. 7.	P	péntek	november	de. 9:05	du. 9:40	09:05	21:40	2026. 11. 06. 21:05:09	24h
+ro-RO	6 nov.	7 mar.	7 mar. 2025	vin.	vineri	noiembrie	9:05 a.m.	9:40 p.m.	09:05	21:40	06.11.2026, 21:05:09	24h
+ar-EG	٦ نوفمبر	٧ مارس	٧ مارس ٢٠٢٥	الجمعة	الجمعة	نوفمبر	٩:٠٥ ص	٩:٤٠ م	٠٩:٠٥	٢١:٤٠	٦‏/١١‏/٢٠٢٦، ٩:٠٥:٠٩ م	12h
+he-IL	6 בנוב׳	7 במרץ	7 במרץ 2025	יום ו׳	יום שישי	נובמבר	9:05 AM	9:40 PM	09:05	21:40	6.11.2026, 21:05:09	24h
+hi-IN	6 नव॰	7 मार्च	7 मार्च 2025	शुक्र	शुक्रवार	नवंबर	9:05 am	9:40 pm	09:05	21:40	6/11/2026, 9:05:09 pm	12h
+th-TH	6 พ.ย.	7 มี.ค.	7 มี.ค. 2568	ศุกร์	วันศุกร์	พฤศจิกายน	9:05 AM	9:40 PM	09:05	21:40	6/11/2569 21:05:09	24h
+vi-VN	6 thg 11	7 thg 3	7 thg 3, 2025	Thứ 6	Thứ Sáu	Tháng 11	9:05 SA	9:40 CH	09:05	21:40	21:05:09 6/11/2026	24h
+id-ID	6 Nov	7 Mar	7 Mar 2025	Jum	Jumat	November	9.05 AM	9.40 PM	09.05	21.40	6/11/2026, 21.05.09	24h
+ja-JP	11月6日	3月7日	2025年3月7日	金	金曜日	11月	午前9:05	午後9:40	09:05	21:40	2026/11/6 21:05:09	24h
+ko-KR	11월 6일	3월 7일	2025년 3월 7일	금	금요일	11월	오전 9:05	오후 9:40	09:05	21:40	2026. 11. 6. 오후 9:05:09	12h
+zh-CN	11月6日	3月7日	2025年3月7日	周五	星期五	十一月	上午9:05	下午9:40	09:05	21:40	2026/11/6 21:05:09	24h
+zh-TW	11月6日	3月7日	2025年3月7日	週五	星期五	11月	上午9:05	下午9:40	09:05	21:40	2026/11/6 下午9:05:09	12h

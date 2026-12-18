@@ -1,0 +1,24 @@
+[package]
+name = "minicode-transcript"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[lib]
+doctest = false
+
+[dependencies]
+minicode-display.workspace = true
+minicode-harness.workspace = true
+minicode-protocol.workspace = true
+schemars.workspace = true
+serde_json.workspace = true
+unicode-general-category.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+minicode-integrations.workspace = true

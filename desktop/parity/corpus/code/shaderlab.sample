@@ -1,0 +1,62 @@
+Shader "Examples/TintedScroll"
+{
+    Properties
+    {
+        _BaseMap ("Base", 2D) = "white" {}
+        _Tint ("Tint", Color) = (1, 0.8, 0.6, 1)
+        _Speed ("Scroll speed", Range(0, 4)) = 0.5
+    }
+    SubShader
+    {
+        Tags { "RenderType"="Transparent" "Queue"="Transparent" }
+        Blend SrcAlpha OneMinusSrcAlpha
+        ZWrite Off
+        Cull Back
+
+        Pass
+        {
+            CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma target 3.0
+
+            #include "UnityCG.cginc"
+
+            struct Input
+            {
+                float4 position : POSITION;
+                float2 texcoord : TEXCOORD0;
+            };
+
+            struct Interpolated
+            {
+                float4 clip : SV_POSITION;
+                float2 texcoord : TEXCOORD0;
+            };
+
+            sampler2D _BaseMap;
+            float4 _BaseMap_ST;
+            fixed4 _Tint;
+            half _Speed;
+
+            Interpolated vert (Input input)
+            {
+                Interpolated output;
+                output.clip = UnityObjectToClipPos(input.position);
+                // move the texture along u over time
+                float2 offset = float2(_Time.y * _Speed, 0);
+                output.texcoord = TRANSFORM_TEX(input.texcoord, _BaseMap) + offset;
+                return output;
+            }
+
+            fixed4 frag (Interpolated input) : SV_Target
+            {
+                fixed4 color = tex2D(_BaseMap, input.texcoord) * _Tint;
+                clip(color.a - 0.01);
+                return color;
+            }
+            ENDCG
+        }
+    }
+    FallBack "Transparent/Diffuse"
+}

@@ -1,0 +1,111 @@
+[
+  {
+    "input": {
+      "items": [
+        {
+          "text": "completed",
+          "status": "completed"
+        },
+        {
+          "text": "in_progress",
+          "status": "in_progress"
+        },
+        {
+          "text": "pending",
+          "status": "pending"
+        }
+      ]
+    },
+    "output": "1 of 3"
+  },
+  {
+    "input": {
+      "items": [
+        {
+          "text": "completed",
+          "status": "completed"
+        },
+        {
+          "text": "completed",
+          "status": "completed"
+        }
+      ]
+    },
+    "output": "Complete"
+  },
+  {
+    "input": {
+      "items": [
+        {
+          "text": "completed",
+          "status": "completed"
+        },
+        {
+          "text": "cancelled",
+          "status": "cancelled"
+        }
+      ]
+    },
+    "output": "Complete"
+  },
+  {
+    "input": {
+      "items": [
+        {
+          "text": "cancelled",
+          "status": "cancelled"
+        },
+        {
+          "text": "cancelled",
+          "status": "cancelled"
+        }
+      ]
+    },
+    "output": "0 of 2"
+  },
+  {
+    "input": {
+      "items": [
+        {
+          "text": "pending",
+          "status": "pending"
+        },
+        {
+          "text": "unknown",
+          "status": "unknown"
+        },
+        {
+          "text": "completed",
+          "status": "completed"
+        }
+      ]
+    },
+    "output": "1 of 2"
+  },
+  {
+    "input": {
+      "items": [
+        {
+          "text": "completed",
+          "status": "completed"
+        },
+        {
+          "text": "unknown",
+          "status": "unknown"
+        }
+      ]
+    },
+    "output": "Complete"
+  },
+  {
+    "input": {
+      "items": [
+        {
+          "text": "unknown",
+          "status": "unknown"
+        }
+      ]
+    },
+    "output": "0 of 0"
+  }
+]

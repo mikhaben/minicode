@@ -1,0 +1,14 @@
+{
+  "name": "@minicode/theme",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "test": "NODE_OPTIONS=--no-experimental-webstorage vitest run src"
+  },
+  "devDependencies": {
+    "typescript": "catalog:tooling",
+    "vitest": "catalog:"
+  }
+}

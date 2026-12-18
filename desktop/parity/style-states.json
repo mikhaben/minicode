@@ -1,0 +1,148 @@
+{
+  "surfaces": {
+    "shell": [
+      "minicode-demo",
+      "minicode-empty",
+      "minicode-view-rail-icons-demo",
+      "minicode-overlay-usage-popover"
+    ],
+    "session-list": [
+      "minicode-view-sidebar-demo",
+      "minicode-stress",
+      "minicode-overlay-group-by",
+      "minicode-project-sort-groups"
+    ],
+    "transcript": [
+      "minicode-agents",
+      "minicode-view-review-demo"
+    ],
+    "composer": [
+      "minicode-overlay-composer-draft",
+      "minicode-overlay-model-picker",
+      "minicode-overlay-access-picker",
+      "minicode-overlay-slash-commands",
+      "minicode-overlay-project-heading-menu"
+    ],
+    "notices": [
+      "minicode-notice-due-reminder"
+    ],
+    "overview": [
+      "minicode-parent-with-agents",
+      "minicode-overview-objectives"
+    ],
+    "files": [
+      "minicode-view-files-editor-demo",
+      "minicode-view-git-diff-demo",
+      "minicode-view-terminal-demo",
+      "minicode-view-sidebar-explorer-demo",
+      "minicode-view-project-search-demo"
+    ],
+    "inbox": [
+      "minicode-view-inbox-demo",
+      "minicode-view-inbox-item-demo",
+      "minicode-stress-inbox-errors"
+    ],
+    "notes": [
+      "minicode-view-notes-demo",
+      "minicode-notes-editor"
+    ],
+    "automations": [
+      "minicode-view-automations-demo",
+      "minicode-automations-filtered",
+      "minicode-automations-detail"
+    ],
+    "settings": [
+      "minicode-settings-general",
+      "minicode-settings-appearance",
+      "minicode-settings-keybindings",
+      "minicode-settings-accounts",
+      "minicode-settings-mcp",
+      "minicode-settings-archive"
+    ],
+    "settings-pages": [
+      "minicode-settings-connections",
+      "minicode-settings-permissions",
+      "minicode-settings-chat",
+      "minicode-settings-worktrees",
+      "minicode-settings-notification-projects",
+      "minicode-settings-notification-mute-open",
+      "minicode-settings-keybindings-recording"
+    ],
+    "connections": [
+      "minicode-connections-machines-mixed",
+      "minicode-connections-dialog-pair-address",
+      "minicode-connections-hub-update-ready"
+    ],
+    "quick-composer": [
+      "minicode-quick-composer",
+      "minicode-quick-commands",
+      "minicode-quick-model-selector"
+    ],
+    "palette": [
+      "minicode-overlay-command-palette",
+      "minicode-overlay-go-to-file"
+    ],
+    "minibot-home": [
+      "minibot-home",
+      "minibot-empty",
+      "minibot-onboarding-agent"
+    ],
+    "minibot-conversation": [
+      "minibot-long-reply",
+      "minibot-long-reply-light",
+      "minibot-streaming",
+      "minibot-approval",
+      "minibot-background",
+      "minibot-card-usage"
+    ],
+    "minibot-rail": [
+      "minibot-new-side-chat",
+      "minibot-open-child",
+      "minibot-search"
+    ],
+    "minibot-island": [
+      "minibot-agent-status-working",
+      "minibot-subagents-panel",
+      "minibot-agent-status-approval"
+    ],
+    "minibot-settings": [
+      "minibot-settings-mini",
+      "minibot-settings-appearance",
+      "minibot-settings-machines",
+      "minibot-accounts",
+      "minibot-accounts-menu"
+    ],
+    "minibot-settings-pages": [
+      "minibot-settings-chats",
+      "minibot-settings-engine",
+      "minibot-settings-permissions",
+      "minibot-settings-skills",
+      "minibot-settings-connectors",
+      "minibot-settings-archived-delete"
+    ]
+  },
+  "masks": {
+    "minicode": [
+      {
+        "name": "traffic-lights",
+        "rect": [
+          0,
+          0,
+          84,
+          40
+        ]
+      }
+    ],
+    "minibot": [
+      {
+        "name": "traffic-lights",
+        "rect": [
+          12,
+          36,
+          72,
+          34
+        ]
+      }
+    ]
+  }
+}

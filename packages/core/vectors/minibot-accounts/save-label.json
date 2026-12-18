@@ -1,0 +1,47 @@
+[
+  {
+    "input": {
+      "current": {},
+      "loginId": "a",
+      "name": "  Work  "
+    },
+    "output": {
+      "account:a": "Work"
+    }
+  },
+  {
+    "input": {
+      "current": {
+        "account:a": "Old",
+        "account:b": "Keep"
+      },
+      "loginId": "a",
+      "name": ""
+    },
+    "output": {
+      "account:b": "Keep"
+    }
+  },
+  {
+    "input": {
+      "current": {
+        "account:a": "Old"
+      },
+      "loginId": "a",
+      "name": " \t"
+    },
+    "output": {}
+  },
+  {
+    "input": {
+      "current": {
+        "account:a": "Old"
+      },
+      "loginId": "a",
+      "name": "New"
+    },
+    "output": {
+      "account:a": "New"
+    }
+  }
+]

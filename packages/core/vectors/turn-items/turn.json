@@ -1,0 +1,2128 @@
+[
+  {
+    "input": {
+      "name": "prose splits work into separate activity groups",
+      "settled": true,
+      "blocks": [
+        {
+          "id": "u",
+          "role": "user",
+          "text": "Fix the theme"
+        },
+        {
+          "id": "r1",
+          "role": "reasoning",
+          "text": "Where is the theme?"
+        },
+        {
+          "id": "t1",
+          "role": "tool",
+          "title": "Grep",
+          "kind": "search",
+          "status": "completed",
+          "preview": {
+            "kind": "search",
+            "query": "ThemeProvider"
+          }
+        },
+        {
+          "id": "t2",
+          "role": "tool",
+          "title": "Read",
+          "kind": "read",
+          "status": "completed",
+          "preview": {
+            "kind": "read",
+            "path": "/w/src/theme.ts"
+          }
+        },
+        {
+          "id": "a1",
+          "role": "assistant",
+          "text": "Found it in `theme.ts`; now the fix."
+        },
+        {
+          "id": "t3",
+          "role": "tool",
+          "title": "Edit",
+          "kind": "edit",
+          "status": "completed",
+          "preview": {
+            "kind": "write",
+            "path": "/w/src/theme.ts"
+          }
+        },
+        {
+          "id": "t4",
+          "role": "tool",
+          "title": "Bash",
+          "kind": "execute",
+          "status": "completed",
+          "preview": {
+            "kind": "shell",
+            "command": "pnpm test"
+          }
+        },
+        {
+          "id": "a2",
+          "role": "assistant",
+          "text": "Fixed and tested."
+        }
+      ]
+    },
+    "output": {
+      "items": [
+        {
+          "type": "block",
+          "ids": [
+            "u"
+          ]
+        },
+        {
+          "type": "activity",
+          "ids": [
+            "r1",
+            "t1",
+            "t2"
+          ]
+        },
+        {
+          "type": "block",
+          "ids": [
+            "a1"
+          ]
+        },
+        {
+          "type": "activity",
+          "ids": [
+            "t3",
+            "t4"
+          ]
+        },
+        {
+          "type": "block",
+          "ids": [
+            "a2"
+          ]
+        }
+      ],
+      "compaction": [
+        {
+          "type": "block",
+          "ids": [
+            "u"
+          ]
+        },
+        {
+          "type": "activity",
+          "ids": [
+            "r1",
+            "t1",
+            "t2"
+          ]
+        },
+        {
+          "type": "block",
+          "ids": [
+            "a1"
+          ]
+        },
+        {
+          "type": "activity",
+          "ids": [
+            "t3",
+            "t4"
+          ]
+        },
+        {
+          "type": "block",
+          "ids": [
+            "a2"
+          ]
+        }
+      ],
+      "initialThinking": -1,
+      "lastActivity": 3,
+      "stillRunning": false,
+      "status": {
+        "key": "summary",
+        "label": "Explored the project · Edited theme.ts · Ran a command",
+        "live": false,
+        "wave": false
+      },
+      "activities": [
+        {
+          "phases": [
+            {
+              "id": "r1",
+              "kind": "research",
+              "headline": null,
+              "steps": [
+                "r1",
+                "t1",
+                "t2"
+              ],
+              "title": "Explored the project"
+            }
+          ]
+        },
+        {
+          "phases": [
+            {
+              "id": "t3",
+              "kind": "edit",
+              "headline": null,
+              "steps": [
+                "t3",
+                "t4"
+              ],
+              "title": "Edited theme.ts · Ran a command"
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "id": "r1",
+          "kind": "research",
+          "headline": null,
+          "steps": [
+            "r1",
+            "t1",
+            "t2"
+          ],
+          "title": "Explored the project"
+        },
+        {
+          "id": "a1",
+          "kind": "edit",
+          "headline": "a1",
+          "steps": [
+            "t3",
+            "t4"
+          ],
+          "title": "Found it in theme.ts; now the fix."
+        },
+        {
+          "id": "a2",
+          "kind": "note",
+          "headline": "a2",
+          "steps": [],
+          "title": "Fixed and tested."
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "name": "opening thoughts give way to the first words",
+      "settled": false,
+      "blocks": [
+        {
+          "id": "u",
+          "role": "user",
+          "text": "Fix the theme"
+        },
+        {
+          "id": "r1",
+          "role": "reasoning",
+          "text": "Thinking it over"
+        },
+        {
+          "id": "a1",
+          "role": "assistant",
+          "text": "Here is the plan.",
+          "streaming": true
+        }
+      ]
+    },
+    "output": {
+      "items": [
+        {
+          "type": "block",
+          "ids": [
+            "u"
+          ]
+        },
+        {
+          "type": "block",
+          "ids": [
+            "a1"
+          ]
+        }
+      ],
+      "compaction": [
+        {
+          "type": "block",
+          "ids": [
+            "u"
+          ]
+        },
+        {
+          "type": "block",
+          "ids": [
+            "a1"
+          ]
+        }
+      ],
+      "initialThinking": -1,
+      "lastActivity": -1,
+      "stillRunning": false,
+      "status": {
+        "key": "a1",
+        "label": "Pondering…",
+        "live": true,
+        "wave": true
+      },
+      "activities": [],
+      "steps": [
+        {
+          "id": "r1",
+          "kind": "note",
+          "headline": "a1",
+          "steps": [
+            "r1"
+          ],
+          "title": "Here is the plan."
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "name": "opening thoughts stay when a tool starts first",
+      "settled": false,
+      "blocks": [
+        {
+          "id": "u",
+          "role": "user",
+          "text": "Fix the theme"
+        },
+        {
+          "id": "r1",
+          "role": "reasoning",
+          "text": "Look first"
+        },
+        {
+          "id": "t1",
+          "role": "tool",
+          "title": "Read",
+          "kind": "read",
+          "status": "completed",
+          "preview": {
+            "kind": "read",
+            "path": "/w/a.ts"
+          }
+        },
+        {
+          "id": "a1",
+          "role": "assistant",
+          "text": "Read it."
+        }
+      ]
+    },
+    "output": {
+      "items": [
+        {
+          "type": "block",
+          "ids": [
+            "u"
+          ]
+        },
+        {
+          "type": "activity",
+          "ids": [
+            "r1",
+            "t1"
+          ]
+        },
+        {
+          "type": "block",
+          "ids": [
+            "a1"
+          ]
+        }
+      ],
+      "compaction": [
+        {
+          "type": "block",
+          "ids": [
+            "u"
+          ]
+        },
+        {
+          "type": "activity",
+          "ids": [
+            "r1",
+            "t1"
+          ]
+        },
+        {
+          "type": "block",
+          "ids": [
+            "a1"
+          ]
+        }
+      ],
+      "initialThinking": -1,
+      "lastActivity": 1,
+      "stillRunning": false,
+      "status": {
+        "key": "a1",
+        "label": "Pondering…",
+        "live": true,
+        "wave": true
+      },
+      "activities": [
+        {
+          "phases": [
+            {
+              "id": "r1",
+              "kind": "research",
+              "headline": null,
+              "steps": [
+                "r1",
+                "t1"
+              ],
+              "title": "Reading a.ts"
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "id": "r1",
+          "kind": "research",
+          "headline": null,
+          "steps": [
+            "r1",
+            "t1"
+          ],
+          "title": "Reading a.ts"
+        },
+        {
+          "id": "a1",
+          "kind": "note",
+          "headline": "a1",
+          "steps": [],
+          "title": "Read it."
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "name": "only thinking so far",
+      "settled": false,
+      "blocks": [
+        {
+          "id": "u",
+          "role": "user",
+          "text": "Fix the theme"
+        },
+        {
+          "id": "s",
+          "role": "system",
+          "text": "Model changed"
+        },
+        {
+          "id": "r1",
+          "role": "reasoning",
+          "text": "Hmm",
+          "streaming": true
+        }
+      ]
+    },
+    "output": {
+      "items": [
+        {
+          "type": "block",
+          "ids": [
+            "u"
+          ]
+        },
+        {
+          "type": "activity",
+          "ids": [
+            "s",
+            "r1"
+          ]
+        }
+      ],
+      "compaction": [
+        {
+          "type": "block",
+          "ids": [
+            "u"
+          ]
+        },
+        {
+          "type": "activity",
+          "ids": [
+            "r1"
+          ]
+        }
+      ],
+      "initialThinking": -1,
+      "lastActivity": 1,
+      "stillRunning": false,
+      "status": {
+        "key": "r1",
+        "label": "Thinking…",
+        "live": true,
+        "wave": true
+      },
+      "activities": [
+        {
+          "phases": [
+            {
+              "id": "s",
+              "kind": "note",
+              "headline": null,
+              "steps": [
+                "s",
+                "r1"
+              ],
+              "title": "Thinking"
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "id": "s",
+          "kind": "note",
+          "headline": null,
+          "steps": [
+            "s",
+            "r1"
+          ],
+          "title": "Thinking"
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "name": "an interjection stands alone while live",
+      "settled": false,
+      "blocks": [
+        {
+          "id": "u",
+          "role": "user",
+          "text": "Fix the theme"
+        },
+        {
+          "id": "t1",
+          "role": "tool",
+          "title": "Read",
+          "kind": "read",
+          "status": "completed",
+          "preview": {
+            "kind": "read",
+            "path": "/w/a.ts"
+          }
+        },
+        {
+          "id": "i",
+          "role": "system",
+          "text": "Advisor: check b.ts",
+          "interjection": {
+            "customType": "advisor"
+          }
+        },
+        {
+          "id": "a1",
+          "role": "assistant",
+          "text": "Checking b.ts too."
+        }
+      ]
+    },
+    "output": {
+      "items": [
+        {
+          "type": "block",
+          "ids": [
+            "u"
+          ]
+        },
+        {
+          "type": "activity",
+          "ids": [
+            "t1"
+          ]
+        },
+        {
+          "type": "block",
+          "ids": [
+            "i"
+          ]
+        },
+        {
+          "type": "block",
+          "ids": [
+            "a1"
+          ]
+        }
+      ],
+      "compaction": [
+        {
+          "type": "block",
+          "ids": [
+            "u"
+          ]
+        },
+        {
+          "type": "activity",
+          "ids": [
+            "t1"
+          ]
+        },
+        {
+          "type": "block",
+          "ids": [
+            "i"
+          ]
+        },
+        {
+          "type": "block",
+          "ids": [
+            "a1"
+          ]
+        }
+      ],
+      "initialThinking": -1,
+      "lastActivity": 1,
+      "stillRunning": false,
+      "status": {
+        "key": "a1",
+        "label": "Thinking…",
+        "live": true,
+        "wave": true
+      },
+      "activities": [
+        {
+          "phases": [
+            {
+              "id": "t1",
+              "kind": "research",
+              "headline": null,
+              "steps": [
+                "t1"
+              ],
+              "title": "Reading a.ts"
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "id": "t1",
+          "kind": "research",
+          "headline": null,
+          "steps": [
+            "t1",
+            "i"
+          ],
+          "title": "Reading a.ts · 1 note"
+        },
+        {
+          "id": "a1",
+          "kind": "note",
+          "headline": "a1",
+          "steps": [],
+          "title": "Checking b.ts too."
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "name": "an interjection joins the trail once settled",
+      "settled": true,
+      "blocks": [
+        {
+          "id": "u",
+          "role": "user",
+          "text": "Fix the theme"
+        },
+        {
+          "id": "t1",
+          "role": "tool",
+          "title": "Read",
+          "kind": "read",
+          "status": "completed",
+          "preview": {
+            "kind": "read",
+            "path": "/w/a.ts"
+          }
+        },
+        {
+          "id": "i",
+          "role": "system",
+          "text": "Advisor: check b.ts",
+          "interjection": {
+            "customType": "advisor"
+          }
+        },
+        {
+          "id": "a1",
+          "role": "assistant",
+          "text": "Checked both."
+        }
+      ]
+    },
+    "output": {
+      "items": [
+        {
+          "type": "block",
+          "ids": [
+            "u"
+          ]
+        },
+        {
+          "type": "activity",
+          "ids": [
+            "t1",
+            "i"
+          ]
+        },
+        {
+          "type": "block",
+          "ids": [
+            "a1"
+          ]
+        }
+      ],
+      "compaction": [
+        {
+          "type": "block",
+          "ids": [
+            "u"
+          ]
+        },
+        {
+          "type": "activity",
+          "ids": [
+            "t1",
+            "i"
+          ]
+        },
+        {
+          "type": "block",
+          "ids": [
+            "a1"
+          ]
+        }
+      ],
+      "initialThinking": -1,
+      "lastActivity": 1,
+      "stillRunning": false,
+      "status": {
+        "key": "summary",
+        "label": "Read a.ts · 1 note",
+        "live": false,
+        "wave": false
+      },
+      "activities": [
+        {
+          "phases": [
+            {
+              "id": "t1",
+              "kind": "research",
+              "headline": null,
+              "steps": [
+                "t1",
+                "i"
+              ],
+              "title": "Read a.ts · 1 note"
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "id": "t1",
+          "kind": "research",
+          "headline": null,
+          "steps": [
+            "t1",
+            "i"
+          ],
+          "title": "Read a.ts · 1 note"
+        },
+        {
+          "id": "a1",
+          "kind": "note",
+          "headline": "a1",
+          "steps": [],
+          "title": "Checked both."
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "name": "notices keep their rows and a reset note is a status ping",
+      "settled": true,
+      "blocks": [
+        {
+          "id": "u",
+          "role": "user",
+          "text": "Fix the theme"
+        },
+        {
+          "id": "t1",
+          "role": "tool",
+          "title": "Bash",
+          "kind": "execute",
+          "status": "completed"
+        },
+        {
+          "id": "e",
+          "role": "system",
+          "text": "Rate limited",
+          "notice": "error"
+        },
+        {
+          "id": "x",
+          "role": "system",
+          "text": "Context reset",
+          "notice": "reset"
+        },
+        {
+          "id": "auth",
+          "role": "system",
+          "text": "Sign in again",
+          "authRequired": true
+        },
+        {
+          "id": "a1",
+          "role": "assistant",
+          "text": "Stopped."
+        }
+      ]
+    },
+    "output": {
+      "items": [
+        {
+          "type": "block",
+          "ids": [
+            "u"
+          ]
+        },
+        {
+          "type": "activity",
+          "ids": [
+            "t1"
+          ]
+        },
+        {
+          "type": "block",
+          "ids": [
+            "e"
+          ]
+        },
+        {
+          "type": "activity",
+          "ids": [
+            "x"
+          ]
+        },
+        {
+          "type": "block",
+          "ids": [
+            "auth"
+          ]
+        },
+        {
+          "type": "block",
+          "ids": [
+            "a1"
+          ]
+        }
+      ],
+      "compaction": [
+        {
+          "type": "block",
+          "ids": [
+            "u"
+          ]
+        },
+        {
+          "type": "activity",
+          "ids": [
+            "t1"
+          ]
+        },
+        {
+          "type": "block",
+          "ids": [
+            "e"
+          ]
+        },
+        {
+          "type": "block",
+          "ids": [
+            "auth"
+          ]
+        },
+        {
+          "type": "block",
+          "ids": [
+            "a1"
+          ]
+        }
+      ],
+      "initialThinking": -1,
+      "lastActivity": 3,
+      "stillRunning": false,
+      "status": {
+        "key": "summary",
+        "label": "Ran a command",
+        "live": false,
+        "wave": false
+      },
+      "activities": [
+        {
+          "phases": [
+            {
+              "id": "t1",
+              "kind": "run",
+              "headline": null,
+              "steps": [
+                "t1"
+              ],
+              "title": "Ran a command"
+            }
+          ]
+        },
+        {
+          "phases": [
+            {
+              "id": "x",
+              "kind": "note",
+              "headline": null,
+              "steps": [
+                "x"
+              ],
+              "title": "Status update"
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "id": "t1",
+          "kind": "run",
+          "headline": null,
+          "steps": [
+            "t1",
+            "e",
+            "x",
+            "auth"
+          ],
+          "title": "Ran a command"
+        },
+        {
+          "id": "a1",
+          "kind": "note",
+          "headline": "a1",
+          "steps": [],
+          "title": "Stopped."
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "name": "delegated runs group apart from the trail, unless one waits on you",
+      "settled": false,
+      "blocks": [
+        {
+          "id": "u",
+          "role": "user",
+          "text": "Fix the theme"
+        },
+        {
+          "id": "t1",
+          "role": "tool",
+          "title": "Read",
+          "kind": "read",
+          "status": "completed",
+          "preview": {
+            "kind": "read",
+            "path": "/w/a.ts"
+          }
+        },
+        {
+          "id": "g1",
+          "role": "tool",
+          "title": "Task: review the change",
+          "kind": "task",
+          "status": "in_progress"
+        },
+        {
+          "id": "g2",
+          "role": "tool",
+          "title": "Agent",
+          "kind": "agent",
+          "status": "in_progress"
+        },
+        {
+          "id": "g3",
+          "role": "tool",
+          "title": "Task: fix it",
+          "kind": "task",
+          "approval": {
+            "requestId": "q"
+          }
+        },
+        {
+          "id": "a1",
+          "role": "assistant",
+          "text": "Waiting on the helpers."
+        }
+      ]
+    },
+    "output": {
+      "items": [
+        {
+          "type": "block",
+          "ids": [
+            "u"
+          ]
+        },
+        {
+          "type": "activity",
+          "ids": [
+            "t1"
+          ]
+        },
+        {
+          "type": "subagents",
+          "ids": [
+            "g1",
+            "g2"
+          ]
+        },
+        {
+          "type": "activity",
+          "ids": [
+            "g3"
+          ]
+        },
+        {
+          "type": "block",
+          "ids": [
+            "a1"
+          ]
+        }
+      ],
+      "compaction": [
+        {
+          "type": "block",
+          "ids": [
+            "u"
+          ]
+        },
+        {
+          "type": "activity",
+          "ids": [
+            "t1"
+          ]
+        },
+        {
+          "type": "subagents",
+          "ids": [
+            "g1",
+            "g2"
+          ]
+        },
+        {
+          "type": "activity",
+          "ids": [
+            "g3"
+          ]
+        },
+        {
+          "type": "block",
+          "ids": [
+            "a1"
+          ]
+        }
+      ],
+      "initialThinking": -1,
+      "lastActivity": 3,
+      "stillRunning": true,
+      "status": {
+        "key": "approval:g3",
+        "label": "Waiting for approval…",
+        "live": true,
+        "wave": false
+      },
+      "activities": [
+        {
+          "phases": [
+            {
+              "id": "t1",
+              "kind": "research",
+              "headline": null,
+              "steps": [
+                "t1"
+              ],
+              "title": "Reading a.ts"
+            }
+          ]
+        },
+        {
+          "phases": [
+            {
+              "id": "g3",
+              "kind": "agent",
+              "headline": null,
+              "steps": [
+                "g3"
+              ],
+              "title": "Running a subagent"
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "id": "t1",
+          "kind": "agent",
+          "headline": null,
+          "steps": [
+            "t1",
+            "g1",
+            "g2",
+            "g3"
+          ],
+          "title": "Read a.ts · Running 3 subagents"
+        },
+        {
+          "id": "a1",
+          "kind": "note",
+          "headline": "a1",
+          "steps": [],
+          "title": "Waiting on the helpers."
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "name": "calls awaiting approval and unapproved edits stand alone",
+      "settled": false,
+      "blocks": [
+        {
+          "id": "u",
+          "role": "user",
+          "text": "Fix the theme"
+        },
+        {
+          "id": "t1",
+          "role": "tool",
+          "title": "Read",
+          "kind": "read",
+          "status": "completed",
+          "preview": {
+            "kind": "read",
+            "path": "/w/a.ts"
+          }
+        },
+        {
+          "id": "a1",
+          "role": "assistant",
+          "text": "Next, the edit."
+        },
+        {
+          "id": "t2",
+          "role": "tool",
+          "title": "Edit",
+          "kind": "edit",
+          "preview": {
+            "kind": "write",
+            "path": "/w/a.ts"
+          },
+          "approval": {
+            "requestId": "q1"
+          }
+        },
+        {
+          "id": "t3",
+          "role": "tool",
+          "title": "Bash",
+          "kind": "execute",
+          "approval": {
+            "requestId": "q2"
+          }
+        },
+        {
+          "id": "a2",
+          "role": "assistant",
+          "text": "Approve both, please."
+        }
+      ]
+    },
+    "output": {
+      "items": [
+        {
+          "type": "block",
+          "ids": [
+            "u"
+          ]
+        },
+        {
+          "type": "activity",
+          "ids": [
+            "t1"
+          ]
+        },
+        {
+          "type": "block",
+          "ids": [
+            "a1"
+          ]
+        },
+        {
+          "type": "block",
+          "ids": [
+            "t2"
+          ]
+        },
+        {
+          "type": "activity",
+          "ids": [
+            "t3"
+          ]
+        },
+        {
+          "type": "block",
+          "ids": [
+            "a2"
+          ]
+        }
+      ],
+      "compaction": [
+        {
+          "type": "block",
+          "ids": [
+            "u"
+          ]
+        },
+        {
+          "type": "activity",
+          "ids": [
+            "t1"
+          ]
+        },
+        {
+          "type": "block",
+          "ids": [
+            "a1"
+          ]
+        },
+        {
+          "type": "block",
+          "ids": [
+            "t2"
+          ]
+        },
+        {
+          "type": "activity",
+          "ids": [
+            "t3"
+          ]
+        },
+        {
+          "type": "block",
+          "ids": [
+            "a2"
+          ]
+        }
+      ],
+      "initialThinking": -1,
+      "lastActivity": 4,
+      "stillRunning": true,
+      "status": {
+        "key": "approval:t2",
+        "label": "Waiting for approval…",
+        "live": true,
+        "wave": false
+      },
+      "activities": [
+        {
+          "phases": [
+            {
+              "id": "t1",
+              "kind": "research",
+              "headline": null,
+              "steps": [
+                "t1"
+              ],
+              "title": "Reading a.ts"
+            }
+          ]
+        },
+        {
+          "phases": [
+            {
+              "id": "t3",
+              "kind": "run",
+              "headline": null,
+              "steps": [
+                "t3"
+              ],
+              "title": "Running a command"
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "id": "t1",
+          "kind": "research",
+          "headline": null,
+          "steps": [
+            "t1"
+          ],
+          "title": "Reading a.ts"
+        },
+        {
+          "id": "a1",
+          "kind": "edit",
+          "headline": "a1",
+          "steps": [
+            "t2",
+            "t3"
+          ],
+          "title": "Next, the edit."
+        },
+        {
+          "id": "a2",
+          "kind": "note",
+          "headline": "a2",
+          "steps": [],
+          "title": "Approve both, please."
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "name": "the yield message stays the answer while background work runs",
+      "settled": false,
+      "blocks": [
+        {
+          "id": "u",
+          "role": "user",
+          "text": "Fix the theme"
+        },
+        {
+          "id": "t1",
+          "role": "tool",
+          "title": "Read",
+          "kind": "read",
+          "status": "completed",
+          "preview": {
+            "kind": "read",
+            "path": "/w/a.ts"
+          }
+        },
+        {
+          "id": "a1",
+          "role": "assistant",
+          "text": "Started the server; it runs in the background."
+        },
+        {
+          "id": "t2",
+          "role": "tool",
+          "title": "Bash",
+          "kind": "execute",
+          "status": "in_progress",
+          "background": true
+        },
+        {
+          "id": "a2",
+          "role": "assistant",
+          "text": "The server finished."
+        }
+      ]
+    },
+    "output": {
+      "items": [
+        {
+          "type": "block",
+          "ids": [
+            "u"
+          ]
+        },
+        {
+          "type": "activity",
+          "ids": [
+            "t1"
+          ]
+        },
+        {
+          "type": "block",
+          "ids": [
+            "a1"
+          ]
+        },
+        {
+          "type": "activity",
+          "ids": [
+            "t2"
+          ]
+        },
+        {
+          "type": "block",
+          "ids": [
+            "a2"
+          ]
+        }
+      ],
+      "compaction": [
+        {
+          "type": "block",
+          "ids": [
+            "u"
+          ]
+        },
+        {
+          "type": "activity",
+          "ids": [
+            "t1"
+          ]
+        },
+        {
+          "type": "block",
+          "ids": [
+            "a1"
+          ]
+        },
+        {
+          "type": "activity",
+          "ids": [
+            "t2"
+          ]
+        },
+        {
+          "type": "block",
+          "ids": [
+            "a2"
+          ]
+        }
+      ],
+      "initialThinking": -1,
+      "lastActivity": 3,
+      "stillRunning": true,
+      "status": {
+        "key": "a2",
+        "label": "Pondering…",
+        "live": true,
+        "wave": true
+      },
+      "activities": [
+        {
+          "phases": [
+            {
+              "id": "t1",
+              "kind": "research",
+              "headline": null,
+              "steps": [
+                "t1"
+              ],
+              "title": "Reading a.ts"
+            }
+          ]
+        },
+        {
+          "phases": [
+            {
+              "id": "t2",
+              "kind": "run",
+              "headline": null,
+              "steps": [
+                "t2"
+              ],
+              "title": "Running in background"
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "id": "t1",
+          "kind": "research",
+          "headline": null,
+          "steps": [
+            "t1"
+          ],
+          "title": "Reading a.ts"
+        },
+        {
+          "id": "a1",
+          "kind": "run",
+          "headline": "a1",
+          "steps": [
+            "t2"
+          ],
+          "title": "Started the server; it runs in the background."
+        },
+        {
+          "id": "a2",
+          "kind": "note",
+          "headline": "a2",
+          "steps": [],
+          "title": "The server finished."
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "name": "hidden and empty blocks drop out",
+      "settled": false,
+      "blocks": [
+        {
+          "id": "u",
+          "role": "user",
+          "text": "Fix the theme"
+        },
+        {
+          "id": "r0",
+          "role": "reasoning",
+          "text": "  "
+        },
+        {
+          "id": "todo",
+          "role": "tool",
+          "title": "TodoWrite",
+          "kind": "Tasks",
+          "status": "completed"
+        },
+        {
+          "id": "w",
+          "role": "tool",
+          "title": "tool",
+          "kind": "other",
+          "status": "in_progress"
+        },
+        {
+          "id": "t1",
+          "role": "tool",
+          "title": "Read",
+          "kind": "read",
+          "status": "in_progress",
+          "preview": {
+            "kind": "read",
+            "path": "/w/a.ts"
+          }
+        },
+        {
+          "id": "a0",
+          "role": "assistant",
+          "text": ""
+        }
+      ]
+    },
+    "output": {
+      "items": [
+        {
+          "type": "block",
+          "ids": [
+            "u"
+          ]
+        },
+        {
+          "type": "activity",
+          "ids": [
+            "t1"
+          ]
+        }
+      ],
+      "compaction": [
+        {
+          "type": "block",
+          "ids": [
+            "u"
+          ]
+        },
+        {
+          "type": "activity",
+          "ids": [
+            "t1"
+          ]
+        }
+      ],
+      "initialThinking": -1,
+      "lastActivity": 1,
+      "stillRunning": true,
+      "status": {
+        "key": "t1",
+        "label": "Reading file…",
+        "live": true,
+        "wave": true
+      },
+      "activities": [
+        {
+          "phases": [
+            {
+              "id": "t1",
+              "kind": "research",
+              "headline": null,
+              "steps": [
+                "t1"
+              ],
+              "title": "Reading a.ts"
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "id": "r0",
+          "kind": "other",
+          "headline": null,
+          "steps": [
+            "r0",
+            "todo",
+            "w",
+            "t1",
+            "a0"
+          ],
+          "title": "Ran a tool · Reading a.ts"
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "name": "a compaction turn keeps notices and drops its command and status rows",
+      "settled": true,
+      "blocks": [
+        {
+          "id": "c",
+          "role": "user",
+          "text": "/compact",
+          "compaction": {
+            "origin": "user"
+          }
+        },
+        {
+          "id": "s1",
+          "role": "system",
+          "text": "Compacted"
+        },
+        {
+          "id": "e",
+          "role": "system",
+          "text": "Summary failed",
+          "notice": "error"
+        },
+        {
+          "id": "t1",
+          "role": "tool",
+          "title": "Read",
+          "kind": "read",
+          "status": "completed",
+          "preview": {
+            "kind": "read",
+            "path": "/w/a.ts"
+          }
+        },
+        {
+          "id": "s2",
+          "role": "system",
+          "text": "Done"
+        }
+      ]
+    },
+    "output": {
+      "items": [
+        {
+          "type": "block",
+          "ids": [
+            "c"
+          ]
+        },
+        {
+          "type": "activity",
+          "ids": [
+            "s1"
+          ]
+        },
+        {
+          "type": "block",
+          "ids": [
+            "e"
+          ]
+        },
+        {
+          "type": "activity",
+          "ids": [
+            "t1",
+            "s2"
+          ]
+        }
+      ],
+      "compaction": [
+        {
+          "type": "block",
+          "ids": [
+            "e"
+          ]
+        },
+        {
+          "type": "activity",
+          "ids": [
+            "t1"
+          ]
+        }
+      ],
+      "initialThinking": -1,
+      "lastActivity": 3,
+      "stillRunning": false,
+      "status": {
+        "key": "summary",
+        "label": "Read a.ts",
+        "live": false,
+        "wave": false
+      },
+      "activities": [
+        {
+          "phases": [
+            {
+              "id": "s1",
+              "kind": "note",
+              "headline": null,
+              "steps": [
+                "s1"
+              ],
+              "title": "Status update"
+            }
+          ]
+        },
+        {
+          "phases": [
+            {
+              "id": "t1",
+              "kind": "research",
+              "headline": null,
+              "steps": [
+                "t1",
+                "s2"
+              ],
+              "title": "Read a.ts"
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "research",
+          "headline": null,
+          "steps": [
+            "s1",
+            "e",
+            "t1",
+            "s2"
+          ],
+          "title": "Read a.ts"
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "name": "phases open on words, keep their thought's id and break edit ties towards edits",
+      "settled": true,
+      "blocks": [
+        {
+          "id": "u",
+          "role": "user",
+          "text": "Fix the theme"
+        },
+        {
+          "id": "r1",
+          "role": "reasoning",
+          "text": "First a look"
+        },
+        {
+          "id": "a1",
+          "role": "assistant",
+          "text": "## Looking\n\nI'll read the **theme** [file](x.ts)."
+        },
+        {
+          "id": "t1",
+          "role": "tool",
+          "title": "Read",
+          "kind": "read",
+          "status": "completed",
+          "preview": {
+            "kind": "read",
+            "path": "/w/a.ts"
+          }
+        },
+        {
+          "id": "t2",
+          "role": "tool",
+          "title": "Edit",
+          "kind": "edit",
+          "status": "completed",
+          "preview": {
+            "kind": "write",
+            "path": "/w/a.ts"
+          }
+        },
+        {
+          "id": "s",
+          "role": "system",
+          "text": "Model changed"
+        },
+        {
+          "id": "a2",
+          "role": "assistant",
+          "text": "```ts\nconst x = 1;\n```"
+        },
+        {
+          "id": "t4",
+          "role": "tool",
+          "title": "Bash",
+          "kind": "execute",
+          "status": "completed"
+        },
+        {
+          "id": "a3",
+          "role": "assistant",
+          "text": "Checking with a helper."
+        },
+        {
+          "id": "t3",
+          "role": "tool",
+          "title": "Task: check",
+          "kind": "task",
+          "status": "failed"
+        },
+        {
+          "id": "a4",
+          "role": "assistant",
+          "text": "Done: *all* `green`, see ![shot](s.png) and __notes__.\n- next line"
+        }
+      ]
+    },
+    "output": {
+      "items": [
+        {
+          "type": "block",
+          "ids": [
+            "u"
+          ]
+        },
+        {
+          "type": "block",
+          "ids": [
+            "a1"
+          ]
+        },
+        {
+          "type": "activity",
+          "ids": [
+            "t1",
+            "t2",
+            "s"
+          ]
+        },
+        {
+          "type": "block",
+          "ids": [
+            "a2"
+          ]
+        },
+        {
+          "type": "activity",
+          "ids": [
+            "t4"
+          ]
+        },
+        {
+          "type": "block",
+          "ids": [
+            "a3"
+          ]
+        },
+        {
+          "type": "subagents",
+          "ids": [
+            "t3"
+          ]
+        },
+        {
+          "type": "block",
+          "ids": [
+            "a4"
+          ]
+        }
+      ],
+      "compaction": [
+        {
+          "type": "block",
+          "ids": [
+            "u"
+          ]
+        },
+        {
+          "type": "block",
+          "ids": [
+            "a1"
+          ]
+        },
+        {
+          "type": "activity",
+          "ids": [
+            "t1",
+            "t2"
+          ]
+        },
+        {
+          "type": "block",
+          "ids": [
+            "a2"
+          ]
+        },
+        {
+          "type": "activity",
+          "ids": [
+            "t4"
+          ]
+        },
+        {
+          "type": "block",
+          "ids": [
+            "a3"
+          ]
+        },
+        {
+          "type": "subagents",
+          "ids": [
+            "t3"
+          ]
+        },
+        {
+          "type": "block",
+          "ids": [
+            "a4"
+          ]
+        }
+      ],
+      "initialThinking": -1,
+      "lastActivity": 4,
+      "stillRunning": false,
+      "status": {
+        "key": "summary",
+        "label": "Subagent failed",
+        "live": false,
+        "wave": false
+      },
+      "activities": [
+        {
+          "phases": [
+            {
+              "id": "t1",
+              "kind": "edit",
+              "headline": null,
+              "steps": [
+                "t1",
+                "t2",
+                "s"
+              ],
+              "title": "Read a.ts · Edited a.ts"
+            }
+          ]
+        },
+        {
+          "phases": [
+            {
+              "id": "t4",
+              "kind": "run",
+              "headline": null,
+              "steps": [
+                "t4"
+              ],
+              "title": "Ran a command"
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "id": "r1",
+          "kind": "edit",
+          "headline": "a1",
+          "steps": [
+            "r1",
+            "t1",
+            "t2",
+            "s"
+          ],
+          "title": "Looking"
+        },
+        {
+          "id": "a2",
+          "kind": "run",
+          "headline": "a2",
+          "steps": [
+            "t4"
+          ],
+          "title": "Working"
+        },
+        {
+          "id": "a3",
+          "kind": "agent",
+          "headline": "a3",
+          "steps": [
+            "t3"
+          ],
+          "title": "Subagent failed"
+        },
+        {
+          "id": "a4",
+          "kind": "note",
+          "headline": "a4",
+          "steps": [],
+          "title": "Done: all green, see shot and notes. next line"
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "name": "work before any words is titled by what it did",
+      "settled": false,
+      "blocks": [
+        {
+          "id": "u",
+          "role": "user",
+          "text": "Fix the theme"
+        },
+        {
+          "id": "t1",
+          "role": "tool",
+          "title": "Bash",
+          "kind": "execute",
+          "status": "in_progress"
+        },
+        {
+          "id": "t2",
+          "role": "tool",
+          "title": "Read",
+          "kind": "read",
+          "status": "completed",
+          "preview": {
+            "kind": "read",
+            "path": "/w/a.ts"
+          }
+        },
+        {
+          "id": "t3",
+          "role": "tool",
+          "title": "Read",
+          "kind": "read",
+          "status": "completed",
+          "preview": {
+            "kind": "read",
+            "path": "/w/b.ts"
+          }
+        },
+        {
+          "id": "ap",
+          "role": "approval",
+          "text": "Allow Bash",
+          "requestId": "q"
+        }
+      ]
+    },
+    "output": {
+      "items": [
+        {
+          "type": "block",
+          "ids": [
+            "u"
+          ]
+        },
+        {
+          "type": "activity",
+          "ids": [
+            "t1",
+            "t2",
+            "t3",
+            "ap"
+          ]
+        }
+      ],
+      "compaction": [
+        {
+          "type": "block",
+          "ids": [
+            "u"
+          ]
+        },
+        {
+          "type": "activity",
+          "ids": [
+            "t1",
+            "t2",
+            "t3",
+            "ap"
+          ]
+        }
+      ],
+      "initialThinking": -1,
+      "lastActivity": 1,
+      "stillRunning": true,
+      "status": {
+        "key": "approval:ap",
+        "label": "Waiting for approval…",
+        "live": true,
+        "wave": false
+      },
+      "activities": [
+        {
+          "phases": [
+            {
+              "id": "t1",
+              "kind": "research",
+              "headline": null,
+              "steps": [
+                "t1",
+                "t2",
+                "t3",
+                "ap"
+              ],
+              "title": "Ran a command · Read 2 files · Running a tool"
+            }
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "id": "t1",
+          "kind": "research",
+          "headline": null,
+          "steps": [
+            "t1",
+            "t2",
+            "t3",
+            "ap"
+          ],
+          "title": "Ran a command · Read 2 files · Running a tool"
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,22 @@
+{# templates/stock.html #}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Stock</title>
+</head>
+
+<body>
+  <h1>{{ harbor_name }} Stock</h1>
+  <ul>
+  {% for lantern in lanterns %}
+    <li>
+      <em>{{ lantern.name }}:</em> {{ lantern.count }}/{{ shelf_size }}
+    </li>
+  {% endfor %}
+  </ul>
+</body>
+</html>
+
+{# Lantern stock page for the syntax corpus #}

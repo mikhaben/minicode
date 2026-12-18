@@ -1,0 +1,781 @@
+[
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "name": "Studio",
+      "state": {
+        "kind": "connected"
+      },
+      "device": "iPhone",
+      "now": 1793908800000
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "name": "Atlas",
+      "state": {
+        "kind": "connected"
+      },
+      "device": "Mac",
+      "savedAt": 1793649600000,
+      "now": 1793908800000
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "name": "Studio",
+      "state": {
+        "kind": "disconnected"
+      },
+      "device": "iPhone",
+      "now": 1793908800000
+    },
+    "output": {
+      "tone": "info",
+      "title": "Disconnected from Studio",
+      "detail": "Sessions keep running on the machine.",
+      "action": {
+        "kind": "connect",
+        "label": "Connect"
+      }
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "name": "Atlas",
+      "state": {
+        "kind": "disconnected"
+      },
+      "device": "Mac",
+      "savedAt": 1793649600000,
+      "now": 1793908800000
+    },
+    "output": {
+      "tone": "info",
+      "title": "Disconnected from Atlas",
+      "detail": "Sessions keep running on the machine.",
+      "action": {
+        "kind": "connect",
+        "label": "Connect"
+      }
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "name": "Studio",
+      "state": {
+        "kind": "unpaired"
+      },
+      "device": "iPhone",
+      "now": 1793908800000
+    },
+    "output": {
+      "tone": "warn",
+      "title": "Studio needs pairing",
+      "detail": "Studio unpaired this iPhone.",
+      "action": {
+        "kind": "pair",
+        "label": "Pair again"
+      }
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "name": "Atlas",
+      "state": {
+        "kind": "unpaired"
+      },
+      "device": "Mac",
+      "savedAt": 1793649600000,
+      "now": 1793908800000
+    },
+    "output": {
+      "tone": "warn",
+      "title": "Atlas needs pairing",
+      "detail": "Atlas unpaired this Mac.",
+      "action": {
+        "kind": "pair",
+        "label": "Pair again"
+      }
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "name": "Studio",
+      "state": {
+        "kind": "reset"
+      },
+      "device": "iPhone",
+      "now": 1793908800000
+    },
+    "output": {
+      "tone": "warn",
+      "title": "Studio needs pairing",
+      "detail": "This machine was reset. Pair it again.",
+      "action": {
+        "kind": "add",
+        "label": "Pair again"
+      }
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "name": "Atlas",
+      "state": {
+        "kind": "reset"
+      },
+      "device": "Mac",
+      "savedAt": 1793649600000,
+      "now": 1793908800000
+    },
+    "output": {
+      "tone": "warn",
+      "title": "Atlas needs pairing",
+      "detail": "This machine was reset. Pair it again.",
+      "action": {
+        "kind": "add",
+        "label": "Pair again"
+      }
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "name": "Studio",
+      "state": {
+        "kind": "needs-sign-in"
+      },
+      "device": "iPhone",
+      "now": 1793908800000
+    },
+    "output": {
+      "tone": "warn",
+      "title": "Studio needs sign-in",
+      "detail": "SSH asks for a password.",
+      "action": {
+        "kind": "sign-in",
+        "label": "Sign in"
+      }
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "name": "Atlas",
+      "state": {
+        "kind": "needs-sign-in"
+      },
+      "device": "Mac",
+      "savedAt": 1793649600000,
+      "now": 1793908800000
+    },
+    "output": {
+      "tone": "warn",
+      "title": "Atlas needs sign-in",
+      "detail": "SSH asks for a password.",
+      "action": {
+        "kind": "sign-in",
+        "label": "Sign in"
+      }
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "name": "Studio",
+      "state": {
+        "kind": "sign-in-refused"
+      },
+      "device": "iPhone",
+      "now": 1793908800000
+    },
+    "output": {
+      "tone": "warn",
+      "title": "Studio refused sign-in",
+      "detail": "SSH refused the key. Check it in Connections.",
+      "action": {
+        "kind": "sign-in",
+        "label": "Sign in"
+      }
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "name": "Atlas",
+      "state": {
+        "kind": "sign-in-refused"
+      },
+      "device": "Mac",
+      "savedAt": 1793649600000,
+      "now": 1793908800000
+    },
+    "output": {
+      "tone": "warn",
+      "title": "Atlas refused sign-in",
+      "detail": "SSH refused the key. Check it in Connections.",
+      "action": {
+        "kind": "sign-in",
+        "label": "Sign in"
+      }
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "name": "Studio",
+      "state": {
+        "kind": "connecting"
+      },
+      "device": "iPhone",
+      "now": 1793908800000
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "name": "Atlas",
+      "state": {
+        "kind": "connecting"
+      },
+      "device": "Mac",
+      "savedAt": 1793649600000,
+      "now": 1793908800000
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "name": "Studio",
+      "state": {
+        "kind": "connecting",
+        "progress": "Connecting"
+      },
+      "device": "iPhone",
+      "now": 1793908800000
+    },
+    "output": {
+      "tone": "info",
+      "title": "Connecting to Studio",
+      "busy": true
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "name": "Atlas",
+      "state": {
+        "kind": "connecting",
+        "progress": "Connecting"
+      },
+      "device": "Mac",
+      "savedAt": 1793649600000,
+      "now": 1793908800000
+    },
+    "output": {
+      "tone": "info",
+      "title": "Connecting to Atlas",
+      "busy": true
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "name": "Studio",
+      "state": {
+        "kind": "connecting",
+        "progress": "Reconnecting"
+      },
+      "device": "iPhone",
+      "now": 1793908800000
+    },
+    "output": {
+      "tone": "info",
+      "title": "Reconnecting to Studio",
+      "busy": true
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "name": "Atlas",
+      "state": {
+        "kind": "connecting",
+        "progress": "Reconnecting"
+      },
+      "device": "Mac",
+      "savedAt": 1793649600000,
+      "now": 1793908800000
+    },
+    "output": {
+      "tone": "info",
+      "title": "Reconnecting to Atlas",
+      "busy": true
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "name": "Studio",
+      "state": {
+        "kind": "connecting",
+        "progress": "Updating"
+      },
+      "device": "iPhone",
+      "now": 1793908800000
+    },
+    "output": {
+      "tone": "info",
+      "title": "Studio is updating",
+      "busy": true
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "name": "Atlas",
+      "state": {
+        "kind": "connecting",
+        "progress": "Updating"
+      },
+      "device": "Mac",
+      "savedAt": 1793649600000,
+      "now": 1793908800000
+    },
+    "output": {
+      "tone": "info",
+      "title": "Atlas is updating",
+      "busy": true
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "name": "Studio",
+      "state": {
+        "kind": "offline"
+      },
+      "device": "iPhone",
+      "now": 1793908800000
+    },
+    "output": {
+      "tone": "warn",
+      "title": "Studio is offline",
+      "detail": "Not reachable",
+      "action": {
+        "kind": "retry",
+        "label": "Retry"
+      }
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "name": "Atlas",
+      "state": {
+        "kind": "offline"
+      },
+      "device": "Mac",
+      "savedAt": 1793649600000,
+      "now": 1793908800000
+    },
+    "output": {
+      "tone": "warn",
+      "title": "Atlas is offline",
+      "detail": "Last updated 3d ago",
+      "action": {
+        "kind": "retry",
+        "label": "Retry"
+      }
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "name": "Studio",
+      "state": {
+        "kind": "offline",
+        "message": "Not answering"
+      },
+      "device": "iPhone",
+      "now": 1793908800000
+    },
+    "output": {
+      "tone": "warn",
+      "title": "Studio is offline",
+      "detail": "Not answering",
+      "action": {
+        "kind": "retry",
+        "label": "Retry"
+      }
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "name": "Atlas",
+      "state": {
+        "kind": "offline",
+        "message": "Not answering"
+      },
+      "device": "Mac",
+      "savedAt": 1793649600000,
+      "now": 1793908800000
+    },
+    "output": {
+      "tone": "warn",
+      "title": "Atlas is offline",
+      "detail": "Last updated 3d ago",
+      "action": {
+        "kind": "retry",
+        "label": "Retry"
+      }
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "name": "Studio",
+      "state": {
+        "kind": "offline",
+        "lastSeen": 1793908500000,
+        "attempt": 4
+      },
+      "device": "iPhone",
+      "now": 1793908800000
+    },
+    "output": {
+      "tone": "warn",
+      "title": "Studio is offline",
+      "detail": "Reconnecting · attempt 4 · last seen 5m ago",
+      "action": {
+        "kind": "retry",
+        "label": "Retry"
+      }
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "name": "Atlas",
+      "state": {
+        "kind": "offline",
+        "lastSeen": 1793908500000,
+        "attempt": 4
+      },
+      "device": "Mac",
+      "savedAt": 1793649600000,
+      "now": 1793908800000
+    },
+    "output": {
+      "tone": "warn",
+      "title": "Atlas is offline",
+      "detail": "Last updated 3d ago",
+      "action": {
+        "kind": "retry",
+        "label": "Retry"
+      }
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "name": "Studio",
+      "state": {
+        "kind": "offline",
+        "lastSeen": 1793901300000,
+        "network": false
+      },
+      "device": "iPhone",
+      "now": 1793908800000
+    },
+    "output": {
+      "tone": "warn",
+      "title": "Studio is offline",
+      "detail": "Waiting for network · last seen 2h 5m ago",
+      "action": {
+        "kind": "retry",
+        "label": "Retry"
+      }
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "name": "Atlas",
+      "state": {
+        "kind": "offline",
+        "lastSeen": 1793901300000,
+        "network": false
+      },
+      "device": "Mac",
+      "savedAt": 1793649600000,
+      "now": 1793908800000
+    },
+    "output": {
+      "tone": "warn",
+      "title": "Atlas is offline",
+      "detail": "Last updated 3d ago",
+      "action": {
+        "kind": "retry",
+        "label": "Retry"
+      }
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "name": "Studio",
+      "state": {
+        "kind": "offline",
+        "network": false
+      },
+      "device": "iPhone",
+      "now": 1793908800000
+    },
+    "output": {
+      "tone": "warn",
+      "title": "Studio is offline",
+      "detail": "Waiting for network",
+      "action": {
+        "kind": "retry",
+        "label": "Retry"
+      }
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "name": "Atlas",
+      "state": {
+        "kind": "offline",
+        "network": false
+      },
+      "device": "Mac",
+      "savedAt": 1793649600000,
+      "now": 1793908800000
+    },
+    "output": {
+      "tone": "warn",
+      "title": "Atlas is offline",
+      "detail": "Last updated 3d ago",
+      "action": {
+        "kind": "retry",
+        "label": "Retry"
+      }
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "name": "Studio",
+      "state": {
+        "kind": "offline",
+        "lastSeen": 1793908770000,
+        "through": "Studio"
+      },
+      "device": "iPhone",
+      "now": 1793908800000
+    },
+    "output": {
+      "tone": "warn",
+      "title": "Studio is offline",
+      "detail": "Reached through Studio"
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "name": "Atlas",
+      "state": {
+        "kind": "offline",
+        "lastSeen": 1793908770000,
+        "through": "Studio"
+      },
+      "device": "Mac",
+      "savedAt": 1793649600000,
+      "now": 1793908800000
+    },
+    "output": {
+      "tone": "warn",
+      "title": "Atlas is offline",
+      "detail": "Last updated 3d ago"
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "name": "Studio",
+      "state": {
+        "kind": "offline",
+        "message": "This app is older than this machine's backend. Install the latest app.",
+        "update": "app"
+      },
+      "device": "iPhone",
+      "now": 1793908800000
+    },
+    "output": {
+      "tone": "warn",
+      "title": "Can’t connect to Studio",
+      "detail": "This app is older than this machine's backend. Install the latest app."
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "name": "Atlas",
+      "state": {
+        "kind": "offline",
+        "message": "This app is older than this machine's backend. Install the latest app.",
+        "update": "app"
+      },
+      "device": "Mac",
+      "savedAt": 1793649600000,
+      "now": 1793908800000
+    },
+    "output": {
+      "tone": "warn",
+      "title": "Can’t connect to Atlas",
+      "detail": "This app is older than this machine's backend. Install the latest app."
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "name": "Studio",
+      "state": {
+        "kind": "offline",
+        "message": "This machine's backend is older than this app. Update the backend on that machine.",
+        "update": "backend"
+      },
+      "device": "iPhone",
+      "now": 1793908800000
+    },
+    "output": {
+      "tone": "warn",
+      "title": "Can’t connect to Studio",
+      "detail": "This machine's backend is older than this app. Update the backend on that machine.",
+      "action": {
+        "kind": "retry",
+        "label": "Retry"
+      }
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "name": "Atlas",
+      "state": {
+        "kind": "offline",
+        "message": "This machine's backend is older than this app. Update the backend on that machine.",
+        "update": "backend"
+      },
+      "device": "Mac",
+      "savedAt": 1793649600000,
+      "now": 1793908800000
+    },
+    "output": {
+      "tone": "warn",
+      "title": "Can’t connect to Atlas",
+      "detail": "This machine's backend is older than this app. Update the backend on that machine.",
+      "action": {
+        "kind": "retry",
+        "label": "Retry"
+      }
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "name": "Studio",
+      "state": {
+        "kind": "offline",
+        "message": "This app and this machine's backend are incompatible versions. Update both.",
+        "update": "both"
+      },
+      "device": "iPhone",
+      "now": 1793908800000
+    },
+    "output": {
+      "tone": "warn",
+      "title": "Can’t connect to Studio",
+      "detail": "This app and this machine's backend are incompatible versions. Update both.",
+      "action": {
+        "kind": "retry",
+        "label": "Retry"
+      }
+    }
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "name": "Atlas",
+      "state": {
+        "kind": "offline",
+        "message": "This app and this machine's backend are incompatible versions. Update both.",
+        "update": "both"
+      },
+      "device": "Mac",
+      "savedAt": 1793649600000,
+      "now": 1793908800000
+    },
+    "output": {
+      "tone": "warn",
+      "title": "Can’t connect to Atlas",
+      "detail": "This app and this machine's backend are incompatible versions. Update both.",
+      "action": {
+        "kind": "retry",
+        "label": "Retry"
+      }
+    }
+  }
+]

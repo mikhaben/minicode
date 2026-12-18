@@ -1,0 +1,193 @@
+{
+  "source": "server/tests/captures/orca/claude-lifecycle-capture-interrupt-lost.jsonl",
+  "sourceRevision": "orca@c4e8735f45",
+  "scenario": "server/tests/scenarios/claude/import-orca-claude-lifecycle-capture-interrupt-lost.jsonl",
+  "harness": "claude",
+  "captureHeader": {
+    "at": 3,
+    "kind": "meta",
+    "scenario": "interrupt-lost",
+    "providerSessionId": "00000000-0000-4000-8000-00000000c1a0",
+    "note": "Recorded against Claude CLI 2.1.280 through the Agent SDK transport; scrubbed: session id, home paths, API request and message ids, initialize answer; stream_event frames dropped."
+  },
+  "fakeVersion": "2.1.280",
+  "fakeVersionEnv": "MINICODE_FAKE_VERSION_CLAUDE",
+  "sourceCliVersion": "2.1.280",
+  "replayVersionSource": "capture",
+  "driverRecords": [
+    {
+      "sourceLine": 4,
+      "record": {
+        "at": 416,
+        "kind": "dispatch",
+        "clientMessageId": "client-A",
+        "sentUuid": "d0649b29-11d5-45e7-9034-6fb789e78eda",
+        "text": "Reply with text only; do not use any tools. Write the numbers from one to two hundred in English words, one per line, lowercase, nothing else."
+      }
+    },
+    {
+      "sourceLine": 12,
+      "record": {
+        "at": 3137,
+        "kind": "dispatch",
+        "clientMessageId": "client-B",
+        "sentUuid": "0ca6fc96-94c3-4462-9524-a8341729ab91",
+        "text": "Reply with text only; do not use any tools. Reply with exactly: B-DONE"
+      }
+    },
+    {
+      "sourceLine": 14,
+      "record": {
+        "at": 3137,
+        "kind": "control",
+        "request": {
+          "subtype": "interrupt",
+          "cancel_queued": true
+        }
+      }
+    }
+  ],
+  "replayVerified": false,
+  "steps": [
+    {
+      "step": 1,
+      "sourceLine": null,
+      "adaptation": "synthetic adapter: claude/profile.rs launch protocol"
+    },
+    {
+      "step": 2,
+      "sourceLine": null,
+      "adaptation": "synthetic adapter: claude/session.rs:343-348"
+    },
+    {
+      "step": 3,
+      "sourceLine": null,
+      "adaptation": "synthetic adapter: claude/session.rs initialize; 01-plain-turn.jsonl; deterministic first control id mc_1"
+    },
+    {
+      "step": 4,
+      "sourceLine": 2,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 5,
+      "sourceLine": 3,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 6,
+      "sourceLine": 4,
+      "adaptation": "dispatch becomes Minicode user request; subset type only"
+    },
+    {
+      "step": 7,
+      "sourceLine": 5,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 8,
+      "sourceLine": 6,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 9,
+      "sourceLine": 7,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 10,
+      "sourceLine": 8,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 11,
+      "sourceLine": 9,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 12,
+      "sourceLine": 10,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 13,
+      "sourceLine": 11,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 14,
+      "sourceLine": 12,
+      "adaptation": "dispatch becomes Minicode user request; subset type only"
+    },
+    {
+      "step": 15,
+      "sourceLine": 13,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 16,
+      "sourceLine": 14,
+      "adaptation": "Orca interrupt maps to supported CLI interrupt; cancel_queued is advertised by captured init capabilities"
+    },
+    {
+      "step": 17,
+      "sourceLine": 15,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 18,
+      "sourceLine": 17,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 19,
+      "sourceLine": 18,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 20,
+      "sourceLine": 19,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 21,
+      "sourceLine": 20,
+      "adaptation": "captured CLI frame unchanged"
+    }
+  ],
+  "retainedRecords": [
+    {
+      "sourceLine": 1,
+      "reason": "capture metadata; no process exit inferred from recorder shutdown",
+      "record": {
+        "at": 3,
+        "kind": "meta",
+        "scenario": "interrupt-lost",
+        "providerSessionId": "00000000-0000-4000-8000-00000000c1a0",
+        "note": "Recorded against Claude CLI 2.1.280 through the Agent SDK transport; scrubbed: session id, home paths, API request and message ids, initialize answer; stream_event frames dropped."
+      },
+      "rawRecord": "{\"at\": 3, \"kind\": \"meta\", \"scenario\": \"interrupt-lost\", \"providerSessionId\": \"00000000-0000-4000-8000-00000000c1a0\", \"note\": \"Recorded against Claude CLI 2.1.280 through the Agent SDK transport; scrubbed: session id, home paths, API request and message ids, initialize answer; stream_event frames dropped.\"}"
+    },
+    {
+      "sourceLine": 16,
+      "reason": "Orca SDK control answer retained as adapter metadata; no CLI response envelope/request_id; Minicode interrupt does not await a control answer (claude/session.rs:484-506)",
+      "record": {
+        "at": 3138,
+        "kind": "control-answer",
+        "response": {
+          "still_queued": [],
+          "cancelled": [
+            "0ca6fc96-94c3-4462-9524-a8341729ab91"
+          ]
+        }
+      },
+      "rawRecord": "{\"at\": 3138, \"kind\": \"control-answer\", \"response\": {\"still_queued\": [], \"cancelled\": [\"0ca6fc96-94c3-4462-9524-a8341729ab91\"]}}"
+    }
+  ],
+  "replayBlockers": [],
+  "constraints": [
+    "No capture timestamps become sleeps.",
+    "Raw originals are unchanged.",
+    "Synthetic adapter replies are not captured CLI output."
+  ]
+}

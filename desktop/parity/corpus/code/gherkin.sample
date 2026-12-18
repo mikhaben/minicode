@@ -1,0 +1,22 @@
+Feature: Lantern checkout
+  Shoppers pay for the lanterns in their basket.
+
+  Background:
+    Given the shop sells lanterns for 9 credits each
+
+  Scenario Outline: Paying with a stored card
+    Given a basket holding <count> lanterns
+    And a stored card ending in "4242"
+    When the shopper confirms the order
+    Then the receipt shows <total> credits
+
+    Examples:
+      | count | total |
+      |     2 |    18 |
+      |     5 |    45 |
+
+  # A declined card keeps the basket intact.
+  Scenario: Declined card
+    Given a basket holding 3 lanterns
+    When the bank declines the card
+    Then the basket still holds 3 lanterns

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "replay-badge",
+  "name": "Replay badge",
+  "version": "1.0.0",
+  "description": "Synthetic badge drawn from its settings.",
+  "badges": [{ "key": "status", "command": ["./status.sh"] }],
+  "settings": [
+    { "id": "pill", "kind": "text", "label": "Pill text", "default": "" },
+    {
+      "id": "style", "kind": "select", "label": "Style",
+      "options": [{ "value": "plain", "label": "Plain" }, { "value": "brackets", "label": "In brackets" }],
+      "default": "plain"
+    },
+    { "id": "ready", "kind": "toggle", "label": "Say ready", "default": false }
+  ]
+}

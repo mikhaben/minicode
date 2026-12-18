@@ -1,0 +1,15 @@
+[
+  {
+    "messages": [
+      "I'll delegate that to the explore subagent.",
+      "The current directory contains a single file, `hello.txt` (plus the `.git` directory)."
+    ],
+    "tools": [
+      {
+        "id": "ses_f14862990ffe1Cj3Y1mn0nJq0R:call_function_okrf3eahp2li_1",
+        "title": "Subagent",
+        "status": "completed"
+      }
+    ]
+  }
+]

@@ -1,0 +1,74 @@
+[
+  {
+    "input": {
+      "attributes": {}
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "attributes": {
+        "app:minicode": {
+          "mascot": "frog"
+        }
+      }
+    },
+    "output": "frog"
+  },
+  {
+    "input": {
+      "attributes": {
+        "module:agents": {
+          "mascot": "owl"
+        }
+      }
+    },
+    "output": "owl"
+  },
+  {
+    "input": {
+      "attributes": {
+        "app:minicode": {
+          "mascot": "frog"
+        },
+        "module:agents": {
+          "mascot": "owl"
+        }
+      }
+    },
+    "output": "frog"
+  },
+  {
+    "input": {
+      "attributes": {
+        "app:minicode": {
+          "mascot": 3
+        },
+        "module:agents": {
+          "mascot": "owl"
+        }
+      }
+    },
+    "output": "owl"
+  },
+  {
+    "input": {
+      "attributes": {
+        "app:minicode": {
+          "mascot": true
+        }
+      }
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "attributes": {
+        "app:minibot": {
+          "mascot": "cat"
+        }
+      }
+    },
+    "output": null
+  }
+]

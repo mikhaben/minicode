@@ -1,0 +1,20 @@
+only_rules:
+  - file_length
+  - custom_rules
+file_length:
+  warning: 1000
+  error: 1000
+custom_rules:
+  no_comments:
+    name: "No comments"
+    regex: '(//|/\*)'
+    match_kinds: [comment, comment.mark, comment.url, doccomment, doccomment.field]
+    excluded: '(^|/)Package\.swift$'
+    message: "Comments are banned. Say it with a name, a type, a precondition message or a test; the reason for a change goes in the commit message."
+    severity: error
+  provider_folder:
+    name: "Provider storage"
+    regex: '["/]\.(claude|codex|opencode|gemini|pi/agent|config/opencode|local/share/opencode)([./"]|$)'
+    match_kinds: [string]
+    message: "Read provider data through the machine daemon."
+    severity: error

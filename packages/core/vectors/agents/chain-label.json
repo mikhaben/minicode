@@ -1,0 +1,314 @@
+[
+  {
+    "input": {
+      "name": "a direct child is its own title",
+      "rows": [
+        {
+          "id": "child",
+          "title": "Child",
+          "parentSessionId": "root"
+        },
+        {
+          "id": "grand",
+          "title": "Grand",
+          "parentSessionId": "child"
+        },
+        {
+          "id": "great",
+          "title": "Great",
+          "parentSessionId": "grand"
+        },
+        {
+          "id": "deep",
+          "title": "Deep",
+          "parentSessionId": "great"
+        },
+        {
+          "id": "loose",
+          "title": "Loose",
+          "parentSessionId": "elsewhere"
+        },
+        {
+          "id": "orphan",
+          "title": "Orphan"
+        }
+      ],
+      "rootId": "root",
+      "sessionId": "child"
+    },
+    "output": "Child"
+  },
+  {
+    "input": {
+      "name": "a grandchild chains from the root's child",
+      "rows": [
+        {
+          "id": "child",
+          "title": "Child",
+          "parentSessionId": "root"
+        },
+        {
+          "id": "grand",
+          "title": "Grand",
+          "parentSessionId": "child"
+        },
+        {
+          "id": "great",
+          "title": "Great",
+          "parentSessionId": "grand"
+        },
+        {
+          "id": "deep",
+          "title": "Deep",
+          "parentSessionId": "great"
+        },
+        {
+          "id": "loose",
+          "title": "Loose",
+          "parentSessionId": "elsewhere"
+        },
+        {
+          "id": "orphan",
+          "title": "Orphan"
+        }
+      ],
+      "rootId": "root",
+      "sessionId": "grand"
+    },
+    "output": "Child › Grand"
+  },
+  {
+    "input": {
+      "name": "the deepest followed level still chains",
+      "rows": [
+        {
+          "id": "child",
+          "title": "Child",
+          "parentSessionId": "root"
+        },
+        {
+          "id": "grand",
+          "title": "Grand",
+          "parentSessionId": "child"
+        },
+        {
+          "id": "great",
+          "title": "Great",
+          "parentSessionId": "grand"
+        },
+        {
+          "id": "deep",
+          "title": "Deep",
+          "parentSessionId": "great"
+        },
+        {
+          "id": "loose",
+          "title": "Loose",
+          "parentSessionId": "elsewhere"
+        },
+        {
+          "id": "orphan",
+          "title": "Orphan"
+        }
+      ],
+      "rootId": "root",
+      "sessionId": "great"
+    },
+    "output": "Child › Grand › Great"
+  },
+  {
+    "input": {
+      "name": "past the depth limit only the title is left",
+      "rows": [
+        {
+          "id": "child",
+          "title": "Child",
+          "parentSessionId": "root"
+        },
+        {
+          "id": "grand",
+          "title": "Grand",
+          "parentSessionId": "child"
+        },
+        {
+          "id": "great",
+          "title": "Great",
+          "parentSessionId": "grand"
+        },
+        {
+          "id": "deep",
+          "title": "Deep",
+          "parentSessionId": "great"
+        },
+        {
+          "id": "loose",
+          "title": "Loose",
+          "parentSessionId": "elsewhere"
+        },
+        {
+          "id": "orphan",
+          "title": "Orphan"
+        }
+      ],
+      "rootId": "root",
+      "sessionId": "deep"
+    },
+    "output": "Deep"
+  },
+  {
+    "input": {
+      "name": "a session outside the root is its own title",
+      "rows": [
+        {
+          "id": "child",
+          "title": "Child",
+          "parentSessionId": "root"
+        },
+        {
+          "id": "grand",
+          "title": "Grand",
+          "parentSessionId": "child"
+        },
+        {
+          "id": "great",
+          "title": "Great",
+          "parentSessionId": "grand"
+        },
+        {
+          "id": "deep",
+          "title": "Deep",
+          "parentSessionId": "great"
+        },
+        {
+          "id": "loose",
+          "title": "Loose",
+          "parentSessionId": "elsewhere"
+        },
+        {
+          "id": "orphan",
+          "title": "Orphan"
+        }
+      ],
+      "rootId": "root",
+      "sessionId": "loose"
+    },
+    "output": "Loose"
+  },
+  {
+    "input": {
+      "name": "a parentless session is its own title",
+      "rows": [
+        {
+          "id": "child",
+          "title": "Child",
+          "parentSessionId": "root"
+        },
+        {
+          "id": "grand",
+          "title": "Grand",
+          "parentSessionId": "child"
+        },
+        {
+          "id": "great",
+          "title": "Great",
+          "parentSessionId": "grand"
+        },
+        {
+          "id": "deep",
+          "title": "Deep",
+          "parentSessionId": "great"
+        },
+        {
+          "id": "loose",
+          "title": "Loose",
+          "parentSessionId": "elsewhere"
+        },
+        {
+          "id": "orphan",
+          "title": "Orphan"
+        }
+      ],
+      "rootId": "root",
+      "sessionId": "orphan"
+    },
+    "output": "Orphan"
+  },
+  {
+    "input": {
+      "name": "an unlisted session has no label",
+      "rows": [
+        {
+          "id": "child",
+          "title": "Child",
+          "parentSessionId": "root"
+        },
+        {
+          "id": "grand",
+          "title": "Grand",
+          "parentSessionId": "child"
+        },
+        {
+          "id": "great",
+          "title": "Great",
+          "parentSessionId": "grand"
+        },
+        {
+          "id": "deep",
+          "title": "Deep",
+          "parentSessionId": "great"
+        },
+        {
+          "id": "loose",
+          "title": "Loose",
+          "parentSessionId": "elsewhere"
+        },
+        {
+          "id": "orphan",
+          "title": "Orphan"
+        }
+      ],
+      "rootId": "root",
+      "sessionId": "missing"
+    },
+    "output": ""
+  },
+  {
+    "input": {
+      "name": "a nested root chains below it",
+      "rows": [
+        {
+          "id": "child",
+          "title": "Child",
+          "parentSessionId": "root"
+        },
+        {
+          "id": "grand",
+          "title": "Grand",
+          "parentSessionId": "child"
+        },
+        {
+          "id": "great",
+          "title": "Great",
+          "parentSessionId": "grand"
+        },
+        {
+          "id": "deep",
+          "title": "Deep",
+          "parentSessionId": "great"
+        },
+        {
+          "id": "loose",
+          "title": "Loose",
+          "parentSessionId": "elsewhere"
+        },
+        {
+          "id": "orphan",
+          "title": "Orphan"
+        }
+      ],
+      "rootId": "child",
+      "sessionId": "great"
+    },
+    "output": "Grand › Great"
+  }
+]

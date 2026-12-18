@@ -1,0 +1,104 @@
+[
+  {
+    "input": {
+      "locale": "en",
+      "names": [
+        "zebra",
+        "éclair",
+        "Eclair",
+        "eclair",
+        "Éclair",
+        "Alpha",
+        "alpha",
+        "äpfel",
+        "apple"
+      ]
+    },
+    "output": [
+      "alpha",
+      "Alpha",
+      "äpfel",
+      "apple",
+      "eclair",
+      "Eclair",
+      "éclair",
+      "Éclair",
+      "zebra"
+    ]
+  },
+  {
+    "input": {
+      "locale": "en",
+      "names": [
+        "résumé",
+        "Resume",
+        "resume",
+        "Résumé",
+        "_file",
+        "file-2",
+        "file-10",
+        "file",
+        "File"
+      ]
+    },
+    "output": [
+      "_file",
+      "file",
+      "File",
+      "file-10",
+      "file-2",
+      "resume",
+      "Resume",
+      "résumé",
+      "Résumé"
+    ]
+  },
+  {
+    "input": {
+      "locale": "en",
+      "names": [
+        "é",
+        "é",
+        "z",
+        "Z",
+        "ø",
+        "o",
+        "Ö",
+        "oe"
+      ]
+    },
+    "output": [
+      "é",
+      "é",
+      "o",
+      "Ö",
+      "ø",
+      "oe",
+      "z",
+      "Z"
+    ]
+  },
+  {
+    "input": {
+      "locale": "en",
+      "names": [
+        "zebra",
+        "éclair",
+        "Alpha",
+        "alpha",
+        "Éclair",
+        "Résumé",
+        "resume"
+      ]
+    },
+    "output": [
+      "alpha",
+      "Alpha",
+      "éclair",
+      "Éclair",
+      "resume",
+      "Résumé",
+      "zebra"
+    ]
+  }
+]

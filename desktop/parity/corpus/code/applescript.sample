@@ -1,0 +1,19 @@
+tell application "Contacts"
+
+    set guestList to name of every person whose organization is not missing value
+
+    choose from list guestList with prompt "Who should get a lantern?"
+
+    if the result is not false then
+
+        set aGuest to item 1 of the result
+
+        set theCompany to organization of person named aGuest
+
+        display dialog aGuest & " works at " & theCompany & " and gets a lantern"
+
+    end if
+
+end tell
+
+-- Lantern gift picker for the syntax corpus

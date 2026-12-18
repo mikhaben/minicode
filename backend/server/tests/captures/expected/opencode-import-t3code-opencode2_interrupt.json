@@ -1,0 +1,14 @@
+[
+  {
+    "messages": [
+      "I'll run that now."
+    ],
+    "tools": [
+      {
+        "id": "ses_f148c8240ffegmJ5ZhqhyYOcSH:call_function_1swk4r27uraj_1",
+        "title": "sleep 60 && echo LATE",
+        "status": "running"
+      }
+    ]
+  }
+]

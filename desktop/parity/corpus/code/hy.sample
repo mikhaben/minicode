@@ -1,0 +1,28 @@
+(setv total (* 3 7))
+(setv [first-name last-name] ["ada" "lovelace"])
+(setv  width 80  height 24)
+
+(sorted ["pear" "Fig" "apple"]
+  :key (fn [s] (.lower s)))
+
+(defn greet [name [greeting "hello"] #* extras #** options]
+  (print f"{greeting}, {name}!" #* extras))
+
+(with [f (open "notes.txt" "w")]
+  (for [line ["one" "two"]]
+    (.write f (+ line "\n"))))
+
+(setv squares (dfor
+  n (range 5)
+  :if (% n 2)
+  n (** n 2)))
+
+(defmacro unless [test #* body]
+  `(when (not ~test)
+    ~@body))
+
+(unless (> total 100)
+  (print "Still small:" total))
+
+;; keywords, a set and a dictionary
+(print {"w" width :h height} #{1 2 3})

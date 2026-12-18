@@ -1,0 +1,2 @@
+{"expect_args_contain": ["--session", "pi-gone"]}
+{"exit": 1}

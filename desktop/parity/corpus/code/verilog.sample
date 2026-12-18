@@ -1,0 +1,29 @@
+// File : tb_shift.v
+module tb_shift ();
+
+    reg        clk;
+    reg        load;
+    reg  [7:0] data;
+    wire       serial;
+
+    // Connect the shift register
+    shift_reg  sr0 (   .clk (clk),
+            .load (load),
+            .data (data),
+            .serial (serial));
+
+    // 50 MHz clock with a 20 ns period
+    always #10 clk = ~clk;
+
+    initial begin
+    clk = 1'b0;
+    load <= 1'b1;
+    data <= 8'hA5;
+
+    #20 load <= 1'b0;
+    #160    data <= 8'b0101_1100;
+    #20     load <= 1'b1;
+    #20     load <= 1'b0;
+    #200    $display("shifted out %b", serial);
+    end
+endmodule

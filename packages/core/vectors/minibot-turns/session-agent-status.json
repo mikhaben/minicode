@@ -1,0 +1,393 @@
+[
+  {
+    "input": {
+      "name": "running with a followed turn",
+      "row": {
+        "status": "running"
+      },
+      "session": {
+        "id": "home",
+        "cwd": "/synthetic",
+        "title": "Mini",
+        "harness": "claude",
+        "model": "claude:sonnet-5",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "busy": true,
+        "blocks": [
+          {
+            "id": "u",
+            "role": "user",
+            "text": "Go",
+            "turn": {
+              "runId": "r",
+              "state": "running"
+            }
+          },
+          {
+            "id": "a1",
+            "role": "assistant",
+            "text": "Starting."
+          },
+          {
+            "id": "t1",
+            "role": "tool",
+            "title": "Bash",
+            "kind": "execute",
+            "status": "in_progress"
+          },
+          {
+            "id": "r1",
+            "role": "reasoning",
+            "text": "Hmm",
+            "streaming": true
+          }
+        ]
+      }
+    },
+    "output": {
+      "row": "running",
+      "view": {
+        "kind": "running",
+        "work": {
+          "key": "Pondering…",
+          "label": "Pondering…",
+          "live": true,
+          "wave": true
+        },
+        "tone": "run",
+        "outcome": null,
+        "tag": null
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "running before any turn",
+      "row": {
+        "status": "running",
+        "latestTurn": {
+          "runId": "r",
+          "state": "running",
+          "lastUserInputAt": 1
+        }
+      },
+      "session": {
+        "id": "home",
+        "cwd": "/synthetic",
+        "title": "Mini",
+        "harness": "claude",
+        "model": "claude:sonnet-5",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "busy": true,
+        "blocks": []
+      }
+    },
+    "output": {
+      "row": "running",
+      "view": {
+        "kind": "running",
+        "work": {
+          "key": "thinking",
+          "label": "Thinking…",
+          "live": true,
+          "wave": true
+        },
+        "tone": "run",
+        "tag": "Messaged by you",
+        "outcome": null
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "a settled feed with a running row",
+      "row": {
+        "status": "running"
+      },
+      "session": {
+        "id": "home",
+        "cwd": "/synthetic",
+        "title": "Mini",
+        "harness": "claude",
+        "model": "claude:sonnet-5",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "blocks": [
+          {
+            "id": "u",
+            "role": "user",
+            "text": "Go",
+            "turn": {
+              "runId": "r",
+              "state": "settled"
+            }
+          },
+          {
+            "id": "t1",
+            "role": "tool",
+            "title": "Read",
+            "kind": "read",
+            "status": "completed",
+            "preview": {
+              "kind": "read",
+              "path": "/w/a.ts"
+            }
+          },
+          {
+            "id": "a1",
+            "role": "assistant",
+            "text": "Read it."
+          },
+          {
+            "id": "t2",
+            "role": "tool",
+            "title": "Bash",
+            "kind": "execute",
+            "status": "completed"
+          },
+          {
+            "id": "t3",
+            "role": "tool",
+            "title": "Bash",
+            "kind": "execute",
+            "status": "failed"
+          },
+          {
+            "id": "a2",
+            "role": "assistant",
+            "text": "Done."
+          }
+        ]
+      }
+    },
+    "output": {
+      "row": "running",
+      "view": {
+        "kind": "running",
+        "work": {
+          "key": "Pondering…",
+          "label": "Pondering…",
+          "live": true,
+          "wave": true
+        },
+        "tone": "run",
+        "outcome": null,
+        "tag": null
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "background from the session",
+      "row": {
+        "backgroundTasks": 1
+      },
+      "session": {
+        "id": "home",
+        "cwd": "/synthetic",
+        "title": "Mini",
+        "harness": "claude",
+        "model": "claude:sonnet-5",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "backgroundTasks": [
+          "pnpm dev"
+        ],
+        "backgroundAgents": 0,
+        "blocks": []
+      }
+    },
+    "output": {
+      "row": "background",
+      "view": {
+        "kind": "background",
+        "work": {
+          "key": "background",
+          "label": "Background command · pnpm dev…",
+          "live": true,
+          "wave": true
+        },
+        "tone": "background",
+        "outcome": null,
+        "tag": null
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "a compaction is skipped",
+      "row": {
+        "status": "running"
+      },
+      "session": {
+        "id": "home",
+        "cwd": "/synthetic",
+        "title": "Mini",
+        "harness": "claude",
+        "model": "claude:sonnet-5",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "busy": true,
+        "blocks": [
+          {
+            "id": "u",
+            "role": "user",
+            "text": "Go",
+            "turn": {
+              "runId": "r",
+              "state": "settled"
+            }
+          },
+          {
+            "id": "t1",
+            "role": "tool",
+            "title": "Bash",
+            "kind": "execute",
+            "status": "completed"
+          },
+          {
+            "id": "c",
+            "role": "user",
+            "text": "/compact",
+            "turn": {
+              "runId": "rc",
+              "state": "running"
+            },
+            "compaction": {
+              "origin": "automatic"
+            }
+          }
+        ]
+      }
+    },
+    "output": {
+      "row": "running",
+      "view": {
+        "kind": "running",
+        "work": {
+          "key": "Running command…",
+          "label": "Running command…",
+          "live": true,
+          "wave": true
+        },
+        "tone": "run",
+        "outcome": null,
+        "tag": null
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "done",
+      "row": {
+        "latestTurn": {
+          "runId": "r",
+          "state": "settled"
+        }
+      },
+      "session": {
+        "id": "home",
+        "cwd": "/synthetic",
+        "title": "Mini",
+        "harness": "claude",
+        "model": "claude:sonnet-5",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "blocks": [
+          {
+            "id": "u",
+            "role": "user",
+            "text": "Go",
+            "turn": {
+              "runId": "r",
+              "state": "settled"
+            }
+          },
+          {
+            "id": "t1",
+            "role": "tool",
+            "title": "Read",
+            "kind": "read",
+            "status": "completed",
+            "preview": {
+              "kind": "read",
+              "path": "/w/a.ts"
+            }
+          },
+          {
+            "id": "a1",
+            "role": "assistant",
+            "text": "Read it."
+          },
+          {
+            "id": "t2",
+            "role": "tool",
+            "title": "Bash",
+            "kind": "execute",
+            "status": "completed"
+          },
+          {
+            "id": "t3",
+            "role": "tool",
+            "title": "Bash",
+            "kind": "execute",
+            "status": "failed"
+          },
+          {
+            "id": "a2",
+            "role": "assistant",
+            "text": "Done."
+          }
+        ]
+      }
+    },
+    "output": {
+      "row": "ended",
+      "view": {
+        "kind": "ended",
+        "work": {
+          "key": "done",
+          "label": "Done",
+          "live": false,
+          "wave": false
+        },
+        "tone": "done",
+        "outcome": "done",
+        "tag": null
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "idle",
+      "row": {},
+      "session": {
+        "id": "home",
+        "cwd": "/synthetic",
+        "title": "Mini",
+        "harness": "claude",
+        "model": "claude:sonnet-5",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "blocks": []
+      }
+    },
+    "output": {
+      "row": "none",
+      "view": {
+        "kind": "quiet",
+        "work": {
+          "key": "idle",
+          "label": "Idle",
+          "live": false,
+          "wave": false
+        },
+        "tone": "quiet",
+        "outcome": null,
+        "tag": null
+      }
+    }
+  }
+]

@@ -1,0 +1,5 @@
+{"expect_args_contain": ["--no-session-persistence", "--strict-mcp-config", "--mcp-config", "{\"mcpServers\":{}}", "--settings", "{\"disableAllHooks\":true}", "--session-id"]}
+{"expect_stdin": {"type": "control_request", "request_id": "mc_catalog_init", "request": {"subtype": "initialize"}}}
+{"emit": {"type": "control_response", "response": {"subtype": "success", "request_id": "mc_catalog_init", "response": {}}}}
+{"expect_stdin": {"type": "control_request", "request_id": "mc_list_models", "request": {"subtype": "list_models"}}}
+{"emit": {"type": "control_response", "response": {"subtype": "error", "request_id": "mc_list_models", "error": "Unknown control request subtype: list_models"}}}

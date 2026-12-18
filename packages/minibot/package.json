@@ -1,0 +1,39 @@
+{
+  "name": "@minicode/minibot",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./react": "./src/react.tsx",
+    "./demo": "./src/demo.ts",
+    "./demoReact": "./src/demoReact.tsx",
+    "./mockWorld": "./src/mockWorld.ts",
+    "./testing": "./src/testing.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "test": "NODE_OPTIONS=--no-experimental-webstorage jest --runInBand"
+  },
+  "dependencies": {
+    "@minicode/client": "workspace:*",
+    "@minicode/core": "workspace:*",
+    "@minicode/protocol": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": "catalog:"
+  },
+  "devDependencies": {
+    "@minicode/host": "workspace:*",
+    "react": "catalog:native",
+    "react-native": "catalog:native",
+    "expo": "catalog:native",
+    "jest": "catalog:native",
+    "jest-expo": "catalog:native",
+    "babel-preset-expo": "catalog:native",
+    "@testing-library/react-native": "catalog:native",
+    "@types/react": "catalog:",
+    "@types/jest": "catalog:native",
+    "typescript": "catalog:tooling",
+    "test-renderer": "catalog:native"
+  }
+}

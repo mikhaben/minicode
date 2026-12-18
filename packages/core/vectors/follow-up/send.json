@@ -1,0 +1,710 @@
+[
+  {
+    "input": {
+      "busy": false,
+      "behavior": "steer",
+      "harness": "claude",
+      "resendEdited": false
+    },
+    "output": {
+      "method": "sessions.send",
+      "place": "transcript"
+    }
+  },
+  {
+    "input": {
+      "busy": false,
+      "behavior": "steer",
+      "harness": "claude",
+      "resendEdited": true
+    },
+    "output": {
+      "method": "sessions.editLastTurn",
+      "place": "transcript"
+    }
+  },
+  {
+    "input": {
+      "busy": false,
+      "behavior": "steer",
+      "harness": "codex",
+      "resendEdited": false
+    },
+    "output": {
+      "method": "sessions.send",
+      "place": "transcript"
+    }
+  },
+  {
+    "input": {
+      "busy": false,
+      "behavior": "steer",
+      "harness": "codex",
+      "resendEdited": true
+    },
+    "output": {
+      "method": "sessions.editLastTurn",
+      "place": "transcript"
+    }
+  },
+  {
+    "input": {
+      "busy": false,
+      "behavior": "steer",
+      "harness": "opencode",
+      "resendEdited": false
+    },
+    "output": {
+      "method": "sessions.send",
+      "place": "transcript"
+    }
+  },
+  {
+    "input": {
+      "busy": false,
+      "behavior": "steer",
+      "harness": "opencode",
+      "resendEdited": true
+    },
+    "output": {
+      "method": "sessions.editLastTurn",
+      "place": "transcript"
+    }
+  },
+  {
+    "input": {
+      "busy": false,
+      "behavior": "steer",
+      "harness": "pi",
+      "resendEdited": false
+    },
+    "output": {
+      "method": "sessions.send",
+      "place": "transcript"
+    }
+  },
+  {
+    "input": {
+      "busy": false,
+      "behavior": "steer",
+      "harness": "pi",
+      "resendEdited": true
+    },
+    "output": {
+      "method": "sessions.editLastTurn",
+      "place": "transcript"
+    }
+  },
+  {
+    "input": {
+      "busy": false,
+      "behavior": "steer",
+      "harness": "antigravity",
+      "resendEdited": false
+    },
+    "output": {
+      "method": "sessions.send",
+      "place": "transcript"
+    }
+  },
+  {
+    "input": {
+      "busy": false,
+      "behavior": "steer",
+      "harness": "antigravity",
+      "resendEdited": true
+    },
+    "output": {
+      "method": "sessions.editLastTurn",
+      "place": "transcript"
+    }
+  },
+  {
+    "input": {
+      "busy": false,
+      "behavior": "queue",
+      "harness": "claude",
+      "resendEdited": false
+    },
+    "output": {
+      "method": "sessions.send",
+      "place": "transcript"
+    }
+  },
+  {
+    "input": {
+      "busy": false,
+      "behavior": "queue",
+      "harness": "claude",
+      "resendEdited": true
+    },
+    "output": {
+      "method": "sessions.editLastTurn",
+      "place": "transcript"
+    }
+  },
+  {
+    "input": {
+      "busy": false,
+      "behavior": "queue",
+      "harness": "codex",
+      "resendEdited": false
+    },
+    "output": {
+      "method": "sessions.send",
+      "place": "transcript"
+    }
+  },
+  {
+    "input": {
+      "busy": false,
+      "behavior": "queue",
+      "harness": "codex",
+      "resendEdited": true
+    },
+    "output": {
+      "method": "sessions.editLastTurn",
+      "place": "transcript"
+    }
+  },
+  {
+    "input": {
+      "busy": false,
+      "behavior": "queue",
+      "harness": "opencode",
+      "resendEdited": false
+    },
+    "output": {
+      "method": "sessions.send",
+      "place": "transcript"
+    }
+  },
+  {
+    "input": {
+      "busy": false,
+      "behavior": "queue",
+      "harness": "opencode",
+      "resendEdited": true
+    },
+    "output": {
+      "method": "sessions.editLastTurn",
+      "place": "transcript"
+    }
+  },
+  {
+    "input": {
+      "busy": false,
+      "behavior": "queue",
+      "harness": "pi",
+      "resendEdited": false
+    },
+    "output": {
+      "method": "sessions.send",
+      "place": "transcript"
+    }
+  },
+  {
+    "input": {
+      "busy": false,
+      "behavior": "queue",
+      "harness": "pi",
+      "resendEdited": true
+    },
+    "output": {
+      "method": "sessions.editLastTurn",
+      "place": "transcript"
+    }
+  },
+  {
+    "input": {
+      "busy": false,
+      "behavior": "queue",
+      "harness": "antigravity",
+      "resendEdited": false
+    },
+    "output": {
+      "method": "sessions.send",
+      "place": "transcript"
+    }
+  },
+  {
+    "input": {
+      "busy": false,
+      "behavior": "queue",
+      "harness": "antigravity",
+      "resendEdited": true
+    },
+    "output": {
+      "method": "sessions.editLastTurn",
+      "place": "transcript"
+    }
+  },
+  {
+    "input": {
+      "busy": false,
+      "harness": "claude",
+      "resendEdited": false
+    },
+    "output": {
+      "method": "sessions.send",
+      "place": "transcript"
+    }
+  },
+  {
+    "input": {
+      "busy": false,
+      "harness": "claude",
+      "resendEdited": true
+    },
+    "output": {
+      "method": "sessions.editLastTurn",
+      "place": "transcript"
+    }
+  },
+  {
+    "input": {
+      "busy": false,
+      "harness": "codex",
+      "resendEdited": false
+    },
+    "output": {
+      "method": "sessions.send",
+      "place": "transcript"
+    }
+  },
+  {
+    "input": {
+      "busy": false,
+      "harness": "codex",
+      "resendEdited": true
+    },
+    "output": {
+      "method": "sessions.editLastTurn",
+      "place": "transcript"
+    }
+  },
+  {
+    "input": {
+      "busy": false,
+      "harness": "opencode",
+      "resendEdited": false
+    },
+    "output": {
+      "method": "sessions.send",
+      "place": "transcript"
+    }
+  },
+  {
+    "input": {
+      "busy": false,
+      "harness": "opencode",
+      "resendEdited": true
+    },
+    "output": {
+      "method": "sessions.editLastTurn",
+      "place": "transcript"
+    }
+  },
+  {
+    "input": {
+      "busy": false,
+      "harness": "pi",
+      "resendEdited": false
+    },
+    "output": {
+      "method": "sessions.send",
+      "place": "transcript"
+    }
+  },
+  {
+    "input": {
+      "busy": false,
+      "harness": "pi",
+      "resendEdited": true
+    },
+    "output": {
+      "method": "sessions.editLastTurn",
+      "place": "transcript"
+    }
+  },
+  {
+    "input": {
+      "busy": false,
+      "harness": "antigravity",
+      "resendEdited": false
+    },
+    "output": {
+      "method": "sessions.send",
+      "place": "transcript"
+    }
+  },
+  {
+    "input": {
+      "busy": false,
+      "harness": "antigravity",
+      "resendEdited": true
+    },
+    "output": {
+      "method": "sessions.editLastTurn",
+      "place": "transcript"
+    }
+  },
+  {
+    "input": {
+      "busy": true,
+      "behavior": "steer",
+      "harness": "claude",
+      "resendEdited": false
+    },
+    "output": {
+      "method": "sessions.steer",
+      "place": "queueFirst"
+    }
+  },
+  {
+    "input": {
+      "busy": true,
+      "behavior": "steer",
+      "harness": "claude",
+      "resendEdited": true
+    },
+    "output": {
+      "method": "sessions.editLastTurn",
+      "place": "transcript"
+    }
+  },
+  {
+    "input": {
+      "busy": true,
+      "behavior": "steer",
+      "harness": "codex",
+      "resendEdited": false
+    },
+    "output": {
+      "method": "sessions.steer",
+      "place": "transcript"
+    }
+  },
+  {
+    "input": {
+      "busy": true,
+      "behavior": "steer",
+      "harness": "codex",
+      "resendEdited": true
+    },
+    "output": {
+      "method": "sessions.editLastTurn",
+      "place": "transcript"
+    }
+  },
+  {
+    "input": {
+      "busy": true,
+      "behavior": "steer",
+      "harness": "opencode",
+      "resendEdited": false
+    },
+    "output": {
+      "method": "sessions.steer",
+      "place": "queueFirst"
+    }
+  },
+  {
+    "input": {
+      "busy": true,
+      "behavior": "steer",
+      "harness": "opencode",
+      "resendEdited": true
+    },
+    "output": {
+      "method": "sessions.editLastTurn",
+      "place": "transcript"
+    }
+  },
+  {
+    "input": {
+      "busy": true,
+      "behavior": "steer",
+      "harness": "pi",
+      "resendEdited": false
+    },
+    "output": {
+      "method": "sessions.steer",
+      "place": "queueFirst"
+    }
+  },
+  {
+    "input": {
+      "busy": true,
+      "behavior": "steer",
+      "harness": "pi",
+      "resendEdited": true
+    },
+    "output": {
+      "method": "sessions.editLastTurn",
+      "place": "transcript"
+    }
+  },
+  {
+    "input": {
+      "busy": true,
+      "behavior": "steer",
+      "harness": "antigravity",
+      "resendEdited": false
+    },
+    "output": {
+      "method": "sessions.steer",
+      "place": "transcript"
+    }
+  },
+  {
+    "input": {
+      "busy": true,
+      "behavior": "steer",
+      "harness": "antigravity",
+      "resendEdited": true
+    },
+    "output": {
+      "method": "sessions.editLastTurn",
+      "place": "transcript"
+    }
+  },
+  {
+    "input": {
+      "busy": true,
+      "behavior": "queue",
+      "harness": "claude",
+      "resendEdited": false
+    },
+    "output": {
+      "method": "sessions.queue",
+      "place": "queueLast"
+    }
+  },
+  {
+    "input": {
+      "busy": true,
+      "behavior": "queue",
+      "harness": "claude",
+      "resendEdited": true
+    },
+    "output": {
+      "method": "sessions.editLastTurn",
+      "place": "transcript"
+    }
+  },
+  {
+    "input": {
+      "busy": true,
+      "behavior": "queue",
+      "harness": "codex",
+      "resendEdited": false
+    },
+    "output": {
+      "method": "sessions.queue",
+      "place": "queueLast"
+    }
+  },
+  {
+    "input": {
+      "busy": true,
+      "behavior": "queue",
+      "harness": "codex",
+      "resendEdited": true
+    },
+    "output": {
+      "method": "sessions.editLastTurn",
+      "place": "transcript"
+    }
+  },
+  {
+    "input": {
+      "busy": true,
+      "behavior": "queue",
+      "harness": "opencode",
+      "resendEdited": false
+    },
+    "output": {
+      "method": "sessions.queue",
+      "place": "queueLast"
+    }
+  },
+  {
+    "input": {
+      "busy": true,
+      "behavior": "queue",
+      "harness": "opencode",
+      "resendEdited": true
+    },
+    "output": {
+      "method": "sessions.editLastTurn",
+      "place": "transcript"
+    }
+  },
+  {
+    "input": {
+      "busy": true,
+      "behavior": "queue",
+      "harness": "pi",
+      "resendEdited": false
+    },
+    "output": {
+      "method": "sessions.queue",
+      "place": "queueLast"
+    }
+  },
+  {
+    "input": {
+      "busy": true,
+      "behavior": "queue",
+      "harness": "pi",
+      "resendEdited": true
+    },
+    "output": {
+      "method": "sessions.editLastTurn",
+      "place": "transcript"
+    }
+  },
+  {
+    "input": {
+      "busy": true,
+      "behavior": "queue",
+      "harness": "antigravity",
+      "resendEdited": false
+    },
+    "output": {
+      "method": "sessions.queue",
+      "place": "queueLast"
+    }
+  },
+  {
+    "input": {
+      "busy": true,
+      "behavior": "queue",
+      "harness": "antigravity",
+      "resendEdited": true
+    },
+    "output": {
+      "method": "sessions.editLastTurn",
+      "place": "transcript"
+    }
+  },
+  {
+    "input": {
+      "busy": true,
+      "harness": "claude",
+      "resendEdited": false
+    },
+    "output": {
+      "method": "sessions.queue",
+      "place": "queueLast"
+    }
+  },
+  {
+    "input": {
+      "busy": true,
+      "harness": "claude",
+      "resendEdited": true
+    },
+    "output": {
+      "method": "sessions.editLastTurn",
+      "place": "transcript"
+    }
+  },
+  {
+    "input": {
+      "busy": true,
+      "harness": "codex",
+      "resendEdited": false
+    },
+    "output": {
+      "method": "sessions.queue",
+      "place": "queueLast"
+    }
+  },
+  {
+    "input": {
+      "busy": true,
+      "harness": "codex",
+      "resendEdited": true
+    },
+    "output": {
+      "method": "sessions.editLastTurn",
+      "place": "transcript"
+    }
+  },
+  {
+    "input": {
+      "busy": true,
+      "harness": "opencode",
+      "resendEdited": false
+    },
+    "output": {
+      "method": "sessions.queue",
+      "place": "queueLast"
+    }
+  },
+  {
+    "input": {
+      "busy": true,
+      "harness": "opencode",
+      "resendEdited": true
+    },
+    "output": {
+      "method": "sessions.editLastTurn",
+      "place": "transcript"
+    }
+  },
+  {
+    "input": {
+      "busy": true,
+      "harness": "pi",
+      "resendEdited": false
+    },
+    "output": {
+      "method": "sessions.queue",
+      "place": "queueLast"
+    }
+  },
+  {
+    "input": {
+      "busy": true,
+      "harness": "pi",
+      "resendEdited": true
+    },
+    "output": {
+      "method": "sessions.editLastTurn",
+      "place": "transcript"
+    }
+  },
+  {
+    "input": {
+      "busy": true,
+      "harness": "antigravity",
+      "resendEdited": false
+    },
+    "output": {
+      "method": "sessions.queue",
+      "place": "queueLast"
+    }
+  },
+  {
+    "input": {
+      "busy": true,
+      "harness": "antigravity",
+      "resendEdited": true
+    },
+    "output": {
+      "method": "sessions.editLastTurn",
+      "place": "transcript"
+    }
+  },
+  {
+    "input": {
+      "continue": true
+    },
+    "output": {
+      "text": "Continue from where you left off."
+    }
+  }
+]

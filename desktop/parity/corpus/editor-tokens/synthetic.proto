@@ -1,0 +1,48 @@
+syntax = "proto3";
+
+package garden.plots.v2;
+
+import "google/protobuf/timestamp.proto";
+import "google/api/field_behavior.proto";
+
+import "google/api/annotations.proto";
+
+option java_package = "com.example.garden.plots.v2";
+
+// Allotment plots
+service PlotService {
+	// List the plots of one garden.
+	rpc ListPlots(ListPlotsRequest) returns (ListPlotsResponse) {
+		option (google.api.http) = {
+			get: "/v2/{parent=gardens/*}/plots"
+		};
+	}
+}
+
+// A rented plot in a community garden.
+message Plot {
+	// Resource name.
+	// Format: gardens/{garden}/plots/{plot}.
+	string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+	// Area in square metres.
+	double area_m2 = 2 [(google.api.field_behavior) = REQUIRED];
+
+	// Crops grown this season.
+	repeated string crops = 3 [(google.api.field_behavior) = OPTIONAL];
+
+	// When the lease ends
+	google.protobuf.Timestamp lease_end = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Request for [garden.plots.v2.PlotService.ListPlots].
+message ListPlotsRequest {
+	// The garden whose plots are listed.
+	// Format: gardens/{garden}
+	string parent = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Response for ListPlots.
+message ListPlotsResponse {
+	repeated Plot plots = 1;
+}

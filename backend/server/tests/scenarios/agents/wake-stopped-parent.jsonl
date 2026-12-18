@@ -1,0 +1,28 @@
+{"expect_stdin": {"type": "control_request", "request": {"subtype": "initialize"}}}
+{"emit": {"type": "control_response", "response": {"subtype": "success", "request_id": "mc_1", "response": {}}}}
+{"expect_stdin": {"type": "user", "message": {"role": "user", "content": [{"type": "text", "text": "Coordinate the build"}]}}}
+{"emit": {"type": "system", "subtype": "init", "session_id": "44444444-4444-4444-8444-444444444444", "model": "claude-sonnet-5", "capabilities": ["msg_lifecycle_v1", "interrupt_cancel_queued_v1"]}}
+{"emit": {"type": "system", "subtype": "session_state_changed", "state": "running", "session_id": "44444444-4444-4444-8444-444444444444"}}
+{"emit": {"type": "stream_event", "event": {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": "Coordinating"}}}}
+{"pause": "agents.parent_turn"}
+{"expect_stdin": {"type": "control_request", "request": {"subtype": "interrupt"}}}
+{"emit": {"type": "result", "subtype": "error_during_execution", "is_error": true, "terminal_reason": "aborted_streaming", "session_id": "44444444-4444-4444-8444-444444444444"}}
+{"emit": {"type": "system", "subtype": "session_state_changed", "state": "idle", "session_id": "44444444-4444-4444-8444-444444444444"}}
+{"pause": "agents.parent_stopped"}
+{"expect_stdin": {"type": "user"}}
+{"emit": {"type": "system", "subtype": "session_state_changed", "state": "running", "session_id": "44444444-4444-4444-8444-444444444444"}}
+{"emit": {"type": "assistant", "session_id": "44444444-4444-4444-8444-444444444444", "message": {"id": "msg_41", "role": "assistant", "content": [{"type": "tool_use", "id": "toolu_41", "name": "Bash", "input": {"command": "cargo nextest run", "run_in_background": true, "description": "Check the build"}}]}}}
+{"emit": {"type": "system", "subtype": "background_tasks_changed", "tasks": [{"task_id": "task_41", "task_type": "local_bash", "description": "Check the build"}], "session_id": "44444444-4444-4444-8444-444444444444"}}
+{"emit": {"type": "system", "subtype": "task_started", "task_id": "task_41", "tool_use_id": "toolu_41", "description": "Check the build", "is_backgrounded": true, "task_type": "local_bash", "session_id": "44444444-4444-4444-8444-444444444444"}}
+{"emit": {"type": "user", "session_id": "44444444-4444-4444-8444-444444444444", "message": {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "toolu_41", "content": "Command running in background with ID: task_41."}]}}}
+{"emit": {"type": "assistant", "session_id": "44444444-4444-4444-8444-444444444444", "message": {"id": "msg_42", "role": "assistant", "content": [{"type": "text", "text": "Started the build check."}]}}}
+{"emit": {"type": "result", "subtype": "success", "is_error": false, "session_id": "44444444-4444-4444-8444-444444444444", "usage": {"input_tokens": 10, "output_tokens": 4}}}
+{"emit": {"type": "system", "subtype": "session_state_changed", "state": "idle", "session_id": "44444444-4444-4444-8444-444444444444"}}
+{"pause": "agents.parent_background"}
+{"emit": {"type": "system", "subtype": "task_updated", "task_id": "task_41", "patch": {"status": "completed"}, "session_id": "44444444-4444-4444-8444-444444444444"}}
+{"emit": {"type": "system", "subtype": "task_notification", "task_id": "task_41", "tool_use_id": "toolu_41", "status": "completed", "summary": "Background command \"Check the build\" completed (exit code 0)", "session_id": "44444444-4444-4444-8444-444444444444"}}
+{"emit": {"type": "system", "subtype": "background_tasks_changed", "tasks": [], "session_id": "44444444-4444-4444-8444-444444444444"}}
+{"emit": {"type": "system", "subtype": "session_state_changed", "state": "running", "session_id": "44444444-4444-4444-8444-444444444444"}}
+{"emit": {"type": "assistant", "session_id": "44444444-4444-4444-8444-444444444444", "message": {"id": "msg_43", "role": "assistant", "content": [{"type": "text", "text": "The build check passed."}]}}}
+{"emit": {"type": "result", "subtype": "success", "is_error": false, "session_id": "44444444-4444-4444-8444-444444444444", "usage": {"input_tokens": 10, "output_tokens": 4}}}
+{"emit": {"type": "system", "subtype": "session_state_changed", "state": "idle", "session_id": "44444444-4444-4444-8444-444444444444"}}

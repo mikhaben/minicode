@@ -1,0 +1,32 @@
+# Build a small weather-station reader and its command-line tool.
+cmake_minimum_required(VERSION 3.20...3.28)
+
+project(
+  StationReader
+  VERSION 0.4.2
+  DESCRIPTION "Reads samples from a serial weather station"
+  LANGUAGES C CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+option(STATION_BUILD_TESTS "Build the unit tests" OFF)
+
+find_package(Threads REQUIRED)
+
+# The parsing code lives in a static library so the tests can link it.
+add_library(station STATIC src/frame.cpp src/frame.hpp src/units.cpp)
+target_include_directories(station PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_definitions(station PRIVATE STATION_VERSION="${PROJECT_VERSION}")
+
+add_executable(station-cli tools/main.cpp)
+target_link_libraries(station-cli PRIVATE station Threads::Threads)
+
+if(STATION_BUILD_TESTS)
+  enable_testing()
+  add_executable(station-tests tests/frame_test.cpp)
+  target_link_libraries(station-tests PRIVATE station)
+  add_test(NAME frame COMMAND station-tests)
+endif()
+
+install(TARGETS station-cli RUNTIME DESTINATION bin)

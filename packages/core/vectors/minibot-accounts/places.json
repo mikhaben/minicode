@@ -1,0 +1,548 @@
+[
+  {
+    "input": {
+      "provider": "claude",
+      "labels": {
+        "account:fresh": "Fresh"
+      },
+      "snapshot": {
+        "manager": {
+          "status": "managing"
+        },
+        "places": [
+          {
+            "id": "default",
+            "provider": "claude",
+            "path": "/synthetic/.default",
+            "native": true,
+            "liveSessions": 0,
+            "harness": "claude",
+            "label": "default",
+            "spawnable": true,
+            "login": {
+              "kind": "token",
+              "accountId": "tok"
+            }
+          },
+          {
+            "id": "work",
+            "provider": "claude",
+            "path": "/synthetic/.work",
+            "native": false,
+            "liveSessions": 3,
+            "harness": "claude",
+            "label": "work",
+            "spawnable": true,
+            "login": {
+              "kind": "oauth",
+              "accountId": "work"
+            }
+          },
+          {
+            "id": "full",
+            "provider": "claude",
+            "path": "/synthetic/.full",
+            "native": false,
+            "liveSessions": 1,
+            "harness": "claude",
+            "label": "full",
+            "spawnable": true,
+            "login": {
+              "kind": "oauth",
+              "accountId": "full"
+            }
+          },
+          {
+            "id": "broken",
+            "provider": "claude",
+            "path": "/synthetic/.broken",
+            "native": false,
+            "liveSessions": 0,
+            "harness": "claude",
+            "label": "broken",
+            "spawnable": true,
+            "login": {
+              "kind": "oauth",
+              "accountId": "tok"
+            },
+            "unavailable": {
+              "reason": "not_installed",
+              "message": "Missing"
+            }
+          },
+          {
+            "id": "@pi",
+            "provider": "claude",
+            "path": "/synthetic/.@pi",
+            "native": false,
+            "liveSessions": 2,
+            "harness": "pi",
+            "label": "@pi",
+            "spawnable": false,
+            "login": {
+              "kind": "oauth",
+              "accountId": "pi"
+            }
+          }
+        ],
+        "accounts": [
+          {
+            "id": "own",
+            "provider": "claude",
+            "kind": "oauth",
+            "identityKey": "k:own",
+            "placeIds": [
+              "default"
+            ],
+            "createdAt": 1,
+            "pooled": true,
+            "status": "ok",
+            "identity": {
+              "email": "own@x.test"
+            }
+          },
+          {
+            "id": "hidden",
+            "provider": "claude",
+            "kind": "oauth",
+            "identityKey": "k:hidden",
+            "placeIds": [
+              "broken"
+            ],
+            "createdAt": 1,
+            "pooled": true,
+            "status": "ok"
+          },
+          {
+            "id": "tok",
+            "provider": "claude",
+            "kind": "token",
+            "identityKey": "k:tok",
+            "placeIds": [
+              "default",
+              "broken"
+            ],
+            "createdAt": 1,
+            "pooled": true,
+            "status": "ok"
+          },
+          {
+            "id": "work",
+            "provider": "claude",
+            "kind": "oauth",
+            "identityKey": "k:work",
+            "placeIds": [
+              "work"
+            ],
+            "createdAt": 1,
+            "pooled": true,
+            "status": "reconnect"
+          },
+          {
+            "id": "full",
+            "provider": "claude",
+            "kind": "oauth",
+            "identityKey": "k:full",
+            "placeIds": [
+              "full"
+            ],
+            "createdAt": 1,
+            "pooled": true,
+            "status": "ok"
+          },
+          {
+            "id": "fresh",
+            "provider": "claude",
+            "kind": "oauth",
+            "identityKey": "k:fresh",
+            "placeIds": [],
+            "createdAt": 1,
+            "pooled": true,
+            "status": "ok",
+            "parkedAt": 4
+          },
+          {
+            "id": "tired",
+            "provider": "claude",
+            "kind": "oauth",
+            "identityKey": "k:tired",
+            "placeIds": [],
+            "createdAt": 1,
+            "pooled": true,
+            "status": "ok",
+            "parkedAt": 3
+          },
+          {
+            "id": "pi",
+            "provider": "claude",
+            "kind": "oauth",
+            "identityKey": "k:pi",
+            "placeIds": [
+              "@pi"
+            ],
+            "createdAt": 1,
+            "pooled": true,
+            "status": "ok"
+          }
+        ]
+      },
+      "usage": {
+        "claude:full": {
+          "windows": [
+            {
+              "kind": "session",
+              "label": "session",
+              "usedPercent": 100,
+              "windowMinutes": 300
+            }
+          ],
+          "resets": []
+        },
+        "claude:pool:fresh": {
+          "windows": [
+            {
+              "kind": "session",
+              "label": "session",
+              "usedPercent": 20,
+              "windowMinutes": 300
+            }
+          ],
+          "resets": []
+        },
+        "claude:pool:tired": {
+          "windows": [
+            {
+              "kind": "session",
+              "label": "session",
+              "usedPercent": 95,
+              "windowMinutes": 300
+            }
+          ],
+          "resets": []
+        }
+      }
+    },
+    "output": [
+      {
+        "id": "own",
+        "value": [
+          {
+            "id": "default",
+            "behindToken": true
+          }
+        ]
+      },
+      {
+        "id": "hidden",
+        "value": [
+          {
+            "id": "broken",
+            "behindToken": true
+          }
+        ]
+      },
+      {
+        "id": "tok",
+        "value": [
+          {
+            "id": "default",
+            "behindToken": false
+          },
+          {
+            "id": "broken",
+            "behindToken": false
+          }
+        ]
+      },
+      {
+        "id": "work",
+        "value": [
+          {
+            "id": "work",
+            "behindToken": false
+          }
+        ]
+      },
+      {
+        "id": "full",
+        "value": [
+          {
+            "id": "full",
+            "behindToken": false
+          }
+        ]
+      },
+      {
+        "id": "fresh",
+        "value": []
+      },
+      {
+        "id": "tired",
+        "value": []
+      },
+      {
+        "id": "pi",
+        "value": [
+          {
+            "id": "@pi",
+            "behindToken": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "input": {
+      "provider": "opencode",
+      "labels": {},
+      "usage": {},
+      "snapshot": {
+        "manager": {
+          "status": "managing"
+        },
+        "places": [
+          {
+            "id": "oc",
+            "provider": "opencode",
+            "path": "/synthetic/.oc",
+            "native": false,
+            "liveSessions": 1,
+            "harness": "opencode",
+            "label": "oc",
+            "spawnable": true,
+            "login": {
+              "kind": "key",
+              "accountId": "key1"
+            }
+          }
+        ],
+        "accounts": [
+          {
+            "id": "key1",
+            "provider": "opencode",
+            "kind": "key",
+            "identityKey": "k:key1",
+            "placeIds": [
+              "oc"
+            ],
+            "createdAt": 1,
+            "pooled": true,
+            "status": "ok",
+            "keyHint": "a1b2"
+          },
+          {
+            "id": "key2",
+            "provider": "opencode",
+            "kind": "key",
+            "identityKey": "k:key2",
+            "placeIds": [],
+            "createdAt": 1,
+            "pooled": true,
+            "status": "ok"
+          },
+          {
+            "id": "ocauth",
+            "provider": "opencode",
+            "kind": "oauth",
+            "identityKey": "k:ocauth",
+            "placeIds": [],
+            "createdAt": 1,
+            "pooled": true,
+            "status": "reconnect"
+          }
+        ]
+      }
+    },
+    "output": [
+      {
+        "id": "key1",
+        "value": [
+          {
+            "id": "oc",
+            "behindToken": false
+          }
+        ]
+      },
+      {
+        "id": "key2",
+        "value": []
+      },
+      {
+        "id": "ocauth",
+        "value": []
+      }
+    ]
+  },
+  {
+    "input": {
+      "provider": "codex",
+      "labels": {},
+      "snapshot": {
+        "manager": {
+          "status": "managing"
+        },
+        "places": [
+          {
+            "id": "default",
+            "provider": "codex",
+            "path": "/synthetic/.default",
+            "native": true,
+            "liveSessions": 0,
+            "harness": "codex",
+            "label": "default",
+            "spawnable": true,
+            "login": {
+              "kind": "oauth",
+              "accountId": "cx"
+            }
+          }
+        ],
+        "accounts": [
+          {
+            "id": "cx",
+            "provider": "codex",
+            "kind": "oauth",
+            "identityKey": "k:cx",
+            "placeIds": [
+              "default"
+            ],
+            "createdAt": 1,
+            "pooled": true,
+            "status": "ok"
+          },
+          {
+            "id": "cx2",
+            "provider": "codex",
+            "kind": "oauth",
+            "identityKey": "k:cx2",
+            "placeIds": [],
+            "createdAt": 1,
+            "pooled": true,
+            "status": "ok"
+          }
+        ]
+      },
+      "usage": {
+        "codex:default": {
+          "windows": [
+            {
+              "kind": "session",
+              "label": "session",
+              "usedPercent": 5,
+              "windowMinutes": 300
+            }
+          ],
+          "resets": [
+            {
+              "id": "r1",
+              "title": "Soon"
+            }
+          ]
+        }
+      }
+    },
+    "output": [
+      {
+        "id": "cx",
+        "value": [
+          {
+            "id": "default",
+            "behindToken": false
+          }
+        ]
+      },
+      {
+        "id": "cx2",
+        "value": []
+      }
+    ]
+  },
+  {
+    "input": {
+      "provider": "codex",
+      "labels": {},
+      "snapshot": {
+        "manager": {
+          "status": "managing"
+        },
+        "places": [
+          {
+            "id": "default",
+            "provider": "codex",
+            "path": "/synthetic/.default",
+            "native": true,
+            "liveSessions": 0,
+            "harness": "codex",
+            "label": "default",
+            "spawnable": true,
+            "login": {
+              "kind": "oauth",
+              "accountId": "cx"
+            }
+          }
+        ],
+        "accounts": [
+          {
+            "id": "cx",
+            "provider": "codex",
+            "kind": "oauth",
+            "identityKey": "k:cx",
+            "placeIds": [
+              "default"
+            ],
+            "createdAt": 1,
+            "pooled": true,
+            "status": "ok"
+          },
+          {
+            "id": "cx2",
+            "provider": "codex",
+            "kind": "oauth",
+            "identityKey": "k:cx2",
+            "placeIds": [],
+            "createdAt": 1,
+            "pooled": true,
+            "status": "ok"
+          }
+        ]
+      },
+      "usage": {
+        "codex:default": {
+          "windows": [],
+          "resets": [],
+          "identityKey": "k:cx",
+          "failure": {
+            "reason": "creditsExhausted",
+            "message": "Out of workspace credits"
+          }
+        },
+        "codex:pool:cx2": {
+          "windows": [
+            {
+              "kind": "session",
+              "label": "session",
+              "usedPercent": 10,
+              "windowMinutes": 300
+            }
+          ],
+          "resets": []
+        }
+      }
+    },
+    "output": [
+      {
+        "id": "cx",
+        "value": [
+          {
+            "id": "default",
+            "behindToken": false
+          }
+        ]
+      },
+      {
+        "id": "cx2",
+        "value": []
+      }
+    ]
+  }
+]

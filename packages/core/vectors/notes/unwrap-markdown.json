@@ -1,0 +1,50 @@
+[
+  {
+    "input": {
+      "text": "[a](b)"
+    },
+    "output": "a"
+  },
+  {
+    "input": {
+      "text": "[](b) stays"
+    },
+    "output": "[](b) stays"
+  },
+  {
+    "input": {
+      "text": "[[a](b)"
+    },
+    "output": "[a"
+  },
+  {
+    "input": {
+      "text": "![i](b)![j](c)"
+    },
+    "output": ""
+  },
+  {
+    "input": {
+      "text": "![i](b"
+    },
+    "output": "![i](b"
+  },
+  {
+    "input": {
+      "text": "[a] (b)"
+    },
+    "output": "[a] (b)"
+  },
+  {
+    "input": {
+      "text": "**a**__b__``c``"
+    },
+    "output": "abc"
+  },
+  {
+    "input": {
+      "text": "   spaced   "
+    },
+    "output": "spaced"
+  }
+]

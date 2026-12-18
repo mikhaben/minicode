@@ -1,0 +1,35 @@
+# Lantern storefront: one site, static files plus an app proxy
+ServerRoot "/etc/httpd"
+Listen 8080
+
+LoadModule rewrite_module modules/mod_rewrite.so
+LoadModule proxy_module modules/mod_proxy.so
+LoadModule proxy_http_module modules/mod_proxy_http.so
+
+ServerName lantern.example
+ServerAdmin ops@lantern.example
+ErrorLog "logs/lantern-error.log"
+LogLevel warn
+
+<VirtualHost *:8080>
+    DocumentRoot "/srv/lantern/public"
+
+    <Directory "/srv/lantern/public">
+        Options -Indexes +FollowSymLinks
+        AllowOverride None
+        Require all granted
+    </Directory>
+
+    <IfModule mod_rewrite.c>
+        RewriteEngine On
+        RewriteCond %{REQUEST_URI} !^/assets/
+        RewriteRule ^/old-catalogue/(.*)$ /catalogue/$1 [R=301,L]
+    </IfModule>
+
+    ProxyPass "/api/" "http://127.0.0.1:9000/"
+    ProxyPassReverse "/api/" "http://127.0.0.1:9000/"
+
+    <FilesMatch "\.(css|js|svg)$">
+        Header set Cache-Control "max-age=86400"
+    </FilesMatch>
+</VirtualHost>

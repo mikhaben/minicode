@@ -1,0 +1,738 @@
+[
+  {
+    "input": {
+      "kind": "usage",
+      "reports": [
+        {
+          "windows": [
+            {
+              "kind": "session",
+              "label": "5-hour",
+              "usedPercent": 42,
+              "windowMinutes": 300,
+              "observedAt": 200
+            },
+            {
+              "kind": "weekly",
+              "label": "Weekly",
+              "usedPercent": 42,
+              "windowMinutes": 10080,
+              "observedAt": 200
+            }
+          ],
+          "resets": [],
+          "fetchedAt": 200,
+          "identityKey": "same"
+        },
+        {
+          "windows": [
+            {
+              "kind": "session",
+              "label": "5-hour",
+              "usedPercent": 12,
+              "windowMinutes": 300,
+              "observedAt": 100
+            },
+            {
+              "kind": "weekly",
+              "label": "Weekly",
+              "usedPercent": 12,
+              "windowMinutes": 10080,
+              "observedAt": 100
+            }
+          ],
+          "resets": [],
+          "fetchedAt": 100,
+          "identityKey": "same"
+        },
+        {
+          "windows": [
+            {
+              "kind": "weekly",
+              "label": "Weekly",
+              "usedPercent": 12,
+              "windowMinutes": 10080,
+              "observedAt": 100
+            }
+          ],
+          "resets": [],
+          "fetchedAt": 100,
+          "identityKey": "same"
+        },
+        {
+          "windows": [
+            {
+              "kind": "weekly",
+              "label": "Weekly",
+              "usedPercent": 12,
+              "windowMinutes": 10080,
+              "observedAt": 100
+            }
+          ],
+          "resets": [],
+          "fetchedAt": 300,
+          "identityKey": "same"
+        },
+        null
+      ]
+    },
+    "output": [
+      {
+        "windows": [
+          {
+            "kind": "session",
+            "label": "5-hour",
+            "usedPercent": 42,
+            "windowMinutes": 300,
+            "observedAt": 200
+          },
+          {
+            "kind": "weekly",
+            "label": "Weekly",
+            "usedPercent": 42,
+            "windowMinutes": 10080,
+            "observedAt": 200
+          }
+        ],
+        "resets": [],
+        "fetchedAt": 200,
+        "identityKey": "same"
+      },
+      {
+        "windows": [
+          {
+            "kind": "session",
+            "label": "5-hour",
+            "usedPercent": 42,
+            "windowMinutes": 300,
+            "observedAt": 200
+          },
+          {
+            "kind": "weekly",
+            "label": "Weekly",
+            "usedPercent": 42,
+            "windowMinutes": 10080,
+            "observedAt": 200
+          }
+        ],
+        "resets": [],
+        "fetchedAt": 200,
+        "identityKey": "same"
+      },
+      {
+        "windows": [
+          {
+            "kind": "weekly",
+            "label": "Weekly",
+            "usedPercent": 42,
+            "windowMinutes": 10080,
+            "observedAt": 200
+          },
+          {
+            "kind": "session",
+            "label": "5-hour",
+            "usedPercent": 42,
+            "windowMinutes": 300,
+            "observedAt": 200
+          }
+        ],
+        "resets": [],
+        "fetchedAt": 200,
+        "identityKey": "same"
+      },
+      {
+        "windows": [
+          {
+            "kind": "weekly",
+            "label": "Weekly",
+            "usedPercent": 42,
+            "windowMinutes": 10080,
+            "observedAt": 200
+          }
+        ],
+        "resets": [],
+        "fetchedAt": 300,
+        "identityKey": "same"
+      },
+      null
+    ]
+  },
+  {
+    "input": {
+      "kind": "usage",
+      "reports": [
+        {
+          "windows": [
+            {
+              "kind": "session",
+              "label": "5-hour",
+              "usedPercent": 42,
+              "windowMinutes": 300,
+              "observedAt": 200
+            },
+            {
+              "kind": "weekly",
+              "label": "Weekly",
+              "usedPercent": 42,
+              "windowMinutes": 10080,
+              "observedAt": 200
+            }
+          ],
+          "resets": [],
+          "fetchedAt": 200,
+          "identityKey": "same"
+        },
+        {
+          "windows": [
+            {
+              "kind": "session",
+              "label": "5-hour",
+              "usedPercent": 12,
+              "windowMinutes": 300,
+              "observedAt": 100
+            },
+            {
+              "kind": "weekly",
+              "label": "Weekly",
+              "usedPercent": 12,
+              "windowMinutes": 10080,
+              "observedAt": 100
+            }
+          ],
+          "resets": [],
+          "fetchedAt": 100,
+          "identityKey": "changed"
+        }
+      ]
+    },
+    "output": [
+      {
+        "windows": [
+          {
+            "kind": "session",
+            "label": "5-hour",
+            "usedPercent": 42,
+            "windowMinutes": 300,
+            "observedAt": 200
+          },
+          {
+            "kind": "weekly",
+            "label": "Weekly",
+            "usedPercent": 42,
+            "windowMinutes": 10080,
+            "observedAt": 200
+          }
+        ],
+        "resets": [],
+        "fetchedAt": 200,
+        "identityKey": "same"
+      },
+      {
+        "windows": [
+          {
+            "kind": "session",
+            "label": "5-hour",
+            "usedPercent": 12,
+            "windowMinutes": 300,
+            "observedAt": 100
+          },
+          {
+            "kind": "weekly",
+            "label": "Weekly",
+            "usedPercent": 12,
+            "windowMinutes": 10080,
+            "observedAt": 100
+          }
+        ],
+        "resets": [],
+        "fetchedAt": 100,
+        "identityKey": "changed"
+      }
+    ]
+  },
+  {
+    "input": {
+      "kind": "usage",
+      "reports": [
+        {
+          "windows": [
+            {
+              "kind": "session",
+              "label": "5-hour",
+              "usedPercent": 42,
+              "windowMinutes": 300,
+              "observedAt": 200
+            },
+            {
+              "kind": "weekly",
+              "label": "Weekly",
+              "usedPercent": 42,
+              "windowMinutes": 10080,
+              "observedAt": 200
+            }
+          ],
+          "resets": [],
+          "fetchedAt": 200,
+          "identityKey": "same"
+        },
+        {
+          "windows": [],
+          "resets": [],
+          "identityKey": "same",
+          "failure": {
+            "reason": "notSignedIn",
+            "message": "Synthetic unavailable"
+          }
+        }
+      ]
+    },
+    "output": [
+      {
+        "windows": [
+          {
+            "kind": "session",
+            "label": "5-hour",
+            "usedPercent": 42,
+            "windowMinutes": 300,
+            "observedAt": 200
+          },
+          {
+            "kind": "weekly",
+            "label": "Weekly",
+            "usedPercent": 42,
+            "windowMinutes": 10080,
+            "observedAt": 200
+          }
+        ],
+        "resets": [],
+        "fetchedAt": 200,
+        "identityKey": "same"
+      },
+      {
+        "windows": [],
+        "resets": [],
+        "identityKey": "same",
+        "failure": {
+          "reason": "notSignedIn",
+          "message": "Synthetic unavailable"
+        }
+      }
+    ]
+  },
+  {
+    "input": {
+      "kind": "usage",
+      "reports": [
+        {
+          "windows": [
+            {
+              "kind": "session",
+              "label": "5-hour",
+              "usedPercent": 42,
+              "windowMinutes": 300,
+              "observedAt": 200
+            },
+            {
+              "kind": "weekly",
+              "label": "Weekly",
+              "usedPercent": 42,
+              "windowMinutes": 10080,
+              "observedAt": 200
+            }
+          ],
+          "resets": [],
+          "fetchedAt": 200,
+          "identityKey": "same"
+        },
+        {
+          "windows": [],
+          "resets": [],
+          "identityKey": "same",
+          "failure": {
+            "reason": "signInExpired",
+            "message": "Synthetic unavailable"
+          }
+        }
+      ]
+    },
+    "output": [
+      {
+        "windows": [
+          {
+            "kind": "session",
+            "label": "5-hour",
+            "usedPercent": 42,
+            "windowMinutes": 300,
+            "observedAt": 200
+          },
+          {
+            "kind": "weekly",
+            "label": "Weekly",
+            "usedPercent": 42,
+            "windowMinutes": 10080,
+            "observedAt": 200
+          }
+        ],
+        "resets": [],
+        "fetchedAt": 200,
+        "identityKey": "same"
+      },
+      {
+        "windows": [],
+        "resets": [],
+        "identityKey": "same",
+        "failure": {
+          "reason": "signInExpired",
+          "message": "Synthetic unavailable"
+        }
+      }
+    ]
+  },
+  {
+    "input": {
+      "kind": "usage",
+      "reports": [
+        {
+          "windows": [
+            {
+              "kind": "session",
+              "label": "5-hour",
+              "usedPercent": 42,
+              "windowMinutes": 300,
+              "observedAt": 200
+            },
+            {
+              "kind": "weekly",
+              "label": "Weekly",
+              "usedPercent": 42,
+              "windowMinutes": 10080,
+              "observedAt": 200
+            }
+          ],
+          "resets": [],
+          "fetchedAt": 200,
+          "identityKey": "same"
+        },
+        {
+          "windows": [],
+          "resets": [],
+          "identityKey": "same",
+          "failure": {
+            "reason": "noSubscription",
+            "message": "Synthetic unavailable"
+          }
+        }
+      ]
+    },
+    "output": [
+      {
+        "windows": [
+          {
+            "kind": "session",
+            "label": "5-hour",
+            "usedPercent": 42,
+            "windowMinutes": 300,
+            "observedAt": 200
+          },
+          {
+            "kind": "weekly",
+            "label": "Weekly",
+            "usedPercent": 42,
+            "windowMinutes": 10080,
+            "observedAt": 200
+          }
+        ],
+        "resets": [],
+        "fetchedAt": 200,
+        "identityKey": "same"
+      },
+      {
+        "windows": [],
+        "resets": [],
+        "identityKey": "same",
+        "failure": {
+          "reason": "noSubscription",
+          "message": "Synthetic unavailable"
+        }
+      }
+    ]
+  },
+  {
+    "input": {
+      "kind": "usage",
+      "reports": [
+        {
+          "windows": [
+            {
+              "kind": "session",
+              "label": "5-hour",
+              "usedPercent": 42,
+              "windowMinutes": 300,
+              "observedAt": 200
+            },
+            {
+              "kind": "weekly",
+              "label": "Weekly",
+              "usedPercent": 42,
+              "windowMinutes": 10080,
+              "observedAt": 200
+            }
+          ],
+          "resets": [],
+          "fetchedAt": 200,
+          "identityKey": "same"
+        },
+        {
+          "windows": [],
+          "resets": [],
+          "identityKey": "same",
+          "failure": {
+            "reason": "creditsExhausted",
+            "message": "Synthetic unavailable"
+          }
+        }
+      ]
+    },
+    "output": [
+      {
+        "windows": [
+          {
+            "kind": "session",
+            "label": "5-hour",
+            "usedPercent": 42,
+            "windowMinutes": 300,
+            "observedAt": 200
+          },
+          {
+            "kind": "weekly",
+            "label": "Weekly",
+            "usedPercent": 42,
+            "windowMinutes": 10080,
+            "observedAt": 200
+          }
+        ],
+        "resets": [],
+        "fetchedAt": 200,
+        "identityKey": "same"
+      },
+      {
+        "windows": [],
+        "resets": [],
+        "identityKey": "same",
+        "failure": {
+          "reason": "creditsExhausted",
+          "message": "Synthetic unavailable"
+        }
+      }
+    ]
+  },
+  {
+    "input": {
+      "kind": "usage",
+      "reports": [
+        {
+          "windows": [
+            {
+              "kind": "session",
+              "label": "5-hour",
+              "usedPercent": 42,
+              "windowMinutes": 300,
+              "observedAt": 200
+            },
+            {
+              "kind": "weekly",
+              "label": "Weekly",
+              "usedPercent": 42,
+              "windowMinutes": 10080,
+              "observedAt": 200
+            }
+          ],
+          "resets": [],
+          "fetchedAt": 200,
+          "identityKey": "same"
+        },
+        {
+          "windows": [],
+          "resets": [],
+          "identityKey": "same",
+          "failure": {
+            "reason": "notReported",
+            "message": "Synthetic unavailable"
+          }
+        }
+      ]
+    },
+    "output": [
+      {
+        "windows": [
+          {
+            "kind": "session",
+            "label": "5-hour",
+            "usedPercent": 42,
+            "windowMinutes": 300,
+            "observedAt": 200
+          },
+          {
+            "kind": "weekly",
+            "label": "Weekly",
+            "usedPercent": 42,
+            "windowMinutes": 10080,
+            "observedAt": 200
+          }
+        ],
+        "resets": [],
+        "fetchedAt": 200,
+        "identityKey": "same"
+      },
+      {
+        "windows": [],
+        "resets": [],
+        "identityKey": "same",
+        "failure": {
+          "reason": "notReported",
+          "message": "Synthetic unavailable"
+        }
+      }
+    ]
+  },
+  {
+    "input": {
+      "kind": "usage",
+      "reports": [
+        {
+          "windows": [
+            {
+              "kind": "session",
+              "label": "5-hour",
+              "usedPercent": 42,
+              "windowMinutes": 300,
+              "observedAt": 200
+            },
+            {
+              "kind": "weekly",
+              "label": "Weekly",
+              "usedPercent": 42,
+              "windowMinutes": 10080,
+              "observedAt": 200
+            }
+          ],
+          "resets": [],
+          "fetchedAt": 200,
+          "identityKey": "same"
+        },
+        {
+          "windows": [],
+          "resets": [],
+          "identityKey": "same",
+          "failure": {
+            "reason": "cliNotInstalled",
+            "message": "Synthetic unavailable"
+          }
+        }
+      ]
+    },
+    "output": [
+      {
+        "windows": [
+          {
+            "kind": "session",
+            "label": "5-hour",
+            "usedPercent": 42,
+            "windowMinutes": 300,
+            "observedAt": 200
+          },
+          {
+            "kind": "weekly",
+            "label": "Weekly",
+            "usedPercent": 42,
+            "windowMinutes": 10080,
+            "observedAt": 200
+          }
+        ],
+        "resets": [],
+        "fetchedAt": 200,
+        "identityKey": "same"
+      },
+      {
+        "windows": [],
+        "resets": [],
+        "identityKey": "same",
+        "failure": {
+          "reason": "cliNotInstalled",
+          "message": "Synthetic unavailable"
+        }
+      }
+    ]
+  },
+  {
+    "input": {
+      "kind": "signIn",
+      "updates": [
+        {
+          "provider": "claude",
+          "progress": {
+            "signinId": "vector-claude",
+            "provider": "claude",
+            "flow": "code",
+            "state": "waiting"
+          }
+        },
+        {
+          "provider": "codex",
+          "progress": {
+            "signinId": "vector-codex",
+            "provider": "codex",
+            "flow": "code",
+            "state": "waiting"
+          }
+        },
+        {
+          "provider": "claude",
+          "progress": null
+        },
+        {
+          "provider": "codex",
+          "progress": null
+        }
+      ]
+    },
+    "output": [
+      {
+        "claude": {
+          "signinId": "vector-claude",
+          "provider": "claude",
+          "flow": "code",
+          "state": "waiting"
+        },
+        "codex": null
+      },
+      {
+        "claude": {
+          "signinId": "vector-claude",
+          "provider": "claude",
+          "flow": "code",
+          "state": "waiting"
+        },
+        "codex": {
+          "signinId": "vector-codex",
+          "provider": "codex",
+          "flow": "code",
+          "state": "waiting"
+        }
+      },
+      {
+        "claude": null,
+        "codex": {
+          "signinId": "vector-codex",
+          "provider": "codex",
+          "flow": "code",
+          "state": "waiting"
+        }
+      },
+      {
+        "claude": null,
+        "codex": null
+      }
+    ]
+  }
+]

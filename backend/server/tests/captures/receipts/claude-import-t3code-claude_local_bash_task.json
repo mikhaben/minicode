@@ -1,0 +1,179 @@
+{
+  "source": "server/tests/captures/t3code/claude_local_bash_task/claude_transcript.ndjson",
+  "sourceRevision": "t3code@0fe4fa40fe",
+  "scenario": "server/tests/scenarios/claude/import-t3code-claude_local_bash_task.jsonl",
+  "harness": "claude",
+  "captureHeader": {
+    "type": "transcript_start",
+    "provider": "claudeAgent",
+    "protocol": "claude-agent-sdk.query",
+    "version": "0.2.111",
+    "scenario": "claude_local_bash_task",
+    "metadata": {
+      "prompts": [
+        "Run a local Bash typecheck command, then answer exactly: claude local bash task fixture complete"
+      ],
+      "model": "claude-sonnet-4-6",
+      "nativeSessionId": "6a8f8455-10bc-4e31-8e30-b0ea9f88b911",
+      "queryMode": "streaming",
+      "tools": "claude_code",
+      "permissionMode": "bypassPermissions",
+      "generatedBy": "manual-replay-from-thread-7f1dfff1"
+    }
+  },
+  "fakeVersion": "2.1.183",
+  "fakeVersionEnv": "MINICODE_FAKE_VERSION_CLAUDE",
+  "sourceCliVersion": "2.1.183",
+  "replayVersionSource": "capture",
+  "driverRecords": [
+    {
+      "sourceLine": 2,
+      "record": {
+        "type": "expect_outbound",
+        "label": "query.open",
+        "frame": {
+          "type": "query.open",
+          "options": {
+            "model": "claude-sonnet-4-6",
+            "tools": {
+              "type": "preset",
+              "preset": "claude_code"
+            },
+            "permissionMode": "bypassPermissions",
+            "allowDangerouslySkipPermissions": true,
+            "sessionId": "6a8f8455-10bc-4e31-8e30-b0ea9f88b911",
+            "settings": {
+              "showThinkingSummaries": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "sourceLine": 3,
+      "record": {
+        "type": "expect_outbound",
+        "label": "prompt.offer:1",
+        "frame": {
+          "type": "prompt.offer",
+          "message": {
+            "type": "user",
+            "message": {
+              "role": "user",
+              "content": "Run a local Bash typecheck command, then answer exactly: claude local bash task fixture complete"
+            },
+            "parent_tool_use_id": null
+          }
+        }
+      }
+    }
+  ],
+  "replayVerified": false,
+  "steps": [
+    {
+      "step": 1,
+      "sourceLine": null,
+      "adaptation": "synthetic adapter: claude/profile.rs launch protocol"
+    },
+    {
+      "step": 2,
+      "sourceLine": null,
+      "adaptation": "synthetic adapter: claude/session.rs:343-348"
+    },
+    {
+      "step": 3,
+      "sourceLine": null,
+      "adaptation": "synthetic adapter: claude/session.rs initialize; 01-plain-turn.jsonl; deterministic first control id mc_1"
+    },
+    {
+      "step": 4,
+      "sourceLine": 2,
+      "adaptation": "SDK query options use Minicode CLI launch template"
+    },
+    {
+      "step": 5,
+      "sourceLine": 3,
+      "adaptation": "SDK prompt becomes Minicode user request; subset type only"
+    },
+    {
+      "step": 6,
+      "sourceLine": 4,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 7,
+      "sourceLine": 5,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 8,
+      "sourceLine": 6,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 9,
+      "sourceLine": 7,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 10,
+      "sourceLine": 8,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 11,
+      "sourceLine": 9,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 12,
+      "sourceLine": 10,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 13,
+      "sourceLine": 11,
+      "adaptation": "captured CLI frame unchanged"
+    }
+  ],
+  "retainedRecords": [
+    {
+      "sourceLine": 1,
+      "reason": "capture metadata; no process exit inferred from recorder shutdown",
+      "record": {
+        "type": "transcript_start",
+        "provider": "claudeAgent",
+        "protocol": "claude-agent-sdk.query",
+        "version": "0.2.111",
+        "scenario": "claude_local_bash_task",
+        "metadata": {
+          "prompts": [
+            "Run a local Bash typecheck command, then answer exactly: claude local bash task fixture complete"
+          ],
+          "model": "claude-sonnet-4-6",
+          "nativeSessionId": "6a8f8455-10bc-4e31-8e30-b0ea9f88b911",
+          "queryMode": "streaming",
+          "tools": "claude_code",
+          "permissionMode": "bypassPermissions",
+          "generatedBy": "manual-replay-from-thread-7f1dfff1"
+        }
+      },
+      "rawRecord": "{\"type\":\"transcript_start\",\"provider\":\"claudeAgent\",\"protocol\":\"claude-agent-sdk.query\",\"version\":\"0.2.111\",\"scenario\":\"claude_local_bash_task\",\"metadata\":{\"prompts\":[\"Run a local Bash typecheck command, then answer exactly: claude local bash task fixture complete\"],\"model\":\"claude-sonnet-4-6\",\"nativeSessionId\":\"6a8f8455-10bc-4e31-8e30-b0ea9f88b911\",\"queryMode\":\"streaming\",\"tools\":\"claude_code\",\"permissionMode\":\"bypassPermissions\",\"generatedBy\":\"manual-replay-from-thread-7f1dfff1\"}}"
+    },
+    {
+      "sourceLine": 12,
+      "reason": "capture metadata; no process exit inferred from recorder shutdown",
+      "record": {
+        "type": "runtime_exit",
+        "status": "success"
+      },
+      "rawRecord": "{\"type\":\"runtime_exit\",\"status\":\"success\"}"
+    }
+  ],
+  "replayBlockers": [],
+  "constraints": [
+    "No capture timestamps become sleeps.",
+    "Raw originals are unchanged.",
+    "Synthetic adapter replies are not captured CLI output."
+  ]
+}

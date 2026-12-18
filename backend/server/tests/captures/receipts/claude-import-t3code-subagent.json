@@ -1,0 +1,264 @@
+{
+  "source": "server/tests/captures/t3code/subagent/claude_transcript.ndjson",
+  "sourceRevision": "t3code@0fe4fa40fe",
+  "scenario": "server/tests/scenarios/claude/import-t3code-subagent.jsonl",
+  "harness": "claude",
+  "captureHeader": {
+    "type": "transcript_start",
+    "provider": "claudeAgent",
+    "protocol": "claude-agent-sdk.query",
+    "version": "0.2.111",
+    "scenario": "subagent",
+    "metadata": {
+      "prompts": [
+        "Spawn 2 subagents, one to read package.json and one to read tsconfig.json"
+      ],
+      "model": "claude-sonnet-4-6",
+      "nativeSessionId": "edf38df1-8d2f-4781-b9e3-f9e72ba7b76d",
+      "queryMode": "streaming",
+      "tools": "claude_code",
+      "permissionMode": "bypassPermissions",
+      "generatedBy": "recordClaudeAgentSdkReplayTranscript"
+    }
+  },
+  "fakeVersion": "2.1.111",
+  "fakeVersionEnv": "MINICODE_FAKE_VERSION_CLAUDE",
+  "sourceCliVersion": "2.1.111",
+  "replayVersionSource": "capture",
+  "driverRecords": [
+    {
+      "sourceLine": 2,
+      "record": {
+        "type": "expect_outbound",
+        "label": "query.open",
+        "frame": {
+          "type": "query.open",
+          "options": {
+            "model": "claude-sonnet-4-6",
+            "tools": {
+              "type": "preset",
+              "preset": "claude_code"
+            },
+            "permissionMode": "bypassPermissions",
+            "allowDangerouslySkipPermissions": true,
+            "sessionId": "edf38df1-8d2f-4781-b9e3-f9e72ba7b76d",
+            "settings": {
+              "showThinkingSummaries": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "sourceLine": 3,
+      "record": {
+        "type": "expect_outbound",
+        "label": "prompt.offer:1",
+        "frame": {
+          "type": "prompt.offer",
+          "message": {
+            "type": "user",
+            "message": {
+              "role": "user",
+              "content": "Spawn 2 subagents, one to read package.json and one to read tsconfig.json"
+            },
+            "parent_tool_use_id": null
+          }
+        }
+      }
+    }
+  ],
+  "replayVerified": false,
+  "steps": [
+    {
+      "step": 1,
+      "sourceLine": null,
+      "adaptation": "synthetic adapter: claude/profile.rs launch protocol"
+    },
+    {
+      "step": 2,
+      "sourceLine": null,
+      "adaptation": "synthetic adapter: claude/session.rs:343-348"
+    },
+    {
+      "step": 3,
+      "sourceLine": null,
+      "adaptation": "synthetic adapter: claude/session.rs initialize; 01-plain-turn.jsonl; deterministic first control id mc_1"
+    },
+    {
+      "step": 4,
+      "sourceLine": 2,
+      "adaptation": "SDK query options use Minicode CLI launch template"
+    },
+    {
+      "step": 5,
+      "sourceLine": 3,
+      "adaptation": "SDK prompt becomes Minicode user request; subset type only"
+    },
+    {
+      "step": 6,
+      "sourceLine": 4,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 7,
+      "sourceLine": 5,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 8,
+      "sourceLine": 6,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 9,
+      "sourceLine": 7,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 10,
+      "sourceLine": 8,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 11,
+      "sourceLine": 9,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 12,
+      "sourceLine": 10,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 13,
+      "sourceLine": 11,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 14,
+      "sourceLine": 12,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 15,
+      "sourceLine": 13,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 16,
+      "sourceLine": 14,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 17,
+      "sourceLine": 15,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 18,
+      "sourceLine": 16,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 19,
+      "sourceLine": 17,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 20,
+      "sourceLine": 18,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 21,
+      "sourceLine": 19,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 22,
+      "sourceLine": 20,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 23,
+      "sourceLine": 21,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 24,
+      "sourceLine": 22,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 25,
+      "sourceLine": 23,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 26,
+      "sourceLine": 24,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 27,
+      "sourceLine": 25,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 28,
+      "sourceLine": 26,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 29,
+      "sourceLine": 27,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 30,
+      "sourceLine": 28,
+      "adaptation": "captured CLI frame unchanged"
+    }
+  ],
+  "retainedRecords": [
+    {
+      "sourceLine": 1,
+      "reason": "capture metadata; no process exit inferred from recorder shutdown",
+      "record": {
+        "type": "transcript_start",
+        "provider": "claudeAgent",
+        "protocol": "claude-agent-sdk.query",
+        "version": "0.2.111",
+        "scenario": "subagent",
+        "metadata": {
+          "prompts": [
+            "Spawn 2 subagents, one to read package.json and one to read tsconfig.json"
+          ],
+          "model": "claude-sonnet-4-6",
+          "nativeSessionId": "edf38df1-8d2f-4781-b9e3-f9e72ba7b76d",
+          "queryMode": "streaming",
+          "tools": "claude_code",
+          "permissionMode": "bypassPermissions",
+          "generatedBy": "recordClaudeAgentSdkReplayTranscript"
+        }
+      },
+      "rawRecord": "{\"type\":\"transcript_start\",\"provider\":\"claudeAgent\",\"protocol\":\"claude-agent-sdk.query\",\"version\":\"0.2.111\",\"scenario\":\"subagent\",\"metadata\":{\"prompts\":[\"Spawn 2 subagents, one to read package.json and one to read tsconfig.json\"],\"model\":\"claude-sonnet-4-6\",\"nativeSessionId\":\"edf38df1-8d2f-4781-b9e3-f9e72ba7b76d\",\"queryMode\":\"streaming\",\"tools\":\"claude_code\",\"permissionMode\":\"bypassPermissions\",\"generatedBy\":\"recordClaudeAgentSdkReplayTranscript\"}}"
+    },
+    {
+      "sourceLine": 29,
+      "reason": "capture metadata; no process exit inferred from recorder shutdown",
+      "record": {
+        "type": "runtime_exit",
+        "status": "success"
+      },
+      "rawRecord": "{\"type\":\"runtime_exit\",\"status\":\"success\"}"
+    }
+  ],
+  "replayBlockers": [],
+  "constraints": [
+    "No capture timestamps become sleeps.",
+    "Raw originals are unchanged.",
+    "Synthetic adapter replies are not captured CLI output."
+  ]
+}

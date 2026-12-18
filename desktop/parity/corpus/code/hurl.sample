@@ -1,0 +1,118 @@
+# Log in with basic authentication as `ada` / `lovelace`.
+GET https://shop.example/account
+[BasicAuth]
+ada: lovelace
+HTTP 200
+POST https://shop.example/notes
+# The body is sent as raw bytes
+base64,V2F0ZXIgdGhlIGZlcm5zIG9uIEZyaWRheSBhbmQga2VlcCB0aGUgYmFz
+aWwgb3V0IG9mIHRoZSBhZnRlcm5vb24gc3VuLg==;
+POST https://shop.example/graphql
+```graphql
+query Order($id: ID!) {
+  order(id: $id) {
+    total(currency: EUR)
+    lines { sku quantity }
+  }
+}
+```
+HTTP 200
+PUT https://shop.example/labels/1
+# Send "crème", encoded in UTF-8
+hex,6372c3a86d650a;
+
+POST https://shop.example/cart
+```json
+{
+  "sku": "TEA-42",
+  "quantity": 2
+}
+```
+HTTP 201
+POST https://shop.example/cart
+{
+  "sku": "MUG-07",
+  "gift": true
+}
+HTTP 201
+[Captures]
+cart_id: jsonpath "$.id"
+[Asserts]
+jsonpath "$.lines" count == 2
+header "Content-Type" contains "json"
+POST https://shop.example/import
+Content-Type: multipart/form-data; boundary="part"
+```
+--part
+Content-Disposition: form-data; name="note"
+
+restock request
+--part
+Content-Disposition: form-data; name="sheet"; filename="stock.csv"
+Content-Type: text/csv
+
+sku,quantity
+TEA-42,12
+--part--
+```
+POST https://shop.example/prices
+```
+sku,name,price
+TEA-42,"Green tea, loose",6.50
+MUG-07,"Mug ""Morning""",9.00
+```
+POST https://shop.example/echo
+`Plain one-line body`
+HTTP 200
+POST https://shop.example/legacy/Order
+Content-Type: application/soap+xml; charset=utf-8
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<soap:Envelope xmlns:soap="http://www.w3.org/2003/05/soap-envelope" xmlns:o="https://shop.example/orders">
+  <soap:Body>
+    <o:GetOrder>
+      <o:Id>{{cart_id}}</o:Id>
+    </o:GetOrder>
+  </soap:Body>
+</soap:Envelope>
+```
+HTTP 200
+POST https://shop.example/legacy/Order
+Content-Type: application/soap+xml; charset=utf-8
+<?xml version="1.0" encoding="UTF-8"?>
+<soap:Envelope xmlns:soap="http://www.w3.org/2003/05/soap-envelope">
+  <soap:Body><Ping/></soap:Body>
+</soap:Envelope>
+HTTP 200
+# comments can say anything:
+
+# "quoted"
+# `backticked`
+# token: xpath "string(//input[@name='token']/@value)"
+# Fetch a page with a cookies section:
+GET https://shop.example/basket
+[Cookies]
+currency: EUR
+visitor: v-981
+
+# The same request with a header instead:
+GET https://shop.example/basket
+Cookie: currency=EUR; visitor=v-981
+POST https://shop.example/review/{{product }}?ref={{ source }}
+[Form]
+rating: 4
+token: {{token}}
+again: {{ token }}
+email: ada@example.org
+POST https://shop.example/photos
+[Multipart]
+caption: kitchen shelf
+photo: file,shelf.jpg;
+# A file with an explicit content type:
+archive: file,photos.zip; application/zip
+GET https://shop.example
+HTTP
+
+HTTP 302
+
+HTTP/2 302

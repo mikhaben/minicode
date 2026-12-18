@@ -1,0 +1,11 @@
+{{#each licenses}}
+================================================================================
+{{{name}}}{{#unless source_path}} (SPDX text: no license file in the crate or its repository){{/unless}}
+Used by:
+{{#each used_by}}
+- {{{crate.name}}} {{{crate.version}}}, source https://crates.io/crates/{{{crate.name}}}/{{{crate.version}}}
+{{/each}}
+
+{{{text}}}
+
+{{/each}}

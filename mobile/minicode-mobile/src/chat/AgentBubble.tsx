@@ -1,0 +1,273 @@
+import { memo, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { StyleSheet, Text, useWindowDimensions, View, type AccessibilityActionEvent, type LayoutChangeEvent, type LayoutRectangle } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
+import Animated, { Easing, LayoutAnimationConfig, useAnimatedProps, useAnimatedReaction, useAnimatedStyle, useSharedValue, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
+import Svg, { Path } from 'react-native-svg';
+import { scheduleOnRN } from 'react-native-worklets';
+import { pinnedPillLabel, pinnedSummary, type PinnedSummary } from '@minicode/core';
+import { NATIVE_SHADOW, type ThemeTokens } from '@minicode/theme';
+import { retained } from '../app/types';
+import { useListedChildSessions } from '../data/agents';
+import type { MachineKey } from '../data/machines';
+import { prefsSnapshot, updatePrefs, usePrefs, type BubbleAnchor } from '../data/prefs';
+import { useSessionSelector } from '../data/sessionStore';
+import { usePinsFeed } from '../features/pins/feed';
+import { useSessionTaskList } from '../features/pins/taskList';
+import { useMotion, useMotionPlays } from '../motion/MotionProvider';
+import { font, motion, radius, sheetSpring, size } from '../theme/type';
+import { useStyles, useTheme } from '../theme/ThemeProvider';
+import { useTopFloatingRow } from '../ui/ConnectionBanner';
+import { Frosted } from '../ui/Frosted';
+import { Icon, type IconName } from '../ui/Icon';
+import { useScreenInsets } from '../ui/PageHeader';
+import { agentsPill, anchorPoint, blockTransform, BUBBLE_GAP, BUBBLE_HEIGHT, bubbleFrame, bubbleRowOverDock, crewOf, nearestAnchor, ORBIT_MS, orbitLight, orbitSegments, type BubbleFrame } from './agentBubbleModel';
+import { retainedRunsReader } from './builtinRuns';
+import { MIN_PROMPTS, promptCount } from './prompts';
+
+
+const HEIGHT = BUBBLE_HEIGHT;
+/** The chat header tile's mascot size (`ChatHeader` TILE × 0.46), for the pill's and the objectives bubble's glyphs. */
+const GLYPH = 18;
+const PAD = (HEIGHT - GLYPH) / 2;
+/** The frosted edge the orbit light runs along. */
+const EDGE = 1;
+/** Straight pieces of the orbit's outline: about 3 pt each round a two-digit pill. */
+const ORBIT_SEGMENTS = 56;
+const ease = Easing.bezier(motion.ease[0], motion.ease[1], motion.ease[2], motion.ease[3]);
+/** A bubble grows in from nothing and shrinks away, by scale alone: it is frosted, so its opacity never animates (D51). */
+const POP = { duration: motion.bubble, easing: ease };
+
+function grow() {
+  'worklet';
+  return { initialValues: { transform: [{ scale: 0 }] }, animations: { transform: [{ scale: withTiming(1, POP) }] } };
+}
+function shrink() {
+  'worklet';
+  return { initialValues: { transform: [{ scale: 1 }] }, animations: { transform: [{ scale: withTiming(0, POP) }] } };
+}
+
+/** Saves where a drag left the bubbles, for every chat on this iPhone. */
+function keep(anchor: BubbleAnchor) {
+  if (prefsSnapshot().prefs.agentBubble !== anchor) updatePrefs({ agentBubble: anchor });
+}
+const rightSide = (anchor: BubbleAnchor) => {
+  'worklet';
+  return anchor === 'top-right' || anchor === 'bottom-right';
+};
+
+export function AgentBubble({ machineKey, sessionId, composerHeight, keyboardOffset, bubbleRow, onAgents, onObjectives, onPrompts, onPinned }: {
+  machineKey: MachineKey; sessionId: string; composerHeight: SharedValue<number>; bubbleRow: SharedValue<LayoutRectangle | null>;
+  /** How much farther the composer dock rises than the keyboard (`KeyboardStickyView`'s opened offset). */
+  keyboardOffset: number;
+  onAgents: () => void;
+  onObjectives: () => void;
+  onPrompts: () => void;
+  onPinned: () => void;
+}) {
+  const children = useListedChildSessions(machineKey, sessionId);
+  const [runsOf] = useState(retainedRunsReader);
+  const runs = useSessionSelector(machineKey, sessionId, runsOf);
+  const pill = useMemo(() => agentsPill(crewOf(children, runs)), [children, runs]);
+  const objectives = useSessionSelector(machineKey, sessionId, state => {
+    const value = retained(state);
+    return value?.session.inboxAsk ? 0 : value?.objectives?.length ?? 0;
+  });
+  const prompts = useSessionSelector(machineKey, sessionId, state => {
+    const value = retained(state);
+    return promptCount(value?.session.blocks ?? []);
+  });
+  const taskList = useSessionTaskList(machineKey, sessionId);
+  const pins = usePinsFeed(machineKey, sessionId, state => state.notes);
+  const pinned = useMemo(() => pinnedSummary(taskList, pins), [taskList, pins]);
+  return <Floating tone={pill?.tone} count={pill?.count ?? 0} objectives={objectives} prompts={prompts} pinned={pinned} composerHeight={composerHeight} keyboardOffset={keyboardOffset} bubbleRow={bubbleRow}
+    onAgents={onAgents} onObjectives={onObjectives} onPrompts={onPrompts} onPinned={onPinned} />;
+}
+
+type FloatingProps = {
+  tone: 'working' | 'needs' | 'quiet' | undefined; count: number; objectives: number; prompts: number; pinned: PinnedSummary | undefined; composerHeight: SharedValue<number>; keyboardOffset: number;
+  bubbleRow: SharedValue<LayoutRectangle | null>;
+  onAgents: () => void; onObjectives: () => void; onPrompts: () => void; onPinned: () => void;
+};
+const Floating = memo(function Floating({ tone, count, objectives, prompts, pinned, composerHeight, keyboardOffset, bubbleRow, onAgents, onObjectives, onPrompts, onPinned }: FloatingProps) {
+  const styles = useStyles(makeStyles);
+  const theme = useTheme();
+  const { width, height } = useWindowDimensions();
+  const { header } = useScreenInsets();
+  const saved = usePrefs().prefs.agentBubble;
+  const plays = useMotionPlays();
+  const keyboard = useReanimatedKeyboardAnimation();
+  const hasAgents = tone !== undefined, hasObjectives = objectives > 0;
+  const drawn = hasAgents || hasObjectives || prompts >= MIN_PROMPTS || pinned !== undefined;
+  useTopFloatingRow(drawn && (saved === 'top-left' || saved === 'top-right') ? HEIGHT : undefined);
+  const ink = tone === 'working' ? theme.working : tone === 'needs' ? theme.needs : theme.textSecondary;
+
+  const anchor = useSharedValue<BubbleAnchor>(saved);
+  useEffect(() => { anchor.set(saved); }, [anchor, saved]);
+  // The bubbles' distance from their anchor: the drag, then the snap's spring back to zero.
+  const dx = useSharedValue(0), dy = useSharedValue(0);
+  const start = useSharedValue({ x: 0, y: 0 });
+  const blockWidth = useSharedValue<number>(HEIGHT);
+
+  const frame = useCallback((): BubbleFrame => {
+    'worklet';
+    return bubbleFrame({
+      width, height, header, keyboardHeight: keyboard.height.value, keyboardProgress: keyboard.progress.value, keyboardOffset,
+      composerHeight: composerHeight.value,
+    }, blockWidth.value);
+  }, [width, height, header, keyboard, keyboardOffset, composerHeight, blockWidth]);
+  // Each bubble needs its own pan: a gesture attaches to one view. Both move the same block.
+  const drags = useMemo(() => {
+    const drag = (testId: string) => Gesture.Pan().withTestId(testId)
+      .onStart(() => { start.set({ x: dx.get(), y: dy.get() }); })
+      .onUpdate(event => { dx.set(start.get().x + event.translationX); dy.set(start.get().y + event.translationY); })
+      .onEnd(() => {
+        const at = frame(), from = anchorPoint(anchor.get(), at);
+        const x = from.x + dx.get(), y = from.y + dy.get();
+        const next = nearestAnchor(x, y, at), to = anchorPoint(next, at);
+        anchor.set(next);
+        dx.set(x - to.x); dy.set(y - to.y);
+        dx.set(plays ? withSpring(0, sheetSpring) : 0);
+        dy.set(plays ? withSpring(0, sheetSpring) : 0);
+        scheduleOnRN(keep, next);
+      });
+    return { agents: drag('agent-bubble drag'), objectives: drag('objective-bubble drag'), prompts: drag('prompt-bubble drag'), pinned: drag('pinned-bubble drag') };
+  }, [start, dx, dy, anchor, frame, plays]);
+  // Reads the lines itself: a mapper subscribes to the shared values in its own closure, not in a worklet it calls.
+  const place = useAnimatedStyle(() => ({
+    transform: blockTransform(anchor.get(), bubbleFrame({
+      width, height, header, keyboardHeight: keyboard.height.get(), keyboardProgress: keyboard.progress.get(), keyboardOffset,
+      composerHeight: composerHeight.get(),
+    }, blockWidth.get()), dx.get(), dy.get()),
+  }));
+  useAnimatedReaction(() => drawn ? bubbleRowOverDock(anchor.get(), {
+    width, height, header, keyboardHeight: keyboard.height.get(), keyboardProgress: keyboard.progress.get(), keyboardOffset,
+    composerHeight: composerHeight.get(),
+  }, blockWidth.get()) : null, row => { bubbleRow.set(row); });
+  const agentsLabel = tone === 'working' ? `Agents, ${count} working` : tone === 'needs' ? `Agents, ${count} waiting for you` : `Agents, ${count}`;
+  // Bubbles there when the chat opens are simply there, later ones grow in, and leaving the chat
+  // takes them along without shrinking. The config wraps one view: given several children, it
+  // would wrap each and skip a single bubble's exit too.
+  // The agents bubble keeps the corner; the objectives bubble sits on its inner side.
+  return <LayoutAnimationConfig skipEntering skipExiting><View pointerEvents="box-none" style={styles.layer}>
+    <Animated.View testID="agent-bubbles" pointerEvents="box-none" style={[styles.block, rightSide(saved) && styles.fromRight, place]} onLayout={event => { blockWidth.set(event.nativeEvent.layout.width); }}>
+      {hasAgents && <Bubble id="agent-bubble" label={agentsLabel} drag={drags.agents} plays={plays} onOpen={onAgents}
+        over={<>
+          {tone === 'working' && <Orbit color={theme.working} />}
+          {bubbleCount(styles, theme, 'agent-bubble-count', count, tone === 'working' ? theme.working : undefined)}
+        </>}>
+        <Icon name="bot" size={GLYPH} color={ink} />
+      </Bubble>}
+      {hasObjectives && <Bubble id="objective-bubble" label={`Objectives, ${objectives}`} drag={drags.objectives} plays={plays} onOpen={onObjectives}
+        over={objectives > 1 && bubbleCount(styles, theme, 'objective-bubble-count', objectives)}>
+        <Icon name="target" size={GLYPH} color={theme.textTertiary} />
+      </Bubble>}
+      {prompts >= MIN_PROMPTS && <Bubble id="prompt-bubble" label={`Your messages, ${prompts}`} drag={drags.prompts} plays={plays} onOpen={onPrompts}
+        over={bubbleCount(styles, theme, 'prompt-bubble-count', prompts)}>
+        <Icon name="message" size={GLYPH} color={theme.textTertiary} />
+      </Bubble>}
+      {pinned && <Bubble id="pinned-bubble" label={pinnedPillLabel(pinned)} drag={drags.pinned} plays={plays} onOpen={onPinned}
+        over={pinned.waiting > 0 && <View testID="pinned-bubble-waiting" pointerEvents="none" style={[styles.ring, { borderColor: theme.needs }]} />}>
+        <PinnedFace pinned={pinned} />
+      </Bubble>}
+    </Animated.View>
+  </View></LayoutAnimationConfig>;
+});
+
+/**
+ * One frosted bubble: a tap opens it, a drag moves both. It grows in on mount and
+ * shrinks away on unmount, while its own press scale stays separate from both. `over` draws on
+ * top of its face: a count badge or the orbit light.
+ */
+function Bubble({ id, label, drag, plays, over, onOpen, children }: {
+  id: string; label: string; drag: ReturnType<typeof Gesture.Pan>; plays: boolean; over: ReactNode;
+  onOpen: () => void; children: ReactNode;
+}) {
+  const styles = useStyles(makeStyles);
+  const pressed = useSharedValue(false);
+  const gesture = useMemo(() => Gesture.Race(drag, Gesture.Tap().withTestId(`${id} tap`)
+    .onBegin(() => { pressed.set(true); })
+    .onFinalize(() => { pressed.set(false); })
+    .onEnd((_event, success) => { if (success) scheduleOnRN(onOpen); })), [drag, id, pressed, onOpen]);
+  const press = useAnimatedStyle(() => ({ transform: [{ scale: pressed.get() ? 0.95 : 1 }] }));
+  const activate = (event: AccessibilityActionEvent) => { if (event.nativeEvent.actionName === 'activate') onOpen(); };
+  return <GestureDetector gesture={gesture}>
+    <Animated.View entering={plays ? grow : undefined} exiting={plays && id !== 'agent-bubble' ? shrink : undefined}>
+      <Animated.View testID={id} accessible accessibilityRole="button" accessibilityLabel={label} accessibilityActions={[{ name: 'activate' }]} onAccessibilityAction={activate}
+        style={[styles.bubble, press]}>
+        <Frosted tone="toast" radius={HEIGHT / 2} style={styles.face}>{children}</Frosted>
+        {over}
+      </Animated.View>
+    </Animated.View>
+  </GestureDetector>;
+}
+
+type Segment = { key: string; count: number; color: string; icon?: IconName };
+
+function PinnedFace({ pinned }: { pinned: PinnedSummary }) {
+  const styles = useStyles(makeStyles);
+  const theme = useTheme();
+  const tasks = pinned.tasks;
+  const all: Segment[] = [
+    { key: 'working', count: tasks?.in_progress ?? 0, color: theme.working },
+    { key: 'done', count: tasks?.completed ?? 0, color: theme.done, icon: 'tick' },
+    { key: 'cancelled', count: tasks?.cancelled ?? 0, color: theme.textTertiary, icon: 'cancel' },
+    { key: 'open', count: pinned.open, color: pinned.waiting ? theme.needs : theme.textSecondary, icon: 'pin' },
+  ];
+  const segments = all.filter(segment => segment.count > 0);
+  if (!segments.length) return <Icon name={tasks ? 'listEnd' : 'pin'} size={GLYPH} color={theme.textTertiary} />;
+  return <View style={styles.segments}>
+    {segments.map(segment => <View key={segment.key} testID={`pinned-bubble-${segment.key}`} style={styles.segment}>
+      {segment.icon ? <Icon name={segment.icon} size={13} color={segment.color} strokeWidth={2} /> : <View style={[styles.workingMark, { borderColor: segment.color }]} />}
+      <Text style={[styles.segmentText, { color: segment.color }]}>{segment.count}</Text>
+    </View>)}
+  </View>;
+}
+
+const AnimatedPath = Animated.createAnimatedComponent(Path);
+
+/**
+ * The working pill's orbit light (the desktop's glass_pill.rs `orbit`): one highlight in the
+ * working color travels clockwise round the pill's edge every `ORBIT_MS`, drawn on the UI thread
+ * from the shared clock. Reduce Motion, a covered screen or a paused clock leave the edge dark.
+ */
+function bubbleCount(styles: ReturnType<typeof makeStyles>, theme: ThemeTokens, testID: string, count: number, color?: string) {
+  return <View testID={testID} style={[styles.count, styles.quiet, { borderColor: theme.bg }]}>
+    <Text style={[styles.countText, styles.quietText, color !== undefined && { color }]}>{count}</Text>
+  </View>;
+}
+
+function Orbit({ color }: { color: string }) {
+  const { time, active } = useMotion();
+  const [width, setWidth] = useState(0);
+  const segments = useMemo(() => width ? orbitSegments(width, HEIGHT, EDGE / 2, ORBIT_SEGMENTS) : [], [width]);
+  const measure = useCallback((event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width), []);
+  return <View testID="agent-pill-orbit" pointerEvents="none" style={StyleSheet.absoluteFill} onLayout={measure}>
+    {active && width > 0 && <Svg testID="agent-pill-light" width={width} height={HEIGHT}>
+      {segments.map((segment, index) => <OrbitSegment key={index} d={segment.d} turn={segment.turn} time={time} color={color} />)}
+    </Svg>}
+  </View>;
+}
+
+function OrbitSegment({ d, turn, time, color }: { d: string; turn: number; time: SharedValue<number>; color: string }) {
+  const lit = useAnimatedProps(() => ({ strokeOpacity: orbitLight(turn - (time.value % ORBIT_MS) / ORBIT_MS) }));
+  return <AnimatedPath d={d} stroke={color} strokeWidth={EDGE} fill="none" animatedProps={lit} />;
+}
+
+const makeStyles = (theme: ThemeTokens) => StyleSheet.create({
+  layer: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: 11 },
+  block: { position: 'absolute', left: 0, top: 0, flexDirection: 'row', gap: BUBBLE_GAP },
+  fromRight: { flexDirection: 'row-reverse' },
+  bubble: { height: HEIGHT, borderRadius: HEIGHT / 2, ...NATIVE_SHADOW.float },
+  face: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: PAD },
+  // The chat header's count badge, raised gray for objectives.
+  count: { position: 'absolute', top: -4, right: -4, minWidth: size.badge, height: size.badge, borderRadius: size.badge / 2, borderWidth: 2, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center' },
+  countText: { fontSize: font.badge, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  quiet: { backgroundColor: theme.surfaceRaise },
+  quietText: { color: theme.textSecondary },
+  ring: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderRadius: HEIGHT / 2, borderWidth: 1.5 },
+  segments: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  segment: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  segmentText: { fontSize: font.meta, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  workingMark: { width: 11, height: 11, borderRadius: radius.pill, borderWidth: 1.5 },
+});

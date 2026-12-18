@@ -1,0 +1,570 @@
+[
+  {
+    "input": {
+      "name": "a read inside the project",
+      "cwd": "/w",
+      "block": {
+        "id": "t",
+        "role": "tool",
+        "title": "Read",
+        "kind": "read",
+        "status": "completed",
+        "preview": {
+          "kind": "read",
+          "path": "/w/src/a.ts"
+        }
+      }
+    },
+    "output": {
+      "label": "Read src/a.ts",
+      "state": "accepted",
+      "hidden": false,
+      "subagent": false,
+      "category": "research",
+      "display": {
+        "action": "Read",
+        "target": "src/a.ts",
+        "fileName": "a.ts",
+        "filePath": "/w/src/a.ts",
+        "isFile": true,
+        "previewMatchesFile": true
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "a read outside the project",
+      "cwd": "/w",
+      "block": {
+        "id": "t",
+        "role": "tool",
+        "title": "Read",
+        "kind": "read",
+        "status": "completed",
+        "preview": {
+          "kind": "read",
+          "path": "/etc/hosts"
+        }
+      }
+    },
+    "output": {
+      "label": "Read /etc/hosts",
+      "state": "accepted",
+      "hidden": false,
+      "subagent": false,
+      "category": "research",
+      "display": {
+        "action": "Read",
+        "target": "/etc/hosts",
+        "fileName": "hosts",
+        "filePath": "/etc/hosts",
+        "isFile": true,
+        "previewMatchesFile": true
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "a read with only a file name",
+      "cwd": "/w",
+      "block": {
+        "id": "t",
+        "role": "tool",
+        "title": "Read",
+        "kind": "read",
+        "status": "completed",
+        "preview": {
+          "kind": "read",
+          "fileName": "notes.md"
+        }
+      }
+    },
+    "output": {
+      "label": "Read notes.md",
+      "state": "accepted",
+      "hidden": false,
+      "subagent": false,
+      "category": "research",
+      "display": {
+        "action": "Read",
+        "target": "notes.md",
+        "fileName": "notes.md",
+        "filePath": "/w/notes.md",
+        "isFile": true,
+        "previewMatchesFile": true
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "a phrase is not a path, the write preview's path is",
+      "cwd": "/w",
+      "block": {
+        "id": "t",
+        "role": "tool",
+        "title": "Edit dependency versions",
+        "kind": "edit",
+        "status": "completed",
+        "preview": {
+          "kind": "write",
+          "path": "/w/package.json"
+        }
+      }
+    },
+    "output": {
+      "label": "Edit dependency versions",
+      "state": "accepted",
+      "hidden": false,
+      "subagent": false,
+      "category": "edit",
+      "display": {
+        "action": "Edit",
+        "target": "package.json",
+        "fileName": "package.json",
+        "filePath": "/w/package.json",
+        "isFile": true,
+        "previewMatchesFile": true
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "a write preview for another file than the label",
+      "cwd": "/w",
+      "block": {
+        "id": "t",
+        "role": "tool",
+        "title": "Edit .claude/skills/x/SKILL.md",
+        "kind": "edit",
+        "status": "completed",
+        "preview": {
+          "kind": "write",
+          "path": "/Users/me/.claude/skills/x/SKILL.md"
+        }
+      }
+    },
+    "output": {
+      "label": "Edit .claude/skills/x/SKILL.md",
+      "state": "accepted",
+      "hidden": false,
+      "subagent": false,
+      "category": "edit",
+      "display": {
+        "action": "Edit",
+        "target": ".claude/skills/x/SKILL.md",
+        "fileName": "SKILL.md",
+        "filePath": "/w/.claude/skills/x/SKILL.md",
+        "isFile": true,
+        "previewMatchesFile": false
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "a created file",
+      "cwd": "/w",
+      "block": {
+        "id": "t",
+        "role": "tool",
+        "title": "Create",
+        "kind": "other",
+        "status": "completed",
+        "preview": {
+          "kind": "write",
+          "path": "/w/new.ts"
+        }
+      }
+    },
+    "output": {
+      "label": "Create",
+      "state": "accepted",
+      "hidden": false,
+      "subagent": false,
+      "category": "edit",
+      "display": {
+        "action": "Create",
+        "target": "new.ts",
+        "fileName": "new.ts",
+        "filePath": "/w/new.ts",
+        "isFile": true,
+        "previewMatchesFile": true
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "a search",
+      "cwd": "/w",
+      "block": {
+        "id": "t",
+        "role": "tool",
+        "title": "Find",
+        "kind": "search",
+        "status": "completed",
+        "preview": {
+          "kind": "search",
+          "query": "useTheme"
+        }
+      }
+    },
+    "output": {
+      "label": "Find useTheme",
+      "state": "accepted",
+      "hidden": false,
+      "subagent": false,
+      "category": "research",
+      "display": {
+        "action": "Find",
+        "target": "useTheme",
+        "fileName": "useTheme",
+        "isFile": false,
+        "previewMatchesFile": true
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "a skill",
+      "cwd": "/w",
+      "block": {
+        "id": "t",
+        "role": "tool",
+        "title": "Skill",
+        "kind": "skill",
+        "status": "completed"
+      }
+    },
+    "output": {
+      "label": "Skill",
+      "state": "accepted",
+      "hidden": false,
+      "subagent": false,
+      "category": "other",
+      "display": {
+        "fileName": "file",
+        "isFile": false,
+        "previewMatchesFile": true
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "a folder listing",
+      "cwd": "/w",
+      "block": {
+        "id": "t",
+        "role": "tool",
+        "title": "List",
+        "kind": "read",
+        "status": "completed",
+        "preview": {
+          "kind": "read",
+          "path": "/w/src/"
+        }
+      }
+    },
+    "output": {
+      "label": "Read src",
+      "state": "accepted",
+      "hidden": false,
+      "subagent": false,
+      "category": "research",
+      "display": {
+        "action": "Read",
+        "target": "src",
+        "fileName": "src",
+        "isFile": true,
+        "previewMatchesFile": true
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "a home path",
+      "cwd": "/Users/me/app",
+      "block": {
+        "id": "t",
+        "role": "tool",
+        "title": "Read ~/notes/todo.md",
+        "kind": "read",
+        "status": "completed"
+      }
+    },
+    "output": {
+      "label": "Read ~/notes/todo.md",
+      "state": "accepted",
+      "hidden": false,
+      "subagent": false,
+      "category": "research",
+      "display": {
+        "action": "Read",
+        "target": "~/notes/todo.md",
+        "fileName": "todo.md",
+        "filePath": "/Users/me/notes/todo.md",
+        "isFile": true,
+        "previewMatchesFile": true
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "a line suffix",
+      "cwd": "/w",
+      "block": {
+        "id": "t",
+        "role": "tool",
+        "title": "Read src/a.ts:12",
+        "kind": "read",
+        "status": "completed"
+      }
+    },
+    "output": {
+      "label": "Read src/a.ts:12",
+      "state": "accepted",
+      "hidden": false,
+      "subagent": false,
+      "category": "research",
+      "display": {
+        "action": "Read",
+        "target": "src/a.ts:12",
+        "fileName": "a.ts:12",
+        "filePath": "/w/src/a.ts",
+        "isFile": true,
+        "previewMatchesFile": true
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "a remote project",
+      "cwd": "remote://m2/w",
+      "block": {
+        "id": "t",
+        "role": "tool",
+        "title": "Read",
+        "kind": "read",
+        "status": "completed",
+        "preview": {
+          "kind": "read",
+          "path": "remote://m2/w/src/a.ts"
+        }
+      }
+    },
+    "output": {
+      "label": "Read src/a.ts",
+      "state": "accepted",
+      "hidden": false,
+      "subagent": false,
+      "category": "research",
+      "display": {
+        "action": "Read",
+        "target": "src/a.ts",
+        "fileName": "a.ts",
+        "filePath": "remote://m2/w/src/a.ts",
+        "isFile": true,
+        "previewMatchesFile": true
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "a shell command",
+      "cwd": "/w",
+      "block": {
+        "id": "t",
+        "role": "tool",
+        "title": "Bash",
+        "kind": "execute",
+        "status": "completed",
+        "preview": {
+          "kind": "shell",
+          "command": "pnpm test"
+        }
+      }
+    },
+    "output": {
+      "label": "Shell",
+      "state": "accepted",
+      "hidden": false,
+      "subagent": false,
+      "category": "run",
+      "display": {
+        "fileName": "file",
+        "isFile": false,
+        "previewMatchesFile": true
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "a weak title still running hides",
+      "block": {
+        "id": "t",
+        "role": "tool",
+        "title": "tool",
+        "kind": "other",
+        "status": "in_progress"
+      }
+    },
+    "output": {
+      "label": "tool",
+      "state": "pending",
+      "hidden": true,
+      "subagent": false,
+      "category": "other",
+      "display": {
+        "fileName": "file",
+        "isFile": false,
+        "previewMatchesFile": true
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "a weak title that finished shows",
+      "block": {
+        "id": "t",
+        "role": "tool",
+        "title": "tool",
+        "kind": "other",
+        "status": "completed"
+      }
+    },
+    "output": {
+      "label": "tool",
+      "state": "accepted",
+      "hidden": false,
+      "subagent": false,
+      "category": "other",
+      "display": {
+        "fileName": "file",
+        "isFile": false,
+        "previewMatchesFile": true
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "the todo call hides",
+      "block": {
+        "id": "t",
+        "role": "tool",
+        "title": "TodoWrite",
+        "kind": "Tasks",
+        "status": "completed"
+      }
+    },
+    "output": {
+      "label": "TodoWrite",
+      "state": "accepted",
+      "hidden": true,
+      "subagent": false,
+      "category": "other",
+      "display": {
+        "fileName": "file",
+        "isFile": false,
+        "previewMatchesFile": true
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "a helper waiting on you is no helper yet",
+      "block": {
+        "id": "t",
+        "role": "tool",
+        "title": "Task: fix",
+        "kind": "task",
+        "approval": {
+          "requestId": "q"
+        }
+      }
+    },
+    "output": {
+      "label": ": fix",
+      "state": "pending",
+      "hidden": false,
+      "subagent": false,
+      "category": "agent",
+      "display": {
+        "fileName": "file",
+        "isFile": false,
+        "previewMatchesFile": true
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "a denied call is rejected",
+      "block": {
+        "id": "t",
+        "role": "tool",
+        "title": "Bash",
+        "kind": "execute",
+        "approval": {
+          "requestId": "q",
+          "decided": "deny"
+        }
+      }
+    },
+    "output": {
+      "label": "Shell",
+      "state": "rejected",
+      "hidden": false,
+      "subagent": false,
+      "category": "run",
+      "display": {
+        "fileName": "file",
+        "isFile": false,
+        "previewMatchesFile": true
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "a failed call is rejected",
+      "block": {
+        "id": "t",
+        "role": "tool",
+        "title": "Bash",
+        "kind": "execute",
+        "status": "error"
+      }
+    },
+    "output": {
+      "label": "Shell",
+      "state": "rejected",
+      "hidden": false,
+      "subagent": false,
+      "category": "run",
+      "display": {
+        "fileName": "file",
+        "isFile": false,
+        "previewMatchesFile": true
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "an approval block waiting",
+      "block": {
+        "id": "ap",
+        "role": "approval",
+        "text": "Allow Bash",
+        "requestId": "q"
+      }
+    },
+    "output": {
+      "label": "Allow Bash",
+      "state": "pending",
+      "hidden": false,
+      "subagent": false,
+      "category": "other",
+      "display": {
+        "fileName": "file",
+        "isFile": false,
+        "previewMatchesFile": true
+      }
+    }
+  }
+]

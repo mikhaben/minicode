@@ -1,0 +1,68 @@
+[
+  {
+    "input": {
+      "steps": [
+        {
+          "at": 0,
+          "focused": true
+        },
+        {
+          "at": 150000,
+          "focused": true
+        },
+        {
+          "at": 150001,
+          "focused": true,
+          "input": true
+        },
+        {
+          "at": 160000,
+          "focused": true,
+          "input": true
+        },
+        {
+          "at": 180000,
+          "focused": true,
+          "input": true
+        },
+        {
+          "at": 180001,
+          "focused": true,
+          "input": true
+        },
+        {
+          "at": 300000,
+          "focused": false,
+          "input": true
+        },
+        {
+          "at": 300001,
+          "focused": true,
+          "input": true
+        },
+        {
+          "at": 400000,
+          "focused": true,
+          "dispose": true
+        },
+        {
+          "at": 500000,
+          "focused": true,
+          "input": true
+        }
+      ]
+    },
+    "output": [
+      false,
+      false,
+      true,
+      false,
+      false,
+      true,
+      false,
+      true,
+      false,
+      false
+    ]
+  }
+]

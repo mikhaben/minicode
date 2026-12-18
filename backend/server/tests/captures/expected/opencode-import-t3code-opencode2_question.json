@@ -1,0 +1,15 @@
+[
+  {
+    "messages": [
+      "I'll ask you now.",
+      "blue"
+    ],
+    "tools": [
+      {
+        "id": "ses_f14865e15ffewHnFwxdBlN6Eqc:call_function_p1m69ex0bp70_1",
+        "title": "question",
+        "status": "completed"
+      }
+    ]
+  }
+]

@@ -1,0 +1,19 @@
+[
+  {
+    "messages": [
+      "Hello."
+    ],
+    "tools": [
+      {
+        "id": "call_opQacJbIfXWqOZb5gT9hd9Mv",
+        "title": "Say Hello subagent",
+        "status": "completed"
+      },
+      {
+        "id": "call_90ICrpbuqsWj4Q3wJB3q10HO",
+        "title": "Wait for subagent",
+        "status": "completed"
+      }
+    ]
+  }
+]

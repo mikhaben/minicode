@@ -1,0 +1,62 @@
+[
+  {
+    "input": {
+      "profile": {
+        "sideChatAgent": {
+          "harness": "codex",
+          "model": "codex:gpt",
+          "modelSettings": {
+            "reasoningEffort": "low"
+          }
+        }
+      },
+      "home": {
+        "harness": "claude",
+        "model": "claude:opus",
+        "modelSettings": {
+          "effort": "high"
+        }
+      }
+    },
+    "output": {
+      "harness": "codex",
+      "model": "codex:gpt",
+      "modelSettings": {
+        "reasoningEffort": "low"
+      }
+    }
+  },
+  {
+    "input": {
+      "profile": {},
+      "home": {
+        "harness": "claude",
+        "model": "claude:opus",
+        "modelSettings": null
+      }
+    },
+    "output": {
+      "harness": "claude",
+      "model": "claude:opus",
+      "modelSettings": {}
+    }
+  },
+  {
+    "input": {
+      "home": {
+        "harness": "pi",
+        "model": "pi:x",
+        "modelSettings": {
+          "a": "b"
+        }
+      }
+    },
+    "output": {
+      "harness": "pi",
+      "model": "pi:x",
+      "modelSettings": {
+        "a": "b"
+      }
+    }
+  }
+]

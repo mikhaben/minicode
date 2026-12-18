@@ -1,0 +1,34 @@
+% A short field report.  Everything after a percent sign is a comment and the compiler skips it.
+
+\documentclass[11pt]{report} % the class sets the overall layout: here a report with an 11 point body
+
+\usepackage{amsmath} % maths environments and symbols
+\usepackage{graphicx} % pictures
+
+\title{Pond Survey, Spring} % the title page text
+\author{Field Team B}
+\date{\today}
+
+% Everything above \begin{document} is the preamble
+\begin{document}
+    \maketitle
+
+    \chapter{Water} % a numbered chapter
+
+    \textit{Summary.} We sampled \emph{three} ponds and the \LaTeX{} sources keep every figure. %% a doubled sign is still a comment
+     The mean depth was $\bar{d} = 1.4\,\text{m}$ and the pH stayed near $7$
+     \cite{survey}. The volume follows from the area:
+    \begin{align} % a numbered display
+    V &= \int_0^{A} d(a)\,\mathrm{d}a \\
+    \Delta T &\approx \frac{\sigma}{2}
+    \end{align}
+    Line breaks in the source do not end a paragraph, and \LaTeX{} joins these lines into one.
+    Several    spaces     count    as   one, and a tilde~keeps two words together.
+    \begin{itemize}
+        \item Pond A: clear, \textbf{frogs}
+        \item Pond B: algae \footnote{Mostly near the inlet.}
+    \end{itemize}
+
+    A blank line starts a new paragraph.
+
+\end{document} % nothing after this is typeset

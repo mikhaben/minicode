@@ -1,0 +1,36 @@
+$ cat plants-old.txt
+fern
+moss
+ivy
+sage
+
+$ cat plants-new.txt
+fern
+ivy
+mint
+sage
+
+$ diff -c plants-old.txt plants-new.txt
+*** plants-old.txt	Mon Mar  4 09:15:02 2024
+--- plants-new.txt	Mon Mar  4 09:16:47 2024
+***************
+*** 1,4 ****
+  fern
+- moss
+  ivy
+  sage
+--- 1,4 ----
+  fern
+  ivy
++ mint
+  sage
+
+$ diff -u plants-old.txt plants-new.txt
+--- plants-old.txt	2024-03-04 09:15:02.000000000 +0100
++++ plants-new.txt	2024-03-04 09:16:47.000000000 +0100
+@@ -1,4 +1,4 @@
+ fern
+-moss
+ ivy
++mint
+ sage

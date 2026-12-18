@@ -1,0 +1,11 @@
+2023-04-01 * "Groceries at the market"
+  Expenses:Food:Groceries            62.40 EUR
+  Assets:Bank:Current               -62.40 EUR
+
+2023-04-02 * "Exchange for a trip" "Airport kiosk"
+  Assets:Bank:Current              -200.00 EUR @ 1.12 USD
+  Assets:Cash:Travel                224.00 USD
+
+2023-04-05 balance Assets:Cash:Travel  224.00 USD
+
+; the kiosk rate included its fee

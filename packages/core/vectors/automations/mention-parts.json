@@ -1,0 +1,91 @@
+[
+  {
+    "input": {
+      "text": "Why did [@@Merged PRs changelog](automation:5f0c2d) fail three times in a row?"
+    },
+    "output": [
+      {
+        "text": "Why did "
+      },
+      {
+        "automation": {
+          "id": "5f0c2d",
+          "name": "Merged PRs changelog"
+        }
+      },
+      {
+        "text": " fail three times in a row?"
+      }
+    ]
+  },
+  {
+    "input": {
+      "text": "[@@Release](automation:a1) vs [@@Release](automation:a2)"
+    },
+    "output": [
+      {
+        "automation": {
+          "id": "a1",
+          "name": "Release"
+        }
+      },
+      {
+        "text": " vs "
+      },
+      {
+        "automation": {
+          "id": "a2",
+          "name": "Release"
+        }
+      }
+    ]
+  },
+  {
+    "input": {
+      "text": "[@@Deploy [prod\\] \\\\ nightly](automation:b-2_x)"
+    },
+    "output": [
+      {
+        "automation": {
+          "id": "b-2_x",
+          "name": "Deploy [prod] \\ nightly"
+        }
+      }
+    ]
+  },
+  {
+    "input": {
+      "text": "😀 [@@Daily run](automation:d1)!"
+    },
+    "output": [
+      {
+        "text": "😀 "
+      },
+      {
+        "automation": {
+          "id": "d1",
+          "name": "Daily run"
+        }
+      },
+      {
+        "text": "!"
+      }
+    ]
+  },
+  {
+    "input": {
+      "text": "[@@Name](https://example.com) [@@Name](automation:) [@@](automation:a1) [@@Line\nbreak](automation:a1) @@Name"
+    },
+    "output": [
+      {
+        "text": "[@@Name](https://example.com) [@@Name](automation:) [@@](automation:a1) [@@Line\nbreak](automation:a1) @@Name"
+      }
+    ]
+  },
+  {
+    "input": {
+      "text": ""
+    },
+    "output": []
+  }
+]

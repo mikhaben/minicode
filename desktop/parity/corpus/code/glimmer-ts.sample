@@ -1,0 +1,15 @@
+import type { TemplateOnlyComponent } from '@glimmer/component';
+
+interface BadgeSignature {
+  Args: { label: string; count?: number };
+}
+
+// no backing class: the template is the whole component
+const Badge: TemplateOnlyComponent<BadgeSignature> = <template>
+  <span class="badge" ...attributes>
+    {{@label}}
+    {{#if @count}}<strong>{{@count}}</strong>{{/if}}
+  </span>
+</template>;
+
+export default Badge;

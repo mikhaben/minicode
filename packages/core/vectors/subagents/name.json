@@ -1,0 +1,101 @@
+[
+  {
+    "input": {
+      "label": "Task: Review the auth flow"
+    },
+    "output": {
+      "brief": "Review the auth flow",
+      "name": "Review the auth flow"
+    }
+  },
+  {
+    "input": {
+      "label": "agent · Explore the repo. Then report what you find."
+    },
+    "output": {
+      "brief": "Explore the repo. Then report what you find.",
+      "name": "Explore the repo."
+    }
+  },
+  {
+    "input": {
+      "label": "SUBAGENT - Check the tests"
+    },
+    "output": {
+      "brief": "Check the tests",
+      "name": "Check the tests"
+    }
+  },
+  {
+    "input": {
+      "label": "Taskforce review of the queue"
+    },
+    "output": {
+      "brief": "Taskforce review of the queue",
+      "name": "Taskforce review of the queue"
+    }
+  },
+  {
+    "input": {
+      "label": "  "
+    },
+    "output": {
+      "brief": "Subagent",
+      "name": "Subagent"
+    }
+  },
+  {
+    "input": {
+      "label": "Subagent:"
+    },
+    "output": {
+      "brief": "Subagent",
+      "name": "Subagent"
+    }
+  },
+  {
+    "input": {
+      "label": "What breaks first? Start with the parser."
+    },
+    "output": {
+      "brief": "What breaks first? Start with the parser.",
+      "name": "What breaks first?"
+    }
+  },
+  {
+    "input": {
+      "label": "Map every caller of the session store, then the places that write it, and their tests"
+    },
+    "output": {
+      "brief": "Map every caller of the session store, then the places that write it, and their tests",
+      "name": "Map every caller of the session store, then the places…"
+    }
+  },
+  {
+    "input": {
+      "label": "Investigatethewholerepositoryforanyplacethatstilltalkstotheoldapiwithoutaretry"
+    },
+    "output": {
+      "brief": "Investigatethewholerepositoryforanyplacethatstilltalkstotheoldapiwithoutaretry",
+      "name": "Investigatethewholerepositoryforanyplacethatstilltalksto…"
+    }
+  },
+  {
+    "input": {
+      "label": "Rewrite the storage layer so every write lands,; afterwards verify"
+    },
+    "output": {
+      "brief": "Rewrite the storage layer so every write lands,; afterwards verify",
+      "name": "Rewrite the storage layer so every write lands…"
+    }
+  },
+  {
+    "input": {
+      "label": "Révise l’interface des réglages de façon à ce que chaque élément reste lisible"
+    },
+    "output": {
+      "brief": "Révise l’interface des réglages de façon à ce que chaque élément reste lisible",
+      "name": "Révise l’interface des réglages de façon à ce que…"
+    }
+  }
+]

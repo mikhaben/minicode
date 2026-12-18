@@ -1,0 +1,80 @@
+[
+  {
+    "input": {
+      "cwd": "/Users/me/app/"
+    },
+    "output": "app"
+  },
+  {
+    "input": {
+      "cwd": "/work/alpha"
+    },
+    "output": "alpha"
+  },
+  {
+    "input": {
+      "cwd": "remote://m2/tmp/agent-work"
+    },
+    "output": "agent-work"
+  },
+  {
+    "input": {
+      "cwd": "/Users/me"
+    },
+    "output": "~"
+  },
+  {
+    "input": {
+      "cwd": "/home/me/"
+    },
+    "output": "~"
+  },
+  {
+    "input": {
+      "cwd": "~"
+    },
+    "output": "~"
+  },
+  {
+    "input": {
+      "cwd": ""
+    },
+    "output": "~"
+  },
+  {
+    "input": {
+      "cwd": "/"
+    },
+    "output": "/"
+  },
+  {
+    "input": {
+      "cwd": "/Users"
+    },
+    "output": "Users"
+  },
+  {
+    "input": {
+      "cwd": "a/b//"
+    },
+    "output": "b"
+  },
+  {
+    "input": {
+      "cwd": "/tmp/a\\b"
+    },
+    "output": "a\\b"
+  },
+  {
+    "input": {
+      "cwd": "C:/Users/me"
+    },
+    "output": "~"
+  },
+  {
+    "input": {
+      "cwd": "C:\\Users\\me\\app"
+    },
+    "output": "C:\\Users\\me\\app"
+  }
+]

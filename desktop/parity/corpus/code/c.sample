@@ -1,0 +1,47 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define MAX_LANTERNS 16
+
+/* A lantern in the shop's stock. */
+struct lantern {
+    char name[32];
+    unsigned price;
+    int count;
+};
+
+static int by_price(const void *left, const void *right)
+{
+    const struct lantern *a = left;
+    const struct lantern *b = right;
+    return (a->price > b->price) - (a->price < b->price);
+}
+
+static unsigned stock_value(const struct lantern *items, size_t len)
+{
+    unsigned total = 0;
+    for (size_t i = 0; i < len; i++) {
+        if (items[i].count <= 0)
+            continue;
+        total += items[i].price * (unsigned)items[i].count;
+    }
+    return total;
+}
+
+int main(void)
+{
+    struct lantern stock[MAX_LANTERNS] = {
+        { "harbor", 9, 4 },
+        { "festival", 21, 2 },
+        { "garden", 14, 0 },
+    };
+    size_t len = 3;
+
+    qsort(stock, len, sizeof stock[0], by_price);
+    for (size_t i = 0; i < len; i++)
+        printf("%-10s %3u credits x %d\n", stock[i].name, stock[i].price, stock[i].count);
+
+    printf("Stock value: %u credits\n", stock_value(stock, len));
+    return strcmp(stock[0].name, "harbor") == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
+}

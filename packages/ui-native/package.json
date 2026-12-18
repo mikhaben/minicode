@@ -1,0 +1,44 @@
+{
+  "name": "@minicode/ui-native",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.tsx"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "test": "NODE_OPTIONS=--no-experimental-webstorage jest --runInBand"
+  },
+  "dependencies": {
+    "@minicode/core": "workspace:*",
+    "@minicode/protocol": "workspace:*",
+    "@minicode/theme": "workspace:*",
+    "markdown-it": "catalog:native"
+  },
+  "peerDependencies": {
+    "react": "catalog:",
+    "react-native": "catalog:native",
+    "react-native-reanimated": "catalog:native",
+    "react-native-worklets": "catalog:native",
+    "react-native-svg": "catalog:native",
+    "expo-localization": "catalog:native"
+  },
+  "devDependencies": {
+    "react": "catalog:native",
+    "react-native": "catalog:native",
+    "react-native-reanimated": "catalog:native",
+    "react-native-worklets": "catalog:native",
+    "@types/react": "catalog:",
+    "@types/jest": "catalog:native",
+    "@types/markdown-it": "catalog:native",
+    "typescript": "catalog:native",
+    "jest": "catalog:native",
+    "jest-expo": "catalog:native",
+    "babel-preset-expo": "catalog:native",
+    "expo": "catalog:native",
+    "@testing-library/react-native": "catalog:native",
+    "test-renderer": "catalog:native",
+    "react-native-svg": "catalog:native",
+    "expo-localization": "catalog:native"
+  }
+}

@@ -1,0 +1,22 @@
+{"expect_stdin": {"type": "get_state"}}
+{"respond": {"type": "response", "id": "$id", "command": "get_state", "success": true, "data": {"sessionId": "pi-s1", "model": {"provider": "anthropic", "id": "claude-sonnet-5", "contextWindow": 200000}, "thinkingLevel": "medium", "isStreaming": false, "isCompacting": false, "pendingMessageCount": 0}}}
+{"expect_stdin": {"type": "prompt", "message": "Fix it in the background"}}
+{"respond": {"type": "response", "id": "$id", "command": "prompt", "success": true, "data": {"disposition": "started"}}}
+{"emit": {"type": "agent_start"}}
+{"emit": {"type": "tool_execution_start", "toolCallId": "spawn", "toolName": "subagent", "args": {"agent": "worker", "task": "Fix the parser", "async": true}}}
+{"emit": {"type": "tool_execution_end", "toolCallId": "spawn", "toolName": "subagent", "result": {"content": [{"type": "text", "text": "Detached"}], "details": {"mode": "single", "asyncId": "run-1", "runId": "run-1", "results": []}}, "isError": false}}
+{"emit": {"type": "message_start", "message": {"role": "assistant", "content": []}}}
+{"emit": {"type": "message_end", "message": {"role": "assistant", "content": [{"type": "text", "text": "Started a worker."}]}}}
+{"emit": {"type": "agent_end", "willRetry": false}}
+{"emit": {"type": "agent_settled"}}
+{"expect_stdin": {"type": "get_state"}}
+{"respond": {"type": "response", "id": "$id", "command": "get_state", "success": true, "data": {"isStreaming": false, "isCompacting": false, "pendingMessageCount": 0}}}
+{"expect_stdin": {"type": "get_session_stats"}}
+{"respond": {"type": "response", "id": "$id", "command": "get_session_stats", "success": true, "data": {"contextUsage": {"tokens": 1500, "contextWindow": 200000}}}}
+{"expect_stdin": {"type": "prompt", "message": "/subagents-stop run-1"}}
+{"emit": {"type": "message_start", "message": {"role": "custom", "customType": "subagent-slash-result", "content": "Stopping", "details": {"requestId": "slash-1", "result": {"content": [], "details": {"mode": "single", "results": [{"exitCode": 0, "progress": {"status": "running"}}]}}}}}}
+{"emit": {"type": "message_start", "message": {"role": "custom", "customType": "subagent-slash-result", "content": "Stopped", "details": {"requestId": "slash-1", "result": {"content": [{"type": "text", "text": "Stopped run-1"}], "details": {"mode": "management", "results": []}}}}}}
+{"emit": {"type": "agent_start"}}
+{"pause": "wake.logged"}
+{"respond": {"type": "response", "id": "$id", "command": "prompt", "success": true, "data": {"disposition": "handled"}}}
+{"emit": {"type": "message_start", "message": {"role": "custom", "customType": "subagent-notify", "content": "worker stopped", "display": true, "details": {"runs": [{"agent": "worker", "runId": "run-1", "status": "stopped"}]}}}}

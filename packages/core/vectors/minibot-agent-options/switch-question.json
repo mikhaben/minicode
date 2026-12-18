@@ -1,0 +1,31 @@
+[
+  {
+    "input": {
+      "harness": "codex",
+      "name": "Mini"
+    },
+    "output": {
+      "title": "Switch Mini to Codex?",
+      "body": "Mini continues on Codex with a summary of your recent conversation."
+    }
+  },
+  {
+    "input": {
+      "harness": "claude"
+    },
+    "output": {
+      "title": "Switch this chat to Claude Code?",
+      "body": "This chat continues on Claude Code with a summary of your recent conversation."
+    }
+  },
+  {
+    "input": {
+      "harness": "gemini",
+      "name": ""
+    },
+    "output": {
+      "title": "Switch this chat to gemini?",
+      "body": "This chat continues on gemini with a summary of your recent conversation."
+    }
+  }
+]

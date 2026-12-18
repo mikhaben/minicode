@@ -1,0 +1,105 @@
+[
+  {
+    "input": [
+      {
+        "id": "arch",
+        "projectId": "p",
+        "app": "minibot",
+        "revision": 1,
+        "status": "idle",
+        "createdAt": 210,
+        "updatedAt": 5,
+        "archived": true,
+        "title": "Chat arch",
+        "cwd": "/w",
+        "harness": "claude",
+        "model": "claude:opus-5-5",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "needsInput": false,
+        "parentSessionId": "home"
+      },
+      {
+        "id": "side",
+        "projectId": "p",
+        "app": "minibot",
+        "revision": 1,
+        "status": "idle",
+        "createdAt": 5,
+        "updatedAt": 9,
+        "archived": true,
+        "title": "Chat side",
+        "cwd": "/w",
+        "harness": "claude",
+        "model": "claude:opus-5-5",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "needsInput": false
+      },
+      {
+        "id": "side2",
+        "projectId": "p",
+        "app": "minibot",
+        "revision": 1,
+        "status": "idle",
+        "createdAt": 5,
+        "updatedAt": 12,
+        "archived": true,
+        "title": "Chat side2",
+        "cwd": "/w",
+        "harness": "claude",
+        "model": "claude:opus-5-5",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "needsInput": false
+      },
+      {
+        "id": "live",
+        "projectId": "p",
+        "app": "minibot",
+        "revision": 1,
+        "status": "idle",
+        "createdAt": 5,
+        "updatedAt": 5,
+        "archived": false,
+        "title": "Chat live",
+        "cwd": "/w",
+        "harness": "claude",
+        "model": "claude:opus-5-5",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "needsInput": false
+      }
+    ],
+    "output": [
+      "side2",
+      "side"
+    ]
+  },
+  {
+    "input": [
+      {
+        "id": "boss",
+        "projectId": "p",
+        "app": "minibot",
+        "revision": 1,
+        "status": "idle",
+        "createdAt": 5,
+        "updatedAt": 5,
+        "archived": false,
+        "title": "Chat boss",
+        "cwd": "/w",
+        "harness": "claude",
+        "model": "claude:opus-5-5",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "needsInput": false
+      }
+    ],
+    "output": []
+  },
+  {
+    "input": [],
+    "output": []
+  }
+]

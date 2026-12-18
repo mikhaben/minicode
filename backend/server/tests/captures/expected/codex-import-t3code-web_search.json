@@ -1,0 +1,15 @@
+[
+  {
+    "messages": [
+      "I’ll check current ticket pricing sources on the web, then return the exact requested phrase.",
+      "web search fixture complete"
+    ],
+    "tools": [
+      {
+        "id": "exec-f0a0c7db-02b9-449e-9981-9d588f7509ad",
+        "title": "Find FIFA World Cup 2026 ticket prices official",
+        "status": "completed"
+      }
+    ]
+  }
+]

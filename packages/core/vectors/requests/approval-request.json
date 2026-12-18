@@ -1,0 +1,219 @@
+[
+  {
+    "input": {
+      "block": {
+        "role": "approval",
+        "id": "a1",
+        "text": "Run pnpm check",
+        "requestId": "r1"
+      },
+      "runId": "run-1",
+      "cwd": "/p"
+    },
+    "output": {
+      "kind": "approval",
+      "requestId": "r1",
+      "runId": "run-1",
+      "title": "Run pnpm check"
+    }
+  },
+  {
+    "input": {
+      "block": {
+        "role": "approval",
+        "id": "a2",
+        "text": "Edit",
+        "requestId": "r2",
+        "decided": "deny"
+      },
+      "cwd": "/p"
+    },
+    "output": {
+      "kind": "approval",
+      "requestId": "r2",
+      "title": "Edit",
+      "decided": "deny"
+    }
+  },
+  {
+    "input": {
+      "block": {
+        "role": "tool",
+        "id": "t1",
+        "title": "Bash",
+        "kind": "execute",
+        "detail": "  pnpm test  ",
+        "approval": {
+          "requestId": "r3"
+        }
+      },
+      "runId": "run-1",
+      "cwd": "/p"
+    },
+    "output": {
+      "kind": "approval",
+      "requestId": "r3",
+      "runId": "run-1",
+      "title": "Shell",
+      "command": "pnpm test"
+    }
+  },
+  {
+    "input": {
+      "block": {
+        "role": "tool",
+        "id": "t2",
+        "title": "Shell",
+        "kind": "execute",
+        "preview": {
+          "kind": "shell",
+          "command": "rm -rf build"
+        },
+        "approval": {
+          "requestId": "r4"
+        }
+      },
+      "cwd": "/p"
+    },
+    "output": {
+      "kind": "approval",
+      "requestId": "r4",
+      "title": "Shell",
+      "command": "rm -rf build"
+    }
+  },
+  {
+    "input": {
+      "block": {
+        "role": "tool",
+        "id": "t3",
+        "title": "Edit",
+        "kind": "edit",
+        "preview": {
+          "kind": "write",
+          "path": "/p/src/x.ts"
+        },
+        "approval": {
+          "requestId": "r5"
+        }
+      },
+      "cwd": "/p"
+    },
+    "output": {
+      "kind": "approval",
+      "requestId": "r5",
+      "title": "Edit src/x.ts"
+    }
+  },
+  {
+    "input": {
+      "block": {
+        "role": "tool",
+        "id": "t4",
+        "title": "Write",
+        "kind": "edit",
+        "preview": {
+          "kind": "write",
+          "fileName": "x.ts"
+        },
+        "approval": {
+          "requestId": "r6"
+        }
+      },
+      "cwd": "/p"
+    },
+    "output": {
+      "kind": "approval",
+      "requestId": "r6",
+      "title": "Write x.ts"
+    }
+  },
+  {
+    "input": {
+      "block": {
+        "role": "tool",
+        "id": "t5",
+        "title": "mcp__github__create_issue",
+        "kind": "other",
+        "approval": {
+          "requestId": "r7"
+        }
+      },
+      "cwd": "/p"
+    },
+    "output": {
+      "kind": "approval",
+      "requestId": "r7",
+      "title": "mcp__github__create_issue"
+    }
+  },
+  {
+    "input": {
+      "block": {
+        "role": "tool",
+        "id": "t6",
+        "title": "Read",
+        "kind": "read",
+        "preview": {
+          "kind": "read",
+          "path": "/p/a.md"
+        },
+        "approval": {
+          "requestId": "r8",
+          "decided": "allow"
+        }
+      },
+      "runId": "",
+      "cwd": "/p"
+    },
+    "output": {
+      "kind": "approval",
+      "requestId": "r8",
+      "title": "Read a.md",
+      "decided": "allow"
+    }
+  },
+  {
+    "input": {
+      "block": {
+        "role": "tool",
+        "id": "t7",
+        "title": "Bash",
+        "kind": "execute",
+        "detail": "   ",
+        "approval": {
+          "requestId": "r9"
+        }
+      },
+      "cwd": "/p"
+    },
+    "output": {
+      "kind": "approval",
+      "requestId": "r9",
+      "title": "Shell"
+    }
+  },
+  {
+    "input": {
+      "block": {
+        "role": "tool",
+        "id": "t8",
+        "title": "Read",
+        "kind": "read"
+      },
+      "cwd": "/p"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "block": {
+        "role": "user",
+        "id": "u1",
+        "text": "hi"
+      },
+      "cwd": "/p"
+    },
+    "output": null
+  }
+]

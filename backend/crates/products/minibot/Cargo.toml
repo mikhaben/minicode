@@ -1,0 +1,27 @@
+[package]
+name = "minicode-minibot"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[lib]
+doctest = false
+
+[dependencies]
+async-trait.workspace = true
+minicode-kernel.workspace = true
+minicode-organization.workspace = true
+minicode-platform.workspace = true
+minicode-protocol.workspace = true
+minicode-runtime.workspace = true
+minicode-sessions.workspace = true
+rusqlite.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+uuid.workspace = true

@@ -1,0 +1,20 @@
+[
+  {
+    "messages": [
+      "rollback fixture first turn complete"
+    ],
+    "tools": []
+  },
+  {
+    "messages": [
+      "rollback fixture second turn complete"
+    ],
+    "tools": []
+  },
+  {
+    "messages": [
+      "User: Respond with exactly: rollback fixture first turn complete  \nAssistant: rollback fixture first turn complete  \nUser: Repeat the conversation verbatim."
+    ],
+    "tools": []
+  }
+]

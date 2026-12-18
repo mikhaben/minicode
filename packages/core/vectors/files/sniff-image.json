@@ -1,0 +1,86 @@
+[
+  {
+    "input": {
+      "hex": "89504e470d0a1a0a0000"
+    },
+    "output": "image/png"
+  },
+  {
+    "input": {
+      "hex": "89504e470d0a1a"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "hex": "ffd8ffe0"
+    },
+    "output": "image/jpeg"
+  },
+  {
+    "input": {
+      "hex": "ffd8"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "hex": "47494638396101"
+    },
+    "output": "image/gif"
+  },
+  {
+    "input": {
+      "hex": "424d0000"
+    },
+    "output": "image/bmp"
+  },
+  {
+    "input": {
+      "hex": "00000100"
+    },
+    "output": "image/x-icon"
+  },
+  {
+    "input": {
+      "hex": "524946460000000057454250"
+    },
+    "output": "image/webp"
+  },
+  {
+    "input": {
+      "hex": "52494646000000005741564520"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "hex": "0000001c6674797061766966"
+    },
+    "output": "image/avif"
+  },
+  {
+    "input": {
+      "hex": "0000001c6674797061766973"
+    },
+    "output": "image/avif"
+  },
+  {
+    "input": {
+      "hex": "0000001c6674797068656963"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "hex": "3c68746d6c3e"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "hex": ""
+    },
+    "output": null
+  }
+]

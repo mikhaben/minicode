@@ -1,0 +1,31 @@
+{"step":"connect","dir":"sent","frame":{"t":"hello","protocol":7,"client":{"id":"test-socket-<uuid:1>","kind":"cli","name":"test-socket"}}}
+{"step":"open the project","dir":"sent","frame":{"t":"req","id":1,"method":"projects.open","params":{"cwd":"<root>/project"}}}
+{"step":"open the project","dir":"received","frame":{"t":"res","id":1,"ok":{"id":"<uuid:2>","cwd":"<root>/project","name":"project"}}}
+{"step":"queue a run the fake holds open","dir":"sent","frame":{"t":"req","id":2,"method":"text.run","params":{"harness":"claude","cwd":"<root>/project","prompt":"Review the design","purpose":"review"},"commandId":"run-1"}}
+{"step":"queue a run the fake holds open","dir":"received","frame":{"t":"res","id":2,"ok":{"runId":"run-1"}}}
+{"step":"read the held run","dir":"sent","frame":{"t":"sub","id":3,"topic":"text.run","params":{"runId":"run-1"}}}
+{"step":"read the held run","dir":"received","frame":{"t":"snap","id":3,"data":{"runId":"run-1","purpose":"review","status":"running","text":""},"cursor":"<cursor>"}}
+{"step":"read the held run","dir":"sent","frame":{"t":"unsub","id":3}}
+{"step":"read the held run","dir":"received","frame":{"t":"end","id":3,"reason":"unsubscribed"}}
+{"step":"queue a run behind it","dir":"sent","frame":{"t":"req","id":4,"method":"text.run","params":{"harness":"claude","cwd":"<root>/project","prompt":"Name this branch","purpose":"branch"},"commandId":"run-2"}}
+{"step":"queue a run behind it","dir":"received","frame":{"t":"res","id":4,"ok":{"runId":"run-2"}}}
+{"step":"queue a run behind it","dir":"sent","frame":{"t":"sub","id":5,"topic":"text.run","params":{"runId":"run-2"}}}
+{"step":"queue a run behind it","dir":"received","frame":{"t":"snap","id":5,"data":{"runId":"run-2","purpose":"branch","status":"queued","text":""},"cursor":"<cursor>"}}
+{"step":"queue a run behind it","dir":"sent","frame":{"t":"unsub","id":5}}
+{"step":"queue a run behind it","dir":"received","frame":{"t":"end","id":5,"reason":"unsubscribed"}}
+{"step":"cancel the queued run","dir":"sent","frame":{"t":"req","id":6,"method":"text.cancel","params":{"runId":"run-2"}}}
+{"step":"cancel the queued run","dir":"received","frame":{"t":"res","id":6,"ok":{"cancelled":true}}}
+{"step":"cancel the queued run","dir":"sent","frame":{"t":"sub","id":7,"topic":"text.run","params":{"runId":"run-2"}}}
+{"step":"cancel the queued run","dir":"received","frame":{"t":"snap","id":7,"data":{"runId":"run-2","purpose":"branch","status":"error","text":"","error":"Text run cancelled"},"cursor":"<cursor>"}}
+{"step":"cancel the queued run","dir":"sent","frame":{"t":"unsub","id":7}}
+{"step":"cancel the queued run","dir":"received","frame":{"t":"end","id":7,"reason":"unsubscribed"}}
+{"step":"send the first request again","dir":"sent","frame":{"t":"req","id":8,"method":"text.run","params":{"harness":"claude","cwd":"<root>/project","prompt":"Review the design","purpose":"review"},"commandId":"run-1"}}
+{"step":"send the first request again","dir":"received","frame":{"t":"res","id":8,"ok":{"runId":"run-1"}}}
+{"step":"reuse its id for another prompt","dir":"sent","frame":{"t":"req","id":9,"method":"text.run","params":{"harness":"claude","cwd":"<root>/project","prompt":"Review the tests","purpose":"review"},"commandId":"run-1"}}
+{"step":"reuse its id for another prompt","dir":"received","frame":{"t":"res","id":9,"err":{"code":"conflict","reason":"command_signature_mismatch","message":"text run run-1 was already started with another prompt","retryable":false,"uncertain":false}}}
+{"step":"read the finished run","dir":"sent","frame":{"t":"sub","id":10,"topic":"text.run","params":{"runId":"run-1"}}}
+{"step":"read the finished run","dir":"received","frame":{"t":"snap","id":10,"data":{"runId":"run-1","purpose":"review","status":"done","text":"Looks good.","blocks":[{"role":"assistant","id":"<uuid:3>","text":"Looks good."}]},"cursor":"<cursor>"}}
+{"step":"read the finished run","dir":"sent","frame":{"t":"unsub","id":10}}
+{"step":"read the finished run","dir":"received","frame":{"t":"end","id":10,"reason":"unsubscribed"}}
+{"step":"cancel the finished run","dir":"sent","frame":{"t":"req","id":11,"method":"text.cancel","params":{"runId":"run-1"}}}
+{"step":"cancel the finished run","dir":"received","frame":{"t":"res","id":11,"ok":{"cancelled":false,"reason":"already_finished"}}}

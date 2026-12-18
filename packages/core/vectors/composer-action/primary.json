@@ -1,0 +1,93 @@
+[
+  {
+    "input": {
+      "undoPending": true,
+      "disabled": true,
+      "busy": true
+    },
+    "output": "undo"
+  },
+  {
+    "input": {
+      "disabled": true,
+      "busy": true
+    },
+    "output": "disabled-send"
+  },
+  {
+    "input": {
+      "sendDisabled": true
+    },
+    "output": "disabled-send"
+  },
+  {
+    "input": {
+      "sendDisabled": true,
+      "busy": true
+    },
+    "output": "stop"
+  },
+  {
+    "input": {
+      "sendDisabled": true,
+      "waiting": true,
+      "hasValue": true
+    },
+    "output": "stop"
+  },
+  {
+    "input": {
+      "busy": true,
+      "sendDisabled": true,
+      "hasValue": true
+    },
+    "output": "stop"
+  },
+  {
+    "input": {
+      "waiting": true
+    },
+    "output": "stop"
+  },
+  {
+    "input": {
+      "waiting": true,
+      "hasValue": true
+    },
+    "output": "send"
+  },
+  {
+    "input": {
+      "busy": true,
+      "hasValue": true,
+      "allowBusySubmit": true
+    },
+    "output": "send"
+  },
+  {
+    "input": {
+      "busy": true,
+      "hasValue": true,
+      "allowBusySubmit": false
+    },
+    "output": "stop"
+  },
+  {
+    "input": {
+      "busy": true,
+      "waiting": true,
+      "hasValue": true
+    },
+    "output": "stop"
+  },
+  {
+    "input": {
+      "hasValue": true
+    },
+    "output": "send"
+  },
+  {
+    "input": {},
+    "output": "send"
+  }
+]

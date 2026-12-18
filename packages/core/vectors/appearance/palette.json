@@ -1,0 +1,65 @@
+[
+  {
+    "input": {
+      "index": 0,
+      "css": "hsl(210 8% 58%)"
+    },
+    "output": "rgb(139, 148, 156)"
+  },
+  {
+    "input": {
+      "index": 1,
+      "css": "hsl(211 92% 62%)"
+    },
+    "output": "rgb(69, 155, 247)"
+  },
+  {
+    "input": {
+      "index": 2,
+      "css": "hsl(12 80% 58%)"
+    },
+    "output": "rgb(234, 96, 62)"
+  },
+  {
+    "input": {
+      "index": 3,
+      "css": "hsl(45 90% 55%)"
+    },
+    "output": "rgb(244, 192, 37)"
+  },
+  {
+    "input": {
+      "index": 4,
+      "css": "hsl(142 55% 50%)"
+    },
+    "output": "rgb(57, 198, 109)"
+  },
+  {
+    "input": {
+      "index": 5,
+      "css": "hsl(330 70% 62%)"
+    },
+    "output": "rgb(226, 90, 158)"
+  },
+  {
+    "input": {
+      "index": 6,
+      "css": "hsl(280 55% 62%)"
+    },
+    "output": "rgb(176, 105, 211)"
+  },
+  {
+    "input": {
+      "index": 7,
+      "css": "hsl(175 55% 48%)"
+    },
+    "output": "rgb(55, 190, 179)"
+  },
+  {
+    "input": {
+      "index": 8,
+      "css": "hsl(25 85% 58%)"
+    },
+    "output": "rgb(239, 133, 57)"
+  }
+]

@@ -1,0 +1,157 @@
+[
+  {
+    "input": {
+      "truncated": false,
+      "skills": []
+    },
+    "output": []
+  },
+  {
+    "input": {
+      "truncated": false,
+      "skills": [
+        {
+          "name": "review",
+          "description": "Review a change",
+          "path": "/synthetic/skills/review/SKILL.md",
+          "scope": "user",
+          "harnesses": [
+            "claude"
+          ]
+        },
+        {
+          "name": "review",
+          "description": "Review a change",
+          "path": "/synthetic/codex/review/SKILL.md",
+          "scope": "user",
+          "harnesses": [
+            "codex",
+            "pi"
+          ]
+        },
+        {
+          "name": "Alpha",
+          "description": "Review a change",
+          "path": "/synthetic/skills/review/SKILL.md",
+          "scope": "user",
+          "harnesses": [
+            "pi",
+            "claude"
+          ]
+        },
+        {
+          "name": "beta",
+          "description": "Review a change",
+          "path": "/synthetic/skills/review/SKILL.md",
+          "scope": "user",
+          "harnesses": [
+            "opencode",
+            "gemini"
+          ]
+        },
+        {
+          "name": "aardvark",
+          "description": "Review a change",
+          "path": "/synthetic/skills/review/SKILL.md",
+          "scope": "project",
+          "harnesses": [
+            "claude"
+          ]
+        },
+        {
+          "name": "",
+          "description": "Review a change",
+          "path": "/synthetic/skills/review/SKILL.md",
+          "scope": "user",
+          "harnesses": [
+            "claude"
+          ]
+        }
+      ]
+    },
+    "output": [
+      {
+        "path": "/synthetic/skills/review/SKILL.md",
+        "name": "Alpha",
+        "description": "Review a change",
+        "harnesses": "Claude Code · Pi"
+      },
+      {
+        "path": "/synthetic/skills/review/SKILL.md",
+        "name": "beta",
+        "description": "Review a change",
+        "harnesses": "OpenCode"
+      },
+      {
+        "path": "/synthetic/skills/review/SKILL.md",
+        "name": "review",
+        "description": "Review a change",
+        "harnesses": "Claude Code · Codex · Pi"
+      }
+    ]
+  },
+  {
+    "input": {
+      "truncated": true,
+      "maxSkills": 200,
+      "skills": [
+        {
+          "name": "review",
+          "description": "Review a change",
+          "path": "/synthetic/skills/review/SKILL.md",
+          "scope": "user",
+          "harnesses": [
+            "claude"
+          ]
+        }
+      ]
+    },
+    "output": [
+      {
+        "path": "/synthetic/skills/review/SKILL.md",
+        "name": "review",
+        "description": "Review a change",
+        "harnesses": "Claude Code"
+      }
+    ]
+  },
+  {
+    "input": {
+      "truncated": true,
+      "skills": [
+        {
+          "name": "review",
+          "description": "Review a change",
+          "path": "/synthetic/skills/review/SKILL.md",
+          "scope": "user",
+          "harnesses": [
+            "claude"
+          ]
+        },
+        {
+          "name": "two",
+          "description": "Review a change",
+          "path": "/synthetic/skills/review/SKILL.md",
+          "scope": "user",
+          "harnesses": [
+            "claude"
+          ]
+        }
+      ]
+    },
+    "output": [
+      {
+        "path": "/synthetic/skills/review/SKILL.md",
+        "name": "review",
+        "description": "Review a change",
+        "harnesses": "Claude Code"
+      },
+      {
+        "path": "/synthetic/skills/review/SKILL.md",
+        "name": "two",
+        "description": "Review a change",
+        "harnesses": "Claude Code"
+      }
+    ]
+  }
+]

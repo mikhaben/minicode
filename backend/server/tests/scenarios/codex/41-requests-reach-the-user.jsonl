@@ -1,0 +1,17 @@
+{"expect_args_contain": ["app-server"]}
+{"expect_stdin": {"method": "initialize"}}
+{"respond": {"id": "$id", "result": {}}}
+{"expect_stdin": {"method": "initialized"}}
+{"expect_stdin": {"method": "thread/start", "params": {"approvalPolicy": "untrusted", "sandbox": "read-only"}}}
+{"respond": {"id": "$id", "result": {"thread": {"id": "thr_ui"}}}}
+{"expect_stdin": {"method": "turn/start", "params": {"threadId": "thr_ui"}}}
+{"respond": {"id": "$id", "result": {"turn": {"id": "turn_ui", "status": "inProgress"}}}}
+{"emit": {"id": 91, "method": "item/tool/requestUserInput", "params": {"threadId": "thr_ui", "turnId": "turn_ui", "itemId": "q1", "questions": [{"id": "access", "header": "Source", "question": "Read the external source?", "isOther": false, "isSecret": false, "options": [{"label": "Accept"}, {"label": "Decline"}]}]}}}
+{"expect_stdin": {"id": 91, "result": {"answers": {"access": {"answers": ["Decline"]}}}}}
+{"emit": {"id": 92, "method": "item/commandExecution/requestApproval", "params": {"threadId": "thr_ui", "turnId": "turn_ui", "itemId": "cmd1", "command": "git status --short", "reason": "Inspect the workspace"}}}
+{"expect_stdin": {"id": 92, "result": {"decision": "accept"}}}
+{"emit": {"id": 93, "method": "mcpServer/elicitation/request", "params": {"threadId": "thr_ui", "mode": "form", "serverName": "example", "message": "Confirm access", "requestedSchema": {"type": "object", "properties": {"approved": {"type": "boolean", "title": "Read this source?"}}, "required": ["approved"]}}}}
+{"expect_stdin": {"id": 93, "result": {"action": "accept", "content": {"approved": true}, "_meta": null}}}
+{"emit": {"id": 94, "method": "mcpServer/elicitation/request", "params": {"threadId": "thr_ui", "mode": "form", "serverName": "example", "message": "Confirm access", "requestedSchema": {"type": "object", "properties": {"approved": {"type": "boolean", "title": "Read this source?"}}, "required": ["approved"]}}}}
+{"expect_stdin": {"id": 94, "result": {"action": "decline", "content": null, "_meta": null}}}
+{"emit": {"method": "turn/completed", "params": {"threadId": "thr_ui", "turn": {"id": "turn_ui", "status": "completed"}}}}

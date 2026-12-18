@@ -1,0 +1,22 @@
+{"expect_args_contain": ["app-server"]}
+{"expect_stdin": {"method": "initialize"}}
+{"respond": {"id": "$id", "result": {}}}
+{"expect_stdin": {"method": "initialized"}}
+{"expect_stdin": {"method": "thread/start"}}
+{"respond": {"id": "$id", "result": {"thread": {"id": "thr_1"}}}}
+{"expect_stdin": {"method": "turn/start", "params": {"threadId": "thr_1", "input": [{"type": "text", "text": "summarize the changelog"}], "additionalContext": {"minicode": {"kind": "application", "value": "<minicode kind=\"environment\">context</minicode>"}}}}}
+{"respond": {"id": "$id", "result": {"turn": {"id": "turn_1", "status": "inProgress"}}}}
+{"emit": {"method": "item/completed", "params": {"threadId": "thr_1", "turnId": "turn_1", "item": {"id": "c", "type": "contextCompaction"}}}}
+{"emit": {"method": "turn/completed", "params": {"threadId": "thr_1", "turn": {"id": "turn_1", "status": "completed"}}}}
+{"expect_stdin": {"method": "thread/inject_items", "params": {"threadId": "thr_1", "items": [{"type": "message", "role": "developer", "content": [{"type": "input_text", "text": "<minicode kind=\"environment\">context</minicode>"}]}]}}}
+{"respond": {"id": "$id", "result": {}}}
+{"expect_stdin": {"method": "turn/start", "params": {"threadId": "thr_1", "input": [{"type": "text", "text": "continue"}], "additionalContext": {"minicode": {"kind": "application", "value": "<minicode kind=\"environment\">context</minicode>"}}}}}
+{"respond": {"id": "$id", "result": {"turn": {"id": "turn_2", "status": "inProgress"}}}}
+{"emit": {"method": "thread/compacted", "params": {"threadId": "thr_1", "turnId": "turn_2"}}}
+{"emit": {"method": "turn/completed", "params": {"threadId": "thr_1", "turn": {"id": "turn_2", "status": "completed"}}}}
+{"expect_stdin": {"method": "turn/start", "params": {"threadId": "thr_1", "input": [{"type": "text", "text": "with moved context"}], "additionalContext": {"minicode": {"kind": "application", "value": "<minicode kind=\"environment\">moved</minicode>"}}}}}
+{"respond": {"id": "$id", "result": {"turn": {"id": "turn_3", "status": "inProgress"}}}}
+{"emit": {"method": "turn/completed", "params": {"threadId": "thr_1", "turn": {"id": "turn_3", "status": "completed"}}}}
+{"expect_stdin": {"method": "turn/start", "params": {"threadId": "thr_1", "input": [{"type": "text", "text": "another turn"}], "additionalContext": {"minicode": {"kind": "application", "value": "<minicode kind=\"environment\">moved</minicode>"}}}}}
+{"respond": {"id": "$id", "result": {"turn": {"id": "turn_4", "status": "inProgress"}}}}
+{"emit": {"method": "turn/completed", "params": {"threadId": "thr_1", "turn": {"id": "turn_4", "status": "completed"}}}}

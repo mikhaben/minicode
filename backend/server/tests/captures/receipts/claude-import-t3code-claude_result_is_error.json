@@ -1,0 +1,189 @@
+{
+  "source": "server/tests/captures/t3code/claude_result_is_error/claude_transcript.ndjson",
+  "sourceRevision": "t3code@0fe4fa40fe",
+  "scenario": "server/tests/scenarios/claude/import-t3code-claude_result_is_error.jsonl",
+  "harness": "claude",
+  "captureHeader": {
+    "type": "transcript_start",
+    "provider": "claudeAgent",
+    "protocol": "claude-agent-sdk.query",
+    "version": "0.2.111",
+    "scenario": "claude_result_is_error",
+    "metadata": {
+      "prompts": [
+        "Say hello before the credentials expire.",
+        "Try again now that auth is back."
+      ],
+      "model": "claude-sonnet-4-6",
+      "nativeSessionId": "aa401aa4-e597-4e40-8e40-1e401e401e40",
+      "queryMode": "streaming",
+      "tools": "claude_code",
+      "permissionMode": "bypassPermissions",
+      "generatedBy": "manual-replay-from-thread-47763f5e run 1 (subtype success + is_error 401 result, 2026-07-01T20:56:54Z)"
+    }
+  },
+  "fakeVersion": "2.1.183",
+  "fakeVersionEnv": "MINICODE_FAKE_VERSION_CLAUDE",
+  "sourceCliVersion": "2.1.183",
+  "replayVersionSource": "capture",
+  "driverRecords": [
+    {
+      "sourceLine": 2,
+      "record": {
+        "type": "expect_outbound",
+        "label": "query.open",
+        "frame": {
+          "type": "query.open",
+          "options": {
+            "model": "claude-sonnet-4-6",
+            "tools": {
+              "type": "preset",
+              "preset": "claude_code"
+            },
+            "permissionMode": "bypassPermissions",
+            "allowDangerouslySkipPermissions": true,
+            "sessionId": "aa401aa4-e597-4e40-8e40-1e401e401e40",
+            "settings": {
+              "showThinkingSummaries": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "sourceLine": 3,
+      "record": {
+        "type": "expect_outbound",
+        "label": "prompt.offer:1",
+        "frame": {
+          "type": "prompt.offer",
+          "message": {
+            "type": "user",
+            "message": {
+              "role": "user",
+              "content": "Say hello before the credentials expire."
+            },
+            "parent_tool_use_id": null
+          }
+        }
+      }
+    },
+    {
+      "sourceLine": 7,
+      "record": {
+        "type": "expect_outbound",
+        "label": "prompt.offer:2",
+        "frame": {
+          "type": "prompt.offer",
+          "message": {
+            "type": "user",
+            "message": {
+              "role": "user",
+              "content": "Try again now that auth is back."
+            },
+            "parent_tool_use_id": null
+          }
+        }
+      }
+    }
+  ],
+  "replayVerified": false,
+  "steps": [
+    {
+      "step": 1,
+      "sourceLine": null,
+      "adaptation": "synthetic adapter: claude/profile.rs launch protocol"
+    },
+    {
+      "step": 2,
+      "sourceLine": null,
+      "adaptation": "synthetic adapter: claude/session.rs:343-348"
+    },
+    {
+      "step": 3,
+      "sourceLine": null,
+      "adaptation": "synthetic adapter: claude/session.rs initialize; 01-plain-turn.jsonl; deterministic first control id mc_1"
+    },
+    {
+      "step": 4,
+      "sourceLine": 2,
+      "adaptation": "SDK query options use Minicode CLI launch template"
+    },
+    {
+      "step": 5,
+      "sourceLine": 3,
+      "adaptation": "SDK prompt becomes Minicode user request; subset type only"
+    },
+    {
+      "step": 6,
+      "sourceLine": 4,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 7,
+      "sourceLine": 5,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 8,
+      "sourceLine": 6,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 9,
+      "sourceLine": 7,
+      "adaptation": "SDK prompt becomes Minicode user request; subset type only"
+    },
+    {
+      "step": 10,
+      "sourceLine": 8,
+      "adaptation": "captured CLI frame unchanged"
+    },
+    {
+      "step": 11,
+      "sourceLine": 9,
+      "adaptation": "captured CLI frame unchanged"
+    }
+  ],
+  "retainedRecords": [
+    {
+      "sourceLine": 1,
+      "reason": "capture metadata; no process exit inferred from recorder shutdown",
+      "record": {
+        "type": "transcript_start",
+        "provider": "claudeAgent",
+        "protocol": "claude-agent-sdk.query",
+        "version": "0.2.111",
+        "scenario": "claude_result_is_error",
+        "metadata": {
+          "prompts": [
+            "Say hello before the credentials expire.",
+            "Try again now that auth is back."
+          ],
+          "model": "claude-sonnet-4-6",
+          "nativeSessionId": "aa401aa4-e597-4e40-8e40-1e401e401e40",
+          "queryMode": "streaming",
+          "tools": "claude_code",
+          "permissionMode": "bypassPermissions",
+          "generatedBy": "manual-replay-from-thread-47763f5e run 1 (subtype success + is_error 401 result, 2026-07-01T20:56:54Z)"
+        }
+      },
+      "rawRecord": "{\"type\":\"transcript_start\",\"provider\":\"claudeAgent\",\"protocol\":\"claude-agent-sdk.query\",\"version\":\"0.2.111\",\"scenario\":\"claude_result_is_error\",\"metadata\":{\"prompts\":[\"Say hello before the credentials expire.\",\"Try again now that auth is back.\"],\"model\":\"claude-sonnet-4-6\",\"nativeSessionId\":\"aa401aa4-e597-4e40-8e40-1e401e401e40\",\"queryMode\":\"streaming\",\"tools\":\"claude_code\",\"permissionMode\":\"bypassPermissions\",\"generatedBy\":\"manual-replay-from-thread-47763f5e run 1 (subtype success + is_error 401 result, 2026-07-01T20:56:54Z)\"}}"
+    },
+    {
+      "sourceLine": 10,
+      "reason": "capture metadata; no process exit inferred from recorder shutdown",
+      "record": {
+        "type": "runtime_exit",
+        "status": "success"
+      },
+      "rawRecord": "{\"type\":\"runtime_exit\",\"status\":\"success\"}"
+    }
+  ],
+  "replayBlockers": [],
+  "constraints": [
+    "No capture timestamps become sleeps.",
+    "Raw originals are unchanged.",
+    "Synthetic adapter replies are not captured CLI output."
+  ]
+}

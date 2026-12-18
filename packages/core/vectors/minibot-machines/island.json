@@ -1,0 +1,316 @@
+[
+  {
+    "input": {
+      "offline": false,
+      "waiting": false
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "offline": false,
+      "waiting": true,
+      "local": {
+        "running": true
+      }
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "offline": true,
+      "waiting": false
+    },
+    "output": {
+      "kind": "offline",
+      "title": "Conversation offline"
+    }
+  },
+  {
+    "input": {
+      "offline": true,
+      "waiting": true
+    },
+    "output": {
+      "kind": "starting",
+      "title": "Starting the service…"
+    }
+  },
+  {
+    "input": {
+      "offline": false,
+      "waiting": false,
+      "failure": {
+        "reason": "stopped",
+        "message": ""
+      }
+    },
+    "output": {
+      "kind": "stopped",
+      "title": "The service on this Mac is stopped",
+      "action": "Start"
+    }
+  },
+  {
+    "input": {
+      "offline": false,
+      "waiting": false,
+      "failure": {
+        "reason": "stopped",
+        "message": ""
+      },
+      "local": {
+        "busy": "stopping",
+        "running": false
+      }
+    },
+    "output": {
+      "kind": "stopped",
+      "title": "The service on this Mac is stopped"
+    }
+  },
+  {
+    "input": {
+      "offline": false,
+      "waiting": false,
+      "failure": {
+        "reason": "stopped",
+        "message": ""
+      },
+      "local": {
+        "busy": "starting",
+        "running": false
+      }
+    },
+    "output": {
+      "kind": "starting",
+      "title": "Starting the service…"
+    }
+  },
+  {
+    "input": {
+      "offline": false,
+      "waiting": false,
+      "failure": {
+        "reason": "stopped",
+        "message": ""
+      },
+      "local": {
+        "busy": "restarting",
+        "running": false
+      }
+    },
+    "output": {
+      "kind": "starting",
+      "title": "Starting the service…"
+    }
+  },
+  {
+    "input": {
+      "offline": false,
+      "waiting": false,
+      "failure": {
+        "reason": "stopped",
+        "message": ""
+      },
+      "local": {
+        "busy": "updating",
+        "running": false
+      }
+    },
+    "output": {
+      "kind": "starting",
+      "title": "Starting the service…"
+    }
+  },
+  {
+    "input": {
+      "offline": false,
+      "waiting": false,
+      "failure": {
+        "reason": "stopped",
+        "message": ""
+      },
+      "local": {
+        "busy": "",
+        "running": false
+      }
+    },
+    "output": {
+      "kind": "stopped",
+      "title": "The service on this Mac is stopped",
+      "action": "Start"
+    }
+  },
+  {
+    "input": {
+      "offline": false,
+      "waiting": false,
+      "failure": {
+        "reason": "stopped",
+        "message": ""
+      },
+      "local": {
+        "running": true
+      }
+    },
+    "output": {
+      "kind": "starting",
+      "title": "Starting the service…"
+    }
+  },
+  {
+    "input": {
+      "offline": false,
+      "waiting": false,
+      "failure": {
+        "reason": "stopped",
+        "message": ""
+      },
+      "local": {
+        "error": "launchctl refused",
+        "running": false
+      }
+    },
+    "output": {
+      "kind": "failed",
+      "title": "The service on this Mac couldn’t start",
+      "detail": "launchctl refused",
+      "action": "Try again"
+    }
+  },
+  {
+    "input": {
+      "offline": false,
+      "waiting": false,
+      "failure": {
+        "reason": "stopped",
+        "message": ""
+      },
+      "local": {
+        "error": "",
+        "running": false
+      }
+    },
+    "output": {
+      "kind": "stopped",
+      "title": "The service on this Mac is stopped",
+      "action": "Start"
+    }
+  },
+  {
+    "input": {
+      "offline": false,
+      "waiting": false,
+      "failure": {
+        "reason": "not_installed",
+        "message": ""
+      }
+    },
+    "output": {
+      "kind": "setup",
+      "title": "This Mac doesn’t have the service yet",
+      "action": "Install and Start"
+    }
+  },
+  {
+    "input": {
+      "offline": false,
+      "waiting": false,
+      "failure": {
+        "reason": "not_installed",
+        "message": ""
+      },
+      "local": {
+        "busy": "installing",
+        "running": false
+      }
+    },
+    "output": {
+      "kind": "setup",
+      "title": "This Mac doesn’t have the service yet"
+    }
+  },
+  {
+    "input": {
+      "offline": false,
+      "waiting": false,
+      "failure": {
+        "reason": "start_failed",
+        "message": "Exited with code 1 during startup."
+      }
+    },
+    "output": {
+      "kind": "failed",
+      "title": "The service on this Mac couldn’t start",
+      "detail": "Exited with code 1 during startup.",
+      "action": "Try again"
+    }
+  },
+  {
+    "input": {
+      "offline": false,
+      "waiting": false,
+      "failure": {
+        "reason": "app_outdated",
+        "message": ""
+      }
+    },
+    "output": {
+      "kind": "outdated",
+      "title": "This app is older than its backend",
+      "detail": "Install the latest MiniBot."
+    }
+  },
+  {
+    "input": {
+      "offline": false,
+      "waiting": false,
+      "failure": {
+        "reason": "app_outdated",
+        "message": ""
+      },
+      "local": {
+        "error": "boom",
+        "running": false
+      }
+    },
+    "output": {
+      "kind": "outdated",
+      "title": "This app is older than its backend",
+      "detail": "Install the latest MiniBot."
+    }
+  },
+  {
+    "input": {
+      "offline": false,
+      "waiting": false,
+      "failure": {
+        "reason": "revoked",
+        "message": "Atlas revoked this device"
+      },
+      "local": {
+        "busy": "starting",
+        "running": true
+      }
+    },
+    "output": {
+      "kind": "offline",
+      "title": "Atlas revoked this device"
+    }
+  },
+  {
+    "input": {
+      "offline": true,
+      "waiting": true,
+      "failure": {
+        "reason": "protocol_mismatch",
+        "message": ""
+      }
+    },
+    "output": {
+      "kind": "offline",
+      "title": "Offline"
+    }
+  }
+]

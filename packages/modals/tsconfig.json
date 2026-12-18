@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.core.json",
+  "compilerOptions": { "types": ["react", "react-native", "jest"] },
+  "include": ["src", "jest.setup.ts"]
+}

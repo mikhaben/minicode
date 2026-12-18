@@ -1,0 +1,842 @@
+[
+  {
+    "input": {
+      "name": "a running turn with approvals and a question",
+      "session": {
+        "projectId": "p1",
+        "app": "minicode",
+        "revision": 1,
+        "status": "running",
+        "createdAt": 1,
+        "updatedAt": 3,
+        "session": {
+          "id": "s1",
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "title": "Port",
+          "cwd": "/p",
+          "blocks": [
+            {
+              "role": "user",
+              "id": "u1",
+              "text": "u1",
+              "turn": {
+                "runId": "run-1",
+                "state": "settled"
+              }
+            },
+            {
+              "role": "approval",
+              "id": "a1",
+              "text": "Allow a1",
+              "requestId": "r1",
+              "decided": "allow"
+            },
+            {
+              "role": "approval",
+              "id": "a0",
+              "text": "Allow a0",
+              "requestId": "r0"
+            },
+            {
+              "role": "user",
+              "id": "u2",
+              "text": "u2",
+              "turn": {
+                "runId": "run-2",
+                "state": "running"
+              },
+              "turnModel": {
+                "harness": "codex",
+                "id": "gpt",
+                "name": "GPT"
+              }
+            },
+            {
+              "role": "tool",
+              "id": "t1",
+              "title": "Bash",
+              "kind": "execute",
+              "detail": "pnpm test",
+              "approval": {
+                "requestId": "r2"
+              }
+            },
+            {
+              "role": "approval",
+              "id": "a2",
+              "text": "Allow a2",
+              "requestId": "r3"
+            }
+          ],
+          "busy": true,
+          "pendingQuestion": {
+            "requestId": "q",
+            "questions": [
+              {
+                "id": "pick",
+                "prompt": "Which?",
+                "multiSelect": false,
+                "allowCustom": true,
+                "options": [
+                  {
+                    "id": "a",
+                    "label": "Yes"
+                  },
+                  {
+                    "id": "b",
+                    "label": "No"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "runId": "run-2"
+      }
+    },
+    "output": {
+      "activeRun": "run-2",
+      "approvals": [
+        {
+          "kind": "approval",
+          "requestId": "r0",
+          "runId": "run-1",
+          "title": "Allow a0"
+        },
+        {
+          "kind": "approval",
+          "requestId": "r2",
+          "runId": "run-2",
+          "title": "Shell",
+          "command": "pnpm test"
+        },
+        {
+          "kind": "approval",
+          "requestId": "r3",
+          "runId": "run-2",
+          "title": "Allow a2"
+        }
+      ],
+      "waiting": [
+        {
+          "kind": "approval",
+          "requestId": "r2",
+          "runId": "run-2",
+          "title": "Shell",
+          "command": "pnpm test"
+        },
+        {
+          "kind": "approval",
+          "requestId": "r3",
+          "runId": "run-2",
+          "title": "Allow a2"
+        },
+        {
+          "kind": "question",
+          "runId": "run-2",
+          "question": {
+            "requestId": "q",
+            "questions": [
+              {
+                "id": "pick",
+                "prompt": "Which?",
+                "multiSelect": false,
+                "allowCustom": true,
+                "options": [
+                  {
+                    "id": "a",
+                    "label": "Yes"
+                  },
+                  {
+                    "id": "b",
+                    "label": "No"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "cancel": {
+        "sessionId": "s1",
+        "runId": "run-2"
+      },
+      "cancelAll": {
+        "sessionId": "s1",
+        "agents": true
+      },
+      "harness": "codex",
+      "open": {
+        "kind": "approval",
+        "requestId": "r3",
+        "runId": "run-2",
+        "title": "Allow a2"
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "idle with background work",
+      "session": {
+        "projectId": "p1",
+        "app": "minicode",
+        "revision": 1,
+        "status": "idle",
+        "createdAt": 1,
+        "updatedAt": 3,
+        "session": {
+          "id": "s1",
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "title": "Port",
+          "cwd": "/p",
+          "blocks": [
+            {
+              "role": "user",
+              "id": "u1",
+              "text": "u1",
+              "turn": {
+                "runId": "run-1",
+                "state": "settled"
+              }
+            }
+          ],
+          "backgroundTasks": [
+            "sleep 100"
+          ]
+        }
+      }
+    },
+    "output": {
+      "activeRun": null,
+      "approvals": [],
+      "waiting": [],
+      "cancel": {
+        "sessionId": "s1"
+      },
+      "cancelAll": {
+        "sessionId": "s1",
+        "agents": true
+      },
+      "harness": null,
+      "open": null
+    }
+  },
+  {
+    "input": {
+      "name": "a settled last turn",
+      "session": {
+        "projectId": "p1",
+        "app": "minicode",
+        "revision": 1,
+        "status": "running",
+        "createdAt": 1,
+        "updatedAt": 3,
+        "session": {
+          "id": "s1",
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "title": "Port",
+          "cwd": "/p",
+          "blocks": [
+            {
+              "role": "user",
+              "id": "u1",
+              "text": "u1",
+              "turn": {
+                "runId": "run-1",
+                "state": "settled"
+              }
+            },
+            {
+              "role": "approval",
+              "id": "a1",
+              "text": "Allow a1",
+              "requestId": "r1"
+            }
+          ]
+        },
+        "runId": "run-1"
+      }
+    },
+    "output": {
+      "activeRun": null,
+      "approvals": [
+        {
+          "kind": "approval",
+          "requestId": "r1",
+          "runId": "run-1",
+          "title": "Allow a1"
+        }
+      ],
+      "waiting": [],
+      "cancel": null,
+      "cancelAll": {
+        "sessionId": "s1",
+        "agents": true
+      },
+      "harness": null,
+      "open": null
+    }
+  },
+  {
+    "input": {
+      "name": "busy without a recorded turn",
+      "session": {
+        "projectId": "p1",
+        "app": "minicode",
+        "revision": 1,
+        "status": "running",
+        "createdAt": 1,
+        "updatedAt": 3,
+        "session": {
+          "id": "s1",
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "title": "Port",
+          "cwd": "/p",
+          "blocks": [
+            {
+              "role": "user",
+              "id": "u1",
+              "text": "go"
+            },
+            {
+              "role": "approval",
+              "id": "a1",
+              "text": "Allow a1",
+              "requestId": "r1"
+            }
+          ],
+          "busy": true
+        },
+        "runId": "r"
+      }
+    },
+    "output": {
+      "activeRun": null,
+      "approvals": [
+        {
+          "kind": "approval",
+          "requestId": "r1",
+          "title": "Allow a1"
+        }
+      ],
+      "waiting": [],
+      "cancel": null,
+      "cancelAll": {
+        "sessionId": "s1",
+        "agents": true
+      },
+      "harness": null,
+      "open": {
+        "kind": "approval",
+        "requestId": "r1",
+        "title": "Allow a1"
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "a steer inside the running turn",
+      "session": {
+        "projectId": "p1",
+        "app": "minicode",
+        "revision": 1,
+        "status": "running",
+        "createdAt": 1,
+        "updatedAt": 3,
+        "session": {
+          "id": "s1",
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "title": "Port",
+          "cwd": "/p",
+          "blocks": [
+            {
+              "role": "user",
+              "id": "u1",
+              "text": "u1",
+              "turn": {
+                "runId": "run-1",
+                "state": "running"
+              }
+            },
+            {
+              "role": "assistant",
+              "id": "x1",
+              "text": "working"
+            },
+            {
+              "role": "user",
+              "id": "s1",
+              "text": "also this"
+            },
+            {
+              "role": "approval",
+              "id": "a1",
+              "text": "Allow a1",
+              "requestId": "r1"
+            }
+          ],
+          "busy": true
+        },
+        "runId": "run-1"
+      }
+    },
+    "output": {
+      "activeRun": "run-1",
+      "approvals": [
+        {
+          "kind": "approval",
+          "requestId": "r1",
+          "runId": "run-1",
+          "title": "Allow a1"
+        }
+      ],
+      "waiting": [
+        {
+          "kind": "approval",
+          "requestId": "r1",
+          "runId": "run-1",
+          "title": "Allow a1"
+        }
+      ],
+      "cancel": {
+        "sessionId": "s1",
+        "runId": "run-1"
+      },
+      "cancelAll": {
+        "sessionId": "s1",
+        "agents": true
+      },
+      "harness": null,
+      "open": {
+        "kind": "approval",
+        "requestId": "r1",
+        "runId": "run-1",
+        "title": "Allow a1"
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "a draft after a settled turn",
+      "session": {
+        "projectId": "p1",
+        "app": "minicode",
+        "revision": 1,
+        "status": "idle",
+        "createdAt": 1,
+        "updatedAt": 3,
+        "session": {
+          "id": "s1",
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "title": "Port",
+          "cwd": "/p",
+          "blocks": [
+            {
+              "role": "user",
+              "id": "u1",
+              "text": "u1",
+              "turn": {
+                "runId": "run-1",
+                "state": "settled"
+              }
+            },
+            {
+              "role": "user",
+              "id": "d1",
+              "text": "later",
+              "draft": true
+            }
+          ]
+        }
+      }
+    },
+    "output": {
+      "activeRun": null,
+      "approvals": [],
+      "waiting": [],
+      "cancel": null,
+      "cancelAll": {
+        "sessionId": "s1",
+        "agents": true
+      },
+      "harness": null,
+      "open": null
+    }
+  },
+  {
+    "input": {
+      "name": "a question only",
+      "session": {
+        "projectId": "p1",
+        "app": "minicode",
+        "revision": 1,
+        "status": "running",
+        "createdAt": 1,
+        "updatedAt": 3,
+        "session": {
+          "id": "s1",
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "title": "Port",
+          "cwd": "/p",
+          "blocks": [
+            {
+              "role": "user",
+              "id": "u1",
+              "text": "u1",
+              "turn": {
+                "runId": "run-1",
+                "state": "submitted"
+              }
+            }
+          ],
+          "busy": true,
+          "pendingQuestion": {
+            "requestId": "q",
+            "questions": [
+              {
+                "id": "pick",
+                "prompt": "Which?",
+                "multiSelect": false,
+                "allowCustom": true,
+                "options": [
+                  {
+                    "id": "a",
+                    "label": "Yes"
+                  },
+                  {
+                    "id": "b",
+                    "label": "No"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "runId": "run-1"
+      }
+    },
+    "output": {
+      "activeRun": "run-1",
+      "approvals": [],
+      "waiting": [
+        {
+          "kind": "question",
+          "runId": "run-1",
+          "question": {
+            "requestId": "q",
+            "questions": [
+              {
+                "id": "pick",
+                "prompt": "Which?",
+                "multiSelect": false,
+                "allowCustom": true,
+                "options": [
+                  {
+                    "id": "a",
+                    "label": "Yes"
+                  },
+                  {
+                    "id": "b",
+                    "label": "No"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "cancel": {
+        "sessionId": "s1",
+        "runId": "run-1"
+      },
+      "cancelAll": {
+        "sessionId": "s1",
+        "agents": true
+      },
+      "harness": null,
+      "open": {
+        "kind": "question",
+        "runId": "run-1",
+        "question": {
+          "requestId": "q",
+          "questions": [
+            {
+              "id": "pick",
+              "prompt": "Which?",
+              "multiSelect": false,
+              "allowCustom": true,
+              "options": [
+                {
+                  "id": "a",
+                  "label": "Yes"
+                },
+                {
+                  "id": "b",
+                  "label": "No"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "only decided approvals",
+      "session": {
+        "projectId": "p1",
+        "app": "minicode",
+        "revision": 1,
+        "status": "running",
+        "createdAt": 1,
+        "updatedAt": 3,
+        "session": {
+          "id": "s1",
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "title": "Port",
+          "cwd": "/p",
+          "blocks": [
+            {
+              "role": "user",
+              "id": "u1",
+              "text": "u1",
+              "turn": {
+                "runId": "run-1",
+                "state": "running"
+              }
+            },
+            {
+              "role": "approval",
+              "id": "a1",
+              "text": "Allow a1",
+              "requestId": "r1",
+              "decided": "allow"
+            },
+            {
+              "role": "approval",
+              "id": "a2",
+              "text": "Allow a2",
+              "requestId": "r2",
+              "decided": "deny"
+            }
+          ],
+          "busy": true
+        },
+        "runId": "run-1"
+      }
+    },
+    "output": {
+      "activeRun": "run-1",
+      "approvals": [],
+      "waiting": [],
+      "cancel": {
+        "sessionId": "s1",
+        "runId": "run-1"
+      },
+      "cancelAll": {
+        "sessionId": "s1",
+        "agents": true
+      },
+      "harness": null,
+      "open": null
+    }
+  },
+  {
+    "input": {
+      "name": "a draft inside a running turn",
+      "session": {
+        "projectId": "p1",
+        "app": "minicode",
+        "revision": 1,
+        "status": "running",
+        "createdAt": 1,
+        "updatedAt": 3,
+        "session": {
+          "id": "s1",
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "title": "Port",
+          "cwd": "/p",
+          "blocks": [
+            {
+              "role": "user",
+              "id": "u1",
+              "text": "u1",
+              "turn": {
+                "runId": "run-1",
+                "state": "running"
+              }
+            },
+            {
+              "role": "user",
+              "id": "d1",
+              "text": "later",
+              "draft": true
+            },
+            {
+              "role": "approval",
+              "id": "a1",
+              "text": "Allow a1",
+              "requestId": "r1"
+            }
+          ],
+          "busy": true
+        },
+        "runId": "run-1"
+      }
+    },
+    "output": {
+      "activeRun": "run-1",
+      "approvals": [
+        {
+          "kind": "approval",
+          "requestId": "r1",
+          "runId": "run-1",
+          "title": "Allow a1"
+        }
+      ],
+      "waiting": [
+        {
+          "kind": "approval",
+          "requestId": "r1",
+          "runId": "run-1",
+          "title": "Allow a1"
+        }
+      ],
+      "cancel": {
+        "sessionId": "s1",
+        "runId": "run-1"
+      },
+      "cancelAll": {
+        "sessionId": "s1",
+        "agents": true
+      },
+      "harness": null,
+      "open": {
+        "kind": "approval",
+        "requestId": "r1",
+        "title": "Allow a1"
+      }
+    }
+  },
+  {
+    "input": {
+      "name": "busy and empty",
+      "session": {
+        "projectId": "p1",
+        "app": "minicode",
+        "revision": 1,
+        "status": "running",
+        "createdAt": 1,
+        "updatedAt": 3,
+        "session": {
+          "id": "s1",
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "title": "Port",
+          "cwd": "/p",
+          "blocks": [],
+          "busy": true
+        }
+      }
+    },
+    "output": {
+      "activeRun": null,
+      "approvals": [],
+      "waiting": [],
+      "cancel": null,
+      "cancelAll": {
+        "sessionId": "s1",
+        "agents": true
+      },
+      "harness": null,
+      "open": null
+    }
+  },
+  {
+    "input": {
+      "name": "busy and empty with a question",
+      "session": {
+        "projectId": "p1",
+        "app": "minicode",
+        "revision": 1,
+        "status": "running",
+        "createdAt": 1,
+        "updatedAt": 3,
+        "session": {
+          "id": "s1",
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "title": "Port",
+          "cwd": "/p",
+          "blocks": [],
+          "busy": true,
+          "pendingQuestion": {
+            "requestId": "q",
+            "questions": [
+              {
+                "id": "pick",
+                "prompt": "Which?",
+                "multiSelect": false,
+                "allowCustom": true,
+                "options": [
+                  {
+                    "id": "a",
+                    "label": "Yes"
+                  },
+                  {
+                    "id": "b",
+                    "label": "No"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    "output": {
+      "activeRun": null,
+      "approvals": [],
+      "waiting": [],
+      "cancel": null,
+      "cancelAll": {
+        "sessionId": "s1",
+        "agents": true
+      },
+      "harness": null,
+      "open": null
+    }
+  }
+]

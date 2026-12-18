@@ -1,0 +1,58 @@
+[
+  {
+    "input": {
+      "sessionId": "s-1",
+      "harness": "claude",
+      "harnessSessionId": "c-9"
+    },
+    "output": "minicode-session-id:s-1 claude-code-session-id:c-9"
+  },
+  {
+    "input": {
+      "sessionId": "s-1",
+      "harness": "claude",
+      "harnessSessionId": null
+    },
+    "output": "minicode-session-id:s-1"
+  },
+  {
+    "input": {
+      "sessionId": "s-2",
+      "harness": "codex",
+      "harnessSessionId": "x-7"
+    },
+    "output": "minicode-session-id:s-2 codex-session-id:x-7"
+  },
+  {
+    "input": {
+      "sessionId": "s-3",
+      "harness": "opencode",
+      "harnessSessionId": "o-1"
+    },
+    "output": "minicode-session-id:s-3 opencode-session-id:o-1"
+  },
+  {
+    "input": {
+      "sessionId": "s-4",
+      "harness": "pi",
+      "harnessSessionId": "p-2"
+    },
+    "output": "minicode-session-id:s-4 pi-session-id:p-2"
+  },
+  {
+    "input": {
+      "sessionId": "s-5",
+      "harness": "newcli",
+      "harnessSessionId": "n-3"
+    },
+    "output": "minicode-session-id:s-5 newcli-session-id:n-3"
+  },
+  {
+    "input": {
+      "sessionId": "s-6",
+      "harness": "codex",
+      "harnessSessionId": ""
+    },
+    "output": "minicode-session-id:s-6"
+  }
+]

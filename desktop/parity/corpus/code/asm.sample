@@ -1,0 +1,18 @@
+segment .text	   ;code lives here
+   global _start   ;entry point for the linker
+	
+_start:	           ;execution begins
+   mov edx,size	   ;bytes to write
+   mov ecx,banner  ;address of the text
+   mov ebx,1	   ;descriptor 1 (stdout)
+   mov eax,4	   ;sys_write
+   int 0x80	   ;enter the kernel
+
+   mov eax,1       ;sys_exit
+   int 0x80	   ;enter the kernel
+
+segment .data      ;constants
+banner	db 'Lanterns lit!',0xa   ;text with a newline
+size	equ	$ - banner          ;its length in bytes
+
+;Harbor banner program for the syntax corpus

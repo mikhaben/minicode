@@ -1,0 +1,167 @@
+{
+  "Dockerfile.synthetic": {
+    "matching": 596,
+    "total": 600,
+    "first": "Dockerfile.synthetic line 21 `8080`: React \"#b4fa72\" vs native \"\""
+  },
+  "sample.cs": {
+    "matching": 598,
+    "total": 971,
+    "first": "sample.cs line 1 `KCTest.Infra`: React \"\" vs native \"#ff8272\""
+  },
+  "sample.css": {
+    "matching": 502,
+    "total": 578,
+    "first": "sample.css line 3 `black;`: React \"#ff8ffd\" vs native \"\""
+  },
+  "sample.dart": {
+    "matching": 1350,
+    "total": 1378,
+    "first": "sample.dart line 11 `void main() `: React \"\" vs native \"#ff8ffd\""
+  },
+  "sample.go": {
+    "matching": 241,
+    "total": 329,
+    "first": "sample.go line 1 `main`: React \"\" vs native \"#ff8272\""
+  },
+  "sample.html": {
+    "matching": 1349,
+    "total": 1596,
+    "first": "sample.html line 1 `<!DOCTYPE ht`: React \"#8e8e8e\" vs native \"\""
+  },
+  "sample.js": {
+    "matching": 3820,
+    "total": 3946,
+    "first": "sample.js line 13 `: \"Alice\", a`: React \"\" vs native \"#d0d1fe\""
+  },
+  "sample.jsonc": {
+    "matching": 343,
+    "total": 490,
+    "first": "sample.jsonc line 3 `owner:{`: React \"#d0d1fe\" vs native \"#ffc4bd\""
+  },
+  "sample.jsx": {
+    "matching": 570,
+    "total": 582,
+    "first": "sample.jsx line 1 `name, isPack`: React \"#d0d1fe\" vs native \"\""
+  },
+  "sample.kt": {
+    "matching": 2497,
+    "total": 3230,
+    "first": "sample.kt line 7 `main(@NonNul`: React \"\" vs native \"#a5d5fe\""
+  },
+  "sample.lua": {
+    "matching": 360,
+    "total": 384,
+    "first": "sample.lua line 6 `move = funct`: React \"\" vs native \"#a5d5fe\""
+  },
+  "sample.m": {
+    "matching": 323,
+    "total": 448,
+    "first": "sample.m line 1 `classname : `: React \"\" vs native \"#ff8272\""
+  },
+  "sample.mm": {
+    "matching": 469,
+    "total": 632,
+    "first": "sample.mm line 1 `#include <st`: React \"#8e8e8e\" vs native \"#ff8ffd\""
+  },
+  "sample.php": {
+    "matching": 532,
+    "total": 650,
+    "first": "sample.php line 1 `<?php`: React \"#8e8e8e\" vs native \"\""
+  },
+  "sample.pl": {
+    "matching": 384,
+    "total": 517,
+    "first": "sample.pl line 2 `strict;`: React \"#8e8e8e\" vs native \"\""
+  },
+  "sample.py": {
+    "matching": 312,
+    "total": 315,
+    "first": "sample.py line 10 `fib(2000)`: React \"#a5d5fe\" vs native \"\""
+  },
+  "sample.rb": {
+    "matching": 412,
+    "total": 544,
+    "first": "sample.rb line 3 `NUMERIC_RANG`: React \"#ff8272\" vs native \"\""
+  },
+  "sample.sh": {
+    "matching": 504,
+    "total": 661,
+    "first": "sample.sh line 1 `#!/bin/bash`: React \"#8e8e8e\" vs native \"#fefdc2\""
+  },
+  "sample.sql": {
+    "matching": 361,
+    "total": 422,
+    "first": "sample.sql line 1 `USE Adventur`: React \"\" vs native \"#ff8ffd\""
+  },
+  "sample.swift": {
+    "matching": 474,
+    "total": 526,
+    "first": "sample.swift line 1 `Residence {`: React \"\" vs native \"#ff8272\""
+  },
+  "sample.toml": {
+    "matching": 265,
+    "total": 393,
+    "first": "sample.toml line 3 `title = \"TOM`: React \"#d0d1fe\" vs native \"\""
+  },
+  "sample.ts": {
+    "matching": 2069,
+    "total": 2205,
+    "first": "sample.ts line 2 `: \"Alice\", a`: React \"\" vs native \"#d0d1fe\""
+  },
+  "sample.tsx": {
+    "matching": 495,
+    "total": 506,
+    "first": "sample.tsx line 2 `posts }) {`: React \"#d0d1fe\" vs native \"\""
+  },
+  "sample.yaml": {
+    "matching": 322,
+    "total": 1208,
+    "first": "sample.yaml line 1 `name: Check `: React \"#d0d1fe\" vs native \"#ff8272\""
+  },
+  "synthetic.c": {
+    "matching": 650,
+    "total": 868,
+    "first": "synthetic.c line 1 `#include <st`: React \"#8e8e8e\" vs native \"#ff8ffd\""
+  },
+  "synthetic.cpp": {
+    "matching": 431,
+    "total": 461,
+    "first": "synthetic.cpp line 3 `#include <io`: React \"#8e8e8e\" vs native \"#ff8ffd\""
+  },
+  "synthetic.java": {
+    "matching": 840,
+    "total": 998,
+    "first": "synthetic.java line 1 `java.util.Ar`: React \"\" vs native \"#ff8ffd\""
+  },
+  "synthetic.md": {
+    "matching": 3193,
+    "total": 3341,
+    "first": "synthetic.md line 1 `Bike Repair `: React \"var(--mc-heading)\" vs native \"\""
+  },
+  "synthetic.proto": {
+    "matching": 1065,
+    "total": 1223,
+    "first": "synthetic.proto line 3 `garden.plots`: React \"\" vs native \"#b4fa72\""
+  },
+  "synthetic.ps1": {
+    "matching": 595,
+    "total": 707,
+    "first": "synthetic.ps1 line 5 `Get-ChildIte`: React \"\" vs native \"#a5d5fe\""
+  },
+  "synthetic.r": {
+    "matching": 625,
+    "total": 798,
+    "first": "synthetic.r line 2 `data.frame(t`: React \"\" vs native \"#a5d5fe\""
+  },
+  "synthetic.scala": {
+    "matching": 346,
+    "total": 385,
+    "first": "synthetic.scala line 1 `Money(c: Str`: React \"\" vs native \"#ff8272\""
+  },
+  "synthetic.xml": {
+    "matching": 952,
+    "total": 1072,
+    "first": "synthetic.xml line 1 `<?xml versio`: React \"#8e8e8e\" vs native \"\""
+  }
+}

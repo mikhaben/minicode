@@ -1,0 +1,25 @@
+import ballerina/io;
+
+// A record type describes the shape of a value.
+type Reading record {|
+    string sensor;
+    float celsius;
+|};
+
+// `returns` names the result type; `float?` allows nil.
+function average(Reading[] readings) returns float? {
+    if readings.length() == 0 {
+        return ();
+    }
+    float total = 0.0;
+    foreach Reading r in readings {
+        total += r.celsius;
+    }
+    return total / <float>readings.length();
+}
+
+public function main() {
+    Reading[] day = [{sensor: "porch", celsius: 18.5}, {sensor: "shed", celsius: 15.25}];
+    float? mean = average(day);
+    io:println(mean is float ? string `mean ${mean}` : "no readings");
+}

@@ -1,0 +1,8 @@
+{"expect_stdin": {"type": "control_request", "request": {"subtype": "initialize"}}}
+{"emit": {"type": "control_response", "response": {"subtype": "success", "request_id": "mc_1", "response": {}}}}
+{"expect_stdin": {"type": "user"}}
+{"emit": {"type": "system", "subtype": "init", "session_id": "11111111-1111-4111-8111-111111111111", "model": "claude-sonnet-5"}}
+{"emit": {"type": "system", "subtype": "session_state_changed", "state": "running", "session_id": "11111111-1111-4111-8111-111111111111"}}
+{"emit": {"type": "assistant", "session_id": "11111111-1111-4111-8111-111111111111", "error": "rate_limit", "is_api_error_message": true, "message": {"id": "msg_01", "model": "<synthetic>", "role": "assistant", "content": [{"type": "text", "text": "API Error: 429 rate_limit_error"}]}}}
+{"emit": {"type": "result", "subtype": "success", "is_error": true, "api_error_status": 429, "result": "API Error: 429 rate_limit_error", "session_id": "11111111-1111-4111-8111-111111111111"}}
+{"emit": {"type": "system", "subtype": "session_state_changed", "state": "idle", "session_id": "11111111-1111-4111-8111-111111111111"}}

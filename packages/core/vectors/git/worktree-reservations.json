@@ -1,0 +1,354 @@
+[
+  {
+    "input": {
+      "prev": [],
+      "next": [
+        {
+          "kind": "session",
+          "id": "tab",
+          "contentId": "pane",
+          "focusedId": "pane",
+          "editorPanes": [
+            {
+              "id": "pane",
+              "activeFileId": "inside",
+              "files": [
+                {
+                  "id": "inside",
+                  "path": "/p/w/a.ts",
+                  "cwd": "/p/w"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "keep": [],
+      "rows": [
+        {
+          "reservationId": "r",
+          "path": "/p/w"
+        }
+      ],
+      "path": "/p/w/a.ts"
+    },
+    "output": {
+      "held": "/p/w",
+      "open": "/p/w",
+      "closed": []
+    }
+  },
+  {
+    "input": {
+      "prev": [
+        {
+          "kind": "session",
+          "id": "tab",
+          "contentId": "pane",
+          "focusedId": "pane",
+          "editorPanes": [
+            {
+              "id": "pane",
+              "activeFileId": "inside",
+              "files": [
+                {
+                  "id": "inside",
+                  "path": "/p/w/a.ts",
+                  "cwd": "/p/w"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "next": [
+        {
+          "kind": "session",
+          "id": "tab",
+          "contentId": "pane",
+          "focusedId": "pane",
+          "editorPanes": [
+            {
+              "id": "pane",
+              "activeFileId": "inside",
+              "files": [
+                {
+                  "id": "inside",
+                  "path": "/p/w/a.ts",
+                  "cwd": "/p/w"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "keep": [],
+      "rows": [
+        {
+          "reservationId": "r",
+          "path": "/p/w"
+        }
+      ],
+      "path": "/p/w/a.ts"
+    },
+    "output": {
+      "held": "/p/w",
+      "open": null,
+      "closed": []
+    }
+  },
+  {
+    "input": {
+      "prev": [],
+      "next": [
+        {
+          "kind": "session",
+          "id": "tab",
+          "contentId": "pane",
+          "focusedId": "pane",
+          "editorPanes": [
+            {
+              "id": "pane",
+              "activeFileId": "outside",
+              "files": [
+                {
+                  "id": "outside",
+                  "path": "/p/other/a.ts",
+                  "cwd": "/p/other"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "keep": [],
+      "rows": [
+        {
+          "reservationId": "r",
+          "path": "/p/w"
+        }
+      ],
+      "path": "/p/other/a.ts"
+    },
+    "output": {
+      "held": null,
+      "open": null,
+      "closed": [
+        {
+          "kind": "session",
+          "id": "tab",
+          "contentId": "pane",
+          "focusedId": "pane",
+          "editorPanes": [
+            {
+              "id": "pane",
+              "activeFileId": "outside",
+              "files": [
+                {
+                  "id": "outside",
+                  "path": "/p/other/a.ts",
+                  "cwd": "/p/other"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "prev": [],
+      "next": [
+        {
+          "kind": "session",
+          "id": "tab",
+          "contentId": "pane",
+          "focusedId": "pane",
+          "editorPanes": [
+            {
+              "id": "pane",
+              "activeFileId": "inside",
+              "files": [
+                {
+                  "id": "inside",
+                  "path": "/p/w/a.ts",
+                  "cwd": "/p/w"
+                },
+                {
+                  "id": "outside",
+                  "path": "/p/other/a.ts",
+                  "cwd": "/p/other"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "keep": [
+        "inside"
+      ],
+      "rows": [
+        {
+          "reservationId": "r",
+          "path": "/p/w"
+        }
+      ],
+      "path": "/p/w/a.ts"
+    },
+    "output": {
+      "held": "/p/w",
+      "open": "/p/w",
+      "closed": [
+        {
+          "kind": "session",
+          "id": "tab",
+          "contentId": "pane",
+          "focusedId": "pane",
+          "editorPanes": [
+            {
+              "id": "pane",
+              "activeFileId": "inside",
+              "files": [
+                {
+                  "id": "inside",
+                  "path": "/p/w/a.ts",
+                  "cwd": "/p/w"
+                },
+                {
+                  "id": "outside",
+                  "path": "/p/other/a.ts",
+                  "cwd": "/p/other"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "prev": [],
+      "next": [
+        {
+          "kind": "session",
+          "id": "tab",
+          "contentId": "session",
+          "focusedId": "pane",
+          "editorPanes": [
+            {
+              "id": "pane",
+              "activeFileId": "terminal",
+              "files": [
+                {
+                  "id": "terminal",
+                  "path": "term",
+                  "cwd": "/p/w",
+                  "terminal": true
+                },
+                {
+                  "id": "outside",
+                  "path": "/p/other/a.ts",
+                  "cwd": "/p/other"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "keep": [],
+      "rows": [
+        {
+          "reservationId": "r",
+          "path": "/p/w"
+        }
+      ],
+      "path": "term"
+    },
+    "output": {
+      "held": null,
+      "open": "/p/w",
+      "closed": [
+        {
+          "kind": "session",
+          "id": "tab",
+          "contentId": "session",
+          "focusedId": "session",
+          "editorPanes": [
+            {
+              "id": "pane",
+              "activeFileId": "outside",
+              "files": [
+                {
+                  "id": "outside",
+                  "path": "/p/other/a.ts",
+                  "cwd": "/p/other"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "prev": [],
+      "next": [
+        {
+          "kind": "session",
+          "id": "tab",
+          "contentId": "pane",
+          "focusedId": "pane",
+          "editorPanes": [
+            {
+              "id": "pane",
+              "activeFileId": "prefix",
+              "files": [
+                {
+                  "id": "prefix",
+                  "path": "/p/wrong/a.ts",
+                  "cwd": "/p/wrong"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "keep": [],
+      "rows": [
+        {
+          "reservationId": "r",
+          "path": "/p/w"
+        }
+      ],
+      "path": "/p/wrong/a.ts"
+    },
+    "output": {
+      "held": null,
+      "open": null,
+      "closed": [
+        {
+          "kind": "session",
+          "id": "tab",
+          "contentId": "pane",
+          "focusedId": "pane",
+          "editorPanes": [
+            {
+              "id": "pane",
+              "activeFileId": "prefix",
+              "files": [
+                {
+                  "id": "prefix",
+                  "path": "/p/wrong/a.ts",
+                  "cwd": "/p/wrong"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+]

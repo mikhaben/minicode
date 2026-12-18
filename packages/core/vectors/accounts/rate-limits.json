@@ -1,0 +1,337 @@
+[
+  {
+    "input": {
+      "percent": 0
+    },
+    "output": {
+      "clamped": 0,
+      "shown": "0%",
+      "tone": "normal"
+    }
+  },
+  {
+    "input": {
+      "percent": 69.4
+    },
+    "output": {
+      "clamped": 69.4,
+      "shown": "69%",
+      "tone": "normal"
+    }
+  },
+  {
+    "input": {
+      "percent": 69.5
+    },
+    "output": {
+      "clamped": 69.5,
+      "shown": "70%",
+      "tone": "warning"
+    }
+  },
+  {
+    "input": {
+      "percent": 89.5
+    },
+    "output": {
+      "clamped": 89.5,
+      "shown": "90%",
+      "tone": "danger"
+    }
+  },
+  {
+    "input": {
+      "percent": 90
+    },
+    "output": {
+      "clamped": 90,
+      "shown": "90%",
+      "tone": "danger"
+    }
+  },
+  {
+    "input": {
+      "percent": 100
+    },
+    "output": {
+      "clamped": 100,
+      "shown": "100%",
+      "tone": "danger"
+    }
+  },
+  {
+    "input": {
+      "percent": 150
+    },
+    "output": {
+      "clamped": 100,
+      "shown": "100%",
+      "tone": "danger"
+    }
+  },
+  {
+    "input": {
+      "percent": -5
+    },
+    "output": {
+      "clamped": 0,
+      "shown": "0%",
+      "tone": "normal"
+    }
+  },
+  {
+    "input": {
+      "percent": "NaN"
+    },
+    "output": {
+      "clamped": 0,
+      "shown": "0%",
+      "tone": "normal"
+    }
+  },
+  {
+    "input": {
+      "windowMinutes": 10080
+    },
+    "output": "wk"
+  },
+  {
+    "input": {
+      "windowMinutes": 43200
+    },
+    "output": "mo"
+  },
+  {
+    "input": {
+      "windowMinutes": 300
+    },
+    "output": "5h"
+  },
+  {
+    "input": {
+      "windowMinutes": 60
+    },
+    "output": "1h"
+  },
+  {
+    "input": {
+      "windowMinutes": 45
+    },
+    "output": "45m"
+  },
+  {
+    "input": {
+      "windowMinutes": 20160
+    },
+    "output": "2wk"
+  },
+  {
+    "input": {
+      "windowMinutes": 2880
+    },
+    "output": "2d"
+  },
+  {
+    "input": {
+      "windowMinutes": 120
+    },
+    "output": "2h"
+  },
+  {
+    "input": {
+      "windowMinutes": 90
+    },
+    "output": "90m"
+  },
+  {
+    "input": {
+      "windowMinutes": 1
+    },
+    "output": "1m"
+  },
+  {
+    "input": {
+      "ms": 0
+    },
+    "output": {
+      "duration": "now",
+      "countdown": "Resets now"
+    }
+  },
+  {
+    "input": {
+      "ms": -1
+    },
+    "output": {
+      "duration": "now",
+      "countdown": "Resets now"
+    }
+  },
+  {
+    "input": {
+      "ms": 59999
+    },
+    "output": {
+      "duration": "0m",
+      "countdown": "Resets in 0m"
+    }
+  },
+  {
+    "input": {
+      "ms": 2820000
+    },
+    "output": {
+      "duration": "47m",
+      "countdown": "Resets in 47m"
+    }
+  },
+  {
+    "input": {
+      "ms": 14040000
+    },
+    "output": {
+      "duration": "3h 54m",
+      "countdown": "Resets in 3h 54m"
+    }
+  },
+  {
+    "input": {
+      "ms": 7200000
+    },
+    "output": {
+      "duration": "2h",
+      "countdown": "Resets in 2h"
+    }
+  },
+  {
+    "input": {
+      "ms": 543600000
+    },
+    "output": {
+      "duration": "6d 7h",
+      "countdown": "Resets in 6d 7h"
+    }
+  },
+  {
+    "input": {
+      "ms": 259200000
+    },
+    "output": {
+      "duration": "3d",
+      "countdown": "Resets in 3d"
+    }
+  },
+  {
+    "input": {
+      "tooltip": {
+        "window": {
+          "kind": "session",
+          "label": "session",
+          "usedPercent": 42.4,
+          "windowMinutes": 300
+        },
+        "showRemaining": false,
+        "now": 1793908800000
+      }
+    },
+    "output": "42% used · 5h window"
+  },
+  {
+    "input": {
+      "tooltip": {
+        "window": {
+          "kind": "weekly",
+          "label": "weekly",
+          "usedPercent": 42.6,
+          "windowMinutes": 10080,
+          "resetsAt": 1793919600000
+        },
+        "showRemaining": true,
+        "now": 1793908800000
+      }
+    },
+    "output": "57% remaining · Resets in 3h"
+  },
+  {
+    "input": {
+      "tooltip": {
+        "window": {
+          "kind": "session",
+          "label": "session",
+          "usedPercent": 10,
+          "windowMinutes": 300,
+          "resetsAt": 1793908799999
+        },
+        "showRemaining": false,
+        "now": 1793908800000
+      }
+    },
+    "output": "10% used · Resets now"
+  },
+  {
+    "input": {
+      "notice": {
+        "resumeAtReset": false,
+        "now": 1793908800000
+      }
+    },
+    "output": {
+      "waiting": false,
+      "text": "The turn stopped here until the usage window resets.",
+      "switchLabel": "Resume at reset",
+      "blocked": false,
+      "action": null
+    }
+  },
+  {
+    "input": {
+      "notice": {
+        "resetsAt": 1793908799999,
+        "resumeAtReset": true,
+        "now": 1793908800000
+      }
+    },
+    "output": {
+      "waiting": false,
+      "text": "The turn stopped here. The window has reset.",
+      "switchLabel": "Resuming at reset",
+      "blocked": false,
+      "action": null
+    }
+  },
+  {
+    "input": {
+      "notice": {
+        "accountBlock": "creditsExhausted",
+        "provider": "codex",
+        "now": 1793908800000
+      }
+    },
+    "output": {
+      "waiting": false,
+      "text": "The account refused this turn. It won't continue by itself.",
+      "switchLabel": "",
+      "blocked": true,
+      "action": {
+        "label": "Add credits",
+        "url": "https://chatgpt.com/settings/usage"
+      }
+    }
+  },
+  {
+    "input": {
+      "notice": {
+        "accountBlock": "noSubscription",
+        "provider": "claude",
+        "now": 1793908800000
+      }
+    },
+    "output": {
+      "waiting": false,
+      "text": "The account refused this turn. It won't continue by itself.",
+      "switchLabel": "",
+      "blocked": true,
+      "action": null
+    }
+  }
+]

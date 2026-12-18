@@ -1,0 +1,5 @@
+{"expect_args_contain": ["--mode", "rpc", "--no-session"]}
+{"expect_stdin": {"type": "get_commands", "id": "mc_1"}}
+{"emit": {"type": "extension_ui_request", "id": "t1", "method": "confirm", "title": "Trust project?"}}
+{"expect_stdin": {"type": "extension_ui_response", "id": "t1", "confirmed": false}}
+{"emit": {"type": "response", "id": "mc_1", "command": "get_commands", "success": true, "data": {"commands": [{"name": "skill:architect", "source": "skill", "description": "Plans the change"}, {"name": "review", "source": "prompt", "description": "A prompt template"}]}}}

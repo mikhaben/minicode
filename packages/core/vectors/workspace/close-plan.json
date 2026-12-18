@@ -1,0 +1,418 @@
+[
+  {
+    "input": {
+      "name": "an unknown tab keeps",
+      "tabs": [
+        {
+          "kind": "session",
+          "id": "t-chat",
+          "contentId": "s1",
+          "focusedId": "s1",
+          "editorPanes": []
+        }
+      ],
+      "closingTabId": "nope",
+      "sessions": [
+        {
+          "id": "s1",
+          "cwd": "/w"
+        },
+        {
+          "id": "s2",
+          "cwd": "/w"
+        },
+        {
+          "id": "s3",
+          "cwd": "/other"
+        },
+        {
+          "id": "s4",
+          "cwd": "/w",
+          "worktreeCwd": "/w-wt"
+        },
+        {
+          "id": "home",
+          "cwd": "~"
+        }
+      ]
+    },
+    "output": {
+      "action": "keep"
+    }
+  },
+  {
+    "input": {
+      "name": "the only tab keeps",
+      "tabs": [
+        {
+          "kind": "session",
+          "id": "t-chat",
+          "contentId": "s1",
+          "focusedId": "s1",
+          "editorPanes": []
+        }
+      ],
+      "closingTabId": "t-chat",
+      "sessions": [
+        {
+          "id": "s1",
+          "cwd": "/w"
+        },
+        {
+          "id": "s2",
+          "cwd": "/w"
+        },
+        {
+          "id": "s3",
+          "cwd": "/other"
+        },
+        {
+          "id": "s4",
+          "cwd": "/w",
+          "worktreeCwd": "/w-wt"
+        },
+        {
+          "id": "home",
+          "cwd": "~"
+        }
+      ]
+    },
+    "output": {
+      "action": "keep"
+    }
+  },
+  {
+    "input": {
+      "name": "closing a tab focuses its left neighbour, whatever its project",
+      "tabs": [
+        {
+          "kind": "session",
+          "id": "t-chat",
+          "contentId": "s1",
+          "focusedId": "s1",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "t3",
+          "contentId": "s3",
+          "focusedId": "s3",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "t2",
+          "contentId": "s2",
+          "focusedId": "s2",
+          "editorPanes": []
+        }
+      ],
+      "closingTabId": "t2",
+      "sessions": [
+        {
+          "id": "s1",
+          "cwd": "/w"
+        },
+        {
+          "id": "s2",
+          "cwd": "/w"
+        },
+        {
+          "id": "s3",
+          "cwd": "/other"
+        },
+        {
+          "id": "s4",
+          "cwd": "/w",
+          "worktreeCwd": "/w-wt"
+        },
+        {
+          "id": "home",
+          "cwd": "~"
+        }
+      ]
+    },
+    "output": {
+      "action": "close",
+      "nextActiveTabId": "t3"
+    }
+  },
+  {
+    "input": {
+      "name": "closing a tab focuses its left neighbour even in another project",
+      "tabs": [
+        {
+          "kind": "session",
+          "id": "t3",
+          "contentId": "s3",
+          "focusedId": "s3",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "t-chat",
+          "contentId": "s1",
+          "focusedId": "s1",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "t2",
+          "contentId": "s2",
+          "focusedId": "s2",
+          "editorPanes": []
+        }
+      ],
+      "closingTabId": "t-chat",
+      "sessions": [
+        {
+          "id": "s1",
+          "cwd": "/w"
+        },
+        {
+          "id": "s2",
+          "cwd": "/w"
+        },
+        {
+          "id": "s3",
+          "cwd": "/other"
+        },
+        {
+          "id": "s4",
+          "cwd": "/w",
+          "worktreeCwd": "/w-wt"
+        },
+        {
+          "id": "home",
+          "cwd": "~"
+        }
+      ]
+    },
+    "output": {
+      "action": "close",
+      "nextActiveTabId": "t3"
+    }
+  },
+  {
+    "input": {
+      "name": "closing the last tab focuses its left neighbour in another project",
+      "tabs": [
+        {
+          "kind": "session",
+          "id": "t-b",
+          "contentId": "p-b",
+          "focusedId": "p-b",
+          "editorPanes": [
+            {
+              "id": "p-b",
+              "files": [
+                {
+                  "id": "f-b",
+                  "path": "/w/b.ts",
+                  "cwd": "/w"
+                }
+              ],
+              "activeFileId": "f-b"
+            }
+          ]
+        },
+        {
+          "kind": "session",
+          "id": "t3",
+          "contentId": "s3",
+          "focusedId": "s3",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "t-chat",
+          "contentId": "s1",
+          "focusedId": "s1",
+          "editorPanes": []
+        }
+      ],
+      "closingTabId": "t-chat",
+      "sessions": [
+        {
+          "id": "s1",
+          "cwd": "/w"
+        },
+        {
+          "id": "s2",
+          "cwd": "/w"
+        },
+        {
+          "id": "s3",
+          "cwd": "/other"
+        },
+        {
+          "id": "s4",
+          "cwd": "/w",
+          "worktreeCwd": "/w-wt"
+        },
+        {
+          "id": "home",
+          "cwd": "~"
+        }
+      ]
+    },
+    "output": {
+      "action": "close",
+      "nextActiveTabId": "t3"
+    }
+  },
+  {
+    "input": {
+      "name": "the last tab of a project closes to another project's tab",
+      "tabs": [
+        {
+          "kind": "session",
+          "id": "t3",
+          "contentId": "s3",
+          "focusedId": "s3",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "t-chat",
+          "contentId": "s1",
+          "focusedId": "s1",
+          "editorPanes": []
+        }
+      ],
+      "closingTabId": "t-chat",
+      "sessions": [
+        {
+          "id": "s1",
+          "cwd": "/w"
+        },
+        {
+          "id": "s2",
+          "cwd": "/w"
+        },
+        {
+          "id": "s3",
+          "cwd": "/other"
+        },
+        {
+          "id": "s4",
+          "cwd": "/w",
+          "worktreeCwd": "/w-wt"
+        },
+        {
+          "id": "home",
+          "cwd": "~"
+        }
+      ]
+    },
+    "output": {
+      "action": "close",
+      "nextActiveTabId": "t3"
+    }
+  },
+  {
+    "input": {
+      "name": "a tab without a folder hands focus to its neighbour",
+      "tabs": [
+        {
+          "kind": "session",
+          "id": "t3",
+          "contentId": "s3",
+          "focusedId": "s3",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "th",
+          "contentId": "home",
+          "focusedId": "home",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "t-chat",
+          "contentId": "s1",
+          "focusedId": "s1",
+          "editorPanes": []
+        }
+      ],
+      "closingTabId": "th",
+      "sessions": [
+        {
+          "id": "s1",
+          "cwd": "/w"
+        },
+        {
+          "id": "s2",
+          "cwd": "/w"
+        },
+        {
+          "id": "s3",
+          "cwd": "/other"
+        },
+        {
+          "id": "s4",
+          "cwd": "/w",
+          "worktreeCwd": "/w-wt"
+        },
+        {
+          "id": "home",
+          "cwd": "~"
+        }
+      ]
+    },
+    "output": {
+      "action": "close",
+      "nextActiveTabId": "t3"
+    }
+  },
+  {
+    "input": {
+      "name": "a first tab without a folder hands focus to the next",
+      "tabs": [
+        {
+          "kind": "session",
+          "id": "th",
+          "contentId": "home",
+          "focusedId": "home",
+          "editorPanes": []
+        },
+        {
+          "kind": "session",
+          "id": "t3",
+          "contentId": "s3",
+          "focusedId": "s3",
+          "editorPanes": []
+        }
+      ],
+      "closingTabId": "th",
+      "sessions": [
+        {
+          "id": "s1",
+          "cwd": "/w"
+        },
+        {
+          "id": "s2",
+          "cwd": "/w"
+        },
+        {
+          "id": "s3",
+          "cwd": "/other"
+        },
+        {
+          "id": "s4",
+          "cwd": "/w",
+          "worktreeCwd": "/w-wt"
+        },
+        {
+          "id": "home",
+          "cwd": "~"
+        }
+      ]
+    },
+    "output": {
+      "action": "close",
+      "nextActiveTabId": "t3"
+    }
+  }
+]

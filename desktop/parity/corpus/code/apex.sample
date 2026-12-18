@@ -1,0 +1,20 @@
+public class InvoiceReminder {
+
+    public static Integer flagOverdue(List<Invoice__c> invoices, Date today) {
+        List<Invoice__c> overdue = new List<Invoice__c>();
+        for (Invoice__c inv : invoices) {
+            if (inv.Due_Date__c < today && inv.Status__c != 'Paid') {
+                inv.Status__c = 'Overdue';
+                overdue.add(inv);
+            }
+        }
+        // one DML statement for the whole batch keeps us under the governor limit
+        update overdue;
+        return overdue.size();
+    }
+
+}
+
+List<Invoice__c> open = [SELECT Id, Due_Date__c, Status__c FROM Invoice__c WHERE Status__c = 'Open'];
+Integer flagged = InvoiceReminder.flagOverdue(open, Date.today());
+System.debug('Flagged ' + flagged + ' invoices');

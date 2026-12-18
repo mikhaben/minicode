@@ -1,0 +1,168 @@
+[
+  {
+    "input": {
+      "text": "ﬁ foo ﬁ",
+      "search": "fi",
+      "caseSensitive": false
+    },
+    "output": [
+      {
+        "from": 0,
+        "to": 1,
+        "precise": true
+      },
+      {
+        "from": 6,
+        "to": 7,
+        "precise": true
+      }
+    ]
+  },
+  {
+    "input": {
+      "text": "ﬁ",
+      "search": "f",
+      "caseSensitive": false
+    },
+    "output": [
+      {
+        "from": 0,
+        "to": 1,
+        "precise": false
+      }
+    ]
+  },
+  {
+    "input": {
+      "text": "ﬁ",
+      "search": "i",
+      "caseSensitive": true
+    },
+    "output": [
+      {
+        "from": 0,
+        "to": 1,
+        "precise": false
+      }
+    ]
+  },
+  {
+    "input": {
+      "text": "é é",
+      "search": "é",
+      "caseSensitive": true
+    },
+    "output": [
+      {
+        "from": 0,
+        "to": 2,
+        "precise": true
+      },
+      {
+        "from": 3,
+        "to": 4,
+        "precise": true
+      }
+    ]
+  },
+  {
+    "input": {
+      "text": "İ i̇ i I",
+      "search": "i",
+      "caseSensitive": false
+    },
+    "output": [
+      {
+        "from": 0,
+        "to": 1,
+        "precise": false
+      },
+      {
+        "from": 2,
+        "to": 3,
+        "precise": true
+      },
+      {
+        "from": 5,
+        "to": 6,
+        "precise": true
+      },
+      {
+        "from": 7,
+        "to": 8,
+        "precise": true
+      }
+    ]
+  },
+  {
+    "input": {
+      "text": "aAaA",
+      "search": "aa",
+      "caseSensitive": false
+    },
+    "output": [
+      {
+        "from": 0,
+        "to": 2,
+        "precise": true
+      },
+      {
+        "from": 2,
+        "to": 4,
+        "precise": true
+      }
+    ]
+  },
+  {
+    "input": {
+      "text": "😀x😀",
+      "search": "😀",
+      "caseSensitive": true
+    },
+    "output": [
+      {
+        "from": 0,
+        "to": 2,
+        "precise": true
+      },
+      {
+        "from": 3,
+        "to": 5,
+        "precise": true
+      }
+    ]
+  },
+  {
+    "input": {
+      "text": "foo\\nbar\nfoo",
+      "search": "\\n",
+      "caseSensitive": false
+    },
+    "output": [
+      {
+        "from": 3,
+        "to": 5,
+        "precise": true
+      }
+    ]
+  },
+  {
+    "input": {
+      "text": "K K k",
+      "search": "K",
+      "caseSensitive": true
+    },
+    "output": [
+      {
+        "from": 0,
+        "to": 1,
+        "precise": true
+      },
+      {
+        "from": 2,
+        "to": 3,
+        "precise": true
+      }
+    ]
+  }
+]

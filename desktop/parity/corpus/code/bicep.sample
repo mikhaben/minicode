@@ -1,0 +1,41 @@
+@description('Prefix for every resource name')
+@minLength(3)
+param prefix string
+
+@description('Region for the resources')
+param location string = resourceGroup().location
+
+@allowed([
+  'Standard_LRS'
+  'Standard_ZRS'
+])
+param storageSku string = 'Standard_LRS'
+
+// Storage account that keeps the uploaded reports
+resource reports 'Microsoft.Storage/storageAccounts@2023-01-01' = {
+  name: '${prefix}reports${uniqueString(resourceGroup().id)}'
+  location: location
+  sku: {
+    name: storageSku
+  }
+  kind: 'StorageV2'
+  properties: {
+    minimumTlsVersion: 'TLS1_2'
+    allowBlobPublicAccess: false
+  }
+}
+
+// One private container per team
+var teams = [
+  'finance'
+  'support'
+]
+
+resource containers 'Microsoft.Storage/storageAccounts/blobServices/containers@2023-01-01' = [for team in teams: {
+  name: '${reports.name}/default/${team}'
+  properties: {
+    publicAccess: 'None'
+  }
+}]
+
+output reportsEndpoint string = reports.properties.primaryEndpoints.blob

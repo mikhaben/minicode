@@ -1,0 +1,1164 @@
+[
+  {
+    "input": {
+      "steps": [
+        {
+          "do": "subscribe",
+          "id": "v",
+          "terminal": "t"
+        },
+        {
+          "do": "snapshot",
+          "id": "v",
+          "applied": 0,
+          "started": true
+        },
+        {
+          "do": "write",
+          "id": "v",
+          "text": "a"
+        },
+        {
+          "do": "event",
+          "id": "v",
+          "ack": {
+            "seq": 1,
+            "applied": 1
+          }
+        },
+        {
+          "do": "write",
+          "id": "v",
+          "text": "b"
+        },
+        {
+          "do": "write",
+          "id": "v",
+          "text": "c"
+        },
+        {
+          "do": "snapshot",
+          "id": "v",
+          "applied": 1
+        },
+        {
+          "do": "event",
+          "id": "v",
+          "ack": {
+            "seq": 3,
+            "applied": 3
+          }
+        },
+        {
+          "do": "write",
+          "id": "v",
+          "text": "d"
+        }
+      ]
+    },
+    "output": [
+      [
+        {
+          "open": {
+            "id": "v",
+            "generation": 1,
+            "inputStream": "stream-1"
+          }
+        }
+      ],
+      [
+        {
+          "snapshot": {
+            "id": "v",
+            "replayBytes": 0
+          }
+        }
+      ],
+      [
+        {
+          "input": {
+            "id": "v",
+            "generation": 1,
+            "seq": 1,
+            "text": "a"
+          }
+        }
+      ],
+      [],
+      [
+        {
+          "input": {
+            "id": "v",
+            "generation": 1,
+            "seq": 2,
+            "text": "b"
+          }
+        }
+      ],
+      [
+        {
+          "input": {
+            "id": "v",
+            "generation": 1,
+            "seq": 3,
+            "text": "c"
+          }
+        }
+      ],
+      [
+        {
+          "input": {
+            "id": "v",
+            "generation": 1,
+            "seq": 2,
+            "text": "b"
+          }
+        },
+        {
+          "input": {
+            "id": "v",
+            "generation": 1,
+            "seq": 3,
+            "text": "c"
+          }
+        },
+        {
+          "snapshot": {
+            "id": "v",
+            "replayBytes": 0
+          }
+        }
+      ],
+      [],
+      [
+        {
+          "input": {
+            "id": "v",
+            "generation": 1,
+            "seq": 4,
+            "text": "d"
+          }
+        }
+      ]
+    ]
+  },
+  {
+    "input": {
+      "steps": [
+        {
+          "do": "subscribe",
+          "id": "v",
+          "terminal": "t"
+        },
+        {
+          "do": "snapshot",
+          "id": "v",
+          "applied": 0,
+          "started": true
+        },
+        {
+          "do": "write",
+          "id": "v",
+          "text": "ls"
+        },
+        {
+          "do": "write",
+          "id": "v",
+          "text": "\r"
+        },
+        {
+          "do": "snapshot",
+          "id": "v",
+          "applied": 0,
+          "started": true,
+          "replayBytes": 4
+        },
+        {
+          "do": "snapshot",
+          "id": "v",
+          "generation": 2,
+          "applied": 0,
+          "started": true,
+          "replayBytes": 4
+        },
+        {
+          "do": "replay",
+          "id": "v",
+          "text": "$ ls"
+        },
+        {
+          "do": "write",
+          "id": "v",
+          "text": "x"
+        }
+      ]
+    },
+    "output": [
+      [
+        {
+          "open": {
+            "id": "v",
+            "generation": 1,
+            "inputStream": "stream-1"
+          }
+        }
+      ],
+      [
+        {
+          "snapshot": {
+            "id": "v",
+            "replayBytes": 0
+          }
+        }
+      ],
+      [
+        {
+          "input": {
+            "id": "v",
+            "generation": 1,
+            "seq": 1,
+            "text": "ls"
+          }
+        }
+      ],
+      [
+        {
+          "input": {
+            "id": "v",
+            "generation": 1,
+            "seq": 2,
+            "text": "\r"
+          }
+        }
+      ],
+      [
+        {
+          "close": {
+            "id": "v",
+            "generation": 1
+          }
+        },
+        {
+          "open": {
+            "id": "v",
+            "generation": 2,
+            "inputStream": "stream-2"
+          }
+        }
+      ],
+      [
+        {
+          "snapshot": {
+            "id": "v",
+            "replayBytes": 4
+          }
+        }
+      ],
+      [
+        {
+          "replay": {
+            "id": "v",
+            "text": "$ ls"
+          }
+        },
+        {
+          "lost": {
+            "id": "v",
+            "fate": "unknown",
+            "bytes": 3
+          }
+        }
+      ],
+      [
+        {
+          "input": {
+            "id": "v",
+            "generation": 2,
+            "seq": 1,
+            "text": "x"
+          }
+        }
+      ]
+    ]
+  },
+  {
+    "input": {
+      "steps": [
+        {
+          "do": "subscribe",
+          "id": "v",
+          "terminal": "t"
+        },
+        {
+          "do": "snapshot",
+          "id": "v",
+          "applied": 0,
+          "started": true
+        },
+        {
+          "do": "write",
+          "id": "v",
+          "text": "a"
+        },
+        {
+          "do": "event",
+          "id": "v",
+          "ack": {
+            "seq": 1,
+            "applied": 0
+          },
+          "refused": {
+            "code": "not_found",
+            "message": "the shell stopped",
+            "retryable": false,
+            "uncertain": false
+          }
+        },
+        {
+          "do": "write",
+          "id": "v",
+          "text": "b"
+        },
+        {
+          "do": "subscribe",
+          "id": "w",
+          "terminal": "u"
+        },
+        {
+          "do": "snapshot",
+          "id": "w",
+          "applied": 0,
+          "started": true
+        },
+        {
+          "do": "write",
+          "id": "w",
+          "text": "q"
+        },
+        {
+          "do": "end",
+          "id": "w",
+          "reason": "not_found"
+        },
+        {
+          "do": "write",
+          "id": "w",
+          "text": "r"
+        }
+      ]
+    },
+    "output": [
+      [
+        {
+          "open": {
+            "id": "v",
+            "generation": 1,
+            "inputStream": "stream-1"
+          }
+        }
+      ],
+      [
+        {
+          "snapshot": {
+            "id": "v",
+            "replayBytes": 0
+          }
+        }
+      ],
+      [
+        {
+          "input": {
+            "id": "v",
+            "generation": 1,
+            "seq": 1,
+            "text": "a"
+          }
+        }
+      ],
+      [
+        {
+          "lost": {
+            "id": "v",
+            "fate": "undelivered",
+            "bytes": 1
+          }
+        }
+      ],
+      [
+        {
+          "lost": {
+            "id": "v",
+            "fate": "undelivered",
+            "bytes": 1
+          }
+        }
+      ],
+      [
+        {
+          "open": {
+            "id": "w",
+            "generation": 1,
+            "inputStream": "stream-2"
+          }
+        }
+      ],
+      [
+        {
+          "snapshot": {
+            "id": "w",
+            "replayBytes": 0
+          }
+        }
+      ],
+      [
+        {
+          "input": {
+            "id": "w",
+            "generation": 1,
+            "seq": 1,
+            "text": "q"
+          }
+        }
+      ],
+      [
+        {
+          "end": {
+            "id": "w",
+            "reason": "not_found"
+          }
+        },
+        {
+          "lost": {
+            "id": "w",
+            "fate": "undelivered",
+            "bytes": 1
+          }
+        }
+      ],
+      [
+        {
+          "lost": {
+            "id": "w",
+            "fate": "undelivered",
+            "bytes": 1
+          }
+        }
+      ]
+    ]
+  },
+  {
+    "input": {
+      "steps": [
+        {
+          "do": "subscribe",
+          "id": "v",
+          "terminal": "t"
+        },
+        {
+          "do": "snapshot",
+          "id": "v",
+          "applied": 0,
+          "started": true
+        },
+        {
+          "do": "write",
+          "id": "v",
+          "text": "a"
+        },
+        {
+          "do": "snapshot",
+          "id": "v",
+          "applied": 0,
+          "started": true
+        },
+        {
+          "do": "snapshot",
+          "id": "v",
+          "generation": 1,
+          "applied": 0
+        },
+        {
+          "do": "event",
+          "id": "v",
+          "generation": 1,
+          "ack": {
+            "seq": 1,
+            "applied": 1
+          }
+        },
+        {
+          "do": "snapshot",
+          "id": "v",
+          "generation": 2,
+          "applied": 0,
+          "started": true
+        },
+        {
+          "do": "event",
+          "id": "v",
+          "exit": {
+            "code": 0,
+            "signal": null
+          }
+        }
+      ]
+    },
+    "output": [
+      [
+        {
+          "open": {
+            "id": "v",
+            "generation": 1,
+            "inputStream": "stream-1"
+          }
+        }
+      ],
+      [
+        {
+          "snapshot": {
+            "id": "v",
+            "replayBytes": 0
+          }
+        }
+      ],
+      [
+        {
+          "input": {
+            "id": "v",
+            "generation": 1,
+            "seq": 1,
+            "text": "a"
+          }
+        }
+      ],
+      [
+        {
+          "close": {
+            "id": "v",
+            "generation": 1
+          }
+        },
+        {
+          "open": {
+            "id": "v",
+            "generation": 2,
+            "inputStream": "stream-2"
+          }
+        }
+      ],
+      [],
+      [],
+      [
+        {
+          "snapshot": {
+            "id": "v",
+            "replayBytes": 0
+          }
+        },
+        {
+          "lost": {
+            "id": "v",
+            "fate": "unknown",
+            "bytes": 1
+          }
+        }
+      ],
+      [
+        {
+          "event": {
+            "id": "v",
+            "data": {
+              "exit": {
+                "code": 0,
+                "signal": null
+              }
+            }
+          }
+        }
+      ]
+    ]
+  },
+  {
+    "input": {
+      "steps": [
+        {
+          "do": "subscribe",
+          "id": "v",
+          "terminal": "t"
+        },
+        {
+          "do": "snapshot",
+          "id": "v",
+          "applied": 0,
+          "started": true
+        },
+        {
+          "do": "write",
+          "id": "v",
+          "text": "a"
+        },
+        {
+          "do": "write",
+          "id": "v",
+          "text": "b"
+        },
+        {
+          "do": "write",
+          "id": "v",
+          "text": "c"
+        },
+        {
+          "do": "event",
+          "id": "v",
+          "ack": {
+            "seq": 1,
+            "applied": 1
+          }
+        },
+        {
+          "do": "event",
+          "id": "v",
+          "ack": {
+            "seq": 3,
+            "applied": 1
+          },
+          "refused": {
+            "code": "conflict",
+            "message": "gap",
+            "retryable": false,
+            "uncertain": false,
+            "reason": "input_gap"
+          }
+        },
+        {
+          "do": "event",
+          "id": "v",
+          "ack": {
+            "seq": 3,
+            "applied": 1
+          },
+          "refused": {
+            "code": "conflict",
+            "message": "gap",
+            "retryable": false,
+            "uncertain": false,
+            "reason": "input_gap"
+          }
+        },
+        {
+          "do": "tick",
+          "ms": 999
+        },
+        {
+          "do": "tick",
+          "ms": 1
+        },
+        {
+          "do": "event",
+          "id": "v",
+          "ack": {
+            "seq": 2,
+            "applied": 1
+          },
+          "refused": {
+            "code": "limit_exceeded",
+            "message": "too much pending",
+            "retryable": false,
+            "uncertain": false
+          }
+        },
+        {
+          "do": "write",
+          "id": "v",
+          "text": "d"
+        },
+        {
+          "do": "tick",
+          "ms": 1000
+        }
+      ]
+    },
+    "output": [
+      [
+        {
+          "open": {
+            "id": "v",
+            "generation": 1,
+            "inputStream": "stream-1"
+          }
+        }
+      ],
+      [
+        {
+          "snapshot": {
+            "id": "v",
+            "replayBytes": 0
+          }
+        }
+      ],
+      [
+        {
+          "input": {
+            "id": "v",
+            "generation": 1,
+            "seq": 1,
+            "text": "a"
+          }
+        }
+      ],
+      [
+        {
+          "input": {
+            "id": "v",
+            "generation": 1,
+            "seq": 2,
+            "text": "b"
+          }
+        }
+      ],
+      [
+        {
+          "input": {
+            "id": "v",
+            "generation": 1,
+            "seq": 3,
+            "text": "c"
+          }
+        }
+      ],
+      [],
+      [
+        {
+          "input": {
+            "id": "v",
+            "generation": 1,
+            "seq": 2,
+            "text": "b"
+          }
+        },
+        {
+          "input": {
+            "id": "v",
+            "generation": 1,
+            "seq": 3,
+            "text": "c"
+          }
+        }
+      ],
+      [],
+      [],
+      [
+        {
+          "input": {
+            "id": "v",
+            "generation": 1,
+            "seq": 2,
+            "text": "b"
+          }
+        },
+        {
+          "input": {
+            "id": "v",
+            "generation": 1,
+            "seq": 3,
+            "text": "c"
+          }
+        }
+      ],
+      [],
+      [],
+      [
+        {
+          "input": {
+            "id": "v",
+            "generation": 1,
+            "seq": 2,
+            "text": "b"
+          }
+        },
+        {
+          "input": {
+            "id": "v",
+            "generation": 1,
+            "seq": 3,
+            "text": "c"
+          }
+        },
+        {
+          "input": {
+            "id": "v",
+            "generation": 1,
+            "seq": 4,
+            "text": "d"
+          }
+        }
+      ]
+    ]
+  },
+  {
+    "input": {
+      "steps": [
+        {
+          "do": "subscribe",
+          "id": "v",
+          "terminal": "t"
+        },
+        {
+          "do": "reply",
+          "id": "v",
+          "text": "early"
+        },
+        {
+          "do": "snapshot",
+          "id": "v",
+          "applied": 0,
+          "started": true
+        },
+        {
+          "do": "reply",
+          "id": "v",
+          "text": "\u001b]11;rgb:0/0/0\u001b\\"
+        },
+        {
+          "do": "end",
+          "id": "v",
+          "reason": "shutdown"
+        },
+        {
+          "do": "reply",
+          "id": "v",
+          "text": "late"
+        },
+        {
+          "do": "snapshot",
+          "id": "v",
+          "applied": 0
+        }
+      ]
+    },
+    "output": [
+      [
+        {
+          "open": {
+            "id": "v",
+            "generation": 1,
+            "inputStream": "stream-1"
+          }
+        }
+      ],
+      [],
+      [
+        {
+          "snapshot": {
+            "id": "v",
+            "replayBytes": 0
+          }
+        }
+      ],
+      [
+        {
+          "input": {
+            "id": "v",
+            "generation": 1,
+            "reply": true,
+            "text": "\u001b]11;rgb:0/0/0\u001b\\"
+          }
+        }
+      ],
+      [
+        {
+          "end": {
+            "id": "v",
+            "reason": "shutdown"
+          }
+        }
+      ],
+      [],
+      [
+        {
+          "snapshot": {
+            "id": "v",
+            "replayBytes": 0
+          }
+        }
+      ]
+    ]
+  },
+  {
+    "input": {
+      "steps": [
+        {
+          "do": "subscribe",
+          "id": "v",
+          "terminal": "t"
+        },
+        {
+          "do": "snapshot",
+          "id": "v",
+          "applied": 0,
+          "started": true,
+          "replayBytes": 3
+        },
+        {
+          "do": "replay",
+          "id": "v",
+          "text": "abc"
+        },
+        {
+          "do": "event",
+          "id": "v",
+          "exit": {
+            "code": 1,
+            "signal": null
+          }
+        },
+        {
+          "do": "end",
+          "id": "v",
+          "reason": "unsubscribed"
+        }
+      ]
+    },
+    "output": [
+      [
+        {
+          "open": {
+            "id": "v",
+            "generation": 1,
+            "inputStream": "stream-1"
+          }
+        }
+      ],
+      [
+        {
+          "snapshot": {
+            "id": "v",
+            "replayBytes": 3
+          }
+        }
+      ],
+      [
+        {
+          "replay": {
+            "id": "v",
+            "text": "abc"
+          }
+        }
+      ],
+      [
+        {
+          "event": {
+            "id": "v",
+            "data": {
+              "exit": {
+                "code": 1,
+                "signal": null
+              }
+            }
+          }
+        }
+      ],
+      [
+        {
+          "end": {
+            "id": "v",
+            "reason": "unsubscribed"
+          }
+        }
+      ]
+    ]
+  },
+  {
+    "input": {
+      "steps": [
+        {
+          "do": "subscribe",
+          "id": "v",
+          "terminal": "t"
+        },
+        {
+          "do": "snapshot",
+          "id": "v",
+          "applied": 0,
+          "started": true
+        },
+        {
+          "do": "write",
+          "id": "v",
+          "text": "a"
+        },
+        {
+          "do": "event",
+          "id": "v",
+          "ack": {
+            "seq": 1,
+            "applied": 0
+          },
+          "refused": {
+            "code": "limit_exceeded",
+            "message": "too much pending",
+            "retryable": false,
+            "uncertain": false
+          }
+        },
+        {
+          "do": "forget",
+          "terminal": "t"
+        },
+        {
+          "do": "tick",
+          "ms": 2000
+        },
+        {
+          "do": "close",
+          "id": "v"
+        },
+        {
+          "do": "subscribe",
+          "id": "w",
+          "terminal": "t"
+        }
+      ]
+    },
+    "output": [
+      [
+        {
+          "open": {
+            "id": "v",
+            "generation": 1,
+            "inputStream": "stream-1"
+          }
+        }
+      ],
+      [
+        {
+          "snapshot": {
+            "id": "v",
+            "replayBytes": 0
+          }
+        }
+      ],
+      [
+        {
+          "input": {
+            "id": "v",
+            "generation": 1,
+            "seq": 1,
+            "text": "a"
+          }
+        }
+      ],
+      [],
+      [],
+      [],
+      [
+        {
+          "close": {
+            "id": "v",
+            "generation": 1
+          }
+        }
+      ],
+      [
+        {
+          "open": {
+            "id": "w",
+            "generation": 1,
+            "inputStream": "stream-2"
+          }
+        }
+      ]
+    ]
+  },
+  {
+    "input": {
+      "steps": [
+        {
+          "do": "subscribe",
+          "id": "v",
+          "terminal": "t"
+        },
+        {
+          "do": "snapshot",
+          "id": "v",
+          "applied": 0,
+          "started": true
+        },
+        {
+          "do": "write",
+          "id": "v",
+          "size": 5242880
+        },
+        {
+          "do": "write",
+          "id": "v",
+          "size": 3145728
+        },
+        {
+          "do": "write",
+          "id": "v",
+          "size": 2097152
+        }
+      ]
+    },
+    "output": [
+      [
+        {
+          "open": {
+            "id": "v",
+            "generation": 1,
+            "inputStream": "stream-1"
+          }
+        }
+      ],
+      [
+        {
+          "snapshot": {
+            "id": "v",
+            "replayBytes": 0
+          }
+        }
+      ],
+      [
+        {
+          "refused": {
+            "code": "limit_exceeded",
+            "message": "Input not sent: the terminal has not confirmed earlier input. terminal_write_bytes=4194304, asked for 5242880",
+            "retryable": false,
+            "uncertain": false,
+            "limit": {
+              "name": "terminal_write_bytes",
+              "max": 4194304,
+              "actual": 5242880
+            }
+          }
+        }
+      ],
+      [
+        {
+          "input": {
+            "id": "v",
+            "generation": 1,
+            "seq": 1,
+            "bytes": 3145728
+          }
+        }
+      ],
+      [
+        {
+          "refused": {
+            "code": "limit_exceeded",
+            "message": "Input not sent: the terminal has not confirmed earlier input. terminal_write_bytes=4194304, asked for 5242880",
+            "retryable": false,
+            "uncertain": false,
+            "limit": {
+              "name": "terminal_write_bytes",
+              "max": 4194304,
+              "actual": 5242880
+            }
+          }
+        }
+      ]
+    ]
+  }
+]

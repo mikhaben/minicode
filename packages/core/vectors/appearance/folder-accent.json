@@ -1,0 +1,139 @@
+[
+  {
+    "input": {},
+    "output": null
+  },
+  {
+    "input": {
+      "colorIndex": null,
+      "customColor": null
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "colorIndex": 0
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "colorIndex": 1
+    },
+    "output": {
+      "palette": 1
+    }
+  },
+  {
+    "input": {
+      "colorIndex": 2
+    },
+    "output": {
+      "palette": 2
+    }
+  },
+  {
+    "input": {
+      "colorIndex": 3
+    },
+    "output": {
+      "palette": 3
+    }
+  },
+  {
+    "input": {
+      "colorIndex": 4
+    },
+    "output": {
+      "palette": 4
+    }
+  },
+  {
+    "input": {
+      "colorIndex": 5
+    },
+    "output": {
+      "palette": 5
+    }
+  },
+  {
+    "input": {
+      "colorIndex": 6
+    },
+    "output": {
+      "palette": 6
+    }
+  },
+  {
+    "input": {
+      "colorIndex": 7
+    },
+    "output": {
+      "palette": 7
+    }
+  },
+  {
+    "input": {
+      "colorIndex": 8
+    },
+    "output": {
+      "palette": 8
+    }
+  },
+  {
+    "input": {
+      "colorIndex": 9
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "colorIndex": -1
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "colorIndex": 2.5
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "colorIndex": 3,
+      "customColor": "#AbCdEf"
+    },
+    "output": {
+      "custom": "#abcdef"
+    }
+  },
+  {
+    "input": {
+      "customColor": "#abcdef"
+    },
+    "output": {
+      "custom": "#abcdef"
+    }
+  },
+  {
+    "input": {
+      "colorIndex": 3,
+      "customColor": "red"
+    },
+    "output": {
+      "palette": 3
+    }
+  },
+  {
+    "input": {
+      "customColor": "#abc"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "customColor": "#abcdeg"
+    },
+    "output": null
+  }
+]

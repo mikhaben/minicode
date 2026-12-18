@@ -1,0 +1,96 @@
+package recipes
+
+import "core:fmt"
+import "core:strings"
+import "core:os"
+
+// A struct with grouped fields
+Ingredient :: struct {
+    name:          string,
+    grams, kcal:   int,
+}
+
+// An enum
+Course :: enum {
+    Starter,
+    Main,
+    Dessert,
+}
+
+// A union type
+Amount :: union {
+    int,
+    f32,
+    string,
+}
+
+// Procedure with named multiple return values
+per_portion :: proc(total, portions: int) -> (each: int, ok: bool) {
+    if portions <= 0 {
+        return 0, false
+    }
+    return total / portions, true
+}
+
+// Generic procedure over any type
+first_or :: proc(items: []$T, fallback: T) -> T {
+    return items[0] if len(items) > 0 else fallback
+}
+
+main :: proc() {
+    // Declarations with and without types
+    servings: int = 4
+    scale := 1.5
+    title := "Lentil soup"
+
+    // Formatted output
+    fmt.printf("%s for %d, scaled by %.1f\n", title, servings, scale)
+
+    // Branches
+    if servings > 2 {
+        fmt.println("family size")
+    } else {
+        fmt.println("small batch")
+    }
+
+    // C-style loop
+    for step := 1; step <= 3; step += 1 {
+        fmt.println("step", step)
+    }
+
+    // Range loop with index
+    weights := [4]int{200, 150, 50, 10}
+    for w, i in weights {
+        fmt.println(i, w)
+    }
+
+    // Switch with implicit selector
+    course := Course.Main
+    switch course {
+    case .Starter, .Dessert:
+        fmt.println("light")
+    case:
+        fmt.println("hearty")
+    }
+
+    // defer runs at scope exit
+    if data, ok := os.read_entire_file("pantry.txt"); ok {
+        defer delete(data)
+        fmt.println(strings.trim_space(string(data)))
+    }
+
+    // Struct literal with field names
+    lentils := Ingredient{name = "lentils", grams = 200, kcal = 230}
+    fmt.printf("%v: %d g\n", lentils.name, lentils.grams)
+
+    // Pointers
+    p := &servings
+    p^ += 2
+
+    // Slicing
+    heavy := weights[:2]
+    fmt.println(heavy, first_or(heavy[:], 0))
+
+    each, ok := per_portion(lentils.kcal, servings)
+    fmt.println(each if ok else -1)
+}

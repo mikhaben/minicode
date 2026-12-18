@@ -1,0 +1,23 @@
+{
+  "namespace": "prod",
+  "state": "stopped",
+  "installed": true,
+  "loaded": true,
+  "stopRequested": true,
+  "installedBuild": {
+    "buildId": "4f1d0c9a7b3e52d1886a0f5e2c7d19b4a3e6f08c51d2b7a9e4c3f6d8b1a0e2c7",
+    "version": "0.2.0-dev",
+    "protocol": 6,
+    "stamp": {
+      "committedAt": 1794755792,
+      "commit": "b7e4c1a9d2f6083e5c1b7a4d9f2e6c8b3a5d7f10",
+      "dirty": false
+    }
+  },
+  "lastGoodBuildId": "4f1d0c9a7b3e52d1886a0f5e2c7d19b4a3e6f08c51d2b7a9e4c3f6d8b1a0e2c7",
+  "lastInstall": {
+    "buildId": "4f1d0c9a7b3e52d1886a0f5e2c7d19b4a3e6f08c51d2b7a9e4c3f6d8b1a0e2c7",
+    "at": 1794769379,
+    "outcome": "installed"
+  }
+}

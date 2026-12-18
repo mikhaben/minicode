@@ -1,0 +1,100 @@
+[
+  {
+    "input": {
+      "value": 0,
+      "locale": "en-US"
+    },
+    "output": "0"
+  },
+  {
+    "input": {
+      "value": -5,
+      "locale": "en-US"
+    },
+    "output": "0"
+  },
+  {
+    "input": {
+      "value": 980,
+      "locale": "en-US"
+    },
+    "output": "980"
+  },
+  {
+    "input": {
+      "value": 999.4,
+      "locale": "en-US"
+    },
+    "output": "999"
+  },
+  {
+    "input": {
+      "value": 999.6,
+      "locale": "en-US"
+    },
+    "output": "1K"
+  },
+  {
+    "input": {
+      "value": 1000,
+      "locale": "en-US"
+    },
+    "output": "1K"
+  },
+  {
+    "input": {
+      "value": 1049,
+      "locale": "en-US"
+    },
+    "output": "1K"
+  },
+  {
+    "input": {
+      "value": 1050,
+      "locale": "en-US"
+    },
+    "output": "1.1K"
+  },
+  {
+    "input": {
+      "value": 160300,
+      "locale": "en-US"
+    },
+    "output": "160.3K"
+  },
+  {
+    "input": {
+      "value": 999949,
+      "locale": "en-US"
+    },
+    "output": "999.9K"
+  },
+  {
+    "input": {
+      "value": 999950,
+      "locale": "en-US"
+    },
+    "output": "1M"
+  },
+  {
+    "input": {
+      "value": 1234567,
+      "locale": "en-US"
+    },
+    "output": "1.2M"
+  },
+  {
+    "input": {
+      "value": 2500000000,
+      "locale": "en-US"
+    },
+    "output": "2.5B"
+  },
+  {
+    "input": {
+      "value": 1500000000000,
+      "locale": "en-US"
+    },
+    "output": "1.5T"
+  }
+]

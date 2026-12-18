@@ -1,0 +1,761 @@
+[
+  {
+    "input": {
+      "steps": [
+        {
+          "now": 10,
+          "entries": [
+            {
+              "id": "other",
+              "updatedAt": 2,
+              "priority": 2
+            },
+            {
+              "id": "sent",
+              "updatedAt": 1,
+              "priority": 2
+            }
+          ]
+        },
+        {
+          "now": 11,
+          "entries": [
+            {
+              "id": "other",
+              "updatedAt": 2,
+              "priority": 2
+            },
+            {
+              "id": "sent",
+              "updatedAt": 5,
+              "priority": 2
+            }
+          ]
+        },
+        {
+          "now": 12,
+          "entries": [
+            {
+              "id": "other",
+              "updatedAt": 9,
+              "priority": 2
+            },
+            {
+              "id": "sent",
+              "updatedAt": 5,
+              "priority": 2
+            }
+          ]
+        }
+      ]
+    },
+    "output": [
+      {
+        "ordered": [
+          "other",
+          "sent"
+        ],
+        "places": {
+          "other": {
+            "priority": 2,
+            "index": -2
+          },
+          "sent": {
+            "priority": 2,
+            "index": -1
+          }
+        }
+      },
+      {
+        "ordered": [
+          "other",
+          "sent"
+        ],
+        "places": {
+          "other": {
+            "priority": 2,
+            "index": -2
+          },
+          "sent": {
+            "priority": 2,
+            "index": -1
+          }
+        }
+      },
+      {
+        "ordered": [
+          "other",
+          "sent"
+        ],
+        "places": {
+          "other": {
+            "priority": 2,
+            "index": -2
+          },
+          "sent": {
+            "priority": 2,
+            "index": -1
+          }
+        }
+      }
+    ]
+  },
+  {
+    "input": {
+      "steps": [
+        {
+          "now": 0,
+          "entries": [
+            {
+              "id": "a",
+              "updatedAt": 3,
+              "priority": 2
+            },
+            {
+              "id": "b",
+              "updatedAt": 2,
+              "priority": 2
+            },
+            {
+              "id": "c",
+              "updatedAt": 1,
+              "priority": 2
+            }
+          ]
+        },
+        {
+          "now": 1000,
+          "entries": [
+            {
+              "id": "a",
+              "updatedAt": 3,
+              "priority": 1
+            },
+            {
+              "id": "b",
+              "updatedAt": 2,
+              "priority": 2
+            },
+            {
+              "id": "c",
+              "updatedAt": 1,
+              "priority": 2
+            }
+          ]
+        },
+        {
+          "now": 21000,
+          "entries": [
+            {
+              "id": "a",
+              "updatedAt": 4,
+              "priority": 2
+            },
+            {
+              "id": "b",
+              "updatedAt": 2,
+              "priority": 2
+            },
+            {
+              "id": "c",
+              "updatedAt": 1,
+              "priority": 2
+            }
+          ]
+        },
+        {
+          "now": 22000,
+          "entries": [
+            {
+              "id": "a",
+              "updatedAt": 4,
+              "priority": 1
+            },
+            {
+              "id": "b",
+              "updatedAt": 2,
+              "priority": 2
+            },
+            {
+              "id": "c",
+              "updatedAt": 1,
+              "priority": 2
+            }
+          ]
+        },
+        {
+          "now": 60000,
+          "entries": [
+            {
+              "id": "a",
+              "updatedAt": 5,
+              "priority": 2
+            },
+            {
+              "id": "b",
+              "updatedAt": 2,
+              "priority": 2
+            },
+            {
+              "id": "c",
+              "updatedAt": 1,
+              "priority": 2
+            }
+          ]
+        }
+      ]
+    },
+    "output": [
+      {
+        "ordered": [
+          "a",
+          "b",
+          "c"
+        ],
+        "places": {
+          "a": {
+            "priority": 2,
+            "index": -3
+          },
+          "b": {
+            "priority": 2,
+            "index": -2
+          },
+          "c": {
+            "priority": 2,
+            "index": -1
+          }
+        }
+      },
+      {
+        "ordered": [
+          "a",
+          "b",
+          "c"
+        ],
+        "places": {
+          "a": {
+            "priority": 1,
+            "index": -6,
+            "left": {
+              "priority": 2,
+              "index": -3,
+              "at": 1000
+            }
+          },
+          "b": {
+            "priority": 2,
+            "index": -2
+          },
+          "c": {
+            "priority": 2,
+            "index": -1
+          }
+        }
+      },
+      {
+        "ordered": [
+          "a",
+          "b",
+          "c"
+        ],
+        "places": {
+          "a": {
+            "priority": 2,
+            "index": -3,
+            "left": {
+              "priority": 1,
+              "index": -6,
+              "at": 21000
+            }
+          },
+          "b": {
+            "priority": 2,
+            "index": -2
+          },
+          "c": {
+            "priority": 2,
+            "index": -1
+          }
+        }
+      },
+      {
+        "ordered": [
+          "a",
+          "b",
+          "c"
+        ],
+        "places": {
+          "a": {
+            "priority": 1,
+            "index": -6,
+            "left": {
+              "priority": 2,
+              "index": -3,
+              "at": 22000
+            }
+          },
+          "b": {
+            "priority": 2,
+            "index": -2
+          },
+          "c": {
+            "priority": 2,
+            "index": -1
+          }
+        }
+      },
+      {
+        "ordered": [
+          "a",
+          "b",
+          "c"
+        ],
+        "places": {
+          "a": {
+            "priority": 2,
+            "index": -9,
+            "left": {
+              "priority": 1,
+              "index": -6,
+              "at": 60000
+            }
+          },
+          "b": {
+            "priority": 2,
+            "index": -2
+          },
+          "c": {
+            "priority": 2,
+            "index": -1
+          }
+        }
+      }
+    ]
+  },
+  {
+    "input": {
+      "steps": [
+        {
+          "now": 0,
+          "entries": [
+            {
+              "id": "old",
+              "updatedAt": 1,
+              "priority": 0
+            },
+            {
+              "id": "idle-new",
+              "updatedAt": 9,
+              "priority": 3
+            },
+            {
+              "id": "idle-old",
+              "updatedAt": 2,
+              "priority": 3
+            }
+          ]
+        },
+        {
+          "now": 5,
+          "entries": [
+            {
+              "id": "old",
+              "updatedAt": 1,
+              "priority": 0
+            },
+            {
+              "id": "new",
+              "updatedAt": 0,
+              "priority": 0
+            },
+            {
+              "id": "idle-new",
+              "updatedAt": 9,
+              "priority": 3
+            },
+            {
+              "id": "idle-old",
+              "updatedAt": 20,
+              "priority": 3
+            },
+            {
+              "id": "pin",
+              "pinned": true,
+              "updatedAt": 0,
+              "priority": 3
+            }
+          ]
+        }
+      ]
+    },
+    "output": [
+      {
+        "ordered": [
+          "old",
+          "idle-new",
+          "idle-old"
+        ],
+        "places": {
+          "idle-new": {
+            "priority": 3,
+            "index": -2
+          },
+          "idle-old": {
+            "priority": 3,
+            "index": -1
+          },
+          "old": {
+            "priority": 0,
+            "index": -3
+          }
+        }
+      },
+      {
+        "ordered": [
+          "pin",
+          "new",
+          "old",
+          "idle-new",
+          "idle-old"
+        ],
+        "places": {
+          "idle-new": {
+            "priority": 3,
+            "index": -2
+          },
+          "idle-old": {
+            "priority": 3,
+            "index": -1
+          },
+          "new": {
+            "priority": 0,
+            "index": -7
+          },
+          "old": {
+            "priority": 0,
+            "index": -3
+          },
+          "pin": {
+            "priority": 3,
+            "index": -8
+          }
+        }
+      }
+    ]
+  },
+  {
+    "input": {
+      "steps": [
+        {
+          "now": 0,
+          "entries": [
+            {
+              "id": "b",
+              "updatedAt": 1,
+              "priority": 3
+            },
+            {
+              "id": "a1",
+              "updatedAt": 1,
+              "priority": 3
+            },
+            {
+              "id": "a-1",
+              "updatedAt": 1,
+              "priority": 3
+            },
+            {
+              "id": "a-10",
+              "updatedAt": 1,
+              "priority": 3
+            },
+            {
+              "id": "a",
+              "updatedAt": 1,
+              "priority": 3
+            },
+            {
+              "id": "B",
+              "updatedAt": 1,
+              "priority": 3
+            },
+            {
+              "id": "A",
+              "updatedAt": 1,
+              "priority": 3
+            },
+            {
+              "id": "a0",
+              "updatedAt": 1,
+              "priority": 3
+            },
+            {
+              "id": "ab",
+              "updatedAt": 1,
+              "priority": 3
+            },
+            {
+              "id": "aB",
+              "updatedAt": 1,
+              "priority": 3
+            },
+            {
+              "id": "Ab",
+              "updatedAt": 1,
+              "priority": 3
+            },
+            {
+              "id": "session-rich",
+              "updatedAt": 1,
+              "priority": 3
+            },
+            {
+              "id": "session2",
+              "updatedAt": 1,
+              "priority": 3
+            },
+            {
+              "id": "session-10",
+              "updatedAt": 1,
+              "priority": 3
+            }
+          ]
+        },
+        {
+          "now": 0,
+          "entries": [
+            {
+              "id": "b",
+              "updatedAt": 1,
+              "priority": 2
+            },
+            {
+              "id": "a1",
+              "updatedAt": 1,
+              "priority": 2
+            },
+            {
+              "id": "a-1",
+              "updatedAt": 1,
+              "priority": 2
+            },
+            {
+              "id": "a-10",
+              "updatedAt": 1,
+              "priority": 2
+            },
+            {
+              "id": "a",
+              "updatedAt": 1,
+              "priority": 2
+            },
+            {
+              "id": "B",
+              "updatedAt": 1,
+              "priority": 2
+            },
+            {
+              "id": "A",
+              "updatedAt": 1,
+              "priority": 2
+            },
+            {
+              "id": "a0",
+              "updatedAt": 1,
+              "priority": 2
+            }
+          ]
+        }
+      ]
+    },
+    "output": [
+      {
+        "ordered": [
+          "a",
+          "A",
+          "a-1",
+          "a-10",
+          "a0",
+          "a1",
+          "ab",
+          "aB",
+          "Ab",
+          "b",
+          "B",
+          "session-10",
+          "session-rich",
+          "session2"
+        ],
+        "places": {
+          "A": {
+            "priority": 3,
+            "index": -13
+          },
+          "Ab": {
+            "priority": 3,
+            "index": -6
+          },
+          "B": {
+            "priority": 3,
+            "index": -4
+          },
+          "a": {
+            "priority": 3,
+            "index": -14
+          },
+          "a-1": {
+            "priority": 3,
+            "index": -12
+          },
+          "a-10": {
+            "priority": 3,
+            "index": -11
+          },
+          "a0": {
+            "priority": 3,
+            "index": -10
+          },
+          "a1": {
+            "priority": 3,
+            "index": -9
+          },
+          "aB": {
+            "priority": 3,
+            "index": -7
+          },
+          "ab": {
+            "priority": 3,
+            "index": -8
+          },
+          "b": {
+            "priority": 3,
+            "index": -5
+          },
+          "session-10": {
+            "priority": 3,
+            "index": -3
+          },
+          "session-rich": {
+            "priority": 3,
+            "index": -2
+          },
+          "session2": {
+            "priority": 3,
+            "index": -1
+          }
+        }
+      },
+      {
+        "ordered": [
+          "a",
+          "A",
+          "a-1",
+          "a-10",
+          "a0",
+          "a1",
+          "b",
+          "B"
+        ],
+        "places": {
+          "A": {
+            "priority": 2,
+            "index": -21,
+            "left": {
+              "priority": 3,
+              "index": -13,
+              "at": 0
+            }
+          },
+          "Ab": {
+            "priority": 3,
+            "index": -6
+          },
+          "B": {
+            "priority": 2,
+            "index": -15,
+            "left": {
+              "priority": 3,
+              "index": -4,
+              "at": 0
+            }
+          },
+          "a": {
+            "priority": 2,
+            "index": -22,
+            "left": {
+              "priority": 3,
+              "index": -14,
+              "at": 0
+            }
+          },
+          "a-1": {
+            "priority": 2,
+            "index": -20,
+            "left": {
+              "priority": 3,
+              "index": -12,
+              "at": 0
+            }
+          },
+          "a-10": {
+            "priority": 2,
+            "index": -19,
+            "left": {
+              "priority": 3,
+              "index": -11,
+              "at": 0
+            }
+          },
+          "a0": {
+            "priority": 2,
+            "index": -18,
+            "left": {
+              "priority": 3,
+              "index": -10,
+              "at": 0
+            }
+          },
+          "a1": {
+            "priority": 2,
+            "index": -17,
+            "left": {
+              "priority": 3,
+              "index": -9,
+              "at": 0
+            }
+          },
+          "aB": {
+            "priority": 3,
+            "index": -7
+          },
+          "ab": {
+            "priority": 3,
+            "index": -8
+          },
+          "b": {
+            "priority": 2,
+            "index": -16,
+            "left": {
+              "priority": 3,
+              "index": -5,
+              "at": 0
+            }
+          },
+          "session-10": {
+            "priority": 3,
+            "index": -3
+          },
+          "session-rich": {
+            "priority": 3,
+            "index": -2
+          },
+          "session2": {
+            "priority": 3,
+            "index": -1
+          }
+        }
+      }
+    ]
+  }
+]

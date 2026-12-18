@@ -1,0 +1,1545 @@
+[
+  {
+    "input": {
+      "known": null,
+      "sync": {
+        "kind": "snapshot",
+        "value": {
+          "projectId": "p1",
+          "app": "minicode",
+          "revision": 4,
+          "status": "running",
+          "createdAt": 1,
+          "updatedAt": 6,
+          "session": {
+            "id": "s1",
+            "harness": "claude",
+            "model": "claude:opus",
+            "modelSettings": {},
+            "runtimeMode": "supervised",
+            "title": "Port",
+            "cwd": "/p",
+            "blocks": [
+              {
+                "role": "user",
+                "id": "u1",
+                "text": "hi"
+              },
+              {
+                "role": "reasoning",
+                "id": "r1",
+                "text": "so"
+              },
+              {
+                "role": "assistant",
+                "id": "a1",
+                "text": "héllo 👋"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "output": {
+      "kind": "apply",
+      "next": {
+        "projectId": "p1",
+        "app": "minicode",
+        "revision": 4,
+        "status": "running",
+        "createdAt": 1,
+        "updatedAt": 6,
+        "session": {
+          "id": "s1",
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "title": "Port",
+          "cwd": "/p",
+          "blocks": [
+            {
+              "role": "user",
+              "id": "u1",
+              "text": "hi"
+            },
+            {
+              "role": "reasoning",
+              "id": "r1",
+              "text": "so"
+            },
+            {
+              "role": "assistant",
+              "id": "a1",
+              "text": "héllo 👋"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "input": {
+      "known": {
+        "projectId": "p1",
+        "app": "minicode",
+        "revision": 4,
+        "status": "running",
+        "createdAt": 1,
+        "updatedAt": 6,
+        "session": {
+          "id": "s1",
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "title": "Port",
+          "cwd": "/p",
+          "blocks": [
+            {
+              "role": "user",
+              "id": "u1",
+              "text": "hi"
+            },
+            {
+              "role": "reasoning",
+              "id": "r1",
+              "text": "so"
+            },
+            {
+              "role": "assistant",
+              "id": "a1",
+              "text": "héllo 👋"
+            }
+          ]
+        }
+      },
+      "sync": {
+        "kind": "snapshot",
+        "value": {
+          "projectId": "p1",
+          "app": "minicode",
+          "revision": 9,
+          "status": "running",
+          "createdAt": 1,
+          "updatedAt": 11,
+          "session": {
+            "id": "s1",
+            "harness": "claude",
+            "model": "claude:opus",
+            "modelSettings": {},
+            "runtimeMode": "supervised",
+            "title": "Port",
+            "cwd": "/p",
+            "blocks": [
+              {
+                "role": "user",
+                "id": "u1",
+                "text": "hi"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "output": {
+      "kind": "apply",
+      "next": {
+        "projectId": "p1",
+        "app": "minicode",
+        "revision": 9,
+        "status": "running",
+        "createdAt": 1,
+        "updatedAt": 11,
+        "session": {
+          "id": "s1",
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "title": "Port",
+          "cwd": "/p",
+          "blocks": [
+            {
+              "role": "user",
+              "id": "u1",
+              "text": "hi"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "input": {
+      "known": {
+        "projectId": "p1",
+        "app": "minicode",
+        "revision": 4,
+        "status": "running",
+        "createdAt": 1,
+        "updatedAt": 6,
+        "session": {
+          "id": "s1",
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "title": "Port",
+          "cwd": "/p",
+          "blocks": [
+            {
+              "role": "user",
+              "id": "u1",
+              "text": "hi"
+            },
+            {
+              "role": "reasoning",
+              "id": "r1",
+              "text": "so"
+            },
+            {
+              "role": "assistant",
+              "id": "a1",
+              "text": "héllo 👋"
+            }
+          ]
+        }
+      },
+      "sync": {
+        "kind": "unchanged",
+        "revision": 4
+      }
+    },
+    "output": {
+      "kind": "apply",
+      "next": {
+        "projectId": "p1",
+        "app": "minicode",
+        "revision": 4,
+        "status": "running",
+        "createdAt": 1,
+        "updatedAt": 6,
+        "session": {
+          "id": "s1",
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "title": "Port",
+          "cwd": "/p",
+          "blocks": [
+            {
+              "role": "user",
+              "id": "u1",
+              "text": "hi"
+            },
+            {
+              "role": "reasoning",
+              "id": "r1",
+              "text": "so"
+            },
+            {
+              "role": "assistant",
+              "id": "a1",
+              "text": "héllo 👋"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "input": {
+      "known": {
+        "projectId": "p1",
+        "app": "minicode",
+        "revision": 4,
+        "status": "running",
+        "createdAt": 1,
+        "updatedAt": 6,
+        "session": {
+          "id": "s1",
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "title": "Port",
+          "cwd": "/p",
+          "blocks": [
+            {
+              "role": "user",
+              "id": "u1",
+              "text": "hi"
+            },
+            {
+              "role": "reasoning",
+              "id": "r1",
+              "text": "so"
+            },
+            {
+              "role": "assistant",
+              "id": "a1",
+              "text": "héllo 👋"
+            }
+          ]
+        }
+      },
+      "sync": {
+        "kind": "unchanged",
+        "revision": 3
+      }
+    },
+    "output": {
+      "kind": "resubscribe"
+    }
+  },
+  {
+    "input": {
+      "known": null,
+      "sync": {
+        "kind": "unchanged",
+        "revision": 4
+      }
+    },
+    "output": {
+      "kind": "resubscribe"
+    }
+  },
+  {
+    "input": {
+      "known": {
+        "projectId": "p1",
+        "app": "minicode",
+        "revision": 4,
+        "status": "running",
+        "createdAt": 1,
+        "updatedAt": 6,
+        "session": {
+          "id": "s1",
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "title": "Port",
+          "cwd": "/p",
+          "blocks": [
+            {
+              "role": "user",
+              "id": "u1",
+              "text": "hi"
+            },
+            {
+              "role": "reasoning",
+              "id": "r1",
+              "text": "so"
+            },
+            {
+              "role": "assistant",
+              "id": "a1",
+              "text": "héllo 👋"
+            }
+          ]
+        }
+      },
+      "sync": {
+        "kind": "unknown"
+      }
+    },
+    "output": {
+      "kind": "resubscribe"
+    }
+  },
+  {
+    "input": {
+      "known": null,
+      "sync": {
+        "kind": "delta",
+        "base": 4,
+        "value": {
+          "projectId": "p1",
+          "app": "minicode",
+          "revision": 5,
+          "status": "running",
+          "createdAt": 1,
+          "updatedAt": 7,
+          "session": {
+            "id": "s1",
+            "harness": "claude",
+            "model": "claude:opus",
+            "modelSettings": {},
+            "runtimeMode": "supervised",
+            "title": "Port",
+            "cwd": "/p",
+            "blocks": []
+          }
+        },
+        "blocks": []
+      }
+    },
+    "output": {
+      "kind": "resubscribe"
+    }
+  },
+  {
+    "input": {
+      "known": {
+        "projectId": "p1",
+        "app": "minicode",
+        "revision": 4,
+        "status": "running",
+        "createdAt": 1,
+        "updatedAt": 6,
+        "session": {
+          "id": "s1",
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "title": "Port",
+          "cwd": "/p",
+          "blocks": [
+            {
+              "role": "user",
+              "id": "u1",
+              "text": "hi"
+            },
+            {
+              "role": "reasoning",
+              "id": "r1",
+              "text": "so"
+            },
+            {
+              "role": "assistant",
+              "id": "a1",
+              "text": "héllo 👋"
+            }
+          ]
+        }
+      },
+      "sync": {
+        "kind": "delta",
+        "base": 3,
+        "value": {
+          "projectId": "p1",
+          "app": "minicode",
+          "revision": 4,
+          "status": "running",
+          "createdAt": 1,
+          "updatedAt": 6,
+          "session": {
+            "id": "s1",
+            "harness": "claude",
+            "model": "claude:opus",
+            "modelSettings": {},
+            "runtimeMode": "supervised",
+            "title": "Port",
+            "cwd": "/p",
+            "blocks": []
+          }
+        },
+        "blocks": []
+      }
+    },
+    "output": {
+      "kind": "resubscribe"
+    }
+  },
+  {
+    "input": {
+      "known": {
+        "projectId": "p1",
+        "app": "minicode",
+        "revision": 4,
+        "status": "running",
+        "createdAt": 1,
+        "updatedAt": 6,
+        "session": {
+          "id": "s1",
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "title": "Port",
+          "cwd": "/p",
+          "blocks": [
+            {
+              "role": "user",
+              "id": "u1",
+              "text": "hi"
+            },
+            {
+              "role": "reasoning",
+              "id": "r1",
+              "text": "so"
+            },
+            {
+              "role": "assistant",
+              "id": "a1",
+              "text": "héllo 👋"
+            }
+          ]
+        }
+      },
+      "sync": {
+        "kind": "delta",
+        "base": 4,
+        "value": {
+          "projectId": "p1",
+          "app": "minicode",
+          "revision": 5,
+          "status": "running",
+          "createdAt": 1,
+          "updatedAt": 7,
+          "session": {
+            "id": "s1",
+            "harness": "claude",
+            "model": "claude:opus",
+            "modelSettings": {},
+            "runtimeMode": "supervised",
+            "title": "Port",
+            "cwd": "/p",
+            "blocks": []
+          }
+        },
+        "blocks": []
+      }
+    },
+    "output": {
+      "kind": "apply",
+      "next": {
+        "projectId": "p1",
+        "app": "minicode",
+        "revision": 5,
+        "status": "running",
+        "createdAt": 1,
+        "updatedAt": 7,
+        "session": {
+          "id": "s1",
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "title": "Port",
+          "cwd": "/p",
+          "blocks": [
+            {
+              "role": "user",
+              "id": "u1",
+              "text": "hi"
+            },
+            {
+              "role": "reasoning",
+              "id": "r1",
+              "text": "so"
+            },
+            {
+              "role": "assistant",
+              "id": "a1",
+              "text": "héllo 👋"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "input": {
+      "known": {
+        "projectId": "p1",
+        "app": "minicode",
+        "revision": 4,
+        "status": "running",
+        "createdAt": 1,
+        "updatedAt": 6,
+        "session": {
+          "id": "s1",
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "title": "Port",
+          "cwd": "/p",
+          "blocks": [
+            {
+              "role": "user",
+              "id": "u1",
+              "text": "hi"
+            },
+            {
+              "role": "reasoning",
+              "id": "r1",
+              "text": "so"
+            },
+            {
+              "role": "assistant",
+              "id": "a1",
+              "text": "héllo 👋"
+            }
+          ]
+        }
+      },
+      "sync": {
+        "kind": "delta",
+        "base": 4,
+        "value": {
+          "projectId": "p1",
+          "app": "minicode",
+          "revision": 5,
+          "status": "running",
+          "createdAt": 1,
+          "updatedAt": 7,
+          "session": {
+            "id": "s1",
+            "harness": "claude",
+            "model": "claude:opus",
+            "modelSettings": {},
+            "runtimeMode": "supervised",
+            "title": "Renamed",
+            "cwd": "/p",
+            "blocks": []
+          }
+        },
+        "blocks": []
+      }
+    },
+    "output": {
+      "kind": "apply",
+      "next": {
+        "projectId": "p1",
+        "app": "minicode",
+        "revision": 5,
+        "status": "running",
+        "createdAt": 1,
+        "updatedAt": 7,
+        "session": {
+          "id": "s1",
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "title": "Renamed",
+          "cwd": "/p",
+          "blocks": [
+            {
+              "role": "user",
+              "id": "u1",
+              "text": "hi"
+            },
+            {
+              "role": "reasoning",
+              "id": "r1",
+              "text": "so"
+            },
+            {
+              "role": "assistant",
+              "id": "a1",
+              "text": "héllo 👋"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "input": {
+      "known": {
+        "projectId": "p1",
+        "app": "minicode",
+        "revision": 4,
+        "status": "running",
+        "createdAt": 1,
+        "updatedAt": 6,
+        "session": {
+          "id": "s1",
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "title": "Port",
+          "cwd": "/p",
+          "blocks": [
+            {
+              "role": "user",
+              "id": "u1",
+              "text": "hi"
+            },
+            {
+              "role": "reasoning",
+              "id": "r1",
+              "text": "so"
+            },
+            {
+              "role": "assistant",
+              "id": "a1",
+              "text": "héllo 👋"
+            }
+          ]
+        }
+      },
+      "sync": {
+        "kind": "delta",
+        "base": 4,
+        "value": {
+          "projectId": "p1",
+          "app": "minicode",
+          "revision": 5,
+          "status": "running",
+          "createdAt": 1,
+          "updatedAt": 7,
+          "session": {
+            "id": "s1",
+            "harness": "claude",
+            "model": "claude:opus",
+            "modelSettings": {},
+            "runtimeMode": "supervised",
+            "title": "Port",
+            "cwd": "/p",
+            "blocks": []
+          }
+        },
+        "blocks": [
+          {
+            "role": "assistant",
+            "id": "a1",
+            "text": "done"
+          },
+          {
+            "role": "user",
+            "id": "u2",
+            "text": "next"
+          }
+        ],
+        "blockIds": [
+          "u1",
+          "a1",
+          "u2"
+        ]
+      }
+    },
+    "output": {
+      "kind": "apply",
+      "next": {
+        "projectId": "p1",
+        "app": "minicode",
+        "revision": 5,
+        "status": "running",
+        "createdAt": 1,
+        "updatedAt": 7,
+        "session": {
+          "id": "s1",
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "title": "Port",
+          "cwd": "/p",
+          "blocks": [
+            {
+              "role": "user",
+              "id": "u1",
+              "text": "hi"
+            },
+            {
+              "role": "assistant",
+              "id": "a1",
+              "text": "done"
+            },
+            {
+              "role": "user",
+              "id": "u2",
+              "text": "next"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "input": {
+      "known": {
+        "projectId": "p1",
+        "app": "minicode",
+        "revision": 4,
+        "status": "running",
+        "createdAt": 1,
+        "updatedAt": 6,
+        "session": {
+          "id": "s1",
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "title": "Port",
+          "cwd": "/p",
+          "blocks": [
+            {
+              "role": "user",
+              "id": "u1",
+              "text": "hi"
+            },
+            {
+              "role": "reasoning",
+              "id": "r1",
+              "text": "so"
+            },
+            {
+              "role": "assistant",
+              "id": "a1",
+              "text": "héllo 👋"
+            }
+          ]
+        }
+      },
+      "sync": {
+        "kind": "delta",
+        "base": 4,
+        "value": {
+          "projectId": "p1",
+          "app": "minicode",
+          "revision": 5,
+          "status": "running",
+          "createdAt": 1,
+          "updatedAt": 7,
+          "session": {
+            "id": "s1",
+            "harness": "claude",
+            "model": "claude:opus",
+            "modelSettings": {},
+            "runtimeMode": "supervised",
+            "title": "Port",
+            "cwd": "/p",
+            "blocks": []
+          }
+        },
+        "blocks": [
+          {
+            "role": "user",
+            "id": "u9",
+            "text": "outside the order"
+          }
+        ]
+      }
+    },
+    "output": {
+      "kind": "apply",
+      "next": {
+        "projectId": "p1",
+        "app": "minicode",
+        "revision": 5,
+        "status": "running",
+        "createdAt": 1,
+        "updatedAt": 7,
+        "session": {
+          "id": "s1",
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "title": "Port",
+          "cwd": "/p",
+          "blocks": [
+            {
+              "role": "user",
+              "id": "u1",
+              "text": "hi"
+            },
+            {
+              "role": "reasoning",
+              "id": "r1",
+              "text": "so"
+            },
+            {
+              "role": "assistant",
+              "id": "a1",
+              "text": "héllo 👋"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "input": {
+      "known": {
+        "projectId": "p1",
+        "app": "minicode",
+        "revision": 4,
+        "status": "running",
+        "createdAt": 1,
+        "updatedAt": 6,
+        "session": {
+          "id": "s1",
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "title": "Port",
+          "cwd": "/p",
+          "blocks": [
+            {
+              "role": "user",
+              "id": "u1",
+              "text": "hi"
+            },
+            {
+              "role": "reasoning",
+              "id": "r1",
+              "text": "so"
+            },
+            {
+              "role": "assistant",
+              "id": "a1",
+              "text": "héllo 👋"
+            }
+          ]
+        }
+      },
+      "sync": {
+        "kind": "delta",
+        "base": 4,
+        "value": {
+          "projectId": "p1",
+          "app": "minicode",
+          "revision": 5,
+          "status": "running",
+          "createdAt": 1,
+          "updatedAt": 7,
+          "session": {
+            "id": "s1",
+            "harness": "claude",
+            "model": "claude:opus",
+            "modelSettings": {},
+            "runtimeMode": "supervised",
+            "title": "Port",
+            "cwd": "/p",
+            "blocks": []
+          }
+        },
+        "blocks": [],
+        "blockIds": [
+          "u1",
+          "missing"
+        ]
+      }
+    },
+    "output": {
+      "kind": "resubscribe"
+    }
+  },
+  {
+    "input": {
+      "known": {
+        "projectId": "p1",
+        "app": "minicode",
+        "revision": 4,
+        "status": "running",
+        "createdAt": 1,
+        "updatedAt": 6,
+        "session": {
+          "id": "s1",
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "title": "Port",
+          "cwd": "/p",
+          "blocks": [
+            {
+              "role": "user",
+              "id": "u1",
+              "text": "hi"
+            },
+            {
+              "role": "reasoning",
+              "id": "r1",
+              "text": "so"
+            },
+            {
+              "role": "assistant",
+              "id": "a1",
+              "text": "héllo 👋"
+            }
+          ]
+        }
+      },
+      "sync": {
+        "kind": "delta",
+        "base": 4,
+        "value": {
+          "projectId": "p1",
+          "app": "minicode",
+          "revision": 5,
+          "status": "running",
+          "createdAt": 1,
+          "updatedAt": 7,
+          "session": {
+            "id": "s1",
+            "harness": "claude",
+            "model": "claude:opus",
+            "modelSettings": {},
+            "runtimeMode": "supervised",
+            "title": "Port",
+            "cwd": "/p",
+            "blocks": []
+          }
+        },
+        "blocks": [],
+        "appends": [
+          {
+            "blockId": "a1",
+            "from": 8,
+            "append": " there"
+          },
+          {
+            "blockId": "r1",
+            "from": 2,
+            "append": " then"
+          }
+        ]
+      }
+    },
+    "output": {
+      "kind": "apply",
+      "next": {
+        "projectId": "p1",
+        "app": "minicode",
+        "revision": 5,
+        "status": "running",
+        "createdAt": 1,
+        "updatedAt": 7,
+        "session": {
+          "id": "s1",
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "title": "Port",
+          "cwd": "/p",
+          "blocks": [
+            {
+              "role": "user",
+              "id": "u1",
+              "text": "hi"
+            },
+            {
+              "role": "reasoning",
+              "id": "r1",
+              "text": "so then"
+            },
+            {
+              "role": "assistant",
+              "id": "a1",
+              "text": "héllo 👋 there"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "input": {
+      "known": {
+        "projectId": "p1",
+        "app": "minicode",
+        "revision": 4,
+        "status": "running",
+        "createdAt": 1,
+        "updatedAt": 6,
+        "session": {
+          "id": "s1",
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "title": "Port",
+          "cwd": "/p",
+          "blocks": [
+            {
+              "role": "user",
+              "id": "u1",
+              "text": "hi"
+            },
+            {
+              "role": "reasoning",
+              "id": "r1",
+              "text": "so"
+            },
+            {
+              "role": "assistant",
+              "id": "a1",
+              "text": "héllo 👋"
+            }
+          ]
+        }
+      },
+      "sync": {
+        "kind": "delta",
+        "base": 4,
+        "value": {
+          "projectId": "p1",
+          "app": "minicode",
+          "revision": 5,
+          "status": "running",
+          "createdAt": 1,
+          "updatedAt": 7,
+          "session": {
+            "id": "s1",
+            "harness": "claude",
+            "model": "claude:opus",
+            "modelSettings": {},
+            "runtimeMode": "supervised",
+            "title": "Port",
+            "cwd": "/p",
+            "blocks": []
+          }
+        },
+        "blocks": [],
+        "appends": [
+          {
+            "blockId": "a1",
+            "from": 8,
+            "append": "!"
+          },
+          {
+            "blockId": "a1",
+            "from": 9,
+            "append": "?"
+          }
+        ]
+      }
+    },
+    "output": {
+      "kind": "apply",
+      "next": {
+        "projectId": "p1",
+        "app": "minicode",
+        "revision": 5,
+        "status": "running",
+        "createdAt": 1,
+        "updatedAt": 7,
+        "session": {
+          "id": "s1",
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "title": "Port",
+          "cwd": "/p",
+          "blocks": [
+            {
+              "role": "user",
+              "id": "u1",
+              "text": "hi"
+            },
+            {
+              "role": "reasoning",
+              "id": "r1",
+              "text": "so"
+            },
+            {
+              "role": "assistant",
+              "id": "a1",
+              "text": "héllo 👋!?"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "input": {
+      "known": {
+        "projectId": "p1",
+        "app": "minicode",
+        "revision": 4,
+        "status": "running",
+        "createdAt": 1,
+        "updatedAt": 6,
+        "session": {
+          "id": "s1",
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "title": "Port",
+          "cwd": "/p",
+          "blocks": [
+            {
+              "role": "user",
+              "id": "u1",
+              "text": "hi"
+            },
+            {
+              "role": "reasoning",
+              "id": "r1",
+              "text": "so"
+            },
+            {
+              "role": "assistant",
+              "id": "a1",
+              "text": "héllo 👋"
+            }
+          ]
+        }
+      },
+      "sync": {
+        "kind": "delta",
+        "base": 4,
+        "value": {
+          "projectId": "p1",
+          "app": "minicode",
+          "revision": 5,
+          "status": "running",
+          "createdAt": 1,
+          "updatedAt": 7,
+          "session": {
+            "id": "s1",
+            "harness": "claude",
+            "model": "claude:opus",
+            "modelSettings": {},
+            "runtimeMode": "supervised",
+            "title": "Port",
+            "cwd": "/p",
+            "blocks": []
+          }
+        },
+        "blocks": [],
+        "appends": [
+          {
+            "blockId": "a1",
+            "from": 11,
+            "append": "!"
+          }
+        ]
+      }
+    },
+    "output": {
+      "kind": "resubscribe"
+    }
+  },
+  {
+    "input": {
+      "known": {
+        "projectId": "p1",
+        "app": "minicode",
+        "revision": 4,
+        "status": "running",
+        "createdAt": 1,
+        "updatedAt": 6,
+        "session": {
+          "id": "s1",
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "title": "Port",
+          "cwd": "/p",
+          "blocks": [
+            {
+              "role": "user",
+              "id": "u1",
+              "text": "hi"
+            },
+            {
+              "role": "reasoning",
+              "id": "r1",
+              "text": "so"
+            },
+            {
+              "role": "assistant",
+              "id": "a1",
+              "text": "héllo 👋"
+            }
+          ]
+        }
+      },
+      "sync": {
+        "kind": "delta",
+        "base": 4,
+        "value": {
+          "projectId": "p1",
+          "app": "minicode",
+          "revision": 5,
+          "status": "running",
+          "createdAt": 1,
+          "updatedAt": 7,
+          "session": {
+            "id": "s1",
+            "harness": "claude",
+            "model": "claude:opus",
+            "modelSettings": {},
+            "runtimeMode": "supervised",
+            "title": "Port",
+            "cwd": "/p",
+            "blocks": []
+          }
+        },
+        "blocks": [],
+        "appends": [
+          {
+            "blockId": "a1",
+            "from": 7,
+            "append": "!"
+          }
+        ]
+      }
+    },
+    "output": {
+      "kind": "resubscribe"
+    }
+  },
+  {
+    "input": {
+      "known": {
+        "projectId": "p1",
+        "app": "minicode",
+        "revision": 4,
+        "status": "running",
+        "createdAt": 1,
+        "updatedAt": 6,
+        "session": {
+          "id": "s1",
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "title": "Port",
+          "cwd": "/p",
+          "blocks": [
+            {
+              "role": "user",
+              "id": "u1",
+              "text": "hi"
+            },
+            {
+              "role": "reasoning",
+              "id": "r1",
+              "text": "so"
+            },
+            {
+              "role": "assistant",
+              "id": "a1",
+              "text": "héllo 👋"
+            }
+          ]
+        }
+      },
+      "sync": {
+        "kind": "delta",
+        "base": 4,
+        "value": {
+          "projectId": "p1",
+          "app": "minicode",
+          "revision": 5,
+          "status": "running",
+          "createdAt": 1,
+          "updatedAt": 7,
+          "session": {
+            "id": "s1",
+            "harness": "claude",
+            "model": "claude:opus",
+            "modelSettings": {},
+            "runtimeMode": "supervised",
+            "title": "Port",
+            "cwd": "/p",
+            "blocks": []
+          }
+        },
+        "blocks": [],
+        "appends": [
+          {
+            "blockId": "u1",
+            "from": 2,
+            "append": "!"
+          }
+        ]
+      }
+    },
+    "output": {
+      "kind": "resubscribe"
+    }
+  },
+  {
+    "input": {
+      "known": {
+        "projectId": "p1",
+        "app": "minicode",
+        "revision": 4,
+        "status": "running",
+        "createdAt": 1,
+        "updatedAt": 6,
+        "session": {
+          "id": "s1",
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "title": "Port",
+          "cwd": "/p",
+          "blocks": [
+            {
+              "role": "user",
+              "id": "u1",
+              "text": "hi"
+            },
+            {
+              "role": "reasoning",
+              "id": "r1",
+              "text": "so"
+            },
+            {
+              "role": "assistant",
+              "id": "a1",
+              "text": "héllo 👋"
+            }
+          ]
+        }
+      },
+      "sync": {
+        "kind": "delta",
+        "base": 4,
+        "value": {
+          "projectId": "p1",
+          "app": "minicode",
+          "revision": 5,
+          "status": "running",
+          "createdAt": 1,
+          "updatedAt": 7,
+          "session": {
+            "id": "s1",
+            "harness": "claude",
+            "model": "claude:opus",
+            "modelSettings": {},
+            "runtimeMode": "supervised",
+            "title": "Port",
+            "cwd": "/p",
+            "blocks": []
+          }
+        },
+        "blocks": [],
+        "appends": [
+          {
+            "blockId": "zz",
+            "from": 0,
+            "append": "!"
+          }
+        ]
+      }
+    },
+    "output": {
+      "kind": "resubscribe"
+    }
+  },
+  {
+    "input": {
+      "known": {
+        "projectId": "p1",
+        "app": "minicode",
+        "revision": 4,
+        "status": "running",
+        "createdAt": 1,
+        "updatedAt": 6,
+        "session": {
+          "id": "s1",
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "title": "Port",
+          "cwd": "/p",
+          "blocks": [
+            {
+              "role": "user",
+              "id": "u1",
+              "text": "hi"
+            },
+            {
+              "role": "reasoning",
+              "id": "r1",
+              "text": "so"
+            },
+            {
+              "role": "assistant",
+              "id": "a1",
+              "text": "héllo 👋"
+            }
+          ]
+        }
+      },
+      "sync": {
+        "kind": "delta",
+        "base": 4,
+        "value": {
+          "projectId": "p1",
+          "app": "minicode",
+          "revision": 5,
+          "status": "running",
+          "createdAt": 1,
+          "updatedAt": 7,
+          "session": {
+            "id": "s1",
+            "harness": "claude",
+            "model": "claude:opus",
+            "modelSettings": {},
+            "runtimeMode": "supervised",
+            "title": "Port",
+            "cwd": "/p",
+            "blocks": []
+          }
+        },
+        "blocks": [
+          {
+            "role": "assistant",
+            "id": "a1",
+            "text": "new"
+          }
+        ],
+        "appends": [
+          {
+            "blockId": "a1",
+            "from": 3,
+            "append": "er"
+          }
+        ]
+      }
+    },
+    "output": {
+      "kind": "apply",
+      "next": {
+        "projectId": "p1",
+        "app": "minicode",
+        "revision": 5,
+        "status": "running",
+        "createdAt": 1,
+        "updatedAt": 7,
+        "session": {
+          "id": "s1",
+          "harness": "claude",
+          "model": "claude:opus",
+          "modelSettings": {},
+          "runtimeMode": "supervised",
+          "title": "Port",
+          "cwd": "/p",
+          "blocks": [
+            {
+              "role": "user",
+              "id": "u1",
+              "text": "hi"
+            },
+            {
+              "role": "reasoning",
+              "id": "r1",
+              "text": "so"
+            },
+            {
+              "role": "assistant",
+              "id": "a1",
+              "text": "newer"
+            }
+          ]
+        }
+      }
+    }
+  }
+]

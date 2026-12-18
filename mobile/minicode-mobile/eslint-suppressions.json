@@ -1,0 +1,17 @@
+{
+  "jest.setup.ts": {
+    "@typescript-eslint/no-require-imports": {
+      "count": 18
+    }
+  },
+  "src/chat/Transcript.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/data/blobCache.ts": {
+    "react-hooks/exhaustive-deps": {
+      "count": 2
+    }
+  }
+}

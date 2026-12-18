@@ -1,0 +1,1800 @@
+# Capability inventory (D65): one row per Node method (254), topic (23) and server-to-client
+# method (7) of MC@f2e51c8c, read once from MC/src/shared/contracts/backend/*.ts: the keys of
+# `methods`, `topics` and `clientMethods` in index.ts, with the per-file objects they spread.
+# Parent-owned. Each domain task fills its rows; C-COMPLETE (task 8.5) checks them against the
+# registry, and `inventory::shape` checks the file's shape.
+#
+# A row maps through at most one of
+#   rust = "<rust name>"        the Rust method or topic that covers it; a client method maps as
+#                               "client.requests:<kind>"
+#   merged = "<rust name>"      a Rust name that covers it together with other Node names
+#   dropped = "D<n>: <reason>"  not carried, citing an active decision of the root plan (D104)
+# plus task = "<task id>", the task that filled it. A row with none of the three is unmapped.
+# [[new]] rows list the Rust names that cover no Node row: rust, kind (method, topic or
+# client_request) and task.
+
+[[method]]
+node = "accounts.activate"
+rust = "accounts.activate"
+task = "5.3"
+
+[[method]]
+node = "accounts.addToken"
+rust = "accounts.addToken"
+task = "5.3"
+
+[[method]]
+node = "accounts.forget"
+rust = "accounts.forget"
+task = "5.3"
+
+[[method]]
+node = "accounts.keepAlive"
+rust = "accounts.keepAlive"
+task = "5.4"
+
+[[method]]
+node = "accounts.login.cancel"
+dropped = "D230: accounts.signin.cancel stops a daemon-run sign-in"
+task = "5.5"
+
+[[method]]
+node = "accounts.login.start"
+dropped = "D230: the daemon runs sign-in itself through accounts.signin.*"
+task = "multi-machine/B2.2"
+
+[[method]]
+node = "accounts.move"
+rust = "accounts.move"
+task = "5.3"
+
+[[method]]
+node = "accounts.park"
+rust = "accounts.park"
+task = "5.3"
+
+[[method]]
+node = "accounts.places.create"
+dropped = "D230: one data folder per CLI, no named places"
+task = "multi-machine/B2.1"
+
+[[method]]
+node = "accounts.places.remove"
+dropped = "D230: one data folder per CLI, no named places"
+task = "multi-machine/B2.1"
+
+[[method]]
+node = "accounts.replaceToken"
+rust = "accounts.replaceToken"
+task = "5.3"
+
+[[method]]
+node = "accounts.snapshot"
+merged = "accounts"
+task = "5.3"
+
+[[method]]
+node = "attachments.read"
+merged = "blobs.read"
+task = "2.5"
+
+[[method]]
+node = "attachments.upload"
+merged = "blobs.upload"
+task = "2.5"
+
+[[method]]
+node = "automations.delete"
+rust = "automations.delete"
+task = "7.2"
+
+[[method]]
+node = "automations.list"
+merged = "automations"
+task = "7.2"
+
+[[method]]
+node = "automations.offerEvent"
+dropped = "D68: the inbox poller offers events in process"
+task = "7.2"
+
+[[method]]
+node = "automations.runNow"
+rust = "automations.runNow"
+task = "7.2"
+
+[[method]]
+node = "automations.runs.list"
+rust = "automations.runs.list"
+task = "7.2"
+
+[[method]]
+node = "automations.upsert"
+rust = "automations.upsert"
+task = "7.2"
+
+[[method]]
+node = "backend.describe"
+rust = "backend.describe"
+task = "1.3b"
+
+[[method]]
+node = "backend.releaseUpdate"
+rust = "backend.releaseUpdate"
+task = "1.3b"
+
+[[method]]
+node = "backend.reserveUpdate"
+rust = "backend.reserveUpdate"
+task = "1.3b"
+
+[[method]]
+node = "checkpoints.apply"
+dropped = "D223: no caller; removed by the owner's ruling"
+task = "4.5"
+
+[[method]]
+node = "checkpoints.cleanupSafe"
+dropped = "D223: no caller; removed by the owner's ruling"
+task = "4.5"
+
+[[method]]
+node = "checkpoints.fileDiff"
+rust = "checkpoints.fileDiff"
+task = "4.5"
+
+[[method]]
+node = "checkpoints.forget"
+dropped = "D223: no caller; removed by the owner's ruling"
+task = "4.5"
+
+[[method]]
+node = "checkpoints.keep"
+rust = "checkpoints.keep"
+task = "4.5"
+
+[[method]]
+node = "checkpoints.status"
+rust = "checkpoints.status"
+task = "4.5"
+
+[[method]]
+node = "checkpoints.undo"
+rust = "checkpoints.undo"
+task = "4.5"
+
+[[method]]
+node = "client.document.get"
+rust = "client.document.get"
+task = "1.3b"
+
+[[method]]
+node = "client.document.set"
+rust = "client.document.set"
+task = "1.3b"
+
+[[method]]
+node = "client.focus"
+rust = "client.focus"
+task = "1.3b"
+
+[[method]]
+node = "client.importState"
+dropped = "D56: no importer"
+task = "1.4"
+
+[[method]]
+node = "client.ping"
+dropped = "D83: WebSocket pings carry liveness; no caller"
+task = "1.3b"
+
+[[method]]
+node = "commands.list"
+rust = "commands.list"
+task = "6.1"
+
+[[method]]
+node = "cursor.subagentRuns"
+dropped = "D75: harness not supported"
+task = "6.2"
+
+[[method]]
+node = "cursor.toolCalls"
+dropped = "D75: harness not supported"
+task = "6.2"
+
+[[method]]
+node = "devices.revokeSelf"
+dropped = "D58: no device tokens"
+task = "1.3b"
+
+[[method]]
+node = "files.copy"
+rust = "files.copy"
+task = "4.1"
+
+[[method]]
+node = "files.create"
+rust = "files.create"
+task = "4.1"
+
+[[method]]
+node = "files.delete"
+rust = "files.delete"
+task = "4.1"
+
+[[method]]
+node = "files.inspect"
+rust = "files.inspect"
+task = "4.1"
+
+[[method]]
+node = "files.listDir"
+rust = "files.listDir"
+task = "4.1"
+
+[[method]]
+node = "files.listProjectFiles"
+rust = "files.listProjectFiles"
+task = "4.1"
+
+[[method]]
+node = "files.move"
+rust = "files.move"
+task = "4.1"
+
+[[method]]
+node = "files.readBase64"
+merged = "files.readBytes"
+task = "4.1"
+
+[[method]]
+node = "files.readBinary"
+merged = "files.readBytes"
+task = "4.1"
+
+[[method]]
+node = "files.readPreview"
+dropped = "D223: no caller; removed by the owner's ruling"
+task = "4.1"
+
+[[method]]
+node = "files.readText"
+rust = "files.readText"
+task = "4.1"
+
+[[method]]
+node = "files.rename"
+rust = "files.rename"
+task = "4.1"
+
+[[method]]
+node = "files.stat"
+rust = "files.stat"
+task = "4.1"
+
+[[method]]
+node = "files.writeText"
+rust = "files.writeText"
+task = "4.1"
+
+[[method]]
+node = "folders.assign"
+rust = "folders.assign"
+task = "2.4"
+
+[[method]]
+node = "folders.delete"
+rust = "folders.delete"
+task = "2.4"
+
+[[method]]
+node = "folders.list"
+merged = "folders"
+task = "2.4"
+
+[[method]]
+node = "folders.upsert"
+rust = "folders.upsert"
+task = "2.4"
+
+[[method]]
+node = "git.branches"
+rust = "git.branches"
+task = "4.2"
+
+[[method]]
+node = "git.checkout"
+rust = "git.checkout"
+task = "4.2"
+
+[[method]]
+node = "git.commit"
+rust = "git.commit"
+task = "4.2"
+
+[[method]]
+node = "git.commitFileDiff"
+rust = "git.commitFileDiff"
+task = "4.2"
+
+[[method]]
+node = "git.commitFiles"
+rust = "git.commitFiles"
+task = "4.2"
+
+[[method]]
+node = "git.createBranch"
+rust = "git.createBranch"
+task = "4.2"
+
+[[method]]
+node = "git.diffFiles"
+merged = "git.diffIndex"
+task = "4.2"
+
+[[method]]
+node = "git.diffIndex"
+rust = "git.diffIndex"
+task = "4.2"
+
+[[method]]
+node = "git.diffStats"
+rust = "git.diffStats"
+task = "4.2"
+
+[[method]]
+node = "git.discardAll"
+rust = "git.discardAll"
+task = "4.2"
+
+[[method]]
+node = "git.discardFile"
+rust = "git.discardFile"
+task = "4.2"
+
+[[method]]
+node = "git.fileDiff"
+rust = "git.fileDiff"
+task = "4.2"
+
+[[method]]
+node = "git.headMessage"
+rust = "git.headMessage"
+task = "4.2"
+
+[[method]]
+node = "git.history"
+rust = "git.history"
+task = "4.2"
+
+[[method]]
+node = "git.prCreate"
+rust = "git.prCreate"
+task = "4.2"
+
+[[method]]
+node = "git.prStatus"
+rust = "git.prStatus"
+task = "4.2"
+
+[[method]]
+node = "git.pull"
+rust = "git.pull"
+task = "4.2"
+
+[[method]]
+node = "git.push"
+rust = "git.push"
+task = "4.2"
+
+[[method]]
+node = "git.rangeContext"
+rust = "git.rangeContext"
+task = "4.2"
+
+[[method]]
+node = "git.stageAll"
+rust = "git.stageAll"
+task = "4.2"
+
+[[method]]
+node = "git.stageContents"
+rust = "git.stageContents"
+task = "4.2"
+
+[[method]]
+node = "git.stageFile"
+rust = "git.stageFile"
+task = "4.2"
+
+[[method]]
+node = "git.stagedContext"
+rust = "git.stagedContext"
+task = "4.2"
+
+[[method]]
+node = "git.stash"
+rust = "git.stash"
+task = "4.2"
+
+[[method]]
+node = "git.sync"
+rust = "git.sync"
+task = "4.2"
+
+[[method]]
+node = "git.unstageAll"
+rust = "git.unstageAll"
+task = "4.2"
+
+[[method]]
+node = "git.unstageFile"
+rust = "git.unstageFile"
+task = "4.2"
+
+[[method]]
+node = "history.claudeShellCommands"
+rust = "history.claudeShellCommands"
+task = "6.2"
+
+[[method]]
+node = "history.ompAssistantTexts"
+dropped = "D75: harness not supported"
+task = "6.2"
+
+[[method]]
+node = "history.ompInterjections"
+dropped = "D75: harness not supported"
+task = "6.2"
+
+[[method]]
+node = "inbox.azureDevOps.listTodos"
+dropped = "D223: the Azure DevOps forge was removed"
+task = "7.4"
+
+[[method]]
+node = "inbox.azureDevOps.listWorkItems"
+dropped = "D223: the Azure DevOps forge was removed"
+task = "7.4"
+
+[[method]]
+node = "inbox.azureDevOps.mrDiff"
+dropped = "D223: the Azure DevOps forge was removed"
+task = "7.4"
+
+[[method]]
+node = "inbox.azureDevOps.repo"
+dropped = "D223: the Azure DevOps forge was removed"
+task = "7.4"
+
+[[method]]
+node = "inbox.azureDevOps.setConfig"
+dropped = "D223: the Azure DevOps forge was removed"
+task = "7.4"
+
+[[method]]
+node = "inbox.azureDevOps.status"
+dropped = "D223: the Azure DevOps forge was removed"
+task = "7.4"
+
+[[method]]
+node = "inbox.azureDevOps.workItemComment"
+dropped = "D223: the Azure DevOps forge was removed"
+task = "7.4"
+
+[[method]]
+node = "inbox.azureDevOps.workItemDetails"
+dropped = "D223: the Azure DevOps forge was removed"
+task = "7.4"
+
+[[method]]
+node = "inbox.azureDevOps.workItemThread"
+dropped = "D223: the Azure DevOps forge was removed"
+task = "7.4"
+
+[[method]]
+node = "inbox.ciRepair.build"
+dropped = "D68: no client caller; the client composes the repair prompt"
+task = "7.3a"
+
+[[method]]
+node = "inbox.ciRepair.discard"
+dropped = "D221: CI repair leaves the backend"
+task = "7.3a"
+
+[[method]]
+node = "inbox.ciRepair.import"
+dropped = "D56: no importer"
+task = "7.3a"
+
+[[method]]
+node = "inbox.ciRepair.list"
+dropped = "D221: CI repair leaves the backend"
+task = "7.3a"
+
+[[method]]
+node = "inbox.ciRepair.rebase"
+dropped = "D221: CI repair leaves the backend"
+task = "7.3a"
+
+[[method]]
+node = "inbox.ciRepair.settle"
+dropped = "D221: CI repair leaves the backend"
+task = "7.3a"
+
+[[method]]
+node = "inbox.ciRepair.track"
+dropped = "D221: CI repair leaves the backend"
+task = "7.3a"
+
+[[method]]
+node = "inbox.github.checkDetails"
+rust = "inbox.github.checkDetails"
+task = "7.3a"
+
+[[method]]
+node = "inbox.github.prAction"
+rust = "inbox.github.prAction"
+task = "7.3a"
+
+[[method]]
+node = "inbox.github.prChecks"
+rust = "inbox.github.prChecks"
+task = "7.3a"
+
+[[method]]
+node = "inbox.github.prDiff"
+merged = "inbox.diff"
+task = "7.3a"
+
+[[method]]
+node = "inbox.github.repo"
+dropped = "D223: inbox.repositories had no caller and was removed"
+task = "7.3a"
+
+[[method]]
+node = "inbox.github.repositories"
+dropped = "D223: inbox.repositories had no caller and was removed"
+task = "7.3a"
+
+[[method]]
+node = "inbox.github.status"
+merged = "inbox.status"
+task = "7.3a"
+
+[[method]]
+node = "inbox.github.workItem"
+rust = "inbox.item"
+task = "7.3a"
+
+[[method]]
+node = "inbox.github.workItemComment"
+merged = "inbox.comment"
+task = "7.3a"
+
+[[method]]
+node = "inbox.github.workItemDetails"
+merged = "inbox.details"
+task = "7.3a"
+
+[[method]]
+node = "inbox.github.workItemThread"
+merged = "inbox.thread"
+task = "7.3a"
+
+[[method]]
+node = "inbox.github.workItems"
+merged = "inbox.list"
+task = "7.3a"
+
+[[method]]
+node = "inbox.gitlab.listTodos"
+merged = "inbox.list"
+task = "7.4"
+
+[[method]]
+node = "inbox.gitlab.listWorkItems"
+merged = "inbox.list"
+task = "7.4"
+
+[[method]]
+node = "inbox.gitlab.mrDiff"
+merged = "inbox.diff"
+task = "7.4"
+
+[[method]]
+node = "inbox.gitlab.repo"
+dropped = "D223: inbox.repositories had no caller and was removed"
+task = "7.4"
+
+[[method]]
+node = "inbox.gitlab.setConfig"
+merged = "inbox.configure"
+task = "7.4"
+
+[[method]]
+node = "inbox.gitlab.status"
+merged = "inbox.status"
+task = "7.4"
+
+[[method]]
+node = "inbox.gitlab.workItemComment"
+merged = "inbox.comment"
+task = "7.4"
+
+[[method]]
+node = "inbox.gitlab.workItemDetails"
+merged = "inbox.details"
+task = "7.4"
+
+[[method]]
+node = "inbox.gitlab.workItemThread"
+merged = "inbox.thread"
+task = "7.4"
+
+[[method]]
+node = "inbox.jira.issueComment"
+dropped = "D223: the Jira forge was removed"
+task = "7.4"
+
+[[method]]
+node = "inbox.jira.issueDetails"
+dropped = "D223: the Jira forge was removed"
+task = "7.4"
+
+[[method]]
+node = "inbox.jira.issueThread"
+dropped = "D223: the Jira forge was removed"
+task = "7.4"
+
+[[method]]
+node = "inbox.jira.listIssues"
+dropped = "D223: the Jira forge was removed"
+task = "7.4"
+
+[[method]]
+node = "inbox.jira.listProjects"
+dropped = "D223: the Jira forge was removed"
+task = "7.4"
+
+[[method]]
+node = "inbox.jira.setConfig"
+dropped = "D223: the Jira forge was removed"
+task = "7.4"
+
+[[method]]
+node = "inbox.jira.status"
+dropped = "D223: the Jira forge was removed"
+task = "7.4"
+
+[[method]]
+node = "inbox.linear.issueComment"
+dropped = "D223: the Linear forge was removed"
+task = "7.4"
+
+[[method]]
+node = "inbox.linear.issueDetails"
+dropped = "D223: the Linear forge was removed"
+task = "7.4"
+
+[[method]]
+node = "inbox.linear.issueThread"
+dropped = "D223: the Linear forge was removed"
+task = "7.4"
+
+[[method]]
+node = "inbox.linear.listIssues"
+dropped = "D223: the Linear forge was removed"
+task = "7.4"
+
+[[method]]
+node = "inbox.linear.listTeams"
+dropped = "D223: the Linear forge was removed"
+task = "7.4"
+
+[[method]]
+node = "inbox.linear.setToken"
+dropped = "D223: the Linear forge was removed"
+task = "7.4"
+
+[[method]]
+node = "inbox.linear.status"
+dropped = "D223: the Linear forge was removed"
+task = "7.4"
+
+[[method]]
+node = "inbox.list"
+rust = "inbox.list"
+task = "7.3a"
+
+[[method]]
+node = "inbox.media.chunk"
+merged = "blobs.read"
+task = "7.3b"
+
+[[method]]
+node = "inbox.media.fetch"
+rust = "inbox.media.fetch"
+task = "7.3b"
+
+[[method]]
+node = "inbox.media.release"
+rust = "inbox.media.release"
+task = "7.3b"
+
+[[method]]
+node = "inbox.seen.get"
+merged = "inbox"
+task = "7.3b"
+
+[[method]]
+node = "inbox.seen.mark"
+rust = "inbox.seen.mark"
+task = "7.3b"
+
+[[method]]
+node = "links.preview"
+rust = "links.preview"
+task = "7.3b"
+
+[[method]]
+node = "machines.addUrl"
+dropped = "D60: no device tokens; machines connect through SSH only (D58)"
+task = "8.3"
+
+[[method]]
+node = "machines.describe"
+rust = "machines.describe"
+task = "8.3"
+
+[[method]]
+node = "machines.list"
+merged = "machines"
+task = "8.3"
+
+[[method]]
+node = "machines.reconnect"
+rust = "machines.reconnect"
+task = "8.3"
+
+[[method]]
+node = "machines.remove"
+rust = "machines.remove"
+task = "8.3"
+
+[[method]]
+node = "machines.update"
+rust = "machines.update"
+task = "8.3"
+
+[[method]]
+node = "mcp.add"
+dropped = "D68: no client caller; Minicode lists MCP servers and never changes them"
+task = "view-only/D238"
+
+[[method]]
+node = "mcp.discover"
+dropped = "D68: no client caller; the mcp topic lists the servers the config files hold"
+task = "served-data/D236"
+
+[[method]]
+node = "mcp.list"
+dropped = "D68: no client caller; the mcp topic serves Claude's health of each server"
+task = "served-data/D236"
+
+[[method]]
+node = "mcp.providerLogin"
+dropped = "D68: no client caller; Minicode lists MCP servers and never changes them"
+task = "view-only/D238"
+
+[[method]]
+node = "mcp.remove"
+dropped = "D68: no client caller; Minicode lists MCP servers and never changes them"
+task = "view-only/D238"
+
+[[method]]
+node = "media.deleteGenerated"
+dropped = "D68: no client caller; generated images go with their session and the sink's discard unbinds them"
+task = "2.5"
+
+[[method]]
+node = "media.readGenerated"
+merged = "blobs.read"
+task = "2.5"
+
+[[method]]
+node = "media.writeAttachment"
+merged = "blobs.upload"
+task = "2.5"
+
+[[method]]
+node = "migration.run"
+dropped = "D56: no importer"
+task = "1.3b"
+
+[[method]]
+node = "migration.status"
+dropped = "D56: no importer"
+task = "1.3b"
+
+[[method]]
+node = "models.list"
+rust = "models.list"
+task = "1.8b"
+
+[[method]]
+node = "notes.delete"
+rust = "notes.delete"
+task = "6.2"
+
+[[method]]
+node = "notes.get"
+dropped = "D223: no caller; removed by the owner's ruling"
+task = "6.2"
+
+[[method]]
+node = "notes.imagePath"
+merged = "blobs.read"
+task = "6.2"
+
+[[method]]
+node = "notes.list"
+rust = "notes.list"
+task = "6.2"
+
+[[method]]
+node = "notes.saveImage"
+rust = "notes.saveImage"
+task = "6.2"
+
+[[method]]
+node = "notes.upsert"
+rust = "notes.upsert"
+task = "6.2"
+
+[[method]]
+node = "notifications.claim"
+rust = "notifications.claim"
+task = "7.1"
+
+[[method]]
+node = "notifications.consumeOpen"
+rust = "notifications.consumeOpen"
+task = "7.1"
+
+[[method]]
+node = "notifications.open"
+rust = "notifications.open"
+task = "7.1"
+
+[[method]]
+node = "projects.browse"
+rust = "projects.browse"
+task = "2.4"
+
+[[method]]
+node = "projects.list"
+rust = "projects.list"
+task = "1.7"
+
+[[method]]
+node = "projects.open"
+rust = "projects.open"
+task = "1.7"
+
+[[method]]
+node = "projects.rebase"
+dropped = "D224: no caller; removed by the owner's ruling"
+task = "2.4"
+
+[[method]]
+node = "projects.resolveLocation"
+dropped = "D224: no caller; removed by the owner's ruling"
+task = "4.1"
+
+[[method]]
+node = "prompt.prepare"
+dropped = "D68: no client caller; turns and steers are prepared in process by PromptPreparer"
+task = "6.1"
+
+[[method]]
+node = "providers.inspect"
+rust = "providers.inspect"
+task = "3.5a"
+
+[[method]]
+node = "providers.login.cancel"
+dropped = "D68: served only Cursor, Grok and fx sign-in"
+task = "3.5a"
+
+[[method]]
+node = "providers.login.start"
+dropped = "D68: served only Cursor, Grok and fx sign-in"
+task = "3.5a"
+
+[[method]]
+node = "providers.update.check"
+rust = "providers.update.check"
+task = "3.5a"
+
+[[method]]
+node = "providers.update.latest"
+rust = "providers.update.latest"
+task = "3.5a"
+
+[[method]]
+node = "providers.update.run"
+rust = "providers.update.run"
+task = "3.5a"
+
+[[method]]
+node = "reminders.clear"
+rust = "reminders.clear"
+task = "7.2"
+
+[[method]]
+node = "reminders.list"
+rust = "reminders.list"
+task = "7.2"
+
+[[method]]
+node = "reminders.set"
+rust = "reminders.set"
+task = "7.2"
+
+[[method]]
+node = "remote.state.get"
+merged = "client.document.get"
+task = "1.3b"
+
+[[method]]
+node = "remote.state.set"
+merged = "client.document.update"
+task = "1.3b"
+
+[[method]]
+node = "search.cancel"
+dropped = "D86: the cancel frame on the in-flight search.project"
+task = "4.3"
+
+[[method]]
+node = "search.project"
+rust = "search.project"
+task = "4.3"
+
+[[method]]
+node = "sessions.answer"
+rust = "sessions.answer"
+task = "1.8a"
+
+[[method]]
+node = "sessions.approve"
+rust = "sessions.approve"
+task = "1.8a"
+
+[[method]]
+node = "sessions.attachTextRun"
+dropped = "D221: second opinions and handoff runs are client workflows over text runs and sessions"
+task = "1.1"
+
+[[method]]
+node = "sessions.btw.delete"
+dropped = "D221: side conversations are a client workflow over text runs"
+task = "1.1"
+
+[[method]]
+node = "sessions.btw.save"
+dropped = "D221: side conversations are a client workflow over text runs"
+task = "1.1"
+
+[[method]]
+node = "sessions.cancel"
+rust = "sessions.cancel"
+task = "1.8a"
+
+[[method]]
+node = "sessions.compact"
+rust = "sessions.compact"
+task = "2.1"
+
+[[method]]
+node = "sessions.composer.update"
+dropped = "D221: composer cards are client state; a note goes with the message that carries it"
+task = "1.1"
+
+[[method]]
+node = "sessions.configure"
+rust = "sessions.configure"
+task = "2.1"
+
+[[method]]
+node = "sessions.create"
+rust = "sessions.create"
+task = "1.8a"
+
+[[method]]
+node = "sessions.delete"
+rust = "sessions.delete"
+task = "2.3"
+
+[[method]]
+node = "sessions.draft"
+rust = "sessions.draft"
+task = "2.1"
+
+[[method]]
+node = "sessions.editLastTurn"
+rust = "sessions.editLastTurn"
+task = "2.1"
+
+[[method]]
+node = "sessions.inFlight.list"
+dropped = "D68: the client document sessions.inFlight holds the list"
+task = "2.3"
+
+[[method]]
+node = "sessions.inFlight.set"
+dropped = "D68: the client document sessions.inFlight holds the list"
+task = "2.3"
+
+[[method]]
+node = "sessions.keepQuestionOpen"
+rust = "sessions.keepQuestionOpen"
+task = "2.1"
+
+[[method]]
+node = "sessions.list"
+rust = "sessions.list"
+task = "2.4"
+
+[[method]]
+node = "sessions.listLinked"
+rust = "sessions.listLinked"
+task = "2.4"
+
+[[method]]
+node = "sessions.plan.update"
+dropped = "D253: there is no plan mode; owner ruling 2026-10-14"
+task = "2.1"
+
+[[method]]
+node = "sessions.queue"
+rust = "sessions.queue"
+task = "2.2"
+
+[[method]]
+node = "sessions.queue.hold"
+rust = "sessions.queue.hold"
+task = "2.2"
+
+[[method]]
+node = "sessions.queue.release"
+rust = "sessions.queue.release"
+task = "2.2"
+
+[[method]]
+node = "sessions.queue.remove"
+rust = "sessions.queue.remove"
+task = "2.2"
+
+[[method]]
+node = "sessions.queue.resume"
+rust = "sessions.queue.resume"
+task = "2.2"
+
+[[method]]
+node = "sessions.queue.steer"
+rust = "sessions.queue.steer"
+task = "2.2"
+
+[[method]]
+node = "sessions.queue.update"
+rust = "sessions.queue.update"
+task = "2.2"
+
+[[method]]
+node = "sessions.removeDraft"
+rust = "sessions.removeDraft"
+task = "2.1"
+
+[[method]]
+node = "sessions.search"
+rust = "sessions.search"
+task = "2.4"
+
+[[method]]
+node = "sessions.search.cancel"
+dropped = "D86: the protocol cancel frame cancels the sessions.search request"
+task = "2.4"
+
+[[method]]
+node = "sessions.selectWorktree"
+rust = "sessions.selectWorktree"
+task = "4.4b"
+
+[[method]]
+node = "sessions.send"
+rust = "sessions.send"
+task = "1.8a"
+
+[[method]]
+node = "sessions.setAgentMode"
+rust = "sessions.setAgentMode"
+task = "D237"
+
+[[method]]
+node = "sessions.setArchived"
+merged = "sessions.update"
+task = "2.3"
+
+[[method]]
+node = "sessions.setLinkedWorkItem"
+merged = "sessions.update"
+task = "2.3"
+
+[[method]]
+node = "sessions.setPinned"
+merged = "sessions.update"
+task = "2.3"
+
+[[method]]
+node = "sessions.steer"
+rust = "sessions.steer"
+task = "2.2"
+
+[[method]]
+node = "sessions.update"
+rust = "sessions.update"
+task = "2.3"
+
+[[method]]
+node = "sessions.usageLimit.update"
+rust = "sessions.usageLimit.update"
+task = "2.1"
+
+[[method]]
+node = "settings.get"
+rust = "settings.get"
+task = "1.4"
+
+[[method]]
+node = "settings.set"
+rust = "settings.set"
+task = "1.4"
+
+[[method]]
+node = "skills.list"
+merged = "skills"
+task = "6.1"
+
+[[method]]
+node = "ssh.setup.answer"
+merged = "client.respond"
+task = "8.3"
+
+[[method]]
+node = "ssh.setup.begin"
+merged = "ssh.setup.run"
+task = "8.3"
+
+[[method]]
+node = "ssh.setup.cancel"
+dropped = "D86: the cancel frame on ssh.setup.run"
+task = "8.3"
+
+[[method]]
+node = "terminals.create"
+rust = "terminals.create"
+task = "4.6"
+
+[[method]]
+node = "terminals.kill"
+rust = "terminals.kill"
+task = "4.6"
+
+[[method]]
+node = "terminals.list"
+merged = "terminals"
+task = "4.6"
+
+[[method]]
+node = "terminals.resize"
+rust = "terminals.resize"
+task = "4.6"
+
+[[method]]
+node = "terminals.status"
+rust = "terminals.status"
+task = "4.6"
+
+[[method]]
+node = "terminals.write"
+merged = "terminal"
+task = "4.6"
+
+[[method]]
+node = "text.cancel"
+rust = "text.cancel"
+task = "2.6"
+
+[[method]]
+node = "text.run"
+rust = "text.run"
+task = "2.6"
+
+[[method]]
+node = "usage.claude"
+merged = "usage.get"
+task = "5.5"
+
+[[method]]
+node = "usage.codex"
+merged = "usage.get"
+task = "5.5"
+
+[[method]]
+node = "usage.codex.consumeResetCredit"
+rust = "usage.codex.consumeResetCredit"
+task = "5.5"
+
+[[method]]
+node = "usage.opencodeGo"
+merged = "usage.get"
+task = "5.5"
+
+[[method]]
+node = "usage.pi"
+merged = "usage.get"
+task = "5.5"
+
+[[method]]
+node = "usage.pool"
+merged = "usage.get"
+task = "5.5"
+
+[[method]]
+node = "worktrees.checkRemove"
+rust = "worktrees.checkRemove"
+task = "4.4b"
+
+[[method]]
+node = "worktrees.create"
+rust = "worktrees.create"
+task = "4.4a"
+
+[[method]]
+node = "worktrees.list"
+rust = "worktrees.list"
+task = "4.4a"
+
+[[method]]
+node = "worktrees.project"
+rust = "worktrees.project"
+task = "4.4a"
+
+[[method]]
+node = "worktrees.remove"
+rust = "worktrees.remove"
+task = "4.4b"
+
+[[method]]
+node = "worktrees.renameBranch"
+dropped = "D223: no caller; removed by the owner's ruling"
+task = "4.4a"
+
+[[topic]]
+node = "accounts"
+rust = "accounts"
+task = "5.3"
+
+[[topic]]
+node = "accounts.login"
+dropped = "D230: the daemon runs sign-in itself; the accounts.signin topic reports it"
+task = "multi-machine/B2.2"
+
+[[topic]]
+node = "automations"
+rust = "automations"
+task = "7.2"
+
+[[topic]]
+node = "backend.status"
+rust = "backend.status"
+task = "1.3b"
+
+[[topic]]
+node = "folders"
+rust = "folders"
+task = "2.4"
+
+[[topic]]
+node = "inbox"
+rust = "inbox"
+task = "7.3b"
+
+[[topic]]
+node = "inbox.ciRepairs"
+dropped = "D221: CI repair leaves the backend"
+task = "7.3a"
+
+[[topic]]
+node = "machines"
+rust = "machines"
+task = "8.3"
+
+[[topic]]
+node = "notes.agentWrites"
+merged = "notes.revision"
+task = "6.2"
+
+[[topic]]
+node = "notifications"
+rust = "notifications"
+task = "7.1"
+
+[[topic]]
+node = "providers.login"
+dropped = "D68: served only Cursor, Grok and fx sign-in"
+task = "3.5a"
+
+[[topic]]
+node = "remote.state"
+merged = "client.document"
+task = "1.3b"
+
+[[topic]]
+node = "search"
+rust = "search"
+task = "4.3"
+
+[[topic]]
+node = "session"
+rust = "session"
+task = "1.7"
+
+[[topic]]
+node = "sessions.list"
+rust = "sessions.list"
+task = "1.7"
+
+[[topic]]
+node = "settings"
+rust = "settings"
+task = "1.4"
+
+[[topic]]
+node = "skills"
+rust = "skills"
+task = "6.1"
+
+[[topic]]
+node = "ssh.setup"
+rust = "ssh.setup"
+task = "8.3"
+
+[[topic]]
+node = "terminal"
+rust = "terminal"
+task = "4.6"
+
+[[topic]]
+node = "terminals"
+rust = "terminals"
+task = "4.6"
+
+[[topic]]
+node = "text.run"
+rust = "text.run"
+task = "2.6"
+
+[[topic]]
+node = "usage"
+rust = "usage"
+task = "5.5"
+
+[[topic]]
+node = "worktrees.reservations"
+rust = "worktrees.reservations"
+task = "4.4b"
+
+[[client_method]]
+node = "ssh.prompt"
+rust = "client.requests:ssh.prompt"
+task = "8.3"
+
+[[client_method]]
+node = "ui.closeSession"
+merged = "presentation.intents"
+task = "D237"
+
+[[client_method]]
+node = "ui.editorPreflight"
+rust = "client.requests:editorPreflight"
+task = "4.4b"
+
+[[client_method]]
+node = "ui.focusSession"
+merged = "presentation.intents"
+task = "D237"
+
+[[client_method]]
+node = "ui.openSession"
+merged = "presentation.intents"
+task = "6.5"
+
+[[client_method]]
+node = "ui.revealPath"
+dropped = "D80: no caller"
+task = "1.3b"
+
+[[client_method]]
+node = "ui.workspaceProjects"
+dropped = "D221: the operator client requests leave the backend"
+task = "6.5"
+
+[[new]]
+rust = "agent.call"
+kind = "method"
+task = "D237"
+
+[[new]]
+rust = "agents.watching"
+kind = "topic"
+task = "D237"
+
+[[new]]
+rust = "artifacts.get"
+kind = "method"
+task = "D240"
+
+[[new]]
+rust = "artifacts.list"
+kind = "method"
+task = "D240"
+
+[[new]]
+rust = "artifacts.revision"
+kind = "topic"
+task = "D240"
+
+[[new]]
+rust = "folders.reorder"
+kind = "method"
+task = "folder-reorder"
+
+[[new]]
+rust = "auth.ticket"
+kind = "method"
+task = "1.2"
+
+[[new]]
+rust = "backend.stop"
+kind = "method"
+task = "1.3a"
+
+[[new]]
+rust = "client.requests"
+kind = "topic"
+task = "1.3b"
+
+[[new]]
+rust = "client.respond"
+kind = "method"
+task = "1.3b"
+
+
+[[new]]
+rust = "ssh.askpass"
+kind = "method"
+task = "8.3"
+
+[[new]]
+rust = "presentation.intents"
+kind = "topic"
+task = "1.2"
+
+[[new]]
+rust = "auth.pairing.create"
+kind = "method"
+task = "remote-pairing/1.1"
+
+[[new]]
+rust = "auth.devices.list"
+kind = "method"
+task = "remote-pairing/1.2"
+
+[[new]]
+rust = "auth.devices.revoke"
+kind = "method"
+task = "remote-pairing/1.2"
+
+[[new]]
+rust = "auth.devices.update"
+kind = "method"
+task = "D241"
+
+[[new]]
+rust = "sessions.markSeen"
+kind = "method"
+task = "ios-redesign/1.1"
+
+[[new]]
+rust = "sessions.addObjective"
+kind = "method"
+task = "objectives"
+
+[[new]]
+rust = "sessions.removeObjective"
+kind = "method"
+task = "objectives"
+
+[[new]]
+rust = "sessions.updateObjective"
+kind = "method"
+task = "objectives"
+
+[[new]]
+rust = "monitor.stats"
+kind = "topic"
+task = "machine monitor 1.1"
+
+[[new]]
+rust = "backend.identity.set"
+kind = "method"
+task = "multi-machine/B1.3"
+
+[[new]]
+rust = "auth.devices"
+kind = "topic"
+task = "multi-machine/B3.1"
+
+[[new]]
+rust = "machines.disconnect"
+kind = "method"
+task = "multi-machine/B3.2"
+
+[[new]]
+rust = "machines.connect"
+kind = "method"
+task = "multi-machine/B3.2"
+
+[[new]]
+rust = "machines.retry"
+kind = "method"
+task = "ssh-robustness/1"
+
+[[new]]
+rust = "projects.update"
+kind = "method"
+task = "multi-machine/B4.1"
+
+[[new]]
+rust = "projects.add"
+kind = "method"
+task = "explicit-project-membership/1.1"
+
+[[new]]
+rust = "projects.logo.set"
+kind = "method"
+task = "machine-project-logo/1"
+
+[[new]]
+rust = "sessions.archive"
+kind = "method"
+task = "mobile-fixes/archive-pagination"
+
+[[new]]
+rust = "projects.logo.get"
+kind = "method"
+task = "machine-project-logo/1"
+
+[[new]]
+rust = "projects.logo.clear"
+kind = "method"
+task = "machine-project-logo/1"
+
+[[new]]
+rust = "projects"
+kind = "topic"
+task = "multi-machine/B4.1"
+
+[[new]]
+rust = "accounts.signin.start"
+kind = "method"
+task = "multi-machine/B2.2"
+
+[[new]]
+rust = "accounts.signin.code"
+kind = "method"
+task = "multi-machine/B2.2"
+
+[[new]]
+rust = "accounts.signin.cancel"
+kind = "method"
+task = "multi-machine/B2.2"
+
+[[new]]
+rust = "accounts.signin"
+kind = "topic"
+task = "multi-machine/B2.2"
+
+[[new]]
+rust = "providers.setDataFolder"
+kind = "method"
+task = "multi-machine/B2.5"
+
+[[new]]
+rust = "providers.inspectFolder"
+kind = "method"
+task = "multi-machine/B2.5"
+
+[[new]]
+rust = "mcp"
+kind = "topic"
+task = "served-data/3"
+
+[[new]]
+rust = "mcp.refresh"
+kind = "method"
+task = "D242"
+
+[[new]]
+rust = "inbox.markRead"
+kind = "method"
+task = "D247"
+
+[[new]]
+rust = "backend.permissions.get"
+kind = "method"
+task = "permissions"
+
+[[new]]
+rust = "backend.permissions"
+kind = "topic"
+task = "permissions"
+
+[[new]]
+rust = "accounts.rotation.set"
+kind = "method"
+task = "account-rotation/1.1"
+
+[[new]]
+rust = "models.changed"
+kind = "topic"
+task = "D263"
+
+[[new]]
+rust = "agents.active"
+kind = "topic"
+task = "agent-activity-discovery/1.1"
+
+[[new]]
+rust = "accounts.revealToken"
+kind = "method"
+task = "D270"
+
+[[new]]
+rust = "sessions.queue.forceSteer"
+kind = "method"
+task = "D274"
+
+[[new]]
+rust = "sessions.undoSend"
+kind = "method"
+task = "D276"
+
+[[new]]
+rust = "sessions.nativeAgents.stop"
+kind = "method"
+task = "D312"
+
+[[new]]
+rust = "sessions.nativeAgents.message"
+kind = "method"
+task = "D312"
+
+[[new]]
+rust = "sessions.nativeAgents.approve"
+kind = "method"
+task = "D312"
+
+[[new]]
+rust = "sessions.nativeAgents.answer"
+kind = "method"
+task = "D312"
+
+[[new]]
+rust = "pins.set"
+kind = "method"
+task = "D320"
+
+[[new]]
+rust = "pins"
+kind = "topic"
+task = "D320"
+
+[[new]]
+rust = "sessions.history"
+kind = "method"
+task = "D335"
+
+[[new]]
+rust = "sessions.reset"
+kind = "method"
+task = "D336"
+
+[[new]]
+rust = "minibot.home.ensure"
+kind = "method"
+task = "D350"
+
+[[new]]
+rust = "minibot.profile.update"
+kind = "method"
+task = "D350"
+
+[[new]]
+rust = "minibot.profile"
+kind = "topic"
+task = "D350"
+
+[[new]]
+rust = "push.register"
+kind = "method"
+task = "D361"
+
+[[new]]
+rust = "push.unregister"
+kind = "method"
+task = "D361"
+
+[[new]]
+rust = "push.status"
+kind = "method"
+task = "D361"
+
+[[new]]
+rust = "worktrees.cleanup"
+kind = "method"
+task = "worktree-settings"
+
+[[new]]
+rust = "worktrees.removeReviewed"
+kind = "method"
+task = "worktree-settings"
+
+[[new]]
+rust = "plugins.list"
+kind = "method"
+task = "plugins 3.1"
+
+[[new]]
+rust = "plugins.settings.set"
+kind = "method"
+task = "plugin-contributions"
+
+[[new]]
+rust = "git.commitAuthors"
+kind = "method"
+task = "history-graph 2.3"
+
+[[new]]
+rust = "sessionNotes.list"
+kind = "method"
+task = "session-notes"
+
+[[new]]
+rust = "sessionNotes.respond"
+kind = "method"
+task = "session-notes"
+
+[[new]]
+rust = "sessionNotes.dismiss"
+kind = "method"
+task = "session-notes"
+
+[[new]]
+rust = "sessionNotes.changed"
+kind = "topic"
+task = "session-notes"

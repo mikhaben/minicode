@@ -1,0 +1,40 @@
+<script>
+	let notes = [];
+	let draft = '';
+	let checked = false;
+
+	$: if (notes.length) {
+		// `notes` is reassigned on every change, so this block reruns:
+		// see the reactivity section of the docs
+		console.log(notes);
+
+		for (const note of notes) {
+			console.log(`${note.id}: ${note.text.length} chars`);
+		}
+	}
+
+	function add() {
+		notes = [...notes, { id: Date.now(), text: draft, pinned: checked }];
+		draft = '';
+	}
+</script>
+
+<label for="draft">New note:</label>
+<input bind:value={draft} id="draft" name="draft" placeholder="Write something" />
+
+<label><input type="checkbox" bind:checked /> Pin it</label>
+
+<button on:click={add} disabled={!draft.trim()}>Add</button>
+
+{#if notes.length}
+	<h2>Notes ({notes.length}):</h2>
+	{#each notes as note (note.id)}
+		<p class:long={note.text.length > 40}>{note.text}</p>
+	{/each}
+{:else}
+	<p>No notes yet.</p>
+{/if}
+
+<style>
+	.long { font-style: italic; }
+</style>

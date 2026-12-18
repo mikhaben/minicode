@@ -1,0 +1,25 @@
+UNWIND [
+    { name: "Morning ride",
+      started: datetime("2024-05-04T07:15:00.000+0200"),
+      day: date("2024-05-04"),
+      moving: {hours: 1, minutes: 12} },
+    { name: "Hill repeats",
+      started: localdatetime("2024-05-06T18:30:00"),
+      day: date("2024-05-06"),
+      moving: {minutes: 48, seconds: 20} },
+    { name: "Commute",
+      started: datetime(),
+      day: date(),
+      moving: {minutes: 22} }
+] AS ride
+
+// re-running the import updates rides instead of duplicating them
+MERGE (r:Ride {name: ride.name})
+SET r.started = ride.started,
+    r.day = ride.day,
+    r.moving = duration(ride.moving)
+WITH r
+MATCH (rider:Person {handle: 'ana'})
+MERGE (rider)-[:RODE {logged: timestamp()}]->(r)
+RETURN r.name, r.moving.minutes AS minutes
+ORDER BY r.started DESC

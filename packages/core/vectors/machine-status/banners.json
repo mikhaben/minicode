@@ -1,0 +1,1134 @@
+[
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "machines": [],
+      "device": "iPhone",
+      "now": 1793908800000
+    },
+    "output": []
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "machines": [
+        {
+          "machine": "A",
+          "name": "A",
+          "state": {
+            "kind": "connected"
+          }
+        },
+        {
+          "machine": "B",
+          "name": "B",
+          "state": {
+            "kind": "connecting"
+          }
+        }
+      ],
+      "device": "iPhone",
+      "now": 1793908800000
+    },
+    "output": []
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "machines": [
+        {
+          "machine": "A",
+          "name": "A",
+          "state": {
+            "kind": "offline",
+            "lastSeen": 1793908680000,
+            "attempt": 4
+          }
+        },
+        {
+          "machine": "B",
+          "name": "B",
+          "state": {
+            "kind": "connected"
+          }
+        }
+      ],
+      "device": "iPhone",
+      "now": 1793908800000
+    },
+    "output": [
+      {
+        "kind": "machine",
+        "machine": "A",
+        "info": {
+          "tone": "warn",
+          "title": "A is offline",
+          "detail": "Reconnecting · attempt 4 · last seen 2m ago",
+          "action": {
+            "kind": "retry",
+            "label": "Retry"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "machines": [
+        {
+          "machine": "A",
+          "name": "A",
+          "state": {
+            "kind": "connecting",
+            "progress": "Reconnecting"
+          }
+        },
+        {
+          "machine": "B",
+          "name": "B",
+          "state": {
+            "kind": "connecting",
+            "progress": "Reconnecting"
+          }
+        },
+        {
+          "machine": "C",
+          "name": "C",
+          "state": {
+            "kind": "connecting",
+            "progress": "Connecting"
+          }
+        }
+      ],
+      "device": "iPhone",
+      "now": 1793908800000
+    },
+    "output": [
+      {
+        "kind": "group",
+        "info": {
+          "tone": "info",
+          "title": "3 machines aren’t connected",
+          "busy": true
+        },
+        "rows": [
+          {
+            "machine": "A",
+            "name": "A",
+            "word": "Reconnecting…",
+            "busy": true
+          },
+          {
+            "machine": "B",
+            "name": "B",
+            "word": "Reconnecting…",
+            "busy": true
+          },
+          {
+            "machine": "C",
+            "name": "C",
+            "word": "Connecting…",
+            "busy": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "machines": [
+        {
+          "machine": "A",
+          "name": "A",
+          "state": {
+            "kind": "connecting",
+            "progress": "Reconnecting"
+          }
+        },
+        {
+          "machine": "B",
+          "name": "B",
+          "state": {
+            "kind": "connecting",
+            "progress": "Reconnecting"
+          }
+        }
+      ],
+      "device": "iPhone",
+      "now": 1793908800000
+    },
+    "output": [
+      {
+        "kind": "group",
+        "info": {
+          "tone": "info",
+          "title": "Reconnecting to 2 machines",
+          "busy": true
+        },
+        "rows": [
+          {
+            "machine": "A",
+            "name": "A",
+            "word": "Reconnecting…",
+            "busy": true
+          },
+          {
+            "machine": "B",
+            "name": "B",
+            "word": "Reconnecting…",
+            "busy": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "machines": [
+        {
+          "machine": "A",
+          "name": "A",
+          "state": {
+            "kind": "offline",
+            "lastSeen": 1793908680000,
+            "attempt": 4
+          }
+        },
+        {
+          "machine": "B",
+          "name": "B",
+          "state": {
+            "kind": "offline",
+            "lastSeen": 1793908680000,
+            "attempt": 4
+          }
+        }
+      ],
+      "device": "iPhone",
+      "now": 1793908800000
+    },
+    "output": [
+      {
+        "kind": "group",
+        "info": {
+          "tone": "warn",
+          "title": "2 machines are offline"
+        },
+        "rows": [
+          {
+            "machine": "A",
+            "name": "A",
+            "word": "Offline",
+            "detail": "last seen 2m ago",
+            "action": {
+              "kind": "retry",
+              "label": "Retry"
+            }
+          },
+          {
+            "machine": "B",
+            "name": "B",
+            "word": "Offline",
+            "detail": "last seen 2m ago",
+            "action": {
+              "kind": "retry",
+              "label": "Retry"
+            }
+          }
+        ],
+        "retryAll": [
+          "A",
+          "B"
+        ]
+      }
+    ]
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "machines": [
+        {
+          "machine": "A",
+          "name": "A",
+          "state": {
+            "kind": "connecting",
+            "progress": "Reconnecting"
+          }
+        },
+        {
+          "machine": "B",
+          "name": "B",
+          "state": {
+            "kind": "offline",
+            "lastSeen": 1793908680000,
+            "attempt": 4
+          }
+        }
+      ],
+      "device": "iPhone",
+      "now": 1793908800000
+    },
+    "output": [
+      {
+        "kind": "group",
+        "info": {
+          "tone": "warn",
+          "title": "2 machines aren’t connected"
+        },
+        "rows": [
+          {
+            "machine": "A",
+            "name": "A",
+            "word": "Reconnecting…",
+            "busy": true
+          },
+          {
+            "machine": "B",
+            "name": "B",
+            "word": "Offline",
+            "detail": "last seen 2m ago",
+            "action": {
+              "kind": "retry",
+              "label": "Retry"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "machines": [
+        {
+          "machine": "A",
+          "name": "A",
+          "state": {
+            "kind": "offline",
+            "lastSeen": 1793908680000,
+            "attempt": 4
+          }
+        },
+        {
+          "machine": "B",
+          "name": "B",
+          "state": {
+            "kind": "unpaired"
+          }
+        },
+        {
+          "machine": "C",
+          "name": "C",
+          "state": {
+            "kind": "offline",
+            "lastSeen": 1793908680000,
+            "attempt": 4
+          }
+        },
+        {
+          "machine": "D",
+          "name": "D",
+          "state": {
+            "kind": "disconnected"
+          }
+        }
+      ],
+      "device": "iPhone",
+      "now": 1793908800000
+    },
+    "output": [
+      {
+        "kind": "group",
+        "info": {
+          "tone": "warn",
+          "title": "4 machines aren’t connected"
+        },
+        "rows": [
+          {
+            "machine": "A",
+            "name": "A",
+            "word": "Offline",
+            "detail": "last seen 2m ago",
+            "action": {
+              "kind": "retry",
+              "label": "Retry"
+            }
+          },
+          {
+            "machine": "B",
+            "name": "B",
+            "word": "Needs pairing",
+            "detail": "unpaired this iPhone",
+            "action": {
+              "kind": "pair",
+              "label": "Pair again"
+            }
+          },
+          {
+            "machine": "C",
+            "name": "C",
+            "word": "Offline",
+            "detail": "last seen 2m ago",
+            "action": {
+              "kind": "retry",
+              "label": "Retry"
+            }
+          },
+          {
+            "machine": "D",
+            "name": "D",
+            "word": "Disconnected",
+            "detail": "sessions keep running",
+            "action": {
+              "kind": "connect",
+              "label": "Connect"
+            }
+          }
+        ],
+        "retryAll": [
+          "A",
+          "C"
+        ]
+      }
+    ]
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "machines": [
+        {
+          "machine": "A",
+          "name": "A",
+          "state": {
+            "kind": "offline",
+            "lastSeen": 1793908680000,
+            "attempt": 4
+          }
+        },
+        {
+          "machine": "B",
+          "name": "B",
+          "state": {
+            "kind": "unpaired"
+          }
+        }
+      ],
+      "device": "iPhone",
+      "now": 1793908800000
+    },
+    "output": [
+      {
+        "kind": "group",
+        "info": {
+          "tone": "warn",
+          "title": "2 machines aren’t connected"
+        },
+        "rows": [
+          {
+            "machine": "A",
+            "name": "A",
+            "word": "Offline",
+            "detail": "last seen 2m ago",
+            "action": {
+              "kind": "retry",
+              "label": "Retry"
+            }
+          },
+          {
+            "machine": "B",
+            "name": "B",
+            "word": "Needs pairing",
+            "detail": "unpaired this iPhone",
+            "action": {
+              "kind": "pair",
+              "label": "Pair again"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "machines": [
+        {
+          "machine": "A",
+          "name": "A",
+          "state": {
+            "kind": "disconnected"
+          }
+        },
+        {
+          "machine": "B",
+          "name": "B",
+          "state": {
+            "kind": "disconnected"
+          }
+        }
+      ],
+      "device": "iPhone",
+      "now": 1793908800000
+    },
+    "output": [
+      {
+        "kind": "group",
+        "info": {
+          "tone": "info",
+          "title": "Disconnected from 2 machines"
+        },
+        "rows": [
+          {
+            "machine": "A",
+            "name": "A",
+            "word": "Disconnected",
+            "detail": "sessions keep running",
+            "action": {
+              "kind": "connect",
+              "label": "Connect"
+            }
+          },
+          {
+            "machine": "B",
+            "name": "B",
+            "word": "Disconnected",
+            "detail": "sessions keep running",
+            "action": {
+              "kind": "connect",
+              "label": "Connect"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "machines": [
+        {
+          "machine": "A",
+          "name": "A",
+          "state": {
+            "kind": "offline",
+            "lastSeen": 1793908680000,
+            "network": false
+          }
+        },
+        {
+          "machine": "B",
+          "name": "B",
+          "state": {
+            "kind": "offline",
+            "lastSeen": 1793908680000,
+            "network": false
+          }
+        },
+        {
+          "machine": "C",
+          "name": "C",
+          "state": {
+            "kind": "connecting",
+            "progress": "Reconnecting"
+          }
+        }
+      ],
+      "device": "iPhone",
+      "now": 1793908800000
+    },
+    "output": [
+      {
+        "kind": "device",
+        "info": {
+          "tone": "warn",
+          "title": "This iPhone is offline",
+          "detail": "Waiting for network"
+        }
+      }
+    ]
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "machines": [
+        {
+          "machine": "A",
+          "name": "A",
+          "state": {
+            "kind": "offline",
+            "lastSeen": 1793908680000,
+            "network": false
+          }
+        },
+        {
+          "machine": "B",
+          "name": "B",
+          "state": {
+            "kind": "unpaired"
+          }
+        }
+      ],
+      "device": "iPhone",
+      "now": 1793908800000
+    },
+    "output": [
+      {
+        "kind": "device",
+        "info": {
+          "tone": "warn",
+          "title": "This iPhone is offline",
+          "detail": "Waiting for network"
+        }
+      },
+      {
+        "kind": "machine",
+        "machine": "B",
+        "info": {
+          "tone": "warn",
+          "title": "B needs pairing",
+          "detail": "B unpaired this iPhone.",
+          "action": {
+            "kind": "pair",
+            "label": "Pair again"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "machines": [
+        {
+          "machine": "A",
+          "name": "A",
+          "state": {
+            "kind": "connecting"
+          }
+        },
+        {
+          "machine": "B",
+          "name": "B",
+          "state": {
+            "kind": "offline",
+            "lastSeen": 1793908680000,
+            "attempt": 4
+          }
+        }
+      ],
+      "device": "iPhone",
+      "listed": [
+        "A",
+        "B"
+      ],
+      "now": 1793908800000
+    },
+    "output": [
+      {
+        "kind": "group",
+        "info": {
+          "tone": "warn",
+          "title": "2 machines aren’t connected"
+        },
+        "rows": [
+          {
+            "machine": "A",
+            "name": "A",
+            "word": "Connecting…",
+            "busy": true
+          },
+          {
+            "machine": "B",
+            "name": "B",
+            "word": "Offline",
+            "detail": "last seen 2m ago",
+            "action": {
+              "kind": "retry",
+              "label": "Retry"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "machines": [
+        {
+          "machine": "A",
+          "name": "A",
+          "state": {
+            "kind": "connecting"
+          }
+        },
+        {
+          "machine": "B",
+          "name": "B",
+          "state": {
+            "kind": "connecting"
+          }
+        }
+      ],
+      "device": "iPhone",
+      "listed": [
+        "A",
+        "B"
+      ],
+      "now": 1793908800000
+    },
+    "output": [
+      {
+        "kind": "group",
+        "info": {
+          "tone": "info",
+          "title": "Connecting to 2 machines",
+          "busy": true
+        },
+        "rows": [
+          {
+            "machine": "A",
+            "name": "A",
+            "word": "Connecting…",
+            "busy": true
+          },
+          {
+            "machine": "B",
+            "name": "B",
+            "word": "Connecting…",
+            "busy": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "machines": [
+        {
+          "machine": "A",
+          "name": "A",
+          "state": {
+            "kind": "connecting"
+          }
+        },
+        {
+          "machine": "B",
+          "name": "B",
+          "state": {
+            "kind": "offline",
+            "lastSeen": 1793908680000,
+            "attempt": 4
+          }
+        }
+      ],
+      "device": "iPhone",
+      "listed": [
+        "B"
+      ],
+      "now": 1793908800000
+    },
+    "output": [
+      {
+        "kind": "machine",
+        "machine": "B",
+        "info": {
+          "tone": "warn",
+          "title": "B is offline",
+          "detail": "Reconnecting · attempt 4 · last seen 2m ago",
+          "action": {
+            "kind": "retry",
+            "label": "Retry"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "machines": [
+        {
+          "machine": "This Mac",
+          "name": "This Mac",
+          "state": {
+            "kind": "offline",
+            "lastSeen": 1793908680000,
+            "attempt": 4
+          }
+        },
+        {
+          "machine": "A",
+          "name": "A",
+          "state": {
+            "kind": "offline",
+            "lastSeen": 1793908680000,
+            "network": false
+          }
+        },
+        {
+          "machine": "B",
+          "name": "B",
+          "state": {
+            "kind": "offline",
+            "lastSeen": 1793908680000,
+            "network": false
+          }
+        }
+      ],
+      "device": "Mac",
+      "deviceCard": false,
+      "now": 1793908800000
+    },
+    "output": [
+      {
+        "kind": "group",
+        "info": {
+          "tone": "warn",
+          "title": "3 machines are offline"
+        },
+        "rows": [
+          {
+            "machine": "This Mac",
+            "name": "This Mac",
+            "word": "Offline",
+            "detail": "last seen 2m ago",
+            "action": {
+              "kind": "retry",
+              "label": "Retry"
+            }
+          },
+          {
+            "machine": "A",
+            "name": "A",
+            "word": "Offline",
+            "detail": "waiting for network · last seen 2m ago",
+            "action": {
+              "kind": "retry",
+              "label": "Retry"
+            }
+          },
+          {
+            "machine": "B",
+            "name": "B",
+            "word": "Offline",
+            "detail": "waiting for network · last seen 2m ago",
+            "action": {
+              "kind": "retry",
+              "label": "Retry"
+            }
+          }
+        ],
+        "retryAll": [
+          "This Mac",
+          "A",
+          "B"
+        ]
+      }
+    ]
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "machines": [
+        {
+          "machine": "A",
+          "name": "A",
+          "state": {
+            "kind": "offline",
+            "lastSeen": 1793908680000,
+            "network": false
+          }
+        }
+      ],
+      "device": "Mac",
+      "deviceCard": false,
+      "now": 1793908800000
+    },
+    "output": [
+      {
+        "kind": "machine",
+        "machine": "A",
+        "info": {
+          "tone": "warn",
+          "title": "A is offline",
+          "detail": "Waiting for network · last seen 2m ago",
+          "action": {
+            "kind": "retry",
+            "label": "Retry"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "machines": [
+        {
+          "machine": "a",
+          "name": "example-mac-pro-with-a-very-long-host-name.local",
+          "state": {
+            "kind": "offline",
+            "lastSeen": 1793908680000,
+            "attempt": 4
+          }
+        },
+        {
+          "machine": "b",
+          "name": "Atlas",
+          "state": {
+            "kind": "offline",
+            "lastSeen": 1793908680000,
+            "attempt": 4
+          }
+        },
+        {
+          "machine": "c",
+          "name": "Atlas",
+          "state": {
+            "kind": "offline",
+            "lastSeen": 1793908680000,
+            "attempt": 4
+          }
+        }
+      ],
+      "device": "iPhone",
+      "now": 1793908800000
+    },
+    "output": [
+      {
+        "kind": "group",
+        "info": {
+          "tone": "warn",
+          "title": "3 machines are offline"
+        },
+        "rows": [
+          {
+            "machine": "a",
+            "name": "example-mac-pro-with-a-very-long-host-name.local",
+            "word": "Offline",
+            "detail": "last seen 2m ago",
+            "action": {
+              "kind": "retry",
+              "label": "Retry"
+            }
+          },
+          {
+            "machine": "b",
+            "name": "Atlas",
+            "word": "Offline",
+            "detail": "last seen 2m ago",
+            "action": {
+              "kind": "retry",
+              "label": "Retry"
+            }
+          },
+          {
+            "machine": "c",
+            "name": "Atlas",
+            "word": "Offline",
+            "detail": "last seen 2m ago",
+            "action": {
+              "kind": "retry",
+              "label": "Retry"
+            }
+          }
+        ],
+        "retryAll": [
+          "a",
+          "b",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "machines": [
+        {
+          "machine": "A",
+          "name": "A",
+          "state": {
+            "kind": "needs-sign-in"
+          }
+        },
+        {
+          "machine": "B",
+          "name": "B",
+          "state": {
+            "kind": "needs-sign-in"
+          }
+        }
+      ],
+      "device": "Mac",
+      "now": 1793908800000
+    },
+    "output": [
+      {
+        "kind": "group",
+        "info": {
+          "tone": "warn",
+          "title": "2 machines need sign-in"
+        },
+        "rows": [
+          {
+            "machine": "A",
+            "name": "A",
+            "word": "Needs sign-in",
+            "detail": "SSH asks for a password",
+            "action": {
+              "kind": "sign-in",
+              "label": "Sign in"
+            }
+          },
+          {
+            "machine": "B",
+            "name": "B",
+            "word": "Needs sign-in",
+            "detail": "SSH asks for a password",
+            "action": {
+              "kind": "sign-in",
+              "label": "Sign in"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "machines": [
+        {
+          "machine": "A",
+          "name": "A",
+          "state": {
+            "kind": "sign-in-refused"
+          }
+        },
+        {
+          "machine": "B",
+          "name": "B",
+          "state": {
+            "kind": "sign-in-refused"
+          }
+        }
+      ],
+      "device": "Mac",
+      "now": 1793908800000
+    },
+    "output": [
+      {
+        "kind": "group",
+        "info": {
+          "tone": "warn",
+          "title": "2 machines aren’t connected"
+        },
+        "rows": [
+          {
+            "machine": "A",
+            "name": "A",
+            "word": "Sign-in refused",
+            "detail": "SSH refused the key",
+            "action": {
+              "kind": "sign-in",
+              "label": "Sign in"
+            }
+          },
+          {
+            "machine": "B",
+            "name": "B",
+            "word": "Sign-in refused",
+            "detail": "SSH refused the key",
+            "action": {
+              "kind": "sign-in",
+              "label": "Sign in"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "input": {
+      "zone": "America/New_York",
+      "locale": "en-US",
+      "machines": [
+        {
+          "machine": "A",
+          "name": "A",
+          "state": {
+            "kind": "offline",
+            "message": "This app is older than this machine's backend. Install the latest app.",
+            "update": "app"
+          }
+        },
+        {
+          "machine": "B",
+          "name": "B",
+          "state": {
+            "kind": "offline",
+            "lastSeen": 1793908680000,
+            "attempt": 4
+          }
+        }
+      ],
+      "device": "Mac",
+      "savedAt": 1793905200000,
+      "now": 1793908800000
+    },
+    "output": [
+      {
+        "kind": "group",
+        "info": {
+          "tone": "warn",
+          "title": "2 machines are offline"
+        },
+        "rows": [
+          {
+            "machine": "A",
+            "name": "A",
+            "word": "Offline",
+            "detail": "update this app"
+          },
+          {
+            "machine": "B",
+            "name": "B",
+            "word": "Offline",
+            "detail": "last seen 2m ago",
+            "action": {
+              "kind": "retry",
+              "label": "Retry"
+            }
+          }
+        ]
+      }
+    ]
+  }
+]

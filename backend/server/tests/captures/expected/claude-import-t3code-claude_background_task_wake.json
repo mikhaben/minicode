@@ -1,0 +1,26 @@
+[
+  {
+    "messages": [
+      "STARTED",
+      "WAKE_DONE"
+    ],
+    "tools": [
+      {
+        "id": "toolu_01Rs6JNNf5SqHRxpq5DeJHrW",
+        "title": "sleep 8 && echo BG_DONE",
+        "status": "completed"
+      },
+      {
+        "id": "background:bdqirlcyw",
+        "title": "sleep 8 && echo BG_DONE",
+        "status": "completed"
+      }
+    ]
+  },
+  {
+    "messages": [
+      "USER_REPLY"
+    ],
+    "tools": []
+  }
+]

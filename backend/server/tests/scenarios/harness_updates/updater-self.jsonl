@@ -1,0 +1,2 @@
+{"expect_args_contain": ["update", "--self"]}
+{"exit": 0}

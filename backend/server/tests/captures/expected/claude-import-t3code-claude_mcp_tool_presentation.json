@@ -1,0 +1,19 @@
+[
+  {
+    "messages": [
+      "mcp presentation fixture complete"
+    ],
+    "tools": [
+      {
+        "id": "toolu_01CqVNFCESeShHVUiLMLPsCg",
+        "title": "mcp__claude_ai_Firecrawl__firecrawl_scrape",
+        "status": "completed"
+      },
+      {
+        "id": "toolu_019X6ALn5NrExXqfhzC3LHCP",
+        "title": "mcp__claude_ai_Firecrawl__firecrawl_map",
+        "status": "completed"
+      }
+    ]
+  }
+]

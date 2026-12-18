@@ -1,0 +1,208 @@
+{
+  "v": 1,
+  "writtenAt": 1793698860000,
+  "working": "#459bf7",
+  "paired": true,
+  "counts": {
+    "needs": 2,
+    "failed": 1,
+    "finished": 1,
+    "working": 1
+  },
+  "sessions": [
+    {
+      "machine": "mac",
+      "id": "needs-new",
+      "title": "Session needs-new",
+      "status": "needs",
+      "detail": "Bash: pnpm db:rotate --env staging",
+      "project": "minicode-backend",
+      "mascot": {
+        "color": "#39c66d",
+        "rest": [
+          "..####..",
+          ".######.",
+          "##.##.##",
+          "########",
+          "########",
+          "########",
+          "########",
+          "#.##.##."
+        ],
+        "talk": [
+          "..####..",
+          ".######.",
+          "#.##.###",
+          "########",
+          "########",
+          "########",
+          "########",
+          ".##.##.#"
+        ]
+      },
+      "updatedAt": 1793698740000
+    },
+    {
+      "machine": "mac",
+      "id": "needs-old",
+      "title": "Session needs-old",
+      "status": "needs",
+      "detail": "Bash: pnpm db:rotate --env staging",
+      "project": "minicode-backend",
+      "mascot": {
+        "color": "#39c66d",
+        "rest": [
+          "..####..",
+          ".######.",
+          "##.##.##",
+          "########",
+          "########",
+          "########",
+          "########",
+          "#.##.##."
+        ],
+        "talk": [
+          "..####..",
+          ".######.",
+          "#.##.###",
+          "########",
+          "########",
+          "########",
+          "########",
+          ".##.##.#"
+        ]
+      },
+      "updatedAt": 1793697660000
+    },
+    {
+      "machine": "mac",
+      "id": "failed",
+      "title": "Session failed",
+      "status": "failed",
+      "detail": "linuxdeploy is missing",
+      "project": "minicode-backend",
+      "mascot": {
+        "color": "#39c66d",
+        "rest": [
+          "..####..",
+          ".######.",
+          "##.##.##",
+          "########",
+          "########",
+          "########",
+          "########",
+          "#.##.##."
+        ],
+        "talk": [
+          "..####..",
+          ".######.",
+          "#.##.###",
+          "########",
+          "########",
+          "########",
+          "########",
+          ".##.##.#"
+        ]
+      },
+      "updatedAt": 1793697600000
+    },
+    {
+      "machine": "mac",
+      "id": "working",
+      "title": "Session working",
+      "status": "working",
+      "project": "minicode-backend",
+      "mascot": {
+        "color": "#39c66d",
+        "rest": [
+          "..####..",
+          ".######.",
+          "##.##.##",
+          "########",
+          "########",
+          "########",
+          "########",
+          "#.##.##."
+        ],
+        "talk": [
+          "..####..",
+          ".######.",
+          "#.##.###",
+          "########",
+          "########",
+          "########",
+          "########",
+          ".##.##.#"
+        ]
+      },
+      "updatedAt": 1793698680000
+    },
+    {
+      "machine": "mac",
+      "id": "unseen",
+      "title": "Session unseen",
+      "status": "finished",
+      "project": "minicode-backend",
+      "mascot": {
+        "color": "#39c66d",
+        "rest": [
+          "..####..",
+          ".######.",
+          "##.##.##",
+          "########",
+          "########",
+          "########",
+          "########",
+          "#.##.##."
+        ],
+        "talk": [
+          "..####..",
+          ".######.",
+          "#.##.###",
+          "########",
+          "########",
+          "########",
+          "########",
+          ".##.##.#"
+        ]
+      },
+      "updatedAt": 1793698380000
+    }
+  ],
+  "machines": [
+    {
+      "id": "mac",
+      "name": "MacBook Pro",
+      "offline": false,
+      "logins": [
+        {
+          "id": "login-1",
+          "provider": "claude",
+          "name": "Main",
+          "letter": "M",
+          "plan": "Ultra",
+          "windows": [
+            {
+              "short": "s",
+              "label": "5-hour",
+              "used": 91,
+              "resetsAt": 1793704800000
+            },
+            {
+              "short": "w",
+              "label": "Weekly",
+              "used": 72,
+              "resetsAt": 1793958060000
+            },
+            {
+              "short": "f",
+              "label": "Fable weekly",
+              "used": 24,
+              "resetsAt": 1793958060000
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

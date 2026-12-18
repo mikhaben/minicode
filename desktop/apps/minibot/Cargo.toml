@@ -1,0 +1,39 @@
+[package]
+name = "minibot-native"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+futures.workspace = true
+gpui.workspace = true
+jiff = { workspace = true, features = ["tz-system"] }
+minicode-app-client.workspace = true
+minicode-connection.workspace = true
+minicode-desktop-notifications.workspace = true
+minicode-kernel.workspace = true
+minicode-launch.workspace = true
+minicode-markdown.workspace = true
+minicode-minibot-logic.workspace = true
+minicode-notifications = { workspace = true, features = ["desktop"] }
+minicode-platform.workspace = true
+minicode-release.workspace = true
+minicode-theme.workspace = true
+minicode-ui.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+minicode-ui = { workspace = true, features = ["testing"] }
+minicode-launch = { workspace = true, features = ["testing"] }
+minicode-notifications = { workspace = true, features = ["machines", "testing"] }
+gpui = { workspace = true, features = ["test-support"] }
+minicode-connection = { workspace = true, features = ["testing"] }
+tempfile.workspace = true

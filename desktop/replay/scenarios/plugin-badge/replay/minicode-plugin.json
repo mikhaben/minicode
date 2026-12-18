@@ -1,0 +1,1 @@
+{"schemaVersion":1,"id":"replay","name":"Replay","version":"1","description":"Synthetic replay plugin","badges":[{"key":"status","command":["./status.sh"]}]}

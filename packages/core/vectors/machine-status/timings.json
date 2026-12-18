@@ -1,0 +1,9 @@
+[
+  {
+    "input": {},
+    "output": {
+      "connectingShownAfterMs": 2000,
+      "connectingShownForMs": 2000
+    }
+  }
+]

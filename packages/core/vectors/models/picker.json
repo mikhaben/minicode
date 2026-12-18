@@ -1,0 +1,5512 @@
+[
+  {
+    "input": {
+      "view": {
+        "query": "",
+        "models": {
+          "claude": [
+            {
+              "id": "claude:opus",
+              "harness": "claude",
+              "name": "Opus",
+              "settings": [
+                {
+                  "id": "effort",
+                  "label": "effort",
+                  "kind": "select",
+                  "value": "high",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "LOW"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "MEDIUM"
+                    },
+                    {
+                      "value": "high",
+                      "label": "HIGH"
+                    },
+                    {
+                      "value": "xhigh",
+                      "label": "XHIGH"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "claude:sonnet",
+              "harness": "claude",
+              "name": "Sonnet",
+              "settings": [
+                {
+                  "id": "effort",
+                  "label": "effort",
+                  "kind": "select",
+                  "value": "medium",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "LOW"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "MEDIUM"
+                    },
+                    {
+                      "value": "high",
+                      "label": "HIGH"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "claude:haiku",
+              "harness": "claude",
+              "name": "Haiku"
+            }
+          ],
+          "codex": [
+            {
+              "id": "codex:gpt-6",
+              "harness": "codex",
+              "name": "GPT-6",
+              "settings": [
+                {
+                  "id": "reasoning",
+                  "label": "reasoning",
+                  "kind": "select",
+                  "value": "medium",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "LOW"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "MEDIUM"
+                    },
+                    {
+                      "value": "high",
+                      "label": "HIGH"
+                    }
+                  ]
+                },
+                {
+                  "id": "fast",
+                  "label": "fast",
+                  "kind": "toggle",
+                  "value": "off",
+                  "options": [
+                    {
+                      "value": "on",
+                      "label": "On"
+                    },
+                    {
+                      "value": "off",
+                      "label": "Off"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "opencode": [
+            {
+              "id": "opencode:zen-1",
+              "harness": "opencode",
+              "name": "Zen 1",
+              "nativeId": "opencode/zen-1",
+              "settings": [
+                {
+                  "id": "variant",
+                  "label": "variant",
+                  "kind": "select",
+                  "value": "default",
+                  "options": [
+                    {
+                      "value": "default",
+                      "label": "DEFAULT"
+                    },
+                    {
+                      "value": "max",
+                      "label": "MAX"
+                    }
+                  ]
+                },
+                {
+                  "id": "agent",
+                  "label": "agent",
+                  "kind": "select",
+                  "value": "build",
+                  "options": [
+                    {
+                      "value": "build",
+                      "label": "BUILD"
+                    },
+                    {
+                      "value": "plan",
+                      "label": "PLAN"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "opencode:or-claude",
+              "harness": "opencode",
+              "name": "Claude via OpenRouter",
+              "nativeId": "openrouter/anthropic/claude"
+            },
+            {
+              "id": "opencode:acme-x",
+              "harness": "opencode",
+              "name": "Acme X",
+              "nativeId": "acme-labs/x"
+            },
+            {
+              "id": "opencode:zen-2",
+              "harness": "opencode",
+              "name": "Zen 2",
+              "nativeId": "opencode/zen-2"
+            },
+            {
+              "id": "opencode:bare",
+              "harness": "opencode",
+              "name": "Bare",
+              "nativeId": "bare"
+            }
+          ],
+          "pi": [
+            {
+              "id": "pi:kimi",
+              "harness": "pi",
+              "name": "Kimi",
+              "nativeId": "kimi-coding/k2",
+              "provider": {
+                "id": "moonshot",
+                "name": "Moonshot Given"
+              }
+            },
+            {
+              "id": "pi:grok",
+              "harness": "pi",
+              "name": "Grok",
+              "nativeId": "xai/grok-5"
+            }
+          ]
+        },
+        "harnesses": [
+          "claude",
+          "codex",
+          "opencode",
+          "pi"
+        ],
+        "favorites": []
+      }
+    },
+    "output": {
+      "shown": "claude",
+      "searchable": false,
+      "needle": "",
+      "harnesses": [
+        "claude",
+        "codex",
+        "opencode",
+        "pi"
+      ],
+      "groups": [
+        {
+          "id": "",
+          "models": [
+            {
+              "model": {
+                "id": "claude:opus",
+                "harness": "claude",
+                "name": "Opus",
+                "settings": [
+                  {
+                    "id": "effort",
+                    "label": "effort",
+                    "kind": "select",
+                    "value": "high",
+                    "options": [
+                      {
+                        "value": "low",
+                        "label": "LOW"
+                      },
+                      {
+                        "value": "medium",
+                        "label": "MEDIUM"
+                      },
+                      {
+                        "value": "high",
+                        "label": "HIGH"
+                      },
+                      {
+                        "value": "xhigh",
+                        "label": "XHIGH"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "index": 0
+            },
+            {
+              "model": {
+                "id": "claude:sonnet",
+                "harness": "claude",
+                "name": "Sonnet",
+                "settings": [
+                  {
+                    "id": "effort",
+                    "label": "effort",
+                    "kind": "select",
+                    "value": "medium",
+                    "options": [
+                      {
+                        "value": "low",
+                        "label": "LOW"
+                      },
+                      {
+                        "value": "medium",
+                        "label": "MEDIUM"
+                      },
+                      {
+                        "value": "high",
+                        "label": "HIGH"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "index": 1
+            },
+            {
+              "model": {
+                "id": "claude:haiku",
+                "harness": "claude",
+                "name": "Haiku"
+              },
+              "index": 2
+            }
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "id": "claude:opus",
+          "harness": "claude",
+          "name": "Opus",
+          "settings": [
+            {
+              "id": "effort",
+              "label": "effort",
+              "kind": "select",
+              "value": "high",
+              "options": [
+                {
+                  "value": "low",
+                  "label": "LOW"
+                },
+                {
+                  "value": "medium",
+                  "label": "MEDIUM"
+                },
+                {
+                  "value": "high",
+                  "label": "HIGH"
+                },
+                {
+                  "value": "xhigh",
+                  "label": "XHIGH"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "claude:sonnet",
+          "harness": "claude",
+          "name": "Sonnet",
+          "settings": [
+            {
+              "id": "effort",
+              "label": "effort",
+              "kind": "select",
+              "value": "medium",
+              "options": [
+                {
+                  "value": "low",
+                  "label": "LOW"
+                },
+                {
+                  "value": "medium",
+                  "label": "MEDIUM"
+                },
+                {
+                  "value": "high",
+                  "label": "HIGH"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "claude:haiku",
+          "harness": "claude",
+          "name": "Haiku"
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "view": {
+        "query": "",
+        "models": {
+          "claude": [
+            {
+              "id": "claude:opus",
+              "harness": "claude",
+              "name": "Opus",
+              "settings": [
+                {
+                  "id": "effort",
+                  "label": "effort",
+                  "kind": "select",
+                  "value": "high",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "LOW"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "MEDIUM"
+                    },
+                    {
+                      "value": "high",
+                      "label": "HIGH"
+                    },
+                    {
+                      "value": "xhigh",
+                      "label": "XHIGH"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "claude:sonnet",
+              "harness": "claude",
+              "name": "Sonnet",
+              "settings": [
+                {
+                  "id": "effort",
+                  "label": "effort",
+                  "kind": "select",
+                  "value": "medium",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "LOW"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "MEDIUM"
+                    },
+                    {
+                      "value": "high",
+                      "label": "HIGH"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "claude:haiku",
+              "harness": "claude",
+              "name": "Haiku"
+            }
+          ],
+          "codex": [
+            {
+              "id": "codex:gpt-6",
+              "harness": "codex",
+              "name": "GPT-6",
+              "settings": [
+                {
+                  "id": "reasoning",
+                  "label": "reasoning",
+                  "kind": "select",
+                  "value": "medium",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "LOW"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "MEDIUM"
+                    },
+                    {
+                      "value": "high",
+                      "label": "HIGH"
+                    }
+                  ]
+                },
+                {
+                  "id": "fast",
+                  "label": "fast",
+                  "kind": "toggle",
+                  "value": "off",
+                  "options": [
+                    {
+                      "value": "on",
+                      "label": "On"
+                    },
+                    {
+                      "value": "off",
+                      "label": "Off"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "opencode": [
+            {
+              "id": "opencode:zen-1",
+              "harness": "opencode",
+              "name": "Zen 1",
+              "nativeId": "opencode/zen-1",
+              "settings": [
+                {
+                  "id": "variant",
+                  "label": "variant",
+                  "kind": "select",
+                  "value": "default",
+                  "options": [
+                    {
+                      "value": "default",
+                      "label": "DEFAULT"
+                    },
+                    {
+                      "value": "max",
+                      "label": "MAX"
+                    }
+                  ]
+                },
+                {
+                  "id": "agent",
+                  "label": "agent",
+                  "kind": "select",
+                  "value": "build",
+                  "options": [
+                    {
+                      "value": "build",
+                      "label": "BUILD"
+                    },
+                    {
+                      "value": "plan",
+                      "label": "PLAN"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "opencode:or-claude",
+              "harness": "opencode",
+              "name": "Claude via OpenRouter",
+              "nativeId": "openrouter/anthropic/claude"
+            },
+            {
+              "id": "opencode:acme-x",
+              "harness": "opencode",
+              "name": "Acme X",
+              "nativeId": "acme-labs/x"
+            },
+            {
+              "id": "opencode:zen-2",
+              "harness": "opencode",
+              "name": "Zen 2",
+              "nativeId": "opencode/zen-2"
+            },
+            {
+              "id": "opencode:bare",
+              "harness": "opencode",
+              "name": "Bare",
+              "nativeId": "bare"
+            }
+          ],
+          "pi": [
+            {
+              "id": "pi:kimi",
+              "harness": "pi",
+              "name": "Kimi",
+              "nativeId": "kimi-coding/k2",
+              "provider": {
+                "id": "moonshot",
+                "name": "Moonshot Given"
+              }
+            },
+            {
+              "id": "pi:grok",
+              "harness": "pi",
+              "name": "Grok",
+              "nativeId": "xai/grok-5"
+            }
+          ]
+        },
+        "harnesses": [
+          "codex",
+          "pi"
+        ],
+        "favorites": []
+      }
+    },
+    "output": {
+      "shown": "codex",
+      "searchable": false,
+      "needle": "",
+      "harnesses": [
+        "codex",
+        "pi"
+      ],
+      "groups": [
+        {
+          "id": "",
+          "models": [
+            {
+              "model": {
+                "id": "codex:gpt-6",
+                "harness": "codex",
+                "name": "GPT-6",
+                "settings": [
+                  {
+                    "id": "reasoning",
+                    "label": "reasoning",
+                    "kind": "select",
+                    "value": "medium",
+                    "options": [
+                      {
+                        "value": "low",
+                        "label": "LOW"
+                      },
+                      {
+                        "value": "medium",
+                        "label": "MEDIUM"
+                      },
+                      {
+                        "value": "high",
+                        "label": "HIGH"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "fast",
+                    "label": "fast",
+                    "kind": "toggle",
+                    "value": "off",
+                    "options": [
+                      {
+                        "value": "on",
+                        "label": "On"
+                      },
+                      {
+                        "value": "off",
+                        "label": "Off"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "index": 0
+            }
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "id": "codex:gpt-6",
+          "harness": "codex",
+          "name": "GPT-6",
+          "settings": [
+            {
+              "id": "reasoning",
+              "label": "reasoning",
+              "kind": "select",
+              "value": "medium",
+              "options": [
+                {
+                  "value": "low",
+                  "label": "LOW"
+                },
+                {
+                  "value": "medium",
+                  "label": "MEDIUM"
+                },
+                {
+                  "value": "high",
+                  "label": "HIGH"
+                }
+              ]
+            },
+            {
+              "id": "fast",
+              "label": "fast",
+              "kind": "toggle",
+              "value": "off",
+              "options": [
+                {
+                  "value": "on",
+                  "label": "On"
+                },
+                {
+                  "value": "off",
+                  "label": "Off"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "view": {
+        "query": "",
+        "models": {
+          "claude": [
+            {
+              "id": "claude:opus",
+              "harness": "claude",
+              "name": "Opus",
+              "settings": [
+                {
+                  "id": "effort",
+                  "label": "effort",
+                  "kind": "select",
+                  "value": "high",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "LOW"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "MEDIUM"
+                    },
+                    {
+                      "value": "high",
+                      "label": "HIGH"
+                    },
+                    {
+                      "value": "xhigh",
+                      "label": "XHIGH"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "claude:sonnet",
+              "harness": "claude",
+              "name": "Sonnet",
+              "settings": [
+                {
+                  "id": "effort",
+                  "label": "effort",
+                  "kind": "select",
+                  "value": "medium",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "LOW"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "MEDIUM"
+                    },
+                    {
+                      "value": "high",
+                      "label": "HIGH"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "claude:haiku",
+              "harness": "claude",
+              "name": "Haiku"
+            }
+          ],
+          "codex": [
+            {
+              "id": "codex:gpt-6",
+              "harness": "codex",
+              "name": "GPT-6",
+              "settings": [
+                {
+                  "id": "reasoning",
+                  "label": "reasoning",
+                  "kind": "select",
+                  "value": "medium",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "LOW"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "MEDIUM"
+                    },
+                    {
+                      "value": "high",
+                      "label": "HIGH"
+                    }
+                  ]
+                },
+                {
+                  "id": "fast",
+                  "label": "fast",
+                  "kind": "toggle",
+                  "value": "off",
+                  "options": [
+                    {
+                      "value": "on",
+                      "label": "On"
+                    },
+                    {
+                      "value": "off",
+                      "label": "Off"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "opencode": [
+            {
+              "id": "opencode:zen-1",
+              "harness": "opencode",
+              "name": "Zen 1",
+              "nativeId": "opencode/zen-1",
+              "settings": [
+                {
+                  "id": "variant",
+                  "label": "variant",
+                  "kind": "select",
+                  "value": "default",
+                  "options": [
+                    {
+                      "value": "default",
+                      "label": "DEFAULT"
+                    },
+                    {
+                      "value": "max",
+                      "label": "MAX"
+                    }
+                  ]
+                },
+                {
+                  "id": "agent",
+                  "label": "agent",
+                  "kind": "select",
+                  "value": "build",
+                  "options": [
+                    {
+                      "value": "build",
+                      "label": "BUILD"
+                    },
+                    {
+                      "value": "plan",
+                      "label": "PLAN"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "opencode:or-claude",
+              "harness": "opencode",
+              "name": "Claude via OpenRouter",
+              "nativeId": "openrouter/anthropic/claude"
+            },
+            {
+              "id": "opencode:acme-x",
+              "harness": "opencode",
+              "name": "Acme X",
+              "nativeId": "acme-labs/x"
+            },
+            {
+              "id": "opencode:zen-2",
+              "harness": "opencode",
+              "name": "Zen 2",
+              "nativeId": "opencode/zen-2"
+            },
+            {
+              "id": "opencode:bare",
+              "harness": "opencode",
+              "name": "Bare",
+              "nativeId": "bare"
+            }
+          ],
+          "pi": [
+            {
+              "id": "pi:kimi",
+              "harness": "pi",
+              "name": "Kimi",
+              "nativeId": "kimi-coding/k2",
+              "provider": {
+                "id": "moonshot",
+                "name": "Moonshot Given"
+              }
+            },
+            {
+              "id": "pi:grok",
+              "harness": "pi",
+              "name": "Grok",
+              "nativeId": "xai/grok-5"
+            }
+          ]
+        },
+        "harnesses": [],
+        "favorites": []
+      }
+    },
+    "output": {
+      "shown": "favorites",
+      "searchable": false,
+      "needle": "",
+      "harnesses": [],
+      "groups": [],
+      "rows": []
+    }
+  },
+  {
+    "input": {
+      "view": {
+        "query": "",
+        "models": {
+          "claude": [
+            {
+              "id": "claude:opus",
+              "harness": "claude",
+              "name": "Opus",
+              "settings": [
+                {
+                  "id": "effort",
+                  "label": "effort",
+                  "kind": "select",
+                  "value": "high",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "LOW"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "MEDIUM"
+                    },
+                    {
+                      "value": "high",
+                      "label": "HIGH"
+                    },
+                    {
+                      "value": "xhigh",
+                      "label": "XHIGH"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "claude:sonnet",
+              "harness": "claude",
+              "name": "Sonnet",
+              "settings": [
+                {
+                  "id": "effort",
+                  "label": "effort",
+                  "kind": "select",
+                  "value": "medium",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "LOW"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "MEDIUM"
+                    },
+                    {
+                      "value": "high",
+                      "label": "HIGH"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "claude:haiku",
+              "harness": "claude",
+              "name": "Haiku"
+            }
+          ],
+          "codex": [
+            {
+              "id": "codex:gpt-6",
+              "harness": "codex",
+              "name": "GPT-6",
+              "settings": [
+                {
+                  "id": "reasoning",
+                  "label": "reasoning",
+                  "kind": "select",
+                  "value": "medium",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "LOW"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "MEDIUM"
+                    },
+                    {
+                      "value": "high",
+                      "label": "HIGH"
+                    }
+                  ]
+                },
+                {
+                  "id": "fast",
+                  "label": "fast",
+                  "kind": "toggle",
+                  "value": "off",
+                  "options": [
+                    {
+                      "value": "on",
+                      "label": "On"
+                    },
+                    {
+                      "value": "off",
+                      "label": "Off"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "opencode": [
+            {
+              "id": "opencode:zen-1",
+              "harness": "opencode",
+              "name": "Zen 1",
+              "nativeId": "opencode/zen-1",
+              "settings": [
+                {
+                  "id": "variant",
+                  "label": "variant",
+                  "kind": "select",
+                  "value": "default",
+                  "options": [
+                    {
+                      "value": "default",
+                      "label": "DEFAULT"
+                    },
+                    {
+                      "value": "max",
+                      "label": "MAX"
+                    }
+                  ]
+                },
+                {
+                  "id": "agent",
+                  "label": "agent",
+                  "kind": "select",
+                  "value": "build",
+                  "options": [
+                    {
+                      "value": "build",
+                      "label": "BUILD"
+                    },
+                    {
+                      "value": "plan",
+                      "label": "PLAN"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "opencode:or-claude",
+              "harness": "opencode",
+              "name": "Claude via OpenRouter",
+              "nativeId": "openrouter/anthropic/claude"
+            },
+            {
+              "id": "opencode:acme-x",
+              "harness": "opencode",
+              "name": "Acme X",
+              "nativeId": "acme-labs/x"
+            },
+            {
+              "id": "opencode:zen-2",
+              "harness": "opencode",
+              "name": "Zen 2",
+              "nativeId": "opencode/zen-2"
+            },
+            {
+              "id": "opencode:bare",
+              "harness": "opencode",
+              "name": "Bare",
+              "nativeId": "bare"
+            }
+          ],
+          "pi": [
+            {
+              "id": "pi:kimi",
+              "harness": "pi",
+              "name": "Kimi",
+              "nativeId": "kimi-coding/k2",
+              "provider": {
+                "id": "moonshot",
+                "name": "Moonshot Given"
+              }
+            },
+            {
+              "id": "pi:grok",
+              "harness": "pi",
+              "name": "Grok",
+              "nativeId": "xai/grok-5"
+            }
+          ]
+        },
+        "harnesses": [
+          "claude",
+          "codex",
+          "opencode",
+          "pi"
+        ],
+        "favorites": [
+          "claude:sonnet"
+        ],
+        "current": {
+          "id": "claude:sonnet",
+          "harness": "claude"
+        }
+      }
+    },
+    "output": {
+      "shown": "favorites",
+      "searchable": false,
+      "needle": "",
+      "harnesses": [
+        "claude",
+        "codex",
+        "opencode",
+        "pi"
+      ],
+      "groups": [
+        {
+          "id": "",
+          "models": [
+            {
+              "model": {
+                "id": "claude:sonnet",
+                "harness": "claude",
+                "name": "Sonnet",
+                "settings": [
+                  {
+                    "id": "effort",
+                    "label": "effort",
+                    "kind": "select",
+                    "value": "medium",
+                    "options": [
+                      {
+                        "value": "low",
+                        "label": "LOW"
+                      },
+                      {
+                        "value": "medium",
+                        "label": "MEDIUM"
+                      },
+                      {
+                        "value": "high",
+                        "label": "HIGH"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "index": 0
+            }
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "id": "claude:sonnet",
+          "harness": "claude",
+          "name": "Sonnet",
+          "settings": [
+            {
+              "id": "effort",
+              "label": "effort",
+              "kind": "select",
+              "value": "medium",
+              "options": [
+                {
+                  "value": "low",
+                  "label": "LOW"
+                },
+                {
+                  "value": "medium",
+                  "label": "MEDIUM"
+                },
+                {
+                  "value": "high",
+                  "label": "HIGH"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "view": {
+        "query": "",
+        "models": {
+          "claude": [
+            {
+              "id": "claude:opus",
+              "harness": "claude",
+              "name": "Opus",
+              "settings": [
+                {
+                  "id": "effort",
+                  "label": "effort",
+                  "kind": "select",
+                  "value": "high",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "LOW"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "MEDIUM"
+                    },
+                    {
+                      "value": "high",
+                      "label": "HIGH"
+                    },
+                    {
+                      "value": "xhigh",
+                      "label": "XHIGH"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "claude:sonnet",
+              "harness": "claude",
+              "name": "Sonnet",
+              "settings": [
+                {
+                  "id": "effort",
+                  "label": "effort",
+                  "kind": "select",
+                  "value": "medium",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "LOW"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "MEDIUM"
+                    },
+                    {
+                      "value": "high",
+                      "label": "HIGH"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "claude:haiku",
+              "harness": "claude",
+              "name": "Haiku"
+            }
+          ],
+          "codex": [
+            {
+              "id": "codex:gpt-6",
+              "harness": "codex",
+              "name": "GPT-6",
+              "settings": [
+                {
+                  "id": "reasoning",
+                  "label": "reasoning",
+                  "kind": "select",
+                  "value": "medium",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "LOW"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "MEDIUM"
+                    },
+                    {
+                      "value": "high",
+                      "label": "HIGH"
+                    }
+                  ]
+                },
+                {
+                  "id": "fast",
+                  "label": "fast",
+                  "kind": "toggle",
+                  "value": "off",
+                  "options": [
+                    {
+                      "value": "on",
+                      "label": "On"
+                    },
+                    {
+                      "value": "off",
+                      "label": "Off"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "opencode": [
+            {
+              "id": "opencode:zen-1",
+              "harness": "opencode",
+              "name": "Zen 1",
+              "nativeId": "opencode/zen-1",
+              "settings": [
+                {
+                  "id": "variant",
+                  "label": "variant",
+                  "kind": "select",
+                  "value": "default",
+                  "options": [
+                    {
+                      "value": "default",
+                      "label": "DEFAULT"
+                    },
+                    {
+                      "value": "max",
+                      "label": "MAX"
+                    }
+                  ]
+                },
+                {
+                  "id": "agent",
+                  "label": "agent",
+                  "kind": "select",
+                  "value": "build",
+                  "options": [
+                    {
+                      "value": "build",
+                      "label": "BUILD"
+                    },
+                    {
+                      "value": "plan",
+                      "label": "PLAN"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "opencode:or-claude",
+              "harness": "opencode",
+              "name": "Claude via OpenRouter",
+              "nativeId": "openrouter/anthropic/claude"
+            },
+            {
+              "id": "opencode:acme-x",
+              "harness": "opencode",
+              "name": "Acme X",
+              "nativeId": "acme-labs/x"
+            },
+            {
+              "id": "opencode:zen-2",
+              "harness": "opencode",
+              "name": "Zen 2",
+              "nativeId": "opencode/zen-2"
+            },
+            {
+              "id": "opencode:bare",
+              "harness": "opencode",
+              "name": "Bare",
+              "nativeId": "bare"
+            }
+          ],
+          "pi": [
+            {
+              "id": "pi:kimi",
+              "harness": "pi",
+              "name": "Kimi",
+              "nativeId": "kimi-coding/k2",
+              "provider": {
+                "id": "moonshot",
+                "name": "Moonshot Given"
+              }
+            },
+            {
+              "id": "pi:grok",
+              "harness": "pi",
+              "name": "Grok",
+              "nativeId": "xai/grok-5"
+            }
+          ]
+        },
+        "harnesses": [
+          "claude",
+          "codex",
+          "opencode",
+          "pi"
+        ],
+        "favorites": [
+          "claude:opus"
+        ],
+        "current": {
+          "id": "codex:gpt-6",
+          "harness": "codex"
+        }
+      }
+    },
+    "output": {
+      "shown": "codex",
+      "searchable": false,
+      "needle": "",
+      "harnesses": [
+        "claude",
+        "codex",
+        "opencode",
+        "pi"
+      ],
+      "groups": [
+        {
+          "id": "",
+          "models": [
+            {
+              "model": {
+                "id": "codex:gpt-6",
+                "harness": "codex",
+                "name": "GPT-6",
+                "settings": [
+                  {
+                    "id": "reasoning",
+                    "label": "reasoning",
+                    "kind": "select",
+                    "value": "medium",
+                    "options": [
+                      {
+                        "value": "low",
+                        "label": "LOW"
+                      },
+                      {
+                        "value": "medium",
+                        "label": "MEDIUM"
+                      },
+                      {
+                        "value": "high",
+                        "label": "HIGH"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "fast",
+                    "label": "fast",
+                    "kind": "toggle",
+                    "value": "off",
+                    "options": [
+                      {
+                        "value": "on",
+                        "label": "On"
+                      },
+                      {
+                        "value": "off",
+                        "label": "Off"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "index": 0
+            }
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "id": "codex:gpt-6",
+          "harness": "codex",
+          "name": "GPT-6",
+          "settings": [
+            {
+              "id": "reasoning",
+              "label": "reasoning",
+              "kind": "select",
+              "value": "medium",
+              "options": [
+                {
+                  "value": "low",
+                  "label": "LOW"
+                },
+                {
+                  "value": "medium",
+                  "label": "MEDIUM"
+                },
+                {
+                  "value": "high",
+                  "label": "HIGH"
+                }
+              ]
+            },
+            {
+              "id": "fast",
+              "label": "fast",
+              "kind": "toggle",
+              "value": "off",
+              "options": [
+                {
+                  "value": "on",
+                  "label": "On"
+                },
+                {
+                  "value": "off",
+                  "label": "Off"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "view": {
+        "query": "",
+        "models": {
+          "claude": [
+            {
+              "id": "claude:opus",
+              "harness": "claude",
+              "name": "Opus",
+              "settings": [
+                {
+                  "id": "effort",
+                  "label": "effort",
+                  "kind": "select",
+                  "value": "high",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "LOW"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "MEDIUM"
+                    },
+                    {
+                      "value": "high",
+                      "label": "HIGH"
+                    },
+                    {
+                      "value": "xhigh",
+                      "label": "XHIGH"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "claude:sonnet",
+              "harness": "claude",
+              "name": "Sonnet",
+              "settings": [
+                {
+                  "id": "effort",
+                  "label": "effort",
+                  "kind": "select",
+                  "value": "medium",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "LOW"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "MEDIUM"
+                    },
+                    {
+                      "value": "high",
+                      "label": "HIGH"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "claude:haiku",
+              "harness": "claude",
+              "name": "Haiku"
+            }
+          ],
+          "codex": [
+            {
+              "id": "codex:gpt-6",
+              "harness": "codex",
+              "name": "GPT-6",
+              "settings": [
+                {
+                  "id": "reasoning",
+                  "label": "reasoning",
+                  "kind": "select",
+                  "value": "medium",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "LOW"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "MEDIUM"
+                    },
+                    {
+                      "value": "high",
+                      "label": "HIGH"
+                    }
+                  ]
+                },
+                {
+                  "id": "fast",
+                  "label": "fast",
+                  "kind": "toggle",
+                  "value": "off",
+                  "options": [
+                    {
+                      "value": "on",
+                      "label": "On"
+                    },
+                    {
+                      "value": "off",
+                      "label": "Off"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "opencode": [
+            {
+              "id": "opencode:zen-1",
+              "harness": "opencode",
+              "name": "Zen 1",
+              "nativeId": "opencode/zen-1",
+              "settings": [
+                {
+                  "id": "variant",
+                  "label": "variant",
+                  "kind": "select",
+                  "value": "default",
+                  "options": [
+                    {
+                      "value": "default",
+                      "label": "DEFAULT"
+                    },
+                    {
+                      "value": "max",
+                      "label": "MAX"
+                    }
+                  ]
+                },
+                {
+                  "id": "agent",
+                  "label": "agent",
+                  "kind": "select",
+                  "value": "build",
+                  "options": [
+                    {
+                      "value": "build",
+                      "label": "BUILD"
+                    },
+                    {
+                      "value": "plan",
+                      "label": "PLAN"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "opencode:or-claude",
+              "harness": "opencode",
+              "name": "Claude via OpenRouter",
+              "nativeId": "openrouter/anthropic/claude"
+            },
+            {
+              "id": "opencode:acme-x",
+              "harness": "opencode",
+              "name": "Acme X",
+              "nativeId": "acme-labs/x"
+            },
+            {
+              "id": "opencode:zen-2",
+              "harness": "opencode",
+              "name": "Zen 2",
+              "nativeId": "opencode/zen-2"
+            },
+            {
+              "id": "opencode:bare",
+              "harness": "opencode",
+              "name": "Bare",
+              "nativeId": "bare"
+            }
+          ],
+          "pi": [
+            {
+              "id": "pi:kimi",
+              "harness": "pi",
+              "name": "Kimi",
+              "nativeId": "kimi-coding/k2",
+              "provider": {
+                "id": "moonshot",
+                "name": "Moonshot Given"
+              }
+            },
+            {
+              "id": "pi:grok",
+              "harness": "pi",
+              "name": "Grok",
+              "nativeId": "xai/grok-5"
+            }
+          ]
+        },
+        "harnesses": [
+          "claude"
+        ],
+        "favorites": [],
+        "current": {
+          "id": "codex:gpt-6",
+          "harness": "codex"
+        }
+      }
+    },
+    "output": {
+      "shown": "favorites",
+      "searchable": false,
+      "needle": "",
+      "harnesses": [
+        "claude"
+      ],
+      "groups": [],
+      "rows": []
+    }
+  },
+  {
+    "input": {
+      "view": {
+        "tab": "favorites",
+        "query": "",
+        "models": {
+          "claude": [
+            {
+              "id": "claude:opus",
+              "harness": "claude",
+              "name": "Opus",
+              "settings": [
+                {
+                  "id": "effort",
+                  "label": "effort",
+                  "kind": "select",
+                  "value": "high",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "LOW"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "MEDIUM"
+                    },
+                    {
+                      "value": "high",
+                      "label": "HIGH"
+                    },
+                    {
+                      "value": "xhigh",
+                      "label": "XHIGH"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "claude:sonnet",
+              "harness": "claude",
+              "name": "Sonnet",
+              "settings": [
+                {
+                  "id": "effort",
+                  "label": "effort",
+                  "kind": "select",
+                  "value": "medium",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "LOW"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "MEDIUM"
+                    },
+                    {
+                      "value": "high",
+                      "label": "HIGH"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "claude:haiku",
+              "harness": "claude",
+              "name": "Haiku"
+            }
+          ],
+          "codex": [
+            {
+              "id": "codex:gpt-6",
+              "harness": "codex",
+              "name": "GPT-6",
+              "settings": [
+                {
+                  "id": "reasoning",
+                  "label": "reasoning",
+                  "kind": "select",
+                  "value": "medium",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "LOW"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "MEDIUM"
+                    },
+                    {
+                      "value": "high",
+                      "label": "HIGH"
+                    }
+                  ]
+                },
+                {
+                  "id": "fast",
+                  "label": "fast",
+                  "kind": "toggle",
+                  "value": "off",
+                  "options": [
+                    {
+                      "value": "on",
+                      "label": "On"
+                    },
+                    {
+                      "value": "off",
+                      "label": "Off"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "opencode": [
+            {
+              "id": "opencode:zen-1",
+              "harness": "opencode",
+              "name": "Zen 1",
+              "nativeId": "opencode/zen-1",
+              "settings": [
+                {
+                  "id": "variant",
+                  "label": "variant",
+                  "kind": "select",
+                  "value": "default",
+                  "options": [
+                    {
+                      "value": "default",
+                      "label": "DEFAULT"
+                    },
+                    {
+                      "value": "max",
+                      "label": "MAX"
+                    }
+                  ]
+                },
+                {
+                  "id": "agent",
+                  "label": "agent",
+                  "kind": "select",
+                  "value": "build",
+                  "options": [
+                    {
+                      "value": "build",
+                      "label": "BUILD"
+                    },
+                    {
+                      "value": "plan",
+                      "label": "PLAN"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "opencode:or-claude",
+              "harness": "opencode",
+              "name": "Claude via OpenRouter",
+              "nativeId": "openrouter/anthropic/claude"
+            },
+            {
+              "id": "opencode:acme-x",
+              "harness": "opencode",
+              "name": "Acme X",
+              "nativeId": "acme-labs/x"
+            },
+            {
+              "id": "opencode:zen-2",
+              "harness": "opencode",
+              "name": "Zen 2",
+              "nativeId": "opencode/zen-2"
+            },
+            {
+              "id": "opencode:bare",
+              "harness": "opencode",
+              "name": "Bare",
+              "nativeId": "bare"
+            }
+          ],
+          "pi": [
+            {
+              "id": "pi:kimi",
+              "harness": "pi",
+              "name": "Kimi",
+              "nativeId": "kimi-coding/k2",
+              "provider": {
+                "id": "moonshot",
+                "name": "Moonshot Given"
+              }
+            },
+            {
+              "id": "pi:grok",
+              "harness": "pi",
+              "name": "Grok",
+              "nativeId": "xai/grok-5"
+            }
+          ]
+        },
+        "harnesses": [
+          "claude",
+          "pi"
+        ],
+        "favorites": [
+          "codex:gpt-6",
+          "pi:grok",
+          "claude:gone",
+          "claude:opus"
+        ]
+      }
+    },
+    "output": {
+      "shown": "favorites",
+      "searchable": false,
+      "needle": "",
+      "harnesses": [
+        "claude",
+        "pi"
+      ],
+      "groups": [
+        {
+          "id": "",
+          "models": [
+            {
+              "model": {
+                "id": "pi:grok",
+                "harness": "pi",
+                "name": "Grok",
+                "nativeId": "xai/grok-5"
+              },
+              "index": 0
+            },
+            {
+              "model": {
+                "id": "claude:opus",
+                "harness": "claude",
+                "name": "Opus",
+                "settings": [
+                  {
+                    "id": "effort",
+                    "label": "effort",
+                    "kind": "select",
+                    "value": "high",
+                    "options": [
+                      {
+                        "value": "low",
+                        "label": "LOW"
+                      },
+                      {
+                        "value": "medium",
+                        "label": "MEDIUM"
+                      },
+                      {
+                        "value": "high",
+                        "label": "HIGH"
+                      },
+                      {
+                        "value": "xhigh",
+                        "label": "XHIGH"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "index": 1
+            }
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "id": "pi:grok",
+          "harness": "pi",
+          "name": "Grok",
+          "nativeId": "xai/grok-5"
+        },
+        {
+          "id": "claude:opus",
+          "harness": "claude",
+          "name": "Opus",
+          "settings": [
+            {
+              "id": "effort",
+              "label": "effort",
+              "kind": "select",
+              "value": "high",
+              "options": [
+                {
+                  "value": "low",
+                  "label": "LOW"
+                },
+                {
+                  "value": "medium",
+                  "label": "MEDIUM"
+                },
+                {
+                  "value": "high",
+                  "label": "HIGH"
+                },
+                {
+                  "value": "xhigh",
+                  "label": "XHIGH"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "view": {
+        "tab": "opencode",
+        "query": "",
+        "models": {
+          "claude": [
+            {
+              "id": "claude:opus",
+              "harness": "claude",
+              "name": "Opus",
+              "settings": [
+                {
+                  "id": "effort",
+                  "label": "effort",
+                  "kind": "select",
+                  "value": "high",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "LOW"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "MEDIUM"
+                    },
+                    {
+                      "value": "high",
+                      "label": "HIGH"
+                    },
+                    {
+                      "value": "xhigh",
+                      "label": "XHIGH"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "claude:sonnet",
+              "harness": "claude",
+              "name": "Sonnet",
+              "settings": [
+                {
+                  "id": "effort",
+                  "label": "effort",
+                  "kind": "select",
+                  "value": "medium",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "LOW"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "MEDIUM"
+                    },
+                    {
+                      "value": "high",
+                      "label": "HIGH"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "claude:haiku",
+              "harness": "claude",
+              "name": "Haiku"
+            }
+          ],
+          "codex": [
+            {
+              "id": "codex:gpt-6",
+              "harness": "codex",
+              "name": "GPT-6",
+              "settings": [
+                {
+                  "id": "reasoning",
+                  "label": "reasoning",
+                  "kind": "select",
+                  "value": "medium",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "LOW"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "MEDIUM"
+                    },
+                    {
+                      "value": "high",
+                      "label": "HIGH"
+                    }
+                  ]
+                },
+                {
+                  "id": "fast",
+                  "label": "fast",
+                  "kind": "toggle",
+                  "value": "off",
+                  "options": [
+                    {
+                      "value": "on",
+                      "label": "On"
+                    },
+                    {
+                      "value": "off",
+                      "label": "Off"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "opencode": [
+            {
+              "id": "opencode:zen-1",
+              "harness": "opencode",
+              "name": "Zen 1",
+              "nativeId": "opencode/zen-1",
+              "settings": [
+                {
+                  "id": "variant",
+                  "label": "variant",
+                  "kind": "select",
+                  "value": "default",
+                  "options": [
+                    {
+                      "value": "default",
+                      "label": "DEFAULT"
+                    },
+                    {
+                      "value": "max",
+                      "label": "MAX"
+                    }
+                  ]
+                },
+                {
+                  "id": "agent",
+                  "label": "agent",
+                  "kind": "select",
+                  "value": "build",
+                  "options": [
+                    {
+                      "value": "build",
+                      "label": "BUILD"
+                    },
+                    {
+                      "value": "plan",
+                      "label": "PLAN"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "opencode:or-claude",
+              "harness": "opencode",
+              "name": "Claude via OpenRouter",
+              "nativeId": "openrouter/anthropic/claude"
+            },
+            {
+              "id": "opencode:acme-x",
+              "harness": "opencode",
+              "name": "Acme X",
+              "nativeId": "acme-labs/x"
+            },
+            {
+              "id": "opencode:zen-2",
+              "harness": "opencode",
+              "name": "Zen 2",
+              "nativeId": "opencode/zen-2"
+            },
+            {
+              "id": "opencode:bare",
+              "harness": "opencode",
+              "name": "Bare",
+              "nativeId": "bare"
+            }
+          ],
+          "pi": [
+            {
+              "id": "pi:kimi",
+              "harness": "pi",
+              "name": "Kimi",
+              "nativeId": "kimi-coding/k2",
+              "provider": {
+                "id": "moonshot",
+                "name": "Moonshot Given"
+              }
+            },
+            {
+              "id": "pi:grok",
+              "harness": "pi",
+              "name": "Grok",
+              "nativeId": "xai/grok-5"
+            }
+          ]
+        },
+        "harnesses": [
+          "claude",
+          "codex",
+          "opencode",
+          "pi"
+        ],
+        "favorites": []
+      }
+    },
+    "output": {
+      "shown": "opencode",
+      "searchable": false,
+      "needle": "",
+      "harnesses": [
+        "claude",
+        "codex",
+        "opencode",
+        "pi"
+      ],
+      "groups": [
+        {
+          "id": "opencode",
+          "name": "OpenCode Zen",
+          "models": [
+            {
+              "model": {
+                "id": "opencode:zen-1",
+                "harness": "opencode",
+                "name": "Zen 1",
+                "nativeId": "opencode/zen-1",
+                "settings": [
+                  {
+                    "id": "variant",
+                    "label": "variant",
+                    "kind": "select",
+                    "value": "default",
+                    "options": [
+                      {
+                        "value": "default",
+                        "label": "DEFAULT"
+                      },
+                      {
+                        "value": "max",
+                        "label": "MAX"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "agent",
+                    "label": "agent",
+                    "kind": "select",
+                    "value": "build",
+                    "options": [
+                      {
+                        "value": "build",
+                        "label": "BUILD"
+                      },
+                      {
+                        "value": "plan",
+                        "label": "PLAN"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "index": 0
+            },
+            {
+              "model": {
+                "id": "opencode:zen-2",
+                "harness": "opencode",
+                "name": "Zen 2",
+                "nativeId": "opencode/zen-2"
+              },
+              "index": 1
+            }
+          ]
+        },
+        {
+          "id": "openrouter",
+          "name": "OpenRouter",
+          "models": [
+            {
+              "model": {
+                "id": "opencode:or-claude",
+                "harness": "opencode",
+                "name": "Claude via OpenRouter",
+                "nativeId": "openrouter/anthropic/claude"
+              },
+              "index": 2
+            }
+          ]
+        },
+        {
+          "id": "acme-labs",
+          "name": "Acme Labs",
+          "models": [
+            {
+              "model": {
+                "id": "opencode:acme-x",
+                "harness": "opencode",
+                "name": "Acme X",
+                "nativeId": "acme-labs/x"
+              },
+              "index": 3
+            }
+          ]
+        },
+        {
+          "id": "",
+          "name": "OpenCode",
+          "models": [
+            {
+              "model": {
+                "id": "opencode:bare",
+                "harness": "opencode",
+                "name": "Bare",
+                "nativeId": "bare"
+              },
+              "index": 4
+            }
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "id": "opencode:zen-1",
+          "harness": "opencode",
+          "name": "Zen 1",
+          "nativeId": "opencode/zen-1",
+          "settings": [
+            {
+              "id": "variant",
+              "label": "variant",
+              "kind": "select",
+              "value": "default",
+              "options": [
+                {
+                  "value": "default",
+                  "label": "DEFAULT"
+                },
+                {
+                  "value": "max",
+                  "label": "MAX"
+                }
+              ]
+            },
+            {
+              "id": "agent",
+              "label": "agent",
+              "kind": "select",
+              "value": "build",
+              "options": [
+                {
+                  "value": "build",
+                  "label": "BUILD"
+                },
+                {
+                  "value": "plan",
+                  "label": "PLAN"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "opencode:zen-2",
+          "harness": "opencode",
+          "name": "Zen 2",
+          "nativeId": "opencode/zen-2"
+        },
+        {
+          "id": "opencode:or-claude",
+          "harness": "opencode",
+          "name": "Claude via OpenRouter",
+          "nativeId": "openrouter/anthropic/claude"
+        },
+        {
+          "id": "opencode:acme-x",
+          "harness": "opencode",
+          "name": "Acme X",
+          "nativeId": "acme-labs/x"
+        },
+        {
+          "id": "opencode:bare",
+          "harness": "opencode",
+          "name": "Bare",
+          "nativeId": "bare"
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "view": {
+        "tab": "opencode",
+        "query": "",
+        "models": {
+          "claude": [
+            {
+              "id": "claude:opus",
+              "harness": "claude",
+              "name": "Opus",
+              "settings": [
+                {
+                  "id": "effort",
+                  "label": "effort",
+                  "kind": "select",
+                  "value": "high",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "LOW"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "MEDIUM"
+                    },
+                    {
+                      "value": "high",
+                      "label": "HIGH"
+                    },
+                    {
+                      "value": "xhigh",
+                      "label": "XHIGH"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "claude:sonnet",
+              "harness": "claude",
+              "name": "Sonnet",
+              "settings": [
+                {
+                  "id": "effort",
+                  "label": "effort",
+                  "kind": "select",
+                  "value": "medium",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "LOW"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "MEDIUM"
+                    },
+                    {
+                      "value": "high",
+                      "label": "HIGH"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "claude:haiku",
+              "harness": "claude",
+              "name": "Haiku"
+            }
+          ],
+          "codex": [
+            {
+              "id": "codex:gpt-6",
+              "harness": "codex",
+              "name": "GPT-6",
+              "settings": [
+                {
+                  "id": "reasoning",
+                  "label": "reasoning",
+                  "kind": "select",
+                  "value": "medium",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "LOW"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "MEDIUM"
+                    },
+                    {
+                      "value": "high",
+                      "label": "HIGH"
+                    }
+                  ]
+                },
+                {
+                  "id": "fast",
+                  "label": "fast",
+                  "kind": "toggle",
+                  "value": "off",
+                  "options": [
+                    {
+                      "value": "on",
+                      "label": "On"
+                    },
+                    {
+                      "value": "off",
+                      "label": "Off"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "opencode": [
+            {
+              "id": "opencode:zen-1",
+              "harness": "opencode",
+              "name": "Zen 1",
+              "nativeId": "opencode/zen-1",
+              "settings": [
+                {
+                  "id": "variant",
+                  "label": "variant",
+                  "kind": "select",
+                  "value": "default",
+                  "options": [
+                    {
+                      "value": "default",
+                      "label": "DEFAULT"
+                    },
+                    {
+                      "value": "max",
+                      "label": "MAX"
+                    }
+                  ]
+                },
+                {
+                  "id": "agent",
+                  "label": "agent",
+                  "kind": "select",
+                  "value": "build",
+                  "options": [
+                    {
+                      "value": "build",
+                      "label": "BUILD"
+                    },
+                    {
+                      "value": "plan",
+                      "label": "PLAN"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "opencode:or-claude",
+              "harness": "opencode",
+              "name": "Claude via OpenRouter",
+              "nativeId": "openrouter/anthropic/claude"
+            },
+            {
+              "id": "opencode:acme-x",
+              "harness": "opencode",
+              "name": "Acme X",
+              "nativeId": "acme-labs/x"
+            },
+            {
+              "id": "opencode:zen-2",
+              "harness": "opencode",
+              "name": "Zen 2",
+              "nativeId": "opencode/zen-2"
+            },
+            {
+              "id": "opencode:bare",
+              "harness": "opencode",
+              "name": "Bare",
+              "nativeId": "bare"
+            }
+          ],
+          "pi": [
+            {
+              "id": "pi:kimi",
+              "harness": "pi",
+              "name": "Kimi",
+              "nativeId": "kimi-coding/k2",
+              "provider": {
+                "id": "moonshot",
+                "name": "Moonshot Given"
+              }
+            },
+            {
+              "id": "pi:grok",
+              "harness": "pi",
+              "name": "Grok",
+              "nativeId": "xai/grok-5"
+            }
+          ]
+        },
+        "harnesses": [
+          "claude"
+        ],
+        "favorites": []
+      }
+    },
+    "output": {
+      "shown": "favorites",
+      "searchable": false,
+      "needle": "",
+      "harnesses": [
+        "claude"
+      ],
+      "groups": [],
+      "rows": []
+    }
+  },
+  {
+    "input": {
+      "view": {
+        "tab": "pi",
+        "query": "zen",
+        "models": {
+          "claude": [
+            {
+              "id": "claude:opus",
+              "harness": "claude",
+              "name": "Opus",
+              "settings": [
+                {
+                  "id": "effort",
+                  "label": "effort",
+                  "kind": "select",
+                  "value": "high",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "LOW"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "MEDIUM"
+                    },
+                    {
+                      "value": "high",
+                      "label": "HIGH"
+                    },
+                    {
+                      "value": "xhigh",
+                      "label": "XHIGH"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "claude:sonnet",
+              "harness": "claude",
+              "name": "Sonnet",
+              "settings": [
+                {
+                  "id": "effort",
+                  "label": "effort",
+                  "kind": "select",
+                  "value": "medium",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "LOW"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "MEDIUM"
+                    },
+                    {
+                      "value": "high",
+                      "label": "HIGH"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "claude:haiku",
+              "harness": "claude",
+              "name": "Haiku"
+            }
+          ],
+          "codex": [
+            {
+              "id": "codex:gpt-6",
+              "harness": "codex",
+              "name": "GPT-6",
+              "settings": [
+                {
+                  "id": "reasoning",
+                  "label": "reasoning",
+                  "kind": "select",
+                  "value": "medium",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "LOW"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "MEDIUM"
+                    },
+                    {
+                      "value": "high",
+                      "label": "HIGH"
+                    }
+                  ]
+                },
+                {
+                  "id": "fast",
+                  "label": "fast",
+                  "kind": "toggle",
+                  "value": "off",
+                  "options": [
+                    {
+                      "value": "on",
+                      "label": "On"
+                    },
+                    {
+                      "value": "off",
+                      "label": "Off"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "opencode": [
+            {
+              "id": "opencode:zen-1",
+              "harness": "opencode",
+              "name": "Zen 1",
+              "nativeId": "opencode/zen-1",
+              "settings": [
+                {
+                  "id": "variant",
+                  "label": "variant",
+                  "kind": "select",
+                  "value": "default",
+                  "options": [
+                    {
+                      "value": "default",
+                      "label": "DEFAULT"
+                    },
+                    {
+                      "value": "max",
+                      "label": "MAX"
+                    }
+                  ]
+                },
+                {
+                  "id": "agent",
+                  "label": "agent",
+                  "kind": "select",
+                  "value": "build",
+                  "options": [
+                    {
+                      "value": "build",
+                      "label": "BUILD"
+                    },
+                    {
+                      "value": "plan",
+                      "label": "PLAN"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "opencode:or-claude",
+              "harness": "opencode",
+              "name": "Claude via OpenRouter",
+              "nativeId": "openrouter/anthropic/claude"
+            },
+            {
+              "id": "opencode:acme-x",
+              "harness": "opencode",
+              "name": "Acme X",
+              "nativeId": "acme-labs/x"
+            },
+            {
+              "id": "opencode:zen-2",
+              "harness": "opencode",
+              "name": "Zen 2",
+              "nativeId": "opencode/zen-2"
+            },
+            {
+              "id": "opencode:bare",
+              "harness": "opencode",
+              "name": "Bare",
+              "nativeId": "bare"
+            }
+          ],
+          "pi": [
+            {
+              "id": "pi:kimi",
+              "harness": "pi",
+              "name": "Kimi",
+              "nativeId": "kimi-coding/k2",
+              "provider": {
+                "id": "moonshot",
+                "name": "Moonshot Given"
+              }
+            },
+            {
+              "id": "pi:grok",
+              "harness": "pi",
+              "name": "Grok",
+              "nativeId": "xai/grok-5"
+            }
+          ]
+        },
+        "harnesses": [
+          "claude",
+          "codex",
+          "opencode",
+          "pi"
+        ],
+        "favorites": []
+      }
+    },
+    "output": {
+      "shown": "pi",
+      "searchable": false,
+      "needle": "",
+      "harnesses": [
+        "claude",
+        "codex",
+        "opencode",
+        "pi"
+      ],
+      "groups": [
+        {
+          "id": "moonshot",
+          "name": "Moonshot Given",
+          "models": [
+            {
+              "model": {
+                "id": "pi:kimi",
+                "harness": "pi",
+                "name": "Kimi",
+                "nativeId": "kimi-coding/k2",
+                "provider": {
+                  "id": "moonshot",
+                  "name": "Moonshot Given"
+                }
+              },
+              "index": 0
+            }
+          ]
+        },
+        {
+          "id": "xai",
+          "name": "xAI",
+          "models": [
+            {
+              "model": {
+                "id": "pi:grok",
+                "harness": "pi",
+                "name": "Grok",
+                "nativeId": "xai/grok-5"
+              },
+              "index": 1
+            }
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "id": "pi:kimi",
+          "harness": "pi",
+          "name": "Kimi",
+          "nativeId": "kimi-coding/k2",
+          "provider": {
+            "id": "moonshot",
+            "name": "Moonshot Given"
+          }
+        },
+        {
+          "id": "pi:grok",
+          "harness": "pi",
+          "name": "Grok",
+          "nativeId": "xai/grok-5"
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "view": {
+        "tab": "pi",
+        "query": "",
+        "models": {
+          "claude": [
+            {
+              "id": "claude:opus",
+              "harness": "claude",
+              "name": "Opus",
+              "settings": [
+                {
+                  "id": "effort",
+                  "label": "effort",
+                  "kind": "select",
+                  "value": "high",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "LOW"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "MEDIUM"
+                    },
+                    {
+                      "value": "high",
+                      "label": "HIGH"
+                    },
+                    {
+                      "value": "xhigh",
+                      "label": "XHIGH"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "claude:sonnet",
+              "harness": "claude",
+              "name": "Sonnet",
+              "settings": [
+                {
+                  "id": "effort",
+                  "label": "effort",
+                  "kind": "select",
+                  "value": "medium",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "LOW"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "MEDIUM"
+                    },
+                    {
+                      "value": "high",
+                      "label": "HIGH"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "claude:haiku",
+              "harness": "claude",
+              "name": "Haiku"
+            }
+          ],
+          "codex": [
+            {
+              "id": "codex:gpt-6",
+              "harness": "codex",
+              "name": "GPT-6",
+              "settings": [
+                {
+                  "id": "reasoning",
+                  "label": "reasoning",
+                  "kind": "select",
+                  "value": "medium",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "LOW"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "MEDIUM"
+                    },
+                    {
+                      "value": "high",
+                      "label": "HIGH"
+                    }
+                  ]
+                },
+                {
+                  "id": "fast",
+                  "label": "fast",
+                  "kind": "toggle",
+                  "value": "off",
+                  "options": [
+                    {
+                      "value": "on",
+                      "label": "On"
+                    },
+                    {
+                      "value": "off",
+                      "label": "Off"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "opencode": [
+            {
+              "id": "opencode:zen-1",
+              "harness": "opencode",
+              "name": "Zen 1",
+              "nativeId": "opencode/zen-1",
+              "settings": [
+                {
+                  "id": "variant",
+                  "label": "variant",
+                  "kind": "select",
+                  "value": "default",
+                  "options": [
+                    {
+                      "value": "default",
+                      "label": "DEFAULT"
+                    },
+                    {
+                      "value": "max",
+                      "label": "MAX"
+                    }
+                  ]
+                },
+                {
+                  "id": "agent",
+                  "label": "agent",
+                  "kind": "select",
+                  "value": "build",
+                  "options": [
+                    {
+                      "value": "build",
+                      "label": "BUILD"
+                    },
+                    {
+                      "value": "plan",
+                      "label": "PLAN"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "opencode:or-claude",
+              "harness": "opencode",
+              "name": "Claude via OpenRouter",
+              "nativeId": "openrouter/anthropic/claude"
+            },
+            {
+              "id": "opencode:acme-x",
+              "harness": "opencode",
+              "name": "Acme X",
+              "nativeId": "acme-labs/x"
+            },
+            {
+              "id": "opencode:zen-2",
+              "harness": "opencode",
+              "name": "Zen 2",
+              "nativeId": "opencode/zen-2"
+            },
+            {
+              "id": "opencode:bare",
+              "harness": "opencode",
+              "name": "Bare",
+              "nativeId": "bare"
+            }
+          ],
+          "pi": [
+            {
+              "id": "pi:kimi",
+              "harness": "pi",
+              "name": "Kimi",
+              "nativeId": "kimi-coding/k2",
+              "provider": {
+                "id": "moonshot",
+                "name": "Moonshot Given"
+              }
+            },
+            {
+              "id": "pi:grok",
+              "harness": "pi",
+              "name": "Grok",
+              "nativeId": "xai/grok-5"
+            }
+          ]
+        },
+        "harnesses": [
+          "claude",
+          "codex",
+          "opencode",
+          "pi"
+        ],
+        "favorites": []
+      }
+    },
+    "output": {
+      "shown": "pi",
+      "searchable": false,
+      "needle": "",
+      "harnesses": [
+        "claude",
+        "codex",
+        "opencode",
+        "pi"
+      ],
+      "groups": [
+        {
+          "id": "moonshot",
+          "name": "Moonshot Given",
+          "models": [
+            {
+              "model": {
+                "id": "pi:kimi",
+                "harness": "pi",
+                "name": "Kimi",
+                "nativeId": "kimi-coding/k2",
+                "provider": {
+                  "id": "moonshot",
+                  "name": "Moonshot Given"
+                }
+              },
+              "index": 0
+            }
+          ]
+        },
+        {
+          "id": "xai",
+          "name": "xAI",
+          "models": [
+            {
+              "model": {
+                "id": "pi:grok",
+                "harness": "pi",
+                "name": "Grok",
+                "nativeId": "xai/grok-5"
+              },
+              "index": 1
+            }
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "id": "pi:kimi",
+          "harness": "pi",
+          "name": "Kimi",
+          "nativeId": "kimi-coding/k2",
+          "provider": {
+            "id": "moonshot",
+            "name": "Moonshot Given"
+          }
+        },
+        {
+          "id": "pi:grok",
+          "harness": "pi",
+          "name": "Grok",
+          "nativeId": "xai/grok-5"
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "view": {
+        "tab": "codex",
+        "query": "  model 1 ",
+        "models": {
+          "claude": [
+            {
+              "id": "claude:opus",
+              "harness": "claude",
+              "name": "Opus",
+              "settings": [
+                {
+                  "id": "effort",
+                  "label": "effort",
+                  "kind": "select",
+                  "value": "high",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "LOW"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "MEDIUM"
+                    },
+                    {
+                      "value": "high",
+                      "label": "HIGH"
+                    },
+                    {
+                      "value": "xhigh",
+                      "label": "XHIGH"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "claude:sonnet",
+              "harness": "claude",
+              "name": "Sonnet",
+              "settings": [
+                {
+                  "id": "effort",
+                  "label": "effort",
+                  "kind": "select",
+                  "value": "medium",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "LOW"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "MEDIUM"
+                    },
+                    {
+                      "value": "high",
+                      "label": "HIGH"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "claude:haiku",
+              "harness": "claude",
+              "name": "Haiku"
+            }
+          ],
+          "codex": [
+            {
+              "id": "codex:m0",
+              "harness": "codex",
+              "name": "Model 0"
+            },
+            {
+              "id": "codex:m1",
+              "harness": "codex",
+              "name": "Model 1"
+            },
+            {
+              "id": "codex:m2",
+              "harness": "codex",
+              "name": "Model 2"
+            },
+            {
+              "id": "codex:m3",
+              "harness": "codex",
+              "name": "Model 3"
+            },
+            {
+              "id": "codex:m4",
+              "harness": "codex",
+              "name": "Model 4"
+            },
+            {
+              "id": "codex:m5",
+              "harness": "codex",
+              "name": "Model 5"
+            },
+            {
+              "id": "codex:m6",
+              "harness": "codex",
+              "name": "Model 6"
+            },
+            {
+              "id": "codex:m7",
+              "harness": "codex",
+              "name": "Model 7",
+              "nativeId": "special/m7"
+            },
+            {
+              "id": "codex:m8",
+              "harness": "codex",
+              "name": "Model 8"
+            },
+            {
+              "id": "codex:m9",
+              "harness": "codex",
+              "name": "Model 9"
+            },
+            {
+              "id": "codex:m10",
+              "harness": "codex",
+              "name": "Model 10"
+            },
+            {
+              "id": "codex:m11",
+              "harness": "codex",
+              "name": "Model 11"
+            },
+            {
+              "id": "codex:m12",
+              "harness": "codex",
+              "name": "Model 12"
+            },
+            {
+              "id": "codex:m13",
+              "harness": "codex",
+              "name": "Model 13"
+            },
+            {
+              "id": "codex:m14",
+              "harness": "codex",
+              "name": "Model 14"
+            },
+            {
+              "id": "codex:m15",
+              "harness": "codex",
+              "name": "Model 15"
+            }
+          ],
+          "opencode": [
+            {
+              "id": "opencode:zen-1",
+              "harness": "opencode",
+              "name": "Zen 1",
+              "nativeId": "opencode/zen-1",
+              "settings": [
+                {
+                  "id": "variant",
+                  "label": "variant",
+                  "kind": "select",
+                  "value": "default",
+                  "options": [
+                    {
+                      "value": "default",
+                      "label": "DEFAULT"
+                    },
+                    {
+                      "value": "max",
+                      "label": "MAX"
+                    }
+                  ]
+                },
+                {
+                  "id": "agent",
+                  "label": "agent",
+                  "kind": "select",
+                  "value": "build",
+                  "options": [
+                    {
+                      "value": "build",
+                      "label": "BUILD"
+                    },
+                    {
+                      "value": "plan",
+                      "label": "PLAN"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "opencode:or-claude",
+              "harness": "opencode",
+              "name": "Claude via OpenRouter",
+              "nativeId": "openrouter/anthropic/claude"
+            },
+            {
+              "id": "opencode:acme-x",
+              "harness": "opencode",
+              "name": "Acme X",
+              "nativeId": "acme-labs/x"
+            },
+            {
+              "id": "opencode:zen-2",
+              "harness": "opencode",
+              "name": "Zen 2",
+              "nativeId": "opencode/zen-2"
+            },
+            {
+              "id": "opencode:bare",
+              "harness": "opencode",
+              "name": "Bare",
+              "nativeId": "bare"
+            }
+          ],
+          "pi": [
+            {
+              "id": "pi:kimi",
+              "harness": "pi",
+              "name": "Kimi",
+              "nativeId": "kimi-coding/k2",
+              "provider": {
+                "id": "moonshot",
+                "name": "Moonshot Given"
+              }
+            },
+            {
+              "id": "pi:grok",
+              "harness": "pi",
+              "name": "Grok",
+              "nativeId": "xai/grok-5"
+            }
+          ]
+        },
+        "harnesses": [
+          "claude",
+          "codex",
+          "opencode",
+          "pi"
+        ],
+        "favorites": []
+      }
+    },
+    "output": {
+      "shown": "codex",
+      "searchable": true,
+      "needle": "model 1",
+      "harnesses": [
+        "claude",
+        "codex",
+        "opencode",
+        "pi"
+      ],
+      "groups": [
+        {
+          "id": "",
+          "models": [
+            {
+              "model": {
+                "id": "codex:m1",
+                "harness": "codex",
+                "name": "Model 1"
+              },
+              "index": 0
+            },
+            {
+              "model": {
+                "id": "codex:m10",
+                "harness": "codex",
+                "name": "Model 10"
+              },
+              "index": 1
+            },
+            {
+              "model": {
+                "id": "codex:m11",
+                "harness": "codex",
+                "name": "Model 11"
+              },
+              "index": 2
+            },
+            {
+              "model": {
+                "id": "codex:m12",
+                "harness": "codex",
+                "name": "Model 12"
+              },
+              "index": 3
+            },
+            {
+              "model": {
+                "id": "codex:m13",
+                "harness": "codex",
+                "name": "Model 13"
+              },
+              "index": 4
+            },
+            {
+              "model": {
+                "id": "codex:m14",
+                "harness": "codex",
+                "name": "Model 14"
+              },
+              "index": 5
+            },
+            {
+              "model": {
+                "id": "codex:m15",
+                "harness": "codex",
+                "name": "Model 15"
+              },
+              "index": 6
+            }
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "id": "codex:m1",
+          "harness": "codex",
+          "name": "Model 1"
+        },
+        {
+          "id": "codex:m10",
+          "harness": "codex",
+          "name": "Model 10"
+        },
+        {
+          "id": "codex:m11",
+          "harness": "codex",
+          "name": "Model 11"
+        },
+        {
+          "id": "codex:m12",
+          "harness": "codex",
+          "name": "Model 12"
+        },
+        {
+          "id": "codex:m13",
+          "harness": "codex",
+          "name": "Model 13"
+        },
+        {
+          "id": "codex:m14",
+          "harness": "codex",
+          "name": "Model 14"
+        },
+        {
+          "id": "codex:m15",
+          "harness": "codex",
+          "name": "Model 15"
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "view": {
+        "tab": "codex",
+        "query": "special",
+        "models": {
+          "claude": [
+            {
+              "id": "claude:opus",
+              "harness": "claude",
+              "name": "Opus",
+              "settings": [
+                {
+                  "id": "effort",
+                  "label": "effort",
+                  "kind": "select",
+                  "value": "high",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "LOW"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "MEDIUM"
+                    },
+                    {
+                      "value": "high",
+                      "label": "HIGH"
+                    },
+                    {
+                      "value": "xhigh",
+                      "label": "XHIGH"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "claude:sonnet",
+              "harness": "claude",
+              "name": "Sonnet",
+              "settings": [
+                {
+                  "id": "effort",
+                  "label": "effort",
+                  "kind": "select",
+                  "value": "medium",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "LOW"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "MEDIUM"
+                    },
+                    {
+                      "value": "high",
+                      "label": "HIGH"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "claude:haiku",
+              "harness": "claude",
+              "name": "Haiku"
+            }
+          ],
+          "codex": [
+            {
+              "id": "codex:m0",
+              "harness": "codex",
+              "name": "Model 0"
+            },
+            {
+              "id": "codex:m1",
+              "harness": "codex",
+              "name": "Model 1"
+            },
+            {
+              "id": "codex:m2",
+              "harness": "codex",
+              "name": "Model 2"
+            },
+            {
+              "id": "codex:m3",
+              "harness": "codex",
+              "name": "Model 3"
+            },
+            {
+              "id": "codex:m4",
+              "harness": "codex",
+              "name": "Model 4"
+            },
+            {
+              "id": "codex:m5",
+              "harness": "codex",
+              "name": "Model 5"
+            },
+            {
+              "id": "codex:m6",
+              "harness": "codex",
+              "name": "Model 6"
+            },
+            {
+              "id": "codex:m7",
+              "harness": "codex",
+              "name": "Model 7",
+              "nativeId": "special/m7"
+            },
+            {
+              "id": "codex:m8",
+              "harness": "codex",
+              "name": "Model 8"
+            },
+            {
+              "id": "codex:m9",
+              "harness": "codex",
+              "name": "Model 9"
+            },
+            {
+              "id": "codex:m10",
+              "harness": "codex",
+              "name": "Model 10"
+            },
+            {
+              "id": "codex:m11",
+              "harness": "codex",
+              "name": "Model 11"
+            },
+            {
+              "id": "codex:m12",
+              "harness": "codex",
+              "name": "Model 12"
+            },
+            {
+              "id": "codex:m13",
+              "harness": "codex",
+              "name": "Model 13"
+            },
+            {
+              "id": "codex:m14",
+              "harness": "codex",
+              "name": "Model 14"
+            },
+            {
+              "id": "codex:m15",
+              "harness": "codex",
+              "name": "Model 15"
+            }
+          ],
+          "opencode": [
+            {
+              "id": "opencode:zen-1",
+              "harness": "opencode",
+              "name": "Zen 1",
+              "nativeId": "opencode/zen-1",
+              "settings": [
+                {
+                  "id": "variant",
+                  "label": "variant",
+                  "kind": "select",
+                  "value": "default",
+                  "options": [
+                    {
+                      "value": "default",
+                      "label": "DEFAULT"
+                    },
+                    {
+                      "value": "max",
+                      "label": "MAX"
+                    }
+                  ]
+                },
+                {
+                  "id": "agent",
+                  "label": "agent",
+                  "kind": "select",
+                  "value": "build",
+                  "options": [
+                    {
+                      "value": "build",
+                      "label": "BUILD"
+                    },
+                    {
+                      "value": "plan",
+                      "label": "PLAN"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "opencode:or-claude",
+              "harness": "opencode",
+              "name": "Claude via OpenRouter",
+              "nativeId": "openrouter/anthropic/claude"
+            },
+            {
+              "id": "opencode:acme-x",
+              "harness": "opencode",
+              "name": "Acme X",
+              "nativeId": "acme-labs/x"
+            },
+            {
+              "id": "opencode:zen-2",
+              "harness": "opencode",
+              "name": "Zen 2",
+              "nativeId": "opencode/zen-2"
+            },
+            {
+              "id": "opencode:bare",
+              "harness": "opencode",
+              "name": "Bare",
+              "nativeId": "bare"
+            }
+          ],
+          "pi": [
+            {
+              "id": "pi:kimi",
+              "harness": "pi",
+              "name": "Kimi",
+              "nativeId": "kimi-coding/k2",
+              "provider": {
+                "id": "moonshot",
+                "name": "Moonshot Given"
+              }
+            },
+            {
+              "id": "pi:grok",
+              "harness": "pi",
+              "name": "Grok",
+              "nativeId": "xai/grok-5"
+            }
+          ]
+        },
+        "harnesses": [
+          "claude",
+          "codex",
+          "opencode",
+          "pi"
+        ],
+        "favorites": []
+      }
+    },
+    "output": {
+      "shown": "codex",
+      "searchable": true,
+      "needle": "special",
+      "harnesses": [
+        "claude",
+        "codex",
+        "opencode",
+        "pi"
+      ],
+      "groups": [],
+      "rows": []
+    }
+  },
+  {
+    "input": {
+      "view": {
+        "tab": "codex",
+        "query": "nothing at all",
+        "models": {
+          "claude": [
+            {
+              "id": "claude:opus",
+              "harness": "claude",
+              "name": "Opus",
+              "settings": [
+                {
+                  "id": "effort",
+                  "label": "effort",
+                  "kind": "select",
+                  "value": "high",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "LOW"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "MEDIUM"
+                    },
+                    {
+                      "value": "high",
+                      "label": "HIGH"
+                    },
+                    {
+                      "value": "xhigh",
+                      "label": "XHIGH"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "claude:sonnet",
+              "harness": "claude",
+              "name": "Sonnet",
+              "settings": [
+                {
+                  "id": "effort",
+                  "label": "effort",
+                  "kind": "select",
+                  "value": "medium",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "LOW"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "MEDIUM"
+                    },
+                    {
+                      "value": "high",
+                      "label": "HIGH"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "claude:haiku",
+              "harness": "claude",
+              "name": "Haiku"
+            }
+          ],
+          "codex": [
+            {
+              "id": "codex:m0",
+              "harness": "codex",
+              "name": "Model 0"
+            },
+            {
+              "id": "codex:m1",
+              "harness": "codex",
+              "name": "Model 1"
+            },
+            {
+              "id": "codex:m2",
+              "harness": "codex",
+              "name": "Model 2"
+            },
+            {
+              "id": "codex:m3",
+              "harness": "codex",
+              "name": "Model 3"
+            },
+            {
+              "id": "codex:m4",
+              "harness": "codex",
+              "name": "Model 4"
+            },
+            {
+              "id": "codex:m5",
+              "harness": "codex",
+              "name": "Model 5"
+            },
+            {
+              "id": "codex:m6",
+              "harness": "codex",
+              "name": "Model 6"
+            },
+            {
+              "id": "codex:m7",
+              "harness": "codex",
+              "name": "Model 7",
+              "nativeId": "special/m7"
+            },
+            {
+              "id": "codex:m8",
+              "harness": "codex",
+              "name": "Model 8"
+            },
+            {
+              "id": "codex:m9",
+              "harness": "codex",
+              "name": "Model 9"
+            },
+            {
+              "id": "codex:m10",
+              "harness": "codex",
+              "name": "Model 10"
+            },
+            {
+              "id": "codex:m11",
+              "harness": "codex",
+              "name": "Model 11"
+            },
+            {
+              "id": "codex:m12",
+              "harness": "codex",
+              "name": "Model 12"
+            },
+            {
+              "id": "codex:m13",
+              "harness": "codex",
+              "name": "Model 13"
+            },
+            {
+              "id": "codex:m14",
+              "harness": "codex",
+              "name": "Model 14"
+            },
+            {
+              "id": "codex:m15",
+              "harness": "codex",
+              "name": "Model 15"
+            }
+          ],
+          "opencode": [
+            {
+              "id": "opencode:zen-1",
+              "harness": "opencode",
+              "name": "Zen 1",
+              "nativeId": "opencode/zen-1",
+              "settings": [
+                {
+                  "id": "variant",
+                  "label": "variant",
+                  "kind": "select",
+                  "value": "default",
+                  "options": [
+                    {
+                      "value": "default",
+                      "label": "DEFAULT"
+                    },
+                    {
+                      "value": "max",
+                      "label": "MAX"
+                    }
+                  ]
+                },
+                {
+                  "id": "agent",
+                  "label": "agent",
+                  "kind": "select",
+                  "value": "build",
+                  "options": [
+                    {
+                      "value": "build",
+                      "label": "BUILD"
+                    },
+                    {
+                      "value": "plan",
+                      "label": "PLAN"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "opencode:or-claude",
+              "harness": "opencode",
+              "name": "Claude via OpenRouter",
+              "nativeId": "openrouter/anthropic/claude"
+            },
+            {
+              "id": "opencode:acme-x",
+              "harness": "opencode",
+              "name": "Acme X",
+              "nativeId": "acme-labs/x"
+            },
+            {
+              "id": "opencode:zen-2",
+              "harness": "opencode",
+              "name": "Zen 2",
+              "nativeId": "opencode/zen-2"
+            },
+            {
+              "id": "opencode:bare",
+              "harness": "opencode",
+              "name": "Bare",
+              "nativeId": "bare"
+            }
+          ],
+          "pi": [
+            {
+              "id": "pi:kimi",
+              "harness": "pi",
+              "name": "Kimi",
+              "nativeId": "kimi-coding/k2",
+              "provider": {
+                "id": "moonshot",
+                "name": "Moonshot Given"
+              }
+            },
+            {
+              "id": "pi:grok",
+              "harness": "pi",
+              "name": "Grok",
+              "nativeId": "xai/grok-5"
+            }
+          ]
+        },
+        "harnesses": [
+          "claude",
+          "codex",
+          "opencode",
+          "pi"
+        ],
+        "favorites": []
+      }
+    },
+    "output": {
+      "shown": "codex",
+      "searchable": true,
+      "needle": "nothing at all",
+      "harnesses": [
+        "claude",
+        "codex",
+        "opencode",
+        "pi"
+      ],
+      "groups": [],
+      "rows": []
+    }
+  },
+  {
+    "input": {
+      "view": {
+        "tab": "codex",
+        "query": "codex",
+        "models": {
+          "claude": [
+            {
+              "id": "claude:opus",
+              "harness": "claude",
+              "name": "Opus",
+              "settings": [
+                {
+                  "id": "effort",
+                  "label": "effort",
+                  "kind": "select",
+                  "value": "high",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "LOW"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "MEDIUM"
+                    },
+                    {
+                      "value": "high",
+                      "label": "HIGH"
+                    },
+                    {
+                      "value": "xhigh",
+                      "label": "XHIGH"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "claude:sonnet",
+              "harness": "claude",
+              "name": "Sonnet",
+              "settings": [
+                {
+                  "id": "effort",
+                  "label": "effort",
+                  "kind": "select",
+                  "value": "medium",
+                  "options": [
+                    {
+                      "value": "low",
+                      "label": "LOW"
+                    },
+                    {
+                      "value": "medium",
+                      "label": "MEDIUM"
+                    },
+                    {
+                      "value": "high",
+                      "label": "HIGH"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "claude:haiku",
+              "harness": "claude",
+              "name": "Haiku"
+            }
+          ],
+          "codex": [
+            {
+              "id": "codex:m0",
+              "harness": "codex",
+              "name": "Model 0"
+            },
+            {
+              "id": "codex:m1",
+              "harness": "codex",
+              "name": "Model 1"
+            },
+            {
+              "id": "codex:m2",
+              "harness": "codex",
+              "name": "Model 2"
+            },
+            {
+              "id": "codex:m3",
+              "harness": "codex",
+              "name": "Model 3"
+            },
+            {
+              "id": "codex:m4",
+              "harness": "codex",
+              "name": "Model 4"
+            },
+            {
+              "id": "codex:m5",
+              "harness": "codex",
+              "name": "Model 5"
+            },
+            {
+              "id": "codex:m6",
+              "harness": "codex",
+              "name": "Model 6"
+            },
+            {
+              "id": "codex:m7",
+              "harness": "codex",
+              "name": "Model 7",
+              "nativeId": "special/m7"
+            },
+            {
+              "id": "codex:m8",
+              "harness": "codex",
+              "name": "Model 8"
+            },
+            {
+              "id": "codex:m9",
+              "harness": "codex",
+              "name": "Model 9"
+            },
+            {
+              "id": "codex:m10",
+              "harness": "codex",
+              "name": "Model 10"
+            },
+            {
+              "id": "codex:m11",
+              "harness": "codex",
+              "name": "Model 11"
+            },
+            {
+              "id": "codex:m12",
+              "harness": "codex",
+              "name": "Model 12"
+            },
+            {
+              "id": "codex:m13",
+              "harness": "codex",
+              "name": "Model 13"
+            },
+            {
+              "id": "codex:m14",
+              "harness": "codex",
+              "name": "Model 14"
+            }
+          ],
+          "opencode": [
+            {
+              "id": "opencode:zen-1",
+              "harness": "opencode",
+              "name": "Zen 1",
+              "nativeId": "opencode/zen-1",
+              "settings": [
+                {
+                  "id": "variant",
+                  "label": "variant",
+                  "kind": "select",
+                  "value": "default",
+                  "options": [
+                    {
+                      "value": "default",
+                      "label": "DEFAULT"
+                    },
+                    {
+                      "value": "max",
+                      "label": "MAX"
+                    }
+                  ]
+                },
+                {
+                  "id": "agent",
+                  "label": "agent",
+                  "kind": "select",
+                  "value": "build",
+                  "options": [
+                    {
+                      "value": "build",
+                      "label": "BUILD"
+                    },
+                    {
+                      "value": "plan",
+                      "label": "PLAN"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "opencode:or-claude",
+              "harness": "opencode",
+              "name": "Claude via OpenRouter",
+              "nativeId": "openrouter/anthropic/claude"
+            },
+            {
+              "id": "opencode:acme-x",
+              "harness": "opencode",
+              "name": "Acme X",
+              "nativeId": "acme-labs/x"
+            },
+            {
+              "id": "opencode:zen-2",
+              "harness": "opencode",
+              "name": "Zen 2",
+              "nativeId": "opencode/zen-2"
+            },
+            {
+              "id": "opencode:bare",
+              "harness": "opencode",
+              "name": "Bare",
+              "nativeId": "bare"
+            }
+          ],
+          "pi": [
+            {
+              "id": "pi:kimi",
+              "harness": "pi",
+              "name": "Kimi",
+              "nativeId": "kimi-coding/k2",
+              "provider": {
+                "id": "moonshot",
+                "name": "Moonshot Given"
+              }
+            },
+            {
+              "id": "pi:grok",
+              "harness": "pi",
+              "name": "Grok",
+              "nativeId": "xai/grok-5"
+            }
+          ]
+        },
+        "harnesses": [
+          "claude",
+          "codex",
+          "opencode",
+          "pi"
+        ],
+        "favorites": []
+      }
+    },
+    "output": {
+      "shown": "codex",
+      "searchable": true,
+      "needle": "codex",
+      "harnesses": [
+        "claude",
+        "codex",
+        "opencode",
+        "pi"
+      ],
+      "groups": [
+        {
+          "id": "",
+          "models": [
+            {
+              "model": {
+                "id": "codex:m0",
+                "harness": "codex",
+                "name": "Model 0"
+              },
+              "index": 0
+            },
+            {
+              "model": {
+                "id": "codex:m1",
+                "harness": "codex",
+                "name": "Model 1"
+              },
+              "index": 1
+            },
+            {
+              "model": {
+                "id": "codex:m2",
+                "harness": "codex",
+                "name": "Model 2"
+              },
+              "index": 2
+            },
+            {
+              "model": {
+                "id": "codex:m3",
+                "harness": "codex",
+                "name": "Model 3"
+              },
+              "index": 3
+            },
+            {
+              "model": {
+                "id": "codex:m4",
+                "harness": "codex",
+                "name": "Model 4"
+              },
+              "index": 4
+            },
+            {
+              "model": {
+                "id": "codex:m5",
+                "harness": "codex",
+                "name": "Model 5"
+              },
+              "index": 5
+            },
+            {
+              "model": {
+                "id": "codex:m6",
+                "harness": "codex",
+                "name": "Model 6"
+              },
+              "index": 6
+            },
+            {
+              "model": {
+                "id": "codex:m7",
+                "harness": "codex",
+                "name": "Model 7",
+                "nativeId": "special/m7"
+              },
+              "index": 7
+            },
+            {
+              "model": {
+                "id": "codex:m8",
+                "harness": "codex",
+                "name": "Model 8"
+              },
+              "index": 8
+            },
+            {
+              "model": {
+                "id": "codex:m9",
+                "harness": "codex",
+                "name": "Model 9"
+              },
+              "index": 9
+            },
+            {
+              "model": {
+                "id": "codex:m10",
+                "harness": "codex",
+                "name": "Model 10"
+              },
+              "index": 10
+            },
+            {
+              "model": {
+                "id": "codex:m11",
+                "harness": "codex",
+                "name": "Model 11"
+              },
+              "index": 11
+            },
+            {
+              "model": {
+                "id": "codex:m12",
+                "harness": "codex",
+                "name": "Model 12"
+              },
+              "index": 12
+            },
+            {
+              "model": {
+                "id": "codex:m13",
+                "harness": "codex",
+                "name": "Model 13"
+              },
+              "index": 13
+            },
+            {
+              "model": {
+                "id": "codex:m14",
+                "harness": "codex",
+                "name": "Model 14"
+              },
+              "index": 14
+            }
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "id": "codex:m0",
+          "harness": "codex",
+          "name": "Model 0"
+        },
+        {
+          "id": "codex:m1",
+          "harness": "codex",
+          "name": "Model 1"
+        },
+        {
+          "id": "codex:m2",
+          "harness": "codex",
+          "name": "Model 2"
+        },
+        {
+          "id": "codex:m3",
+          "harness": "codex",
+          "name": "Model 3"
+        },
+        {
+          "id": "codex:m4",
+          "harness": "codex",
+          "name": "Model 4"
+        },
+        {
+          "id": "codex:m5",
+          "harness": "codex",
+          "name": "Model 5"
+        },
+        {
+          "id": "codex:m6",
+          "harness": "codex",
+          "name": "Model 6"
+        },
+        {
+          "id": "codex:m7",
+          "harness": "codex",
+          "name": "Model 7",
+          "nativeId": "special/m7"
+        },
+        {
+          "id": "codex:m8",
+          "harness": "codex",
+          "name": "Model 8"
+        },
+        {
+          "id": "codex:m9",
+          "harness": "codex",
+          "name": "Model 9"
+        },
+        {
+          "id": "codex:m10",
+          "harness": "codex",
+          "name": "Model 10"
+        },
+        {
+          "id": "codex:m11",
+          "harness": "codex",
+          "name": "Model 11"
+        },
+        {
+          "id": "codex:m12",
+          "harness": "codex",
+          "name": "Model 12"
+        },
+        {
+          "id": "codex:m13",
+          "harness": "codex",
+          "name": "Model 13"
+        },
+        {
+          "id": "codex:m14",
+          "harness": "codex",
+          "name": "Model 14"
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "view": {
+        "models": {
+          "claude": [
+            {
+              "id": "claude:haiku",
+              "harness": "claude",
+              "name": "Haiku"
+            }
+          ],
+          "pi": [
+            {
+              "id": "pi:grok",
+              "harness": "pi",
+              "name": "Grok",
+              "nativeId": "xai/grok-5"
+            }
+          ]
+        },
+        "errors": {
+          "claude": "Sign in to Claude"
+        },
+        "harnesses": [
+          "claude",
+          "pi"
+        ],
+        "favorites": [
+          "claude:haiku",
+          "pi:grok"
+        ],
+        "query": ""
+      }
+    },
+    "output": {
+      "shown": "pi",
+      "searchable": false,
+      "needle": "",
+      "harnesses": [
+        "pi"
+      ],
+      "groups": [
+        {
+          "id": "xai",
+          "name": "xAI",
+          "models": [
+            {
+              "model": {
+                "id": "pi:grok",
+                "harness": "pi",
+                "name": "Grok",
+                "nativeId": "xai/grok-5"
+              },
+              "index": 0
+            }
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "id": "pi:grok",
+          "harness": "pi",
+          "name": "Grok",
+          "nativeId": "xai/grok-5"
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "view": {
+        "models": {
+          "claude": [
+            {
+              "id": "claude:haiku",
+              "harness": "claude",
+              "name": "Haiku"
+            }
+          ],
+          "pi": [
+            {
+              "id": "pi:grok",
+              "harness": "pi",
+              "name": "Grok",
+              "nativeId": "xai/grok-5"
+            }
+          ]
+        },
+        "errors": {
+          "claude": "Sign in to Claude"
+        },
+        "harnesses": [
+          "claude",
+          "pi"
+        ],
+        "favorites": [
+          "claude:haiku",
+          "pi:grok"
+        ],
+        "tab": "favorites",
+        "query": ""
+      }
+    },
+    "output": {
+      "shown": "favorites",
+      "searchable": false,
+      "needle": "",
+      "harnesses": [
+        "pi"
+      ],
+      "groups": [
+        {
+          "id": "",
+          "models": [
+            {
+              "model": {
+                "id": "pi:grok",
+                "harness": "pi",
+                "name": "Grok",
+                "nativeId": "xai/grok-5"
+              },
+              "index": 0
+            }
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "id": "pi:grok",
+          "harness": "pi",
+          "name": "Grok",
+          "nativeId": "xai/grok-5"
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "view": {
+        "models": {
+          "claude": [
+            {
+              "id": "claude:haiku",
+              "harness": "claude",
+              "name": "Haiku"
+            }
+          ],
+          "pi": [
+            {
+              "id": "pi:grok",
+              "harness": "pi",
+              "name": "Grok",
+              "nativeId": "xai/grok-5"
+            }
+          ]
+        },
+        "errors": {
+          "claude": "Sign in to Claude"
+        },
+        "harnesses": [
+          "claude",
+          "pi"
+        ],
+        "favorites": [
+          "claude:haiku",
+          "pi:grok"
+        ],
+        "query": "haiku",
+        "current": {
+          "harness": "claude",
+          "id": "claude:haiku"
+        }
+      }
+    },
+    "output": {
+      "shown": "pi",
+      "searchable": false,
+      "needle": "",
+      "harnesses": [
+        "pi"
+      ],
+      "groups": [
+        {
+          "id": "xai",
+          "name": "xAI",
+          "models": [
+            {
+              "model": {
+                "id": "pi:grok",
+                "harness": "pi",
+                "name": "Grok",
+                "nativeId": "xai/grok-5"
+              },
+              "index": 0
+            }
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "id": "pi:grok",
+          "harness": "pi",
+          "name": "Grok",
+          "nativeId": "xai/grok-5"
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "view": {
+        "models": {
+          "claude": [
+            {
+              "id": "claude:haiku",
+              "harness": "claude",
+              "name": "Haiku"
+            }
+          ],
+          "pi": [
+            {
+              "id": "pi:grok",
+              "harness": "pi",
+              "name": "Grok",
+              "nativeId": "xai/grok-5"
+            }
+          ]
+        },
+        "errors": {
+          "claude": "Sign in to Claude"
+        },
+        "harnesses": [
+          "claude",
+          "pi"
+        ],
+        "favorites": [
+          "claude:haiku",
+          "pi:grok"
+        ],
+        "tab": "claude",
+        "query": "",
+        "current": {
+          "harness": "claude",
+          "id": "claude:haiku"
+        }
+      }
+    },
+    "output": {
+      "shown": "favorites",
+      "searchable": false,
+      "needle": "",
+      "harnesses": [
+        "pi"
+      ],
+      "groups": [
+        {
+          "id": "",
+          "models": [
+            {
+              "model": {
+                "id": "pi:grok",
+                "harness": "pi",
+                "name": "Grok",
+                "nativeId": "xai/grok-5"
+              },
+              "index": 0
+            }
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "id": "pi:grok",
+          "harness": "pi",
+          "name": "Grok",
+          "nativeId": "xai/grok-5"
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "match": {
+        "model": {
+          "id": "claude:opus",
+          "harness": "claude",
+          "name": "Opus",
+          "settings": [
+            {
+              "id": "effort",
+              "label": "effort",
+              "kind": "select",
+              "value": "high",
+              "options": [
+                {
+                  "value": "low",
+                  "label": "LOW"
+                },
+                {
+                  "value": "medium",
+                  "label": "MEDIUM"
+                },
+                {
+                  "value": "high",
+                  "label": "HIGH"
+                },
+                {
+                  "value": "xhigh",
+                  "label": "XHIGH"
+                }
+              ]
+            }
+          ]
+        },
+        "query": ""
+      }
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "match": {
+        "model": {
+          "id": "claude:opus",
+          "harness": "claude",
+          "name": "Opus",
+          "settings": [
+            {
+              "id": "effort",
+              "label": "effort",
+              "kind": "select",
+              "value": "high",
+              "options": [
+                {
+                  "value": "low",
+                  "label": "LOW"
+                },
+                {
+                  "value": "medium",
+                  "label": "MEDIUM"
+                },
+                {
+                  "value": "high",
+                  "label": "HIGH"
+                },
+                {
+                  "value": "xhigh",
+                  "label": "XHIGH"
+                }
+              ]
+            }
+          ]
+        },
+        "query": "  OPUS "
+      }
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "match": {
+        "model": {
+          "id": "claude:opus",
+          "harness": "claude",
+          "name": "Opus",
+          "settings": [
+            {
+              "id": "effort",
+              "label": "effort",
+              "kind": "select",
+              "value": "high",
+              "options": [
+                {
+                  "value": "low",
+                  "label": "LOW"
+                },
+                {
+                  "value": "medium",
+                  "label": "MEDIUM"
+                },
+                {
+                  "value": "high",
+                  "label": "HIGH"
+                },
+                {
+                  "value": "xhigh",
+                  "label": "XHIGH"
+                }
+              ]
+            }
+          ]
+        },
+        "query": "claude code"
+      }
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "match": {
+        "model": {
+          "id": "opencode:or-claude",
+          "harness": "opencode",
+          "name": "Claude via OpenRouter",
+          "nativeId": "openrouter/anthropic/claude"
+        },
+        "query": "openrouter"
+      }
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "match": {
+        "model": {
+          "id": "opencode:acme-x",
+          "harness": "opencode",
+          "name": "Acme X",
+          "nativeId": "acme-labs/x"
+        },
+        "query": "acme labs"
+      }
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "match": {
+        "model": {
+          "id": "pi:kimi",
+          "harness": "pi",
+          "name": "Kimi",
+          "nativeId": "kimi-coding/k2",
+          "provider": {
+            "id": "moonshot",
+            "name": "Moonshot Given"
+          }
+        },
+        "query": "moonshot given"
+      }
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "match": {
+        "model": {
+          "id": "codex:gpt-6",
+          "harness": "codex",
+          "name": "GPT-6",
+          "settings": [
+            {
+              "id": "reasoning",
+              "label": "reasoning",
+              "kind": "select",
+              "value": "medium",
+              "options": [
+                {
+                  "value": "low",
+                  "label": "LOW"
+                },
+                {
+                  "value": "medium",
+                  "label": "MEDIUM"
+                },
+                {
+                  "value": "high",
+                  "label": "HIGH"
+                }
+              ]
+            },
+            {
+              "id": "fast",
+              "label": "fast",
+              "kind": "toggle",
+              "value": "off",
+              "options": [
+                {
+                  "value": "on",
+                  "label": "On"
+                },
+                {
+                  "value": "off",
+                  "label": "Off"
+                }
+              ]
+            }
+          ]
+        },
+        "query": "gpt-7"
+      }
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "provider": {
+        "id": "claude:opus",
+        "harness": "claude",
+        "name": "Opus",
+        "settings": [
+          {
+            "id": "effort",
+            "label": "effort",
+            "kind": "select",
+            "value": "high",
+            "options": [
+              {
+                "value": "low",
+                "label": "LOW"
+              },
+              {
+                "value": "medium",
+                "label": "MEDIUM"
+              },
+              {
+                "value": "high",
+                "label": "HIGH"
+              },
+              {
+                "value": "xhigh",
+                "label": "XHIGH"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "provider": {
+        "id": "claude:sonnet",
+        "harness": "claude",
+        "name": "Sonnet",
+        "settings": [
+          {
+            "id": "effort",
+            "label": "effort",
+            "kind": "select",
+            "value": "medium",
+            "options": [
+              {
+                "value": "low",
+                "label": "LOW"
+              },
+              {
+                "value": "medium",
+                "label": "MEDIUM"
+              },
+              {
+                "value": "high",
+                "label": "HIGH"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "provider": {
+        "id": "claude:haiku",
+        "harness": "claude",
+        "name": "Haiku"
+      }
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "provider": {
+        "id": "codex:gpt-6",
+        "harness": "codex",
+        "name": "GPT-6",
+        "settings": [
+          {
+            "id": "reasoning",
+            "label": "reasoning",
+            "kind": "select",
+            "value": "medium",
+            "options": [
+              {
+                "value": "low",
+                "label": "LOW"
+              },
+              {
+                "value": "medium",
+                "label": "MEDIUM"
+              },
+              {
+                "value": "high",
+                "label": "HIGH"
+              }
+            ]
+          },
+          {
+            "id": "fast",
+            "label": "fast",
+            "kind": "toggle",
+            "value": "off",
+            "options": [
+              {
+                "value": "on",
+                "label": "On"
+              },
+              {
+                "value": "off",
+                "label": "Off"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "provider": {
+        "id": "opencode:zen-1",
+        "harness": "opencode",
+        "name": "Zen 1",
+        "nativeId": "opencode/zen-1",
+        "settings": [
+          {
+            "id": "variant",
+            "label": "variant",
+            "kind": "select",
+            "value": "default",
+            "options": [
+              {
+                "value": "default",
+                "label": "DEFAULT"
+              },
+              {
+                "value": "max",
+                "label": "MAX"
+              }
+            ]
+          },
+          {
+            "id": "agent",
+            "label": "agent",
+            "kind": "select",
+            "value": "build",
+            "options": [
+              {
+                "value": "build",
+                "label": "BUILD"
+              },
+              {
+                "value": "plan",
+                "label": "PLAN"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "output": {
+      "id": "opencode",
+      "name": "OpenCode Zen"
+    }
+  },
+  {
+    "input": {
+      "provider": {
+        "id": "opencode:or-claude",
+        "harness": "opencode",
+        "name": "Claude via OpenRouter",
+        "nativeId": "openrouter/anthropic/claude"
+      }
+    },
+    "output": {
+      "id": "openrouter",
+      "name": "OpenRouter"
+    }
+  },
+  {
+    "input": {
+      "provider": {
+        "id": "opencode:acme-x",
+        "harness": "opencode",
+        "name": "Acme X",
+        "nativeId": "acme-labs/x"
+      }
+    },
+    "output": {
+      "id": "acme-labs",
+      "name": "Acme Labs"
+    }
+  },
+  {
+    "input": {
+      "provider": {
+        "id": "opencode:zen-2",
+        "harness": "opencode",
+        "name": "Zen 2",
+        "nativeId": "opencode/zen-2"
+      }
+    },
+    "output": {
+      "id": "opencode",
+      "name": "OpenCode Zen"
+    }
+  },
+  {
+    "input": {
+      "provider": {
+        "id": "opencode:bare",
+        "harness": "opencode",
+        "name": "Bare",
+        "nativeId": "bare"
+      }
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "provider": {
+        "id": "pi:kimi",
+        "harness": "pi",
+        "name": "Kimi",
+        "nativeId": "kimi-coding/k2",
+        "provider": {
+          "id": "moonshot",
+          "name": "Moonshot Given"
+        }
+      }
+    },
+    "output": {
+      "id": "moonshot",
+      "name": "Moonshot Given"
+    }
+  },
+  {
+    "input": {
+      "provider": {
+        "id": "pi:grok",
+        "harness": "pi",
+        "name": "Grok",
+        "nativeId": "xai/grok-5"
+      }
+    },
+    "output": {
+      "id": "xai",
+      "name": "xAI"
+    }
+  },
+  {
+    "input": {
+      "harnesses": {
+        "installed": [
+          "claude",
+          "codex",
+          "opencode",
+          "pi"
+        ],
+        "hidden": []
+      }
+    },
+    "output": [
+      "claude",
+      "codex",
+      "opencode",
+      "pi"
+    ]
+  },
+  {
+    "input": {
+      "harnesses": {
+        "installed": [
+          "pi",
+          "claude"
+        ],
+        "hidden": []
+      }
+    },
+    "output": [
+      "claude",
+      "pi"
+    ]
+  },
+  {
+    "input": {
+      "harnesses": {
+        "installed": [
+          "claude",
+          "codex",
+          "opencode",
+          "pi"
+        ],
+        "hidden": [
+          "codex",
+          "unknown"
+        ]
+      }
+    },
+    "output": [
+      "claude",
+      "opencode",
+      "pi"
+    ]
+  },
+  {
+    "input": {
+      "toggle": {
+        "favorites": [],
+        "model": {
+          "id": "claude:opus",
+          "harness": "claude",
+          "name": "Opus",
+          "settings": [
+            {
+              "id": "effort",
+              "label": "effort",
+              "kind": "select",
+              "value": "high",
+              "options": [
+                {
+                  "value": "low",
+                  "label": "LOW"
+                },
+                {
+                  "value": "medium",
+                  "label": "MEDIUM"
+                },
+                {
+                  "value": "high",
+                  "label": "HIGH"
+                },
+                {
+                  "value": "xhigh",
+                  "label": "XHIGH"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "output": [
+      {
+        "harness": "claude",
+        "model": "claude:opus"
+      }
+    ]
+  },
+  {
+    "input": {
+      "toggle": {
+        "favorites": [
+          {
+            "harness": "claude",
+            "model": "claude:opus"
+          },
+          {
+            "harness": "codex",
+            "model": "codex:gpt-6"
+          }
+        ],
+        "model": {
+          "id": "claude:opus",
+          "harness": "claude",
+          "name": "Opus",
+          "settings": [
+            {
+              "id": "effort",
+              "label": "effort",
+              "kind": "select",
+              "value": "high",
+              "options": [
+                {
+                  "value": "low",
+                  "label": "LOW"
+                },
+                {
+                  "value": "medium",
+                  "label": "MEDIUM"
+                },
+                {
+                  "value": "high",
+                  "label": "HIGH"
+                },
+                {
+                  "value": "xhigh",
+                  "label": "XHIGH"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "output": [
+      {
+        "harness": "codex",
+        "model": "codex:gpt-6"
+      }
+    ]
+  },
+  {
+    "input": {
+      "toggle": {
+        "favorites": [
+          {
+            "harness": "codex",
+            "model": "codex:gpt-6"
+          }
+        ],
+        "model": {
+          "id": "claude:opus",
+          "harness": "claude",
+          "name": "Opus",
+          "settings": [
+            {
+              "id": "effort",
+              "label": "effort",
+              "kind": "select",
+              "value": "high",
+              "options": [
+                {
+                  "value": "low",
+                  "label": "LOW"
+                },
+                {
+                  "value": "medium",
+                  "label": "MEDIUM"
+                },
+                {
+                  "value": "high",
+                  "label": "HIGH"
+                },
+                {
+                  "value": "xhigh",
+                  "label": "XHIGH"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "output": [
+      {
+        "harness": "codex",
+        "model": "codex:gpt-6"
+      },
+      {
+        "harness": "claude",
+        "model": "claude:opus"
+      }
+    ]
+  }
+]

@@ -1,0 +1,22 @@
+{"expect_args_contain": ["app-server"]}
+{"expect_stdin": {"method": "initialize", "params": {"clientInfo": {"name": "minicode", "title": "Minicode"}, "capabilities": {"experimentalApi": true, "optOutNotificationMethods": ["turn/diff/updated"]}}}}
+{"respond": {"id": "$id", "result": {"userAgent": "fake-codex"}}}
+{"expect_stdin": {"method": "initialized"}}
+{"emit": {"method": "configWarning", "params": {"summary": "Unknown key `foo` in config.toml"}}}
+{"expect_stdin": {"id": 2, "method": "thread/start", "params": {"approvalPolicy": "untrusted", "sandbox": "read-only", "sandboxPolicy": {"type": "readOnly"}, "approvalsReviewer": "user", "config": {"tools.update_plan.enabled": true}, "model": "gpt-5.6"}}}
+{"emit": {"id": "clock", "method": "currentTime/read", "params": {"threadId": "thr_1"}}}
+{"expect_stdin": {"id": "clock"}}
+{"emit": {"id": 2, "result": {"thread": {"id": "thr_1"}, "model": "gpt-5.6"}}}
+{"expect_stdin": {"method": "turn/start", "params": {"threadId": "thr_1", "approvalPolicy": "untrusted", "summary": "detailed", "sandboxPolicy": {"type": "readOnly"}, "collaborationMode": {"mode": "default", "settings": {"model": "gpt-5.6"}}, "model": "gpt-5.6"}}}
+{"respond": {"id": "$id", "result": {"turn": {"id": "turn_1", "status": "inProgress"}}}}
+{"emit": {"method": "turn/started", "params": {"threadId": "thr_1", "turn": {"id": "turn_1", "status": "inProgress"}}}}
+{"spawn_grandchild": {"setsid": true}}
+{"emit": {"method": "item/reasoning/summaryTextDelta", "params": {"threadId": "thr_1", "turnId": "turn_1", "itemId": "rs_1", "summaryIndex": 0, "delta": "Reading the question."}}}
+{"emit": {"method": "item/completed", "params": {"threadId": "thr_1", "turnId": "turn_1", "item": {"id": "rs_1", "type": "reasoning", "summary": [{"type": "summary_text", "text": "Reading the question."}]}}}}
+{"emit": {"method": "item/started", "params": {"threadId": "thr_1", "turnId": "turn_1", "item": {"id": "msg_1", "type": "agentMessage", "text": ""}}}}
+{"emit": {"method": "item/agentMessage/delta", "params": {"threadId": "thr_1", "turnId": "turn_1", "itemId": "msg_1", "delta": "Hello"}}}
+{"emit": {"method": "item/agentMessage/delta", "params": {"threadId": "thr_1", "turnId": "turn_1", "itemId": "msg_1", "delta": ", world."}}}
+{"emit": {"method": "item/completed", "params": {"threadId": "thr_1", "turnId": "turn_1", "item": {"id": "msg_1", "type": "agentMessage", "text": "Hello, world."}}}}
+{"emit": {"method": "mystery/notification", "params": {"threadId": "thr_1"}}}
+{"emit": {"method": "thread/tokenUsage/updated", "params": {"threadId": "thr_1", "turnId": "turn_1", "tokenUsage": {"total": {"totalTokens": 99}, "last": {"totalTokens": 17, "inputTokens": 12, "cachedInputTokens": 0, "outputTokens": 5}, "modelContextWindow": 272000}}}}
+{"emit": {"method": "turn/completed", "params": {"threadId": "thr_1", "turn": {"id": "turn_1", "status": "completed"}}}}

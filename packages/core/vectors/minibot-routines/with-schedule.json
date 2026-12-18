@@ -1,0 +1,203 @@
+[
+  {
+    "input": {
+      "id": "morning-brief",
+      "name": "Morning brief",
+      "prompt": "Summarize my day",
+      "harness": "claude",
+      "model": "claude:opus",
+      "modelSettings": {
+        "effort": "high"
+      },
+      "cwd": "/Users/synthetic",
+      "workspaceMode": "current",
+      "worktreeCwd": "",
+      "sessionFolderId": "",
+      "reuseSession": true,
+      "triggerKind": "time",
+      "triggerEvent": "daily",
+      "scheduleKind": "daily",
+      "minute": 0,
+      "time": "08:30",
+      "dayOfWeek": 1,
+      "triggers": [
+        {
+          "id": "t1",
+          "kind": "time",
+          "event": "daily",
+          "scheduleKind": "daily",
+          "minute": 0,
+          "time": "08:30",
+          "dayOfWeek": 1,
+          "repos": [],
+          "repo": "",
+          "branch": "",
+          "actor": "anyone",
+          "labels": [],
+          "ignoreBots": false,
+          "ignoreDrafts": false
+        }
+      ],
+      "missedRunGraceMinutes": 720,
+      "enabled": true,
+      "fallbackModels": [],
+      "targetSessionId": "home-1",
+      "worktreeBase": "main",
+      "title": "Brief",
+      "agentMode": "operator",
+      "mascot": "owl",
+      "creatorSessionId": "agent-session"
+    },
+    "output": {
+      "id": "morning-brief",
+      "name": "Morning brief",
+      "prompt": "Summarize my day",
+      "harness": "claude",
+      "model": "claude:opus",
+      "modelSettings": {
+        "effort": "high"
+      },
+      "cwd": "/Users/synthetic",
+      "workspaceMode": "current",
+      "worktreeCwd": "",
+      "sessionFolderId": "",
+      "reuseSession": true,
+      "triggerKind": "time",
+      "triggerEvent": "daily",
+      "scheduleKind": "hourly",
+      "minute": 15,
+      "time": "08:30",
+      "dayOfWeek": 1,
+      "triggers": [
+        {
+          "id": "t1",
+          "kind": "time",
+          "event": "daily",
+          "scheduleKind": "daily",
+          "minute": 0,
+          "time": "08:30",
+          "dayOfWeek": 1,
+          "repos": [],
+          "repo": "",
+          "branch": "",
+          "actor": "anyone",
+          "labels": [],
+          "ignoreBots": false,
+          "ignoreDrafts": false
+        }
+      ],
+      "missedRunGraceMinutes": 720,
+      "enabled": true,
+      "fallbackModels": [],
+      "targetSessionId": "home-1",
+      "worktreeBase": "main",
+      "title": "Brief",
+      "agentMode": "operator",
+      "mascot": "owl",
+      "creatorSessionId": "agent-session"
+    }
+  },
+  {
+    "input": {
+      "id": "morning-brief",
+      "name": "Morning brief",
+      "prompt": "Summarize my day",
+      "harness": "claude",
+      "model": "claude:opus",
+      "modelSettings": {
+        "effort": "high"
+      },
+      "cwd": "/Users/synthetic",
+      "workspaceMode": "current",
+      "worktreeCwd": "",
+      "sessionFolderId": "",
+      "reuseSession": true,
+      "triggerKind": "time",
+      "triggerEvent": "daily",
+      "scheduleKind": "daily",
+      "minute": 0,
+      "time": "08:30",
+      "dayOfWeek": 1,
+      "triggers": [
+        {
+          "id": "t1",
+          "kind": "time",
+          "event": "daily",
+          "scheduleKind": "daily",
+          "minute": 0,
+          "time": "08:30",
+          "dayOfWeek": 1,
+          "repos": [],
+          "repo": "",
+          "branch": "",
+          "actor": "anyone",
+          "labels": [],
+          "ignoreBots": false,
+          "ignoreDrafts": false
+        },
+        {
+          "id": "t2",
+          "kind": "github",
+          "event": "pull_request_opened",
+          "scheduleKind": "daily",
+          "minute": 0,
+          "time": "08:30",
+          "dayOfWeek": 1,
+          "repos": [
+            "acme/app",
+            "acme/app"
+          ],
+          "repo": "acme/web",
+          "branch": " main ",
+          "actor": "octo",
+          "labels": [
+            "bug",
+            "p1"
+          ],
+          "ignoreBots": true,
+          "ignoreDrafts": false
+        }
+      ],
+      "missedRunGraceMinutes": 720,
+      "enabled": true,
+      "fallbackModels": [],
+      "targetSessionId": "home-1",
+      "worktreeBase": "main",
+      "title": "Brief",
+      "agentMode": "operator",
+      "mascot": "owl",
+      "creatorSessionId": "agent-session"
+    },
+    "output": {
+      "id": "morning-brief",
+      "name": "Morning brief",
+      "prompt": "Summarize my day",
+      "harness": "claude",
+      "model": "claude:opus",
+      "modelSettings": {
+        "effort": "high"
+      },
+      "cwd": "/Users/synthetic",
+      "workspaceMode": "current",
+      "worktreeCwd": "",
+      "sessionFolderId": "",
+      "reuseSession": true,
+      "triggerKind": "time",
+      "triggerEvent": "daily",
+      "scheduleKind": "hourly",
+      "minute": 15,
+      "time": "08:30",
+      "dayOfWeek": 1,
+      "triggers": [],
+      "missedRunGraceMinutes": 720,
+      "enabled": true,
+      "fallbackModels": [],
+      "targetSessionId": "home-1",
+      "worktreeBase": "main",
+      "title": "Brief",
+      "agentMode": "operator",
+      "mascot": "owl",
+      "creatorSessionId": "agent-session"
+    }
+  }
+]

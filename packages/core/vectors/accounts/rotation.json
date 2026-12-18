@@ -1,0 +1,2102 @@
+[
+  {
+    "input": {
+      "accounts": {
+        "manager": {
+          "status": "managing"
+        },
+        "places": [
+          {
+            "id": "default",
+            "provider": "claude",
+            "path": "/home/me/.default",
+            "native": true,
+            "liveSessions": 2,
+            "harness": "claude",
+            "label": "default",
+            "spawnable": true,
+            "login": {
+              "kind": "token",
+              "accountId": "tok"
+            }
+          },
+          {
+            "id": "@pi",
+            "provider": "claude",
+            "path": "/home/me/.@pi",
+            "native": false,
+            "liveSessions": 1,
+            "harness": "pi",
+            "label": "@pi",
+            "spawnable": false,
+            "login": {
+              "kind": "oauth",
+              "accountId": "own"
+            }
+          },
+          {
+            "id": "work",
+            "provider": "claude",
+            "path": "/home/me/.work",
+            "native": false,
+            "liveSessions": 0,
+            "harness": "claude",
+            "label": "work",
+            "spawnable": true,
+            "login": {
+              "kind": "oauth",
+              "accountId": "work"
+            }
+          },
+          {
+            "id": "broken",
+            "provider": "claude",
+            "path": "/home/me/.broken",
+            "native": false,
+            "liveSessions": 0,
+            "harness": "claude",
+            "label": "broken",
+            "spawnable": true,
+            "unavailable": {
+              "reason": "not_installed",
+              "message": "Missing"
+            }
+          },
+          {
+            "id": "empty",
+            "provider": "claude",
+            "path": "/home/me/.empty",
+            "native": false,
+            "liveSessions": 3,
+            "harness": "claude",
+            "label": "empty",
+            "spawnable": true
+          }
+        ],
+        "accounts": [
+          {
+            "id": "own",
+            "provider": "claude",
+            "kind": "oauth",
+            "identityKey": "k:own",
+            "placeIds": [
+              "default",
+              "@pi"
+            ],
+            "createdAt": 1,
+            "pooled": true,
+            "status": "ok",
+            "identity": {
+              "email": "ada@x.test",
+              "name": "Ada",
+              "organization": "ada@x.test's Organization",
+              "plan": "Default_claude_max_20x"
+            }
+          },
+          {
+            "id": "tok",
+            "provider": "claude",
+            "kind": "token",
+            "identityKey": "k:tok",
+            "placeIds": [
+              "default"
+            ],
+            "createdAt": 1,
+            "pooled": true,
+            "status": "ok",
+            "identity": {
+              "email": "tok@x.test"
+            },
+            "expiresAt": 1793822400000
+          },
+          {
+            "id": "work",
+            "provider": "claude",
+            "kind": "oauth",
+            "identityKey": "k:work",
+            "placeIds": [
+              "work"
+            ],
+            "createdAt": 1,
+            "pooled": true,
+            "status": "reconnect",
+            "identity": {
+              "email": "w@x.test",
+              "organization": "Acme"
+            }
+          },
+          {
+            "id": "parked",
+            "provider": "claude",
+            "kind": "oauth",
+            "identityKey": "k:parked",
+            "placeIds": [],
+            "createdAt": 1,
+            "pooled": true,
+            "status": "ok",
+            "identity": {
+              "name": "Parked Pat"
+            },
+            "parkedAt": 5
+          },
+          {
+            "id": "bare",
+            "provider": "claude",
+            "kind": "oauth",
+            "identityKey": "k:bare",
+            "placeIds": [],
+            "createdAt": 1,
+            "pooled": true,
+            "status": "ok"
+          }
+        ]
+      }
+    },
+    "output": [
+      "own",
+      "tok",
+      "work",
+      "parked",
+      "bare"
+    ]
+  },
+  {
+    "input": {
+      "accounts": {
+        "manager": {
+          "status": "managing"
+        },
+        "places": [
+          {
+            "id": "default",
+            "provider": "claude",
+            "path": "/home/me/.default",
+            "native": true,
+            "liveSessions": 2,
+            "harness": "claude",
+            "label": "default",
+            "spawnable": true,
+            "login": {
+              "kind": "token",
+              "accountId": "tok"
+            }
+          },
+          {
+            "id": "@pi",
+            "provider": "claude",
+            "path": "/home/me/.@pi",
+            "native": false,
+            "liveSessions": 1,
+            "harness": "pi",
+            "label": "@pi",
+            "spawnable": false,
+            "login": {
+              "kind": "oauth",
+              "accountId": "own"
+            }
+          },
+          {
+            "id": "work",
+            "provider": "claude",
+            "path": "/home/me/.work",
+            "native": false,
+            "liveSessions": 0,
+            "harness": "claude",
+            "label": "work",
+            "spawnable": true,
+            "login": {
+              "kind": "oauth",
+              "accountId": "work"
+            }
+          },
+          {
+            "id": "broken",
+            "provider": "claude",
+            "path": "/home/me/.broken",
+            "native": false,
+            "liveSessions": 0,
+            "harness": "claude",
+            "label": "broken",
+            "spawnable": true,
+            "unavailable": {
+              "reason": "not_installed",
+              "message": "Missing"
+            }
+          },
+          {
+            "id": "empty",
+            "provider": "claude",
+            "path": "/home/me/.empty",
+            "native": false,
+            "liveSessions": 3,
+            "harness": "claude",
+            "label": "empty",
+            "spawnable": true
+          }
+        ],
+        "accounts": [
+          {
+            "id": "own",
+            "provider": "claude",
+            "kind": "oauth",
+            "identityKey": "k:own",
+            "placeIds": [
+              "default",
+              "@pi"
+            ],
+            "createdAt": 1,
+            "pooled": true,
+            "status": "ok",
+            "identity": {
+              "email": "ada@x.test",
+              "name": "Ada",
+              "organization": "ada@x.test's Organization",
+              "plan": "Default_claude_max_20x"
+            }
+          },
+          {
+            "id": "tok",
+            "provider": "claude",
+            "kind": "token",
+            "identityKey": "k:tok",
+            "placeIds": [
+              "default"
+            ],
+            "createdAt": 1,
+            "pooled": true,
+            "status": "ok",
+            "identity": {
+              "email": "tok@x.test"
+            },
+            "expiresAt": 1793822400000
+          },
+          {
+            "id": "work",
+            "provider": "claude",
+            "kind": "oauth",
+            "identityKey": "k:work",
+            "placeIds": [
+              "work"
+            ],
+            "createdAt": 1,
+            "pooled": true,
+            "status": "reconnect",
+            "identity": {
+              "email": "w@x.test",
+              "organization": "Acme"
+            }
+          },
+          {
+            "id": "parked",
+            "provider": "claude",
+            "kind": "oauth",
+            "identityKey": "k:parked",
+            "placeIds": [],
+            "createdAt": 1,
+            "pooled": true,
+            "status": "ok",
+            "identity": {
+              "name": "Parked Pat"
+            },
+            "parkedAt": 5
+          },
+          {
+            "id": "bare",
+            "provider": "claude",
+            "kind": "oauth",
+            "identityKey": "k:bare",
+            "placeIds": [],
+            "createdAt": 1,
+            "pooled": true,
+            "status": "ok"
+          },
+          {
+            "id": "own",
+            "provider": "claude",
+            "kind": "oauth",
+            "identityKey": "k:own",
+            "placeIds": [],
+            "createdAt": 1,
+            "pooled": true,
+            "status": "ok",
+            "identity": {
+              "email": "again@x.test"
+            }
+          }
+        ]
+      }
+    },
+    "output": [
+      "tok",
+      "work",
+      "own",
+      "parked",
+      "bare"
+    ]
+  },
+  {
+    "input": {
+      "accounts": {
+        "manager": {
+          "status": "managedElsewhere",
+          "namespace": "dev",
+          "pid": 42
+        },
+        "places": [
+          {
+            "id": "oc",
+            "provider": "opencode",
+            "path": "/home/me/.oc",
+            "native": false,
+            "liveSessions": 1,
+            "harness": "opencode",
+            "label": "oc",
+            "spawnable": true,
+            "login": {
+              "kind": "key",
+              "accountId": "key1"
+            }
+          }
+        ],
+        "accounts": [
+          {
+            "id": "key1",
+            "provider": "opencode",
+            "kind": "key",
+            "identityKey": "k:key1",
+            "placeIds": [
+              "oc"
+            ],
+            "createdAt": 1,
+            "pooled": true,
+            "status": "ok",
+            "keyHint": "a1b2"
+          },
+          {
+            "id": "key2",
+            "provider": "opencode",
+            "kind": "key",
+            "identityKey": "k:key2",
+            "placeIds": [],
+            "createdAt": 1,
+            "pooled": true,
+            "status": "ok"
+          }
+        ]
+      }
+    },
+    "output": [
+      "key1",
+      "key2"
+    ]
+  },
+  {
+    "input": {
+      "accounts": {
+        "manager": {
+          "status": "initializing"
+        },
+        "places": [
+          {
+            "id": "default",
+            "provider": "codex",
+            "path": "/home/me/.default",
+            "native": true,
+            "liveSessions": 0,
+            "harness": "codex",
+            "label": "default",
+            "spawnable": true,
+            "login": {
+              "kind": "oauth",
+              "accountId": "cx"
+            }
+          },
+          {
+            "id": "@pi",
+            "provider": "codex",
+            "path": "/home/me/.@pi",
+            "native": false,
+            "liveSessions": 0,
+            "harness": "pi",
+            "label": "@pi",
+            "spawnable": false
+          }
+        ],
+        "accounts": [
+          {
+            "id": "cx",
+            "provider": "codex",
+            "kind": "oauth",
+            "identityKey": "k:cx",
+            "placeIds": [
+              "default"
+            ],
+            "createdAt": 1,
+            "pooled": true,
+            "status": "ok",
+            "identity": {
+              "email": "c@x.test",
+              "plan": "Pro 5x"
+            }
+          }
+        ]
+      }
+    },
+    "output": [
+      "cx"
+    ]
+  },
+  {
+    "input": {
+      "issue": {
+        "error": "Account updates unavailable (closed).",
+        "snapshot": {
+          "manager": {
+            "status": "managing"
+          },
+          "places": [
+            {
+              "id": "default",
+              "provider": "claude",
+              "path": "/home/me/.default",
+              "native": true,
+              "liveSessions": 2,
+              "harness": "claude",
+              "label": "default",
+              "spawnable": true,
+              "login": {
+                "kind": "token",
+                "accountId": "tok"
+              }
+            },
+            {
+              "id": "@pi",
+              "provider": "claude",
+              "path": "/home/me/.@pi",
+              "native": false,
+              "liveSessions": 1,
+              "harness": "pi",
+              "label": "@pi",
+              "spawnable": false,
+              "login": {
+                "kind": "oauth",
+                "accountId": "own"
+              }
+            },
+            {
+              "id": "work",
+              "provider": "claude",
+              "path": "/home/me/.work",
+              "native": false,
+              "liveSessions": 0,
+              "harness": "claude",
+              "label": "work",
+              "spawnable": true,
+              "login": {
+                "kind": "oauth",
+                "accountId": "work"
+              }
+            },
+            {
+              "id": "broken",
+              "provider": "claude",
+              "path": "/home/me/.broken",
+              "native": false,
+              "liveSessions": 0,
+              "harness": "claude",
+              "label": "broken",
+              "spawnable": true,
+              "unavailable": {
+                "reason": "not_installed",
+                "message": "Missing"
+              }
+            },
+            {
+              "id": "empty",
+              "provider": "claude",
+              "path": "/home/me/.empty",
+              "native": false,
+              "liveSessions": 3,
+              "harness": "claude",
+              "label": "empty",
+              "spawnable": true
+            }
+          ],
+          "accounts": [
+            {
+              "id": "own",
+              "provider": "claude",
+              "kind": "oauth",
+              "identityKey": "k:own",
+              "placeIds": [
+                "default",
+                "@pi"
+              ],
+              "createdAt": 1,
+              "pooled": true,
+              "status": "ok",
+              "identity": {
+                "email": "ada@x.test",
+                "name": "Ada",
+                "organization": "ada@x.test's Organization",
+                "plan": "Default_claude_max_20x"
+              }
+            },
+            {
+              "id": "tok",
+              "provider": "claude",
+              "kind": "token",
+              "identityKey": "k:tok",
+              "placeIds": [
+                "default"
+              ],
+              "createdAt": 1,
+              "pooled": true,
+              "status": "ok",
+              "identity": {
+                "email": "tok@x.test"
+              },
+              "expiresAt": 1793822400000
+            },
+            {
+              "id": "work",
+              "provider": "claude",
+              "kind": "oauth",
+              "identityKey": "k:work",
+              "placeIds": [
+                "work"
+              ],
+              "createdAt": 1,
+              "pooled": true,
+              "status": "reconnect",
+              "identity": {
+                "email": "w@x.test",
+                "organization": "Acme"
+              }
+            },
+            {
+              "id": "parked",
+              "provider": "claude",
+              "kind": "oauth",
+              "identityKey": "k:parked",
+              "placeIds": [],
+              "createdAt": 1,
+              "pooled": true,
+              "status": "ok",
+              "identity": {
+                "name": "Parked Pat"
+              },
+              "parkedAt": 5
+            },
+            {
+              "id": "bare",
+              "provider": "claude",
+              "kind": "oauth",
+              "identityKey": "k:bare",
+              "placeIds": [],
+              "createdAt": 1,
+              "pooled": true,
+              "status": "ok"
+            }
+          ]
+        }
+      }
+    },
+    "output": "Account updates unavailable (closed)."
+  },
+  {
+    "input": {
+      "issue": {}
+    },
+    "output": "Loading accounts"
+  },
+  {
+    "input": {
+      "issue": {
+        "snapshot": {
+          "manager": {
+            "status": "managing"
+          },
+          "places": [
+            {
+              "id": "default",
+              "provider": "claude",
+              "path": "/home/me/.default",
+              "native": true,
+              "liveSessions": 2,
+              "harness": "claude",
+              "label": "default",
+              "spawnable": true,
+              "login": {
+                "kind": "token",
+                "accountId": "tok"
+              }
+            },
+            {
+              "id": "@pi",
+              "provider": "claude",
+              "path": "/home/me/.@pi",
+              "native": false,
+              "liveSessions": 1,
+              "harness": "pi",
+              "label": "@pi",
+              "spawnable": false,
+              "login": {
+                "kind": "oauth",
+                "accountId": "own"
+              }
+            },
+            {
+              "id": "work",
+              "provider": "claude",
+              "path": "/home/me/.work",
+              "native": false,
+              "liveSessions": 0,
+              "harness": "claude",
+              "label": "work",
+              "spawnable": true,
+              "login": {
+                "kind": "oauth",
+                "accountId": "work"
+              }
+            },
+            {
+              "id": "broken",
+              "provider": "claude",
+              "path": "/home/me/.broken",
+              "native": false,
+              "liveSessions": 0,
+              "harness": "claude",
+              "label": "broken",
+              "spawnable": true,
+              "unavailable": {
+                "reason": "not_installed",
+                "message": "Missing"
+              }
+            },
+            {
+              "id": "empty",
+              "provider": "claude",
+              "path": "/home/me/.empty",
+              "native": false,
+              "liveSessions": 3,
+              "harness": "claude",
+              "label": "empty",
+              "spawnable": true
+            }
+          ],
+          "accounts": [
+            {
+              "id": "own",
+              "provider": "claude",
+              "kind": "oauth",
+              "identityKey": "k:own",
+              "placeIds": [
+                "default",
+                "@pi"
+              ],
+              "createdAt": 1,
+              "pooled": true,
+              "status": "ok",
+              "identity": {
+                "email": "ada@x.test",
+                "name": "Ada",
+                "organization": "ada@x.test's Organization",
+                "plan": "Default_claude_max_20x"
+              }
+            },
+            {
+              "id": "tok",
+              "provider": "claude",
+              "kind": "token",
+              "identityKey": "k:tok",
+              "placeIds": [
+                "default"
+              ],
+              "createdAt": 1,
+              "pooled": true,
+              "status": "ok",
+              "identity": {
+                "email": "tok@x.test"
+              },
+              "expiresAt": 1793822400000
+            },
+            {
+              "id": "work",
+              "provider": "claude",
+              "kind": "oauth",
+              "identityKey": "k:work",
+              "placeIds": [
+                "work"
+              ],
+              "createdAt": 1,
+              "pooled": true,
+              "status": "reconnect",
+              "identity": {
+                "email": "w@x.test",
+                "organization": "Acme"
+              }
+            },
+            {
+              "id": "parked",
+              "provider": "claude",
+              "kind": "oauth",
+              "identityKey": "k:parked",
+              "placeIds": [],
+              "createdAt": 1,
+              "pooled": true,
+              "status": "ok",
+              "identity": {
+                "name": "Parked Pat"
+              },
+              "parkedAt": 5
+            },
+            {
+              "id": "bare",
+              "provider": "claude",
+              "kind": "oauth",
+              "identityKey": "k:bare",
+              "placeIds": [],
+              "createdAt": 1,
+              "pooled": true,
+              "status": "ok"
+            }
+          ]
+        }
+      }
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "issue": {
+        "snapshot": {
+          "manager": {
+            "status": "initializing"
+          },
+          "places": [
+            {
+              "id": "default",
+              "provider": "claude",
+              "path": "/home/me/.default",
+              "native": true,
+              "liveSessions": 2,
+              "harness": "claude",
+              "label": "default",
+              "spawnable": true,
+              "login": {
+                "kind": "token",
+                "accountId": "tok"
+              }
+            },
+            {
+              "id": "@pi",
+              "provider": "claude",
+              "path": "/home/me/.@pi",
+              "native": false,
+              "liveSessions": 1,
+              "harness": "pi",
+              "label": "@pi",
+              "spawnable": false,
+              "login": {
+                "kind": "oauth",
+                "accountId": "own"
+              }
+            },
+            {
+              "id": "work",
+              "provider": "claude",
+              "path": "/home/me/.work",
+              "native": false,
+              "liveSessions": 0,
+              "harness": "claude",
+              "label": "work",
+              "spawnable": true,
+              "login": {
+                "kind": "oauth",
+                "accountId": "work"
+              }
+            },
+            {
+              "id": "broken",
+              "provider": "claude",
+              "path": "/home/me/.broken",
+              "native": false,
+              "liveSessions": 0,
+              "harness": "claude",
+              "label": "broken",
+              "spawnable": true,
+              "unavailable": {
+                "reason": "not_installed",
+                "message": "Missing"
+              }
+            },
+            {
+              "id": "empty",
+              "provider": "claude",
+              "path": "/home/me/.empty",
+              "native": false,
+              "liveSessions": 3,
+              "harness": "claude",
+              "label": "empty",
+              "spawnable": true
+            }
+          ],
+          "accounts": [
+            {
+              "id": "own",
+              "provider": "claude",
+              "kind": "oauth",
+              "identityKey": "k:own",
+              "placeIds": [
+                "default",
+                "@pi"
+              ],
+              "createdAt": 1,
+              "pooled": true,
+              "status": "ok",
+              "identity": {
+                "email": "ada@x.test",
+                "name": "Ada",
+                "organization": "ada@x.test's Organization",
+                "plan": "Default_claude_max_20x"
+              }
+            },
+            {
+              "id": "tok",
+              "provider": "claude",
+              "kind": "token",
+              "identityKey": "k:tok",
+              "placeIds": [
+                "default"
+              ],
+              "createdAt": 1,
+              "pooled": true,
+              "status": "ok",
+              "identity": {
+                "email": "tok@x.test"
+              },
+              "expiresAt": 1793822400000
+            },
+            {
+              "id": "work",
+              "provider": "claude",
+              "kind": "oauth",
+              "identityKey": "k:work",
+              "placeIds": [
+                "work"
+              ],
+              "createdAt": 1,
+              "pooled": true,
+              "status": "reconnect",
+              "identity": {
+                "email": "w@x.test",
+                "organization": "Acme"
+              }
+            },
+            {
+              "id": "parked",
+              "provider": "claude",
+              "kind": "oauth",
+              "identityKey": "k:parked",
+              "placeIds": [],
+              "createdAt": 1,
+              "pooled": true,
+              "status": "ok",
+              "identity": {
+                "name": "Parked Pat"
+              },
+              "parkedAt": 5
+            },
+            {
+              "id": "bare",
+              "provider": "claude",
+              "kind": "oauth",
+              "identityKey": "k:bare",
+              "placeIds": [],
+              "createdAt": 1,
+              "pooled": true,
+              "status": "ok"
+            }
+          ]
+        }
+      }
+    },
+    "output": "Preparing to manage credentials"
+  },
+  {
+    "input": {
+      "issue": {
+        "snapshot": {
+          "manager": {
+            "status": "managedElsewhere"
+          },
+          "places": [
+            {
+              "id": "default",
+              "provider": "claude",
+              "path": "/home/me/.default",
+              "native": true,
+              "liveSessions": 2,
+              "harness": "claude",
+              "label": "default",
+              "spawnable": true,
+              "login": {
+                "kind": "token",
+                "accountId": "tok"
+              }
+            },
+            {
+              "id": "@pi",
+              "provider": "claude",
+              "path": "/home/me/.@pi",
+              "native": false,
+              "liveSessions": 1,
+              "harness": "pi",
+              "label": "@pi",
+              "spawnable": false,
+              "login": {
+                "kind": "oauth",
+                "accountId": "own"
+              }
+            },
+            {
+              "id": "work",
+              "provider": "claude",
+              "path": "/home/me/.work",
+              "native": false,
+              "liveSessions": 0,
+              "harness": "claude",
+              "label": "work",
+              "spawnable": true,
+              "login": {
+                "kind": "oauth",
+                "accountId": "work"
+              }
+            },
+            {
+              "id": "broken",
+              "provider": "claude",
+              "path": "/home/me/.broken",
+              "native": false,
+              "liveSessions": 0,
+              "harness": "claude",
+              "label": "broken",
+              "spawnable": true,
+              "unavailable": {
+                "reason": "not_installed",
+                "message": "Missing"
+              }
+            },
+            {
+              "id": "empty",
+              "provider": "claude",
+              "path": "/home/me/.empty",
+              "native": false,
+              "liveSessions": 3,
+              "harness": "claude",
+              "label": "empty",
+              "spawnable": true
+            }
+          ],
+          "accounts": [
+            {
+              "id": "own",
+              "provider": "claude",
+              "kind": "oauth",
+              "identityKey": "k:own",
+              "placeIds": [
+                "default",
+                "@pi"
+              ],
+              "createdAt": 1,
+              "pooled": true,
+              "status": "ok",
+              "identity": {
+                "email": "ada@x.test",
+                "name": "Ada",
+                "organization": "ada@x.test's Organization",
+                "plan": "Default_claude_max_20x"
+              }
+            },
+            {
+              "id": "tok",
+              "provider": "claude",
+              "kind": "token",
+              "identityKey": "k:tok",
+              "placeIds": [
+                "default"
+              ],
+              "createdAt": 1,
+              "pooled": true,
+              "status": "ok",
+              "identity": {
+                "email": "tok@x.test"
+              },
+              "expiresAt": 1793822400000
+            },
+            {
+              "id": "work",
+              "provider": "claude",
+              "kind": "oauth",
+              "identityKey": "k:work",
+              "placeIds": [
+                "work"
+              ],
+              "createdAt": 1,
+              "pooled": true,
+              "status": "reconnect",
+              "identity": {
+                "email": "w@x.test",
+                "organization": "Acme"
+              }
+            },
+            {
+              "id": "parked",
+              "provider": "claude",
+              "kind": "oauth",
+              "identityKey": "k:parked",
+              "placeIds": [],
+              "createdAt": 1,
+              "pooled": true,
+              "status": "ok",
+              "identity": {
+                "name": "Parked Pat"
+              },
+              "parkedAt": 5
+            },
+            {
+              "id": "bare",
+              "provider": "claude",
+              "kind": "oauth",
+              "identityKey": "k:bare",
+              "placeIds": [],
+              "createdAt": 1,
+              "pooled": true,
+              "status": "ok"
+            }
+          ]
+        }
+      }
+    },
+    "output": "Credentials managed by another daemon"
+  },
+  {
+    "input": {
+      "issue": {
+        "snapshot": {
+          "manager": {
+            "status": "managedElsewhere",
+            "namespace": "dev",
+            "pid": 7
+          },
+          "places": [
+            {
+              "id": "default",
+              "provider": "claude",
+              "path": "/home/me/.default",
+              "native": true,
+              "liveSessions": 2,
+              "harness": "claude",
+              "label": "default",
+              "spawnable": true,
+              "login": {
+                "kind": "token",
+                "accountId": "tok"
+              }
+            },
+            {
+              "id": "@pi",
+              "provider": "claude",
+              "path": "/home/me/.@pi",
+              "native": false,
+              "liveSessions": 1,
+              "harness": "pi",
+              "label": "@pi",
+              "spawnable": false,
+              "login": {
+                "kind": "oauth",
+                "accountId": "own"
+              }
+            },
+            {
+              "id": "work",
+              "provider": "claude",
+              "path": "/home/me/.work",
+              "native": false,
+              "liveSessions": 0,
+              "harness": "claude",
+              "label": "work",
+              "spawnable": true,
+              "login": {
+                "kind": "oauth",
+                "accountId": "work"
+              }
+            },
+            {
+              "id": "broken",
+              "provider": "claude",
+              "path": "/home/me/.broken",
+              "native": false,
+              "liveSessions": 0,
+              "harness": "claude",
+              "label": "broken",
+              "spawnable": true,
+              "unavailable": {
+                "reason": "not_installed",
+                "message": "Missing"
+              }
+            },
+            {
+              "id": "empty",
+              "provider": "claude",
+              "path": "/home/me/.empty",
+              "native": false,
+              "liveSessions": 3,
+              "harness": "claude",
+              "label": "empty",
+              "spawnable": true
+            }
+          ],
+          "accounts": [
+            {
+              "id": "own",
+              "provider": "claude",
+              "kind": "oauth",
+              "identityKey": "k:own",
+              "placeIds": [
+                "default",
+                "@pi"
+              ],
+              "createdAt": 1,
+              "pooled": true,
+              "status": "ok",
+              "identity": {
+                "email": "ada@x.test",
+                "name": "Ada",
+                "organization": "ada@x.test's Organization",
+                "plan": "Default_claude_max_20x"
+              }
+            },
+            {
+              "id": "tok",
+              "provider": "claude",
+              "kind": "token",
+              "identityKey": "k:tok",
+              "placeIds": [
+                "default"
+              ],
+              "createdAt": 1,
+              "pooled": true,
+              "status": "ok",
+              "identity": {
+                "email": "tok@x.test"
+              },
+              "expiresAt": 1793822400000
+            },
+            {
+              "id": "work",
+              "provider": "claude",
+              "kind": "oauth",
+              "identityKey": "k:work",
+              "placeIds": [
+                "work"
+              ],
+              "createdAt": 1,
+              "pooled": true,
+              "status": "reconnect",
+              "identity": {
+                "email": "w@x.test",
+                "organization": "Acme"
+              }
+            },
+            {
+              "id": "parked",
+              "provider": "claude",
+              "kind": "oauth",
+              "identityKey": "k:parked",
+              "placeIds": [],
+              "createdAt": 1,
+              "pooled": true,
+              "status": "ok",
+              "identity": {
+                "name": "Parked Pat"
+              },
+              "parkedAt": 5
+            },
+            {
+              "id": "bare",
+              "provider": "claude",
+              "kind": "oauth",
+              "identityKey": "k:bare",
+              "placeIds": [],
+              "createdAt": 1,
+              "pooled": true,
+              "status": "ok"
+            }
+          ]
+        }
+      }
+    },
+    "output": "Credentials managed by dev"
+  },
+  {
+    "input": {
+      "issue": {
+        "snapshot": {
+          "manager": {
+            "status": "unmanaged"
+          },
+          "places": [
+            {
+              "id": "default",
+              "provider": "claude",
+              "path": "/home/me/.default",
+              "native": true,
+              "liveSessions": 2,
+              "harness": "claude",
+              "label": "default",
+              "spawnable": true,
+              "login": {
+                "kind": "token",
+                "accountId": "tok"
+              }
+            },
+            {
+              "id": "@pi",
+              "provider": "claude",
+              "path": "/home/me/.@pi",
+              "native": false,
+              "liveSessions": 1,
+              "harness": "pi",
+              "label": "@pi",
+              "spawnable": false,
+              "login": {
+                "kind": "oauth",
+                "accountId": "own"
+              }
+            },
+            {
+              "id": "work",
+              "provider": "claude",
+              "path": "/home/me/.work",
+              "native": false,
+              "liveSessions": 0,
+              "harness": "claude",
+              "label": "work",
+              "spawnable": true,
+              "login": {
+                "kind": "oauth",
+                "accountId": "work"
+              }
+            },
+            {
+              "id": "broken",
+              "provider": "claude",
+              "path": "/home/me/.broken",
+              "native": false,
+              "liveSessions": 0,
+              "harness": "claude",
+              "label": "broken",
+              "spawnable": true,
+              "unavailable": {
+                "reason": "not_installed",
+                "message": "Missing"
+              }
+            },
+            {
+              "id": "empty",
+              "provider": "claude",
+              "path": "/home/me/.empty",
+              "native": false,
+              "liveSessions": 3,
+              "harness": "claude",
+              "label": "empty",
+              "spawnable": true
+            }
+          ],
+          "accounts": [
+            {
+              "id": "own",
+              "provider": "claude",
+              "kind": "oauth",
+              "identityKey": "k:own",
+              "placeIds": [
+                "default",
+                "@pi"
+              ],
+              "createdAt": 1,
+              "pooled": true,
+              "status": "ok",
+              "identity": {
+                "email": "ada@x.test",
+                "name": "Ada",
+                "organization": "ada@x.test's Organization",
+                "plan": "Default_claude_max_20x"
+              }
+            },
+            {
+              "id": "tok",
+              "provider": "claude",
+              "kind": "token",
+              "identityKey": "k:tok",
+              "placeIds": [
+                "default"
+              ],
+              "createdAt": 1,
+              "pooled": true,
+              "status": "ok",
+              "identity": {
+                "email": "tok@x.test"
+              },
+              "expiresAt": 1793822400000
+            },
+            {
+              "id": "work",
+              "provider": "claude",
+              "kind": "oauth",
+              "identityKey": "k:work",
+              "placeIds": [
+                "work"
+              ],
+              "createdAt": 1,
+              "pooled": true,
+              "status": "reconnect",
+              "identity": {
+                "email": "w@x.test",
+                "organization": "Acme"
+              }
+            },
+            {
+              "id": "parked",
+              "provider": "claude",
+              "kind": "oauth",
+              "identityKey": "k:parked",
+              "placeIds": [],
+              "createdAt": 1,
+              "pooled": true,
+              "status": "ok",
+              "identity": {
+                "name": "Parked Pat"
+              },
+              "parkedAt": 5
+            },
+            {
+              "id": "bare",
+              "provider": "claude",
+              "kind": "oauth",
+              "identityKey": "k:bare",
+              "placeIds": [],
+              "createdAt": 1,
+              "pooled": true,
+              "status": "ok"
+            }
+          ]
+        }
+      }
+    },
+    "output": "Turn on Manage credentials to edit auto-rotate"
+  },
+  {
+    "input": {
+      "issue": {
+        "snapshot": {
+          "manager": {
+            "status": "unknown"
+          },
+          "places": [
+            {
+              "id": "default",
+              "provider": "claude",
+              "path": "/home/me/.default",
+              "native": true,
+              "liveSessions": 2,
+              "harness": "claude",
+              "label": "default",
+              "spawnable": true,
+              "login": {
+                "kind": "token",
+                "accountId": "tok"
+              }
+            },
+            {
+              "id": "@pi",
+              "provider": "claude",
+              "path": "/home/me/.@pi",
+              "native": false,
+              "liveSessions": 1,
+              "harness": "pi",
+              "label": "@pi",
+              "spawnable": false,
+              "login": {
+                "kind": "oauth",
+                "accountId": "own"
+              }
+            },
+            {
+              "id": "work",
+              "provider": "claude",
+              "path": "/home/me/.work",
+              "native": false,
+              "liveSessions": 0,
+              "harness": "claude",
+              "label": "work",
+              "spawnable": true,
+              "login": {
+                "kind": "oauth",
+                "accountId": "work"
+              }
+            },
+            {
+              "id": "broken",
+              "provider": "claude",
+              "path": "/home/me/.broken",
+              "native": false,
+              "liveSessions": 0,
+              "harness": "claude",
+              "label": "broken",
+              "spawnable": true,
+              "unavailable": {
+                "reason": "not_installed",
+                "message": "Missing"
+              }
+            },
+            {
+              "id": "empty",
+              "provider": "claude",
+              "path": "/home/me/.empty",
+              "native": false,
+              "liveSessions": 3,
+              "harness": "claude",
+              "label": "empty",
+              "spawnable": true
+            }
+          ],
+          "accounts": [
+            {
+              "id": "own",
+              "provider": "claude",
+              "kind": "oauth",
+              "identityKey": "k:own",
+              "placeIds": [
+                "default",
+                "@pi"
+              ],
+              "createdAt": 1,
+              "pooled": true,
+              "status": "ok",
+              "identity": {
+                "email": "ada@x.test",
+                "name": "Ada",
+                "organization": "ada@x.test's Organization",
+                "plan": "Default_claude_max_20x"
+              }
+            },
+            {
+              "id": "tok",
+              "provider": "claude",
+              "kind": "token",
+              "identityKey": "k:tok",
+              "placeIds": [
+                "default"
+              ],
+              "createdAt": 1,
+              "pooled": true,
+              "status": "ok",
+              "identity": {
+                "email": "tok@x.test"
+              },
+              "expiresAt": 1793822400000
+            },
+            {
+              "id": "work",
+              "provider": "claude",
+              "kind": "oauth",
+              "identityKey": "k:work",
+              "placeIds": [
+                "work"
+              ],
+              "createdAt": 1,
+              "pooled": true,
+              "status": "reconnect",
+              "identity": {
+                "email": "w@x.test",
+                "organization": "Acme"
+              }
+            },
+            {
+              "id": "parked",
+              "provider": "claude",
+              "kind": "oauth",
+              "identityKey": "k:parked",
+              "placeIds": [],
+              "createdAt": 1,
+              "pooled": true,
+              "status": "ok",
+              "identity": {
+                "name": "Parked Pat"
+              },
+              "parkedAt": 5
+            },
+            {
+              "id": "bare",
+              "provider": "claude",
+              "kind": "oauth",
+              "identityKey": "k:bare",
+              "placeIds": [],
+              "createdAt": 1,
+              "pooled": true,
+              "status": "ok"
+            }
+          ]
+        }
+      }
+    },
+    "output": "Credential manager unavailable"
+  },
+  {
+    "input": {
+      "rotation": null
+    },
+    "output": {
+      "status": "Off",
+      "row": {
+        "enabled": false,
+        "line": {
+          "kind": "off"
+        },
+        "logins": [
+          {
+            "accountId": "own",
+            "included": true
+          },
+          {
+            "accountId": "tok",
+            "included": true
+          },
+          {
+            "accountId": "work",
+            "included": true
+          },
+          {
+            "accountId": "parked",
+            "included": true
+          },
+          {
+            "accountId": "bare",
+            "included": true
+          }
+        ]
+      },
+      "swaps": [
+        null,
+        null,
+        null
+      ]
+    }
+  },
+  {
+    "input": {
+      "rotation": {
+        "enabled": false,
+        "excludedAccountIds": [],
+        "state": "off"
+      }
+    },
+    "output": {
+      "status": "Off",
+      "row": {
+        "enabled": false,
+        "line": {
+          "kind": "off"
+        },
+        "logins": [
+          {
+            "accountId": "own",
+            "included": true
+          },
+          {
+            "accountId": "tok",
+            "included": true
+          },
+          {
+            "accountId": "work",
+            "included": true
+          },
+          {
+            "accountId": "parked",
+            "included": true
+          },
+          {
+            "accountId": "bare",
+            "included": true
+          }
+        ]
+      },
+      "swaps": [
+        null,
+        null,
+        null
+      ]
+    }
+  },
+  {
+    "input": {
+      "rotation": {
+        "enabled": true,
+        "excludedAccountIds": [
+          "parked"
+        ],
+        "state": "observing"
+      }
+    },
+    "output": {
+      "status": "On",
+      "row": {
+        "enabled": true,
+        "line": {
+          "kind": "on"
+        },
+        "logins": [
+          {
+            "accountId": "own",
+            "included": true
+          },
+          {
+            "accountId": "tok",
+            "included": true
+          },
+          {
+            "accountId": "work",
+            "included": true
+          },
+          {
+            "accountId": "parked",
+            "included": false
+          },
+          {
+            "accountId": "bare",
+            "included": true
+          }
+        ]
+      },
+      "swaps": [
+        null,
+        null,
+        null
+      ]
+    }
+  },
+  {
+    "input": {
+      "rotation": {
+        "enabled": true,
+        "excludedAccountIds": [],
+        "state": "waiting"
+      }
+    },
+    "output": {
+      "status": "Waiting for tools",
+      "row": {
+        "enabled": true,
+        "line": {
+          "kind": "switching",
+          "fromAccountId": null,
+          "toAccountId": null,
+          "waiting": 0,
+          "resumeAt": null
+        },
+        "logins": [
+          {
+            "accountId": "own",
+            "included": true
+          },
+          {
+            "accountId": "tok",
+            "included": true
+          },
+          {
+            "accountId": "work",
+            "included": true
+          },
+          {
+            "accountId": "parked",
+            "included": true
+          },
+          {
+            "accountId": "bare",
+            "included": true
+          }
+        ]
+      },
+      "swaps": [
+        null,
+        null,
+        null
+      ]
+    }
+  },
+  {
+    "input": {
+      "rotation": {
+        "enabled": true,
+        "excludedAccountIds": [],
+        "state": "waiting",
+        "error": "tools busy",
+        "nextResumeAt": 1793916000000
+      }
+    },
+    "output": {
+      "status": "Waiting",
+      "row": {
+        "enabled": true,
+        "line": {
+          "kind": "waiting",
+          "error": "tools busy",
+          "resumeAt": 1793916000000
+        },
+        "logins": [
+          {
+            "accountId": "own",
+            "included": true
+          },
+          {
+            "accountId": "tok",
+            "included": true
+          },
+          {
+            "accountId": "work",
+            "included": true
+          },
+          {
+            "accountId": "parked",
+            "included": true
+          },
+          {
+            "accountId": "bare",
+            "included": true
+          }
+        ]
+      },
+      "swaps": [
+        null,
+        null,
+        null
+      ]
+    }
+  },
+  {
+    "input": {
+      "rotation": {
+        "enabled": true,
+        "excludedAccountIds": [],
+        "state": "switching",
+        "fromAccountId": "own",
+        "toAccountId": "work",
+        "blockedSessions": [
+          {
+            "sessionId": "s",
+            "reason": "bash"
+          }
+        ],
+        "nextResumeAt": 1794081600000
+      }
+    },
+    "output": {
+      "status": "Switching login",
+      "row": {
+        "enabled": true,
+        "line": {
+          "kind": "switching",
+          "fromAccountId": "own",
+          "toAccountId": "work",
+          "waiting": 1,
+          "resumeAt": 1794081600000
+        },
+        "logins": [
+          {
+            "accountId": "own",
+            "included": true
+          },
+          {
+            "accountId": "tok",
+            "included": true
+          },
+          {
+            "accountId": "work",
+            "included": true
+          },
+          {
+            "accountId": "parked",
+            "included": true
+          },
+          {
+            "accountId": "bare",
+            "included": true
+          }
+        ]
+      },
+      "swaps": [
+        "out",
+        "in",
+        null
+      ]
+    }
+  },
+  {
+    "input": {
+      "rotation": {
+        "enabled": true,
+        "excludedAccountIds": [],
+        "state": "resuming",
+        "fromAccountId": "own",
+        "toAccountId": "work",
+        "blockedSessions": [
+          {
+            "sessionId": "s",
+            "reason": "bash"
+          },
+          {
+            "sessionId": "t",
+            "reason": "bash"
+          }
+        ]
+      }
+    },
+    "output": {
+      "status": "Resuming conversations",
+      "row": {
+        "enabled": true,
+        "line": {
+          "kind": "switching",
+          "fromAccountId": "own",
+          "toAccountId": "work",
+          "waiting": 2,
+          "resumeAt": null
+        },
+        "logins": [
+          {
+            "accountId": "own",
+            "included": true
+          },
+          {
+            "accountId": "tok",
+            "included": true
+          },
+          {
+            "accountId": "work",
+            "included": true
+          },
+          {
+            "accountId": "parked",
+            "included": true
+          },
+          {
+            "accountId": "bare",
+            "included": true
+          }
+        ]
+      },
+      "swaps": [
+        "out",
+        "in",
+        null
+      ]
+    }
+  },
+  {
+    "input": {
+      "rotation": {
+        "enabled": true,
+        "excludedAccountIds": [],
+        "state": "blocked",
+        "nextResumeAt": 1793910600000
+      }
+    },
+    "output": {
+      "status": "Rotation blocked",
+      "row": {
+        "enabled": true,
+        "line": {
+          "kind": "blocked",
+          "error": null,
+          "resumeAt": 1793910600000
+        },
+        "logins": [
+          {
+            "accountId": "own",
+            "included": true
+          },
+          {
+            "accountId": "tok",
+            "included": true
+          },
+          {
+            "accountId": "work",
+            "included": true
+          },
+          {
+            "accountId": "parked",
+            "included": true
+          },
+          {
+            "accountId": "bare",
+            "included": true
+          }
+        ]
+      },
+      "swaps": [
+        null,
+        null,
+        null
+      ]
+    }
+  },
+  {
+    "input": {
+      "rotation": {
+        "enabled": true,
+        "excludedAccountIds": [],
+        "state": "blocked",
+        "error": "Every login is out"
+      }
+    },
+    "output": {
+      "status": "Rotation blocked",
+      "row": {
+        "enabled": true,
+        "line": {
+          "kind": "blocked",
+          "error": "Every login is out",
+          "resumeAt": null
+        },
+        "logins": [
+          {
+            "accountId": "own",
+            "included": true
+          },
+          {
+            "accountId": "tok",
+            "included": true
+          },
+          {
+            "accountId": "work",
+            "included": true
+          },
+          {
+            "accountId": "parked",
+            "included": true
+          },
+          {
+            "accountId": "bare",
+            "included": true
+          }
+        ]
+      },
+      "swaps": [
+        null,
+        null,
+        null
+      ]
+    }
+  },
+  {
+    "input": {
+      "rotation": {
+        "enabled": true,
+        "excludedAccountIds": [],
+        "state": "unknown"
+      }
+    },
+    "output": {
+      "status": "Rotation status unavailable",
+      "row": {
+        "enabled": true,
+        "line": {
+          "kind": "unknown"
+        },
+        "logins": [
+          {
+            "accountId": "own",
+            "included": true
+          },
+          {
+            "accountId": "tok",
+            "included": true
+          },
+          {
+            "accountId": "work",
+            "included": true
+          },
+          {
+            "accountId": "parked",
+            "included": true
+          },
+          {
+            "accountId": "bare",
+            "included": true
+          }
+        ]
+      },
+      "swaps": [
+        null,
+        null,
+        null
+      ]
+    }
+  },
+  {
+    "input": {
+      "row": {
+        "manager": {
+          "status": "initializing"
+        },
+        "places": [
+          {
+            "id": "default",
+            "provider": "codex",
+            "path": "/home/me/.default",
+            "native": true,
+            "liveSessions": 0,
+            "harness": "codex",
+            "label": "default",
+            "spawnable": true,
+            "login": {
+              "kind": "oauth",
+              "accountId": "cx"
+            }
+          },
+          {
+            "id": "@pi",
+            "provider": "codex",
+            "path": "/home/me/.@pi",
+            "native": false,
+            "liveSessions": 0,
+            "harness": "pi",
+            "label": "@pi",
+            "spawnable": false
+          }
+        ],
+        "accounts": [
+          {
+            "id": "cx",
+            "provider": "codex",
+            "kind": "oauth",
+            "identityKey": "k:cx",
+            "placeIds": [
+              "default"
+            ],
+            "createdAt": 1,
+            "pooled": true,
+            "status": "ok",
+            "identity": {
+              "email": "c@x.test",
+              "plan": "Pro 5x"
+            }
+          }
+        ]
+      }
+    },
+    "output": null
+  }
+]

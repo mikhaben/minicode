@@ -1,0 +1,199 @@
+[
+  {
+    "input": {
+      "agents": [
+        {
+          "id": "first",
+          "name": "Reviewer",
+          "profile": "stop_only",
+          "availability": "addressable",
+          "execution": {
+            "id": "exec",
+            "state": "running"
+          },
+          "sourceCallIds": [
+            "call-a"
+          ]
+        },
+        {
+          "id": "other",
+          "name": "Reviewer",
+          "profile": "stop_only",
+          "availability": "addressable",
+          "execution": {
+            "id": "exec",
+            "state": "running"
+          },
+          "sourceCallIds": [
+            "call-b"
+          ]
+        },
+        {
+          "id": "second",
+          "name": "Reviewer",
+          "profile": "stop_only",
+          "availability": "addressable",
+          "execution": {
+            "id": "exec",
+            "state": "running"
+          },
+          "sourceCallIds": [
+            "call-c",
+            "call-a"
+          ]
+        }
+      ],
+      "callId": "call-a"
+    },
+    "output": [
+      "first",
+      "second"
+    ]
+  },
+  {
+    "input": {
+      "agents": [
+        {
+          "id": "first",
+          "name": "Reviewer",
+          "profile": "stop_only",
+          "availability": "addressable",
+          "execution": {
+            "id": "exec",
+            "state": "running"
+          },
+          "sourceCallIds": [
+            "call-a"
+          ]
+        },
+        {
+          "id": "other",
+          "name": "Reviewer",
+          "profile": "stop_only",
+          "availability": "addressable",
+          "execution": {
+            "id": "exec",
+            "state": "running"
+          },
+          "sourceCallIds": [
+            "call-b"
+          ]
+        },
+        {
+          "id": "second",
+          "name": "Reviewer",
+          "profile": "stop_only",
+          "availability": "addressable",
+          "execution": {
+            "id": "exec",
+            "state": "running"
+          },
+          "sourceCallIds": [
+            "call-c",
+            "call-a"
+          ]
+        }
+      ],
+      "callId": "call-c"
+    },
+    "output": [
+      "second"
+    ]
+  },
+  {
+    "input": {
+      "agents": [
+        {
+          "id": "first",
+          "name": "Reviewer",
+          "profile": "stop_only",
+          "availability": "addressable",
+          "execution": {
+            "id": "exec",
+            "state": "running"
+          },
+          "sourceCallIds": [
+            "call-a"
+          ]
+        },
+        {
+          "id": "other",
+          "name": "Reviewer",
+          "profile": "stop_only",
+          "availability": "addressable",
+          "execution": {
+            "id": "exec",
+            "state": "running"
+          },
+          "sourceCallIds": [
+            "call-b"
+          ]
+        },
+        {
+          "id": "second",
+          "name": "Reviewer",
+          "profile": "stop_only",
+          "availability": "addressable",
+          "execution": {
+            "id": "exec",
+            "state": "running"
+          },
+          "sourceCallIds": [
+            "call-c",
+            "call-a"
+          ]
+        }
+      ],
+      "callId": "Reviewer"
+    },
+    "output": []
+  },
+  {
+    "input": {
+      "agents": [
+        {
+          "id": "first",
+          "name": "Reviewer",
+          "profile": "stop_only",
+          "availability": "addressable",
+          "execution": {
+            "id": "exec",
+            "state": "running"
+          },
+          "sourceCallIds": [
+            "call-a"
+          ]
+        },
+        {
+          "id": "other",
+          "name": "Reviewer",
+          "profile": "stop_only",
+          "availability": "addressable",
+          "execution": {
+            "id": "exec",
+            "state": "running"
+          },
+          "sourceCallIds": [
+            "call-b"
+          ]
+        },
+        {
+          "id": "second",
+          "name": "Reviewer",
+          "profile": "stop_only",
+          "availability": "addressable",
+          "execution": {
+            "id": "exec",
+            "state": "running"
+          },
+          "sourceCallIds": [
+            "call-c",
+            "call-a"
+          ]
+        }
+      ],
+      "callId": "call-z"
+    },
+    "output": []
+  }
+]

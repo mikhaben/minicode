@@ -1,0 +1,767 @@
+[
+  {
+    "input": {
+      "name": "settled work between prose",
+      "session": {
+        "id": "home",
+        "cwd": "/synthetic",
+        "title": "Mini",
+        "harness": "claude",
+        "model": "claude:sonnet-5",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "blocks": [
+          {
+            "id": "u",
+            "role": "user",
+            "text": "Go",
+            "turn": {
+              "runId": "r",
+              "state": "settled"
+            }
+          },
+          {
+            "id": "t1",
+            "role": "tool",
+            "title": "Read",
+            "kind": "read",
+            "status": "completed",
+            "preview": {
+              "kind": "read",
+              "path": "/w/a.ts"
+            }
+          },
+          {
+            "id": "a1",
+            "role": "assistant",
+            "text": "Read it."
+          },
+          {
+            "id": "t2",
+            "role": "tool",
+            "title": "Bash",
+            "kind": "execute",
+            "status": "completed"
+          },
+          {
+            "id": "t3",
+            "role": "tool",
+            "title": "Bash",
+            "kind": "execute",
+            "status": "failed"
+          },
+          {
+            "id": "a2",
+            "role": "assistant",
+            "text": "Done."
+          }
+        ]
+      }
+    },
+    "output": [
+      {
+        "id": "agent:u",
+        "entries": [
+          {
+            "kind": "batch",
+            "batch": {
+              "id": "t1",
+              "summary": "Read a.ts",
+              "failed": false,
+              "steps": [
+                {
+                  "id": "t1",
+                  "kind": "read",
+                  "title": "Read a.ts",
+                  "status": "Done",
+                  "failed": false,
+                  "active": false,
+                  "detail": "/w/a.ts"
+                }
+              ]
+            }
+          },
+          {
+            "kind": "part",
+            "id": "a1"
+          },
+          {
+            "kind": "batch",
+            "batch": {
+              "id": "t2",
+              "summary": "A command failed",
+              "failed": true,
+              "steps": [
+                {
+                  "id": "t2",
+                  "kind": "run",
+                  "title": "Run a command",
+                  "status": "Done",
+                  "failed": false,
+                  "active": false
+                },
+                {
+                  "id": "t3",
+                  "kind": "run",
+                  "title": "Run a command",
+                  "status": "Failed",
+                  "failed": true,
+                  "active": false
+                }
+              ]
+            }
+          }
+        ],
+        "status": {
+          "kind": "ended",
+          "work": {
+            "key": "summary",
+            "label": "Read a.ts · Ran 2 commands",
+            "live": false,
+            "wave": false
+          },
+          "tone": "done",
+          "outcome": "done",
+          "tag": null
+        },
+        "live": null
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "a running turn with trailing work",
+      "session": {
+        "id": "home",
+        "cwd": "/synthetic",
+        "title": "Mini",
+        "harness": "claude",
+        "model": "claude:sonnet-5",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "busy": true,
+        "blocks": [
+          {
+            "id": "u",
+            "role": "user",
+            "text": "Go",
+            "turn": {
+              "runId": "r",
+              "state": "running"
+            }
+          },
+          {
+            "id": "a1",
+            "role": "assistant",
+            "text": "Starting."
+          },
+          {
+            "id": "t1",
+            "role": "tool",
+            "title": "Bash",
+            "kind": "execute",
+            "status": "in_progress"
+          },
+          {
+            "id": "r1",
+            "role": "reasoning",
+            "text": "Hmm",
+            "streaming": true
+          }
+        ]
+      }
+    },
+    "output": [
+      {
+        "id": "agent:u",
+        "entries": [
+          {
+            "kind": "part",
+            "id": "a1"
+          }
+        ],
+        "status": {
+          "kind": "running",
+          "work": {
+            "key": "r1",
+            "label": "Pondering…",
+            "live": true,
+            "wave": true
+          },
+          "tone": "run",
+          "outcome": null,
+          "tag": null
+        },
+        "live": [
+          {
+            "id": "t1",
+            "kind": "run",
+            "title": "Run a command",
+            "status": "In progress",
+            "failed": false,
+            "active": true
+          },
+          {
+            "id": "r1",
+            "failed": false,
+            "active": true,
+            "kind": "thinking",
+            "title": "Thinking…",
+            "status": "In progress",
+            "detail": "Hmm"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "a running turn streaming its reply",
+      "session": {
+        "id": "home",
+        "cwd": "/synthetic",
+        "title": "Mini",
+        "harness": "claude",
+        "model": "claude:sonnet-5",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "busy": true,
+        "blocks": [
+          {
+            "id": "u",
+            "role": "user",
+            "text": "Go",
+            "turn": {
+              "runId": "r",
+              "state": "running"
+            }
+          },
+          {
+            "id": "t1",
+            "role": "tool",
+            "title": "Bash",
+            "kind": "execute",
+            "status": "completed"
+          },
+          {
+            "id": "a1",
+            "role": "assistant",
+            "text": "Writing",
+            "streaming": true
+          }
+        ]
+      }
+    },
+    "output": [
+      {
+        "id": "agent:u",
+        "entries": [
+          {
+            "kind": "batch",
+            "batch": {
+              "id": "t1",
+              "summary": "Ran a command",
+              "failed": false,
+              "steps": [
+                {
+                  "id": "t1",
+                  "kind": "run",
+                  "title": "Run a command",
+                  "status": "Done",
+                  "failed": false,
+                  "active": false
+                }
+              ]
+            }
+          },
+          {
+            "kind": "part",
+            "id": "a1"
+          }
+        ],
+        "status": {
+          "kind": "running",
+          "work": {
+            "key": "a1",
+            "label": "Thinking…",
+            "live": true,
+            "wave": true
+          },
+          "tone": "run",
+          "outcome": null,
+          "tag": null
+        },
+        "live": null
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "a running turn waiting on approval",
+      "session": {
+        "id": "home",
+        "cwd": "/synthetic",
+        "title": "Mini",
+        "harness": "claude",
+        "model": "claude:sonnet-5",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "busy": true,
+        "blocks": [
+          {
+            "id": "u",
+            "role": "user",
+            "text": "Go",
+            "turn": {
+              "runId": "r",
+              "state": "running"
+            }
+          },
+          {
+            "id": "t1",
+            "role": "tool",
+            "title": "Bash",
+            "kind": "execute",
+            "status": "pending",
+            "approval": {
+              "requestId": "q"
+            }
+          }
+        ]
+      }
+    },
+    "output": [
+      {
+        "id": "agent:u",
+        "entries": [
+          {
+            "kind": "batch",
+            "batch": {
+              "id": "t1",
+              "summary": "Ran a command",
+              "failed": false,
+              "steps": [
+                {
+                  "id": "t1",
+                  "kind": "run",
+                  "title": "Run a command",
+                  "status": "Waiting",
+                  "failed": false,
+                  "active": true
+                }
+              ]
+            }
+          }
+        ],
+        "status": {
+          "kind": "waiting",
+          "work": {
+            "key": "approval:t1",
+            "label": "Waiting for approval…",
+            "live": true,
+            "wave": false
+          },
+          "tone": "need",
+          "outcome": null,
+          "tag": null
+        },
+        "live": null
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "background commands split batches",
+      "session": {
+        "id": "home",
+        "cwd": "/synthetic",
+        "title": "Mini",
+        "harness": "claude",
+        "model": "claude:sonnet-5",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "backgroundTasks": [
+          "pnpm dev"
+        ],
+        "blocks": [
+          {
+            "id": "u",
+            "role": "user",
+            "text": "Go",
+            "turn": {
+              "runId": "r",
+              "state": "settled"
+            }
+          },
+          {
+            "id": "t1",
+            "role": "tool",
+            "title": "Read",
+            "kind": "read",
+            "status": "completed"
+          },
+          {
+            "id": "bg",
+            "role": "tool",
+            "title": "pnpm dev",
+            "kind": "execute",
+            "status": "running",
+            "background": true
+          },
+          {
+            "id": "t2",
+            "role": "tool",
+            "title": "Bash",
+            "kind": "execute",
+            "status": "completed"
+          },
+          {
+            "id": "nat",
+            "role": "tool",
+            "title": "Bash",
+            "kind": "execute",
+            "status": "running",
+            "background": true,
+            "callId": "call-1"
+          },
+          {
+            "id": "helper",
+            "role": "tool",
+            "title": "Task",
+            "kind": "task",
+            "status": "completed",
+            "background": true
+          }
+        ]
+      },
+      "nativeAgents": [
+        {
+          "id": "n1",
+          "sourceCallIds": [
+            "call-1"
+          ],
+          "name": "Explore",
+          "profile": "read_only",
+          "availability": "addressable"
+        }
+      ]
+    },
+    "output": [
+      {
+        "id": "agent:u",
+        "entries": [
+          {
+            "kind": "batch",
+            "batch": {
+              "id": "t1",
+              "summary": "Read t1",
+              "failed": false,
+              "steps": [
+                {
+                  "id": "t1",
+                  "kind": "read",
+                  "title": "Read Read",
+                  "status": "Done",
+                  "failed": false,
+                  "active": false
+                }
+              ]
+            }
+          },
+          {
+            "kind": "background",
+            "row": {
+              "id": "bg",
+              "title": "pnpm dev",
+              "state": "pending",
+              "view": {
+                "kind": "background",
+                "tone": "run",
+                "work": {
+                  "key": "bg:pending",
+                  "label": "In progress",
+                  "live": true,
+                  "wave": true
+                },
+                "outcome": null,
+                "tag": null
+              }
+            }
+          },
+          {
+            "kind": "batch",
+            "batch": {
+              "id": "t2",
+              "summary": "Running in background · Ran a subagent",
+              "failed": false,
+              "steps": [
+                {
+                  "id": "t2",
+                  "kind": "run",
+                  "title": "Run a command",
+                  "status": "Done",
+                  "failed": false,
+                  "active": false
+                },
+                {
+                  "id": "nat",
+                  "kind": "run",
+                  "title": "Run a command",
+                  "status": "In progress",
+                  "failed": false,
+                  "active": true
+                },
+                {
+                  "id": "helper",
+                  "kind": "agent",
+                  "title": "Started a helper: Help with this task",
+                  "status": "Done",
+                  "failed": false,
+                  "active": false
+                }
+              ]
+            }
+          }
+        ],
+        "status": {
+          "kind": "background",
+          "work": {
+            "key": "background",
+            "label": "Background command · pnpm dev…",
+            "live": true,
+            "wave": true
+          },
+          "tone": "background",
+          "outcome": null,
+          "tag": null
+        },
+        "live": null
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "a steered running turn",
+      "session": {
+        "id": "home",
+        "cwd": "/synthetic",
+        "title": "Mini",
+        "harness": "claude",
+        "model": "claude:sonnet-5",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "busy": true,
+        "blocks": [
+          {
+            "id": "u",
+            "role": "user",
+            "text": "Go",
+            "turn": {
+              "runId": "r",
+              "state": "running"
+            }
+          },
+          {
+            "id": "t1",
+            "role": "tool",
+            "title": "Bash",
+            "kind": "execute",
+            "status": "completed"
+          },
+          {
+            "id": "s",
+            "role": "user",
+            "text": "Smaller"
+          },
+          {
+            "id": "t2",
+            "role": "tool",
+            "title": "Bash",
+            "kind": "execute",
+            "status": "in_progress"
+          }
+        ]
+      }
+    },
+    "output": [
+      {
+        "id": "agent:u",
+        "entries": [
+          {
+            "kind": "batch",
+            "batch": {
+              "id": "t1",
+              "summary": "Ran a command",
+              "failed": false,
+              "steps": [
+                {
+                  "id": "t1",
+                  "kind": "run",
+                  "title": "Run a command",
+                  "status": "Done",
+                  "failed": false,
+                  "active": false
+                }
+              ]
+            }
+          }
+        ],
+        "status": {
+          "kind": "running",
+          "work": {
+            "key": "t2",
+            "label": "Running command…",
+            "live": true,
+            "wave": true
+          },
+          "tone": "run",
+          "outcome": null,
+          "tag": null
+        },
+        "live": null
+      },
+      {
+        "id": "agent:s",
+        "entries": [],
+        "status": {
+          "kind": "running",
+          "work": {
+            "key": "t2",
+            "label": "Running command…",
+            "live": true,
+            "wave": true
+          },
+          "tone": "run",
+          "outcome": null,
+          "tag": null
+        },
+        "live": [
+          {
+            "id": "t2",
+            "kind": "run",
+            "title": "Run a command",
+            "status": "In progress",
+            "failed": false,
+            "active": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "an empty running turn",
+      "session": {
+        "id": "home",
+        "cwd": "/synthetic",
+        "title": "Mini",
+        "harness": "claude",
+        "model": "claude:sonnet-5",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "busy": true,
+        "blocks": [
+          {
+            "id": "u",
+            "role": "user",
+            "text": "Go",
+            "turn": {
+              "runId": "r",
+              "state": "running"
+            }
+          }
+        ]
+      }
+    },
+    "output": [
+      {
+        "id": "agent:u",
+        "entries": [],
+        "status": {
+          "kind": "running",
+          "work": {
+            "key": "thinking",
+            "label": "Thinking…",
+            "live": true,
+            "wave": true
+          },
+          "tone": "run",
+          "outcome": null,
+          "tag": null
+        },
+        "live": []
+      }
+    ]
+  },
+  {
+    "input": {
+      "name": "a failed turn",
+      "session": {
+        "id": "home",
+        "cwd": "/synthetic",
+        "title": "Mini",
+        "harness": "claude",
+        "model": "claude:sonnet-5",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "blocks": [
+          {
+            "id": "u",
+            "role": "user",
+            "text": "Go",
+            "turn": {
+              "runId": "r",
+              "state": "failed",
+              "error": "x"
+            }
+          },
+          {
+            "id": "t1",
+            "role": "tool",
+            "title": "Bash",
+            "kind": "execute",
+            "status": "failed"
+          }
+        ]
+      }
+    },
+    "output": [
+      {
+        "id": "agent:u",
+        "entries": [
+          {
+            "kind": "batch",
+            "batch": {
+              "id": "t1",
+              "summary": "A command failed",
+              "failed": true,
+              "steps": [
+                {
+                  "id": "t1",
+                  "kind": "run",
+                  "title": "Run a command",
+                  "status": "Failed",
+                  "failed": true,
+                  "active": false
+                }
+              ]
+            }
+          }
+        ],
+        "status": {
+          "kind": "ended",
+          "work": {
+            "key": "summary",
+            "label": "Ran a command",
+            "live": false,
+            "wave": false
+          },
+          "tone": "failed",
+          "outcome": "failed",
+          "tag": null
+        },
+        "live": null
+      }
+    ]
+  }
+]

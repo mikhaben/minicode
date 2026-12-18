@@ -1,0 +1,16 @@
+{"expect_args_contain": ["--model", "claude-sonnet-5", "--permission-mode", "default"]}
+{"expect_stdin": {"type": "control_request", "request": {"subtype": "initialize"}}}
+{"emit": {"type": "control_response", "response": {"subtype": "success", "request_id": "mc_1", "response": {}}}}
+{"expect_stdin": {"type": "user"}}
+{"emit": {"type": "system", "subtype": "init", "session_id": "44444444-4444-4444-8444-444444444444", "model": "claude-sonnet-5"}}
+{"emit": {"type": "system", "subtype": "session_state_changed", "state": "running", "session_id": "44444444-4444-4444-8444-444444444444"}}
+{"emit": {"type": "assistant", "session_id": "44444444-4444-4444-8444-444444444444", "message": {"id": "edit-msg", "role": "assistant", "content": [{"type": "tool_use", "id": "edit-a", "name": "Edit", "input": {"file_path": "$REPO/a.txt", "old_string": "two", "new_string": "TWO"}}]}}}
+{"emit": {"type": "control_request", "request_id": "hook-a-pre", "request": {"subtype": "hook_callback", "callback_id": "minicode-checkpoint-pre", "input": {"hook_event_name": "PreToolUse", "session_id": "44444444-4444-4444-8444-444444444444", "tool_name": "Edit", "tool_use_id": "edit-a", "tool_input": {"file_path": "$REPO/a.txt", "old_string": "two", "new_string": "TWO"}}}}}
+{"expect_stdin": {"type": "control_response", "response": {"request_id": "hook-a-pre"}}}
+{"pause": "checkpoints.review.write"}
+{"emit": {"type": "control_request", "request_id": "hook-a-post", "request": {"subtype": "hook_callback", "callback_id": "minicode-checkpoint-post", "input": {"hook_event_name": "PostToolUse", "session_id": "44444444-4444-4444-8444-444444444444", "tool_name": "Edit", "tool_use_id": "edit-a", "tool_input": {"file_path": "$REPO/a.txt", "old_string": "two", "new_string": "TWO"}, "tool_response": {"filePath": "$REPO/a.txt", "oldString": "two", "newString": "TWO", "originalFile": "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\n", "replaceAll": false, "userModified": false, "structuredPatch": [{"oldStart": 1, "oldLines": 5, "newStart": 1, "newLines": 5, "lines": [" one", "-two", "+TWO", " three", " four", " five"]}]}}}}}
+{"expect_stdin": {"type": "control_response", "response": {"request_id": "hook-a-post"}}}
+{"emit": {"type": "user", "session_id": "44444444-4444-4444-8444-444444444444", "message": {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "edit-a", "content": "edited"}]}}}
+{"emit": {"type": "assistant", "session_id": "44444444-4444-4444-8444-444444444444", "message": {"id": "answer-msg", "role": "assistant", "content": [{"type": "text", "text": "Edited a file."}]}}}
+{"emit": {"type": "result", "subtype": "success", "is_error": false, "result": "Edited a file.", "session_id": "44444444-4444-4444-8444-444444444444", "total_cost_usd": 0.001, "usage": {"input_tokens": 10, "output_tokens": 4}}}
+{"emit": {"type": "system", "subtype": "session_state_changed", "state": "idle", "session_id": "44444444-4444-4444-8444-444444444444"}}

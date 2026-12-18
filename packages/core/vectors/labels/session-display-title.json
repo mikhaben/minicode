@@ -1,0 +1,93 @@
+[
+  {
+    "input": {
+      "title": "claude · Fix the rail",
+      "harness": "claude"
+    },
+    "output": "Fix the rail"
+  },
+  {
+    "input": {
+      "title": "claude · ",
+      "harness": "claude"
+    },
+    "output": ""
+  },
+  {
+    "input": {
+      "title": "claude ·  spaced",
+      "harness": "claude"
+    },
+    "output": " spaced"
+  },
+  {
+    "input": {
+      "title": "claude",
+      "harness": "claude"
+    },
+    "output": "New session"
+  },
+  {
+    "input": {
+      "title": "Claude Code",
+      "harness": "claude"
+    },
+    "output": "New session"
+  },
+  {
+    "input": {
+      "title": "codex · Port",
+      "harness": "claude"
+    },
+    "output": "codex · Port"
+  },
+  {
+    "input": {
+      "title": "Codex",
+      "harness": "codex"
+    },
+    "output": "New session"
+  },
+  {
+    "input": {
+      "title": "OpenCode",
+      "harness": "opencode"
+    },
+    "output": "New session"
+  },
+  {
+    "input": {
+      "title": "opencode·x",
+      "harness": "opencode"
+    },
+    "output": "opencode·x"
+  },
+  {
+    "input": {
+      "title": "pi · pi · nested",
+      "harness": "pi"
+    },
+    "output": "pi · nested"
+  },
+  {
+    "input": {
+      "title": "Pi",
+      "harness": "pi"
+    },
+    "output": "New session"
+  },
+  {
+    "input": {
+      "title": "",
+      "harness": "pi"
+    },
+    "output": ""
+  },
+  {
+    "input": {
+      "title": "My own title",
+      "harness": "codex"
+    },
+    "output": "My own title"
+  }
+]

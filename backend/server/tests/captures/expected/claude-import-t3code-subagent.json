@@ -1,0 +1,20 @@
+[
+  {
+    "messages": [
+      "I'll spawn both subagents simultaneously right now!",
+      "Both subagents completed in parallel! Here's a summary of what they found:\n\n---\n\n### 📦 `package.json`\n```json\n{\n  \"name\": \"claude-read-only-fixture\",\n  \"private\": true,\n  \"scripts\": {\n    \"typecheck\": \"tsc --noEmit\"\n  }\n}\n```\nA minimal package config — private package named `claude-read-only-fixture` with a single `typecheck` script.\n\n---\n\n### 🔧 `tsconfig.json`\n```json\n{\n  \"compilerOptions\": {\n    \"module\": \"ESNext\",\n    \"strict\": true,\n    \"target\": \"ES2022\"\n  }\n}\n```\nA lean TypeScript config targeting **ES2022**, using **ESNext modules**, and enabling **strict** type-checking."
+    ],
+    "tools": [
+      {
+        "id": "toolu_01FfHTrUeymLi4LfqJVmTZjz",
+        "title": "Read package.json",
+        "status": "completed"
+      },
+      {
+        "id": "toolu_0113VSWTCamvp1adXDZrK5NG",
+        "title": "Read tsconfig.json",
+        "status": "completed"
+      }
+    ]
+  }
+]

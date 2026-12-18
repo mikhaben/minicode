@@ -1,0 +1,18 @@
+// Token in a header
+GET http://lanterns.test/stock
+Authorization: Bearer harbor-token
+
+###
+
+// Basic credentials
+GET http://lanterns.test/orders
+Authorization: Basic keeper secret
+
+// A JSON body written inline
+POST https://lanterns.test:8443/api/orders/new HTTP/1.1
+Content-Type: application/json
+Cookie: session=north-pier
+
+{ "sku" : "harbor", "shelves": [4, 5, 6] }
+
+// Lantern shop requests for the syntax corpus

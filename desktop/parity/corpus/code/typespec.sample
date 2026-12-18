@@ -1,0 +1,35 @@
+import "@typespec/http";
+
+using TypeSpec.Http;
+@service({
+  title: "Bookshelf Service",
+})
+namespace Bookshelf;
+
+model Book {
+  @visibility("read")
+  @key
+  isbn: string;
+
+  pages: int32;
+  format: "paperback" | "hardcover" | "ebook";
+  rating?: float32 = 0;
+}
+
+// every operation answers this shape when it fails
+@error
+model Problem {
+  status: int32;
+  detail: string;
+}
+
+@route("/books")
+@tag("Books")
+interface Books {
+  @get list(@query genre?: string): Book[] | Problem;
+  @get get(@path isbn: string): Book | Problem;
+  @post add(@body book: Book): Book | Problem;
+  @put replace(@path isbn: string, ...Book): Book | Problem;
+  @delete remove(@path isbn: string): void | Problem;
+  @route("{isbn}/borrow") @post borrow(@path isbn: string): string | Problem;
+}

@@ -1,0 +1,143 @@
+[
+  {
+    "input": {
+      "pool": [
+        {
+          "kind": "open"
+        },
+        {
+          "kind": "open"
+        },
+        "peer-open",
+        1000,
+        null
+      ],
+      "a": [
+        0
+      ],
+      "b": [
+        0
+      ]
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "pool": [
+        {
+          "kind": "open"
+        },
+        {
+          "kind": "open"
+        },
+        "peer-open",
+        1000,
+        null
+      ],
+      "a": [
+        0
+      ],
+      "b": [
+        1
+      ]
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "pool": [
+        {
+          "kind": "open"
+        },
+        {
+          "kind": "open"
+        },
+        "peer-open",
+        1000,
+        null
+      ],
+      "a": [
+        0,
+        2,
+        3
+      ],
+      "b": [
+        0,
+        2,
+        3
+      ]
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "pool": [
+        {
+          "kind": "open"
+        },
+        {
+          "kind": "open"
+        },
+        "peer-open",
+        1000,
+        null
+      ],
+      "a": [
+        0,
+        2
+      ],
+      "b": [
+        0,
+        2,
+        3
+      ]
+    },
+    "output": false
+  },
+  {
+    "input": {
+      "pool": [
+        {
+          "kind": "open"
+        },
+        {
+          "kind": "open"
+        },
+        "peer-open",
+        1000,
+        null
+      ],
+      "a": [
+        4
+      ],
+      "b": [
+        4
+      ]
+    },
+    "output": true
+  },
+  {
+    "input": {
+      "pool": [
+        {
+          "kind": "open"
+        },
+        {
+          "kind": "open"
+        },
+        "peer-open",
+        1000,
+        null
+      ],
+      "a": [
+        2,
+        3
+      ],
+      "b": [
+        3,
+        2
+      ]
+    },
+    "output": false
+  }
+]
