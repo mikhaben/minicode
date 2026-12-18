@@ -19,7 +19,7 @@ The daemon keeps its sessions when you close the desktop app. Agent credentials 
 ## Accounts
 
 > [!WARNING]
-> The accounts module uses each CLI's own login tokens to read usage from providers' internal, undocumented endpoints. It can claim limit resets and switch a CLI between stored logins. Providers may not allow this. Anthropic, for example, says subscription logins are meant for ordinary use of Claude Code and its own apps, and that other tools may not store or route requests through them. Using these features can break a provider's terms and put your accounts at risk. [How accounts work](docs/features/accounts.md) · [Anthropic's authentication policy](https://code.claude.com/docs/en/legal-and-compliance#authentication-and-credential-use)
+> The accounts module reads usage from providers' undocumented endpoints, claims limit resets and switches CLIs between stored logins. Providers may not allow this, so using it can put your accounts at risk. [How accounts work](docs/features/accounts.md)
 
 ## Development
 
