@@ -200,6 +200,13 @@ fn side_panel_rail_orbs_keep_the_row_state_and_busy_project_mark(cx: &mut TestAp
 
     cx.update(minicode_ui::locator::start_locating);
     let (workspace, cx, _data) = crate::workspace::narrow::tests::open_explorer(cx);
+    cx.update(|_, cx| {
+        let mut prefs = cx
+            .global::<crate::settings::appearance::Preferences>()
+            .clone();
+        prefs.vivid_status = false;
+        prefs.apply(cx);
+    });
     cx.simulate_a11y_activation();
     workspace.update(cx, |workspace, cx| {
         for (id, fields) in [

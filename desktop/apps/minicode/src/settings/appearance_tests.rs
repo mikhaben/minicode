@@ -183,12 +183,12 @@ fn the_orb_style_is_saved_normalised_installed_and_reset_by_restore_defaults(
     use minicode_ui::{OrbFamily, orb_family};
     let root = tempfile::tempdir().expect("isolated appearance settings");
     cx.update(|cx| crate::settings::runtime::init(root.path(), cx));
-    assert_eq!(cx.update(|cx| orb_family(cx)), OrbFamily::Dots);
+    assert_eq!(cx.update(|cx| orb_family(cx)), OrbFamily::Matrix);
     let runtime = cx.read(|cx| cx.global::<SettingsRuntime>().clone());
     let page = cx.new(|cx| AppearancePage::new(runtime.store.clone(), cx));
     page.update(cx, |page, cx| {
         page.prefs.orb_style = "lattice".into();
-        page.prefs.vivid_status = true;
+        page.prefs.vivid_status = false;
         page.commit(cx);
     });
     assert_eq!(cx.update(|cx| orb_family(cx)), OrbFamily::Lattice);
@@ -201,31 +201,31 @@ fn the_orb_style_is_saved_normalised_installed_and_reset_by_restore_defaults(
     )
     .expect("appearance json");
     assert_eq!(stored["orbStyle"], "lattice");
-    assert_eq!(stored["vividStatus"], true);
+    assert_eq!(stored["vividStatus"], false);
     assert!(
-        super::Preferences::load(&runtime.store.borrow())
+        !super::Preferences::load(&runtime.store.borrow())
             .expect("reloaded appearance")
             .vivid_status
     );
     page.update(cx, |page, cx| {
         page.prefs.orb_style = "sparkles".into();
         page.commit(cx);
-        assert_eq!(page.prefs.orb_style, "dots");
+        assert_eq!(page.prefs.orb_style, "matrix");
         assert!(
-            page.prefs.vivid_status,
+            !page.prefs.vivid_status,
             "an invalid orb style preserves the tint preference"
         );
         page.prefs.orb_style = "rings".into();
         page.commit(cx);
         page.restore_defaults(cx);
-        assert_eq!(page.prefs.orb_style, "dots");
-        assert!(!page.prefs.vivid_status);
+        assert_eq!(page.prefs.orb_style, "matrix");
+        assert!(page.prefs.vivid_status);
     });
     cx.run_until_parked();
-    assert_eq!(cx.update(|cx| orb_family(cx)), OrbFamily::Dots);
+    assert_eq!(cx.update(|cx| orb_family(cx)), OrbFamily::Matrix);
     let saved = super::Preferences::load(&runtime.store.borrow()).expect("saved reset");
-    assert_eq!(saved.orb_style, "dots");
-    assert!(!saved.vivid_status);
+    assert_eq!(saved.orb_style, "matrix");
+    assert!(saved.vivid_status);
 }
 
 #[gpui::test]
@@ -255,9 +255,7 @@ fn the_display_group_offers_dots_rings_and_lattice(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn a_file_saved_with_the_colored_status_orbs_key_loads_with_vivid_status_off(
-    cx: &mut TestAppContext,
-) {
+fn a_saved_colored_status_orbs_key_leaves_vivid_status_at_its_default(cx: &mut TestAppContext) {
     let root = tempfile::tempdir().expect("isolated appearance settings");
     cx.update(|cx| crate::settings::runtime::init(root.path(), cx));
     let runtime = cx.read(|cx| cx.global::<SettingsRuntime>().clone());
@@ -266,11 +264,11 @@ fn a_file_saved_with_the_colored_status_orbs_key_loads_with_vivid_status_off(
         .borrow_mut()
         .set(
             super::STORAGE_KEY,
-            r#"{"coloredStatusOrbs":true,"orbStyle":"rings"}"#,
+            r#"{"coloredStatusOrbs":false,"orbStyle":"rings"}"#,
         )
         .expect("an older appearance file");
     let loaded = super::Preferences::load(&runtime.store.borrow()).expect("it still loads");
-    assert!(!loaded.vivid_status);
+    assert!(loaded.vivid_status);
     assert_eq!(loaded.orb_style, "rings");
 }
 
@@ -333,10 +331,7 @@ fn orb_palette_and_status_colors_save_normalise_apply_and_reset_independently(
         crate::settings::runtime::init(root.path(), cx);
         minicode_ui::locator::start_locating(cx);
     });
-    assert_eq!(
-        cx.update(|cx| orb_palette(cx).mode),
-        OrbPaletteMode::Monochrome
-    );
+    assert_eq!(cx.update(|cx| orb_palette(cx).mode), OrbPaletteMode::Full);
     assert_eq!(
         cx.update(|cx| orb_palette(cx).status),
         OrbStatusColors::Special
@@ -349,6 +344,11 @@ fn orb_palette_and_status_colors_save_normalise_apply_and_reset_independently(
     });
     cx.simulate_resize(gpui::size(gpui::px(1000.), gpui::px(2400.)));
     cx.simulate_a11y_activation();
+    click(cx, "Monochrome");
+    assert_eq!(
+        cx.update(|_, cx| orb_palette(cx).mode),
+        OrbPaletteMode::Monochrome
+    );
     click(cx, "Full color");
     assert_eq!(
         cx.update(|_, cx| orb_palette(cx).mode),
@@ -407,9 +407,9 @@ fn orb_palette_and_status_colors_save_normalise_apply_and_reset_independently(
         page.prefs.orb_palette = "neon".into();
         page.prefs.orb_status_colors = "rainbow".into();
         page.commit(cx);
-        assert_eq!(page.prefs.orb_palette, "mono");
+        assert_eq!(page.prefs.orb_palette, "full");
         assert_eq!(page.prefs.orb_status_colors, "special");
-        page.prefs.orb_palette = "full".into();
+        page.prefs.orb_palette = "tinted".into();
         page.prefs.orb_status_colors = "palette".into();
         page.commit(cx);
         page.restore_defaults(cx);
@@ -417,12 +417,41 @@ fn orb_palette_and_status_colors_save_normalise_apply_and_reset_independently(
     cx.run_until_parked();
     assert_eq!(
         cx.update(|_, cx| orb_palette(cx).mode),
-        OrbPaletteMode::Monochrome
+        OrbPaletteMode::Full
     );
     assert_eq!(
         cx.update(|_, cx| orb_palette(cx).status),
         OrbStatusColors::Special
     );
+}
+
+#[gpui::test]
+fn a_first_run_starts_with_the_look_the_owner_chose(cx: &mut TestAppContext) {
+    let root = tempfile::tempdir().expect("isolated appearance settings");
+    cx.update(|cx| crate::settings::runtime::init(root.path(), cx));
+    let runtime = cx.read(|cx| cx.global::<SettingsRuntime>().clone());
+    let first = super::Preferences::load(&runtime.store.borrow()).expect("a first run");
+    let chosen = super::Preferences {
+        hue: 240,
+        saturation: 70,
+        lightness: 4,
+        accent: None,
+        sidebar_opacity: 0.9,
+        blur: 30,
+        ui_scale: 1.,
+        sessions_in: "rail".into(),
+        show_excluded_files: false,
+        clock: "system".into(),
+        orb_style: "matrix".into(),
+        orb_palette: "full".into(),
+        orb_status_colors: "special".into(),
+        vivid_status: true,
+        ..first.clone()
+    };
+    assert_eq!(first, chosen);
+    let local = super::Local::load(&runtime.store);
+    assert_eq!(local.diff_viewer, "editor");
+    assert!(local.sounds && local.notes && local.quick_composer);
 }
 
 #[test]

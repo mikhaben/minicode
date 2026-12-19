@@ -74,6 +74,10 @@ fn rendered(vivid: bool, history: bool) -> Inks {
             .global::<crate::settings::appearance::Preferences>()
             .clone();
         prefs.vivid_status = vivid;
+        prefs.hue = DEFAULT_APPEARANCE.hue;
+        prefs.saturation = DEFAULT_APPEARANCE.saturation;
+        prefs.lightness = DEFAULT_APPEARANCE.lightness;
+        prefs.orb_palette = "mono".into();
         prefs.apply(cx);
     });
     capture.open(gpui::WindowAppearance::Dark, move |_, cx| {

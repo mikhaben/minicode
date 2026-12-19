@@ -1,6 +1,6 @@
 use gpui::{App, Context, Entity, Global, Render, Role, Subscription, Window, div, prelude::*, px};
 use minicode_app_client::rules::{appearance_prefs as rules, ui_scale};
-use minicode_theme::{ACCENT_PRESETS, Appearance, DEFAULT_APPEARANCE, Rgb, derive_theme};
+use minicode_theme::{ACCENT_PRESETS, Appearance, Rgb, derive_theme};
 use minicode_ui::controls::{
     CustomSwatch, Segmented, SegmentedLook, Select, SelectLook, SettingsGroup, SettingsLook,
     SettingsPage, SettingsRow, Slider, SliderLook, SwatchLook, Swatches, Toggle, ToggleLook,
@@ -101,9 +101,9 @@ pub fn vivid_status(cx: &App) -> bool {
 impl Default for Preferences {
     fn default() -> Self {
         Self {
-            hue: DEFAULT_APPEARANCE.hue,
-            saturation: DEFAULT_APPEARANCE.saturation,
-            lightness: DEFAULT_APPEARANCE.lightness,
+            hue: 240,
+            saturation: 70,
+            lightness: 4,
             accent: None,
             transcript_layout: "chat".into(),
             transcript_anchor: true,
@@ -114,16 +114,16 @@ impl Default for Preferences {
             background_effect: "none".into(),
             empty_opacity: 0.24,
             session_opacity: 0.24,
-            sidebar_opacity: 0.85,
-            blur: 24,
+            sidebar_opacity: 0.9,
+            blur: 30,
             body_glass: cfg!(target_os = "macos"),
             ui_scale: 1.,
             show_excluded_files: false,
             clock: "system".into(),
-            orb_style: OrbFamily::default().name().into(),
-            orb_palette: OrbPaletteMode::default().name().into(),
-            orb_status_colors: OrbStatusColors::default().name().into(),
-            vivid_status: false,
+            orb_style: OrbFamily::Matrix.name().into(),
+            orb_palette: OrbPaletteMode::Full.name().into(),
+            orb_status_colors: OrbStatusColors::Special.name().into(),
+            vivid_status: true,
             sessions_in: SESSIONS_IN_RAIL.into(),
         }
     }
@@ -158,14 +158,15 @@ impl Preferences {
         if !["system", "12h", "24h"].contains(&self.clock.as_str()) {
             self.clock = "system".into();
         }
+        let defaults = Self::default();
         if OrbFamily::from_name(&self.orb_style).is_none() {
-            self.orb_style = OrbFamily::default().name().into();
+            self.orb_style = defaults.orb_style;
         }
         if OrbPaletteMode::from_name(&self.orb_palette).is_none() {
-            self.orb_palette = OrbPaletteMode::default().name().into();
+            self.orb_palette = defaults.orb_palette;
         }
         if OrbStatusColors::from_name(&self.orb_status_colors).is_none() {
-            self.orb_status_colors = OrbStatusColors::default().name().into();
+            self.orb_status_colors = defaults.orb_status_colors;
         }
         if ![TASKS_DOCKED, TASKS_FLOATING].contains(&self.tasks_placement.as_str()) {
             self.tasks_placement = TASKS_DOCKED.into();

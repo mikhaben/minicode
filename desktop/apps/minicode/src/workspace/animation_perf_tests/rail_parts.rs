@@ -10,6 +10,14 @@ fn counted(counters: &[(&'static str, u32)], name: &str) -> u32 {
 #[test]
 fn a_rail_spinner_tick_redraws_the_orbs_without_rendering_a_rail_row_or_a_tab() {
     let mut world = working_workspace(40, OpenSession::Idle, WORKING_SESSIONS);
+    world.capture.app().update(|cx| {
+        crate::settings::appearance::Preferences {
+            orb_style: "dots".into(),
+            ..Default::default()
+        }
+        .apply(cx);
+    });
+    bench::settle(&mut world.capture, world.window);
     let ticks = measure_ticks(&mut world.capture, world.window);
     assert_eq!(ticks.frames, TICKS, "the rail's orbs draw on every tick");
     assert_eq!(counted(&ticks.counters, "rail rows rendered"), 0);
