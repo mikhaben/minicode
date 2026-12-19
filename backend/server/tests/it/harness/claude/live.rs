@@ -8,8 +8,6 @@ async fn context_reply_cannot_complete_initialization() {
         "context-only",
         &[
             opening_on(SESSION_ID).remove(0),
-            json!({"expect_stdin": {"type": "control_request", "request_id": "mc_context_1"}})
-                .to_string(),
             json!({"emit": {"type": "control_response", "response": {
                 "request_id": "mc_context_1", "subtype": "success", "response": {}
             }}})
@@ -60,8 +58,6 @@ async fn initialize_refusals_keep_their_reason_and_block_dispatch() {
                     "request_id": "mc_1", "subtype": "error", "error": reason
                 }}})
                 .to_string(),
-                json!({"expect_stdin": {"type": "control_request", "request_id": "mc_context_1"}})
-                    .to_string(),
                 json!({"expect_stdin": {"type": "user"}}).to_string(),
                 json!({"read_stdin_lines": 1}).to_string(),
             ],

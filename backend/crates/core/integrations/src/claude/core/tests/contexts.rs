@@ -25,8 +25,11 @@ pub(super) fn opus_turn(core: &mut Core, now: Instant) -> (Vec<HarnessSignal>, S
         now,
         &mut fx,
     );
-    let [request] = fx.writes.as_slice() else {
-        panic!("one request after the result: {:?}", fx.writes);
+    let [_, request] = fx.writes.as_slice() else {
+        panic!(
+            "one request at init and one after the result: {:?}",
+            fx.writes
+        );
     };
     assert_eq!(
         request["request"],
@@ -84,6 +87,26 @@ pub(super) fn the_clis_context_report_sets_the_window_even_after_the_turn_settle
         &mut fx,
     );
     assert_eq!(contexts(&fx.signals), [(Some(45_900), Some(500_000))]);
+}
+
+#[test]
+pub(super) fn the_window_is_asked_once_the_cli_names_the_turns_model() {
+    let mut core = running("sess_1");
+    let now = Instant::now();
+    let mut asked = |model: &str| {
+        let mut fx = Effects::default();
+        core.line(
+            &json!({"type":"system","subtype":"init","session_id":"sess_1","model":model}),
+            now,
+            &mut fx,
+        );
+        fx.writes
+    };
+    let first = asked("claude-opus-5-5");
+    assert_eq!(first.len(), 1, "{first:?}");
+    assert_eq!(first[0]["request"]["subtype"], "get_context_usage");
+    assert!(asked("claude-opus-5-5").is_empty());
+    assert_eq!(asked("claude-sonnet-5").len(), 1);
 }
 
 #[test]

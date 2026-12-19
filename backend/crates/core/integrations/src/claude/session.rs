@@ -396,9 +396,6 @@ async fn start(
         wire::control_request(&initialize_id, request)
     };
     let _ = process.stdin.send(&initialize);
-    if let Some(ask) = process.core().ask_context(None) {
-        let _ = process.stdin.send(&ask);
-    }
 
     let mut opening = vec![HarnessSignal::Bound {
         resume: ResumeRef(native_id.into()),

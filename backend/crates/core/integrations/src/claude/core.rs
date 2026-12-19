@@ -735,7 +735,11 @@ impl Core {
                             }),
                     });
                     self.settle.init();
-                    self.init_model = wire::str_field(rec, "model").map(String::from);
+                    let model = wire::str_field(rec, "model").map(String::from);
+                    if model != self.init_model {
+                        self.init_model = model;
+                        fx.writes.extend(self.ask_context(None));
+                    }
                 }
                 self.claude_turn_started(fx);
             }
