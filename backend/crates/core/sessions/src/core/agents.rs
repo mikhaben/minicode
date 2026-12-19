@@ -21,7 +21,7 @@ use minicode_harness::api::AgentGrant;
 use minicode_kernel::CommandId;
 use minicode_kernel::error::{BackendError, ErrorCode};
 use minicode_protocol::sessions::{
-    Actor, AgentMessage, AgentMessageKind, Block, QueueStatus, SessionQueueParams,
+    Actor, AgentMessage, AgentMessageKind, Block, HostSession, QueueStatus, SessionQueueParams,
     SessionSendParams, SessionStatus, SessionSteerParams, SessionsQueue, SessionsSend,
     SessionsSteer, UserBlock, Wake, WakeReason,
 };
@@ -651,10 +651,14 @@ impl SessionCore {
     }
 
     pub(super) fn granted(&self, session_id: &str) -> bool {
-        let Some(state) = self.state.sessions.get(session_id) else {
-            return false;
-        };
-        AgentMode::grant(state.value.agent_mode).is_some()
+        self.state
+            .sessions
+            .get(session_id)
+            .is_some_and(|state| self.grants_agents(&state.value))
+    }
+
+    pub(super) fn grants_agents(&self, value: &HostSession) -> bool {
+        AgentMode::grant(value.agent_mode).is_some()
             && self.agent_endpoint.is_some()
             && self.agents.is_some()
     }

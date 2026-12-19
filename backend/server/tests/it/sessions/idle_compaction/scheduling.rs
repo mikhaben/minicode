@@ -69,6 +69,44 @@ async fn fifty_minutes_reopens_exactly_once_and_toggles_do_not_rearm() {
 }
 
 #[tokio::test]
+async fn a_parked_session_holding_the_agent_grant_is_compacted() {
+    use minicode_sessions::agents::{AgentCli, AgentEndpoint};
+    let clock = ManualClock::new(START);
+    let harness = ScriptedHarness::new(vec![
+        ScriptStep::Control(Ok(ControlOutcome::Compaction(Admission::Accepted))),
+        completed(),
+        quiescent(),
+    ])
+    .then(first_turn());
+    let fixture = Fixture::with_agents().await;
+    let wiring = Wiring {
+        agents: Some(Arc::new(minicode_agents::ledger::Ledger::new())),
+        agent_endpoint: Some(AgentEndpoint {
+            socket: fixture.sandbox.root().join("agent.sock"),
+            cli: AgentCli::link(
+                fixture.sandbox.root().join("agent-bin"),
+                crate::support::HOST.into(),
+            ),
+        }),
+        ..Wiring::default()
+    };
+    let (engine, mut observed) = observed_wired(fixture, harness, &clock, wiring).await;
+    let id = first_settled(&engine).await;
+    assert!(opens(&engine.harness.calls())[0].grant.is_some());
+    tokio::time::pause();
+    clock.set_ms(START + HARNESS_IDLE_PARK.as_millis() as i64);
+    tokio::time::sleep(HARNESS_IDLE_PARK + Duration::from_millis(1)).await;
+    signaled_calls(&engine, &mut observed, "normal process park", |calls| {
+        calls.iter().any(|call| matches!(call, Call::Park { .. }))
+    })
+    .await;
+    barrier(&engine).await;
+    fire(&engine, &clock, START + FIFTY_MINUTES).await;
+    compact_settled(&engine, &id).await;
+    engine.stop().await;
+}
+
+#[tokio::test]
 async fn disabled_waits_and_a_refusal_stays_consumed_across_boot() {
     let clock = ManualClock::new(START);
     let refused = ScriptStep::Control(Ok(ControlOutcome::Compaction(Admission::rejected(

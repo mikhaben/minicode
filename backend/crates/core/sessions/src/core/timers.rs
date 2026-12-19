@@ -1,5 +1,13 @@
 use super::*;
 
+pub(super) fn is_leaf(value: &minicode_protocol::sessions::HostSession) -> bool {
+    value.session.parent_session_id.is_some()
+        && !matches!(
+            value.agent_mode,
+            Some(AgentModeSetting::Orchestrate | AgentModeSetting::Operator)
+        )
+}
+
 impl SessionCore {
     pub(super) async fn sending_due(&mut self, session_id: &str, id: &str, attempt: u32) {
         match self.load(session_id).await {
@@ -171,13 +179,10 @@ impl SessionCore {
     }
 
     pub(crate) fn leaf(&self, session_id: &str) -> bool {
-        self.state.sessions.get(session_id).is_some_and(|state| {
-            state.value.session.parent_session_id.is_some()
-                && !matches!(
-                    state.value.agent_mode,
-                    Some(AgentModeSetting::Orchestrate | AgentModeSetting::Operator)
-                )
-        })
+        self.state
+            .sessions
+            .get(session_id)
+            .is_some_and(|state| is_leaf(&state.value))
     }
 
     pub(super) fn arm_wake_grace(&mut self, session_id: &str) {

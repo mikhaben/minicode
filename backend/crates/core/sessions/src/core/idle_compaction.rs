@@ -9,6 +9,7 @@ use tokio::sync::broadcast::{self, error::RecvError};
 use tokio::sync::mpsc;
 
 use super::configure::AppliedConfig;
+use super::timers::is_leaf;
 use super::{CoreMsg, SessionCore};
 use crate::command::ParsedCommand;
 use crate::decide::CommandContext;
@@ -607,8 +608,15 @@ impl SessionCore {
                 return;
             }
             Ok(DueCheck::IdentityChanged) => {
+                tracing::info!(
+                    event = "sessions.idle_compaction",
+                    subsystem = "sessions",
+                    outcome = "skipped",
+                    reason = "identity_changed",
+                    session_id = id,
+                );
                 if let Err(error) = self.invalidate_idle_episode(id).await {
-                    tracing::debug!(
+                    tracing::info!(
                         event = "sessions.idle_compaction",
                         subsystem = "sessions",
                         outcome = "skipped",
@@ -619,7 +627,7 @@ impl SessionCore {
                 return;
             }
             Err(error) => {
-                tracing::debug!(
+                tracing::info!(
                     event = "sessions.idle_compaction",
                     subsystem = "sessions",
                     outcome = "skipped",
@@ -636,7 +644,7 @@ impl SessionCore {
         }
         let result = self.try_idle_compaction(id).await;
         if let Err(error) = result {
-            tracing::debug!(
+            tracing::info!(
                 event = "sessions.idle_compaction",
                 subsystem = "sessions",
                 outcome = "skipped",
@@ -676,7 +684,7 @@ impl SessionCore {
         let Some(episode) = self.idle.episodes.get(id) else {
             return Ok(DueCheck::Gone);
         };
-        if !self.idle_identity_of(id, &row.value, episode).await? {
+        if !self.idle_identity_of(&row.value, episode).await? {
             return Ok(DueCheck::IdentityChanged);
         }
         let safe = settled
@@ -830,7 +838,7 @@ impl SessionCore {
 
     async fn idle_identity_safe(&self, id: &str, episode: &Episode) -> Result<(), SessionError> {
         let value = &self.state.sessions.get(id).ok_or_else(refused)?.value;
-        if !self.idle_identity_of(id, value, episode).await? {
+        if !self.idle_identity_of(value, episode).await? {
             return Err(refused());
         }
         Ok(())
@@ -838,14 +846,13 @@ impl SessionCore {
 
     async fn idle_identity_of(
         &self,
-        id: &str,
         value: &HostSession,
         episode: &Episode,
     ) -> Result<bool, SessionError> {
         let session = &value.session;
         let mut applied = self.launcher.applied_config(session).await?;
-        applied.grant = self.granted(id);
-        applied.disable_builtin_subagents |= self.leaf(id);
+        applied.grant = self.grants_agents(value);
+        applied.disable_builtin_subagents |= is_leaf(value);
         let Some(stamp) = self.launcher.idle_compaction_stamp(session) else {
             return Ok(false);
         };

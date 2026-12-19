@@ -132,6 +132,15 @@ async fn observed_engine(
     harness: ScriptedHarness,
     clock: &ManualClock,
 ) -> (Engine, tokio::sync::watch::Receiver<()>) {
+    observed_wired(fixture, harness, clock, Wiring::default()).await
+}
+
+async fn observed_wired(
+    fixture: Fixture,
+    harness: ScriptedHarness,
+    clock: &ManualClock,
+    wiring: Wiring,
+) -> (Engine, tokio::sync::watch::Receiver<()>) {
     let (signals, observed) = tokio::sync::watch::channel(());
     let launcher = Arc::new(DelayedLauncher {
         base: super::Launcher {
@@ -144,7 +153,7 @@ async fn observed_engine(
             signals,
         }),
     });
-    let started = start_with(&fixture, launcher, clock.clock(), Wiring::default()).await;
+    let started = start_with(&fixture, launcher, clock.clock(), wiring).await;
     (
         Engine {
             fixture,
@@ -193,6 +202,11 @@ async fn started(
     clock: &ManualClock,
 ) -> (Engine, String, tokio::sync::watch::Receiver<()>) {
     let (engine, observed) = observed_engine(Fixture::new().await, harness, clock).await;
+    let id = first_settled(&engine).await;
+    (engine, id, observed)
+}
+
+async fn first_settled(engine: &Engine) -> String {
     let id = engine.create("create").await;
     engine
         .send(&id, "first", "First substantive turn")
@@ -203,8 +217,8 @@ async fn started(
             value.status == SessionStatus::Idle
         })
         .await;
-    barrier(&engine).await;
-    (engine, id, observed)
+    barrier(engine).await;
+    id
 }
 
 async fn compact_settled(engine: &Engine, id: &str) {
