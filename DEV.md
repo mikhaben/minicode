@@ -55,7 +55,7 @@ For isolated development, drive the desktops with the [native replay](test/TESTI
 
 ## Record a demo
 
-`pnpm demo` opens the installed Minicode on made-up sessions for screen recordings. Nothing is built, the app never reaches the real daemon, and its settings live in a temporary folder that is deleted when the app quits. Install Minicode first, or pass `--app <Minicode.app or its executable>`.
+`pnpm demo` opens the installed Minicode on made-up sessions for screen recordings. Nothing is built and the app never reaches the real daemon. It starts on the app's default look, and Settings works as usual: the appearance, shortcuts and background photos you pick are kept for the next demo in `~/Library/Application Support/Minicode Demo`, apart from your own Minicode. Settings a machine owns, such as accounts and providers, start over with the sessions. Install Minicode first, or pass `--app <Minicode.app or its executable>`.
 
 ```sh
 pnpm demo
