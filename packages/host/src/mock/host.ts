@@ -10,6 +10,7 @@ import type { Scheduler } from "./scheduler";
 import { localWorld, remoteWorld, type FixtureWorld } from "./worldDescriptor";
 import { mockLifecycle, type MockLifecycle } from "./domains/lifecycle";
 import type { MockSlices } from "./state";
+import type { Showcase } from "./showcase";
 
 export interface MockHost extends HostDataSource { simulateReconnect(): void; readonly lifecycle: MockLifecycle }
 export type WireValidator = (pointer: string, value: unknown) => string | null;
@@ -33,10 +34,11 @@ function withAbort<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
  * fixture lacks it) and is the only one it may rename (`auth.devices.update`). `app` is the app
  * the connection's hello states.
  */
-export function createMockHost({ scenario, scheduler, validate, workspace, environmentId, clientKind = "desktop", deviceId, app = "minicode", accounts, visuals, valueUnchanged }: { scenario: ScenarioName; scheduler: Scheduler; validate?: WireValidator; workspace?: string; environmentId?: string; clientKind?: ClientKind; deviceId?: string; app?: string; accounts?: Partial<Record<AccountProvider, AccountsSnapshot>>; visuals?: boolean; valueUnchanged?: boolean }): MockHost {
-  const fixture: FixtureWorld = { ...localWorld(scenario), ...(visuals ? { visuals: true as const } : {}) };
+export function createMockHost({ scenario, scheduler, validate, workspace, environmentId, clientKind = "desktop", deviceId, app = "minicode", accounts, visuals, showcase, valueUnchanged }: { scenario: ScenarioName; scheduler: Scheduler; validate?: WireValidator; workspace?: string; environmentId?: string; clientKind?: ClientKind; deviceId?: string; app?: string; accounts?: Partial<Record<AccountProvider, AccountsSnapshot>>; visuals?: boolean; showcase?: Pick<Showcase, "world" | "furnish" | "open">; valueUnchanged?: boolean }): MockHost {
+  const fixture: FixtureWorld = { ...showcase?.world ?? localWorld(scenario), ...(visuals ? { visuals: true as const } : {}) };
   const world = { ...fixture, environmentId: environmentId ?? fixture.environmentId };
   const slices = createSlices(scenario, workspace, fixture);
+  showcase?.furnish(slices);
   if (accounts) Object.assign(slices.accounts.pools, structuredClone(accounts));
   slices.backend.description.environmentId = world.environmentId;
   if (deviceId !== undefined && !slices.backend.devices.some(device => device.deviceId === deviceId))
@@ -381,6 +383,7 @@ export function createMockHost({ scenario, scheduler, validate, workspace, envir
   }
   worlds.get(world.environmentId)!.initialized = true;
   for (const domain of domains) domain.initialize?.(context());
+  showcase?.open(context());
   return {
     lifecycle: mockLifecycle(context()),
     get status() { return status; },

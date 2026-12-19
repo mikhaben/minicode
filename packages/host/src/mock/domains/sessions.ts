@@ -7,6 +7,7 @@ import { refreshWatching } from "./agents";
 import { limitError } from "../../errors";
 import { nativeMethods } from "../nativeAgents";
 
+const KEPT_REVISIONS = 64;
 /** A `session` subscription: its view, and for the chat view the session as it last sent it. */
 type SessionSubscriber = { sink: TopicSink<"session">; view: SessionView; sent: HostSession };
 declare module "../state" { interface MockSlices { sessions: Map<string, HostSession>; sessionHistory: Map<string, Map<number, HostSession>>; sessionSinks: Map<string, Set<SessionSubscriber>>; sessionListRevisions: Map<string, number> } }
@@ -116,7 +117,7 @@ export function publishSession(ctx: MockContext, next: HostSession): void {
   const history = ctx.slice("sessionHistory");
   const revisions = history.get(next.session.id) ?? new Map<number, HostSession>();
   const previous = revisions.get(next.revision - 1);
-  revisions.set(next.revision, structuredClone(next)); history.set(next.session.id, revisions);
+  revisions.set(next.revision, structuredClone(next)); revisions.delete(next.revision - KEPT_REVISIONS); history.set(next.session.id, revisions);
   ctx.slice("sessions").set(next.session.id, next);
   const cursor = sessionCursor(next.session.id, next.revision);
   for (const subscriber of [...ctx.slice("sessionSinks").get(next.session.id) ?? []]) {

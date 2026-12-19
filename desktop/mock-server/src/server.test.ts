@@ -33,6 +33,18 @@ it("accepts a manual scenario clock without changing real-time defaults", () => 
   expect(() => parseArguments(["--scenario", "demo", "--fixture", "due-reminder", "--clock", "manual"])).toThrow("due-reminder owns its clock");
 });
 
+it("seeds the recording showcase only where it applies", async () => {
+  expect(parseArguments(["--scenario", "demo", "--fixture", "showcase", "--seed", "42"])).toEqual({ scenario: "demo", fixture: "showcase", seed: 42 });
+  expect(() => parseArguments(["--scenario", "demo", "--seed", "42"])).toThrow("--seed applies only to --fixture showcase");
+  expect(() => parseArguments(["--minibot", "home", "--seed", "42"])).toThrow("--seed applies only to --fixture showcase");
+  expect(() => parseArguments(["--scenario", "demo", "--fixture", "showcase", "--seed", "1234567890"])).toThrow("at most 9 digits; got 1234567890");
+  expect(() => parseArguments(["--scenario", "demo", "--fixture", "showcase", "--workspace", "sidebar"])).toThrow("drop --workspace");
+  const [named, again, drawn] = [await serve({ scenario: "demo", fixture: "showcase", seed: 42 }), await serve({ scenario: "demo", fixture: "showcase", seed: 42 }), await serve({ scenario: "demo", fixture: "showcase" })];
+  expect(again.showcase).toEqual(named.showcase);
+  expect(Number.isInteger(drawn.showcase?.seed)).toBe(true);
+  expect((await serve({ scenario: "demo" })).showcase).toBeUndefined();
+});
+
 type Trace = { text: string[]; deflated: number; parts: number; largestPart: number; largestChunk: number; terminalKinds: number[] };
 const emptyTrace = (): Trace => ({ text: [], deflated: 0, parts: 0, largestPart: 0, largestChunk: 0, terminalKinds: [] });
 

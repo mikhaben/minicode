@@ -59,6 +59,7 @@ export function checkPackageBoundaries(root = repository) {
       owners.push({ id, kind, path, manifest, options: { ...options, moduleResolution: ts.ModuleResolutionKind.Bundler, module: ts.ModuleKind.ESNext } });
     }
   }
+  const showcase = `${normalize(join(root, "packages/host/src/mock/showcase"))}/`;
   const byName = new Map(owners.map(owner => [owner.manifest.name, owner]));
   const ownerOf = file => owners.find(owner => file.startsWith(`${owner.path}/`));
   const resolveFile = path => [path, `${path}.ts`, `${path}.tsx`, join(path, "index.ts"), join(path, "index.tsx")].find(path => existsSync(path) && statSync(path).isFile());
@@ -75,8 +76,12 @@ export function checkPackageBoundaries(root = repository) {
     for (const file of sources) {
       const source = ts.createSourceFile(file, readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true);
       const imports = [];
+      const typeOnly = new Set();
       const visit = node => {
-        if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier && ts.isStringLiteralLike(node.moduleSpecifier)) imports.push(node.moduleSpecifier.text);
+        if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier && ts.isStringLiteralLike(node.moduleSpecifier)) {
+          imports.push(node.moduleSpecifier.text);
+          if (ts.isImportDeclaration(node) && node.importClause?.isTypeOnly) typeOnly.add(node.moduleSpecifier.text);
+        }
         if (ts.isCallExpression(node) && (node.expression.kind === ts.SyntaxKind.ImportKeyword || ts.isIdentifier(node.expression) && node.expression.text === "require")) {
           if (node.arguments[0] && ts.isStringLiteralLike(node.arguments[0])) imports.push(node.arguments[0].text);
           else report(file, node.getText(source), "unresolved dynamic import");
@@ -100,6 +105,7 @@ export function checkPackageBoundaries(root = repository) {
         if (!targetFile) continue;
         const target = ownerOf(targetFile);
         if (!target) continue;
+        if (normalize(targetFile).startsWith(showcase) && !normalize(file).startsWith(showcase) && !typeOnly.has(spec)) { report(file, spec, "recording demo content in an app; only desktop/mock-server loads it"); continue; }
         if (!edge(owner, target)) { report(file, spec, "forbidden resolved package edge"); continue; }
         const targetKind = flavor(target, targetFile);
         if (kind === "headless" && targetKind !== "headless" || owner.id === "modals" && kind === "react" && targetKind === "ui-native")

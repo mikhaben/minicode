@@ -71,3 +71,11 @@ test("the mobile root and both phone packages are required and checked as apps",
   rmSync(join(root, "mobile"), { recursive: true });
   assert.ok(checkPackageBoundaries(root).some(line => line.includes("missing root mobile")));
 });
+
+test("only type imports reach the recording demo content, so no app carries it", t => {
+  const demo = { "packages/host/src/mock/showcase/index.ts": "export const showcase = 1; export type Showcase = number;" };
+  const host = { host: { exports: { ".": "./src/index.ts", "./showcase": "./src/mock/showcase/index.ts" } } };
+  const carried = { "packages/host/src/index.ts": 'export { showcase } from "./mock/showcase";', "mobile/minicode-mobile/src/index.ts": 'import { showcase } from "@minicode/host/showcase";' };
+  assert.equal(checkPackageBoundaries(fixture(t, { ...demo, ...carried }, host)).filter(line => line.includes("recording demo content")).length, 2);
+  assert.deepEqual(checkPackageBoundaries(fixture(t, { ...demo, "packages/host/src/index.ts": 'import type { Showcase } from "./mock/showcase"; export type Seeded = Showcase;' }, host)), []);
+});

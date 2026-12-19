@@ -31,6 +31,8 @@ Use a synthetic `--data-root`; debug apps refuse an unspecified real-data root. 
 - Native integration binaries are outside `--lib`. Select `--test workspace` for workspace snapshot restoration; use `--no-tests fail` so an empty filter cannot pass.
 - The mock's manual Undo clock lives in Node, independently of GPUI time. Delivery journeys use `mock.fault` advance explicitly; see [the scheduler](../desktop/mock-server/src/scheduler.ts) and [delivery harness](../desktop/apps/minicode/src/workspace/flow/mock/delivery/mod.rs).
 
+The mock server's `--scenario demo --fixture showcase --seed <n>` serves the sessions of [`pnpm demo`](../DEV.md#record-a-demo). Its sessions keep changing on real time, so capture it for a look and test it through `showcase.test.ts`, which drives a manual clock.
+
 Rendered Vivid-status and attachment-placement regressions are in [the chat proof](../docs/features/chat.md#how-to-prove-it). A saved PNG alone does not assert preservation; those tests inspect painted scenes and layout.
 
 Off-screen visual recipes below name ignored `capture_*` tests and their output variable. From `desktop/`, set that variable to an absolute scratch directory and run `CARGO_INCREMENTAL=0 heavy -- cargo nextest run --locked -p minicode-native --lib --run-ignored only --no-tests fail -E 'test(<capture name>)'`. Substitute the named integration target for `--lib` where specified. Read and inspect the emitted images; successful capture alone is not visual acceptance. Use synthetic fixtures, a managed deadline and the cleanup rules above.

@@ -1,10 +1,11 @@
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomInt } from "node:crypto";
 import { createServer, type IncomingMessage } from "node:http";
 import type { AddressInfo } from "node:net";
 import { pathToFileURL } from "node:url";
 import { WebSocketServer, WebSocket, type RawData } from "ws";
 import { HostError, type HostDataSource, type HostStatus, type Subscription } from "@minicode/host";
 import { createMockHost, dueReminderFixture, parseScenario, type ScenarioName } from "@minicode/host/mock";
+import { createShowcase, type Showcase } from "@minicode/host/showcase";
 import { minibotOverlay } from "./minibot-overlays/index";
 import { mockWorld, UnknownMockWorldState, type MockWorld, type MockWorldHandlers, type MockWorldMachineId } from "@minicode/minibot/mockWorld";
 import { PROTOCOL_GENERATION } from "@minicode/protocol";
@@ -16,15 +17,16 @@ import { decodeInput, deflateText, DEFLATE_THRESHOLD_BYTES, KIND_TERMINAL_OUTPUT
 export const SUBPROTOCOL = "minicode.1";
 const DEVICE_UPGRADE = "device-upgrade-v1";
 const RESERVED_PORTS = [3784, 3785];
+const SEEDS = 10_000;
 const CLIENT_REQUEST_KINDS = Object.keys({ editorPreflight: true, "ssh.prompt": true } satisfies Record<ClientRequestName, true>) as ClientRequestName[];
 const CLOSE = { hello: 4400, protocol: 4426, shutdown: 1001, lostReceipt: 1011, dropped: 1012 } as const;
 
 export class MockServerUsageError extends Error {}
 
-export type MockServerOptions = ({ scenario: ScenarioName; workspace?: string; fixture?: "due-reminder" | "visuals"; clock?: "manual" } | { minibot: string; machine?: MockWorldMachineId; fixture?: "onboarded" }) & { deviceUpgrade?: string };
-export type MockServer = { url: string; ticket: string; close(): Promise<void> };
+export type MockServerOptions = ({ scenario: ScenarioName; workspace?: string; fixture?: "due-reminder" | "visuals" | "showcase"; seed?: number; clock?: "manual" } | { minibot: string; machine?: MockWorldMachineId; fixture?: "onboarded" }) & { deviceUpgrade?: string };
+export type MockServer = { url: string; ticket: string; showcase?: Pick<Showcase, "seed" | "suggestions">; close(): Promise<void> };
 export type ServeArguments = MockServerOptions & { lifetime?: "stdin" };
-type Served = { host: HostDataSource; hosts?: Readonly<Record<string, HostDataSource>>; machine: string; scheduler: StoppableScheduler; world?: MockWorld };
+type Served = { host: HostDataSource; hosts?: Readonly<Record<string, HostDataSource>>; machine: string; scheduler: StoppableScheduler; world?: MockWorld; showcase?: Pick<Showcase, "seed" | "suggestions"> };
 
 function opened(host: HostDataSource): Promise<Welcome> {
   const welcome = (status: HostStatus) => status.kind === "open" ? status.welcome : undefined;
@@ -43,6 +45,10 @@ async function serve(options: MockServerOptions): Promise<Served> {
       return { host, machine: "local", scheduler };
     }
     const scheduler = createScheduler(1, options.clock);
+    if (options.fixture === "showcase") {
+      const showcase = createShowcase({ seed: options.seed ?? randomInt(SEEDS), now: scheduler.now() });
+      return { host: createMockHost({ scenario: options.scenario, scheduler, app: "minicode", showcase }), machine: "local", scheduler, showcase: { seed: showcase.seed, suggestions: showcase.suggestions } };
+    }
     return { host: createMockHost({ scenario: options.scenario, workspace: options.workspace, scheduler, app: "minicode", visuals: options.fixture === "visuals" }), machine: "local", scheduler };
   }
   const setup = mockWorld(options.minibot, { onboardFirstRun: true, onboardedHome: options.fixture === "onboarded" });
@@ -267,7 +273,7 @@ export async function startMockServer(options: MockServerOptions): Promise<MockS
   if (RESERVED_PORTS.includes(port)) { await new Promise(resolve => http.close(resolve)); throw new Error(`refusing the daemon's reserved port ${port}`); }
   let closing: Promise<void> | undefined;
   return {
-    url: `ws://127.0.0.1:${port}/ws`, ticket,
+    url: `ws://127.0.0.1:${port}/ws`, ticket, ...(served.showcase ? { showcase: served.showcase } : {}),
     close() {
       closing ??= new Promise<void>(resolve => {
         for (const socket of sockets) {
@@ -291,7 +297,7 @@ export function parseArguments(argv: readonly string[]): ServeArguments {
   const values = new Map<string, string>();
   for (let index = 0; index < args.length; index += 2) {
     const flag = args[index], value = args[index + 1];
-    if (!["--scenario", "--minibot", "--machine", "--workspace", "--fixture", "--lifetime", "--clock", "--device-upgrade"].includes(flag)) throw new MockServerUsageError(`unknown argument ${flag}; usage: serve (--scenario <demo|empty|stress|agents> [--workspace <name>] [--fixture due-reminder|visuals | --clock manual] | --minibot <state id> [--machine <atlas|boreal|this-mac>]) [--device-upgrade <token>] [--lifetime stdin]`);
+    if (!["--scenario", "--minibot", "--machine", "--workspace", "--fixture", "--seed", "--lifetime", "--clock", "--device-upgrade"].includes(flag)) throw new MockServerUsageError(`unknown argument ${flag}; usage: serve (--scenario <demo|empty|stress|agents> [--workspace <name>] [--fixture due-reminder|visuals|showcase [--seed <n>] | --clock manual] | --minibot <state id> [--machine <atlas|boreal|this-mac>]) [--device-upgrade <token>] [--lifetime stdin]`);
     if (value === undefined) throw new MockServerUsageError(`${flag} needs a value`);
     values.set(flag, value);
   }
@@ -305,11 +311,15 @@ export function parseArguments(argv: readonly string[]): ServeArguments {
   if ((scenario === undefined) === (minibot === undefined)) throw new MockServerUsageError("pass exactly one of --scenario <name> or --minibot <state id>");
   if (scenario !== undefined) {
     if (machine !== undefined) throw new MockServerUsageError("--machine applies only to --minibot");
-    const workspace = values.get("--workspace"), fixture = values.get("--fixture");
-    if (fixture !== undefined && (!(fixture === "due-reminder" || fixture === "visuals") || scenario !== "demo")) throw new MockServerUsageError("--fixture supports only due-reminder or visuals with --scenario demo");
+    const workspace = values.get("--workspace"), fixture = values.get("--fixture"), seed = values.get("--seed");
+    if (fixture !== undefined && (!(fixture === "due-reminder" || fixture === "visuals" || fixture === "showcase") || scenario !== "demo")) throw new MockServerUsageError("--fixture supports only due-reminder, visuals or showcase with --scenario demo");
+    if (fixture === "showcase" && workspace !== undefined) throw new MockServerUsageError("--fixture showcase opens its own workspace; drop --workspace");
+    if (seed !== undefined && fixture !== "showcase") throw new MockServerUsageError("--seed applies only to --fixture showcase");
+    if (seed !== undefined && !/^\d{1,9}$/.test(seed)) throw new MockServerUsageError(`--seed takes a whole number of at most 9 digits; got ${seed}`);
     if (clock !== undefined && fixture === "due-reminder") throw new MockServerUsageError("--clock manual requires --scenario without --fixture; due-reminder owns its clock");
-    try { return { scenario: parseScenario(scenario), ...(workspace === undefined ? {} : { workspace }), ...(fixture === undefined ? {} : { fixture: fixture as "due-reminder" | "visuals" }), ...(clock === undefined ? {} : { clock: "manual" as const }), ...common }; } catch (error) { throw new MockServerUsageError((error as Error).message); }
+    try { return { scenario: parseScenario(scenario), ...(workspace === undefined ? {} : { workspace }), ...(fixture === undefined ? {} : { fixture: fixture as "due-reminder" | "visuals" | "showcase" }), ...(seed === undefined ? {} : { seed: Number(seed) }), ...(clock === undefined ? {} : { clock: "manual" as const }), ...common }; } catch (error) { throw new MockServerUsageError((error as Error).message); }
   }
+  if (values.has("--seed")) throw new MockServerUsageError("--seed applies only to --fixture showcase");
   if (values.has("--workspace")) throw new MockServerUsageError("--workspace applies only to --scenario");
   if (clock !== undefined) throw new MockServerUsageError("--clock manual applies only to --scenario");
   const fixture = values.get("--fixture");
@@ -344,6 +354,7 @@ async function main() {
     process.stdin.once("close", stop);
     process.stdin.resume();
   }
+  if (server.showcase) process.stdout.write(`mock-server showcase=${JSON.stringify(server.showcase)}\n`);
   process.stdout.write(`mock-server url=${server.url} ticket=${server.ticket}\n`);
 }
 

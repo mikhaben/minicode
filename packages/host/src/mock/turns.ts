@@ -1,4 +1,4 @@
-import { isKnownBlock, type Actor, type AgentMessage, type Attachment, type AutomationSender, type SendingMessage, type SendingMethod, type CommandReceipt, type Compaction, type HostSession, type KnownBlock, type QueuedMessage, type Session, type SessionMessage, type SettingChange2, type TurnHandoff, type TurnState } from "@minicode/protocol";
+import { isKnownBlock, type Actor, type AgentMessage, type Attachment, type AutomationSender, type SendingMessage, type SendingMethod, type CommandReceipt, type Compaction, type HostSession, type KnownBlock, type PendingQuestion, type QuestionReply, type QueuedMessage, type Session, type SessionMessage, type SettingChange2, type TurnHandoff, type TurnState } from "@minicode/protocol";
 import type { MockContext, MockDomain } from "./state";
 import { advanceSessionList, chatForm, publishSession, sessionMascot, sessionSummary } from "./domains/sessions";
 import { publishPins } from "./domains/pins";
@@ -7,12 +7,14 @@ import { bindSessionBlobs } from "./domains/blobs";
 import { checkLimit, HostError } from "../errors";
 import { usageDomain } from "./domains/usage";
 import { refreshWatching } from "./domains/agents";
+import { envelope } from "./agentEnvelope";
 import { keepRunTitles, pauseDeliveries } from "./domains/automations";
 import { objectiveTexts } from "./domains/objectives";
 import { removeFolderMembers } from "./domains/folders";
+import type { TurnGate, TurnScript } from "./turnScript";
 
 export type TurnEvent = { sessionId: string; runId: string; kind: "waiting_approval" | "waiting_answer" | "settled" | "failed" | "stopped" | "discarded" };
-type Turn = { runId: string; userId: string; text: string; phase: number; gate?: "approval" | "answer"; cancelTimer: () => void };
+type Turn = { runId: string; userId: string; text: string; phase: number; gate?: TurnGate; script?: TurnScript; choice?: string; cancelTimer: () => void };
 declare module "./state" { interface MockSlices { turns: Map<string, Turn>; turnListeners: Set<(event: TurnEvent) => void>; usageResumes: Map<string, () => void>; usageLookups: Map<string, string | null | undefined>; usageSpent: Map<string, number> } }
 
 /** When the session's spent window resets, from its folder's served usage, as the daemon's resets.rs reads it. */
@@ -157,14 +159,41 @@ function attachedBelow(ctx: MockContext, sessionId: string): string[] {
   }
   return found;
 }
-function schedule(ctx: MockContext, sessionId: string) {
+function schedule(ctx: MockContext, sessionId: string, owedMs = 0) {
   const turn = ctx.slice("turns").get(sessionId)!;
+  if (turn.script) {
+    turn.cancelTimer = ctx.scheduler.setTimeout(() => step(ctx, sessionId), owedMs + (turn.script[turn.phase]?.wait ?? 0));
+    return;
+  }
   // D17: the daemon saves streaming output every 120 ms.
   turn.cancelTimer = ctx.scheduler.setTimeout(() => step(ctx, sessionId), 120);
+}
+export function resumeScriptedTurns(ctx: MockContext) {
+  for (const [sessionId, turn] of ctx.slice("turns")) if (turn.script && !turn.gate) { turn.cancelTimer(); schedule(ctx, sessionId); }
+}
+const UNWATCHED_STREAM_MS = 600;
+function playScript(ctx: MockContext, sessionId: string, turn: Turn, script: TurnScript) {
+  if (turn.phase >= script.length) { finish(ctx, sessionId, "settled"); return; }
+  const session = getSession(ctx, sessionId), cwd = session.session.worktreeCwd ?? session.session.cwd;
+  const stage = { session, runId: turn.runId, now: ctx.scheduler.now(), choice: turn.choice, write(relative: string, content: string) { session.checkpoint = recordCheckpointEdit(ctx, sessionId, cwd, relative, content); } };
+  const aheadMs = ctx.slice("sessionSinks").get(sessionId)?.size ? 0 : UNWATCHED_STREAM_MS;
+  let next = script[turn.phase]!, owedMs = 0;
+  for (;;) {
+    turn.gate = next.play(stage);
+    turn.phase++;
+    const following = script[turn.phase];
+    if (turn.gate || !next.streams || !following?.streams || owedMs + following.wait > aheadMs) break;
+    owedMs += following.wait;
+    next = following;
+  }
+  saveSession(ctx, session);
+  if (turn.gate) emit(ctx, sessionId, turn.runId, turn.gate === "approval" ? "waiting_approval" : "waiting_answer");
+  else schedule(ctx, sessionId, owedMs);
 }
 function step(ctx: MockContext, sessionId: string) {
   const turn = ctx.slice("turns").get(sessionId);
   if (!turn || turn.gate) return;
+  if (turn.script) { playScript(ctx, sessionId, turn, turn.script); return; }
   const session = getSession(ctx, sessionId), list = blocks(session), id = turn.runId;
   switch (turn.phase++) {
     case 0: list.push({ id: `${id}-reason`, role: "reasoning", text: "Inspect the current project before editing.", streaming: true }); break;
@@ -288,7 +317,7 @@ function start(ctx: MockContext, session: HostSession, message: SessionMessage, 
   session.status = "running"; session.runId = runId; session.session.busy = true; session.session.pendingQuestion = undefined;
   session.session.usageLimit = undefined;
   ctx.slice("git").runningCwds.add(session.session.worktreeCwd ?? session.session.cwd);
-  ctx.slice("turns").set(session.session.id, { runId, userId: commandId, text: message.text, phase: 0, cancelTimer() {} });
+  ctx.slice("turns").set(session.session.id, { runId, userId: commandId, text: message.text, phase: 0, script: ctx.world.script?.(session, message.text), cancelTimer() {} });
   saveSession(ctx, session); schedule(ctx, session.session.id); return session;
 }
 /**
@@ -303,6 +332,16 @@ export function adoptFixtureTurn(ctx: MockContext, session: HostSession) {
   const approval = blocks(session).some((block) => block.role === "tool" && !!block.approval && !block.approval.decided);
   const gate = session.session.pendingQuestion ? "answer" as const : approval ? "approval" as const : undefined;
   ctx.slice("turns").set(session.session.id, { runId: session.runId, userId: user.id, text: user.text, phase: gate === "answer" ? 4 : gate === "approval" ? 3 : 2, gate, cancelTimer() {} });
+}
+function chosen(pending: PendingQuestion, reply: Extract<QuestionReply, { answers: unknown }>): string | undefined {
+  const [question] = pending.questions;
+  if (!question) return undefined;
+  return reply.custom?.[question.id]?.trim() || question.options.find(option => option.id === reply.answers[question.id]?.[0])?.label;
+}
+export function queueAgentMessage(ctx: MockContext, message: AgentMessage, commandId: string) {
+  const session = getSession(ctx, message.to);
+  session.session.queuedMessages = [...session.session.queuedMessages ?? [], { id: commandId, text: envelope([message]), followUp: "queue", agentMessages: [message] }];
+  saveSession(ctx, session); startQueued(ctx, message.to);
 }
 function startQueued(ctx: MockContext, sessionId: string) {
   const session = getSession(ctx, sessionId), head = session.session.queuedMessages?.[0];
@@ -541,17 +580,18 @@ export const turnMethods = {
     const turn = run(ctx, sessionId, runId), session = getSession(ctx, sessionId);
     const tool = blocks(session).find((block) => block.role === "tool" && block.approval?.requestId === requestId);
     if (turn.gate !== "approval" || !tool || tool.role !== "tool" || tool.approval?.decided) return ctx.fail("conflict", "already_resolved", `Approval ${requestId} is not open`);
-    session.session.blocks = blocks(session).map((block) => block.id === tool.id ? { ...tool, status: decision === "allow" ? "completed" : "cancelled", approval: { requestId, decided: decision } } : block);
-    if (decision === "allow") {
+    session.session.blocks = blocks(session).map((block) => block.id === tool.id ? { ...tool, status: decision !== "allow" ? "cancelled" : turn.script ? "running" : "completed", approval: { requestId, decided: decision } } : block);
+    if (decision === "allow" && !turn.script) {
       const cwd = session.session.worktreeCwd ?? session.session.cwd;
       const node = ctx.slice("files").environments[ctx.env ?? "local"][`${cwd}/src/main.ts`];
       session.checkpoint = recordCheckpointEdit(ctx, sessionId, cwd, "src/main.ts", (node?.kind === "text" ? node.content : "") + "export const ready = true;\n");
     }
     turn.gate = undefined; saveSession(ctx, session); schedule(ctx, sessionId); return receipt(session, commandId!);
   },
-  "sessions.answer": (ctx, { sessionId, runId, requestId }, { commandId }) => {
+  "sessions.answer": (ctx, { sessionId, runId, requestId, reply }, { commandId }) => {
     const turn = run(ctx, sessionId, runId), session = getSession(ctx, sessionId);
     if (turn.gate !== "answer" || session.session.pendingQuestion?.requestId !== requestId) ctx.fail("conflict", "already_resolved", `Question ${requestId} is not open`);
+    turn.choice = reply.kind === "answered" ? chosen(session.session.pendingQuestion!, reply) : undefined;
     session.session.pendingQuestion = undefined; turn.gate = undefined; saveSession(ctx, session); schedule(ctx, sessionId); return receipt(session, commandId!);
   },
   "sessions.keepQuestionOpen": (ctx, { sessionId, runId, requestId }, { commandId }) => {

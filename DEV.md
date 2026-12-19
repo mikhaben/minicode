@@ -53,6 +53,19 @@ heavy -- pnpm build
 
 For isolated development, drive the desktops with the [native replay](test/TESTING.md#native-replay) rather than an installed service.
 
+## Record a demo
+
+`pnpm demo` opens the installed Minicode on made-up sessions for screen recordings. Nothing is built, the app never reaches the real daemon, and its settings live in a temporary folder that is deleted when the app quits. Install Minicode first, or pass `--app <Minicode.app or its executable>`.
+
+```sh
+pnpm demo
+pnpm demo --seed 42
+```
+
+Each run draws new sessions, and the terminal prints the seed that brings the same ones back. Five to eight sessions work at a time, one or two wait on a question or an approval, and agent sessions start and report back. As sessions finish, others take their place. The terminal also suggests prompts for a new session: one close to a known story plays that story, and any other prompt gets a plan.
+
+The stories, their models and their timing live in `packages/host/src/mock/showcase`, served by the mock server's `--fixture showcase`. The boundary check refuses any import of that folder from app code, so the shipped apps carry none of it.
+
 ## CI verification
 
 The [CI workflow](.github/workflows/ci.yml) checks pull requests into `main`, pushes to `main` and manual runs. In GitHub Actions, select **CI** and then **Run workflow** to run the same gates on demand.

@@ -18,6 +18,7 @@ const OPTIONAL_APPROVAL_FIELDS = ["region"];
 const MOCK_START_MS = 60_000;
 const NATIVE_CAPTURE_MS = 120_000;
 const MOCK_LINE = /^mock-server url=(\S+) ticket=([0-9a-f]+)$/;
+const SHOWCASE_LINE = /^mock-server showcase=(\{.*\})$/m;
 export const RESULTS = ["same", "approved", "unapproved", "missing", "skipped"];
 const ACCEPTED = ["same", "approved"];
 export const PHASES = Array.from({ length: FINAL_PHASE }, (_, index) => index + 1);
@@ -401,7 +402,8 @@ export async function startMockServer(args, { signal, command = mockCommand(MOCK
           settled = true;
           clearTimeout(timer);
           signal?.removeEventListener("abort", abort);
-          resolveStart({ url: match[1], ticket: match[2], group, stop });
+          const showcase = SHOWCASE_LINE.exec(output);
+          resolveStart({ url: match[1], ticket: match[2], group, stop, ...(showcase ? { showcase: JSON.parse(showcase[1]) } : {}) });
         }
       }
     };

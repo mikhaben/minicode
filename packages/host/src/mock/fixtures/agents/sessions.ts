@@ -1,4 +1,5 @@
 import type { AgentMessage, HostSession, KnownBlock, LastUserChange } from "@minicode/protocol";
+import { envelope } from "../../agentEnvelope";
 import { WORLD } from "../../world";
 import { wire } from "../../wire";
 import { nativeAgents, nativeBlocks } from "./native";
@@ -15,15 +16,6 @@ import { review } from "./checkpoints";
 export const T = 1791460500000;
 const atlas = WORLD.demo.find((project) => project.id === "project-atlas")!;
 const notes = WORLD.demo.find((project) => project.id === "project-notes")!;
-
-/** The text a harness gets for `messages`, as the daemon's `agent_turn_text` writes it. */
-function envelope(messages: AgentMessage[]): string {
-  return messages.map((message) => {
-    const attributes = ([["kind", message.kind], ["status", message.status], ["from", message.from], ["to", message.to], ["generation", message.generation?.toString()], ["requestId", message.requestId], ["deliveryId", message.deliveryId]] as const)
-      .filter(([, value]) => value).map(([name, value]) => `${name}="${value}"`).join(" ");
-    return `<minicode ${attributes}>\n${message.body}\n</minicode>`;
-  }).join("\n\n");
-}
 
 /** `mascot` is the one the agents module gave a child, its `module:agents` attribute. */
 function session(id: string, project: { id: string; cwd: string }, createdAt: number, updatedAt: number, fields: Partial<HostSession>, { mascot, ...body }: Partial<HostSession["session"]> & { title: string; blocks: KnownBlock[]; mascot?: string }): HostSession {

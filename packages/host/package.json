@@ -5,6 +5,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./mock": "./src/mock/index.ts",
+    "./showcase": "./src/mock/showcase/index.ts",
     "./connector": "./src/connector/index.ts",
     "./pairing": "./src/pairing/index.ts",
     "./router": "./src/router/index.ts",
