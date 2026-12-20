@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
-import { rankSkills, replaceSlashToken, slashTokenAt, type Skill } from '@minicode/core';
+import { rankSkills, replaceSlashToken, slashTokenAt, type Skill, type SkillCatalog } from '@minicode/core';
 import { useClientCommands } from '../app/ClientContext';
-import { availableCommands, commandsCatalog, type CommandsSheetProps } from '../sheets/AttachSheets';
+import { commandsCatalog, type CommandsSheetProps } from '../sheets/AttachSheets';
 import { space } from '../theme/type';
 import { FrostedPill } from '../ui/FrostedPill';
 
@@ -29,7 +29,7 @@ export function SlashSuggestions({ draftKey, text, selection, catalog, style }: 
 }) {
   const client = useClientCommands();
   const token = leadingSlash(text, selection);
-  const [skills, setSkills] = useState<readonly Skill[]>();
+  const [skills, setSkills] = useState<SkillCatalog>();
   const active = !!token;
   const source = JSON.stringify(catalog);
   useEffect(() => {
@@ -38,7 +38,7 @@ export function SlashSuggestions({ draftKey, text, selection, catalog, style }: 
     commandsCatalog(JSON.parse(source) as CommandsSheetProps).then(read => { if (live) setSkills(read); }, () => {});
     return () => { live = false; };
   }, [active, source]);
-  const matches = token && skills ? rankSkills(availableCommands(catalog, skills), token.query, SUGGESTIONS) : [];
+  const matches = token && skills ? rankSkills(skills, token.query, SUGGESTIONS) : [];
   if (!token || !matches.length) return null;
   const pick = (skill: Skill) => {
     const next = replaceSlashToken(text, token, skill.invocation);

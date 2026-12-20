@@ -448,12 +448,7 @@ fn prompt_result_usage_emits_turn_metrics_for_single_and_steered_turns() {
                 && metrics.cache_read_tokens == Some(900)
                 && metrics.cache_hit_percent.is_some_and(|hit| (hit - 90.0).abs() < 1e-6)
     )));
-    assert!(matches!(
-        end.last(),
-        Some(HarnessSignal::TurnSettled {
-            outcome: TurnOutcome::Completed
-        })
-    ));
+    assert_eq!(settled(&end), [&TurnOutcome::Completed]);
 }
 
 const NOT_FOUND_WARNING: &str = "\u{26a0} NOT_FOUND (code 404): Requested entity was not found.";

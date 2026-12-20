@@ -2,8 +2,8 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use minicode_harness::api::{
-    Admission, HarnessError, HarnessEvent, InteractionReply, PermissionDecision, TurnConfig,
-    TurnOutcome,
+    Admission, ControlOutcome, HarnessError, HarnessEvent, InteractionReply, OpenRequest,
+    PermissionDecision, SessionControl, TurnConfig, TurnOutcome,
 };
 use minicode_integrations::antigravity;
 use minicode_protocol::sessions::{FallbackReason, RuntimeMode};
@@ -323,6 +323,68 @@ async fn an_earlier_mode_reply_never_overrides_a_later_mode_update() {
         RuntimeMode::FullAccess,
     )
     .await;
+}
+
+async fn compact(run: &Run) -> Admission {
+    let op = SessionControl::Compact {
+        config: model_config(MODEL),
+        instructions: None,
+        objectives: None,
+    };
+    match run.session.control(op).await.expect("compaction answered") {
+        ControlOutcome::Compaction(admission) => admission,
+        other => panic!("not a compaction: {other:?}"),
+    }
+}
+
+#[tokio::test]
+async fn compaction_needs_a_conversation_and_sends_the_instructions_again_after_it() {
+    const RULES: &str = "Follow the project rules.";
+    let lab = Lab::new();
+    let opening = std::fs::read_to_string(scenario_path("01-plain-turn")).expect("scenario");
+    let expect = |prompt: serde_json::Value| {
+        json!({"expect_stdin": {"method": "session/prompt", "params": {"sessionId": "agy_1", "prompt": prompt}}})
+            .to_string()
+    };
+    let ends =
+        json!({"respond": {"jsonrpc": "2.0", "id": "$id", "result": {"stopReason": "end_turn"}}})
+            .to_string();
+    let rules = json!({"type": "text", "text": format!("{RULES}\n\n")});
+    let say = |text: &str| json!({"type": "text", "text": text});
+    let mut steps: Vec<String> = opening.lines().take(5).map(str::to_owned).collect();
+    for prompt in [
+        json!([rules, say("One")]),
+        json!([say("Two")]),
+        json!([say("/compact")]),
+        json!([rules, say("Three")]),
+    ] {
+        steps.extend([expect(prompt), ends.clone()]);
+    }
+    let scenario = lab.path("compact-rules.jsonl");
+    std::fs::write(&scenario, steps.join("\n")).expect("scenario written");
+    let mut run = Run::open(OpenRequest {
+        instructions: Some(RULES.into()),
+        ..lab.request_at("compact-rules", &scenario, model_config(MODEL))
+    })
+    .await
+    .expect("opened");
+    let refused = compact(&run).await;
+    assert!(
+        matches!(&refused, Admission::Rejected { reason, .. } if reason.contains("no conversation")),
+        "{refused:?}"
+    );
+    for (turn, text) in ["One", "Two", "/compact", "Three"].into_iter().enumerate() {
+        let admission = match text {
+            "/compact" => compact(&run).await,
+            text => run.turn(text).await,
+        };
+        assert_eq!(admission, Admission::Accepted, "{text}");
+        let signals = run
+            .until(|signals| settled(signals).len() == turn + 1)
+            .await;
+        assert_eq!(settled(&signals)[turn], &TurnOutcome::Completed, "{text}");
+    }
+    run.close().await;
 }
 
 #[tokio::test]

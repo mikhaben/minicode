@@ -21,6 +21,11 @@ use minicode_protocol::sessions::{
     ApprovalDecision, FallbackReason, RequestId, RuntimeMode, UserQuestion,
 };
 
+#[path = "core_compact.rs"]
+mod compact;
+#[path = "core_tools.rs"]
+mod tools;
+
 pub(super) const BUSY: &str = "Antigravity is already running a turn";
 
 pub(super) const STOP_TIMEOUT: Duration = Duration::from_secs(10);
@@ -42,6 +47,7 @@ struct Turn {
     out_of_capacity: bool,
     pending_warning: Option<PendingWarning>,
     usage: acp::TurnUsage,
+    compaction_reply: Option<String>,
 }
 
 #[derive(Debug)]
@@ -52,7 +58,7 @@ struct Prompt {
 
 #[derive(Debug)]
 pub(super) struct Admitting {
-    pub run_id: String,
+    pub run_id: Option<String>,
     pub stopped: bool,
 }
 
@@ -108,6 +114,8 @@ pub(super) struct Core {
     pub runtime_mode: RuntimeMode,
     pub muted: bool,
     pub admitting: Option<Admitting>,
+    pub conversing: bool,
+    compacted: bool,
     workspace: PathBuf,
     turn: Option<Turn>,
     refused: Option<(u64, HarnessError)>,
@@ -129,6 +137,8 @@ impl Core {
             runtime_mode,
             muted: false,
             admitting: None,
+            conversing: false,
+            compacted: false,
             workspace,
             turn: None,
             refused: None,
@@ -161,6 +171,15 @@ impl Core {
             }));
         }
         self.session = Some(session);
+        self.report_idle();
+    }
+
+    fn report_idle(&mut self) {
+        self.outbox.push(HarnessSignal::ExecutionState {
+            running: Vec::new(),
+            agents: Vec::new(),
+            known: true,
+        });
     }
 
     pub(super) fn push(&mut self, signal: HarnessSignal) {
@@ -189,6 +208,7 @@ impl Core {
             out_of_capacity: false,
             pending_warning: None,
             usage: acp::TurnUsage::default(),
+            compaction_reply: None,
         });
         self.next_turn
     }
@@ -212,6 +232,9 @@ impl Core {
         if turn.cancelled {
             return Err("Antigravity is stopping the current turn");
         }
+        if self.compacting() {
+            return Err("Antigravity is compacting the conversation");
+        }
         if !self.waiting.is_empty() {
             return Err("Antigravity is waiting for your reply before it can be steered");
         }
@@ -225,11 +248,12 @@ impl Core {
     }
 
     pub(super) fn prompting_run(&self, run_id: &str) -> bool {
-        self.turn.as_ref().is_some_and(|turn| {
-            turn.prompts
-                .iter()
-                .any(|prompt| prompt.run_id.as_deref() == Some(run_id))
-        })
+        self.compacting()
+            || self.turn.as_ref().is_some_and(|turn| {
+                turn.prompts
+                    .iter()
+                    .any(|prompt| prompt.run_id.as_deref() == Some(run_id))
+            })
     }
 
     pub(super) fn prompt_seq(&self, rpc: u64) -> Option<u64> {
@@ -257,6 +281,7 @@ impl Core {
         if let Some(turn) = self.turn.as_mut() {
             turn.acked = true;
             self.last_acked = self.last_acked.max(turn.seq);
+            self.conversing = true;
         }
     }
 
@@ -301,6 +326,9 @@ impl Core {
             return;
         }
         self.ack();
+        if self.compaction_takes(kind, update) {
+            return;
+        }
         match kind {
             "agent_message_chunk" => {
                 let Some(text) = acp::chunk_text(update) else {
@@ -384,92 +412,6 @@ impl Core {
             }
             _ => {}
         }
-    }
-
-    fn tool(&mut self, update: &Value) {
-        let Some(call_id) = str_field(update, "toolCallId").map(str::to_owned) else {
-            return;
-        };
-        let status = str_field(update, "status").map(str::to_owned);
-        let ended = matches!(status.as_deref(), Some("completed" | "failed"));
-        let current = self.turn.as_ref().map(|turn| turn.seq);
-        if let Some(call) = self
-            .tools
-            .get_mut(&call_id)
-            .filter(|call| Some(call.turn) != current)
-        {
-            if call.started && !call.checklist && !call.ended {
-                call.ended = ended;
-                self.tool_event(update, call_id, status, false, Vec::new());
-            }
-            return;
-        }
-        let Some(current) = current else {
-            return;
-        };
-        let call = self
-            .tools
-            .entry(call_id.clone())
-            .or_insert_with(|| ToolCall::new(current));
-        call.checklist |= acp::is_checklist(update);
-        call.ended |= ended;
-        let checklist = call.checklist;
-        let started = !std::mem::replace(&mut call.started, true);
-        self.ack();
-        self.flush_pending_warning();
-        if checklist {
-            if let Some(items) = acp::checklist_items(update) {
-                self.event(HarnessEvent::TasksUpdated {
-                    key: None,
-                    explanation: None,
-                    merge: false,
-                    authoritative: true,
-                    provider_session_id: None,
-                    items,
-                });
-            }
-            return;
-        }
-        self.end_message();
-        self.end_reasoning();
-        self.tool_event(update, call_id, status, started, acp::tool_paths(update));
-    }
-
-    fn tool_event(
-        &mut self,
-        update: &Value,
-        call_id: String,
-        status: Option<String>,
-        started: bool,
-        paths: Vec<String>,
-    ) {
-        let title = str_field(update, "title").map(str::to_owned);
-        let kind = str_field(update, "kind").map(str::to_owned);
-        let preview = acp::tool_preview(update);
-        let event = if started {
-            HarnessEvent::ToolStarted {
-                call_id,
-                title: title.unwrap_or_else(|| "Tool".to_owned()),
-                kind,
-                status,
-                background: false,
-                preview,
-                paths,
-                agent_model: None,
-            }
-        } else {
-            HarnessEvent::ToolUpdated {
-                call_id,
-                title,
-                kind,
-                status,
-                detail: acp::tool_detail(update),
-                preview,
-                paths,
-                agent_model: None,
-            }
-        };
-        self.event(event);
     }
 
     fn lost_model(&mut self) {
@@ -962,6 +904,7 @@ impl Core {
         if let Some(metrics) = metrics {
             self.event(HarnessEvent::TurnMetrics(metrics));
         }
+        let outcome = self.compaction_outcome(outcome);
         self.close_turn(outcome)
     }
 
@@ -984,6 +927,7 @@ impl Core {
         self.stop_deadline = None;
         self.turn = None;
         self.outbox.push(HarnessSignal::TurnSettled { outcome });
+        self.report_idle();
         answers
     }
 }

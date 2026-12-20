@@ -106,14 +106,13 @@ export type McpTarget = { cwd: string; harness: string };
  * A queued message's edit (`queuedEdit`) offers the pickers and Skills.
  */
 export function useAttach({ draft, machineKey, catalog, mcp, uploads, open, insert, operator, onOperator, objectives = 0, onObjective, queuedEdit = false }: {
-  draft: string; machineKey: MachineKey; catalog: { sessionId: string; harness?: string | undefined } | { projectId: string }; mcp: McpTarget | undefined;
+  draft: string; machineKey: MachineKey; catalog: { sessionId: string } | { projectId: string }; mcp: McpTarget | undefined;
   uploads: Uploads; open: OpenSheet; insert: (text: string) => void; operator?: boolean; onOperator?: () => void;
   objectives?: number; onObjective?: () => void; queuedEdit?: boolean;
 }): () => Promise<void> {
   const client = useClientCommands();
   const { add } = uploads;
   const sessionId = 'sessionId' in catalog ? catalog.sessionId : undefined;
-  const harness = 'sessionId' in catalog ? catalog.harness : undefined;
   const projectId = 'projectId' in catalog ? catalog.projectId : undefined;
   const mcpCwd = mcp?.cwd, mcpHarness = mcp?.harness;
   return useCallback(async () => {
@@ -141,7 +140,7 @@ export function useAttach({ draft, machineKey, catalog, mcp, uploads, open, inse
       return;
     }
     if (choice === 'commands') {
-      const skill = await open('commands', sessionId !== undefined ? { machine: machineKey, sessionId, harness } : { machine: machineKey, projectId: projectId ?? '' });
+      const skill = await open('commands', sessionId !== undefined ? { machine: machineKey, sessionId } : { machine: machineKey, projectId: projectId ?? '' });
       if (skill) insert(`/${skill.invocation}`);
       return;
     }
@@ -150,5 +149,5 @@ export function useAttach({ draft, machineKey, catalog, mcp, uploads, open, inse
     } catch (error) {
       toast({ text: errorMessage(error) });
     }
-  }, [open, machineKey, client, draft, sessionId, harness, projectId, mcpCwd, mcpHarness, insert, add, operator, onOperator, objectives, onObjective, queuedEdit]);
+  }, [open, machineKey, client, draft, sessionId, projectId, mcpCwd, mcpHarness, insert, add, operator, onOperator, objectives, onObjective, queuedEdit]);
 }

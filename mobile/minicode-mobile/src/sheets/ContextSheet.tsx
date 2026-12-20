@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import {
-  canCompact, contextPercent, contextTooltip, failedReadText, isStaleRead, LOGIN_PROVIDERS, loginDisplayName, loginUsage,
+  contextPercent, contextTooltip, failedReadText, isStaleRead, LOGIN_PROVIDERS, loginDisplayName, loginUsage,
   loginUsageSource, piUsageSource, providerLoginsView, readAccounts, staleReadText, subscribeAccounts, usageSlot, usageSourceKey, usageTone, watchAccounts, watchUsage,
   type LoginProvider,
 } from '@minicode/core';
@@ -149,7 +149,7 @@ export function ContextSheet({ machineKey, sessionId, projectId, machineName, on
   const parent = parentId === undefined ? undefined : sessions.find(row => row.id === parentId);
   if (!session) return <View />;
   const compactKey = operationKey(machineKey, `compact:${sessionId}`);
-  const compact = parentId === undefined && canCompact(session.harness);
+  const compact = parentId === undefined;
   const running = !!session.busy || value?.status === 'running';
   const worktree = session.worktreeCwd ?? (project && session.cwd !== project.cwd ? session.cwd : undefined);
   const branch = read ?? session.branch ?? undefined;

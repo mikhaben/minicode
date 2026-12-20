@@ -19,9 +19,10 @@ use super::managed::{self, Login};
 use super::policy::enforceable;
 use super::session_config::{Configuring, admissible, apply_config, apply_reply};
 use minicode_harness::api::{
-    Admission, Continuity, ExitReceipt, FreshReason, HarnessError, HarnessSession, HarnessSignal,
-    InteractionReply, OpenRequest, OpenedSession, SIGNAL_CHANNEL_CAPACITY, SteerInput,
-    SteerOutcome, TurnAttachment, TurnInput, TurnOutcome, apply_grant_env, is_auth_failure,
+    Admission, Continuity, ControlOutcome, ExitReceipt, FreshReason, HarnessError, HarnessSession,
+    HarnessSignal, InteractionReply, OpenRequest, OpenedSession, SIGNAL_CHANNEL_CAPACITY,
+    SessionControl, SteerInput, SteerOutcome, TurnAttachment, TurnConfig, TurnInput, TurnOutcome,
+    apply_grant_env, is_auth_failure,
 };
 use minicode_harness::shared::attachments::{FolderMime, inline_image, local_path, path_text};
 use minicode_harness::shared::driver::{self, Codec, Driven, Outlet};
@@ -40,6 +41,8 @@ const SETUP_TIMEOUT: Duration = Duration::from_secs(90);
 const PROMPT_ACK_TIMEOUT: Duration = Duration::from_secs(300);
 
 const NAME: &str = "Antigravity ACP server";
+const COMPACT_COMMAND: &str = "/compact";
+const NOTHING_TO_COMPACT: &str = "Antigravity has no conversation to compact yet";
 pub(crate) const UNENFORCEABLE: &str = "access_mode_unenforceable";
 
 pub(super) async fn open(req: OpenRequest) -> Result<OpenedSession, HarnessError> {
@@ -173,7 +176,10 @@ async fn setup(shared: &Arc<Shared>, req: &OpenRequest) -> Result<Continuity, Ha
         .is_some_and(|value| !value.is_null());
     let mut params = acp::session_params(&req.cwd, None);
     match (&req.instructions, system_prompt) {
-        (Some(text), true) => params["systemPrompt"] = json!({"mode": "append", "content": text}),
+        (Some(text), true) => {
+            params["systemPrompt"] = json!({"mode": "append", "content": text});
+            lock(&shared.running).instructions = None;
+        }
         (Some(_), false) => lock(&shared.running).instructions_due = true,
         (None, _) => {}
     }
@@ -215,6 +221,7 @@ async fn setup(shared: &Arc<Shared>, req: &OpenRequest) -> Result<Continuity, Ha
         let mut core = shared.core();
         core.session = Some(session.clone());
         core.config = SessionConfig::read(&result);
+        core.conversing = continuity == Continuity::Resumed && !req.resume_empty;
     }
     apply_config(shared, &session, &req.config).await?;
     let model = shared
@@ -415,7 +422,7 @@ impl HarnessSession for AcpSession {
                 return Admission::rejected(BUSY);
             }
             core.admitting = Some(Admitting {
-                run_id: input.run_id.clone(),
+                run_id: Some(input.run_id.clone()),
                 stopped: false,
             });
         }
@@ -498,6 +505,17 @@ impl HarnessSession for AcpSession {
         }
     }
 
+    async fn control(&self, op: SessionControl) -> Result<ControlOutcome, HarnessError> {
+        match op {
+            SessionControl::Compact { config, .. } | SessionControl::IdleCompact { config, .. } => {
+                Ok(ControlOutcome::Compaction(self.compact(&config).await))
+            }
+            other => Err(HarnessError::Unsupported {
+                operation: other.name(),
+            }),
+        }
+    }
+
     async fn interrupt(&self) -> Result<(), HarnessError> {
         self.stop_turn(None)
     }
@@ -534,15 +552,61 @@ impl HarnessSession for AcpSession {
 }
 
 impl AcpSession {
+    async fn compact(&self, config: &TurnConfig) -> Admission {
+        let shared = &self.shared;
+        let session = {
+            let mut core = shared.core();
+            let Some(session) = core.session.clone().filter(|_| core.conversing) else {
+                return Admission::rejected(NOTHING_TO_COMPACT);
+            };
+            if core.busy() || core.admitting.is_some() {
+                return Admission::rejected(BUSY);
+            }
+            core.admitting = Some(Admitting {
+                run_id: None,
+                stopped: false,
+            });
+            session
+        };
+        let configured = apply_config(shared, &session, config).await;
+        let mut core = shared.core();
+        if core
+            .admitting
+            .take()
+            .is_some_and(|admitting| admitting.stopped)
+            || shared.stop.is_cancelled()
+        {
+            return Admission::rejected_by(HarnessError::Cancelled);
+        }
+        if let Err(error) = configured.and_then(|()| admissible(&core.config, config.runtime_mode))
+        {
+            return Admission::rejected_by(error);
+        }
+        let seq = core.begin_compact();
+        match shared.rpc.call_in_order(
+            "session/prompt",
+            json!({"sessionId": session, "prompt": [text(COMPACT_COMMAND)]}),
+        ) {
+            Ok(rpc) => {
+                core.compact_sent(rpc);
+                Admission::Accepted
+            }
+            Err(error) => {
+                core.withdraw(seq);
+                Admission::rejected(format!("agy did not take the compaction: {error}"))
+            }
+        }
+    }
+
     fn stop_turn(&self, run_id: Option<&str>) -> Result<(), HarnessError> {
         let result = {
             let mut core = self.shared.core();
             if !core.busy() || run_id.is_some_and(|id| !core.prompting_run(id)) {
-                if let Some(admitting) = core
-                    .admitting
-                    .as_mut()
-                    .filter(|admitting| run_id.is_none_or(|id| admitting.run_id == id))
-                {
+                if let Some(admitting) = core.admitting.as_mut().filter(|admitting| {
+                    run_id
+                        .zip(admitting.run_id.as_deref())
+                        .is_none_or(|(stopping, own)| stopping == own)
+                }) {
                     admitting.stopped = true;
                     drop(core);
                     minicode_kernel::testing::pause("antigravity.stop_before_prompt");
@@ -768,6 +832,9 @@ impl Codec for AcpCodec {
                 };
                 for (rpc, answer) in answers {
                     let _ = shared.rpc.respond(&rpc, answer);
+                }
+                if shared.core().take_compacted() {
+                    lock(&shared.running).instructions_due = true;
                 }
             }
             Input::Notification(method, params) => {

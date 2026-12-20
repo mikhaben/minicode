@@ -843,7 +843,10 @@ async fn the_contract_holds_for_turns_crashes_floods_and_resumes() {
             flood: lab.flood(),
             unacknowledged: Some(lab.fixture("unacknowledged", "unacknowledged")),
             steer: None,
-            compact: None,
+            compact: Some(Fixture {
+                request: lab.resumed("compact", "53-compact"),
+                fake_log: Some(lab.log("compact")),
+            }),
             question: None,
             rewind: None,
             text_run: None,
@@ -863,6 +866,7 @@ async fn the_contract_holds_for_turns_crashes_floods_and_resumes() {
             Invariant::BoundFirst,
             Invariant::NoSettleOnOpen,
             Invariant::TurnSettlesOnce,
+            Invariant::CompactIsOneTurn,
             Invariant::ExitedLast,
             Invariant::DeathFailsTurn,
             Invariant::WriteIsNotAcceptance,
@@ -880,7 +884,6 @@ async fn the_contract_holds_for_turns_crashes_floods_and_resumes() {
         &report,
         &[
             Case::Steer,
-            Case::Compact,
             Case::Rewind,
             Case::TextRun,
             Case::Config,

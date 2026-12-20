@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { BottomSheetFlatList, BottomSheetSectionList } from '@gorhom/bottom-sheet';
 import { host, type Subscription } from '@minicode/host';
-import { canCompact, COMPACT_COMMAND, commandsAsSkills, mergeCatalog, rankSkills, slashKinds, type Skill, type SkillCatalog, type SlashKinds } from '@minicode/core';
+import { COMPACT_COMMAND, commandsAsSkills, mergeCatalog, rankSkills, slashKinds, type Skill, type SkillCatalog, type SlashKinds } from '@minicode/core';
 import type { ThemeTokens } from '@minicode/theme';
 import type { Note } from '@minicode/protocol';
 import { retained } from '../app/types';
@@ -73,7 +73,7 @@ export function AttachNotesSheet({ machineKey, resolve }: SheetContentProps<'att
 }
 
 /** A chat lists its session's commands; a new session, before it exists, lists the project's skills. */
-export type CommandsSheetProps = { machine: string } & ({ sessionId: string; harness?: string | undefined } | { projectId: string });
+export type CommandsSheetProps = { machine: string } & ({ sessionId: string } | { projectId: string });
 
 /** The project's skills from one `skills` topic snapshot, for a session that does not exist yet. */
 function projectSkills(projectId: string, env: string, signal?: AbortSignal): Promise<SkillCatalog> & { cancel(): void } {
@@ -132,12 +132,6 @@ export function catalogKinds(props: CommandsSheetProps, catalog: readonly Skill[
   return slashKinds([...('sessionId' in props ? SESSION_APP_COMMANDS : []), ...catalog]);
 }
 
-export function availableCommands(props: CommandsSheetProps, catalog: readonly Skill[]): Skill[] {
-  if ('sessionId' in props && !canCompact(props.harness)) {
-    return catalog.filter(skill => skill.invocation.toLowerCase() !== COMPACT_COMMAND.invocation);
-  }
-  return [...catalog];
-}
 type CommandSection = { title: string; data: Skill[] };
 /**
  * The built-in commands, then global and project skills, which are many (coordinator,
@@ -165,8 +159,7 @@ export function CommandsSheet(props: SheetContentProps<'commands'>) {
   const load = useCallback((signal: AbortSignal) => commandsCatalog(sessionId === undefined ? { projectId: projectId ?? '', machine } : { sessionId, machine }, signal), [sessionId, projectId, machine]);
   const { state: catalog, retry } = useCatalogRead(machine, data, load);
   const value = retained(catalog);
-  const available = value && availableCommands(props, value);
-  const sections = available ? commandSections(available, catalogKinds(props, available)) : [];
+  const sections = value ? commandSections(value, catalogKinds(props, value)) : [];
   const content = !ready || (!value && catalog.kind === 'loading') ? <LoadingState inline label="Loading skills" />
     : !value && catalog.kind === 'error' ? <ErrorState inline context="skills" error={catalog.message} onRetry={retry} />
     : !sections.length ? <StateView message="No commands or skills here" />

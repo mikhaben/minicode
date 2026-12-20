@@ -9,10 +9,6 @@ export const COMPACT_COMMAND: AppCommand = {
   source: "monocode",
 };
 
-export function canCompact(harness: string | undefined): boolean {
-  return harness !== "antigravity";
-}
-
 /** Match the standalone composer command without consuming ordinary prompt text. */
 export function isCompactCommand(text: string): boolean {
   return /^\s*\/compact\s*$/i.test(text);

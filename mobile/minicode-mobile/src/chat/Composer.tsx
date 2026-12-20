@@ -2,7 +2,7 @@ import { useCallback, useContext, useEffect, useEffectEvent, useMemo, useRef, us
 import { AppState, StyleSheet, Text, View, type LayoutRectangle } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useSharedValue, type SharedValue } from 'react-native-reanimated';
-import { automationComposerText, automationOutgoingText, canCompact, canSteer, canUseOperator, readableAutomationText, changedQueuedMessage, editHoldNotice, editHoldNow, followUpMethod, harnessSwitchLabel, isCompactCommand, isCompactingSession, mcpContextText, queuedFiles, SESSION_BUSY, sentPlace, sessionBadges, sessionDisplayTitle, queuedEditChanged, stopAllWork, steerQueues, taggedMcpServers, type AccessMode, type EditHold, type HarnessId, type SessionBadges } from '@minicode/core';
+import { automationComposerText, automationOutgoingText, canSteer, canUseOperator, readableAutomationText, changedQueuedMessage, editHoldNotice, editHoldNow, followUpMethod, harnessSwitchLabel, isCompactCommand, isCompactingSession, mcpContextText, queuedFiles, SESSION_BUSY, sentPlace, sessionBadges, sessionDisplayTitle, queuedEditChanged, stopAllWork, steerQueues, taggedMcpServers, type AccessMode, type EditHold, type HarnessId, type SessionBadges } from '@minicode/core';
 import type { ThemeTokens } from '@minicode/theme';
 import type { AgentModel, HostSession, SendingMessage } from '@minicode/protocol';
 import { useComposerAnswer, useComposerInUse } from '@minicode/ui-native';
@@ -235,7 +235,7 @@ export function Composer({ editing, listed = false, onEditDone, onAccepted, shee
   }, [operator, setMode, sheets, title, chat.machineName]);
   const onOperator = useCallback(() => { void toggleOperator(); }, [toggleOperator]);
   // MCP tools lists servers for the harness the next send goes to, which a picked model may change.
-  const attach = useAttach({ draft: key, machineKey, catalog: { sessionId, harness: live.config?.harness }, mcp: live.cwd && config ? { cwd: live.cwd, harness: config.harness } : undefined, uploads, open: sheets.open, insert,
+  const attach = useAttach({ draft: key, machineKey, catalog: { sessionId }, mcp: live.cwd && config ? { cwd: live.cwd, harness: config.harness } : undefined, uploads, open: sheets.open, insert,
     ...(offered ? { operator, onOperator } : {}), ...(!live.ask ? { objectives: live.objectives, onObjective: sheets.objective } : {}) });
   const sent = snapshot.operations.get(sendKey);
   // From the tap until the machine answers, the send is staged. The machine then holds each message
@@ -387,10 +387,6 @@ export function Composer({ editing, listed = false, onEditDone, onAccepted, shee
     const draftRevision = draft.revision;
     // `/compact` alone compacts, as the desktop's composer does; the daemon marks only that a compaction.
     if (!editing && isCompactCommand(text) && !uploads.items.length && !draft.noteCard) {
-      if (live.config && !canCompact(live.config.harness)) {
-        toast({ text: 'Antigravity can’t compact this conversation.' });
-        return;
-      }
       void client.execute(compactKey, 'sessions.compact', { sessionId }, options).then(receipt => {
         if (receipt && client.getSnapshot().drafts.get(key)?.revision === draftRevision) client.edit(key, '');
         const answer = client.getSnapshot().operations.get(compactKey);
@@ -929,7 +925,7 @@ export function Composer({ editing, listed = false, onEditDone, onAccepted, shee
       {config && <ComposerMeta config={config} shownAccess={access.shown} catalog={catalog} disabled={!live.ready || locked || !!answer} onModel={chooseModel} onEffort={chooseEffort} onAccess={() => { void chooseAccess(); }} />}
     </View>
     {/* A `/word` at the start floats its suggestions in Clear's place; deleting the word clears it as well. */}
-    {slashing && <SlashSuggestions draftKey={key} text={shownText} selection={draft.selection} catalog={{ machine: machineKey, sessionId, harness: live.config?.harness }} />}
+    {slashing && <SlashSuggestions draftKey={key} text={shownText} selection={draft.selection} catalog={{ machine: machineKey, sessionId }} />}
     {clearing && !clearFit.fits && <ClearOverComposer composer={composerAt} bubbleRow={bubbleRow} onClear={() => changeText('')} onWidth={clearFit.onWidth} />}
   </View>;
 }

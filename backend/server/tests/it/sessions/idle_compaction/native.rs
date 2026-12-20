@@ -4,7 +4,7 @@ fn pi_lines(name: &str) -> Vec<serde_json::Value> {
     scenario_lines("pi", name)
 }
 
-fn scenario_lines(harness: &str, name: &str) -> Vec<serde_json::Value> {
+pub(super) fn scenario_lines(harness: &str, name: &str) -> Vec<serde_json::Value> {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests/scenarios")
         .join(harness)
@@ -21,7 +21,7 @@ fn pi_response(command: &str, data: serde_json::Value) -> serde_json::Value {
     json!({"respond":{"type":"response","id":"$id","command":command,"success":true,"data":data}})
 }
 
-async fn native_engine(
+pub(super) async fn native_engine(
     native: Box<dyn Harness>,
     model: &str,
     lines: Vec<serde_json::Value>,

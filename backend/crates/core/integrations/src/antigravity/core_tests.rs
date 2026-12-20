@@ -6,6 +6,8 @@ use tokio::time::Instant;
 
 use super::*;
 
+#[path = "core_compact_tests.rs"]
+mod compact;
 #[path = "core_review_tests.rs"]
 mod review;
 use minicode_harness::api::{InteractionReply, QuestionDecision, UserQuestionReply};
@@ -84,6 +86,7 @@ fn streamed_text_and_thoughts_alternate_with_completions_and_the_turn_settles_on
             HarnessSignal::Event(HarnessEvent::MessageDelta { .. }) => "message",
             HarnessSignal::Event(HarnessEvent::MessageCompleted) => "message_done",
             HarnessSignal::TurnSettled { .. } => "settled",
+            HarnessSignal::ExecutionState { known: true, .. } => "idle",
             _ => "other",
         })
         .collect();
@@ -95,7 +98,8 @@ fn streamed_text_and_thoughts_alternate_with_completions_and_the_turn_settles_on
             "message",
             "message",
             "message_done",
-            "settled"
+            "settled",
+            "idle"
         ]
     );
     assert_eq!(settled(&out), [&TurnOutcome::Completed]);

@@ -11,7 +11,7 @@ use crate::composer_menus::{ComposerMenus, MenuContext, MenusEvent, slash_insert
 use crate::machine::Machine;
 use crate::session_review::work_cwd;
 use minicode_app_client::rules::app_commands::{
-    AppCommandGate, RESERVED_COMMANDS, app_commands, can_compact, consume_objective_command,
+    AppCommandGate, RESERVED_COMMANDS, app_commands, consume_objective_command,
     consume_session_folder_command, is_compact_command, is_operator_command,
 };
 use minicode_connection::minicode_protocol::sessions::HostSession;
@@ -98,7 +98,7 @@ impl Composer {
             save_draft,
             objectives: self.objectives_offered(),
             operator: self.operator_offered(),
-            compact: can_compact(host.session.harness.as_str()),
+            compact: true,
         };
         self.menus.update(cx, |menus, cx| {
             menus.set_context(context, cx);
@@ -160,11 +160,6 @@ impl Composer {
             return true;
         }
         if is_compact_command(text) {
-            if !self.send_state.harness.is_empty() && !can_compact(&self.send_state.harness) {
-                self.file_notice = Some("Antigravity can’t compact this conversation.".into());
-                cx.notify();
-                return true;
-            }
             if self.send_state_session().is_some() && !self.busy && !self.context.worktree_removed {
                 self.compact(cx);
                 self.field.update(cx, |field, cx| {

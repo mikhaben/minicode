@@ -48,10 +48,6 @@ pub struct AppCommandGate {
     pub compact: bool,
 }
 
-pub fn can_compact(harness: &str) -> bool {
-    harness != "antigravity"
-}
-
 impl AppCommand {
     pub fn skill(&self) -> PickerSkill {
         PickerSkill {

@@ -24,6 +24,7 @@ use serde_json::json;
 
 use super::{Engine, Fixture, Wiring, completed, opens, run, saved_at, start_with};
 
+mod adapters;
 mod custody;
 mod eligibility;
 mod list_state;

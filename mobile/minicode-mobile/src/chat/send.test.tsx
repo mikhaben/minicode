@@ -95,7 +95,7 @@ test('Antigravity steers a follow-up during its running turn and offers Steer on
   expect(world.called('sessions.queue')).toHaveLength(0);
 });
 
-test('Antigravity keeps its context readout without offering Compact', async () => {
+test('Antigravity compacts from its session details and from a typed command', async () => {
   const value = crafted();
   const session: HostSession = { ...value, status: 'idle', runId: null, session: {
     ...value.session, harness: 'antigravity', busy: false, context: { used: 5000, window: 200000 },
@@ -106,12 +106,11 @@ test('Antigravity keeps its context readout without offering Compact', async () 
   await presentSheets();
   await flush(world);
   expect(screen.getByLabelText('Context, 3% · 5K / 200K tokens')).toBeOnTheScreen();
-  expect(screen.queryByRole('button', { name: 'Compact' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Compact' })).toBeOnTheScreen();
   await act(async () => { closeSheet(); });
   await flush(world);
   await send('/compact');
-  expect(field()).toHaveDisplayValue('/compact');
-  expect(world.called('sessions.compact')).toHaveLength(0);
+  expect(world.called('sessions.compact').map(call => call.params)).toEqual([{ sessionId: 'crafted' }]);
   expect(world.called('sessions.send')).toHaveLength(0);
 });
 

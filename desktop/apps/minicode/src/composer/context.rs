@@ -1,6 +1,5 @@
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Role, Styled, div, prelude::*, px};
 use minicode_app_client::rules::accounts::usage_tone;
-use minicode_app_client::rules::app_commands::can_compact;
 use minicode_app_client::rules::context_usage::{context_percent, context_ratio, context_tooltip};
 use minicode_connection::minicode_protocol::sessions::{
     ContextUsage, SessionCompactParams, SessionsCompact,
@@ -91,7 +90,7 @@ impl Composer {
         let ratio = context_ratio(Some(usage))?;
         let shown = context_tooltip(usage);
         let percent = context_percent(Some(usage)).map_or_else(String::new, |p| format!("{p}%"));
-        let can_compact = !self.context.worktree_removed && can_compact(&self.send_state.harness);
+        let can_compact = !self.context.worktree_removed;
         let open = self.context.open && can_compact;
         let look = MeterLook {
             ring_size: px(RING),

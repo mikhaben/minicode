@@ -339,12 +339,6 @@ async fn antigravity_form_stays_answerable_and_sends_exact_native_fields() {
     let flow = Flow::with_fake(fake, &[]);
     let client = flow.daemon.connect().await;
     let id = create(&flow, &client, "full-access").await;
-    let compact = command::<SessionsCompact>(&client, "compact", json!({"sessionId":id}))
-        .await
-        .unwrap_err();
-    assert!(
-        matches!(compact, CallError::Server(error) if error.reason.as_deref() == Some("compact_unsupported"))
-    );
     let mut follower = Follower::new(&client, &id).await;
     send(&client, "send", &id, "Ask me").await.unwrap();
     let waiting = follower
@@ -462,6 +456,46 @@ async fn antigravity_stop_during_warm_configuration_settles_without_a_second_pro
         1
     );
     assert_eq!(flow.fake.starts().len(), 1);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn antigravity_stop_ends_a_running_compaction_and_the_next_send_works() {
+    let fake = Fake::new("agy", &[]).with_catalog("antigravity/11-catalog.jsonl");
+    let mut steps = scenario("01-plain-turn");
+    steps.extend([
+        json!({"expect_stdin":{"method":"session/prompt","params":{"sessionId":"agy_1",
+            "prompt":[{"type":"text","text":"/compact"}]}}}),
+        json!({"pause":"agy.compacting"}),
+        json!({"expect_stdin":{"method":"session/cancel","params":{"sessionId":"agy_1"}}}),
+        json!({"respond":{"jsonrpc":"2.0","id":4,"result":{"stopReason":"cancelled"}}}),
+    ]);
+    install(&fake, 1, steps);
+    install_resume(&fake, 2);
+    let flow = Flow::with_fake(fake, &[("MINICODE_TEST_PAUSE", "agy.compacting")]);
+    let (client, id, mut follower) = first_native_turn(&flow).await;
+    command::<SessionsCompact>(&client, "compact", json!({"sessionId":id}))
+        .await
+        .unwrap();
+    let pause = flow.daemon.sandbox().root().join("pause");
+    wait_for_file(&pause.join("agy.compacting.reached"));
+    std::fs::write(pause.join("agy.compacting.release"), "").unwrap();
+    let run_id = Follower::new(&client, &id).await.value.run_id.unwrap();
+    command::<SessionsCancel>(&client, "stop", json!({"sessionId":id,"runId":run_id}))
+        .await
+        .unwrap();
+    follower
+        .until("the compaction is stopped", |value| {
+            idle(value) && turn_states(value) == [TurnState::Settled, TurnState::Stopped]
+        })
+        .await;
+    send(&client, "next", &id, "Carry on").await.unwrap();
+    follower
+        .until("the next turn settles", |value| {
+            idle(value)
+                && turn_states(value)
+                    == [TurnState::Settled, TurnState::Stopped, TurnState::Settled]
+        })
+        .await;
 }
 
 fn tool_ids(value: &HostSession) -> Vec<(&str, &str, Option<&str>)> {

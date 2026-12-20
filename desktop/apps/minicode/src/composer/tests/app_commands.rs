@@ -38,7 +38,7 @@ fn tab_still_completes_a_partial_compact_command(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn antigravity_keeps_context_usage_without_offering_compact(cx: &mut TestAppContext) {
+fn antigravity_offers_compact_beside_its_context_usage(cx: &mut TestAppContext) {
     let (host, cx) = open(None, cx);
     follow(
         &host,
@@ -49,17 +49,17 @@ fn antigravity_keeps_context_usage_without_offering_compact(cx: &mut TestAppCont
         }),
         cx,
     );
-    let ring = cx.debug_bounds("composer-context").expect("context ring");
-    cx.simulate_click(ring.center(), gpui::Modifiers::none());
-    assert!(cx.debug_bounds("composer-compact").is_none());
     cx.simulate_input("/comp");
     cx.run_until_parked();
     cx.simulate_keystrokes("tab");
     cx.run_until_parked();
     assert_eq!(
         draft(&host, cx).map(|draft| draft.text),
-        Some("/comp".into())
+        Some("/compact ".into())
     );
+    let ring = cx.debug_bounds("composer-context").expect("context ring");
+    cx.simulate_click(ring.center(), gpui::Modifiers::none());
+    assert!(cx.debug_bounds("composer-compact").is_some());
 }
 
 #[gpui::test]

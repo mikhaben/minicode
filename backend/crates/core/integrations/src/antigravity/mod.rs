@@ -6,9 +6,9 @@ use std::time::Duration;
 use minicode_harness::api::accounts::{LoginSlot, SlotContext};
 use minicode_harness::api::{
     AccountFolder, BinarySpec, Capabilities, CatalogContext, Harness, HarnessDescriptor,
-    HarnessError, HarnessId, InPlaceFields, McpConfig, ModelCatalog, ModelRules, NativeAgentPolicy,
-    NativeAuth, OpenRequest, OpenedSession, SkillRoot, TextModelPick, TextRunSpec, TextRunner,
-    UsageProbe,
+    HarnessError, HarnessId, IdleCompactionOwner, InPlaceFields, McpConfig, ModelCatalog,
+    ModelRules, NativeAgentPolicy, NativeAuth, OpenRequest, OpenedSession, SkillRoot,
+    TextModelPick, TextRunSpec, TextRunner, UsageProbe,
 };
 use minicode_kernel::EnvMap;
 use minicode_kernel::error::BackendError;
@@ -78,7 +78,7 @@ pub fn harness() -> Box<dyn Harness> {
             login_place: None,
             capabilities: Capabilities {
                 steer: true,
-                compact: false,
+                compact: true,
                 access_modes: vec![
                     RuntimeMode::Supervised,
                     RuntimeMode::AutoAcceptEdits,
@@ -123,6 +123,10 @@ struct AntigravityHarness {
 impl Harness for AntigravityHarness {
     fn descriptor(&self) -> &HarnessDescriptor {
         &self.descriptor
+    }
+
+    fn idle_compaction_owner(&self) -> IdleCompactionOwner {
+        IdleCompactionOwner::Host
     }
 
     async fn open(&self, req: OpenRequest) -> Result<OpenedSession, HarnessError> {
