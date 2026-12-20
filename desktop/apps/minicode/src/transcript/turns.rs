@@ -807,7 +807,7 @@ impl Transcript {
                         find.map(|find| find.marks(&tasks.id)).as_ref(),
                         look.mono_family.clone(),
                     ),
-                    Block::Image(_) if image_runs.folds(index) => None,
+                    Block::Image(_) if image_runs.folds(index, item) => None,
                     Block::Image(_) => Some(generated_images(
                         &image_runs.images(index, items),
                         &self.images,

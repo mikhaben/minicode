@@ -200,7 +200,7 @@ impl Transcript {
                     for (at, item) in drawn.items.iter().enumerate() {
                         let row = match shown.binary_search(&at) {
                             Ok(offset) => first + offset,
-                            Err(offset) if offset > 0 && folded.images().folds(at) => {
+                            Err(offset) if offset > 0 && folded.images().folds(at, item) => {
                                 first + offset - 1
                             }
                             Err(_) => tail,

@@ -204,7 +204,7 @@ pub(super) fn pick(turn: &AgentTurnView, items: &[TurnItem]) -> FeedPick {
 
 impl FeedPick {
     pub(super) fn shows(&self, at: usize, item: &TurnItem) -> bool {
-        self.lists(at, item) && !self.images.folds(at)
+        self.lists(at, item) && !self.images.folds(at, item)
     }
 
     pub(super) fn images(&self) -> &ImageRuns {

@@ -42,8 +42,8 @@ impl ImageRuns {
         }
     }
 
-    pub(super) fn folds(&self, at: usize) -> bool {
-        self.0.iter().any(|run| run.start < at && at < run.end)
+    pub(super) fn folds(&self, at: usize, item: &TurnItem) -> bool {
+        generated(item).is_some() && self.0.iter().any(|run| run.start < at && at < run.end)
     }
 
     pub(super) fn images<'a>(&self, at: usize, items: &'a [TurnItem]) -> Vec<&'a ImageRef> {

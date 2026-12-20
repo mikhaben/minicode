@@ -684,6 +684,11 @@ fn generated_images_in_a_row_share_one_feed_row_and_one_gallery(cx: &mut TestApp
         [first, first],
         "find and scrolling reach the images folded into the first one's row"
     );
+    assert_eq!(
+        transcript.find_in_history("i3"),
+        None,
+        "find scrolls the feed to a grouped image instead of opening the turn's history"
+    );
     let (host, cx) = mount_host(transcript, cx);
     let photos = ["photo-b1", "photo-b2", "photo-b3"]
         .map(|photo| cx.debug_bounds(photo).unwrap_or_else(|| panic!("{photo}")));
@@ -710,6 +715,13 @@ fn generated_images_in_a_row_share_one_feed_row_and_one_gallery(cx: &mut TestApp
             1
         )],
         "one gallery steps through the whole group"
+    );
+    assert!(
+        host.update(cx, |host, _| host
+            .transcript
+            .find_in_history("t1")
+            .is_some()),
+        "a hidden step between grouped images still opens in the turn's history"
     );
 }
 
