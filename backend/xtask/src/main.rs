@@ -2,7 +2,6 @@
 
 mod bundle;
 mod captures;
-mod gate_lock;
 mod linux;
 mod orphans;
 mod payload;
@@ -12,9 +11,9 @@ mod steps;
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
-use std::sync::OnceLock;
 
 use anyhow::Result;
+use steps::run;
 
 const USAGE: &str = "\
 usage: cargo xtask <command>
@@ -74,22 +73,7 @@ fn cargo() -> Command {
     command
 }
 
-static GATE_HOLDER: OnceLock<String> = OnceLock::new();
-
 fn check() -> Result<bool> {
-    let root = workspace_root();
-    let lock = gate_lock::acquire(
-        "backend",
-        &gate_lock::lock_path(
-            std::env::var_os(gate_lock::LOCK_ENV),
-            std::env::var_os("TMPDIR"),
-        ),
-        root.parent().unwrap_or(&root),
-        std::env::var(gate_lock::HOLDER_ENV).ok().as_deref(),
-        gate_lock::POLL,
-        &mut |line| println!("{line}"),
-    )?;
-    GATE_HOLDER.get_or_init(|| lock.holder().to_string());
     steps::forward_signals()?;
     let run_id = orphans::run_id()?;
     let steps: [steps::Step<'_>; 8] = [
@@ -134,11 +118,4 @@ fn nextest(run_id: &str, filter: &str) -> Result<bool> {
         .args(["nextest", "run", "--workspace", "--locked", "-E", filter])
         .env("MINICODE_TEST", "1")
         .env(orphans::RUN_ENV, run_id))
-}
-
-fn run(command: &mut Command) -> Result<bool> {
-    if let Some(holder) = GATE_HOLDER.get() {
-        command.env(gate_lock::HOLDER_ENV, holder);
-    }
-    steps::run(command)
 }
