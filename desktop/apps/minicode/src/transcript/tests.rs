@@ -133,6 +133,18 @@ impl Render for Host {
         let phase_host = host.clone();
         let continued = self.seen.clone();
         let automation_host = host.clone();
+        let open_photo: OpenPhoto = Rc::new({
+            let host = phase_host.clone();
+            move |gallery: minicode_ui::viewer::Gallery, _, cx| {
+                let names = gallery.items().iter().map(|item| item.name.clone());
+                let _ = host.update(cx, |host, _| {
+                    host.photos_opened
+                        .push(gallery.items()[gallery.start()].name.clone());
+                    host.galleries_opened
+                        .push((names.collect(), gallery.start()));
+                });
+            }
+        });
         let open_session: OpenSessionAction = Rc::new({
             let host = phase_host.clone();
             move |row_id, _, cx| {
@@ -143,7 +155,7 @@ impl Render for Host {
             open_diff: None,
             path_menu: None,
             open_inline_path: None,
-            image: Some(self.transcript.image_renderer()),
+            image: Some(self.transcript.image_renderer(open_photo.clone())),
             selection: None,
             open_subagent: None,
             open_automation: Some(Rc::new(move |automation_id, _, cx| {
@@ -214,18 +226,7 @@ impl Render for Host {
                     let _ = host.update(cx, |host, _| host.videos_played.push(file.name.clone()));
                 }
             })),
-            open_photo: Rc::new({
-                let host = phase_host.clone();
-                move |gallery: minicode_ui::viewer::Gallery, _, cx| {
-                    let names = gallery.items().iter().map(|item| item.name.clone());
-                    let _ = host.update(cx, |host, _| {
-                        host.photos_opened
-                            .push(gallery.items()[gallery.start()].name.clone());
-                        host.galleries_opened
-                            .push((names.collect(), gallery.start()));
-                    });
-                }
-            }),
+            open_photo: open_photo.clone(),
             open_session: open_session.clone(),
             open_sender: open_session,
             toggle_note: notes_enabled.then(|| -> NoteAction {
@@ -257,7 +258,7 @@ impl Render for Host {
             }),
         };
         let clock = utc_clock();
-        let photos = files_look(&theme, size(px(800.), px(640.)));
+        let photos = files_look(&theme);
         div().size_full().flex().child(
             list(
                 if self.history {

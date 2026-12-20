@@ -2,6 +2,7 @@ use super::*;
 use minicode_markdown::Block as MarkdownBlock;
 use minicode_ui::markdown::ImageContent;
 use minicode_ui::photos::{decoded_img, embedded_image, sized_img};
+use minicode_ui::viewer::{Gallery, ViewerItem};
 
 fn note_blob(source: &str) -> Option<&str> {
     let id = source.strip_prefix("blob:")?;
@@ -59,14 +60,17 @@ impl Transcript {
             .collect()
     }
 
-    pub fn image_renderer(&self) -> InlineImageAction {
+    pub fn image_renderer(&self, open: OpenPhoto) -> InlineImageAction {
         let images = self.images.clone();
         Rc::new(move |inline, _| {
             let Some(spec) = &inline.image else {
                 return ImageContent::Alt { title: None };
             };
             let image = if spec.source.starts_with("data:image/") {
-                Some(embedded_image(spec.source.clone().into()).into_any_element())
+                Some((
+                    embedded_image(spec.source.clone().into()).into_any_element(),
+                    None,
+                ))
             } else {
                 note_blob(&spec.source).and_then(|id| match images.get(id) {
                     Some(ImageLoad::Ready(image)) => {
@@ -75,18 +79,28 @@ impl Transcript {
                         } else {
                             decoded_img(image.image.clone())
                         };
-                        Some(drawn.max_w_full().into_any_element())
+                        let shown = ViewerItem::image(image.clone(), inline.text.clone());
+                        Some((
+                            drawn.max_w_full().into_any_element(),
+                            Gallery::new(Rc::from([shown]), 0),
+                        ))
                     }
                     _ => None,
                 })
             };
             match image {
-                Some(image) => ImageContent::Element(
+                Some((image, gallery)) => ImageContent::Element(
                     div()
                         .id(SharedString::from(spec.source.clone()))
                         .debug_selector(|| "reply-inline-image".into())
                         .named(Role::Image, inline.text.clone())
                         .max_w_full()
+                        .when_some(gallery, |image, gallery| {
+                            let open = open.clone();
+                            image
+                                .cursor_pointer()
+                                .on_click(move |_, window, cx| open(gallery.clone(), window, cx))
+                        })
                         .child(image)
                         .into_any_element(),
                 ),

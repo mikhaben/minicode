@@ -207,7 +207,7 @@ impl SessionView {
                                     ticked
                                 })
                                 .unwrap_or_default();
-                        let photos = files_look(&theme, photo_box(window.viewport_size()));
+                        let photos = files_look(&theme);
                         let tail = if index == view.transcript.tail_row() {
                             crate::transcript::TurnTail {
                                 accessory: Some(crate::session_review::docked_slot([

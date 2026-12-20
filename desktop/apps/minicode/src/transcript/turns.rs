@@ -702,6 +702,7 @@ impl Transcript {
             Part::Tail => items.len()..items.len(),
         };
         let pick = (!history).then(|| simple::pick(turn, items));
+        let image_runs = super::image_runs::ImageRuns::drawn(pick.as_ref(), items);
         let first_row = (0..items.len()).find(|at| {
             pick.as_ref()
                 .is_none_or(|pick| pick.shows(*at, &items[*at]))
@@ -806,8 +807,9 @@ impl Transcript {
                         find.map(|find| find.marks(&tasks.id)).as_ref(),
                         look.mono_family.clone(),
                     ),
-                    Block::Image(ImageBlock { image, .. }) => Some(generated_image(
-                        image,
+                    Block::Image(_) if image_runs.folds(index) => None,
+                    Block::Image(_) => Some(generated_images(
+                        &image_runs.images(index, items),
                         &self.images,
                         paint.photos,
                         &actions.open_photo,

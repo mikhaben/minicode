@@ -5,6 +5,12 @@ impl SessionView {
         gpui::frame_stats::count("reply actions built");
         minicode_ui::photos::begin_embedded_images(cx.entity_id(), cx);
         let view = cx.entity().downgrade();
+        let open_photo: minicode_ui::photos::OpenPhoto = Rc::new({
+            let view = view.clone();
+            move |gallery, window, cx| {
+                let _ = view.update(cx, |view, cx| view.open_viewer(gallery, window, cx));
+            }
+        });
         let session_link =
             |event: fn(String) -> SessionEvent| -> crate::transcript::OpenSessionAction {
                 let view = view.clone();
@@ -26,7 +32,7 @@ impl SessionView {
                     });
                 }
             })),
-            image: Some(self.transcript.image_renderer()),
+            image: Some(self.transcript.image_renderer(open_photo.clone())),
             path_menu: Some(Rc::new({
                 let view = view.clone();
                 move |path, position, window, cx| {
@@ -151,12 +157,7 @@ impl SessionView {
                     })
                 },
             ),
-            open_photo: Rc::new({
-                let view = view.clone();
-                move |gallery, window, cx| {
-                    let _ = view.update(cx, |view, cx| view.open_viewer(gallery, window, cx));
-                }
-            }),
+            open_photo,
             play_file: Some(Rc::new({
                 let view = view.clone();
                 move |file, _, cx| {

@@ -133,7 +133,7 @@ impl SessionView {
                     .history_row_turn(row)
                     .map(|index| view.native_ticked(index, window, cx))
                     .unwrap_or_default();
-                let photos = files_look(&theme, photo_box(window.viewport_size()));
+                let photos = files_look(&theme);
                 view.transcript.render_history_row(
                     row,
                     &Paint {

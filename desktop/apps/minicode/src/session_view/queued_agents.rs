@@ -29,7 +29,7 @@ impl SessionView {
         }
         let paused = host.session.queue_status == Some(QueueStatus::Paused);
         let actions = self.reply_actions(cx);
-        let photos = files_look(theme, photo_box(window.viewport_size()));
+        let photos = files_look(theme);
         let paint = Paint {
             live_height: Pixels::ZERO,
             owner: cx.entity_id(),

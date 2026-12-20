@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use gpui::{AnyElement, IntoElement, Pixels, Size, div, prelude::*, px, size};
+use gpui::{AnyElement, IntoElement, div, prelude::*, px, size};
 use minicode_app_client::rules::attachments::MAX_ATTACHMENT_BYTES;
 use minicode_connection::minicode_protocol::sessions::ImageRef;
 use minicode_theme::{MOTION, RADIUS_DESKTOP, SHADOW_DIALOG, SHADOW_FLOAT, Theme};
@@ -18,8 +18,8 @@ pub const IMAGE_FAILED: &str = "Could not open generated image.";
 pub const VIEWER_MOTION: Motion = Motion::None;
 const PAD_X: f32 = 16.;
 const PAD_Y: f32 = 12.;
-const PHOTO_HEIGHT_SHARE: f32 = 0.7;
-const PHOTO_HEIGHT_MAX: f32 = 640.;
+const PREVIEW_WIDTH: f32 = 360.;
+const PREVIEW_HEIGHT: f32 = 240.;
 const TEXT_SIZE: TextStep = PX_12;
 const CAPTION_TOP: f32 = 4.;
 const CAPTION_GAP: f32 = 8.;
@@ -48,14 +48,7 @@ pub const VIEWER_LABEL_PREFIX: &str = "Image preview: ";
 pub const CLOSE_VIEWER_LABEL: &str = "Close image preview";
 const CLOSE_TOOLTIP: &str = "Close";
 
-pub fn photo_box(viewport: Size<Pixels>) -> Size<Pixels> {
-    size(
-        viewport.width,
-        (viewport.height * PHOTO_HEIGHT_SHARE).min(px(PHOTO_HEIGHT_MAX)),
-    )
-}
-
-pub fn files_look(theme: &Theme, reply: Size<Pixels>) -> FilesLook {
+pub fn files_look(theme: &Theme) -> FilesLook {
     FilesLook {
         radius: RADIUS_DESKTOP.lg,
         tile_radius: RADIUS_DESKTOP.sm,
@@ -80,7 +73,7 @@ pub fn files_look(theme: &Theme, reply: Size<Pixels>) -> FilesLook {
         ink: theme.text,
         ink2: theme.text_secondary,
         ink3: theme.text_tertiary,
-        reply,
+        reply: size(px(PREVIEW_WIDTH), px(PREVIEW_HEIGHT)),
         sent: size(px(SENT_WIDTH), px(SENT_HEIGHT)),
         sent_share: SENT_SHARE,
         gap: px(GAP),
@@ -149,22 +142,21 @@ fn generated_file(image: &ImageRef, images: &HashMap<String, ImageLoad>) -> File
     }
 }
 
-pub fn generated_image(
-    image: &ImageRef,
+pub fn generated_images(
+    shown: &[&ImageRef],
     images: &HashMap<String, ImageLoad>,
     look: &FilesLook,
     open: &OpenPhoto,
 ) -> AnyElement {
+    let shown: Vec<File> = shown
+        .iter()
+        .map(|image| generated_file(image, images))
+        .collect();
     div()
         .min_w_0()
         .px(px(PAD_X))
         .py(px(PAD_Y))
-        .child(files(
-            look,
-            &[generated_file(image, images)],
-            Variant::Reply,
-            open,
-        ))
+        .child(files(look, &shown, Variant::Reply, open))
         .into_any_element()
 }
 

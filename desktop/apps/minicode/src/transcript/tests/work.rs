@@ -647,6 +647,102 @@ fn a_generated_image_loads_once_says_its_state_and_opens_when_ready(cx: &mut Tes
 }
 
 #[gpui::test]
+fn generated_images_in_a_row_share_one_feed_row_and_one_gallery(cx: &mut TestAppContext) {
+    const SKY: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="900"><rect width="2400" height="900" fill="blue"/></svg>"#;
+    const CUP: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024"><rect width="1024" height="1024" fill="red"/></svg>"#;
+    let drawn = session(json!([
+        { "role": "user", "id": "u1", "text": "Draw them", "turn": { "runId": "r1", "state": "settled" } },
+        { "role": "image", "id": "i1",
+          "image": { "blobId": "b1", "name": "sky.svg", "mimeType": "image/svg+xml", "size": SKY.len() } },
+        { "role": "tool", "id": "t1", "title": "Generate image", "kind": "other", "status": "completed" },
+        { "role": "image", "id": "i2",
+          "image": { "blobId": "b2", "name": "cup.svg", "mimeType": "image/svg+xml", "size": CUP.len() } },
+        { "role": "image", "id": "i3",
+          "image": { "blobId": "b3", "name": "bowl.svg", "mimeType": "image/svg+xml", "size": CUP.len() } },
+        { "role": "assistant", "id": "a1", "text": "Here they are." },
+    ]));
+    let mut transcript = Transcript::default();
+    transcript.sync(&drawn);
+    for (blob, name, svg) in [
+        ("b1", "sky.svg", SKY),
+        ("b2", "cup.svg", CUP),
+        ("b3", "bowl.svg", CUP),
+    ] {
+        let bytes = Blob {
+            name: name.into(),
+            mime_type: "image/svg+xml".into(),
+            size: svg.len() as u64,
+            bytes: svg.as_bytes().to_vec(),
+        };
+        let image = decoded_image(bytes, cx.update(|cx| cx.svg_renderer())).expect("decodes");
+        transcript.set_image(blob.to_owned(), ImageLoad::Ready(image));
+    }
+    let first = transcript.row_of_block("i1");
+    assert!(first.is_some());
+    assert_eq!(
+        [transcript.row_of_block("i2"), transcript.row_of_block("i3")],
+        [first, first],
+        "find and scrolling reach the images folded into the first one's row"
+    );
+    let (host, cx) = mount_host(transcript, cx);
+    let photos = ["photo-b1", "photo-b2", "photo-b3"]
+        .map(|photo| cx.debug_bounds(photo).unwrap_or_else(|| panic!("{photo}")));
+    assert!(
+        photos
+            .windows(2)
+            .all(|pair| pair[0].top() == pair[1].top() && pair[0].right() <= pair[1].left()),
+        "the images line up side by side: {photos:?}"
+    );
+    let reply = cx.debug_bounds("reply-a1").expect("the reply");
+    assert!(
+        photos[0].size.width < reply.size.width / 2.,
+        "a wide image is a preview, not the feed's width"
+    );
+    cx.simulate_click(photos[1].center(), Modifiers::none());
+    assert_eq!(
+        host.read_with(cx, |host, _| host.galleries_opened.clone()),
+        vec![(
+            vec![
+                "sky.svg".to_owned(),
+                "cup.svg".to_owned(),
+                "bowl.svg".to_owned()
+            ],
+            1
+        )],
+        "one gallery steps through the whole group"
+    );
+}
+
+#[gpui::test]
+fn a_loaded_image_in_a_reply_opens_in_the_viewer(cx: &mut TestAppContext) {
+    const ID: &str = "0b5c3f1e-8a54-4b6a-9d5e-1f2a3b4c5d6e";
+    const CHART: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100"><rect width="200" height="100" fill="red"/></svg>"#;
+    let drawn = session(json!([
+        { "role": "user", "id": "u1", "text": "Show it", "turn": { "runId": "r1", "state": "settled" } },
+        { "role": "assistant", "id": "a1", "text": format!("![chart](blob:{ID})") },
+    ]));
+    let mut transcript = Transcript::default();
+    transcript.sync(&drawn);
+    let blob = Blob {
+        name: "chart.svg".into(),
+        mime_type: "image/svg+xml".into(),
+        size: CHART.len() as u64,
+        bytes: CHART.as_bytes().to_vec(),
+    };
+    let image = decoded_image(blob, cx.update(|cx| cx.svg_renderer())).expect("decodes");
+    transcript.set_image(ID.to_owned(), ImageLoad::Ready(image));
+    let (host, cx) = mount_host(transcript, cx);
+    let shown = cx
+        .debug_bounds("reply-inline-image")
+        .expect("the inline image");
+    cx.simulate_click(shown.center(), Modifiers::none());
+    assert_eq!(
+        host.read_with(cx, |host, _| host.galleries_opened.clone()),
+        vec![(vec!["chart".to_owned()], 0)]
+    );
+}
+
+#[gpui::test]
 fn a_task_list_draws_its_card_without_the_items_it_cannot_name(cx: &mut TestAppContext) {
     let planned = session(json!([
         { "role": "user", "id": "u1", "text": "Plan it", "turn": { "runId": "r1", "state": "settled" } },
