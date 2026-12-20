@@ -473,6 +473,7 @@ pub fn files(look: &FilesLook, files: &[File], variant: Variant, open: &OpenPhot
     div()
         .flex()
         .flex_wrap()
+        .when(variant == Variant::Reply, |row| row.items_start())
         .gap(look.gap)
         .when(variant == Variant::Sent, |row| {
             row.justify_end().max_w(relative(look.sent_share))
@@ -486,6 +487,8 @@ pub fn files(look: &FilesLook, files: &[File], variant: Variant, open: &OpenPhot
                 .flatten();
             div()
                 .flex()
+                .min_w_0()
+                .max_w_full()
                 .items_center()
                 .gap(look.mark_gap)
                 .child(view(look, file, variant, open, gallery))

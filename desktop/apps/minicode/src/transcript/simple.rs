@@ -16,6 +16,7 @@ use super::*;
 use crate::activity::shimmer;
 
 use super::hand_off::{HeadFlight, OrbPlace};
+use super::image_runs::ImageRuns;
 
 mod status;
 
@@ -180,6 +181,7 @@ pub(super) struct FeedPick {
     reply: Option<Range<usize>>,
     failure: Option<usize>,
     limit: Option<usize>,
+    images: ImageRuns,
 }
 
 pub(super) fn pick(turn: &AgentTurnView, items: &[TurnItem]) -> FeedPick {
@@ -189,15 +191,27 @@ pub(super) fn pick(turn: &AgentTurnView, items: &[TurnItem]) -> FeedPick {
             .iter()
             .rposition(|item| matches!(item, TurnItem::Block(block) if block.id() == id))
     });
-    FeedPick {
+    let mut pick = FeedPick {
         reply: newest_reply(&items[..limit.unwrap_or(items.len())]),
         failure: failure_notice(turn, items),
         limit,
-    }
+        images: ImageRuns::default(),
+    };
+    let images = ImageRuns::of(items, |at, item| pick.lists(at, item));
+    pick.images = images;
+    pick
 }
 
 impl FeedPick {
     pub(super) fn shows(&self, at: usize, item: &TurnItem) -> bool {
+        self.lists(at, item) && !self.images.folds(at, item)
+    }
+
+    pub(super) fn images(&self) -> &ImageRuns {
+        &self.images
+    }
+
+    fn lists(&self, at: usize, item: &TurnItem) -> bool {
         if quiet(item) || self.failure == Some(at) || self.limit == Some(at) {
             return false;
         }

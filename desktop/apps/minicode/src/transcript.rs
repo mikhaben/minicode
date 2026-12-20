@@ -58,7 +58,7 @@ use crate::activity::{
 };
 use crate::link_preview::{LinkMeta, LinkedText, parse_user_message_link};
 use crate::listing::Clock;
-use crate::photos::generated_image;
+use crate::photos::generated_images;
 use crate::task_card::task_card;
 use crate::transcript_find::FindPaint;
 use crate::transcript_prefs::RisingPrompt;
@@ -80,6 +80,7 @@ mod hand_off;
 mod history;
 mod incoming;
 pub(crate) use incoming::queued_bubble_id;
+mod image_runs;
 mod inline_images;
 mod limits;
 mod parked;

@@ -71,7 +71,7 @@ use crate::listing::Clock;
 use crate::live::{LiveSession, Synced};
 use crate::machine::Machine;
 use crate::overview::{CONTROLS_RIGHT, CONTROLS_TOP, SessionOverview, overview_button};
-use crate::photos::{VIEWER_MOTION, files_look, photo_box, viewer_look};
+use crate::photos::{VIEWER_MOTION, files_look, viewer_look};
 use crate::prompt_history::{
     Prompt, PromptHistory, SCROLL_INSET, active_index, inset_once_laid_out, jump, jump_to_latest,
     prompt_blocks, prompt_label, prompt_pill,

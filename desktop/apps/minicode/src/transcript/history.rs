@@ -245,11 +245,15 @@ impl Transcript {
             let Turn::Agent(agent) = turn else {
                 return None;
             };
-            let at =
-                self.drawn_of(agent).items.iter().position(|item| {
-                    super::feed_rows::item_block_ids(item).any(|id| id == block_id)
-                })?;
-            (!self.feed_items(agent).contains(&at)).then_some(HistoryItem {
+            let drawn = self.drawn_of(agent);
+            let at = drawn
+                .items
+                .iter()
+                .position(|item| super::feed_rows::item_block_ids(item).any(|id| id == block_id))?;
+            let folded = super::simple::pick(agent, &drawn.items)
+                .images()
+                .folds(at, &drawn.items[at]);
+            (!folded && !self.feed_items(agent).contains(&at)).then_some(HistoryItem {
                 turn: index,
                 item: at,
             })

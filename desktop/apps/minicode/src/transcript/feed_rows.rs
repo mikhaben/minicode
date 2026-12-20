@@ -195,11 +195,16 @@ impl Transcript {
                     }
                     let drawn = self.drawn_of(agent);
                     let shown = self.feed_items(agent);
+                    let folded = simple::pick(agent, &drawn.items);
                     let tail = first + shown.len();
                     for (at, item) in drawn.items.iter().enumerate() {
-                        let row = shown
-                            .binary_search(&at)
-                            .map_or(tail, |offset| first + offset);
+                        let row = match shown.binary_search(&at) {
+                            Ok(offset) => first + offset,
+                            Err(offset) if offset > 0 && folded.images().folds(at, item) => {
+                                first + offset - 1
+                            }
+                            Err(_) => tail,
+                        };
                         for id in item_block_ids(item) {
                             self.block_rows.insert(id.to_owned(), row);
                         }

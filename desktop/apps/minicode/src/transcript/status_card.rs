@@ -5,6 +5,7 @@ const PAD_X: f32 = 16.;
 const FOLDED_PAD_Y: f32 = 10.;
 const OPEN_PAD_TOP: f32 = 14.;
 const OPEN_PAD_BOTTOM: f32 = 16.;
+const OPEN_BODY_TOP: f32 = 8.;
 const GAP: f32 = 12.;
 const TITLE_GAP: f32 = 10.;
 const TITLE_TEXT: TextStep = PX_14;
@@ -230,6 +231,7 @@ impl StatusCard {
                         div()
                             .min_w_0()
                             .px(px(PAD_X))
+                            .pt(px(OPEN_BODY_TOP))
                             .pb(px(OPEN_PAD_BOTTOM))
                             .text_step(LINE_TEXT)
                             .line_height(px(LINE_LINE))
