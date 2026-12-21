@@ -12,6 +12,7 @@ workspace = true
 anyhow.workspace = true
 cargo_metadata.workspace = true
 hex.workspace = true
+jiff.workspace = true
 minicode-kernel.workspace = true
 minicode-platform.workspace = true
 minicode-protocol.workspace = true
