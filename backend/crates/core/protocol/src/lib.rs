@@ -15,6 +15,7 @@ pub mod blobs;
 pub mod checkpoints;
 pub mod common;
 pub mod context;
+pub mod files;
 pub mod frames;
 pub mod git;
 pub mod history;
