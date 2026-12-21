@@ -81,6 +81,42 @@
           "name": "Branch main",
           "reason": "the owner's composer redesign (composer decision 4) shows the workspace bubble with the branch only on a new session",
           "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Active work 1",
+          "reason": "the owner asked group headers to count like projects: a collapsed Pinned, Reminders or folder header shows only the needs-you and working count square and an open one shows nothing, so the button is named by its title alone, without React's total",
+          "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Active work 1",
+          "reason": "the owner asked group headers to count like projects: a collapsed Pinned, Reminders or folder header shows only the needs-you and working count square and an open one shows nothing, so the button is named by its title alone, without React's total",
+          "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Pinned 1",
+          "reason": "the owner asked group headers to count like projects: a collapsed Pinned, Reminders or folder header shows only the needs-you and working count square and an open one shows nothing, so the button is named by its title alone, without React's total",
+          "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Reminders 1",
+          "reason": "the owner asked group headers to count like projects: a collapsed Pinned, Reminders or folder header shows only the needs-you and working count square and an open one shows nothing, so the button is named by its title alone, without React's total",
+          "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Review 1",
+          "reason": "the owner asked group headers to count like projects: a collapsed Pinned, Reminders or folder header shows only the needs-you and working count square and an open one shows nothing, so the button is named by its title alone, without React's total",
+          "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Review 1",
+          "reason": "the owner asked group headers to count like projects: a collapsed Pinned, Reminders or folder header shows only the needs-you and working count square and an open one shows nothing, so the button is named by its title alone, without React's total",
+          "owner": "owner"
         }
       ]
     },
@@ -163,6 +199,42 @@
           "name": "Branch main",
           "reason": "the owner's composer redesign (composer decision 4) shows the workspace bubble with the branch only on a new session",
           "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Active work 1",
+          "reason": "the owner asked group headers to count like projects: a collapsed Pinned, Reminders or folder header shows only the needs-you and working count square and an open one shows nothing, so the button is named by its title alone, without React's total",
+          "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Active work 1",
+          "reason": "the owner asked group headers to count like projects: a collapsed Pinned, Reminders or folder header shows only the needs-you and working count square and an open one shows nothing, so the button is named by its title alone, without React's total",
+          "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Pinned 1",
+          "reason": "the owner asked group headers to count like projects: a collapsed Pinned, Reminders or folder header shows only the needs-you and working count square and an open one shows nothing, so the button is named by its title alone, without React's total",
+          "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Reminders 1",
+          "reason": "the owner asked group headers to count like projects: a collapsed Pinned, Reminders or folder header shows only the needs-you and working count square and an open one shows nothing, so the button is named by its title alone, without React's total",
+          "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Review 1",
+          "reason": "the owner asked group headers to count like projects: a collapsed Pinned, Reminders or folder header shows only the needs-you and working count square and an open one shows nothing, so the button is named by its title alone, without React's total",
+          "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Review 1",
+          "reason": "the owner asked group headers to count like projects: a collapsed Pinned, Reminders or folder header shows only the needs-you and working count square and an open one shows nothing, so the button is named by its title alone, without React's total",
+          "owner": "owner"
         }
       ]
     },
@@ -208,6 +280,42 @@
           "role": "button",
           "name": "Branch main",
           "reason": "the owner's composer redesign (composer decision 4) shows the workspace bubble with the branch only on a new session",
+          "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Active work 1",
+          "reason": "the owner asked group headers to count like projects: a collapsed Pinned, Reminders or folder header shows only the needs-you and working count square and an open one shows nothing, so the button is named by its title alone, without React's total",
+          "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Active work 1",
+          "reason": "the owner asked group headers to count like projects: a collapsed Pinned, Reminders or folder header shows only the needs-you and working count square and an open one shows nothing, so the button is named by its title alone, without React's total",
+          "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Pinned 1",
+          "reason": "the owner asked group headers to count like projects: a collapsed Pinned, Reminders or folder header shows only the needs-you and working count square and an open one shows nothing, so the button is named by its title alone, without React's total",
+          "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Reminders 1",
+          "reason": "the owner asked group headers to count like projects: a collapsed Pinned, Reminders or folder header shows only the needs-you and working count square and an open one shows nothing, so the button is named by its title alone, without React's total",
+          "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Review 1",
+          "reason": "the owner asked group headers to count like projects: a collapsed Pinned, Reminders or folder header shows only the needs-you and working count square and an open one shows nothing, so the button is named by its title alone, without React's total",
+          "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Review 1",
+          "reason": "the owner asked group headers to count like projects: a collapsed Pinned, Reminders or folder header shows only the needs-you and working count square and an open one shows nothing, so the button is named by its title alone, without React's total",
           "owner": "owner"
         }
       ]
@@ -267,6 +375,42 @@
           "name": "Effort High",
           "reason": "the owner's composer redesign (composer decision 7) sets effort on the card's rail, a slider named \"Effort: High\"",
           "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Active work 1",
+          "reason": "the owner asked group headers to count like projects: a collapsed Pinned, Reminders or folder header shows only the needs-you and working count square and an open one shows nothing, so the button is named by its title alone, without React's total",
+          "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Active work 1",
+          "reason": "the owner asked group headers to count like projects: a collapsed Pinned, Reminders or folder header shows only the needs-you and working count square and an open one shows nothing, so the button is named by its title alone, without React's total",
+          "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Pinned 1",
+          "reason": "the owner asked group headers to count like projects: a collapsed Pinned, Reminders or folder header shows only the needs-you and working count square and an open one shows nothing, so the button is named by its title alone, without React's total",
+          "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Reminders 1",
+          "reason": "the owner asked group headers to count like projects: a collapsed Pinned, Reminders or folder header shows only the needs-you and working count square and an open one shows nothing, so the button is named by its title alone, without React's total",
+          "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Review 1",
+          "reason": "the owner asked group headers to count like projects: a collapsed Pinned, Reminders or folder header shows only the needs-you and working count square and an open one shows nothing, so the button is named by its title alone, without React's total",
+          "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Review 1",
+          "reason": "the owner asked group headers to count like projects: a collapsed Pinned, Reminders or folder header shows only the needs-you and working count square and an open one shows nothing, so the button is named by its title alone, without React's total",
+          "owner": "owner"
         }
       ]
     },
@@ -312,6 +456,42 @@
           "role": "button",
           "name": "Branch main",
           "reason": "the owner's composer redesign (composer decision 4) shows the workspace bubble with the branch only on a new session",
+          "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Active work 1",
+          "reason": "the owner asked group headers to count like projects: a collapsed Pinned, Reminders or folder header shows only the needs-you and working count square and an open one shows nothing, so the button is named by its title alone, without React's total",
+          "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Active work 1",
+          "reason": "the owner asked group headers to count like projects: a collapsed Pinned, Reminders or folder header shows only the needs-you and working count square and an open one shows nothing, so the button is named by its title alone, without React's total",
+          "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Pinned 1",
+          "reason": "the owner asked group headers to count like projects: a collapsed Pinned, Reminders or folder header shows only the needs-you and working count square and an open one shows nothing, so the button is named by its title alone, without React's total",
+          "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Reminders 1",
+          "reason": "the owner asked group headers to count like projects: a collapsed Pinned, Reminders or folder header shows only the needs-you and working count square and an open one shows nothing, so the button is named by its title alone, without React's total",
+          "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Review 1",
+          "reason": "the owner asked group headers to count like projects: a collapsed Pinned, Reminders or folder header shows only the needs-you and working count square and an open one shows nothing, so the button is named by its title alone, without React's total",
+          "owner": "owner"
+        },
+        {
+          "role": "button",
+          "name": "Review 1",
+          "reason": "the owner asked group headers to count like projects: a collapsed Pinned, Reminders or folder header shows only the needs-you and working count square and an open one shows nothing, so the button is named by its title alone, without React's total",
           "owner": "owner"
         }
       ]
