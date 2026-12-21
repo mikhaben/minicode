@@ -30,9 +30,6 @@
     "KILL_WAIT_MS",
     "groupMembers"
   ],
-  "scripts/run-gate.mjs": [
-    "runLockedGate"
-  ],
   "desktop/scripts/app-identity.mjs": [
     "adHoc",
     "daemonRequirement",
