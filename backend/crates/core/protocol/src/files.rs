@@ -1,7 +1,7 @@
 //! Session files: the images agents generated and the files sent with messages, read from the
 //! transcripts of a session and of the agents it started. `files.list` names them across that
-//! tree like `artifacts.list` names artifacts; `files.revision` changes with every write of a
-//! block that carries one, so an open view lists again.
+//! tree like `artifacts.list` names artifacts; `files.revision` changes whenever a save changes
+//! a session's files, so an open view lists again.
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -59,9 +59,9 @@ pub struct FilesListed {
     pub files: Vec<SessionFile>,
 }
 
-/// `files.revision`: a number every write of a block carrying an image or attachments advances,
-/// in any session, so an open view lists again. It starts again with each daemon start; a
-/// subscriber compares it within one subscription only.
+/// `files.revision`: a number that advances whenever a save adds, changes or removes a file in
+/// any session's transcript, so an open view lists again. It starts again with each daemon start;
+/// a subscriber compares it within one subscription only.
 pub struct FilesRevisionTopic;
 
 impl Topic for FilesRevisionTopic {

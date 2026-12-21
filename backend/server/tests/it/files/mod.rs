@@ -6,7 +6,7 @@ use minicode_protocol::blobs::BlobsUpload;
 use minicode_protocol::files::{
     FilesList, FilesListParams, FilesRevisionParams, FilesRevisionTopic, SessionFile,
 };
-use minicode_protocol::sessions::SessionsDraft;
+use minicode_protocol::sessions::SessionsSend;
 use rusqlite::params;
 use serde_json::{Value, json};
 
@@ -131,7 +131,7 @@ async fn a_session_lists_its_agents_files_newest_turn_first_for_its_own_app() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn saving_a_block_with_a_file_advances_the_files_revision() {
+async fn sending_a_file_advances_the_files_revision() {
     let flow = Flow::start(&[]);
     let client = flow.daemon.connect().await;
     let project = flow.open_project(&client).await;
@@ -148,10 +148,10 @@ async fn saving_a_block_with_a_file_advances_the_files_revision() {
         .call::<BlobsUpload>(crate::blobs::chunk(UPLOAD, 0, 5, b"image"))
         .await
         .unwrap();
-    let draft = json!({ "sessionId": session, "text": "Look", "attachments": [{
+    let message = json!({ "sessionId": session, "text": "Look", "attachments": [{
         "blobId": UPLOAD, "name": "shot.png", "mimeType": "image/png", "kind": "image",
         "size": 5 }] });
-    command::<SessionsDraft>(&client, "draft", draft)
+    command::<SessionsSend>(&client, "send", message)
         .await
         .unwrap();
     match revisions.next().await {
