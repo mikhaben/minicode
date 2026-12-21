@@ -52,6 +52,7 @@ minicode-artifacts.workspace = true
 minicode-automations.workspace = true
 minicode-client.workspace = true
 minicode-context.workspace = true
+minicode-files.workspace = true
 minicode-forges.workspace = true
 minicode-git.workspace = true
 minicode-harness.workspace = true

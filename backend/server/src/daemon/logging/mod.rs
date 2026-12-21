@@ -54,6 +54,7 @@ pub const FIRST_PARTY: &[&str] = &[
     "minicode_push",
     "minicode_remote",
     "minicode_artifacts",
+    "minicode_files",
     "minicode_automations",
     "minicode_inbox",
     "minicode_naming",

@@ -12,6 +12,7 @@ mod checkpoints;
 mod client;
 mod context;
 mod daemon;
+mod files;
 mod flow;
 mod forges;
 mod fs;

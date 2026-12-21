@@ -307,6 +307,7 @@ fn every_first_party_target_logs_at_info_from_boot_and_a_panic_keeps_only_its_lo
         "minicode_push",
         "minicode_remote",
         "minicode_artifacts",
+        "minicode_files",
         "minicode_automations",
         "minicode_inbox",
         "minicode_naming",

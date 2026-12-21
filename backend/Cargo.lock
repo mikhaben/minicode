@@ -1473,6 +1473,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "minicode-files"
+version = "0.2.0-dev"
+dependencies = [
+ "futures",
+ "minicode-kernel",
+ "minicode-platform",
+ "minicode-protocol",
+ "minicode-runtime",
+ "minicode-sessions",
+ "minicode-transcript",
+ "rusqlite",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tokio-util",
+ "tracing",
+]
+
+[[package]]
 name = "minicode-forges"
 version = "0.2.0-dev"
 dependencies = [
@@ -1580,6 +1599,7 @@ dependencies = [
  "minicode-automations",
  "minicode-client",
  "minicode-context",
+ "minicode-files",
  "minicode-forges",
  "minicode-git",
  "minicode-harness",

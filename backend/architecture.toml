@@ -34,6 +34,7 @@ features = [
     "minicode-notifications",
     "minicode-remote",
     "minicode-artifacts",
+    "minicode-files",
     "minicode-push",
     "minicode-plugins",
 ]

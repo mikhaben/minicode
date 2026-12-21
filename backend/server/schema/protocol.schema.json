@@ -5558,6 +5558,60 @@
       ],
       "type": "object"
     },
+    "FilesListParams": {
+      "properties": {
+        "app": {
+          "description": "The app the call acts for; absent, the connection's own (D323).",
+          "maxLength": 15,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sessionId": {
+          "maxLength": 128,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "sessionId"
+      ],
+      "type": "object"
+    },
+    "FilesListed": {
+      "properties": {
+        "files": {
+          "items": {
+            "$ref": "#/$defs/SessionFile"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "files"
+      ],
+      "type": "object"
+    },
+    "FilesRevision": {
+      "properties": {
+        "revision": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "revision"
+      ],
+      "type": "object"
+    },
+    "FilesRevisionParams": {
+      "description": "No filters: every write counts.",
+      "type": "object"
+    },
     "FocusDeclined": {
       "enum": [
         "not_desktop",
@@ -15144,6 +15198,59 @@
       ],
       "type": "object"
     },
+    "SessionFile": {
+      "description": "One file in a transcript. Exactly one of `image` and `attachment` is present.",
+      "properties": {
+        "at": {
+          "description": "When its turn started, in milliseconds since the Unix epoch: the time of the message that\nstarted the turn, else the session's creation.",
+          "format": "int64",
+          "type": "integer"
+        },
+        "attachment": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Attachment"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A file sent with a message."
+        },
+        "blockId": {
+          "description": "The block that carries it: an image block, or the message the file was sent with.",
+          "type": "string"
+        },
+        "image": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ImageRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "An image an agent generated."
+        },
+        "index": {
+          "description": "The file's position among its message's attachments; 0 for a generated image.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "sessionId": {
+          "description": "The session whose transcript holds it.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sessionId",
+        "blockId",
+        "index",
+        "at"
+      ],
+      "type": "object"
+    },
     "SessionFolder": {
       "description": "A project's named group of sessions in the sidebar. Within a project a session is in one folder\nat most; a member may be a session not saved yet (a blank tab).",
       "properties": {
@@ -23662,6 +23769,19 @@
         "$ref": "#/$defs/PathInfos"
       }
     },
+    "files.list": {
+      "attrs": {
+        "command": false,
+        "remote": true,
+        "webview": true
+      },
+      "params": {
+        "$ref": "#/$defs/FilesListParams"
+      },
+      "result": {
+        "$ref": "#/$defs/FilesListed"
+      }
+    },
     "files.listDir": {
       "attrs": {
         "command": false,
@@ -26001,6 +26121,23 @@
       },
       "snapshot": {
         "$ref": "#/$defs/PendingClientRequests"
+      }
+    },
+    "files.revision": {
+      "attrs": {
+        "command": false,
+        "remote": true,
+        "webview": true
+      },
+      "event": {
+        "$ref": "#/$defs/FilesRevision"
+      },
+      "kind": "value",
+      "params": {
+        "$ref": "#/$defs/FilesRevisionParams"
+      },
+      "snapshot": {
+        "$ref": "#/$defs/FilesRevision"
       }
     },
     "folders": {
