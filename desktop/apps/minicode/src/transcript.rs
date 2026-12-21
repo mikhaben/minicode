@@ -73,6 +73,7 @@ mod appearance;
 pub(crate) use answered_question::sticky_note_delivery_id;
 mod approval_preview;
 mod attachments;
+pub(crate) use attachments::sent_photo_key;
 mod child_agents;
 mod feed_rows;
 pub use feed_rows::RowAnchor;
@@ -621,7 +622,6 @@ impl Transcript {
         self.links.insert(url, Some(meta)).flatten()
     }
 
-    #[cfg(test)]
     pub fn image(&self, key: &str) -> Option<&ImageLoad> {
         self.images.get(key)
     }
