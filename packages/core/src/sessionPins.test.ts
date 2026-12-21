@@ -77,6 +77,9 @@ describe("pin responses", () => {
   it("answers a question with trimmed text and refuses an empty answer", () => {
     expect(pinResponse(pin("1", "question"), "answer", "  yes ")).toEqual({ noteId: "1", action: "answer", text: "yes" });
     expect(pinResponse(pin("1", "question"), "answer", "   ")).toBeUndefined();
+    expect(pinResponse(pin("1", "question"), "answer", undefined, ["CSV", "JSON"])).toEqual({ noteId: "1", action: "answer", choices: ["CSV", "JSON"] });
+    expect(pinResponse(pin("1", "question"), "answer", " later ", ["CSV"])).toEqual({ noteId: "1", action: "answer", text: "later", choices: ["CSV"] });
+    expect(pinResponse(pin("1", "question"), "answer", "", [])).toBeUndefined();
   });
 
   it("approves a decision without text and changes it only with text", () => {
@@ -94,6 +97,7 @@ describe("pin responses", () => {
 
   it("words a resolved pin's outcome", () => {
     expect(pinOutcome(pin("1", "question", "answered", { response: "Fall back" }))).toBe("Answered: Fall back");
+    expect(pinOutcome(pin("1", "question", "answered", { response: "CSV\nJSON\nLater" }))).toBe("Answered: CSV, JSON, Later");
     expect(pinOutcome(pin("2", "decision", "changed", { response: "Grey it" }))).toBe("Changed: Grey it");
     expect(pinOutcome(pin("2", "decision", "approved"))).toBe("Approved");
     expect(pinOutcome(pin("3", "note", "dismissed"))).toBe("Dismissed");

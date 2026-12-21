@@ -15556,6 +15556,10 @@
         "kind": {
           "$ref": "#/$defs/SessionNoteKind"
         },
+        "multiSelect": {
+          "description": "A question whose user may pick several of its choices.",
+          "type": "boolean"
+        },
         "resolvedAt": {
           "format": "int64",
           "type": [
@@ -15698,6 +15702,14 @@
             "string",
             "null"
           ]
+        },
+        "choices": {
+          "description": "An answer's picked choices, each one of the question's `choices`; more than one only for a\n`multiSelect` question.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 4,
+          "type": "array"
         },
         "noteId": {
           "maxLength": 128,

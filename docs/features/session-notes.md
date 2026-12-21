@@ -7,7 +7,7 @@ Native blocking questions (Claude's AskUserQuestion, Codex's request_user_input 
 ## Sub-features
 
 - `sticky-cli`: the session's own agent adds, resolves and lists its sticky notes, in every agent mode, and never reaches another session's.
-- `sticky-respond`: the user answers a question (a suggested choice or their own words), approves a decision (optionally with a reason) or changes it (with text). The response is delivered to the session in the same transaction that closes the sticky note.
+- `sticky-respond`: the user answers a question (a suggested choice, several for a `--multiSelect` question, their own words, or both), approves a decision (optionally with a reason) or changes it (with text). The response is delivered to the session in the same transaction that closes the sticky note.
 - `sticky-dismiss`: the user closes any open sticky note without a response; the agent is told nothing, and `sticky list --all` shows it as dismissed.
 - `sticky-row`: while a question or decision is open, the session's list row says so (`openAsk`), so the desktop rail, its tab, the Dock badge and iPhone Home show it as waiting for you although its agent works on. It sends no toast or push.
 - `sticky-live`: clients follow one session's sticky notes and see every change, whoever made it.
@@ -19,16 +19,17 @@ Inside an isolated Minicode session with its CLI environment:
 ```sh
 minicode-cli sticky add --text 'Staging resets every night at 02:00'
 minicode-cli sticky async-ask --prompt 'Keep the CSV export?' --choices '["Keep it","Drop it"]'
+minicode-cli sticky async-ask --prompt 'Which exports stay?' --choices '["CSV","PDF","JSON"]' --multiSelect
 minicode-cli sticky decide --prompt 'Split the migration into two commits'
 minicode-cli sticky list --all
 minicode-cli sticky resolve --id <id> --text 'Settled by the failing test'
 ```
 
-A response the user gives arrives as an agent message of kind `notice` from the user, for example `Async ask <id> answered: Keep it`, followed by the quoted prompt (cut to 512 characters). It steers a running turn, starts an idle session's turn, and waits while the user paused the session's queue.
+A response the user gives arrives as an agent message of kind `notice` from the user, for example `Async ask <id> answered: Keep it`, followed by the quoted prompt (cut to 512 characters). Several picks, or picks with the user's own words, arrive one per line below `answered:`. It steers a running turn, starts an idle session's turn, and waits while the user paused the session's queue.
 
 ## Limits
 
-A note, prompt, outcome or response holds at most 1,000 characters, a question at most 4 choices of at most 80 characters each, and a session at most 20 open sticky notes. These numbers are a product policy that keeps the sticky-note surface scannable. Each refusal names the limit and the value asked for.
+A note, prompt, outcome or response holds at most 1,000 characters, a question at most 4 choices of at most 80 characters each (a `--multiSelect` one at least 2), and a session at most 20 open sticky notes. These numbers are a product policy that keeps the sticky-note surface scannable. Each refusal names the limit and the value asked for.
 
 ## Where it lives
 

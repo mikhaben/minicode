@@ -5,7 +5,7 @@ import { taskListCounts, type TaskList, type TaskListCounts } from "./taskList";
 type Host = Pick<HostDataSource, "call">;
 
 export type PinAction = "answer" | "approve" | "change";
-export type PinResponse = { noteId: string; action: PinAction; text?: string };
+export type PinResponse = { noteId: string; action: PinAction; text?: string; choices?: string[] };
 export type PinGroups = { open: SessionNote[]; resolved: SessionNote[] };
 export type PinnedSummary = { tasks?: TaskListCounts; open: number; waiting: number; resolved: number };
 
@@ -85,7 +85,7 @@ export function pinKindLabel(kind: SessionNote["kind"]): string {
 export function pinOutcome(note: Pick<SessionNote, "state" | "response">): string {
   const response = note.response?.trim();
   switch (note.state) {
-    case "answered": return response ? `Answered: ${response}` : "Answered";
+    case "answered": return response ? `Answered: ${response.split("\n").join(", ")}` : "Answered";
     case "approved": return "Approved";
     case "changed": return response ? `Changed: ${response}` : "Changed";
     case "dismissed": return "Dismissed";
@@ -103,10 +103,14 @@ export function pinResponse(
   note: Pick<SessionNote, "id" | "kind" | "state">,
   action: PinAction,
   text?: string,
+  choices: readonly string[] = [],
 ): PinResponse | undefined {
   if (note.state !== "open") return undefined;
   const trimmed = text?.trim() ?? "";
-  if (action === "answer") return note.kind === "question" && trimmed ? { noteId: note.id, action, text: trimmed } : undefined;
+  if (action === "answer") {
+    if (note.kind !== "question" || (!trimmed && !choices.length)) return undefined;
+    return { noteId: note.id, action, ...(trimmed ? { text: trimmed } : {}), ...(choices.length ? { choices: [...choices] } : {}) };
+  }
   if (note.kind !== "decision") return undefined;
   if (action === "approve") return { noteId: note.id, action };
   return trimmed ? { noteId: note.id, action, text: trimmed } : undefined;

@@ -9,7 +9,7 @@ use minicode_ui::type_scale::{PX_11, PX_13, TextStep, TypeScaled};
 
 use super::Paint;
 use super::status_card::{CARD_ICON, CardTone, StatusCard, card_line};
-use crate::pins::{NoteKind, NoteState, SessionNote};
+use crate::pins::{NoteKind, NoteState, SessionNote, choices};
 
 pub const STICKY_DELIVERY_PREFIX: &str = "sticky:";
 pub const QA_STICKY_PREFIX: &str = "qa:sticky:";
@@ -80,7 +80,23 @@ pub fn answered_from_sticky_note(note: &SessionNote) -> Option<AnsweredQuestion>
         .filter(|text| !text.is_empty())
         .map(str::to_owned);
     let (selected, custom) = match note.state {
-        NoteState::Answered => (Vec::new(), Some(response?)),
+        NoteState::Answered => {
+            let response = response?;
+            let offered = choices(note);
+            let lines: Vec<&str> = response.lines().collect();
+            let picked = lines
+                .iter()
+                .take_while(|line| offered.iter().any(|choice| choice == *line))
+                .count();
+            let words = lines[picked..].join("\n");
+            (
+                lines[..picked]
+                    .iter()
+                    .map(|line| (*line).to_owned())
+                    .collect(),
+                (!words.is_empty()).then_some(words),
+            )
+        }
         NoteState::Approved => (vec!["Approved".to_owned()], response),
         NoteState::Changed => (vec!["Changed".to_owned()], response),
         NoteState::Open | NoteState::Dismissed | NoteState::Resolved | NoteState::Unknown => {
@@ -538,6 +554,25 @@ mod tests {
             answered_from_sticky_note(&note("q4", "question", "resolved", Some("Done"))).is_none()
         );
         assert!(answered_from_sticky_note(&note("n1", "note", "answered", Some("Yes"))).is_none());
+    }
+
+    #[test]
+    fn an_answered_sticky_question_shows_its_picked_choices_apart_from_its_own_words() {
+        let mut picked = note(
+            "q5",
+            "question",
+            "answered",
+            Some("CSV\nJSON\nDrop PDF later"),
+        );
+        picked.choices = Some(vec!["CSV".into(), "PDF".into(), "JSON".into()]);
+        let answered = answered_from_sticky_note(&picked).expect("answered question");
+        assert_eq!(answered.pairs[0].selected, vec!["CSV", "JSON"]);
+        assert_eq!(answered.pairs[0].custom.as_deref(), Some("Drop PDF later"));
+
+        picked.response = Some("PDF".into());
+        let answered = answered_from_sticky_note(&picked).expect("answered question");
+        assert_eq!(answered.pairs[0].selected, vec!["PDF"]);
+        assert!(answered.pairs[0].custom.is_none());
     }
 
     #[test]

@@ -92,16 +92,17 @@ CREATE TABLE agent_subject_history (
 ) STRICT;
 
 CREATE TABLE agent_session_notes (
-    id          TEXT PRIMARY KEY,
-    session_id  TEXT NOT NULL REFERENCES sessions (id) ON DELETE CASCADE,
-    kind        TEXT NOT NULL,
-    text        TEXT NOT NULL,
-    choices     TEXT,
-    state       TEXT NOT NULL,
-    response    TEXT,
-    created_at  INTEGER NOT NULL,
-    resolved_at INTEGER,
-    resolved_by TEXT
+    id           TEXT PRIMARY KEY,
+    session_id   TEXT NOT NULL REFERENCES sessions (id) ON DELETE CASCADE,
+    kind         TEXT NOT NULL,
+    text         TEXT NOT NULL,
+    choices      TEXT,
+    multi_select INTEGER NOT NULL,
+    state        TEXT NOT NULL,
+    response     TEXT,
+    created_at   INTEGER NOT NULL,
+    resolved_at  INTEGER,
+    resolved_by  TEXT
 ) STRICT;
 
 CREATE INDEX agent_session_notes_session ON agent_session_notes (session_id, state);

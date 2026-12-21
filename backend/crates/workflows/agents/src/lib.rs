@@ -270,7 +270,13 @@ impl Module for AgentsModule {
         api.method::<SessionNotesRespond, _, _>(|m, ctx, params| async move {
             let app = ctx.owner(params.app.as_ref())?;
             m.service
-                .respond_to_note(app, params.note_id, params.action, params.text)
+                .respond_to_note(
+                    app,
+                    params.note_id,
+                    params.action,
+                    params.text,
+                    params.choices,
+                )
                 .await
         });
         api.method::<SessionNotesDismiss, _, _>(|m, ctx, params| async move {

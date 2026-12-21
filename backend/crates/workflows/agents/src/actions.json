@@ -808,6 +808,10 @@
         "choices": {
           "type": "stringArray",
           "description": "Up to 4 suggested answers as a JSON list, each at most 80 characters; the user may also write their own."
+        },
+        "multiSelect": {
+          "type": "boolean",
+          "description": "Let the user pick several choices (default false); needs at least 2 choices. The answer lists each pick on its own line."
         }
       }
     },

@@ -6686,6 +6686,10 @@ export type SessionNote = {
   "createdAt": number;
   "id": string;
   "kind": SessionNoteKind;
+  /**
+   * A question whose user may pick several of its choices.
+   */
+  "multiSelect"?: boolean;
   "resolvedAt"?: (number | null);
   "resolvedBy"?: (SessionNoteResolver | null);
   /**
@@ -6730,6 +6734,11 @@ export type SessionNotesRespondParams = {
    * The app the call acts for; absent, the connection's own (D323).
    */
   "app"?: (string | null);
+  /**
+   * An answer's picked choices, each one of the question's `choices`; more than one only for a
+   * `multiSelect` question.
+   */
+  "choices"?: (string)[];
   "noteId": string;
   "text"?: (string | null);
 };

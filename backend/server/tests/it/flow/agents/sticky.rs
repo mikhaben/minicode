@@ -32,9 +32,40 @@ async fn respond(
             note_id: note.to_owned(),
             action,
             text: text.map(str::to_owned),
+            choices: Vec::new(),
             app: None,
         })
         .await
+}
+
+async fn pick(
+    client: &TestClient,
+    note: &str,
+    choices: &[&str],
+    text: Option<&str>,
+) -> Result<SessionNote, CallError> {
+    client
+        .call::<SessionNotesRespond>(SessionNotesRespondParams {
+            note_id: note.to_owned(),
+            action: SessionNoteAction::Answer,
+            text: text.map(str::to_owned),
+            choices: choices.iter().map(|choice| (*choice).to_owned()).collect(),
+            app: None,
+        })
+        .await
+}
+
+fn delivered_body(flow: &Flow, note: &str) -> String {
+    let db = rusqlite::Connection::open(flow.daemon.data("db/host.db")).unwrap();
+    let messages: String = db
+        .query_row(
+            "SELECT messages FROM agent_batches WHERE delivery_id = ?1",
+            [format!("sticky:{note}")],
+            |row| row.get(0),
+        )
+        .unwrap();
+    let messages: Value = serde_json::from_str(&messages).unwrap();
+    messages[0]["body"].as_str().unwrap().to_owned()
 }
 
 async fn dismiss(client: &TestClient, note: &str) -> Result<SessionNote, CallError> {
@@ -464,6 +495,103 @@ async fn dismissing_sends_nothing_and_the_agent_resolves_its_own_sticky_notes() 
     assert_eq!(states, ["dismissed", "resolved", "approved"]);
     assert_eq!(sticky_deliveries(&flow), [format!("sticky:{decision}")]);
     assert_eq!(listed(&client, &session).await.len(), 3);
+    release(&flow, HELD_TURNS[0]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_multi_select_question_takes_several_of_its_choices_and_a_single_one_takes_one() {
+    let flow = sticky_flow(&["agents/operator.jsonl"], HELD_TURNS[0]);
+    let client = flow.daemon.connect().await;
+    let project = flow.open_project(&client).await;
+    let (session, env) = held_turn(&flow, &client, &project, "create-sticky", "off", 1).await;
+    let several = cli_ok(
+        &flow,
+        &env,
+        "sticky.async-ask",
+        json!({ "prompt": "Which exports stay?", "choices": ["CSV", "PDF", "JSON"],
+            "multiSelect": true }),
+        None,
+    )
+    .await;
+    assert_eq!(several["multiSelect"], true, "{several}");
+    let several = id(&several);
+    let one = cli_ok(
+        &flow,
+        &env,
+        "sticky.async-ask",
+        json!({ "prompt": "Which region?", "choices": ["eu-west", "us-east"] }),
+        None,
+    )
+    .await;
+    assert_eq!(one.get("multiSelect"), None, "{one}");
+    let one = id(&one);
+    let bare = cli_refused(
+        &flow,
+        &env,
+        "sticky.async-ask",
+        json!({ "prompt": "Which?", "choices": ["Only"], "multiSelect": true }),
+        None,
+        "invalid_input",
+    )
+    .await;
+    assert!(
+        bare["error"]
+            .as_str()
+            .unwrap()
+            .contains("at least 2 choices"),
+        "{bare}"
+    );
+
+    let notes = listed(&client, &session).await;
+    assert!(notes[0].multi_select);
+    assert!(!notes[1].multi_select);
+
+    let stranger = refused(pick(&client, &several, &["XML"], None).await);
+    assert_eq!(stranger.code, ErrorCode::BadRequest);
+    assert_eq!(stranger.reason.as_deref(), Some("session_note_action"));
+    let two = refused(pick(&client, &one, &["eu-west", "us-east"], None).await);
+    assert_eq!(two.reason.as_deref(), Some("session_note_action"));
+    let empty = refused(pick(&client, &several, &[], None).await);
+    assert_eq!(empty.reason.as_deref(), Some("session_note_action"));
+
+    let answered = pick(
+        &client,
+        &several,
+        &["CSV", "JSON", "CSV"],
+        Some("Drop PDF next release"),
+    )
+    .await
+    .unwrap();
+    assert_eq!(answered.state, SessionNoteState::Answered);
+    assert_eq!(
+        answered.response.as_deref(),
+        Some("CSV\nJSON\nDrop PDF next release")
+    );
+    assert_eq!(
+        pick(
+            &client,
+            &several,
+            &["CSV", "JSON"],
+            Some("Drop PDF next release")
+        )
+        .await
+        .unwrap(),
+        answered
+    );
+    assert_eq!(
+        delivered_body(&flow, &several),
+        format!(
+            "Async ask {several} answered:\nCSV\nJSON\nDrop PDF next release\n\n\
+             You asked: Which exports stay?"
+        )
+    );
+    let single = pick(&client, &one, &["us-east"], None).await.unwrap();
+    assert_eq!(single.response.as_deref(), Some("us-east"));
+    assert!(
+        delivered_body(&flow, &one).starts_with(&format!("Async ask {one} answered: us-east\n")),
+        "{}",
+        delivered_body(&flow, &one)
+    );
     release(&flow, HELD_TURNS[0]);
 }
 

@@ -135,8 +135,25 @@ test('a question is answered by a choice or by typed text through sessionNotes.r
   await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
   await settle(scheduler);
   expect(writes).toEqual([
-    { method: 'sessionNotes.respond', params: { noteId: 'q1', action: 'answer', text: 'Yes' } },
+    { method: 'sessionNotes.respond', params: { noteId: 'q1', action: 'answer', choices: ['Yes'] } },
     { method: 'sessionNotes.respond', params: { noteId: 'q2', action: 'answer', text: 'Only on iOS' } },
+  ]);
+});
+
+test('a multiple-choice ask sends every checked choice with the typed words', async () => {
+  const { writes, scheduler } = await showSheet([{ ...QUESTION, choices: ['CSV', 'PDF', 'JSON'], multiSelect: true }]);
+  expect(screen.queryByRole('radio', { name: 'CSV' })).toBeNull();
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'JSON' }));
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'PDF' }));
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'CSV' }));
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'PDF' }));
+  expect(screen.getByRole('checkbox', { name: 'PDF' })).not.toBeChecked();
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'Other' }));
+  await fireEvent.changeText(screen.getByLabelText('Answer to: Fall back to 24-hour?'), ' Drop PDF later ');
+  await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+  await settle(scheduler);
+  expect(writes).toEqual([
+    { method: 'sessionNotes.respond', params: { noteId: 'q1', action: 'answer', text: 'Drop PDF later', choices: ['CSV', 'JSON'] } },
   ]);
 });
 
@@ -147,7 +164,7 @@ test('a choice can wrap so its distinguishing words remain visible', async () =>
   await fireEvent.press(screen.getByRole('radio', { name: choices[1] }));
   await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
   await settle(scheduler);
-  expect(writes[0].params).toEqual({ noteId: QUESTION.id, action: 'answer', text: choices[1] });
+  expect(writes[0].params).toEqual({ noteId: QUESTION.id, action: 'answer', choices: [choices[1]] });
 });
 
 test('a freeform ask needs a nonblank answer and dismissing sends no text', async () => {
@@ -446,7 +463,7 @@ test('answering and refreshing a remote Ask only touches the sheet’s machine',
   await fireEvent.press(screen.getByRole('radio', { name: 'Yes' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
   await settle(scheduler);
-  expect(remote.writes).toEqual([{ method: 'sessionNotes.respond', params: { noteId: QUESTION.id, action: 'answer', text: 'Yes' } }]);
+  expect(remote.writes).toEqual([{ method: 'sessionNotes.respond', params: { noteId: QUESTION.id, action: 'answer', choices: ['Yes'] } }]);
   expect(remote.reads).toEqual([{ sessionId: SESSION }]);
   expect(local.writes).toEqual([]);
   expect(local.reads).toEqual([]);

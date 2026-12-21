@@ -24,6 +24,8 @@ export const PinCard = memo(function PinCard({ note, machineKey, sessionId, coll
   const theme = useTheme();
   const [changing, setChanging] = useState(false);
   const [selection, setSelection] = useState<number | 'other'>();
+  const [picks, setPicks] = useState<readonly number[]>([]);
+  const [writing, setWriting] = useState(false);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState<Busy | 'sent'>();
   const sending = useRef(false);
@@ -40,8 +42,8 @@ export const PinCard = memo(function PinCard({ note, machineKey, sessionId, coll
       setBusy(done ? 'sent' : undefined);
     });
   };
-  const respond = (action: PinAction, value?: string) => {
-    const response = pinResponse(note, action, value);
+  const respond = (action: PinAction, value?: string, picked?: readonly string[]) => {
+    const response = pinResponse(note, action, value, picked);
     if (response) run(action, () => respondPin(target, response));
   };
   const disabled = busy !== undefined;
@@ -64,19 +66,25 @@ export const PinCard = memo(function PinCard({ note, machineKey, sessionId, coll
   </Pressable>;
   const question = note.kind === 'question';
   const choices = note.choices ?? [];
+  const multi = note.multiSelect === true && choices.length > 0;
+  const otherChosen = multi ? writing : selection === 'other';
   const input = <BottomSheetTextInput testID={`pin-${note.id}-field`} selectionColor={theme.accent} accessibilityLabel={question ? `Answer to: ${note.text}` : `Change to: ${note.text}`}
     placeholder={question ? 'Your answer' : 'What to do instead'} placeholderTextColor={theme.textTertiary}
-    multiline autoFocus={!question || selection === 'other'} value={text} onChangeText={setText} editable={!disabled} style={styles.input} />;
+    multiline autoFocus={!question || otherChosen} value={text} onChangeText={setText} editable={!disabled} style={styles.input} />;
   if (question) {
-    const written = !choices.length || selection === 'other';
-    const answer = written ? text : typeof selection === 'number' ? choices[selection] : undefined;
+    const written = !choices.length || otherChosen;
+    const words = written ? text : undefined;
+    const picked = multi ? choices.filter((_, index) => picks.includes(index)) : typeof selection === 'number' ? [choices[selection]] : [];
+    const toggle = (index: number) => setPicks(now => now.includes(index) ? now.filter(at => at !== index) : [...now, index]);
     return <View testID={`pin-${note.id}`} style={row}>
-      <QuestionFrame inSheet title={note.text} trailing={dismiss} busy={busy === 'answer'} disabled={disabled || !pinResponse(note, 'answer', answer)}
-        onContinue={() => respond('answer', answer)}>
-        <View accessibilityRole="radiogroup" style={styles.options}>
-          {choices.map((choice, index) => <QuestionChoice key={index} label={choice} disabled={disabled} selected={selection === index} onPress={() => setSelection(index)} />)}
+      <QuestionFrame inSheet title={note.text} trailing={dismiss} busy={busy === 'answer'} disabled={disabled || !pinResponse(note, 'answer', words, picked)}
+        onContinue={() => respond('answer', words, picked)}>
+        <View accessibilityRole={multi ? undefined : 'radiogroup'} style={styles.options}>
+          {choices.map((choice, index) => <QuestionChoice key={index} label={choice} multi={multi} disabled={disabled}
+            selected={multi ? picks.includes(index) : selection === index} onPress={() => multi ? toggle(index) : setSelection(index)} />)}
           {choices.length > 0 && <QuestionChoice label={choices.some(choice => /^other$/i.test(choice.trim())) ? 'Write an answer' : 'Other'}
-            keptText={written ? undefined : text.trim()} disabled={disabled} selected={written} onPress={() => setSelection('other')} />}
+            multi={multi} keptText={written ? undefined : text.trim()} disabled={disabled} selected={written}
+            onPress={() => multi ? setWriting(now => !now) : setSelection('other')} />}
         </View>
         {written && input}
       </QuestionFrame>

@@ -212,7 +212,8 @@ fn async_question_and_decision_actions_limits_errors_and_resolved_history_in_fee
         Some(&PinCall::Respond {
             note_id: "q-choice".into(),
             action: PinAction::Answer,
-            text: Some("Drop it".into()),
+            text: None,
+            choices: vec!["Drop it".into()],
         })
     );
 
@@ -257,6 +258,7 @@ fn async_question_and_decision_actions_limits_errors_and_resolved_history_in_fee
             note_id: "q-choice".into(),
             action: PinAction::Answer,
             text: Some("Keep CSV for enterprise".into()),
+            choices: Vec::new(),
         })
     );
     assert!(
@@ -294,6 +296,7 @@ fn async_question_and_decision_actions_limits_errors_and_resolved_history_in_fee
             note_id: "d-split".into(),
             action: PinAction::Approve,
             text: None,
+            choices: Vec::new(),
         })
     );
 
@@ -324,6 +327,7 @@ fn async_question_and_decision_actions_limits_errors_and_resolved_history_in_fee
             note_id: "d-split".into(),
             action: PinAction::Change,
             text: Some("Keep it in one atomic migration".into()),
+            choices: Vec::new(),
         })
     );
 

@@ -110,6 +110,38 @@ mod tests {
     }
 
     #[test]
+    fn a_multi_select_answer_sends_every_pick_and_the_written_words_in_order() {
+        let input = json!({"questions": [{"question": "Which layers?", "multiSelect": true,
+            "options": [{"label": "Backend"}, {"label": "Desktop"}, {"label": "Phone"}]}]});
+        let parsed = parse(&input).unwrap();
+        assert!(parsed[0].multi_select);
+        let id = parsed[0].id.clone();
+        let pick = |label: &str| {
+            parsed[0]
+                .options
+                .iter()
+                .find(|option| option.label == label)
+                .unwrap()
+                .id
+                .clone()
+        };
+        let answers = [(
+            id.clone(),
+            vec![
+                pick("Phone"),
+                pick("Backend"),
+                questions::CUSTOM_OPTION_ID.to_owned(),
+            ],
+        )]
+        .into();
+        let written = [(id, " Not the widget ".into())].into();
+        assert_eq!(
+            allow_input(&input, &answers, &written).unwrap()["answers"],
+            json!({"Which layers?": "Phone, Backend, Not the widget"})
+        );
+    }
+
+    #[test]
     fn native_questions_always_offer_free_text_and_deliver_it() {
         for flags in [
             json!({}),

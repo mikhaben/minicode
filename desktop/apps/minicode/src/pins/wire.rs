@@ -32,6 +32,7 @@ impl PinsLink for MachineLink {
                 note_id,
                 action,
                 text,
+                choices,
             } => self.0.request::<SessionNotesRespond>(
                 SessionNotesRespondParams {
                     note_id,
@@ -41,6 +42,7 @@ impl PinsLink for MachineLink {
                         PinAction::Change => SessionNoteAction::Change,
                     },
                     text,
+                    choices,
                     app: None,
                 },
                 cx,

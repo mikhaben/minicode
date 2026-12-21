@@ -86,7 +86,7 @@ pub fn sticky_note_to_prompt(note: &SessionNote) -> PendingQuestion {
             id: note.id.clone(),
             header: Some(title.to_owned()),
             prompt: note.text.clone(),
-            multi_select: false,
+            multi_select: note.multi_select,
             allow_custom: true,
             options,
         }],
@@ -114,20 +114,18 @@ pub fn sticky_answer_to_call(
                 .map(str::to_owned);
             match kind {
                 NoteKind::Question => {
-                    if let Some(text) = custom_text {
-                        return Some(PinCall::Respond {
-                            note_id: note_id.to_owned(),
-                            action: PinAction::Answer,
-                            text: Some(text),
-                        });
-                    }
-                    let chosen = answers.get(note_id)?.first()?;
-                    let index = chosen.strip_prefix(CHOICE_PREFIX)?.parse::<usize>().ok()?;
-                    let text = note_choices.get(index)?.clone();
-                    Some(PinCall::Respond {
+                    let picks: Vec<String> = answers
+                        .get(note_id)
+                        .into_iter()
+                        .flatten()
+                        .filter_map(|id| id.strip_prefix(CHOICE_PREFIX)?.parse::<usize>().ok())
+                        .filter_map(|index| note_choices.get(index).cloned())
+                        .collect();
+                    (custom_text.is_some() || !picks.is_empty()).then(|| PinCall::Respond {
                         note_id: note_id.to_owned(),
                         action: PinAction::Answer,
-                        text: Some(text),
+                        text: custom_text,
+                        choices: picks,
                     })
                 }
                 NoteKind::Decision => {
@@ -136,6 +134,7 @@ pub fn sticky_answer_to_call(
                             note_id: note_id.to_owned(),
                             action: PinAction::Change,
                             text: Some(text),
+                            choices: Vec::new(),
                         });
                     }
                     let approved = answers
@@ -145,6 +144,7 @@ pub fn sticky_answer_to_call(
                         note_id: note_id.to_owned(),
                         action: PinAction::Approve,
                         text: None,
+                        choices: Vec::new(),
                     })
                 }
                 NoteKind::Note | NoteKind::Unknown => None,
@@ -468,7 +468,8 @@ mod unit_tests {
             Some(PinCall::Respond {
                 note_id: "q1".into(),
                 action: PinAction::Answer,
-                text: Some("Drop it".into()),
+                text: None,
+                choices: vec!["Drop it".into()],
             })
         );
 
@@ -483,6 +484,7 @@ mod unit_tests {
                 note_id: "q1".into(),
                 action: PinAction::Answer,
                 text: Some("Keep for v2".into()),
+                choices: Vec::new(),
             })
         );
 
@@ -509,6 +511,7 @@ mod unit_tests {
                 note_id: "d1".into(),
                 action: PinAction::Approve,
                 text: None,
+                choices: Vec::new(),
             })
         );
 
@@ -523,6 +526,36 @@ mod unit_tests {
                 note_id: "d1".into(),
                 action: PinAction::Change,
                 text: Some("Split into three".into()),
+                choices: Vec::new(),
+            })
+        );
+    }
+
+    #[test]
+    fn a_multi_select_sticky_question_shows_checkboxes_and_sends_every_pick_with_its_own_words() {
+        let mut q = note("q2", "question", Some(vec!["CSV", "PDF", "JSON"]));
+        q.multi_select = true;
+        assert!(sticky_note_to_prompt(&q).questions[0].multi_select);
+        assert!(
+            !sticky_note_to_prompt(&note("q3", "question", Some(vec!["a", "b"]))).questions[0]
+                .multi_select
+        );
+
+        let answer = QuestionAnswer::Answered {
+            answers: BTreeMap::from([(
+                "q2".into(),
+                vec!["choice-2".into(), "choice-0".into(), "__custom__".into()],
+            )]),
+            custom: BTreeMap::from([("q2".into(), " Drop PDF later ".into())]),
+            files: BTreeMap::new(),
+        };
+        assert_eq!(
+            sticky_answer_to_call("q2", NoteKind::Question, choices(&q), &answer),
+            Some(PinCall::Respond {
+                note_id: "q2".into(),
+                action: PinAction::Answer,
+                text: Some("Drop PDF later".into()),
+                choices: vec!["JSON".into(), "CSV".into()],
             })
         );
     }

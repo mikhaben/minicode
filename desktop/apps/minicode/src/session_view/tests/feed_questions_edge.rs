@@ -311,6 +311,7 @@ fn long_multiline_decision_and_free_text_remain_scrollable_and_submittable_in_sh
             note_id: "d-long".into(),
             action: PinAction::Approve,
             text: None,
+            choices: Vec::new(),
         })
     );
 
@@ -363,6 +364,7 @@ fn long_multiline_decision_and_free_text_remain_scrollable_and_submittable_in_sh
             note_id: "q-long-free".into(),
             action: PinAction::Answer,
             text: Some("Ship after soak".into()),
+            choices: Vec::new(),
         })
     );
 }
@@ -426,7 +428,8 @@ fn literal_other_sticky_choice_submits_directly_while_custom_answer_stays_separa
         Some(&PinCall::Respond {
             note_id: "q-other".into(),
             action: PinAction::Answer,
-            text: Some("Other".into()),
+            text: None,
+            choices: vec!["Other".into()],
         })
     );
 
@@ -442,6 +445,7 @@ fn literal_other_sticky_choice_submits_directly_while_custom_answer_stays_separa
             note_id: "q-other".into(),
             action: PinAction::Answer,
             text: Some("Written custom reply".into()),
+            choices: Vec::new(),
         })
     );
 }
@@ -673,6 +677,7 @@ fn queued_questions_above_eight_line_draft_keep_answer_areas_reachable_and_prese
             note_id: "q-free".into(),
             action: PinAction::Answer,
             text: Some("Both expanded reply".into()),
+            choices: Vec::new(),
         })
     );
 
@@ -748,6 +753,7 @@ fn queued_questions_above_eight_line_draft_keep_answer_areas_reachable_and_prese
             note_id: "q-free-mixed".into(),
             action: PinAction::Answer,
             text: Some("Mixed stack reply".into()),
+            choices: Vec::new(),
         })
     );
 

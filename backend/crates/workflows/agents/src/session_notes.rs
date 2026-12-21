@@ -102,6 +102,9 @@ fn response_message(note: &SessionNote, action: SessionNoteAction, text: &str) -
     let id = &note.id;
     let asked = quote(&note.text);
     match action {
+        SessionNoteAction::Answer if text.contains('\n') => {
+            format!("Async ask {id} answered:\n{text}\n\nYou asked: {asked}")
+        }
         SessionNoteAction::Answer => {
             format!("Async ask {id} answered: {text}\n\nYou asked: {asked}")
         }
@@ -115,6 +118,29 @@ fn response_message(note: &SessionNote, action: SessionNoteAction, text: &str) -
             format!("Decision {id} changed: {text}\n\nYou proposed: {asked}")
         }
     }
+}
+
+fn answer_text(note: &SessionNote, picks: &[String], words: &str) -> Result<String, BackendError> {
+    let offered = note.choices.as_deref().unwrap_or_default();
+    let mut kept: Vec<&str> = Vec::with_capacity(picks.len());
+    for pick in picks.iter().map(|pick| pick.trim()) {
+        if !offered.iter().any(|choice| choice == pick) {
+            return Err(wrong_action(&format!(
+                "\"{pick}\" isn't one of the question's choices."
+            )));
+        }
+        if !kept.contains(&pick) {
+            kept.push(pick);
+        }
+    }
+    if kept.len() > 1 && !note.multi_select {
+        return Err(wrong_action("This question takes one choice."));
+    }
+    Ok(kept
+        .into_iter()
+        .chain((!words.is_empty()).then_some(words))
+        .collect::<Vec<_>>()
+        .join("\n"))
 }
 
 fn session_not_found() -> BackendError {
@@ -194,6 +220,14 @@ impl AgentService {
             SessionNoteKind::Question => choices(input).map_err(from_backend)?,
             _ => None,
         };
+        let multi_select = kind == SessionNoteKind::Question
+            && input.get("multiSelect") == Some(&Value::Bool(true));
+        if multi_select && choices.as_ref().is_none_or(|choices| choices.len() < 2) {
+            return Err(AgentFailure::new(
+                AgentErrorCode::InvalidInput,
+                "A multiSelect question needs at least 2 choices.",
+            ));
+        }
         self.guard(grant)?;
         let id = Uuid::new_v4().to_string();
         let session = grant.session_id.clone();
@@ -218,6 +252,7 @@ impl AgentService {
                     kind,
                     text: &body,
                     choices: choices.as_deref(),
+                    multi_select,
                 })?;
                 Ok(store.changed_note(&id, app)?.ok_or_else(note_not_found))
             })
@@ -324,8 +359,9 @@ impl AgentService {
         id: String,
         action: SessionNoteAction,
         text: Option<String>,
+        picks: Vec<String>,
     ) -> Result<SessionNote, BackendError> {
-        let text = bounded_text(text.as_deref().unwrap_or_default(), "response")?;
+        let words = bounded_text(text.as_deref().unwrap_or_default(), "response")?;
         let outcome = self
             .sessions
             .store()
@@ -345,6 +381,13 @@ impl AgentService {
                         }
                     ))));
                 }
+                if !picks.is_empty() && action != SessionNoteAction::Answer {
+                    return Ok(Err(wrong_action("Only an answer takes choices.")));
+                }
+                let text = match answer_text(&note, &picks, &words) {
+                    Ok(text) => text,
+                    Err(error) => return Ok(Err(error)),
+                };
                 if text.is_empty() && action != SessionNoteAction::Approve {
                     return Ok(Err(wrong_action("This response needs text.")));
                 }

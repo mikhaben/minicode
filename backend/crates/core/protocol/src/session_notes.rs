@@ -90,6 +90,9 @@ pub struct SessionNote {
     /// A question's suggested answers: at most 4, each at most 80 characters.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub choices: Option<Vec<String>>,
+    /// A question whose user may pick several of its choices.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub multi_select: bool,
     pub state: SessionNoteState,
     /// The user's answer or reason, or the agent's outcome.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -139,14 +142,15 @@ pub enum SessionNoteAction {
     Change,
 }
 
-/// `sessionNotes.respond`: the user answers an open question (`answer` with `text`, a choice or
-/// their own words), or approves (`approve`, `text` an optional reason) or changes (`change` with
+/// `sessionNotes.respond`: the user answers an open question (`answer` with picked `choices`,
+/// `text` in their own words, or both), or approves (`approve`, `text` an optional reason) or changes (`change` with
 /// `text`) an open decision. In the same transaction the note becomes `answered`, `approved` or
 /// `changed` and a message quoting the note's id and its prompt, cut to 512 characters, with the
 /// response waits for the session: it steers a running turn, starts an idle session's turn, and
 /// waits while the user paused the session's queue. Returns the note. The same response to a note
 /// it already resolved returns the note again and sends nothing. Fails `bad_request`
-/// (`session_note_action`) for an action the note's kind doesn't take or a missing `text`,
+/// (`session_note_action`) for an action the note's kind doesn't take, a missing `text`, a pick
+/// that isn't one of the question's choices, or several picks for a question that takes one,
 /// `limit_exceeded` past 1000 characters of `text` (`session_note_text_chars`), `not_found`
 /// (`session_note_not_found`) for a note that isn't there or is another app's, and `conflict`
 /// (`session_note_resolved`) once the note was resolved otherwise, the agent's resolution included.
@@ -167,6 +171,11 @@ pub struct SessionNotesRespondParams {
     pub action: SessionNoteAction,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub text: Option<String>,
+    /// An answer's picked choices, each one of the question's `choices`; more than one only for a
+    /// `multiSelect` question.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[schemars(length(max = 4))]
+    pub choices: Vec<String>,
     /// The app the call acts for; absent, the connection's own (D323).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub app: Option<AppId>,
@@ -206,4 +215,8 @@ impl Topic for SessionNotesChangedTopic {
     type Params = SessionNotesParams;
     type Snapshot = SessionNotesView;
     type Event = SessionNotesView;
+}
+
+fn is_false(value: &bool) -> bool {
+    !*value
 }

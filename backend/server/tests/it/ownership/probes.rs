@@ -517,8 +517,8 @@ async fn minicodes_records(flow: &Flow, minicode: &TestClient) -> (Ids, Ids) {
     )
     .unwrap();
     db.execute(
-        "INSERT INTO agent_session_notes (id, session_id, kind, text, state, created_at) \
-         VALUES (?1, ?2, 'question', 'Ship it?', 'open', 1)",
+        "INSERT INTO agent_session_notes (id, session_id, kind, text, multi_select, state, \
+         created_at) VALUES (?1, ?2, 'question', 'Ship it?', 0, 'open', 1)",
         [SESSION_NOTE, settled.as_str()],
     )
     .unwrap();

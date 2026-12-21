@@ -7,7 +7,7 @@ use minicode_protocol::sessions::{SessionAttention, SessionAttentionKind};
 use minicode_transcript::session::attention_title;
 
 const COLUMNS: &str = "n.id, n.session_id, n.kind, n.text, n.choices, n.state, n.response, \
-                       n.created_at, n.resolved_at, n.resolved_by";
+                       n.created_at, n.resolved_at, n.resolved_by, n.multi_select";
 
 fn word<T: serde::de::DeserializeOwned>(text: String) -> rusqlite::Result<T> {
     serde_json::from_value(serde_json::Value::String(text.clone()))
@@ -28,6 +28,7 @@ fn note_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<SessionNote> {
         kind: word::<SessionNoteKind>(row.get(2)?)?,
         text: row.get(3)?,
         choices,
+        multi_select: row.get(10)?,
         state: word::<SessionNoteState>(row.get(5)?)?,
         response: row.get(6)?,
         created_at: row.get(7)?,
@@ -50,6 +51,7 @@ pub(crate) struct NewSessionNote<'a> {
     pub kind: SessionNoteKind,
     pub text: &'a str,
     pub choices: Option<&'a [String]>,
+    pub multi_select: bool,
 }
 
 impl AgentStore<'_> {
@@ -148,8 +150,8 @@ impl AgentStore<'_> {
             .map(|choices| serde_json::Value::from(choices.to_vec()).to_string());
         self.conn
             .prepare_cached(concat!(
-                "INSERT INTO agent_session_notes (id, session_id, kind, text, choices, state, \
-                 created_at) VALUES (?1, ?2, ?3, ?4, ?5, 'open', ",
+                "INSERT INTO agent_session_notes (id, session_id, kind, text, choices, \
+                 multi_select, state, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'open', ",
                 now_ms!(),
                 ")"
             ))?
@@ -158,7 +160,8 @@ impl AgentStore<'_> {
                 note.session_id,
                 note.kind.as_str(),
                 note.text,
-                choices
+                choices,
+                note.multi_select
             ])?;
         Ok(())
     }

@@ -1,6 +1,6 @@
 # module version sha256 of every snapshot v<version>.sql. Until the first public release each module has only v0, updated with its schema.sql (D345); after it, append-only (D285).
 accounts 0 b98cedfbfa22271bf5b5862b9c421ca87bcb59015eac3eb1d0b3a25ba88378a9
-agents 0 7392e47eb8184138fc28f98597f0f44632736a38d158ab3b6f2c07531af09c83
+agents 0 9070d3e94375210b4519f40c4fbac886ff058807ab1d1f7b03374f4b130f07c5
 artifacts 0 35c31e9eaaa0ef5aad08dc8ebfb5b8af5c1bab15feea77f31af77856835fbd6b
 auth 0 462c4d3c46c4eefc78d296598fa89058e5e67f7c788b9cf3eb344476729dbfea
 automations 0 55b35128b33de8173c6f752eb4aa690f956a4d0668bbb07f72143d5cb8cfe096

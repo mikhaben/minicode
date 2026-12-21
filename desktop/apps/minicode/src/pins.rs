@@ -47,6 +47,7 @@ pub enum PinCall {
         note_id: String,
         action: PinAction,
         text: Option<String>,
+        choices: Vec<String>,
     },
     Dismiss {
         note_id: String,
