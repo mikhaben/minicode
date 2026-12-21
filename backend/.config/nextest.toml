@@ -16,8 +16,8 @@ slow-timeout = { period = "30s", terminate-after = 3 }
 # so a test's timeout counts only its own installs. Each install writes new copies of the host
 # binary (the runtime's and `current`'s), and macOS checks every new executable on its first run,
 # one at a time across the machine: three fresh copies of this build's debug host binary started
-# together answered after 3.2, 6.2 and 8.7 s (measured 2026-10-16). Installs side by side push the
-# new build's first answer past install's 10 s wait (four at once: 10.4 s, measured 2026-10-15).
+# together answered after 3.2, 6.2 and 8.7 s (measured 2026-10-16). One at a time beside the rest
+# of the suite at load average 100, the longest took 52 s of the 90 s limit (measured 2026-12-21).
 [test-groups]
 service-install = { max-threads = 1 }
 
