@@ -44,7 +44,6 @@ fn overview_visible_tabs_objective_action_and_close_act_on_the_shown_session(
             Section::Automations => press_debug(cx, "overview-tab-automations"),
             Section::Agents => press_debug(cx, "overview-tab-agents"),
             Section::Artifacts => press_debug(cx, "overview-tab-artifacts"),
-            Section::Files => press_debug(cx, "overview-tab-files"),
             Section::Changes => press_debug(cx, "overview-tab-changes"),
         }
         assert_eq!(overview.read_with(cx, |overview, _| overview.selected), tab);

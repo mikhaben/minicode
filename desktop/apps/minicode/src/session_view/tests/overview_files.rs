@@ -82,12 +82,14 @@ fn bounds(cx: &mut gpui::VisualTestContext, selector: &str) -> gpui::Bounds<gpui
 }
 
 #[gpui::test]
-fn the_files_tab_shows_only_once_files_exist_and_counts_every_file(cx: &mut gpui::TestAppContext) {
+fn the_artifacts_tab_shows_once_artifacts_or_files_exist_and_lists_images_artifacts_then_files(
+    cx: &mut gpui::TestAppContext,
+) {
     let mut opened = opened(cx);
     open_overview(&mut opened);
-    assert!(opened.cx.debug_bounds("overview-tab-files").is_none());
+    assert!(opened.cx.debug_bounds("overview-tab-artifacts").is_none());
     let counts = |opened: &mut Opened| opened.view.read_with(opened.cx, SessionOverview::counts);
-    assert!(!counts(&mut opened).tabs().contains(&Section::Files));
+    assert!(!counts(&mut opened).tabs().contains(&Section::Artifacts));
     ready(&mut opened, &["blob-a"]);
     list(
         &mut opened,
@@ -103,20 +105,37 @@ fn the_files_tab_shows_only_once_files_exist_and_counts_every_file(cx: &mut gpui
             sent("mov", "logging-flow.mov", "video/quicktime", "file", None),
         ]),
     );
-    let counts = counts(&mut opened);
-    assert_eq!(counts.files, 3);
-    assert!(counts.tabs().contains(&Section::Files));
-    assert!(opened.cx.debug_bounds("overview-count-files").is_some());
-    click(opened.cx, "overview-tab-files");
+    let only_files = counts(&mut opened);
+    assert_eq!(only_files.artifacts, 3);
+    assert!(only_files.tabs().contains(&Section::Artifacts));
+    opened.view.update(opened.cx, |view, cx| {
+        view.artifacts = serde_json::from_value(json!([{
+            "id": "plan", "kind": "document", "title": "Plan", "sessionId": "s-1",
+            "createdAt": 0, "updatedAt": 0
+        }]))
+        .expect("artifact summaries");
+        cx.notify();
+    });
+    settle(opened.cx);
+    assert_eq!(counts(&mut opened).artifacts, 4);
+    assert!(opened.cx.debug_bounds("overview-count-artifacts").is_some());
+    click(opened.cx, "overview-tab-artifacts");
     assert_eq!(
         opened
             .overview
             .read_with(opened.cx, |overview, _| overview.selected()),
-        Section::Files
+        Section::Artifacts
     );
-    assert!(opened.cx.debug_bounds("overview-file-s-1-a-0").is_some());
-    assert!(opened.cx.debug_bounds("overview-file-s-1-pdf-0").is_some());
-    assert!(opened.cx.debug_bounds("overview-file-s-1-mov-0").is_some());
+    let image = bounds(opened.cx, "overview-file-s-1-a-0");
+    let artifact = bounds(opened.cx, "overview-artifact-plan");
+    let pdf = bounds(opened.cx, "overview-file-s-1-pdf-0");
+    let mov = bounds(opened.cx, "overview-file-s-1-mov-0");
+    assert!(
+        image.bottom() <= artifact.top()
+            && artifact.bottom() <= pdf.top()
+            && pdf.bottom() <= mov.top(),
+        "images, then artifacts, then files: {image:?} {artifact:?} {pdf:?} {mov:?}"
+    );
 }
 
 #[gpui::test]
@@ -137,7 +156,7 @@ fn image_tiles_are_three_square_columns_inside_the_panel_and_shrink_with_it(
                 .collect(),
         ),
     );
-    click(opened.cx, "overview-tab-files");
+    click(opened.cx, "overview-tab-artifacts");
     let mut widths = Vec::new();
     for window in [px(1440.), px(320.)] {
         opened.cx.simulate_resize(gpui::size(window, px(900.)));
@@ -180,7 +199,7 @@ fn the_second_tile_opens_the_viewer_on_every_ready_panel_image_starting_at_it(
             generated("s-1", "c", 1024),
         ]),
     );
-    click(opened.cx, "overview-tab-files");
+    click(opened.cx, "overview-tab-artifacts");
     click(opened.cx, "overview-file-s-1-b-0");
     opened.view.read_with(opened.cx, |view, _| {
         let viewing = view.viewer.viewing().expect("the viewer opens");
@@ -228,7 +247,7 @@ fn oversized_loading_and_unavailable_images_draw_their_state_tiles(cx: &mut gpui
             ),
         ]),
     );
-    click(opened.cx, "overview-tab-files");
+    click(opened.cx, "overview-tab-artifacts");
     for block in ["over", "loading", "gone", "phone"] {
         bounds(opened.cx, &format!("overview-file-s-1-{block}-0"));
     }
@@ -287,7 +306,7 @@ fn a_child_agent_file_and_artifact_carry_its_chip_which_opens_its_tab_and_own_it
             generated("s-1", "own", 1024),
         ]),
     );
-    click(opened.cx, "overview-tab-files");
+    click(opened.cx, "overview-tab-artifacts");
     assert!(
         opened
             .cx

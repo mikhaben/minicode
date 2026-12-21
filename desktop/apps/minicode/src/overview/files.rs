@@ -172,6 +172,7 @@ fn over_limit() -> String {
 impl SessionOverview {
     pub(super) fn render_files(
         &self,
+        artifacts: Option<AnyElement>,
         view: &Entity<SessionView>,
         theme: &Theme,
         cx: &mut Context<Self>,
@@ -198,13 +199,22 @@ impl SessionOverview {
                 .children(tiles)
         });
         let below = grid.is_some();
-        let list = (!rows.is_empty()).then(|| {
+        let listed = artifacts.is_some();
+        let files = (!rows.is_empty()).then(|| {
             div()
                 .flex()
                 .flex_col()
                 .gap(px(ROWS_GAP))
-                .when(below, |list| list.mt(px(GRID_BELOW)))
+                .when(listed, |files| files.mt(px(ROWS_GAP)))
                 .children(rows)
+        });
+        let list = (listed || files.is_some()).then(|| {
+            div()
+                .flex()
+                .flex_col()
+                .when(below, |list| list.mt(px(GRID_BELOW)))
+                .children(artifacts)
+                .children(files)
         });
         div().flex().flex_col().children(grid).children(list)
     }
