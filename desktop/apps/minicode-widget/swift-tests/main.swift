@@ -163,6 +163,11 @@ check(model.cardSize([shortCard]).height >= NotchCardMetrics.minHeight, "the pan
 check(NotchPanel.behavior(showInFullScreen: true).contains(.fullScreenAuxiliary), "full screen joins aux spaces")
 check(!NotchPanel.behavior(showInFullScreen: false).contains(.fullScreenAuxiliary), "full screen off stays off")
 check(NotchPanel.behavior(showInFullScreen: false).contains(.canJoinAllSpaces), "every desktop space keeps the notch")
+let rejoin = NotchPanel.rejoinBehavior(from: NotchPanel.behavior(showInFullScreen: true))
+check(
+    rejoin.contains(.moveToActiveSpace) && !rejoin.contains(.canJoinAllSpaces) && rejoin.contains(.fullScreenAuxiliary)
+        && rejoin.contains(.stationary),
+    "rejoining moves the notch onto the active space and keeps its other behaviour")
 
 var sent: [String] = []
 let controller = NotchWindowController(send: { sent.append($0) })
@@ -321,8 +326,10 @@ do {
     var fakeVisible = false
     var fakeOnActiveSpace = false
     var allowOrderFront = true
+    var allowRejoin = true
     var orderOutCount = 0
     var orderFrontCount = 0
+    var rejoinCount = 0
     var watchCount = 0
 
     func sync(hide: Bool, recoverSpace: Bool = false, menuActive: Bool = false) {
@@ -343,6 +350,10 @@ do {
                     fakeVisible = true
                     fakeOnActiveSpace = true
                 }
+            },
+            rejoinSpace: {
+                rejoinCount += 1
+                if allowRejoin { fakeOnActiveSpace = true }
             },
             startWatching: { watchCount += 1 })
     }
@@ -371,16 +382,30 @@ do {
     fakeOnActiveSpace = false
     let outsBeforeOffSpace = orderOutCount
     let frontsBeforeOffSpace = orderFrontCount
-    for _ in 0..<5 { sync(hide: false, recoverSpace: false) }
+    sync(hide: false, recoverSpace: false)
     check(
-        orderOutCount == outsBeforeOffSpace && orderFrontCount == frontsBeforeOffSpace,
-        "steady-state polls do not repeatedly front when panel is off a native full-screen space")
+        rejoinCount == 1 && fakeOnActiveSpace && orderOutCount == outsBeforeOffSpace
+            && orderFrontCount == frontsBeforeOffSpace,
+        "a poll tick rejoins a panel dropped from the active space without ordering it out")
+    for _ in 0..<5 { sync(hide: false, recoverSpace: false) }
+    check(rejoinCount == 1, "a rejoined panel stays quiet on later polls")
+
+    fakeOnActiveSpace = false
+    sync(hide: false, recoverSpace: false)
+    check(rejoinCount == 2 && fakeOnActiveSpace, "a panel dropped again later rejoins again")
+
+    fakeOnActiveSpace = false
+    allowRejoin = false
+    sync(hide: false, recoverSpace: false)
+    for _ in 0..<5 { sync(hide: false, recoverSpace: false) }
+    check(rejoinCount == 3, "polls try one rejoin when macOS keeps the panel off the active space")
     sync(hide: false, recoverSpace: true)
-    check(
-        orderOutCount == outsBeforeOffSpace + 1 && orderFrontCount == frontsBeforeOffSpace + 1 && fakeOnActiveSpace,
-        "space or display transition reattaches a panel stranded off the active space")
-    for _ in 0..<5 { sync(hide: false, recoverSpace: false) }
-    check(orderFrontCount == frontsBeforeOffSpace + 1, "reattached panel stays quiet on later polls")
+    check(rejoinCount == 4 && !fakeOnActiveSpace, "a space or display change retries the rejoin")
+    allowRejoin = true
+    sync(hide: false, recoverSpace: true)
+    check(rejoinCount == 5 && fakeOnActiveSpace, "the retry recovers once macOS allows it")
+    sync(hide: false, recoverSpace: false)
+    check(rejoinCount == 5, "a recovered panel needs no further rejoin")
 
     fakeVisible = false
     fakeOnActiveSpace = false

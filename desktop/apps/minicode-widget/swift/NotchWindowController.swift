@@ -212,6 +212,7 @@ final class NotchWindowController {
             isOnActiveSpace: { panel.isOnActiveSpace },
             orderOut: { panel.orderOut(nil) },
             orderFront: { panel.orderFrontRegardless() },
+            rejoinSpace: { panel.rejoinActiveSpace() },
             startWatching: { self.startWatchingCursor() })
     }
 
@@ -223,6 +224,7 @@ final class NotchWindowController {
         isOnActiveSpace: () -> Bool,
         orderOut: () -> Void,
         orderFront: () -> Void,
+        rejoinSpace: () -> Void,
         startWatching: () -> Void
     ) {
         let activeMenu = menuActive ?? (isShowingContextMenu || cursor.trackingMenu)
@@ -257,9 +259,8 @@ final class NotchWindowController {
             startWatching()
             updateInteractiveRects()
         case .reattachSpace:
-            orderOut()
-            orderFront()
-            visibility.recordShowResult(isVisible: isVisible())
+            rejoinSpace()
+            visibility.recordReattachResult(isOnActiveSpace: isOnActiveSpace())
             startWatching()
             updateInteractiveRects()
         }

@@ -35,10 +35,12 @@ enum NotchVisibilityAction: Equatable {
 struct NotchVisibilityState: Equatable {
     private(set) var isHidden = true
     private var visibilityRecoveryRefused = false
+    private var spaceRecoveryRefused = false
 
     mutating func reset() {
         isHidden = true
         visibilityRecoveryRefused = false
+        spaceRecoveryRefused = false
     }
 
     mutating func transition(
@@ -46,6 +48,7 @@ struct NotchVisibilityState: Equatable {
     ) -> NotchVisibilityAction {
         if hide {
             visibilityRecoveryRefused = false
+            spaceRecoveryRefused = false
             guard !isHidden else { return .none }
             isHidden = true
             return .hide
@@ -54,6 +57,7 @@ struct NotchVisibilityState: Equatable {
             guard !menuActive else { return .none }
             isHidden = false
             visibilityRecoveryRefused = false
+            spaceRecoveryRefused = false
             return .show
         }
         if menuActive {
@@ -61,19 +65,25 @@ struct NotchVisibilityState: Equatable {
         }
         if recoverSpace {
             visibilityRecoveryRefused = false
+            spaceRecoveryRefused = false
         }
         if !isVisible {
             guard !visibilityRecoveryRefused else { return .none }
             return .show
         }
         visibilityRecoveryRefused = false
-        if !isOnActiveSpace && recoverSpace {
-            return .reattachSpace
+        guard !isOnActiveSpace else {
+            spaceRecoveryRefused = false
+            return .none
         }
-        return .none
+        return spaceRecoveryRefused ? .none : .reattachSpace
     }
 
     mutating func recordShowResult(isVisible: Bool) {
         visibilityRecoveryRefused = !isVisible
+    }
+
+    mutating func recordReattachResult(isOnActiveSpace: Bool) {
+        spaceRecoveryRefused = !isOnActiveSpace
     }
 }

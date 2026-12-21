@@ -78,6 +78,21 @@ final class NotchPanel: NSPanel {
         collectionBehavior = wanted
     }
 
+    func rejoinActiveSpace() {
+        let settled = collectionBehavior
+        collectionBehavior = Self.rejoinBehavior(from: settled)
+        orderFrontRegardless()
+        CATransaction.flush()
+        collectionBehavior = settled
+    }
+
+    static func rejoinBehavior(from settled: NSWindow.CollectionBehavior) -> NSWindow.CollectionBehavior {
+        var behavior = settled
+        behavior.remove(.canJoinAllSpaces)
+        behavior.insert(.moveToActiveSpace)
+        return behavior
+    }
+
     static func behavior(showInFullScreen: Bool) -> NSWindow.CollectionBehavior {
         var behavior: NSWindow.CollectionBehavior = [.canJoinAllSpaces, .stationary]
         if showInFullScreen { behavior.insert(.fullScreenAuxiliary) }
