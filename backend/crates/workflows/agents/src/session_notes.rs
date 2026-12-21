@@ -27,6 +27,7 @@ use minicode_sessions::agents::grants::TurnGrant;
 
 const TEXT_CHARS: usize = 1000;
 const OPEN_NOTES: u64 = 20;
+const MIN_CHOICES: usize = 2;
 const CHOICES: usize = 4;
 const CHOICE_CHARS: usize = 80;
 const QUOTE_CHARS: usize = 512;
@@ -56,10 +57,22 @@ fn bounded_text(raw: &str, what: &str) -> Result<String, BackendError> {
     Ok(text.to_owned())
 }
 
-fn choices(input: &Map<String, Value>) -> Result<Option<Vec<String>>, BackendError> {
-    let Some(listed) = input.get("choices").and_then(Value::as_array) else {
-        return Ok(None);
-    };
+fn choices(input: &Map<String, Value>) -> Result<Vec<String>, BackendError> {
+    let listed = input
+        .get("choices")
+        .and_then(Value::as_array)
+        .map_or(&[][..], Vec::as_slice);
+    if listed.len() < MIN_CHOICES {
+        return Err(BackendError::new(
+            ErrorCode::BadRequest,
+            format!(
+                "An async question needs {MIN_CHOICES} to {CHOICES} --choices. Ask one thing per \
+                 question: split several picks into several questions, and ask an open question \
+                 in your reply instead. Example: minicode-cli sticky async-ask --prompt 'Keep the \
+                 CSV export?' --choices '[\"Keep it\",\"Drop it\"]'"
+            ),
+        ));
+    }
     if listed.len() > CHOICES {
         return Err(too_long(
             "session_note_choices",
@@ -87,7 +100,7 @@ fn choices(input: &Map<String, Value>) -> Result<Option<Vec<String>>, BackendErr
         }
         kept.push(choice.to_owned());
     }
-    Ok(Some(kept))
+    Ok(kept)
 }
 
 fn quote(text: &str) -> String {
@@ -217,17 +230,11 @@ impl AgentService {
             ));
         }
         let choices = match kind {
-            SessionNoteKind::Question => choices(input).map_err(from_backend)?,
+            SessionNoteKind::Question => Some(choices(input).map_err(from_backend)?),
             _ => None,
         };
         let multi_select = kind == SessionNoteKind::Question
             && input.get("multiSelect") == Some(&Value::Bool(true));
-        if multi_select && choices.as_ref().is_none_or(|choices| choices.len() < 2) {
-            return Err(AgentFailure::new(
-                AgentErrorCode::InvalidInput,
-                "A multiSelect question needs at least 2 choices.",
-            ));
-        }
         self.guard(grant)?;
         let id = Uuid::new_v4().to_string();
         let session = grant.session_id.clone();

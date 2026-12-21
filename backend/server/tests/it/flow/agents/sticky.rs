@@ -246,7 +246,7 @@ async fn a_session_row_carries_its_oldest_open_ask_until_it_closes() {
     assert!(matches!(list.next().await, Step::Snapshot { .. }));
     let note = json!({ "text": "Staging resets at 02:00" });
     cli_ok(&flow, &env, "sticky.add", note, None).await;
-    let question = json!({ "prompt": "Keep the CSV export?" });
+    let question = json!({ "prompt": "Keep the CSV export?", "choices": ["Keep it", "Drop it"] });
     let question = id(&cli_ok(&flow, &env, "sticky.async-ask", question, None).await);
     let asked = Some((SessionAttentionKind::Question, "Keep the CSV export?"));
     open_ask_becomes(&mut list, &session, asked).await;
@@ -419,7 +419,7 @@ async fn dismissing_sends_nothing_and_the_agent_resolves_its_own_sticky_notes() 
         &flow,
         &env,
         "sticky.async-ask",
-        json!({ "prompt": "Which region?" }),
+        json!({ "prompt": "Which region?", "choices": ["eu-west", "us-east"] }),
         None,
     )
     .await);
@@ -525,24 +525,21 @@ async fn a_multi_select_question_takes_several_of_its_choices_and_a_single_one_t
     .await;
     assert_eq!(one.get("multiSelect"), None, "{one}");
     let one = id(&one);
-    let bare = cli_refused(
-        &flow,
-        &env,
-        "sticky.async-ask",
-        json!({ "prompt": "Which?", "choices": ["Only"], "multiSelect": true }),
-        None,
-        "invalid_input",
-    )
-    .await;
-    assert!(
-        bare["error"]
-            .as_str()
-            .unwrap()
-            .contains("at least 2 choices"),
-        "{bare}"
-    );
+    for bare in [
+        json!({ "prompt": "Which looks do you want?" }),
+        json!({ "prompt": "Which looks do you want?", "choices": [] }),
+        json!({ "prompt": "Which looks do you want?", "choices": ["Only"], "multiSelect": true }),
+    ] {
+        let refused =
+            cli_refused(&flow, &env, "sticky.async-ask", bare, None, "invalid_input").await;
+        let error = refused["error"].as_str().unwrap();
+        for advice in ["2 to 4 --choices", "split several picks", "in your reply"] {
+            assert!(error.contains(advice), "{advice}: {error}");
+        }
+    }
 
     let notes = listed(&client, &session).await;
+    assert_eq!(notes.len(), 2, "{notes:?}");
     assert!(notes[0].multi_select);
     assert!(!notes[1].multi_select);
 
@@ -670,7 +667,10 @@ async fn each_sticky_limit_fails_naming_the_limit_and_the_value() {
     for index in 0..20 {
         let text = format!("Sticky {index}");
         let (action, input) = if index == 0 {
-            ("sticky.async-ask", json!({ "prompt": text }))
+            (
+                "sticky.async-ask",
+                json!({ "prompt": text, "choices": ["Yes", "No"] }),
+            )
         } else {
             ("sticky.add", json!({ "text": text }))
         };
@@ -732,7 +732,7 @@ async fn a_session_cannot_reach_another_sessions_sticky_notes() {
         &flow,
         &first_env,
         "sticky.async-ask",
-        json!({ "prompt": "Ship it?" }),
+        json!({ "prompt": "Ship it?", "choices": ["Yes", "No"] }),
         None,
     )
     .await);

@@ -796,7 +796,7 @@
       ],
       "app": "minicode",
       "effectful": true,
-      "summary": "Stick a question for the user that does not block your turn: keep working, and the user's answer arrives later as a message naming the sticky note's id and quoting the question. If the user dismisses it, nothing is sent; sticky list --all shows it dismissed. For a question you must wait on, use your own blocking question tool.",
+      "summary": "Stick a question with 2 to 4 choices for the user that does not block your turn. Ask one thing per question: several picks are several questions, and an open question belongs in your reply. Then keep working: the user's answer arrives later as a message naming the sticky note's id and quoting the question. If the user dismisses it, nothing is sent; sticky list --all shows it dismissed. For a question you must wait on, use your own blocking question tool.",
       "example": "minicode-cli sticky async-ask --prompt 'Should the export include archived rows?' --choices '[\"Yes\",\"No\"]'",
       "returns": "The sticky note: id, sessionId, kind, text, choices, state, createdAt.",
       "fields": {
@@ -807,11 +807,11 @@
         },
         "choices": {
           "type": "stringArray",
-          "description": "Up to 4 suggested answers as a JSON list, each at most 80 characters; the user may also write their own."
+          "description": "Required: 2 to 4 suggested answers as a JSON list, each at most 80 characters; the user may also write their own."
         },
         "multiSelect": {
           "type": "boolean",
-          "description": "Let the user pick several choices (default false); needs at least 2 choices. The answer lists each pick on its own line."
+          "description": "Let the user pick several choices (default false). The answer lists each pick on its own line."
         }
       }
     },

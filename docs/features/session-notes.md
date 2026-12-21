@@ -29,7 +29,7 @@ A response the user gives arrives as an agent message of kind `notice` from the 
 
 ## Limits
 
-A note, prompt, outcome or response holds at most 1,000 characters, a question at most 4 choices of at most 80 characters each (a `--multiSelect` one at least 2), and a session at most 20 open sticky notes. These numbers are a product policy that keeps the sticky-note surface scannable. Each refusal names the limit and the value asked for.
+A note, prompt, outcome or response holds at most 1,000 characters, a question 2 to 4 choices of at most 80 characters each, and a session at most 20 open sticky notes. These numbers are a product policy that keeps the sticky-note surface scannable. Each refusal names the limit and the value asked for. A question with fewer than 2 choices is refused with advice to split it or to ask it in the reply; one stored earlier without choices still shows a text field.
 
 ## Where it lives
 
