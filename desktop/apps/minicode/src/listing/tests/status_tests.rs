@@ -24,7 +24,7 @@ fn unopened_sessions_keep_live_limits_after_reset_or_marking_seen() {
             .find(|card| card.id == "s")
             .expect("listed session");
         assert!(card.usage_limited, "seen={seen}, reset={reset:?}");
-        assert!(!card.done);
+        assert_ne!(card.indicator.kind, RowIndicatorKind::Unseen);
         assert_eq!(card.label, "s, Limit reached");
     }
 }
@@ -344,7 +344,6 @@ fn an_open_async_ask_reads_like_a_question_while_its_session_works_on() {
             (RowIndicatorKind::Needs, label, works_on),
             "{fields}"
         );
-        assert!(!card.done, "{fields}");
     }
 }
 
