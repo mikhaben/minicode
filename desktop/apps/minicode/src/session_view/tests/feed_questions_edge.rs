@@ -151,20 +151,25 @@ fn agent_questions_with_duplicate_ids_stay_sticky_when_scrolled_preserve_sender_
             .is_some()
             && opened
                 .cx
+                .debug_bounds("question-from-agent:agent-a:q-dup")
+                .is_some()
+            && opened
+                .cx
                 .debug_bounds("question-card-agent:agent-b:q-dup")
-                .is_some(),
-        "both agents with duplicate request_id must mount distinctly in sticky session-questions"
+                .is_none(),
+        "the first agent's question shows alone with its sender attribution"
     );
+    click(opened.cx, crate::question_form::QUESTION_QUEUE_NEXT);
     assert!(
         opened
             .cx
-            .debug_bounds("question-from-agent:agent-a:q-dup")
+            .debug_bounds("question-card-agent:agent-b:q-dup")
             .is_some()
             && opened
                 .cx
                 .debug_bounds("question-from-agent:agent-b:q-dup")
                 .is_some(),
-        "each sticky agent question card must render its sender attribution"
+        "the duplicate request_id from the second agent mounts as its own request"
     );
     assert!(
         opened.cx.debug_bounds("agent-request-agent-b").is_some(),
@@ -186,6 +191,7 @@ fn agent_questions_with_duplicate_ids_stay_sticky_when_scrolled_preserve_sender_
         vec![Some("Worker Alpha".into()), Some("Worker Beta".into())]
     );
 
+    click(opened.cx, crate::question_form::QUESTION_QUEUE_PREVIOUS);
     opened.view.update(opened.cx, |view, cx| {
         view.request_failed(Some("agent-a"), "q-dup", "Agent A timeout".into(), cx);
     });
@@ -478,7 +484,7 @@ fn scroll_stack_until_visible(
 }
 
 #[gpui::test]
-fn stacked_questions_above_eight_line_draft_keep_answer_areas_reachable_and_preserve_draft(
+fn queued_questions_above_eight_line_draft_keep_answer_areas_reachable_and_preserve_draft(
     cx: &mut gpui::TestAppContext,
 ) {
     let opened = opened(cx);
@@ -599,8 +605,8 @@ fn stacked_questions_above_eight_line_draft_keep_answer_areas_reachable_and_pres
         "outer stack cap must preserve visible feed room above stacked questions: {feed:?}"
     );
     assert!(
-        stack.size.height <= px(160.),
-        "outer stack viewport must remain capped above 8-line draft: {stack:?}"
+        stack.bottom() < dock.bottom() - px(40.),
+        "the shown request ends above the 8-line draft's composer: questions={stack:?} dock={dock:?}"
     );
 
     let options_box = opened
@@ -634,6 +640,11 @@ fn stacked_questions_above_eight_line_draft_keep_answer_areas_reachable_and_pres
         agent_answers.borrow()
     );
 
+    let arrow = scroll_stack_until_visible(opened.cx, crate::question_form::QUESTION_QUEUE_NEXT);
+    opened
+        .cx
+        .simulate_click(arrow.center(), gpui::Modifiers::none());
+    settle(opened.cx);
     let field_bounds =
         scroll_stack_until_visible(opened.cx, "question-other-field-sticky-note:q-free");
     let answer_box = opened
@@ -680,6 +691,12 @@ fn stacked_questions_above_eight_line_draft_keep_answer_areas_reachable_and_pres
     });
     settle(opened.cx);
 
+    let arrow =
+        scroll_stack_until_visible(opened.cx, crate::question_form::QUESTION_QUEUE_PREVIOUS);
+    opened
+        .cx
+        .simulate_click(arrow.center(), gpui::Modifiers::none());
+    settle(opened.cx);
     let collapse_bounds =
         scroll_stack_until_visible(opened.cx, "question-collapse-agent:agent-a:agent-q1");
     opened
@@ -698,6 +715,11 @@ fn stacked_questions_above_eight_line_draft_keep_answer_areas_reachable_and_pres
         "mixed collapsed agent + expanded free-text card must keep independent collapse states"
     );
 
+    let arrow = scroll_stack_until_visible(opened.cx, crate::question_form::QUESTION_QUEUE_NEXT);
+    opened
+        .cx
+        .simulate_click(arrow.center(), gpui::Modifiers::none());
+    settle(opened.cx);
     let mixed_field =
         scroll_stack_until_visible(opened.cx, "question-other-field-sticky-note:q-free-mixed");
     let mixed_answer_box = opened

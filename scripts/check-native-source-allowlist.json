@@ -172,6 +172,7 @@
   {"file": "desktop/apps/minicode/src/project_appearance/background.rs", "scroll": "project-background-scroll", "reason": "bounded: one project's background choices"},
   {"file": "desktop/apps/minicode/src/question_form.rs", "scroll": "question-options", "reason": "bounded: one question's options"},
   {"file": "desktop/apps/minicode/src/question_form.rs", "scroll": "question-answer", "reason": "bounded: one free-text answer"},
+  {"file": "desktop/apps/minicode/src/question_form.rs", "scroll": "question-card-scroll", "reason": "bounded: one request card, which scrolls only when the window is too short for it"},
   {"file": "desktop/apps/minicode/src/quick_composer/attachments.rs", "scroll": "quick-attachments", "reason": "bounded: the prompt's attachments, max_h(CHIPS_MAX)"},
   {"file": "desktop/apps/minicode/src/quick_composer/git_popup.rs", "scroll": "quick-git", "reason": "bounded: one project's git summary, max_h(MAX_HEIGHT)"},
   {"file": "desktop/apps/minicode/src/quick_composer/view.rs", "scroll": "quick-project-list", "reason": "virtualize: picker and menu lists move onto the kit with the picker lane (fix/picker-panel)"},

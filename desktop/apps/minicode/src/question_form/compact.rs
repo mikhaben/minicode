@@ -1,9 +1,8 @@
 use std::collections::BTreeMap;
-use std::hash::{Hash, Hasher};
 
 use gpui::{
-    AnyElement, App, Context, Focusable, FontWeight, IntoElement, Pixels, Role, SharedString,
-    Window, div, prelude::*, px,
+    AnyElement, App, Context, Focusable, FontWeight, IntoElement, Role, SharedString, Window, div,
+    prelude::*, px,
 };
 use minicode_app_client::rules::questions::{
     CUSTOM_OPTION_ID, OTHER_OPTION_LABEL, QuestionAnswer, display_options, is_custom_selection,
@@ -94,13 +93,6 @@ impl QuestionForm {
     pub fn set_error(&mut self, error: Option<String>, cx: &mut Context<Self>) {
         if self.error != error {
             self.error = error;
-            cx.notify();
-        }
-    }
-
-    pub fn set_max_height(&mut self, cap: Option<Pixels>, cx: &mut Context<Self>) {
-        if self.max_height_override != cap {
-            self.max_height_override = cap;
             cx.notify();
         }
     }
@@ -234,31 +226,6 @@ impl QuestionForm {
         }
     }
 
-    pub fn layout_signature(&self, cx: &App) -> u64 {
-        let mut hasher = std::collections::hash_map::DefaultHasher::new();
-        self.card_key().hash(&mut hasher);
-        self.collapsed.hash(&mut hasher);
-        self.pages.step.hash(&mut hasher);
-        self.error.hash(&mut hasher);
-        self.from.hash(&mut hasher);
-        self.max_height_override
-            .map(f32::from)
-            .map(f32::to_bits)
-            .hash(&mut hasher);
-        if let Some(question) = self.current() {
-            question.id.hash(&mut hasher);
-            question.options.len().hash(&mut hasher);
-            let custom_open = self.written_selected(question);
-            custom_open.hash(&mut hasher);
-            let text = self.other.read(cx).text();
-            text.lines().count().hash(&mut hasher);
-            (written_answer_length(text) > self.max_chars).hash(&mut hasher);
-            self.current_files(question).len().hash(&mut hasher);
-            self.file_notice.is_some().hash(&mut hasher);
-        }
-        hasher.finish()
-    }
-
     pub(super) fn render_collapse_button(
         &self,
         theme: &Theme,
@@ -388,6 +355,7 @@ impl QuestionForm {
                             .text_color(theme.text_tertiary)
                             .child(format!("{} of {}", page.index + 1, page.total))
                     }))
+                    .children(self.render_queue(theme))
                     .child(
                         div()
                             .debug_selector(move || collapse_selector.clone())
@@ -535,7 +503,7 @@ impl QuestionForm {
 
 #[cfg(test)]
 mod tests {
-    use super::super::{MIN_CAP, OPTIONAL, grouped, limit_words, limit_words_for, pane_cap};
+    use super::super::{OPTIONAL, grouped, limit_words, limit_words_for, pane_cap};
     use super::*;
 
     #[test]
@@ -571,9 +539,10 @@ mod tests {
     }
 
     #[test]
-    fn the_card_takes_four_fifths_of_the_free_pane_and_never_less_than_its_floor() {
+    fn the_card_takes_four_fifths_of_the_free_pane_and_leaves_the_feed_room() {
         assert_eq!(pane_cap(900., 100.), Some(640.));
-        assert_eq!(pane_cap(300., 100.), Some(MIN_CAP));
+        assert_eq!(pane_cap(300., 100.), Some(116.));
+        assert_eq!(pane_cap(200., 100.), Some(50.));
         assert_eq!(
             pane_cap(100., 100.),
             None,

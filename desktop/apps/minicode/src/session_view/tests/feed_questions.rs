@@ -284,6 +284,7 @@ fn async_question_and_decision_actions_limits_errors_and_resolved_history_in_fee
         "already-resolved errors settle quietly"
     );
 
+    click(opened.cx, crate::question_form::QUESTION_QUEUE_NEXT);
     click(opened.cx, "question-option-sticky-note:d-split-approve");
     click(opened.cx, "question-continue-sticky-note:d-split");
     settle(opened.cx);
@@ -433,7 +434,15 @@ fn mixed_sync_and_async_questions_collapse_independently_and_keep_composer_visib
     let native_expanded = opened
         .cx
         .debug_bounds("question-card-native-q1")
-        .expect("native blocking card expanded");
+        .expect("native blocking card shows first");
+    assert!(
+        opened
+            .cx
+            .debug_bounds("question-card-sticky-note:q1")
+            .is_none(),
+        "waiting requests stay behind the shown one"
+    );
+    click(opened.cx, crate::question_form::QUESTION_QUEUE_NEXT);
     let q1_expanded = opened
         .cx
         .debug_bounds("question-card-sticky-note:q1")
@@ -450,11 +459,14 @@ fn mixed_sync_and_async_questions_collapse_independently_and_keep_composer_visib
         q1_compact.size.height < q1_expanded.size.height * 0.5 && q1_compact.size.height <= px(40.),
         "collapsed async question shrinks to 1 compact row: {q1_compact:?} vs {q1_expanded:?}"
     );
+    click(opened.cx, crate::question_form::QUESTION_QUEUE_PREVIOUS);
     let native_after = opened
         .cx
         .debug_bounds("question-card-native-q1")
         .expect("native question stays expanded independently");
     assert_eq!(native_after.size.height, native_expanded.size.height);
+    click(opened.cx, crate::question_form::QUESTION_QUEUE_NEXT);
+    click(opened.cx, crate::question_form::QUESTION_QUEUE_NEXT);
     assert!(
         opened
             .cx
@@ -462,7 +474,15 @@ fn mixed_sync_and_async_questions_collapse_independently_and_keep_composer_visib
             .is_some(),
         "sibling decision stays expanded independently"
     );
+    assert!(
+        opened
+            .cx
+            .debug_bounds(crate::question_form::QUESTION_QUEUE_NEXT)
+            .is_none(),
+        "the next arrow hides on the last request"
+    );
 
+    click(opened.cx, crate::question_form::QUESTION_QUEUE_PREVIOUS);
     click(opened.cx, "question-collapse-sticky-note:q1");
     settle(opened.cx);
 
@@ -503,6 +523,79 @@ fn mixed_sync_and_async_questions_collapse_independently_and_keep_composer_visib
         opened.cx.debug_bounds(SESSION_QUESTIONS).is_some(),
         "sticky questions stay visible while scrolling up in the feed"
     );
+}
+
+#[gpui::test]
+fn waiting_requests_show_one_card_with_a_counter_and_the_next_takes_over_when_one_resolves(
+    cx: &mut gpui::TestAppContext,
+) {
+    let mut opened = opened(cx);
+    opened.cx.update(|_, cx| cx.set_reduce_motion(true));
+    opened.cx.simulate_a11y_activation();
+    let open = |ids: &[&str]| -> Vec<SessionNote> {
+        ids.iter()
+            .map(|id| note(id, "question", "open", json!({ "choices": ["Yes", "No"] })))
+            .collect()
+    };
+    opened.view.update(opened.cx, |view, cx| {
+        view.step(feed_snapshot(false, false), cx);
+        view.pins
+            .update(cx, |pins, cx| pins.apply(open(&["qa", "qb", "qc"]), cx));
+    });
+    settle(opened.cx);
+    let shown = |opened: &mut Opened| -> Vec<&'static str> {
+        ["qa", "qb", "qc"]
+            .into_iter()
+            .filter(|id| {
+                opened
+                    .cx
+                    .debug_bounds(format!("question-card-sticky-note:{id}").leak())
+                    .is_some()
+            })
+            .collect()
+    };
+    let place = |opened: &mut Opened| -> Option<String> {
+        opened.cx.update(|window, _| {
+            minicode_ui::a11y::Tree::read(window)
+                .expect("accessibility tree")
+                .controls()
+                .into_iter()
+                .map(|control| control.name)
+                .find(|name| name.starts_with("Request "))
+        })
+    };
+    assert_eq!(shown(&mut opened), ["qa"]);
+    assert_eq!(place(&mut opened).as_deref(), Some("Request 1 of 3"));
+    assert!(
+        opened
+            .cx
+            .debug_bounds(crate::question_form::QUESTION_QUEUE_PREVIOUS)
+            .is_none(),
+        "the previous arrow hides on the first request"
+    );
+    click(opened.cx, crate::question_form::QUESTION_QUEUE_NEXT);
+    assert_eq!(shown(&mut opened), ["qb"]);
+    assert_eq!(place(&mut opened).as_deref(), Some("Request 2 of 3"));
+
+    opened.view.update(opened.cx, |view, cx| {
+        view.pins
+            .update(cx, |pins, cx| pins.apply(open(&["qa", "qc"]), cx));
+    });
+    settle(opened.cx);
+    assert_eq!(
+        shown(&mut opened),
+        ["qc"],
+        "the request after a resolved one takes its place"
+    );
+    assert_eq!(place(&mut opened).as_deref(), Some("Request 2 of 2"));
+
+    opened.view.update(opened.cx, |view, cx| {
+        view.pins
+            .update(cx, |pins, cx| pins.apply(open(&["qa"]), cx));
+    });
+    settle(opened.cx);
+    assert_eq!(shown(&mut opened), ["qa"]);
+    assert_eq!(place(&mut opened), None, "a lone request shows no counter");
 }
 
 #[path = "feed_questions_edge.rs"]

@@ -296,8 +296,16 @@ fn async_questions_and_decisions_render_in_sticky_feed_area_and_not_in_pill(
             && opened
                 .cx
                 .debug_bounds("question-card-sticky-note:d-async")
-                .is_some(),
-        "async questions and decisions must render in the sticky feed question area"
+                .is_none(),
+        "the sticky feed question area shows one request at a time"
+    );
+    click(opened.cx, crate::question_form::QUESTION_QUEUE_NEXT);
+    assert!(
+        opened
+            .cx
+            .debug_bounds("question-card-sticky-note:d-async")
+            .is_some(),
+        "the next arrow shows the waiting decision"
     );
     assert_eq!(
         opened

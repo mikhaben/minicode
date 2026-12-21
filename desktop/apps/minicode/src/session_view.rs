@@ -852,7 +852,7 @@ impl Render for SessionView {
                 window,
             );
         }
-        let questions = self.render_sticky_questions(&theme, window, cx);
+        let questions = self.render_sticky_questions(&theme, cx);
         let queue = self.render_queue(cx);
         let limit = self.render_limit(&theme, cx);
         let look = reply_look(&theme, cx);

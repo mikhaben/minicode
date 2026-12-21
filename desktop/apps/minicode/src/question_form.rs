@@ -1,5 +1,8 @@
 mod compact;
 mod other;
+mod queue;
+
+pub use queue::{QUESTION_QUEUE, QUESTION_QUEUE_NEXT, QUESTION_QUEUE_PREVIOUS, Queue, StepRequest};
 
 use std::collections::{HashMap, HashSet};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -50,7 +53,8 @@ const PLACEHOLDER: &str = "Type your answer";
 const OPTIONAL: &str = "Optional question";
 const KEEP_OPEN_HINT: &str = "Interact to keep this question open.";
 const PANE_SHARE: f32 = 0.8;
-pub(crate) const MIN_CAP: f32 = 180.;
+const FEED_ROOM: f32 = 84.;
+const FIELDS_MIN: f32 = 48.;
 const OTHER_MAX_HEIGHT: f32 = 160.;
 const LIST_FADE: f32 = 16.;
 const OPTIONAL_AFTER_MS: i64 = 60_000;
@@ -131,7 +135,7 @@ pub struct QuestionForm {
     dock: AnchorSlot,
     card: AnchorSlot,
     cap: Option<Pixels>,
-    max_height_override: Option<Pixels>,
+    queue: Option<Queue>,
     from: Option<RequestFrom>,
     _ticking: Option<Task<()>>,
     _other_events: Subscription,
@@ -201,7 +205,10 @@ fn grouped(value: usize) -> String {
 
 pub fn pane_cap(pane: f32, below: f32) -> Option<f32> {
     let free = pane - below;
-    (free > 0.).then(|| MIN_CAP.max((free * PANE_SHARE).floor()))
+    (free > 0.).then(|| {
+        let feed_safe = (free - FEED_ROOM).max(free * 0.5);
+        (free * PANE_SHARE).min(feed_safe).floor()
+    })
 }
 
 fn title(prompt: &PendingQuestion, question: &UserQuestion) -> String {
@@ -265,7 +272,7 @@ impl QuestionForm {
             dock,
             card: AnchorSlot::default(),
             cap: None,
-            max_height_override: None,
+            queue: None,
             from: None,
             _ticking: None,
             _other_events: other_events,
@@ -606,6 +613,7 @@ impl QuestionForm {
                     .text_color(theme.text_faint)
                     .child(format!("{} of {}", page.index + 1, page.total))
             }))
+            .children(self.render_queue(theme))
             .child(
                 self.small_button(
                     QUESTION_SKIP,
@@ -864,7 +872,7 @@ impl Render for QuestionForm {
         if self.collapsed {
             return self.render_compact_card(&question, &theme, cx);
         }
-        let cap = self.max_height_override.or_else(|| self.follow_cap(window));
+        let cap = self.follow_cap(window);
         let card_selector = format!("question-card-{}", self.card_key());
         let from_selector = format!("question-from-{}", self.card_key());
         let body = if question.options.is_empty() && question.allow_custom {
@@ -909,7 +917,7 @@ impl Render for QuestionForm {
             .flex()
             .flex_col()
             .flex_1()
-            .min_h_0()
+            .min_h(px(FIELDS_MIN))
             .min_w_0()
             .named(
                 Role::Group,
@@ -938,20 +946,29 @@ impl Render for QuestionForm {
                     .border_1()
                     .border_color(theme.needs_line)
                     .bg(theme.fill_subtle)
-                    .px(px(CARD_PAD_X))
-                    .py(px(CARD_PAD_Y))
                     .child(self.card.probe())
-                    .children(self.from.as_ref().map(|from| {
-                        let from_selector = from_selector.clone();
-                        request_from(from, &theme)
-                            .debug_selector(move || from_selector.clone())
-                            .flex_none()
-                            .mb(px(FROM_BELOW))
-                    }))
-                    .child(self.render_header(&question, &theme, cx))
-                    .child(fields)
-                    .children(self.render_error(&theme))
-                    .child(self.render_footer(&theme, cx)),
+                    .child(
+                        div()
+                            .id("question-card-scroll")
+                            .flex()
+                            .flex_col()
+                            .flex_1()
+                            .min_h_0()
+                            .overflow_y_scroll()
+                            .px(px(CARD_PAD_X))
+                            .py(px(CARD_PAD_Y))
+                            .children(self.from.as_ref().map(|from| {
+                                let from_selector = from_selector.clone();
+                                request_from(from, &theme)
+                                    .debug_selector(move || from_selector.clone())
+                                    .flex_none()
+                                    .mb(px(FROM_BELOW))
+                            }))
+                            .child(self.render_header(&question, &theme, cx))
+                            .child(fields)
+                            .children(self.render_error(&theme))
+                            .child(self.render_footer(&theme, cx)),
+                    ),
             )
             .into_any_element()
     }

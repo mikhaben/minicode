@@ -1,8 +1,9 @@
 use std::collections::HashSet;
 
+use std::rc::Rc;
+
 use gpui::{
-    AnyElement, Context, Entity, FontWeight, ListSizingBehavior, Pixels, Role, Subscription,
-    Window, div, list, prelude::*, px,
+    AnyElement, Context, Entity, FontWeight, Role, Subscription, Window, div, prelude::*, px,
 };
 use minicode_app_client::rules::questions::QuestionAnswer;
 use minicode_connection::minicode_protocol::sessions::{
@@ -12,14 +13,11 @@ use minicode_theme::{RADIUS_DESKTOP, Theme};
 use minicode_ui::a11y::Named;
 use minicode_ui::draft_files::DraftFile;
 use minicode_ui::focus::{Reachable, minicode_outline};
-use minicode_ui::list::{Row, RowList};
-use minicode_ui::popover::AnchorSlot;
-use minicode_ui::redraw::redraw_next_frame;
 use minicode_ui::type_scale::{PX_12, TextStep, TypeScaled};
 
 use super::SessionView;
 use crate::pins::{NoteKind, PinAction, PinCall, SessionNote, choices};
-use crate::question_form::{QuestionForm, QuestionFormEvent};
+use crate::question_form::{QuestionForm, QuestionFormEvent, Queue};
 
 pub const SESSION_QUESTIONS: &str = "session-questions";
 pub const STICKY_QUESTIONS_ERROR: &str = "sticky-questions-error";
@@ -29,10 +27,6 @@ const STICKY_REQUEST_PREFIX: &str = "sticky-note:";
 const DECISION_APPROVE_ID: &str = "approve";
 const DECISION_APPROVE_LABEL: &str = "Approve";
 const CHOICE_PREFIX: &str = "choice-";
-const STACK_OVERDRAW: f32 = 120.;
-const STACK_SHARE: f32 = 0.65;
-const MIN_FEED_ROOM: f32 = 84.;
-const MIN_STACK_CAP: f32 = 56.;
 const ERROR_OUTER_PAD: f32 = 6.;
 const ERROR_PAD_X: f32 = 12.;
 const ERROR_PAD_Y: f32 = 8.;
@@ -50,24 +44,12 @@ pub(super) struct StickyQuestionCard {
     _observe: Subscription,
 }
 
+#[derive(Default)]
 pub(super) struct StickyQuestionsState {
     cards: Vec<StickyQuestionCard>,
     answered_notes_synced: Option<(u64, bool)>,
-    list: RowList<String>,
-    slot: AnchorSlot,
-    cap: Option<Pixels>,
-}
-
-impl Default for StickyQuestionsState {
-    fn default() -> Self {
-        Self {
-            cards: Vec::new(),
-            answered_notes_synced: None,
-            list: RowList::new(px(STACK_OVERDRAW)),
-            slot: AnchorSlot::default(),
-            cap: None,
-        }
-    }
+    keys: Vec<String>,
+    shown: Option<(String, usize)>,
 }
 
 pub fn sticky_request_id(note_id: &str) -> String {
@@ -169,20 +151,6 @@ pub fn sticky_answer_to_call(
             }
         }
     }
-}
-
-pub(crate) fn sticky_questions_cap(pane_h: f32, other_dock_h: f32) -> Option<f32> {
-    let available = pane_h - other_dock_h;
-    if available <= 0. {
-        return None;
-    }
-    let feed_safe = (available - MIN_FEED_ROOM).max(available * 0.5);
-    let share = (available * STACK_SHARE).min(feed_safe).floor();
-    Some(share.max(MIN_STACK_CAP.min(available)).min(available))
-}
-
-pub(crate) fn stacked_card_cap(outer_cap: Pixels) -> Pixels {
-    outer_cap.max(px(crate::question_form::MIN_CAP))
 }
 
 impl SessionView {
@@ -302,23 +270,19 @@ impl SessionView {
         self.pins.update(cx, |pins, cx| pins.send(call, cx));
     }
 
-    fn follow_questions_cap(&mut self, window: &Window) -> Option<Pixels> {
-        let pane = self.pane_slot.bounds()?;
-        let dock = self.dock_slot.bounds()?;
-        let slot_h = self
-            .sticky_questions
-            .slot
-            .bounds()
-            .map_or(px(0.), |bounds| bounds.size.height);
-        let other_dock_h = (dock.size.height - slot_h).max(px(0.));
-        if let Some(cap) =
-            sticky_questions_cap(f32::from(pane.size.height), f32::from(other_dock_h)).map(px)
-            && self.sticky_questions.cap != Some(cap)
-        {
-            self.sticky_questions.cap = Some(cap);
-            redraw_next_frame(window);
+    fn step_request(&mut self, delta: isize, cx: &mut Context<Self>) {
+        let keys = &self.sticky_questions.keys;
+        let Some((key, at)) = self.sticky_questions.shown.as_ref() else {
+            return;
+        };
+        let at = keys.iter().position(|shown| shown == key).unwrap_or(*at);
+        let next = at
+            .saturating_add_signed(delta)
+            .min(keys.len().saturating_sub(1));
+        if let Some(key) = keys.get(next) {
+            self.sticky_questions.shown = Some((key.clone(), next));
+            cx.notify();
         }
-        self.sticky_questions.cap
     }
 
     fn render_sticky_feed_error(
@@ -383,7 +347,6 @@ impl SessionView {
     pub(super) fn render_sticky_questions(
         &mut self,
         theme: &Theme,
-        window: &Window,
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
         let feed_error = self.pins.read(cx).feed_error().map(str::to_owned);
@@ -420,80 +383,51 @@ impl SessionView {
         if forms.is_empty() && !show_sticky_error {
             return None;
         }
-        let multi = forms.len() > 1 || (show_sticky_error && !forms.is_empty());
-        let cap = if multi {
-            self.follow_questions_cap(window)
-        } else {
-            None
+        let keys: Vec<String> = forms.iter().map(|(key, _, _)| key.clone()).collect();
+        let at = match &self.sticky_questions.shown {
+            Some((key, at)) => keys
+                .iter()
+                .position(|shown| shown == key)
+                .unwrap_or_else(|| (*at).min(keys.len().saturating_sub(1))),
+            None => 0,
         };
-        let card_cap = cap.map(stacked_card_cap);
-        for (_, form, _) in &forms {
-            form.update(cx, |form, cx| form.set_max_height(card_cap, cx));
-        }
-        let wrap_form = |form: Entity<QuestionForm>, selector: Option<String>| match selector {
-            Some(selector) => div()
-                .debug_selector(move || selector.clone())
-                .child(form)
-                .into_any_element(),
-            None => form.into_any_element(),
-        };
-        if !multi {
-            let content = if let Some((_, form, selector)) = forms.into_iter().next() {
-                wrap_form(form, selector)
-            } else {
-                self.render_sticky_feed_error(feed_error.as_deref().unwrap_or_default(), theme, cx)
-            };
-            return Some(
-                div()
-                    .debug_selector(|| SESSION_QUESTIONS.to_owned())
-                    .relative()
-                    .flex()
-                    .flex_col()
-                    .child(self.sticky_questions.slot.probe())
-                    .child(content)
+        self.sticky_questions.shown = keys.get(at).map(|key| (key.clone(), at));
+        let total = keys.len();
+        self.sticky_questions.keys = keys;
+        let view = cx.weak_entity();
+        let step: crate::question_form::StepRequest = Rc::new(move |delta, _, cx| {
+            let _gone = view.update(cx, |view, cx| view.step_request(delta, cx));
+        });
+        let shown = forms.into_iter().nth(at).map(|(_, form, selector)| {
+            form.update(cx, |form, cx| {
+                form.set_queue(
+                    Some(Queue {
+                        index: at,
+                        total,
+                        step: step.clone(),
+                    }),
+                    cx,
+                )
+            });
+            match selector {
+                Some(selector) => div()
+                    .debug_selector(move || selector.clone())
+                    .child(form)
                     .into_any_element(),
-            );
-        }
-        let rows: Vec<Row<String>> = forms
-            .iter()
-            .map(|(key, form, _)| Row {
-                key: key.clone(),
-                signature: form.read(cx).layout_signature(cx),
-            })
-            .collect();
-        self.sticky_questions.list.sync(rows);
-        let cards: Vec<(Entity<QuestionForm>, Option<String>)> = forms
-            .into_iter()
-            .map(|(_, form, selector)| (form, selector))
-            .collect();
+                None => form.into_any_element(),
+            }
+        });
         let error_banner = show_sticky_error.then(|| {
             self.render_sticky_feed_error(feed_error.as_deref().unwrap_or_default(), theme, cx)
         });
-        let stacked = div()
-            .relative()
-            .w_full()
-            .child(
-                list(
-                    self.sticky_questions.list.state().clone(),
-                    move |index, _, _| {
-                        let (form, selector) = &cards[index];
-                        wrap_form(form.clone(), selector.clone())
-                    },
-                )
-                .with_sizing_behavior(ListSizingBehavior::Infer)
-                .w_full()
-                .when_some(cap, |list, cap| list.max_h(cap)),
-            )
-            .child(self.sticky_questions.list.scrollbar());
         Some(
             div()
                 .debug_selector(|| SESSION_QUESTIONS.to_owned())
                 .relative()
                 .flex()
                 .flex_col()
-                .child(self.sticky_questions.slot.probe())
                 .children(error_banner)
-                .child(stacked)
+                .children(shown)
                 .into_any_element(),
         )
     }
@@ -515,23 +449,6 @@ mod unit_tests {
             "createdAt": 1
         }))
         .expect("synthetic note")
-    }
-
-    #[test]
-    fn sticky_questions_cap_keeps_composer_and_feed_room_in_short_windows() {
-        assert_eq!(sticky_questions_cap(900., 120.), Some(506.));
-        assert_eq!(sticky_questions_cap(440., 120.), Some(208.));
-        assert_eq!(sticky_questions_cap(120., 120.), None);
-        assert_eq!(
-            stacked_card_cap(px(80.)),
-            px(crate::question_form::MIN_CAP),
-            "tight outer scroll viewport still grants each card QuestionForm's floor"
-        );
-        assert_eq!(
-            stacked_card_cap(px(320.)),
-            px(320.),
-            "roomy outer viewport passes through to individual cards"
-        );
     }
 
     #[test]
