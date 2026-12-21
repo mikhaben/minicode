@@ -129,6 +129,25 @@ pub(crate) fn set_image(view: &mut SessionView, key: String, image: ImageLoad) {
     view.transcript.set_image(key, image);
 }
 
+pub(crate) fn load_requested_images(
+    view: &mut SessionView,
+    blob: impl Fn(&str) -> minicode_app_client::rules::blobs::Blob,
+    svg: gpui::SvgRenderer,
+) {
+    drop(view.transcript.take_media_for_release());
+    for (id, _, request) in view.transcript.unloaded_image_requests() {
+        let load = match super::media::decoded_request(blob(&id), request, svg.clone()) {
+            Ok(image) => ImageLoad::Ready(image),
+            Err(error) => ImageLoad::Failed(error),
+        };
+        view.transcript.set_image(id, load);
+    }
+}
+
+pub(crate) fn image_bytes(view: &SessionView) -> usize {
+    view.transcript.image_bytes()
+}
+
 pub(crate) fn name_limit_account(view: &mut SessionView, id: &str, name: &str) {
     view.transcript
         .set_limit_accounts(crate::transcript::LimitAccounts {

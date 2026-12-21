@@ -25,6 +25,7 @@ use crate::{Icon, LucideIcon};
 
 mod decoded;
 mod embedded;
+mod preview;
 
 pub use decoded::{
     Decoded, decoded_image_with_source, decoded_thumbnail, decoded_thumbnail_with_source,
@@ -35,6 +36,7 @@ pub use embedded::embedded_image_bytes;
 pub use embedded::{
     EMBEDDED_IMAGE_BYTES, begin_embedded_images, embedded_image, release_embedded_images, sized_img,
 };
+pub use preview::decoded_preview_with_source;
 
 const SVG_DISPLAY_LONG_EDGE: f32 = 512.;
 #[derive(Clone, Debug)]

@@ -4,6 +4,13 @@ use gpui::Entity;
 use minicode_connection::minicode_protocol::sessions::Attachment;
 use minicode_markdown::Block as MarkdownBlock;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ImageFit {
+    Thumbnail,
+    Preview,
+    Full,
+}
+
 #[derive(Default)]
 pub(super) struct Resources {
     turns: HashMap<String, TurnResources>,
@@ -156,12 +163,12 @@ impl Transcript {
             .collect()
     }
 
-    pub fn unloaded_image_requests(&self) -> Vec<(String, u64, bool)> {
-        let mut full_res = HashSet::new();
+    pub fn unloaded_image_requests(&self) -> Vec<(String, u64, ImageFit)> {
+        let mut previews = HashSet::new();
         for turn in self.resources.ordered() {
             if !turn.user {
                 for (blob, _) in &turn.images {
-                    full_res.insert(blob.as_str());
+                    previews.insert(blob.as_str());
                 }
             }
         }
@@ -170,8 +177,12 @@ impl Transcript {
         for turn in self.resources.ordered() {
             for (blob, size) in &turn.images {
                 if !self.images.contains_key(blob) && seen.insert(blob.as_str()) {
-                    let thumbnail_only = turn.user && !full_res.contains(blob.as_str());
-                    out.push((blob.clone(), *size, thumbnail_only));
+                    let fit = if turn.user && !previews.contains(blob.as_str()) {
+                        ImageFit::Thumbnail
+                    } else {
+                        ImageFit::Preview
+                    };
+                    out.push((blob.clone(), *size, fit));
                 }
             }
         }
