@@ -6,7 +6,7 @@ use crate::support::pause;
 
 const PROBE: &str = "MINICODE_COMPOSE_PROBE";
 
-const ORDER: [&str; 25] = [
+const ORDER: [&str; 26] = [
     "backend",
     "settings",
     "organization",
@@ -25,6 +25,7 @@ const ORDER: [&str; 25] = [
     "checkpoints",
     "automations",
     "artifacts",
+    "files",
     "agents",
     "notifications",
     "push",

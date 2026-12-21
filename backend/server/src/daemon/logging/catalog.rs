@@ -442,6 +442,7 @@ pub const EVENTS: &[EventSpec] = &[
         &["delivery", "session_id", "target", "action", "error_kind"],
     ),
     spec("agents.watching", Level::WARN, &["error_kind", "session"]),
+    spec("files.revision", Level::WARN, &["error_kind"]),
     spec("agents.session_notes_failed", Level::WARN, &["session_id"]),
     spec("auth.pairing_qr", Level::WARN, &["error_kind", "bytes"]),
     spec(
