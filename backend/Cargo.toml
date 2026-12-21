@@ -109,7 +109,6 @@ minicode-automations = { path = "crates/workflows/automations" }
 minicode-client = { path = "crates/core/client" }
 minicode-context = { path = "crates/features/context" }
 minicode-display = { path = "crates/core/display" }
-minicode-files = { path = "crates/features/files" }
 minicode-forges = { path = "crates/features/forges" }
 minicode-git = { path = "crates/features/git" }
 minicode-harness = { path = "crates/core/harness" }

@@ -14,7 +14,7 @@ pub(super) fn sent_photo_blob(attachment: &Attachment) -> Option<&str> {
         .then_some(blob)
 }
 
-pub(crate) fn sent_photo_key(attachment: &Attachment) -> Option<String> {
+pub(super) fn sent_photo_key(attachment: &Attachment) -> Option<String> {
     if attachment.kind != AttachmentKind::Image
         || attachment.size > minicode_app_client::rules::attachments::MAX_ATTACHMENT_BYTES
     {

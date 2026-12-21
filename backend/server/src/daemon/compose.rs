@@ -36,7 +36,6 @@ use minicode_automations::service::{AutomationDeps, AutomationOutcomes, Automati
 use minicode_automations::targets::AutomationWorktrees;
 use minicode_automations::zone::HostZone;
 use minicode_context::ContextModule;
-use minicode_files::{SessionFiles, SessionFilesModule};
 use minicode_forges::config::ForgeConfig;
 use minicode_forges::git_remote::ForgeGit;
 use minicode_forges::github::{Github, GithubForge};
@@ -131,7 +130,6 @@ pub(crate) const MODULES: &[ModuleType] = &[
     ModuleType::of::<CheckpointsModule>(),
     ModuleType::of::<AutomationsModule>(),
     ModuleType::of::<ArtifactsModule>(),
-    ModuleType::of::<SessionFilesModule>(),
     ModuleType::of::<AgentsModule>(),
     ModuleType::of::<NotificationsModule>(),
     ModuleType::of::<PushModule>(),
@@ -615,7 +613,6 @@ pub(crate) async fn modules(deps: &Deps) -> Result<Composed, BackendError> {
     let sessions_api = sessions.api();
     let sessions_rows = sessions.api();
     let sessions_changes = sessions.api();
-    let session_files = SessionFiles::new(sessions.api());
     let badges = Badges::new(
         sessions
             .api()
@@ -688,7 +685,6 @@ pub(crate) async fn modules(deps: &Deps) -> Result<Composed, BackendError> {
         CheckpointsModule::new(checkpoints, deps.store.clone()),
         AutomationsModule::new(automations),
         ArtifactsModule::new(artifacts),
-        SessionFilesModule::new(session_files),
         agents,
         NotificationsModule::new(notifications.clone(), sessions_api),
         PushModule::new(

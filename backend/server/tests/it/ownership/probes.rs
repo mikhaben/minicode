@@ -138,7 +138,6 @@ fn params(method: &str, ids: &Ids) -> Value {
     match method {
         "artifacts.list"
         | "automations.links"
-        | "files.list"
         | "commands.list"
         | "sessions.cancel"
         | "sessions.compact"

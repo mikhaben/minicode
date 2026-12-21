@@ -100,9 +100,7 @@ mod automations;
 mod checkpoint;
 mod feed;
 mod file_drop;
-mod files;
 pub use feed::{EMPTY_HEADING, empty_column, empty_heading};
-pub(crate) use files::{file_image, image_key};
 mod turn_history;
 pub use turn_history::{TURN_HISTORY, TurnHistory};
 mod autoscroll;
@@ -333,7 +331,6 @@ pub struct SessionView {
     artifacts_latest: u64,
     agent_feeds: agents::AgentFeeds,
     _artifacts: Task<()>,
-    files: files::FilesFeed,
     automations: automations::Feed,
     file_menu: Option<(CodePath, gpui::Point<gpui::Pixels>, Option<FocusHandle>)>,
     empty_project: projects::EmptyProject,
@@ -410,7 +407,6 @@ impl SessionView {
         let machine_status = machine.machines.clone();
         let notes = Self::follow_notes(key.session_id.clone(), &machine, cx);
         let artifacts = on_each_revision(&machine, cx, Self::list_artifacts);
-        let files = files::FilesFeed::follow(&machine, cx);
         let described = Self::read_home(&machine, cx);
         let agent_feeds = agents::AgentFeeds::follow(&machine, &key.session_id, cx);
         let find_field = cx.new(|cx| {
@@ -534,7 +530,6 @@ impl SessionView {
             artifacts_latest: 0,
             agent_feeds,
             _artifacts: artifacts,
-            files,
             automations,
             file_menu: None,
             empty_project,
@@ -583,6 +578,33 @@ impl SessionView {
 
     pub fn machine(&self) -> &Machine {
         &self.machine
+    }
+
+    pub fn artifacts(&self) -> &[ArtifactSummary] {
+        &self.artifacts
+    }
+
+    fn list_artifacts(&mut self, cx: &mut Context<Self>) {
+        self.artifacts_latest += 1;
+        let request = self.artifacts_latest;
+        let listed = self.machine.request::<ArtifactsList>(
+            ArtifactsListParams {
+                session_id: self.key.session_id.clone(),
+                app: None,
+            },
+            cx,
+        );
+        cx.spawn(async move |view, cx| {
+            if let Ok(listed) = listed.await {
+                let _ = view.update(cx, |view, cx| {
+                    if request == view.artifacts_latest && view.artifacts != listed.artifacts {
+                        view.artifacts = listed.artifacts;
+                        cx.notify();
+                    }
+                });
+            }
+        })
+        .detach();
     }
 
     pub fn set_overview_open(&mut self, open: bool, cx: &mut Context<Self>) {

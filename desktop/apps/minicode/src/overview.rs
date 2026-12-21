@@ -68,8 +68,8 @@ mod artifacts;
 pub(crate) mod automations;
 mod change_rows;
 pub(crate) mod changes;
-mod files;
 mod objectives;
+mod producer;
 pub(crate) mod side_panel;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -482,7 +482,7 @@ impl SessionOverview {
             objectives: view.live().value().map_or(0, |host| host.objectives.len()),
             automations: view.linked_automations(cx).len(),
             changes: changed_files(view, cx).1.len(),
-            artifacts: view.artifacts().len() + view.files().len(),
+            artifacts: view.artifacts().len(),
             agents: agents::agent_count(view),
         }
     }
@@ -783,10 +783,7 @@ impl Render for SessionOverview {
             .when_some(
                 self.view.clone().filter(|_| shown == Section::Artifacts),
                 |body, view| {
-                    let rows = artifact_rows(view.read(cx));
-                    let artifacts = (!rows.is_empty())
-                        .then(|| self.render_artifacts(rows, &theme, cx).into_any_element());
-                    body.child(self.render_files(artifacts, &view, &theme, cx))
+                    body.child(self.render_artifacts(artifact_rows(view.read(cx)), &theme, cx))
                 },
             );
         let editor = self.editor.as_ref().map(|editing| editing.editor.clone());

@@ -2512,27 +2512,6 @@ export type FileTimes = {
   "files": (FileTime)[];
 };
 
-export type FilesListParams = {
-  /**
-   * The app the call acts for; absent, the connection's own (D323).
-   */
-  "app"?: (string | null);
-  "sessionId": string;
-};
-
-export type FilesListed = {
-  "files": (SessionFile)[];
-};
-
-export type FilesRevision = {
-  "revision": number;
-};
-
-/**
- * No filters: every write counts.
- */
-export type FilesRevisionParams = Record<string, unknown>;
-
 export type FocusDeclined = ("not_desktop" | "unknown");
 
 /**
@@ -6520,37 +6499,6 @@ export type SessionEditLastTurnParams = {
 };
 
 /**
- * One file in a transcript. Exactly one of `image` and `attachment` is present.
- */
-export type SessionFile = {
-  /**
-   * When its turn started, in milliseconds since the Unix epoch: the time of the message that
-   * started the turn, else the session's creation.
-   */
-  "at": number;
-  /**
-   * A file sent with a message.
-   */
-  "attachment"?: (Attachment | null);
-  /**
-   * The block that carries it: an image block, or the message the file was sent with.
-   */
-  "blockId": string;
-  /**
-   * An image an agent generated.
-   */
-  "image"?: (ImageRef | null);
-  /**
-   * The file's position among its message's attachments; 0 for a generated image.
-   */
-  "index": number;
-  /**
-   * The session whose transcript holds it.
-   */
-  "sessionId": string;
-};
-
-/**
  * A project's named group of sessions in the sidebar. Within a project a session is in one folder
  * at most; a member may be a session not saved yet (a blank tab).
  */
@@ -10017,10 +9965,6 @@ export interface Defs {
   FileText: FileText;
   FileTime: FileTime;
   FileTimes: FileTimes;
-  FilesListParams: FilesListParams;
-  FilesListed: FilesListed;
-  FilesRevision: FilesRevision;
-  FilesRevisionParams: FilesRevisionParams;
   FocusDeclined: FocusDeclined;
   FolderInspection: FolderInspection;
   FolderProblem: FolderProblem;
@@ -10347,7 +10291,6 @@ export interface Defs {
   SessionDeleteResult: SessionDeleteResult;
   SessionDraftParams: SessionDraftParams;
   SessionEditLastTurnParams: SessionEditLastTurnParams;
-  SessionFile: SessionFile;
   SessionFolder: SessionFolder;
   SessionHandoff: SessionHandoff;
   SessionKeepQuestionOpenParams: SessionKeepQuestionOpenParams;
@@ -10588,7 +10531,6 @@ export interface Methods {
   "files.create": { params: CreateParams; result: FilePath; };
   "files.delete": { params: FileParams; result: FilePath; };
   "files.inspect": { params: InspectParams; result: PathInfos; };
-  "files.list": { params: FilesListParams; result: FilesListed; };
   "files.listDir": { params: FileParams; result: DirListing; };
   "files.listProjectFiles": { params: ProjectFilesParams; result: ProjectFiles; };
   "files.move": { params: TransferParams; result: FilePath; };
@@ -10765,7 +10707,6 @@ export interface Topics {
   "backend.status": { params: NoParams; snapshot: BackendStatus; event: BackendStatus; kind: "value"; };
   "client.document": { params: ClientDocumentKey; snapshot: ClientDocument; event: ClientDocument; kind: "value"; };
   "client.requests": { params: NoParams; snapshot: PendingClientRequests; event: PendingClientRequests; kind: "value"; };
-  "files.revision": { params: FilesRevisionParams; snapshot: FilesRevision; event: FilesRevision; kind: "value"; };
   "folders": { params: FoldersTopicParams; snapshot: FoldersState; event: FoldersState; kind: "value"; };
   "inbox": { params: InboxTopicParams; snapshot: InboxSnapshot; event: InboxSnapshot; kind: "value"; };
   "machines": { params: NoParams; snapshot: (Machine)[]; event: (Machine)[]; kind: "value"; };
@@ -11059,11 +11000,6 @@ export const METHOD_ATTRS = {
     "webview": true
   },
   "files.inspect": {
-    "command": false,
-    "remote": true,
-    "webview": true
-  },
-  "files.list": {
     "command": false,
     "remote": true,
     "webview": true
@@ -11935,11 +11871,6 @@ export const TOPIC_ATTRS = {
     "kind": "value",
     "webview": true,
     "remote": false
-  },
-  "files.revision": {
-    "kind": "value",
-    "webview": true,
-    "remote": true
   },
   "folders": {
     "kind": "value",

@@ -1,4 +1,4 @@
-use super::files::{Producer, Producers, producer_chip};
+use super::producer::{Producer, Producers, producer_chip};
 use super::*;
 use minicode_ui::a11y::Named;
 use minicode_ui::row_fill::{ROW_FILL_GROUP, row_fill};
@@ -130,7 +130,7 @@ impl SessionOverview {
                                 ),
                         )
                         .children(producer.zip(view.as_ref()).map(|(producer, view)| {
-                            producer_chip(&artifact.id, producer, false, theme, view)
+                            producer_chip(&artifact.id, producer, theme, view)
                         }))
                 },
             ))

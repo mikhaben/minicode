@@ -8,13 +8,6 @@ use minicode_ui::photos::{
 };
 use minicode_ui::viewer::Media;
 
-#[derive(Clone, Copy)]
-pub(super) enum Decode {
-    Full,
-    Thumbnail,
-    ThumbnailWithSource,
-}
-
 pub(super) struct ViewerState {
     viewing: Option<Viewing>,
     focus: minicode_ui::modal::ModalFocus,
@@ -105,7 +98,33 @@ impl SessionView {
 
     pub(super) fn load_images(&mut self, cx: &mut Context<Self>) {
         for file in self.transcript.unloaded_path_images() {
-            self.load_path_image(file, cx);
+            let key = format!("path:{}", file.path.as_deref().expect("a path image"));
+            let previous = self.transcript.set_image(key.clone(), ImageLoad::Loading);
+            release_image_load(previous, cx);
+            let machine = self.machine.clone();
+            cx.spawn(async move |view, cx| {
+                let blob =
+                    crate::composer::attachment_image::read_attachment_blob(machine, file, cx)
+                        .await;
+                let svg = cx.update(|cx| cx.svg_renderer());
+                let decoded = match blob {
+                    Ok(blob) => {
+                        cx.background_spawn(async move { decoded_thumbnail_with_source(blob, svg) })
+                            .await
+                    }
+                    Err(error) => Err(error),
+                };
+                let load = match decoded {
+                    Ok(image) => ImageLoad::Ready(image),
+                    Err(error) => ImageLoad::Failed(error),
+                };
+                let _ = view.update(cx, |view, cx| {
+                    let previous = view.transcript.set_image(key, load);
+                    release_image_load(previous, cx);
+                    cx.notify();
+                });
+            })
+            .detach();
         }
         let note_images = self.transcript.unloaded_note_images();
         let note_set: std::collections::HashSet<String> = note_images.iter().cloned().collect();
@@ -123,89 +142,46 @@ impl SessionView {
             }
         }
         for (blob_id, size, thumbnail_only) in images {
-            let decode = if thumbnail_only {
-                Decode::Thumbnail
-            } else {
-                Decode::Full
-            };
-            self.load_blob_image(blob_id.clone(), blob_id, size, decode, cx);
-        }
-    }
-
-    pub(super) fn load_path_image(&mut self, file: Attachment, cx: &mut Context<Self>) {
-        let key = format!("path:{}", file.path.as_deref().expect("a path image"));
-        let previous = self.transcript.set_image(key.clone(), ImageLoad::Loading);
-        release_image_load(previous, cx);
-        let machine = self.machine.clone();
-        cx.spawn(async move |view, cx| {
-            let blob =
-                crate::composer::attachment_image::read_attachment_blob(machine, file, cx).await;
-            let svg = cx.update(|cx| cx.svg_renderer());
-            let decoded = match blob {
-                Ok(blob) => {
-                    cx.background_spawn(async move { decoded_thumbnail_with_source(blob, svg) })
+            #[cfg(test)]
+            gpui::frame_stats::count("image reads started");
+            let previous = self
+                .transcript
+                .set_image(blob_id.clone(), ImageLoad::Loading);
+            release_image_load(previous, cx);
+            cx.spawn(async move |view, cx| {
+                let read = read_blob(&blob_id, size, MAX_ATTACHMENT_BYTES, |params| {
+                    view.update(cx, |view, cx| view.machine.request::<BlobsRead>(params, cx))
+                        .ok()
+                });
+                let Some(read) = read.await else {
+                    return;
+                };
+                let svg = cx.update(|cx| cx.svg_renderer());
+                let decoded = match read {
+                    Ok(blob) => {
+                        cx.background_spawn(async move {
+                            if thumbnail_only {
+                                decoded_thumbnail(blob, svg)
+                            } else {
+                                decoded_image_with_source(Arc::new(blob), svg)
+                            }
+                        })
                         .await
-                }
-                Err(error) => Err(error),
-            };
-            let load = match decoded {
-                Ok(image) => ImageLoad::Ready(image),
-                Err(error) => ImageLoad::Failed(error),
-            };
-            let _ = view.update(cx, |view, cx| {
-                let previous = view.transcript.set_image(key, load);
-                release_image_load(previous, cx);
-                cx.notify();
-            });
-        })
-        .detach();
-    }
-
-    pub(super) fn load_blob_image(
-        &mut self,
-        key: String,
-        blob_id: String,
-        size: Option<u64>,
-        decode: Decode,
-        cx: &mut Context<Self>,
-    ) {
-        #[cfg(test)]
-        gpui::frame_stats::count("image reads started");
-        let previous = self.transcript.set_image(key.clone(), ImageLoad::Loading);
-        release_image_load(previous, cx);
-        cx.spawn(async move |view, cx| {
-            let read = read_blob(&blob_id, size, MAX_ATTACHMENT_BYTES, |params| {
-                view.update(cx, |view, cx| view.machine.request::<BlobsRead>(params, cx))
-                    .ok()
-            });
-            let Some(read) = read.await else {
-                return;
-            };
-            let svg = cx.update(|cx| cx.svg_renderer());
-            let decoded = match read {
-                Ok(blob) => {
-                    cx.background_spawn(async move {
-                        match decode {
-                            Decode::Full => decoded_image_with_source(Arc::new(blob), svg),
-                            Decode::Thumbnail => decoded_thumbnail(blob, svg),
-                            Decode::ThumbnailWithSource => decoded_thumbnail_with_source(blob, svg),
-                        }
-                    })
-                    .await
-                }
-                Err(error) => Err(error),
-            };
-            let load = match decoded {
-                Ok(image) => ImageLoad::Ready(image),
-                Err(error) => ImageLoad::Failed(error),
-            };
-            let _ = view.update(cx, |view, cx| {
-                let previous = view.transcript.set_image(key, load);
-                release_image_load(previous, cx);
-                cx.notify();
-            });
-        })
-        .detach();
+                    }
+                    Err(error) => Err(error),
+                };
+                let load = match decoded {
+                    Ok(image) => ImageLoad::Ready(image),
+                    Err(error) => ImageLoad::Failed(error),
+                };
+                let _ = view.update(cx, |view, cx| {
+                    let previous = view.transcript.set_image(blob_id, load);
+                    release_image_load(previous, cx);
+                    cx.notify();
+                });
+            })
+            .detach();
+        }
     }
 
     pub(super) fn load_links(&mut self, cx: &mut Context<Self>) {

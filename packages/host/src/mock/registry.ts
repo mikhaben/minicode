@@ -34,7 +34,6 @@ import { notificationsDomain } from "./domains/notifications";
 import { pushDomain } from "./domains/push";
 import { agentsDomain } from "./domains/agents";
 import { artifactsDomain } from "./domains/artifacts";
-import { sessionFilesDomain } from "./domains/sessionFiles";
 import { objectivesDomain } from "./domains/objectives";
 import { sessionNotesDomain } from "./domains/sessionNotes";
 import { minibotDomain } from "./domains/minibot";
@@ -48,7 +47,7 @@ type MockMethodName = Exclude<WebviewMethodName, "client.respond">;
 // Client requests use onClientRequest in-process, not the connector's wire topic.
 type MockTopicName = Exclude<TopicName, "client.requests">;
 
-export const domains: MockDomain[] = [backendDomain, permissionsDomain, monitorDomain, machinesDomain, environmentsDomain, lifecycleDomain, settingsDomain, accountsDomain, usageDomain, providersDomain, notesDomain, skillsDomain, pluginsDomain, mcpDomain, filesDomain, gitDomain, textRunsDomain, searchDomain, projectsDomain, sessionsDomain, foldersDomain, pinsDomain, blobsDomain, documentsDomain, modelsDomain, commandsDomain, inboxDomain, presentationDomain, terminalsDomain, checkpointsDomain, worktreesDomain, automationsDomain, notificationsDomain, pushDomain, agentsDomain, artifactsDomain, sessionFilesDomain, objectivesDomain, sessionNotesDomain, minibotDomain];
+export const domains: MockDomain[] = [backendDomain, permissionsDomain, monitorDomain, machinesDomain, environmentsDomain, lifecycleDomain, settingsDomain, accountsDomain, usageDomain, providersDomain, notesDomain, skillsDomain, pluginsDomain, mcpDomain, filesDomain, gitDomain, textRunsDomain, searchDomain, projectsDomain, sessionsDomain, foldersDomain, pinsDomain, blobsDomain, documentsDomain, modelsDomain, commandsDomain, inboxDomain, presentationDomain, terminalsDomain, checkpointsDomain, worktreesDomain, automationsDomain, notificationsDomain, pushDomain, agentsDomain, artifactsDomain, objectivesDomain, sessionNotesDomain, minibotDomain];
 export function createSlices(scenario: ScenarioName, workspace?: string, world: FixtureWorld = localWorld(scenario)): MockSlices {
   return Object.assign({}, ...domains.map((domain) => domain.createSlice(scenario, workspace, world))) as MockSlices;
 }
@@ -65,7 +64,7 @@ export function methodHandlers(): MockDomain["methods"] {
     ...commandsDomain.methods, ...inboxDomain.methods, ...presentationDomain.methods,
     ...terminalsDomain.methods, ...checkpointsDomain.methods, ...worktreesDomain.methods,
     ...automationsDomain.methods, ...notificationsDomain.methods, ...pushDomain.methods, ...agentsDomain.methods,
-    ...artifactsDomain.methods, ...sessionFilesDomain.methods, ...objectivesDomain.methods, ...sessionNotesDomain.methods, ...minibotDomain.methods,
+    ...artifactsDomain.methods, ...objectivesDomain.methods, ...sessionNotesDomain.methods, ...minibotDomain.methods,
   } satisfies { [M in MockMethodName]: MethodHandler<M> };
   return Object.assign(methods, ...domains.map(domain => domain.methods));
 }
@@ -82,7 +81,7 @@ export function topicHandlers(): MockDomain["topics"] {
     ...commandsDomain.topics, ...inboxDomain.topics, ...presentationDomain.topics,
     ...terminalsDomain.topics, ...checkpointsDomain.topics, ...worktreesDomain.topics,
     ...automationsDomain.topics, ...notificationsDomain.topics, ...agentsDomain.topics,
-    ...artifactsDomain.topics, ...sessionFilesDomain.topics, ...sessionNotesDomain.topics, ...minibotDomain.topics,
+    ...artifactsDomain.topics, ...sessionNotesDomain.topics, ...minibotDomain.topics,
   } satisfies { [T in MockTopicName]: TopicHandler<T> };
   return Object.assign(topics, ...domains.map(domain => domain.topics));
 }

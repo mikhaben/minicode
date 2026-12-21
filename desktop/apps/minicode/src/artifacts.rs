@@ -6,11 +6,11 @@ use gpui::{
 };
 use minicode_connection::link::CommandError;
 use minicode_connection::minicode_client::Step;
+use minicode_connection::minicode_protocol::ErrorCode;
 use minicode_connection::minicode_protocol::artifacts::{
     Artifact, ArtifactIdParams, ArtifactKind, ArtifactsGet, ArtifactsRevisionParams,
     ArtifactsRevisionTopic,
 };
-use minicode_connection::minicode_protocol::{ErrorCode, Topic};
 use minicode_markdown::Document;
 use minicode_ui::code_block::CodePath;
 use minicode_ui::document::DocumentList;
@@ -64,16 +64,7 @@ pub fn on_each_revision<V: 'static>(
     cx: &mut Context<V>,
     read: impl Fn(&mut V, &mut Context<V>) + 'static,
 ) -> Task<()> {
-    on_each_step::<ArtifactsRevisionTopic, V>(machine, ArtifactsRevisionParams {}, cx, read)
-}
-
-pub fn on_each_step<T: Topic, V: 'static>(
-    machine: &Machine,
-    params: T::Params,
-    cx: &mut Context<V>,
-    read: impl Fn(&mut V, &mut Context<V>) + 'static,
-) -> Task<()> {
-    let subscribed = machine.subscribe::<T>(params, cx);
+    let subscribed = machine.subscribe::<ArtifactsRevisionTopic>(ArtifactsRevisionParams {}, cx);
     cx.spawn(async move |entity, cx| {
         let Ok(mut subscription) = subscribed else {
             return;
