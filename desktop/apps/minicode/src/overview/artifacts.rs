@@ -1,3 +1,4 @@
+use super::files::{Producer, Producers, producer_chip};
 use super::*;
 use minicode_ui::a11y::Named;
 use minicode_ui::row_fill::{ROW_FILL_GROUP, row_fill};
@@ -7,20 +8,24 @@ pub(super) struct ArtifactRow {
     artifact: ArtifactSummary,
     meta: String,
     source: ArtifactTabSource,
+    producer: Option<Producer>,
 }
 
 pub(super) fn artifact_rows(view: &SessionView) -> Vec<ArtifactRow> {
     let own = &view.key().session_id;
     let env = crate::scope::unscoped(view.row_id()).0;
     let senders = view.transcript().senders();
+    let producers = Producers::of(view);
     view.artifacts()
         .iter()
         .map(|artifact| {
             let label = artifact_label(artifact.kind);
-            let writer = (artifact.session_id != *own)
+            let producer = producers.of_session(&artifact.session_id);
+            let writer = (artifact.session_id != *own && producer.is_none())
                 .then(|| senders.get(&artifact.session_id))
                 .flatten();
             ArtifactRow {
+                producer,
                 meta: match writer {
                     Some(writer) => format!("{label} · {}", writer.title),
                     None => label.to_owned(),
@@ -44,6 +49,7 @@ impl SessionOverview {
         theme: &Theme,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
+        let view = self.view.as_ref().map(Entity::downgrade);
         div()
             .flex()
             .flex_col()
@@ -53,6 +59,7 @@ impl SessionOverview {
                      artifact,
                      meta,
                      source,
+                     producer,
                  }| {
                     let label = artifact_label(artifact.kind);
                     let selector = format!("overview-artifact-{}", artifact.id);
@@ -122,6 +129,9 @@ impl SessionOverview {
                                         .child(meta),
                                 ),
                         )
+                        .children(producer.zip(view.as_ref()).map(|(producer, view)| {
+                            producer_chip(&artifact.id, producer, false, theme, view)
+                        }))
                 },
             ))
     }

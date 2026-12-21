@@ -24,7 +24,7 @@ use minicode_ui::code_block::CodePath;
 use minicode_ui::field::Field;
 use minicode_ui::file_icon::file_type_icon;
 use minicode_ui::glass_pill::{glass_pill, glass_pill_button};
-use minicode_ui::icon::{HugeIcon, Icon};
+use minicode_ui::icon::{Glyph, HugeIcon, Icon, LucideIcon};
 use minicode_ui::motion::{self, CubicBezier, Rate};
 use minicode_ui::tooltip::tooltip;
 use minicode_ui::{IconButton, theme};
@@ -68,6 +68,7 @@ mod artifacts;
 pub(crate) mod automations;
 mod change_rows;
 pub(crate) mod changes;
+mod files;
 mod objectives;
 pub(crate) mod side_panel;
 
@@ -77,14 +78,16 @@ pub enum Section {
     Automations,
     Agents,
     Artifacts,
+    Files,
     Changes,
 }
 
-pub const SECTIONS: [Section; 5] = [
+pub const SECTIONS: [Section; 6] = [
     Section::Objectives,
     Section::Automations,
     Section::Agents,
     Section::Artifacts,
+    Section::Files,
     Section::Changes,
 ];
 
@@ -95,17 +98,19 @@ impl Section {
             Section::Automations => "Automations",
             Section::Agents => "Agents",
             Section::Artifacts => "Artifacts",
+            Section::Files => "Files",
             Section::Changes => "Changes",
         }
     }
 
-    fn icon(self) -> HugeIcon {
+    fn icon(self) -> Glyph {
         match self {
-            Section::Objectives => HugeIcon::Target,
-            Section::Automations => minicode_ui::icon::AUTOMATION_ICON,
-            Section::Agents => HugeIcon::Bot,
-            Section::Artifacts => HugeIcon::File,
-            Section::Changes => HugeIcon::FileDiff,
+            Section::Objectives => HugeIcon::Target.into(),
+            Section::Automations => minicode_ui::icon::AUTOMATION_ICON.into(),
+            Section::Agents => HugeIcon::Bot.into(),
+            Section::Artifacts => HugeIcon::File.into(),
+            Section::Files => LucideIcon::Image.into(),
+            Section::Changes => HugeIcon::FileDiff.into(),
         }
     }
 
@@ -115,6 +120,7 @@ impl Section {
             Section::Automations => "automations",
             Section::Agents => "agents",
             Section::Artifacts => "artifacts",
+            Section::Files => "files",
             Section::Changes => "changes",
         }
     }
@@ -126,6 +132,7 @@ pub struct Counts {
     pub automations: usize,
     pub agents: usize,
     pub artifacts: usize,
+    pub files: usize,
     pub changes: usize,
 }
 
@@ -136,6 +143,7 @@ impl Counts {
             Section::Automations => self.automations,
             Section::Agents => self.agents,
             Section::Artifacts => self.artifacts,
+            Section::Files => self.files,
             Section::Changes => self.changes,
         }
     }
@@ -482,6 +490,7 @@ impl SessionOverview {
             automations: view.linked_automations(cx).len(),
             changes: changed_files(view, cx).1.len(),
             artifacts: view.artifacts().len(),
+            files: view.files().len(),
             agents: agents::agent_count(view),
         }
     }
@@ -784,6 +793,10 @@ impl Render for SessionOverview {
                 |body, view| {
                     body.child(self.render_artifacts(artifact_rows(view.read(cx)), &theme, cx))
                 },
+            )
+            .when_some(
+                self.view.clone().filter(|_| shown == Section::Files),
+                |body, view| body.child(self.render_files(&view, &theme, cx)),
             );
         let editor = self.editor.as_ref().map(|editing| editing.editor.clone());
         self.panel
@@ -840,5 +853,25 @@ mod tests {
         };
         assert_eq!(counts.tabs(), [Section::Objectives, Section::Artifacts]);
         assert_eq!(counts.non_empty(), [Section::Artifacts]);
+    }
+
+    #[test]
+    fn the_files_tab_sits_between_artifacts_and_changes() {
+        let counts = Counts {
+            artifacts: 1,
+            files: 3,
+            changes: 1,
+            ..Counts::default()
+        };
+        assert_eq!(
+            counts.tabs(),
+            [
+                Section::Objectives,
+                Section::Artifacts,
+                Section::Files,
+                Section::Changes
+            ]
+        );
+        assert_eq!(counts.of(Section::Files), 3);
     }
 }
