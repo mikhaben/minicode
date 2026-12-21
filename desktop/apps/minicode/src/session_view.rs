@@ -102,7 +102,7 @@ mod feed;
 mod file_drop;
 mod files;
 pub use feed::{EMPTY_HEADING, empty_column, empty_heading};
-pub(crate) use files::image_key;
+pub(crate) use files::{file_image, image_key};
 mod turn_history;
 pub use turn_history::{TURN_HISTORY, TurnHistory};
 mod autoscroll;

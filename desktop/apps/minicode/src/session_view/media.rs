@@ -8,6 +8,13 @@ use minicode_ui::photos::{
 };
 use minicode_ui::viewer::Media;
 
+#[derive(Clone, Copy)]
+pub(super) enum Decode {
+    Full,
+    Thumbnail,
+    ThumbnailWithSource,
+}
+
 pub(super) struct ViewerState {
     viewing: Option<Viewing>,
     focus: minicode_ui::modal::ModalFocus,
@@ -116,7 +123,12 @@ impl SessionView {
             }
         }
         for (blob_id, size, thumbnail_only) in images {
-            self.load_blob_image(blob_id, size, thumbnail_only, cx);
+            let decode = if thumbnail_only {
+                Decode::Thumbnail
+            } else {
+                Decode::Full
+            };
+            self.load_blob_image(blob_id.clone(), blob_id, size, decode, cx);
         }
     }
 
@@ -151,16 +163,15 @@ impl SessionView {
 
     pub(super) fn load_blob_image(
         &mut self,
+        key: String,
         blob_id: String,
         size: Option<u64>,
-        thumbnail_only: bool,
+        decode: Decode,
         cx: &mut Context<Self>,
     ) {
         #[cfg(test)]
         gpui::frame_stats::count("image reads started");
-        let previous = self
-            .transcript
-            .set_image(blob_id.clone(), ImageLoad::Loading);
+        let previous = self.transcript.set_image(key.clone(), ImageLoad::Loading);
         release_image_load(previous, cx);
         cx.spawn(async move |view, cx| {
             let read = read_blob(&blob_id, size, MAX_ATTACHMENT_BYTES, |params| {
@@ -174,10 +185,10 @@ impl SessionView {
             let decoded = match read {
                 Ok(blob) => {
                     cx.background_spawn(async move {
-                        if thumbnail_only {
-                            decoded_thumbnail(blob, svg)
-                        } else {
-                            decoded_image_with_source(Arc::new(blob), svg)
+                        match decode {
+                            Decode::Full => decoded_image_with_source(Arc::new(blob), svg),
+                            Decode::Thumbnail => decoded_thumbnail(blob, svg),
+                            Decode::ThumbnailWithSource => decoded_thumbnail_with_source(blob, svg),
                         }
                     })
                     .await
@@ -189,7 +200,7 @@ impl SessionView {
                 Err(error) => ImageLoad::Failed(error),
             };
             let _ = view.update(cx, |view, cx| {
-                let previous = view.transcript.set_image(blob_id, load);
+                let previous = view.transcript.set_image(key, load);
                 release_image_load(previous, cx);
                 cx.notify();
             });

@@ -362,3 +362,36 @@ fn a_child_agent_file_and_artifact_carry_its_chip_which_opens_its_tab_and_own_it
         "the chip opens the agent, not the artifact: {events:?}"
     );
 }
+
+#[gpui::test]
+fn a_files_listing_loads_under_its_own_key_and_leaves_the_feed_its_full_resolution_read(
+    cx: &mut gpui::TestAppContext,
+) {
+    let mut opened = opened(cx);
+    list(&mut opened, files(vec![generated("s-1", "x", 1024)]));
+    opened.view.read_with(opened.cx, |view, _| {
+        assert!(view.transcript.image("blob-x").is_none());
+        assert!(view.transcript.image("files:blob-x").is_some());
+    });
+    opened.view.update(opened.cx, |view, cx| {
+        view.step(
+            snapshot(json!([
+                { "role": "user", "id": "u1", "text": "Draw it",
+                  "turn": { "runId": "r1", "state": "settled" } },
+                { "role": "image", "id": "x",
+                  "image": { "blobId": "blob-x", "name": "generated-image",
+                             "mimeType": "image/png", "size": 1024 } },
+                { "role": "assistant", "id": "a1", "text": "Here it is." }
+            ])),
+            cx,
+        )
+    });
+    settle(opened.cx);
+    assert!(
+        opened.view.read_with(opened.cx, |view, _| view
+            .transcript
+            .image("blob-x")
+            .is_some()),
+        "the feed reads the image itself instead of reusing the Files thumbnail"
+    );
+}

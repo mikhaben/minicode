@@ -1,6 +1,7 @@
+use super::media::Decode;
 use super::*;
 use crate::artifacts::on_each_step;
-use crate::transcript::sent_photo_key;
+use crate::transcript::{Transcript, sent_photo_key};
 use minicode_connection::minicode_protocol::files::{
     FilesList, FilesListParams, FilesRevisionParams, FilesRevisionTopic, SessionFile,
 };
@@ -34,6 +35,24 @@ pub(crate) fn image_key(file: &SessionFile) -> Option<String> {
         (None, Some(attachment)) => sent_photo_key(attachment),
         (None, None) => None,
     }
+}
+
+const OWN_KEY: &str = "files:";
+
+fn own_key(key: &str) -> String {
+    format!("{OWN_KEY}{key}")
+}
+
+pub(crate) fn file_image<'a>(
+    transcript: &'a Transcript,
+    file: &SessionFile,
+) -> Option<&'a ImageLoad> {
+    let key = image_key(file)?;
+    let shared = transcript.image(&key);
+    if matches!(shared, Some(ImageLoad::Ready(_))) {
+        return shared;
+    }
+    transcript.image(&own_key(&key)).or(shared)
 }
 
 fn same(file: &SessionFile, session_id: &str, block_id: &str, index: u32) -> bool {
@@ -108,22 +127,29 @@ impl SessionView {
             .files
             .listed
             .iter()
-            .filter_map(|file| Some((image_key(file)?, file)))
-            .filter(|(key, _)| self.transcript.image(key).is_none())
-            .map(|(key, file)| (key, file.clone()))
+            .filter(|file| file_image(&self.transcript, file).is_none())
+            .filter_map(|file| Some((image_key(file)?, file.clone())))
             .collect();
         for (key, file) in wanted {
-            if self.transcript.image(&key).is_some() {
+            if file_image(&self.transcript, &file).is_some() {
                 continue;
             }
-            match (file.image, file.attachment) {
-                (Some(image), _) => self.load_blob_image(key, Some(image.size), false, cx),
-                (None, Some(attachment)) if attachment.blob_id.is_some() => {
-                    self.load_blob_image(key, Some(attachment.size), true, cx)
+            let size = match (file.image, file.attachment) {
+                (Some(image), _) => image.size,
+                (None, Some(attachment)) if attachment.blob_id.is_some() => attachment.size,
+                (None, Some(attachment)) => {
+                    self.load_path_image(attachment, cx);
+                    continue;
                 }
-                (None, Some(attachment)) => self.load_path_image(attachment, cx),
-                (None, None) => {}
-            }
+                (None, None) => continue,
+            };
+            self.load_blob_image(
+                own_key(&key),
+                key,
+                Some(size),
+                Decode::ThumbnailWithSource,
+                cx,
+            );
         }
     }
 
@@ -131,9 +157,7 @@ impl SessionView {
         let mut start = None;
         let mut items = Vec::new();
         for file in &self.files.listed {
-            let Some(ImageLoad::Ready(decoded)) =
-                image_key(file).and_then(|key| self.transcript.image(&key))
-            else {
+            let Some(ImageLoad::Ready(decoded)) = file_image(&self.transcript, file) else {
                 continue;
             };
             if same(file, session_id, block_id, index) {

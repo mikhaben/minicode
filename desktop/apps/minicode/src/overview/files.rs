@@ -2,9 +2,7 @@ use super::*;
 use gpui::ObjectFit;
 use gpui::WeakEntity;
 use minicode_app_client::rules::agent_tree::AgentTreeRow;
-use minicode_app_client::rules::attachments::{
-    MAX_ATTACHMENT_BYTES, attachment_meta, format_file_size,
-};
+use minicode_app_client::rules::attachments::{MAX_ATTACHMENT_BYTES, format_file_size};
 use minicode_connection::minicode_protocol::auth::DeviceKind;
 use minicode_connection::minicode_protocol::files::SessionFile;
 use minicode_connection::minicode_protocol::sessions::{Attachment, AttachmentKind};
@@ -12,16 +10,15 @@ use minicode_ui::draft_files::DraftFile;
 use minicode_ui::photos::{Decoded, FileRef, ImageLoad};
 use minicode_ui::row_fill::{ROW_FILL_GROUP, row_fill};
 
+use crate::composer::cards::card_meta;
 use crate::composer_files::FROM_A_PHONE;
 use crate::scope::Scope;
-use crate::session_view::image_key;
+use crate::session_view::{file_image, image_key};
+use minicode_ui::file_icon::folder_type_icon;
 
 const TILE_GAP: f32 = 4.;
 const GRID_BELOW: f32 = 12.;
-const ROWS_GAP: f32 = 6.;
-const FILE_ROW: f32 = 48.;
-const FILE_FACE: f32 = 36.;
-const FILE_ICON: f32 = 18.;
+const ROW_GAP: f32 = 1.;
 const STATE_ICON: f32 = 16.;
 const INSET: f32 = 4.;
 const MARK: f32 = 18.;
@@ -93,7 +90,13 @@ pub(super) fn producer_chip(
         .text_step(META_TEXT)
         .text_color(theme.text_secondary)
         .child(Icon::new(HugeIcon::Bot, px(CHIP_ICON), theme.text_tertiary))
-        .child(div().min_w_0().truncate().underline().child(title.clone()))
+        .child(
+            div()
+                .min_w_0()
+                .truncate()
+                .when(opens.is_some(), |title| title.underline())
+                .child(title.clone()),
+        )
         .when_some(opens, |chip, row_id| {
             chip.named(Role::Button, format!("Open {title}"))
                 .reachable(minicode_ui::focus::minicode_outline(theme))
@@ -120,10 +123,10 @@ fn tile_of<'a>(file: &SessionFile, view: &'a SessionView) -> Tile<'a> {
     if size(file) > MAX_ATTACHMENT_BYTES {
         return Tile::Over;
     }
-    let Some(key) = image_key(file) else {
+    if image_key(file).is_none() {
         return Tile::Unavailable(None);
-    };
-    match view.transcript().image(&key) {
+    }
+    match file_image(view.transcript(), file) {
         None | Some(ImageLoad::Loading) => Tile::Loading,
         Some(ImageLoad::Ready(decoded)) => Tile::Ready(decoded),
         Some(ImageLoad::Failed(error)) => Tile::Unavailable(Some(error)),
@@ -204,8 +207,8 @@ impl SessionOverview {
             div()
                 .flex()
                 .flex_col()
-                .gap(px(ROWS_GAP))
-                .when(listed, |files| files.mt(px(ROWS_GAP)))
+                .gap(px(ROW_GAP))
+                .when(listed, |files| files.mt(px(ROW_GAP)))
                 .children(rows)
         });
         let list = (listed || files.is_some()).then(|| {
@@ -309,8 +312,9 @@ fn tile(
                 vec![div().child("Unavailable").into_any_element()],
             )),
     };
+    let phone = from_phone(file);
     frame
-        .when(from_phone(file), |frame| {
+        .when(phone, |frame| {
             frame.child(
                 div()
                     .id(SharedString::from(format!("overview-phone-{key}")))
@@ -340,7 +344,7 @@ fn tile(
                 div()
                     .absolute()
                     .left(px(INSET))
-                    .right(px(INSET))
+                    .right(px(if phone { INSET + MARK + INSET } else { INSET }))
                     .bottom(px(INSET))
                     .flex()
                     .child(producer_chip(&key, producer, true, theme, view)),
@@ -358,27 +362,28 @@ fn file_row(
 ) -> AnyElement {
     let key = file_key(file);
     let selector = format!("overview-file-{key}");
-    let plays = DraftFile::from_attachment(attachment.clone()).opens_as_video();
-    let phone = from_phone(file);
-    let meta = attachment_meta(&attachment.name, attachment.size);
-    let hover = theme.fill_hover;
+    let draft = DraftFile::from_attachment(attachment.clone());
+    let plays = draft.opens_as_video();
+    let icon = if draft.is_folder() {
+        folder_type_icon(&attachment.name, px(ICON))
+    } else {
+        file_type_icon(&attachment.name, px(ICON))
+    };
+    let meta = card_meta(&draft, None);
+    let hover = theme.fill_subtle;
     div()
         .id(SharedString::from(selector.clone()))
         .debug_selector(move || selector.clone())
-        .relative()
-        .group(ROW_FILL_GROUP)
         .flex()
         .w_full()
         .min_w_0()
         .items_center()
-        .gap(px(9.))
-        .h(px(FILE_ROW))
-        .pl(px(6.))
-        .pr(px(12.))
-        .rounded(RADIUS_DESKTOP.md)
-        .bg(theme.fill_subtle)
-        .border_1()
-        .border_color(theme.stroke_control)
+        .gap(px(10.))
+        .rounded(RADIUS_DESKTOP.sm)
+        .px(px(8.))
+        .py(px(8.))
+        .relative()
+        .group(ROW_FILL_GROUP)
         .tooltip(tooltip(attachment.name.clone()))
         .when(plays, |row| {
             let (played, view) = (attachment.clone(), view.clone());
@@ -387,7 +392,7 @@ fn file_row(
                 .cursor_pointer()
                 .child(
                     row_fill()
-                        .rounded(RADIUS_DESKTOP.md)
+                        .rounded(RADIUS_DESKTOP.sm)
                         .group_hover(ROW_FILL_GROUP, move |style| style.bg(hover)),
                 )
                 .on_click(move |_, _, cx| {
@@ -398,12 +403,12 @@ fn file_row(
             div()
                 .flex()
                 .flex_none()
-                .size(px(FILE_FACE))
+                .size(px(ARTIFACT_ICON_BOX))
                 .items_center()
                 .justify_center()
                 .rounded(RADIUS_DESKTOP.sm)
-                .bg(theme.fill_control)
-                .child(file_type_icon(&attachment.name, px(FILE_ICON))),
+                .bg(theme.fill_hover)
+                .child(icon),
         )
         .child(
             div()
@@ -415,7 +420,8 @@ fn file_row(
                     div()
                         .truncate()
                         .text_step(ROW_TEXT)
-                        .text_color(theme.text)
+                        .line_height(px(ROW_LINE))
+                        .text_color(theme.text_secondary)
                         .child(attachment.name.clone()),
                 )
                 .child(
@@ -425,14 +431,20 @@ fn file_row(
                         .items_center()
                         .gap(px(3.))
                         .text_step(META_TEXT)
+                        .line_height(px(META_LINE))
                         .text_color(theme.text_faint)
-                        .when(phone, |meta| {
-                            meta.child(Icon::new(
-                                HugeIcon::Smartphone,
-                                px(META_ICON),
-                                theme.text_faint,
-                            ))
-                            .child("From phone ·")
+                        .when(from_phone(file), |meta| {
+                            meta.child(
+                                div()
+                                    .id(SharedString::from(format!("overview-row-phone-{key}")))
+                                    .flex_none()
+                                    .named(Role::Image, FROM_A_PHONE)
+                                    .child(Icon::new(
+                                        HugeIcon::Smartphone,
+                                        px(META_ICON),
+                                        theme.text_faint,
+                                    )),
+                            )
                         })
                         .child(div().truncate().child(meta)),
                 ),
