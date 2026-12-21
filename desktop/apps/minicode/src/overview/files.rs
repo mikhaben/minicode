@@ -1,12 +1,13 @@
 use super::*;
+use gpui::ObjectFit;
 use gpui::WeakEntity;
-use gpui::{ImageSource, ObjectFit, img};
 use minicode_app_client::rules::agent_tree::AgentTreeRow;
 use minicode_app_client::rules::attachments::{
     MAX_ATTACHMENT_BYTES, attachment_meta, format_file_size,
 };
+use minicode_connection::minicode_protocol::auth::DeviceKind;
 use minicode_connection::minicode_protocol::files::SessionFile;
-use minicode_connection::minicode_protocol::sessions::{Attachment, AttachmentKind, DeviceKind};
+use minicode_connection::minicode_protocol::sessions::{Attachment, AttachmentKind};
 use minicode_ui::draft_files::DraftFile;
 use minicode_ui::photos::{Decoded, FileRef, ImageLoad};
 use minicode_ui::row_fill::{ROW_FILL_GROUP, row_fill};
@@ -257,7 +258,7 @@ fn tile(
                 .reachable(minicode_ui::focus::minicode_outline(theme))
                 .cursor_pointer()
                 .child(
-                    img(ImageSource::Render(decoded.thumbnail()))
+                    minicode_ui::photos::decoded_img(decoded.thumbnail())
                         .absolute()
                         .inset_0()
                         .size_full()
@@ -303,6 +304,10 @@ fn tile(
             frame.child(
                 div()
                     .id(SharedString::from(format!("overview-phone-{key}")))
+                    .debug_selector({
+                        let selector = format!("overview-phone-{key}");
+                        move || selector.clone()
+                    })
                     .named(Role::Image, FROM_A_PHONE)
                     .absolute()
                     .right(px(INSET))

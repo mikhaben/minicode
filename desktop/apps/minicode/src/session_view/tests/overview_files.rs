@@ -86,11 +86,7 @@ fn the_files_tab_shows_only_once_files_exist_and_counts_every_file(cx: &mut gpui
     let mut opened = opened(cx);
     open_overview(&mut opened);
     assert!(opened.cx.debug_bounds("overview-tab-files").is_none());
-    let counts = |opened: &mut Opened| {
-        opened
-            .view
-            .read_with(opened.cx, |view, cx| SessionOverview::counts(view, cx))
-    };
+    let counts = |opened: &mut Opened| opened.view.read_with(opened.cx, SessionOverview::counts);
     assert!(!counts(&mut opened).tabs().contains(&Section::Files));
     ready(&mut opened, &["blob-a"]);
     list(
@@ -208,6 +204,7 @@ fn the_second_tile_opens_the_viewer_on_every_ready_panel_image_starting_at_it(
 #[gpui::test]
 fn oversized_loading_and_unavailable_images_draw_their_state_tiles(cx: &mut gpui::TestAppContext) {
     let mut opened = opened(cx);
+    opened.cx.simulate_a11y_activation();
     open_overview(&mut opened);
     opened.view.update(opened.cx, |view, _| {
         view.transcript
@@ -269,6 +266,7 @@ fn a_child_agent_file_and_artifact_carry_its_chip_which_opens_its_tab_and_own_it
     cx: &mut gpui::TestAppContext,
 ) {
     let mut opened = opened(cx);
+    opened.cx.simulate_a11y_activation();
     with_icon_worker(&mut opened);
     opened.view.update(opened.cx, |view, cx| {
         view.artifacts = serde_json::from_value(json!([
