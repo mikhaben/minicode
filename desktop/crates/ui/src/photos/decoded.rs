@@ -16,8 +16,8 @@ pub struct Decoded {
     pub height: f32,
     thumbnail: Option<Arc<RenderImage>>,
     still: Option<Arc<RenderImage>>,
-    thumbnail_only: bool,
-    encoded_source: Option<Arc<Blob>>,
+    pub(super) thumbnail_only: bool,
+    pub(super) encoded_source: Option<Arc<Blob>>,
 }
 
 impl Decoded {

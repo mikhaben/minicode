@@ -1,10 +1,12 @@
 use std::sync::Arc;
 
 use super::*;
+use crate::photos::PREVIEW_PIXELS;
+use crate::transcript::ImageFit;
 use minicode_app_client::rules::blobs::Blob;
 use minicode_ui::photos::{
-    decoded_image_with_source, decoded_thumbnail, decoded_thumbnail_with_source,
-    release_unused_image,
+    decoded_image_with_source, decoded_preview_with_source, decoded_thumbnail,
+    decoded_thumbnail_with_source, release_unused_image,
 };
 use minicode_ui::viewer::Media;
 
@@ -47,6 +49,18 @@ impl ViewerState {
 fn release_image_load(load: Option<ImageLoad>, cx: &mut App) {
     if let Some(ImageLoad::Ready(decoded)) = load {
         decoded.release_from_atlas(cx);
+    }
+}
+
+pub(super) fn decoded_request(
+    blob: Blob,
+    fit: ImageFit,
+    svg: gpui::SvgRenderer,
+) -> Result<minicode_ui::photos::Decoded, String> {
+    match fit {
+        ImageFit::Thumbnail => decoded_thumbnail(blob, svg),
+        ImageFit::Preview => decoded_preview_with_source(Arc::new(blob), svg, PREVIEW_PIXELS),
+        ImageFit::Full => decoded_image_with_source(Arc::new(blob), svg),
     }
 }
 
@@ -130,18 +144,22 @@ impl SessionView {
         let note_set: std::collections::HashSet<String> = note_images.iter().cloned().collect();
         let mut seen = std::collections::HashSet::new();
         let mut images = Vec::new();
-        for (id, size, thumbnail_only) in self.transcript.unloaded_image_requests() {
+        for (id, size, fit) in self.transcript.unloaded_image_requests() {
             if seen.insert(id.clone()) {
-                let thumbnail_only = thumbnail_only && !note_set.contains(&id);
-                images.push((id, Some(size), thumbnail_only));
+                let fit = if note_set.contains(&id) {
+                    ImageFit::Full
+                } else {
+                    fit
+                };
+                images.push((id, Some(size), fit));
             }
         }
         for id in note_images {
             if seen.insert(id.clone()) {
-                images.push((id, None, false));
+                images.push((id, None, ImageFit::Full));
             }
         }
-        for (blob_id, size, thumbnail_only) in images {
+        for (blob_id, size, fit) in images {
             #[cfg(test)]
             gpui::frame_stats::count("image reads started");
             let previous = self
@@ -159,14 +177,8 @@ impl SessionView {
                 let svg = cx.update(|cx| cx.svg_renderer());
                 let decoded = match read {
                     Ok(blob) => {
-                        cx.background_spawn(async move {
-                            if thumbnail_only {
-                                decoded_thumbnail(blob, svg)
-                            } else {
-                                decoded_image_with_source(Arc::new(blob), svg)
-                            }
-                        })
-                        .await
+                        cx.background_spawn(async move { decoded_request(blob, fit, svg) })
+                            .await
                     }
                     Err(error) => Err(error),
                 };

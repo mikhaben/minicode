@@ -20,6 +20,11 @@ const PAD_X: f32 = 16.;
 const PAD_Y: f32 = 12.;
 const PREVIEW_WIDTH: f32 = 360.;
 const PREVIEW_HEIGHT: f32 = 240.;
+const PREVIEW_BACKING_SCALE: f32 = 2.;
+pub const PREVIEW_PIXELS: (u32, u32) = (
+    (PREVIEW_WIDTH * PREVIEW_BACKING_SCALE) as u32,
+    (PREVIEW_HEIGHT * PREVIEW_BACKING_SCALE) as u32,
+);
 const TEXT_SIZE: TextStep = PX_12;
 const CAPTION_TOP: f32 = 4.;
 const CAPTION_GAP: f32 = 8.;

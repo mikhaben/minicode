@@ -2,9 +2,11 @@ use super::animation_perf_tests::{
     OpenSession, WORKING_SESSIONS, measure_ticks, working_workspace, workspace_with,
 };
 use gpui::AnyWindowHandle;
+use minicode_app_client::rules::blobs::Blob;
 use minicode_connection::minicode_protocol::sessions::HostSession;
 use minicode_ui::photos::{Decoded, ImageLoad};
 use serde_json::json;
+use std::rc::Rc;
 use std::sync::Arc;
 
 const TURNS: usize = 15;
@@ -327,5 +329,192 @@ fn sent_screenshots_upload_thumbnails_rather_than_full_pixels() {
         "the two sent screenshots uploaded {uploaded} bytes, at least one full {}x{} screenshot ({full_bytes} bytes)",
         SHOT.0,
         SHOT.1
+    );
+}
+
+const GENERATED_TURNS: usize = 200;
+const GENERATED_EVERY: usize = 5;
+const GENERATED_SIZES: [(u32, u32); 3] = [(1536, 1024), (1024, 1024), (1024, 1536)];
+
+fn generated_group(turn: usize) -> usize {
+    match turn % GENERATED_EVERY {
+        2 => [2, 3, 4, 1][(turn / GENERATED_EVERY) % 4],
+        _ => 0,
+    }
+}
+
+fn generated_png(seed: usize) -> Vec<u8> {
+    let (width, height) = GENERATED_SIZES[seed];
+    let pixels = image::RgbaImage::from_fn(width, height, |x, y| {
+        image::Rgba([
+            (x % 251) as u8,
+            (y % 241) as u8,
+            ((x ^ y) as usize + seed) as u8,
+            255,
+        ])
+    });
+    let mut bytes = Vec::new();
+    pixels
+        .write_to(
+            &mut std::io::Cursor::new(&mut bytes),
+            image::ImageFormat::Png,
+        )
+        .expect("encode a synthetic generated image");
+    bytes
+}
+
+fn generated_image_session(turns: usize, images: bool, encoded: &[Vec<u8>]) -> HostSession {
+    let mut blocks = Vec::new();
+    for turn in 0..turns {
+        blocks.push(json!({"role":"user","id":format!("u{turn}"),
+            "text":format!("Draw variant {turn} of the onboarding illustration in the brand colours."),
+            "turn":{"runId":format!("r{turn}"),"state":"settled"}}));
+        for step in 0..3 {
+            blocks.push(json!({"role":"tool","id":format!("t{turn}-{step}"),"kind":"other","status":"completed",
+                "title":"Generate image"}));
+        }
+        for shot in (0..generated_group(turn)).filter(|_| images) {
+            let seed = (turn + shot) % GENERATED_SIZES.len();
+            blocks.push(json!({"role":"image","id":format!("i{turn}-{shot}"),
+                "image":{"blobId":format!("gen-{seed}-{turn}-{shot}"),"name":"image.png","mimeType":"image/png",
+                    "size":encoded[seed].len()}}));
+        }
+        blocks.push(json!({"role":"assistant","id":format!("a{turn}"),
+            "text":format!("Variant {turn} keeps the soft gradient and moves the character to the left third so the headline has room.")}));
+    }
+    let last = blocks
+        .iter_mut()
+        .rev()
+        .find(|block| block["role"] == "user")
+        .expect("a synthetic prompt");
+    last["turn"]["state"] = json!("running");
+    serde_json::from_value(json!({"projectId":"p","app":"minicode","revision":1,"status":"running","createdAt":1,"updatedAt":2,
+        "session":{"id":"scroll","harness":"codex","model":"codex:gpt","modelSettings":{},"runtimeMode":"supervised",
+            "title":"Generated images","cwd":"/synthetic/scroll","busy":true,"blocks":blocks}}))
+    .expect("synthetic generated image session")
+}
+
+fn open_generated(
+    host: HostSession,
+    encoded: &[Vec<u8>],
+) -> (
+    super::animation_perf_tests::World,
+    gpui::Entity<crate::session_view::SessionView>,
+) {
+    let opened = Rc::new(std::cell::RefCell::new(None));
+    let keep = opened.clone();
+    let mut world = workspace_with(host, 0, move |_, cx| {
+        *keep.borrow_mut() = Some(cx.entity());
+    });
+    let view = opened.borrow().clone().expect("the open session view");
+    world.capture.app().update(|cx| {
+        let svg = cx.svg_renderer();
+        view.update(cx, |view, cx| {
+            crate::session_view::feed_perf_tests::load_requested_images(
+                view,
+                |id| {
+                    let seed: usize = id
+                        .split('-')
+                        .nth(1)
+                        .and_then(|seed| seed.parse().ok())
+                        .expect("a synthetic blob id");
+                    Blob {
+                        name: "image.png".into(),
+                        mime_type: "image/png".into(),
+                        size: encoded[seed].len() as u64,
+                        bytes: encoded[seed].clone(),
+                    }
+                },
+                svg,
+            );
+            cx.notify();
+        })
+    });
+    crate::session_view::scroll_perf_tests::bench::settle(&mut world.capture, world.window);
+    (world, view)
+}
+
+#[test]
+#[ignore = "optimized off-screen flings through grouped generated image previews; run explicitly with --release --ignored --nocapture"]
+fn fling_through_generated_image_previews() {
+    let encoded: Vec<Vec<u8>> = (0..GENERATED_SIZES.len()).map(generated_png).collect();
+    let feeds = match std::env::var("FLING_GENERATED").as_deref() {
+        Ok("plain") => vec![false],
+        Ok("images") => vec![true],
+        _ => vec![false, true],
+    };
+    for images in feeds {
+        let host = generated_image_session(GENERATED_TURNS, images, &encoded);
+        let (mut world, view) = open_generated(host.clone(), &encoded);
+        let feed = if images { "images" } else { "plain" };
+        let decoded_bytes = world
+            .capture
+            .app()
+            .update(|cx| crate::session_view::feed_perf_tests::image_bytes(view.read(cx)));
+        let pointer = gpui::point(gpui::px(800.), gpui::px(360.));
+        for pass in ["cold", "warm"] {
+            let line = fling(world.capture.app(), world.window, pointer, |_, _| {});
+            let atlas = gpui_apple::metal_renderer::gpu_memory().atlas;
+            eprintln!(
+                "{}",
+                json!({"surface":"minicode-generated-images-fling","feed":feed,"pass":pass,"result":line,
+                    "decoded_image_bytes":decoded_bytes,"atlas_image_bytes":atlas.image_tiles})
+            );
+        }
+        let mut header = host.clone();
+        header.session.blocks.clear();
+        let mut expected = crate::session_view::feed_perf_tests::stress::model_texts(&host);
+        let tail = format!("a{}", GENERATED_TURNS - 1);
+        let line = fling(world.capture.app(), world.window, pointer, |frame, app| {
+            if frame % STREAM_EVERY != 0 {
+                return;
+            }
+            let sync = crate::session_view::feed_perf_tests::stress::delta(
+                &mut header,
+                &mut expected,
+                &tail,
+                " The agent keeps writing while the feed scrolls.",
+            );
+            app.update(|cx| {
+                view.update(cx, |view, cx| {
+                    crate::session_view::feed_perf_tests::apply(
+                        view,
+                        vec![
+                            crate::session_view::feed_perf_tests::stress::Mutation::Sync(Box::new(
+                                sync,
+                            )),
+                        ],
+                        cx,
+                    )
+                })
+            });
+        });
+        eprintln!(
+            "{}",
+            json!({"surface":"minicode-generated-images-fling","feed":feed,"pass":"streaming","result":line})
+        );
+    }
+}
+
+#[test]
+fn generated_image_previews_hold_and_upload_preview_pixels_rather_than_full_pixels() {
+    let encoded: Vec<Vec<u8>> = (0..GENERATED_SIZES.len()).map(generated_png).collect();
+    let (mut world, view) = open_generated(generated_image_session(3, true, &encoded), &encoded);
+    drop(world.capture.app().capture_screenshot(world.window));
+    let uploaded = gpui_apple::metal_renderer::gpu_memory().atlas.image_tiles;
+    let held = world
+        .capture
+        .app()
+        .update(|cx| crate::session_view::feed_perf_tests::image_bytes(view.read(cx)));
+    let (width, height) = GENERATED_SIZES[0];
+    let full_bytes = (width * height * 4) as u64;
+    assert!(uploaded > 0, "the generated image previews drew no image");
+    assert!(
+        uploaded < full_bytes,
+        "two generated image previews uploaded {uploaded} bytes, at least one full {width}x{height} image ({full_bytes} bytes)"
+    );
+    assert!(
+        (held as u64) < full_bytes,
+        "two generated image previews hold {held} decoded bytes, at least one full {width}x{height} image ({full_bytes} bytes)"
     );
 }

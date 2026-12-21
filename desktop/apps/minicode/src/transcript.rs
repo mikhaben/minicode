@@ -90,6 +90,7 @@ pub(crate) use incoming::{has_pending_agent_messages, is_incoming_message};
 pub use limits::{LimitAccounts, OPEN_ACCOUNTS, owner_mark};
 mod preparation;
 mod resources;
+pub use resources::ImageFit;
 mod rows;
 mod simple;
 mod status_card;
