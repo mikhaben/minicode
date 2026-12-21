@@ -160,7 +160,6 @@ fn card(
         works_on: works_on(session, status, agents),
         agents,
         needs_approval: facts.priority.needs_approval,
-        done: facts.priority.done && !limited,
         linked: session.linked_work_item.clone(),
         branch: session.branch.clone().filter(|branch| !branch.is_empty()),
         automation: session.automation_id.is_some(),

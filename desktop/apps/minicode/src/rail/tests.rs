@@ -20,7 +20,6 @@ fn card(id: &str) -> Card {
         },
         agents: 0,
         needs_approval: false,
-        done: false,
         linked: None,
         branch: None,
         automation: false,
@@ -384,33 +383,52 @@ fn a_rows_signature_changes_with_what_it_shows_and_not_otherwise() {
 }
 
 #[test]
-fn a_collapsed_box_marks_needs_you_then_working_then_finished() {
-    let mut needs = card("a");
-    needs.needs_approval = true;
-    let mut done = card("b");
-    done.done = true;
-    let mark = |cards: Vec<Card>, collapsed: bool| {
-        let mut section = folder("f", collapsed, &[]);
-        section.cards = cards;
-        match &rail_items(&[section], &HashSet::new())[0].item {
-            Item::Header { mark, .. } => *mark,
-            other => panic!("first item is {other:?}"),
-        }
+fn collapsed_pinned_reminders_and_folders_count_like_a_project_and_open_ones_show_none() {
+    let mut cards = vec![
+        card("needs"),
+        card("background"),
+        card("done"),
+        card("read-error"),
+        card("idle"),
+    ];
+    cards[0].indicator.kind = RowIndicatorKind::Needs;
+    cards[1].indicator.kind = RowIndicatorKind::Background;
+    cards[1].updated_at = 9;
+    cards[2].indicator.kind = RowIndicatorKind::Unseen;
+    cards[3].indicator.kind = RowIndicatorKind::Failed;
+    let counted = Some(ProjectCounts {
+        needs: 1,
+        working: 1,
+        failed: 0,
+        done: 1,
+        latest: RowIndicatorKind::Background,
+    });
+    let header = |mut group: Section, cards: &[Card], folded: &[&str]| {
+        group.cards = cards.to_vec();
+        let key = group.key.clone();
+        let folded: HashSet<String> = folded.iter().map(|key| (*key).to_owned()).collect();
+        rail_items(&[project("p", &[]), group], &folded)
+            .into_iter()
+            .find_map(|row| match (row.key, row.item) {
+                (RailKey::Header(found), Item::Header { counts, .. }) if found == key => {
+                    Some(counts)
+                }
+                _ => None,
+            })
+            .expect("the group header")
     };
-    assert_eq!(
-        mark(vec![done.clone(), needs.clone()], true),
-        Some(Mark::Needs)
-    );
-    assert_eq!(mark(vec![card("c"), done.clone()], true), Some(Mark::Done));
-    let mut working = card("w");
-    working.indicator.kind = RowIndicatorKind::Working;
-    assert_eq!(
-        mark(vec![done.clone(), working.clone()], true),
-        Some(Mark::Busy)
-    );
-    assert_eq!(mark(vec![working, needs.clone()], true), Some(Mark::Needs));
-    assert_eq!(mark(vec![card("c")], true), None);
-    assert_eq!(mark(vec![needs], false), None);
+    for (key, kind) in [
+        ("pinned", SectionKind::Pinned),
+        ("reminders", SectionKind::Reminders),
+    ] {
+        let group = || section(kind.clone(), key, &[]);
+        assert_eq!(header(group(), &cards, &[key]), counted, "folded {key}");
+        assert_eq!(header(group(), &cards, &[]), None, "open {key}");
+        assert_eq!(header(group(), &cards[4..], &[key]), None, "idle {key}");
+    }
+    assert_eq!(header(folder("f", true, &[]), &cards, &[]), counted);
+    assert_eq!(header(folder("f", false, &[]), &cards, &[]), None);
+    assert_eq!(header(folder("f", true, &[]), &cards[4..], &[]), None);
 }
 
 #[test]
@@ -565,7 +583,7 @@ impl gpui::Render for VividRow {
                     .flex()
                     .flex_none()
                     .items_center()
-                    .gap(px(META_GAP))
+                    .gap(px(STATUS_GAP))
                     .text_step(META_TEXT)
                     .font_features(tabular_nums())
                     .child(div().flex_none().size(px(minicode_ui::orb::DEFAULT_SIZE)))
@@ -657,38 +675,6 @@ fn project(key: &str, rows: &[&str]) -> Section {
         key,
         rows,
     )
-}
-
-fn header_mark(items: &[RailItem], key: &str) -> Option<Mark> {
-    items.iter().find_map(|item| match (&item.key, &item.item) {
-        (RailKey::Header(header), Item::Header { mark, .. }) if header == key => *mark,
-        _ => None,
-    })
-}
-
-#[test]
-fn a_collapsed_folder_marks_itself_busy_while_a_project_never_does_open_or_collapsed() {
-    let folded = HashSet::from(["p".to_owned()]);
-    for kind in [
-        RowIndicatorKind::Working,
-        RowIndicatorKind::Sending,
-        RowIndicatorKind::Background,
-    ] {
-        let mut sections = vec![project("p", &["idle"]), folder("f", true, &["nested"])];
-        sections[1].cards[0].indicator.kind = kind;
-        assert_eq!(
-            header_mark(&rail_items(&sections, &HashSet::new()), "f"),
-            Some(Mark::Busy),
-            "{kind:?} in a collapsed folder"
-        );
-        for shut in [&folded, &HashSet::new()] {
-            assert_eq!(
-                header_mark(&rail_items(&sections, shut), "p"),
-                None,
-                "{kind:?}: a project shows work as counts, never as a busy mark"
-            );
-        }
-    }
 }
 
 struct NeedsRows;
