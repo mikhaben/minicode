@@ -46,7 +46,7 @@ pub(super) fn items(sections: &[Section], folded: &HashSet<String>) -> Vec<RailI
     items
 }
 
-fn project_counts<'a>(cards: impl Iterator<Item = &'a Card>) -> Option<ProjectCounts> {
+pub(super) fn project_counts<'a>(cards: impl Iterator<Item = &'a Card>) -> Option<ProjectCounts> {
     let mut cards = cards.filter(|card| {
         matches!(
             card.indicator.kind,

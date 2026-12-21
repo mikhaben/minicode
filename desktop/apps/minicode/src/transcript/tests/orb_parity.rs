@@ -124,7 +124,6 @@ fn card(id: String, situation: &Situation) -> Card {
         indicator: session_row_indicator(situation.row, situation.agents, false),
         agents: situation.agents,
         needs_approval: situation.row == SessionRowStatus::Needs && !situation.question,
-        done: situation.row == SessionRowStatus::Unseen,
         linked: None,
         branch: None,
         automation: false,

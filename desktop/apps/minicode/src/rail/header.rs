@@ -110,13 +110,6 @@ pub(super) fn header_title(title: &str, is_project: bool, theme: &Theme) -> AnyE
         .into_any_element()
 }
 
-pub(super) fn spinner(id: String, state: OrbState, family: OrbFamily, _: &gpui::App) -> AnyElement {
-    Orb::new(ElementId::Name(id.into()))
-        .state(state)
-        .family(family)
-        .into_any_element()
-}
-
 #[derive(IntoElement)]
 pub(super) struct RowOrb {
     pub id: String,

@@ -34,7 +34,7 @@ mod ghost;
 mod header;
 use crate::settings::appearance::vivid_status;
 pub use ghost::{Ghost, GhostLook, gliding};
-use header::{RowOrb, header_glyph, header_title, spinner, swap_on_hover};
+use header::{RowOrb, header_glyph, header_title, swap_on_hover};
 
 pub use column::{
     COLLAPSE_ALL, EXPAND_ALL, HEADER_BUTTON_ICON, NO_PROJECT_FOLDER, Sidebar, changes_label,
@@ -78,7 +78,6 @@ const FOOTER_ICON_GAP: f32 = 4.;
 const AUTOMATION_SLOT: f32 = 20.;
 const AUTOMATION_MARK: &str = "Started by an automation";
 pub const STATUS_GAP: f32 = 4.;
-const META_GAP: f32 = STATUS_GAP;
 const NEW_SESSION_GAP: f32 = 4.;
 const HOVER_GROUP: &str = "rail-row";
 const CARD_BORDER: f32 = 1.;
@@ -126,7 +125,6 @@ pub struct Card {
     pub works_on: Option<RowIndicatorKind>,
     pub agents: u32,
     pub needs_approval: bool,
-    pub done: bool,
     pub linked: Option<LinkedWorkItem>,
     pub branch: Option<String>,
     pub automation: bool,
@@ -156,13 +154,6 @@ impl Section {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Mark {
-    Needs,
-    Busy,
-    Done,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ProjectCounts {
     pub needs: usize,
     pub working: usize,
@@ -189,9 +180,7 @@ pub enum Item {
     Header {
         kind: SectionKind,
         title: String,
-        count: usize,
         expanded: bool,
-        mark: Option<Mark>,
         counts: Option<ProjectCounts>,
     },
     Session(Box<Card>),
@@ -254,18 +243,6 @@ fn shows_working(card: &Card) -> bool {
     )
 }
 
-fn collapsed_mark(cards: &[Card]) -> Option<Mark> {
-    if cards.iter().any(|card| card.needs_approval) {
-        Some(Mark::Needs)
-    } else if cards.iter().any(shows_working) {
-        Some(Mark::Busy)
-    } else if cards.iter().any(|card| card.done) {
-        Some(Mark::Done)
-    } else {
-        None
-    }
-}
-
 fn section_items(section: &Section, expanded: bool, spaced: bool, items: &mut Vec<RailItem>) {
     let footer = match &section.kind {
         SectionKind::Folder {
@@ -290,13 +267,11 @@ fn section_items(section: &Section, expanded: bool, spaced: bool, items: &mut Ve
             item: Item::Header {
                 kind: section.kind.clone(),
                 title: section.title.clone(),
-                count: section.cards.len(),
                 expanded,
-                counts: None,
-                mark: if expanded {
+                counts: if expanded {
                     None
                 } else {
-                    collapsed_mark(&section.cards)
+                    project_sections::project_counts(section.cards.iter())
                 },
             },
             piece: Piece {
@@ -557,9 +532,7 @@ fn render_item_mode(
         Item::Header {
             kind,
             title,
-            count,
             expanded,
-            mark,
             counts,
         } => {
             let (resting, hovered) = header_glyph(kind, *expanded, theme);
@@ -579,14 +552,7 @@ fn render_item_mode(
             };
             div()
                 .id(id.clone())
-                .named(
-                    Role::Button,
-                    SharedString::from(if is_project {
-                        title.clone()
-                    } else {
-                        format!("{title} {count}")
-                    }),
-                )
+                .named(Role::Button, SharedString::from(title.clone()))
                 .aria_expanded(*expanded)
                 .group(HOVER_GROUP)
                 .relative()
@@ -639,40 +605,8 @@ fn render_item_mode(
                     }
                     _ => None,
                 })
-                .children(counts.map(|counts| {
+                .children(counts.filter(|_| !is_renaming).map(|counts| {
                     header::project_counts(&section, counts, theme, minicode_ui::orb_palette(cx))
-                }))
-                .children((!is_project && !is_renaming).then(|| {
-                    div()
-                        .flex()
-                        .flex_none()
-                        .items_center()
-                        .gap(px(META_GAP))
-                        .text_step(META_TEXT)
-                        .font_features(tabular_nums())
-                        .text_color(theme.text_tertiary)
-                        .children(mark.map(|mark| {
-                            match mark {
-                                Mark::Needs => spinner(
-                                    format!("{section}-spinner"),
-                                    OrbState::Attention,
-                                    orb_family(cx),
-                                    cx,
-                                ),
-                                Mark::Busy => spinner(
-                                    format!("{section}-spinner"),
-                                    OrbState::Working,
-                                    orb_family(cx),
-                                    cx,
-                                ),
-                                Mark::Done => Orb::new(format!("{section}-spinner"))
-                                    .state(OrbState::Done)
-                                    .family(orb_family(cx))
-                                    .looping_done()
-                                    .into_any_element(),
-                            }
-                        }))
-                        .child(SharedString::from(count.to_string()))
                 }))
                 .on_click(
                     cx.listener(move |workspace, _, _, cx| workspace.toggle_section(&toggle, cx)),
