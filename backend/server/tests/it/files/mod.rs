@@ -120,14 +120,14 @@ async fn a_session_lists_its_agents_files_newest_turn_first_for_its_own_app() {
     assert_eq!(sessions, [grandchild, root, child, root, root, root]);
     assert_eq!(files[4].attachment.as_ref().unwrap().blob_id, None);
     assert_eq!(
-        names(&listed(&minicode, &child).await),
+        names(&listed(&minicode, child).await),
         [("deep", 0, started), ("asked", 0, 1_500)]
     );
     assert!(listed(&minicode, "missing-session").await.is_empty());
 
     let minibot = flow.daemon.connect_app(MINIBOT).await;
-    assert!(listed(&minibot, &root).await.is_empty());
-    assert!(listed(&minibot, &child).await.is_empty());
+    assert!(listed(&minibot, root).await.is_empty());
+    assert!(listed(&minibot, child).await.is_empty());
 }
 
 #[tokio::test(flavor = "multi_thread")]
