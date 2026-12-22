@@ -6,8 +6,9 @@ import { retained } from '../app/types';
 import { groupTurns, type Turn } from '../chat/turns';
 import { splitReply } from '@minicode/ui-native';
 import { serveMachines } from '../testing/machines';
+import { nativeClient } from './clientRuntime';
 import { saveTranscript } from './transcriptCache';
-import { acquireSession, CLOSED_SESSIONS, disposeSessionStore, followSession, prefetchSession, sessionState, useSessionSelector, warmSession } from './sessionStore';
+import { acquireSession, CLOSED_SESSIONS, disposeSessionStore, followSession, INITIAL_SESSION_WINDOW_TURNS, loadOlderSession, PREFETCH_SESSION_WINDOW_TURNS, prefetchSession, sessionState, useSessionSelector, warmSession } from './sessionStore';
 
 const demo = 'mock-local';
 const remote = 'mock-remote';
@@ -349,4 +350,36 @@ test('a saved copy taken during a turn shows idle, and the live sync applies to 
   reply!();
   expect(sessionState(demo, 'session-rich')).toEqual({ kind: 'ready', data: running });
   release();
+});
+
+test('acquire, warm, prefetch and loadOlder forward window sizes, priorities and history calls to the client', async () => {
+  const { scheduler } = await connected();
+  expect(INITIAL_SESSION_WINDOW_TURNS).toBe(20);
+  expect(PREFETCH_SESSION_WINDOW_TURNS).toBe(10);
+  const acquireSpy = jest.spyOn(nativeClient.sessions, 'acquire');
+  const loadOlderSpy = jest.spyOn(nativeClient.sessions, 'loadOlder').mockResolvedValue(undefined);
+  try {
+    const open = acquireSession(demo, 'session-rich');
+    expect(acquireSpy).toHaveBeenLastCalledWith(
+      { environmentId: demo, sessionId: 'session-rich' },
+      { view: 'chat', retention: 'opened', window: { turns: INITIAL_SESSION_WINDOW_TURNS }, priority: 0 },
+    );
+    const warm = warmSession(demo, 'session-2');
+    expect(acquireSpy).toHaveBeenLastCalledWith(
+      { environmentId: demo, sessionId: 'session-2' },
+      { view: 'chat', retention: 'transient', window: { turns: INITIAL_SESSION_WINDOW_TURNS }, priority: 1 },
+    );
+    const prefetch = prefetchSession(demo, 'session-3');
+    expect(acquireSpy).toHaveBeenLastCalledWith(
+      { environmentId: demo, sessionId: 'session-3' },
+      { view: 'chat', retention: 'opened', window: { turns: PREFETCH_SESSION_WINDOW_TURNS }, priority: 3 },
+    );
+    await loadOlderSession(demo, 'session-rich', 25);
+    expect(loadOlderSpy).toHaveBeenCalledWith({ environmentId: demo, sessionId: 'session-rich' }, 'chat', 25);
+    await flush(scheduler);
+    open(); warm(); prefetch();
+  } finally {
+    acquireSpy.mockRestore();
+    loadOlderSpy.mockRestore();
+  }
 });

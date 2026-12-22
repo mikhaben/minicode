@@ -50,7 +50,7 @@ function changedRows(before: Statuses, after: Statuses, landing: number): Readon
   return changed.size ? changed : NO_WASHES;
 }
 
-export function useCatchUpWash(indexes: readonly SessionIndex[], scoped: readonly SessionIndex[]) {
+export function useCatchUpWash(indexes: readonly SessionIndex[], scoped: readonly SessionIndex[]): boolean {
   const [state, setState] = useState<CatchUpState>(() => ({ kind: 'waiting', round: 1, before: statusesOf(indexes), answered: NO_MACHINES }));
   const latest = useRef(indexes);
   useLayoutEffect(() => { latest.current = indexes; });
@@ -93,4 +93,5 @@ export function useCatchUpWash(indexes: readonly SessionIndex[], scoped: readonl
   const landedWashes = state.kind === 'landed' ? state.washes : undefined;
   useEffect(() => { if (landedWashes) showWashes(landedWashes); }, [landedWashes]);
   useEffect(() => () => showWashes(NO_WASHES), []);
+  return state.kind === 'waiting' && !ready;
 }

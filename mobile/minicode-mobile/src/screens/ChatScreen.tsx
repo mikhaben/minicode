@@ -8,7 +8,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { host } from '@minicode/host';
 import { machineStatus } from '../app/hostRuntime';
 import { FeedLinkScope, FileOpenProvider, useFeedLinkScope } from '@minicode/ui-native';
-import { builtinRunsReader, canEditLastTurn, fileFromReference, HARNESS_TITLE, hostSessionBusy, isCompactingSession, lastUserTurnBlock, runningTurnHarness, sentPlace, sessionDisplayTitle, SIGN_IN_NOT_ACTIVATED_READ_MS, signInNotActivated, sessionMascot, type BuiltinRun, type FilePreviewFile, type HarnessId, type SessionRow } from '@minicode/core';
+import { builtinRunsReader, canEditLastTurn, fileFromReference, HARNESS_TITLE, hostSessionBusy, isCompactingSession, runningTurnHarness, sentPlace, sessionDisplayTitle, SIGN_IN_NOT_ACTIVATED_READ_MS, signInNotActivated, sessionMascot, type BuiltinRun, type FilePreviewFile, type HarnessId, type SessionRow } from '@minicode/core';
 import type { ThemeTokens } from '@minicode/theme';
 import { isKnownBlock, type Block, type HostSession, type SessionSendParams, type WatchedSession, type WatchedTombstone } from '@minicode/protocol';
 import { openAutomation } from '../app/AppNavigator';
@@ -43,9 +43,9 @@ import { draftKey, operationKey, returnedKey } from '../data/commands';
 import { noteRecentMachine, useMachineOpen, useMachineState, type MachineKey } from '../data/machines';
 import { usePrefs } from '../data/prefs';
 import { getSessionIndex, useIndexValue, useSessionIndex } from '../data/sessionIndex';
-import { chained, jsonEqual, whenIdle } from '../data/storeKit';
+import { chained, jsonEqual } from '../data/storeKit';
 import { turnHeights } from '../data/turnHeights';
-import { acquireSession, retrySession, sessionState, sessionSynced, subscribeSession, useSessionSelector } from '../data/sessionStore';
+import { acquireSession, loadOlderSession, retrySession, sessionState, sessionSynced, subscribeSession, useSessionSelector } from '../data/sessionStore';
 import { unarchiveSession, type SessionTarget } from '../features/home/sessionActions';
 import { runSessionMenu, type MenuSession } from '../features/home/sessionMenu';
 import { removeMessageNote, saveMessageNote } from '../features/notes/saveMessageNote';
@@ -73,6 +73,14 @@ function headerOf(state: LoadState<HostSession>): Header | undefined {
   return { title: sessionDisplayTitle(value.session.title, value.session.harness as HarnessId), needs, working: hostSessionBusy(value) && !needs, ready: state.kind === 'ready' };
 }
 const sameHeader = (a?: Header, b?: Header) => a === b || (!!a && !!b && a.title === b.title && a.needs === b.needs && a.working === b.working && a.ready === b.ready);
+function lastKnownUserBlock(blocks: readonly Block[] | undefined) {
+  if (!blocks) return undefined;
+  for (let index = blocks.length - 1; index >= 0; index--) {
+    const block = blocks[index]!;
+    if (isKnownBlock(block) && block.role === 'user' && !block.draft) return block;
+  }
+  return undefined;
+}
 function lastUserTurnWithTurn(blocks: readonly Block[] | undefined) {
   if (!blocks) return undefined;
   for (let index = blocks.length - 1; index >= 0; index--) {
@@ -226,7 +234,9 @@ function ChatTranscript({ machineKey, sessionId, target, inputs, transcript, onO
     return waiting.length || pending.length ? [...shown, ...waiting, ...pending] : shown;
   }, [agentMessages, all, sent, waiting, running, harness, model]);
   const editableId = useMemo(() => {
-    if (!value || !canEditLastTurn(value.session, (value.session.blocks ?? []).filter(isKnownBlock))) return undefined;
+    if (!value) return undefined;
+    const block = lastKnownUserBlock(value.session.blocks);
+    if (!block || !canEditLastTurn(value.session, [block])) return undefined;
     // A compaction's message has no bubble to edit, and the message before it is no longer the
     // last; neither is one before an agent's report, nor a message another session sent.
     const last = all.findLast(turn => turn.kind === 'user' ? !turn.block.draft : !!turn.compact);
@@ -282,6 +292,9 @@ function ChatTranscript({ machineKey, sessionId, target, inputs, transcript, onO
   const placement = useMemo<AgentPlacement>(() => ({ machineKey, parentId: sessionId, ...windows, ...(order ? { order } : {}), open: onOpenAgent, openSender: onOpenSender, runs, openRun: onOpenRun, rowed, tombstones }),
     [machineKey, sessionId, windows, order, onOpenAgent, onOpenSender, runs, onOpenRun, rowed, tombstones]);
   const reportPlacement = useMemo<AgentReportPlacement>(() => ({ rowed, tombstones, openSender: onOpenSender }), [rowed, tombstones, onOpenSender]);
+  const hasOlder = state.history?.hasOlder ?? false;
+  const loadingOlder = state.history?.loadingOlder ?? false;
+  const onLoadOlder = useCallback(() => { void loadOlderSession(machineKey, sessionId); }, [machineKey, sessionId]);
   const synced = useSyncExternalStore(useCallback((listener: () => void) => subscribeSession(machineKey, sessionId, listener), [machineKey, sessionId]),
     () => sessionSynced(machineKey, sessionId));
   useStatusBanner(state.kind === 'error' && state.resyncing ? { tone: 'info', title: state.message, busy: true } : undefined);
@@ -289,6 +302,7 @@ function ChatTranscript({ machineKey, sessionId, target, inputs, transcript, onO
     <AgentPlacementContext.Provider value={placement}>
       <AgentReportContext.Provider value={reportPlacement}>
         <Transcript ref={transcript} sessionId={sessionId} turns={turns} editableId={editableId} notes={notes} inputs={inputs} headerInset={transcriptTop} heights={heights}
+          hasOlder={hasOlder} loadingOlder={loadingOlder} onLoadOlder={onLoadOlder}
           {...(target === undefined ? {} : { target, synced, onTargetGone: messageGone })} footer={footer} {...(sent.length ? { sent: sent.at(-1)!.id } : {})} />
       </AgentReportContext.Provider>
     </AgentPlacementContext.Provider>
@@ -363,13 +377,22 @@ function Chat({ route, navigation, projectId, machineKey }: ChatProps & { projec
   // The open's mark waits until the push has finished or the transcript is up and the app idle: it
   // updates the session list, and Home under the chat would re-derive its rows inside the open.
   // Leaving marks it in any case.
-  const openMark = useRef<(() => void) | undefined>(undefined);
   useEffect(() => {
     let pending = true;
-    const mark = () => { if (pending && appState.current === 'active') markSeen(machineKey, projectId, sessionId); pending = false; };
-    openMark.current = mark;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const mark = () => {
+      if (timer !== undefined) { clearTimeout(timer); timer = undefined; }
+      if (pending && appState.current === 'active') markSeen(machineKey, projectId, sessionId);
+      pending = false;
+    };
     const settled = navigation.addListener('transitionEnd', mark);
-    return () => { settled(); openMark.current = undefined; pending = false; if (appState.current === 'active') markSeen(machineKey, projectId, sessionId); };
+    timer = setTimeout(mark, OPEN_MARK_FALLBACK_MS);
+    return () => {
+      if (timer !== undefined) clearTimeout(timer);
+      settled();
+      pending = false;
+      if (appState.current === 'active') markSeen(machineKey, projectId, sessionId);
+    };
   }, [navigation, machineKey, projectId, sessionId]);
   const turnState = useSessionSelector(machineKey, sessionId, turnStateOf);
   const seenState = useRef(turnState);
@@ -469,8 +492,8 @@ function Chat({ route, navigation, projectId, machineKey }: ChatProps & { projec
     editLast: text => {
       const session = retained(sessionState(machineKey, sessionId))?.session;
       if (client.getSnapshot().dispatching.has(operationKey(machineKey, `send:${sessionId}`)) || (session && heldMessages(session).length)) return;
-      const block = lastUserTurnBlock((session?.blocks ?? []).filter(isKnownBlock));
-      client.recall(draftKey(machineKey, { sessionId }), text, sentUploads(block?.role === 'user' ? block.attachments ?? [] : []));
+      const block = lastKnownUserBlock(session?.blocks);
+      client.recall(draftKey(machineKey, { sessionId }), text, sentUploads(block?.attachments ?? []));
       setEditing(true);
     },
     note: (source: NoteSource) => {
@@ -579,7 +602,6 @@ function Chat({ route, navigation, projectId, machineKey }: ChatProps & { projec
     const timer = setTimeout(() => showTranscript(true), 0);
     return () => clearTimeout(timer);
   }, []);
-  useEffect(() => { if (transcriptShown) whenIdle(() => openMark.current?.()); }, [transcriptShown]);
   // The daemon stores a title after its harness (`claude · …`); the header shows the title alone, as Home's rows do.
   const title = header?.title ?? (summary ? sessionDisplayTitle(summary.title, summary.harness as HarnessId) : '');
   return <FileOpenProvider value={files}><ChatContext.Provider value={chat}><ChatModelsContext.Provider value={models}><CommandKindsContext.Provider value={commandKinds}><Profiler id="chat" onRender={() => traceCommit(sessionId)}>
@@ -605,6 +627,8 @@ function Chat({ route, navigation, projectId, machineKey }: ChatProps & { projec
     </View>
   </Profiler></CommandKindsContext.Provider></ChatModelsContext.Provider></ChatContext.Provider></FileOpenProvider>;
 }
+
+const OPEN_MARK_FALLBACK_MS = 220;
 
 const makeStyles = (theme: ThemeTokens) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.bg },

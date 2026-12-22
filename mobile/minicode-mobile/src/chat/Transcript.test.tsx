@@ -758,3 +758,81 @@ test('bursts of turn row layout updates coalesce link viewport visibility into o
   await act(async () => { jest.advanceTimersByTime(16); });
   expect(calls).toEqual([1, 2]);
 });
+
+test('synchronous layout top-up caps at three rounds when cold heights leave room above', async () => {
+  const layout = measureLayout(200, { row: 40 });
+  const scrollToEnd = jest.spyOn(ScrollView.prototype, 'scrollToEnd').mockClear().mockImplementation(() => {});
+  try {
+    const heights = new Map(groupTurns(turnsOf(200), { ...session, busy: false }).map(turn => [turn.id, 600]));
+    await render(<ChatHarness sessionId="follow"><Opened count={200} heights={heights} /></ChatHarness>);
+    expect(shownRows()).toBe(6);
+    expect(scrollToEnd).toHaveBeenCalledTimes(1);
+  } finally { layout.mockRestore(); scrollToEnd.mockRestore(); }
+});
+
+test('scroll growth waits for contentSizeChange before scheduling another prepend page', async () => {
+  await render(<ChatHarness sessionId="follow"><Opened count={200} /></ChatHarness>);
+  const list = screen.getByTestId('transcript');
+  await fireEvent(list, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 800 } } });
+  await fireEvent(list, 'contentSizeChange', 390, 2400);
+  const initial = shownRows();
+  await scrollAt(100, 2400);
+  await act(async () => { jest.advanceTimersByTime(16); });
+  const afterFirst = shownRows();
+  expect(afterFirst).toBeGreaterThan(initial);
+  await scrollAt(100, 2400);
+  await act(async () => { jest.advanceTimersByTime(16); });
+  expect(shownRows()).toBe(afterFirst);
+  await fireEvent(list, 'contentSizeChange', 390, 3200);
+  await scrollAt(100, 3200);
+  await act(async () => { jest.advanceTimersByTime(16); });
+  expect(shownRows()).toBeGreaterThan(afterFirst);
+});
+
+test('reaching the top with older history requests the next page and pauses while loading', async () => {
+  const loadOlder = jest.fn();
+  function Windowed({ hasOlder, loadingOlder }: { hasOlder: boolean; loadingOlder: boolean }) {
+    const inputs = { composerHeight: useSharedValue(120), freeze: useSharedValue(false), badgeRoom: useSharedValue(0), offset: 0 };
+    return <Transcript sessionId="session" turns={groupTurns(turnsOf(6), { ...session, busy: false })} notes={new Map()} inputs={inputs} headerInset={100}
+      hasOlder={hasOlder} loadingOlder={loadingOlder} onLoadOlder={loadOlder} />;
+  }
+  const view = await render(<ChatHarness sessionId="follow"><Windowed hasOlder loadingOlder={false} /></ChatHarness>);
+  await scrollAt(50, 2000);
+  expect(loadOlder).toHaveBeenCalledTimes(1);
+  await view.rerender(<ChatHarness sessionId="follow"><Windowed hasOlder loadingOlder /></ChatHarness>);
+  await scrollAt(50, 2000);
+  expect(loadOlder).toHaveBeenCalledTimes(1);
+  await view.rerender(<ChatHarness sessionId="follow"><Windowed hasOlder={false} loadingOlder={false} /></ChatHarness>);
+  await scrollAt(50, 2000);
+  expect(loadOlder).toHaveBeenCalledTimes(1);
+});
+
+test('a missing target loads older pages before declaring the message gone', async () => {
+  const loadOlder = jest.fn();
+  const gone = jest.fn();
+  function Targeted({ hasOlder, loadingOlder }: { hasOlder: boolean; loadingOlder: boolean }) {
+    const inputs = { composerHeight: useSharedValue(120), freeze: useSharedValue(false), badgeRoom: useSharedValue(0), offset: 0 };
+    return <Transcript sessionId="session" turns={groupTurns(turnsOf(6), { ...session, busy: false })} notes={new Map()} inputs={inputs} headerInset={100}
+      target="missing" synced hasOlder={hasOlder} loadingOlder={loadingOlder} onLoadOlder={loadOlder} onTargetGone={gone} />;
+  }
+  const view = await render(<ChatHarness sessionId="follow"><Targeted hasOlder loadingOlder={false} /></ChatHarness>);
+  expect(loadOlder).toHaveBeenCalledTimes(1);
+  expect(gone).not.toHaveBeenCalled();
+  await view.rerender(<ChatHarness sessionId="follow"><Targeted hasOlder={false} loadingOlder /></ChatHarness>);
+  expect(gone).not.toHaveBeenCalled();
+  await view.rerender(<ChatHarness sessionId="follow"><Targeted hasOlder={false} loadingOlder={false} /></ChatHarness>);
+  expect(gone).toHaveBeenCalledTimes(1);
+});
+
+test('contentSizeChange never calls scrollToEnd during a momentum fling', async () => {
+  const scrollToEnd = jest.spyOn(ScrollView.prototype, 'scrollToEnd').mockImplementation(() => {});
+  try {
+    await render(<ChatHarness sessionId="follow"><Follow /></ChatHarness>);
+    const list = screen.getByTestId('transcript');
+    await act(async () => { jest.advanceTimersByTime(16); });
+    scrollToEnd.mockClear();
+    await fireEvent(list, 'momentumScrollBegin');
+    await fireEvent(list, 'contentSizeChange', 390, 1200);
+    expect(scrollToEnd).not.toHaveBeenCalled();
+  } finally { scrollToEnd.mockRestore(); }
+});

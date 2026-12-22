@@ -12,16 +12,18 @@ import { hashString, whenIdle } from './storeKit';
  * eviction is silent (perf.md PC-18).
  */
 export const OFFLINE_TRANSCRIPTS = { count: 7, bytes: 64 * 1024 * 1024 };
+export const MAX_TRANSCRIPT_BYTES = 4 * 1024 * 1024;
 /** Copies of another version are dropped once, like unreadable ones. */
 const VERSION = 2;
 
+export type TranscriptWindow = { hasOlder: boolean; firstBlockId?: string };
 /** What Chat held of a session, in the daemon's chat view: its blocks and the cursor it resumes from. */
-export type TranscriptCopy = { session: HostSession; cursor?: string };
+export type TranscriptCopy = { session: HostSession; cursor?: string; window?: TranscriptWindow };
 /** A session's last live copy: what Chat paints before, or without, a connection. */
 export type SavedTranscript = TranscriptCopy & { savedAt: number };
 /** The index, newest first: what each file holds and when this iPhone last held it live. */
 type Entry = { machineKey: MachineKey; sessionId: string; projectId: string; revision: number; bytes: number; savedAt: number };
-type Record = { v: typeof VERSION; machineKey: MachineKey; sessionId: string; cursor?: string; session: HostSession };
+type Record = { v: typeof VERSION; machineKey: MachineKey; sessionId: string; cursor?: string; window?: TranscriptWindow; session: HostSession };
 
 const root = () => new Directory(Paths.cache, 'transcripts');
 const indexFile = () => new File(root(), 'index.json');
@@ -72,18 +74,40 @@ function replace(target: File, text: string) {
   }
 }
 
+function validWindow(value: unknown): value is TranscriptWindow {
+  return isObject(value) && typeof value.hasOlder === 'boolean' && (value.firstBlockId === undefined || typeof value.firstBlockId === 'string');
+}
+function utf8ByteLength(text: string): number {
+  let bytes = 0;
+  for (let index = 0; index < text.length; index++) {
+    const code = text.charCodeAt(index);
+    if (code < 0x80) bytes += 1;
+    else if (code < 0x800) bytes += 2;
+    else if (code >= 0xd800 && code <= 0xdbff) { bytes += 4; index++; }
+    else bytes += 3;
+  }
+  return bytes;
+}
+let cachedIndex: Entry[] | undefined;
+
 /** The index; a missing, corrupt or other-version one reads as empty, and the next save sweeps its files. */
 function readIndex(): Entry[] {
+  if (cachedIndex !== undefined) return cachedIndex;
   try {
     const file = indexFile();
-    if (!file.exists) return [];
+    if (!file.exists) { cachedIndex = []; return cachedIndex; }
     const value: unknown = JSON.parse(file.textSync());
-    if (isObject(value) && value.v === VERSION && Array.isArray(value.entries) && value.entries.every(entry)) return value.entries;
+    if (isObject(value) && value.v === VERSION && Array.isArray(value.entries) && value.entries.every(entry)) {
+      cachedIndex = value.entries;
+      return cachedIndex;
+    }
   } catch { /* unreadable: empty */ }
-  return [];
+  cachedIndex = [];
+  return cachedIndex;
 }
 function writeIndex(entries: readonly Entry[]) {
   replace(indexFile(), JSON.stringify({ v: VERSION, entries }));
+  cachedIndex = [...entries];
 }
 /** Deletes every transcript file the index does not name, including the leftovers of an interrupted write. */
 function sweep(entries: readonly Entry[]) {
@@ -110,8 +134,13 @@ export function readTranscript(machineKey: MachineKey, sessionId: string): Saved
       const session = value?.session;
       if (value && value.v === VERSION && value.machineKey === machineKey && value.sessionId === sessionId && isObject(session)
         && session.revision === known.revision && isObject(session.session) && session.session.id === sessionId
-        && Array.isArray(session.session.blocks) && (value.cursor === undefined || typeof value.cursor === 'string'))
-        return { session, savedAt: known.savedAt, ...(value.cursor === undefined ? {} : { cursor: value.cursor }) };
+        && Array.isArray(session.session.blocks) && (value.cursor === undefined || typeof value.cursor === 'string')
+        && (value.window === undefined || validWindow(value.window)))
+        return {
+          session, savedAt: known.savedAt,
+          ...(value.cursor === undefined ? {} : { cursor: value.cursor }),
+          ...(value.window === undefined ? {} : { window: value.window }),
+        };
     }
   } catch { /* corrupt: dropped below */ }
   forgetWhere(item => same(item, machineKey, sessionId));
@@ -124,22 +153,32 @@ export function readTranscript(machineKey: MachineKey, sessionId: string): Saved
  * archived session is forgotten instead. A failed write keeps the previous index, so at worst the
  * copy is missing.
  */
-export function saveTranscript(machineKey: MachineKey, { session, cursor }: TranscriptCopy, now = Date.now()): void {
+export function saveTranscript(machineKey: MachineKey, { session, cursor, window }: TranscriptCopy, now = Date.now()): void {
   const sessionId = session.session.id;
   if (session.archived) { noteLiveSessions(machineKey, [{ id: sessionId, revision: session.revision, archived: true }]); return; }
   if (buried.has(keyOf(machineKey, sessionId))) return;
   const entries = readIndex();
   const known = entries.find(item => same(item, machineKey, sessionId));
+  const singleCap = Math.min(MAX_TRANSCRIPT_BYTES, OFFLINE_TRANSCRIPTS.bytes);
   let bytes = known?.bytes ?? 0;
   try {
     if (known?.revision !== session.revision || !transcriptFile(machineKey, sessionId).exists) {
-      const record: Record = { v: VERSION, machineKey, sessionId, ...(cursor === undefined ? {} : { cursor }), session };
-      const file = transcriptFile(machineKey, sessionId);
-      replace(file, JSON.stringify(record));
-      bytes = file.size;
+      const record: Record = {
+        v: VERSION, machineKey, sessionId,
+        ...(cursor === undefined ? {} : { cursor }),
+        ...(window === undefined ? {} : { window }),
+        session,
+      };
+      const text = JSON.stringify(record);
+      bytes = utf8ByteLength(text);
+      if (bytes <= singleCap) {
+        const file = transcriptFile(machineKey, sessionId);
+        replace(file, text);
+        bytes = file.size;
+      }
     }
     // A single copy over the cap is not kept at all; the sweep deletes its file.
-    const fits = bytes <= OFFLINE_TRANSCRIPTS.bytes;
+    const fits = bytes <= singleCap;
     const next: Entry[] = fits ? [{ machineKey, sessionId, projectId: session.projectId, revision: session.revision, bytes, savedAt: now }] : [];
     const counts = fits && !retained(machineKey, sessionId);
     let total = counts ? bytes : 0, counted = counts ? 1 : 0;
@@ -177,6 +216,7 @@ export function flushTranscripts(): void {
 }
 /** Drops what this run holds for a machine's copies, or every machine's: queued saves and burials. Nothing is written. */
 export function dropTranscriptState(machineKey?: MachineKey): void {
+  if (machineKey === undefined) cachedIndex = undefined;
   for (const [key, save] of queued) if (machineKey === undefined || save.machineKey === machineKey) queued.delete(key);
   for (const key of [...buried.keys()]) if (machineKey === undefined || key.startsWith(`${machineKey}\n`)) buried.delete(key);
 }

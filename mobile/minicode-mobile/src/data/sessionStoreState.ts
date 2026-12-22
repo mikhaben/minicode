@@ -6,7 +6,8 @@ import { Lru } from './storeKit';
 import { queueTranscript } from './transcriptCache';
 /** Five closed chats fit a few MB: the stress transcript is about 0.7 MB (perf.md P7, D46). */
 export const CLOSED_SESSIONS = 5;
-export type SessionState = LoadState<HostSession> & { resyncing?: boolean; savedAt?: number; offline?: true; gone?: true; reason?: string };
+export type SessionHistoryState = { hasOlder: boolean; loadingOlder: boolean; firstBlockId?: string; error?: string };
+export type SessionState = LoadState<HostSession> & { resyncing?: boolean; savedAt?: number; offline?: true; gone?: true; reason?: string; history?: SessionHistoryState };
 export type Entry = {
   machineKey: MachineKey; sessionId: string; refs: number; state: SessionState;
   lease: Lease<ReadState<HostSession>>; stop: () => void; synced: boolean; transient: boolean; closed: boolean;
@@ -24,11 +25,20 @@ export const nativeSessionCache: SessionCache = {
   keep(ref, _view, copy, promotion) {
     const key = keyOf(ref.environmentId, ref.sessionId);
     copies.set(key, copy);
-    const kept: Closed = { copy, state: { kind: 'ready', data: copy.value } };
+    const history: SessionHistoryState | undefined = copy.window
+      ? { hasOlder: copy.window.hasOlder, loadingOlder: false, ...(copy.window.firstBlockId === undefined ? {} : { firstBlockId: copy.window.firstBlockId }) }
+      : undefined;
+    const kept: Closed = { copy, state: { kind: 'ready', data: copy.value, ...(history === undefined ? {} : { history }) } };
     if (promotion === 'opened') {
       closed.set(key, kept);
       const entry = open.get(key);
-      if (entry?.synced && !entry.transient && entry.state.kind === 'ready') queueTranscript(ref.environmentId, { session: copy.value, cursor: copy.cursor });
+      if (entry?.synced && !entry.transient && entry.state.kind === 'ready') {
+        queueTranscript(ref.environmentId, {
+          session: copy.value,
+          ...(copy.cursor === undefined ? {} : { cursor: copy.cursor }),
+          ...(copy.window === undefined ? {} : { window: copy.window }),
+        });
+      }
     } else closed.replace(key, kept);
   },
   forget(ref) {

@@ -1,4 +1,4 @@
-import { useContext, useMemo, useSyncExternalStore } from 'react';
+import { useContext, useLayoutEffect, useMemo, useSyncExternalStore } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, Keyframe } from 'react-native-reanimated';
 import { NavigationContext } from '@react-navigation/native';
@@ -93,9 +93,26 @@ function unconnectedKey(): string {
   return machines.length || shown.notices.length || shown.failures.length || disks.length ? JSON.stringify({ machines, savedAt: shown.savedAt, notices: shown.notices, failures: shown.failures, disks, topRow: shown.topRow }) : '';
 }
 
+let bannerVisible = false;
+const visibilityListeners = new Set<() => void>();
+function setBannerVisible(next: boolean) {
+  if (bannerVisible === next) return;
+  bannerVisible = next;
+  for (const listener of [...visibilityListeners]) listener();
+}
+function subscribeBannerVisibility(listener: () => void) {
+  visibilityListeners.add(listener);
+  return () => { visibilityListeners.delete(listener); };
+}
+export function useConnectionBannerVisible(): boolean {
+  return useSyncExternalStore(subscribeBannerVisibility, () => bannerVisible);
+}
+
 export function ConnectionBannerOverlay() {
   const key = useSyncExternalStore(subscribeUnconnected, unconnectedKey);
   const declared = useMemo(() => key ? JSON.parse(key) as Declared : undefined, [key]);
+  useLayoutEffect(() => { if (!declared) setBannerVisible(false); }, [declared]);
+  useLayoutEffect(() => () => setBannerVisible(false), []);
   return declared ? <Banners declared={declared} /> : null;
 }
 
@@ -105,7 +122,10 @@ function Banners({ declared }: { declared: Declared }) {
   const { header } = useScreenInsets();
   const { banners: connections, states } = useConnectionBanners(declared.machines, declared.savedAt);
   const { shown, pill, settling: notice } = floatingBanners(connections, declared.notices);
-  if (shown.length === 0 && !notice && declared.failures.length === 0 && declared.disks.length === 0) return null;
+  const visible = shown.length > 0 || !!notice || declared.failures.length > 0 || declared.disks.length > 0;
+  useLayoutEffect(() => { setBannerVisible(visible); }, [visible]);
+  useLayoutEffect(() => () => setBannerVisible(false), []);
+  if (!visible) return null;
   return <View testID="banner-overlay" pointerEvents="box-none" style={[styles.overlay, { top: header + space.sm }]}>
     {shown.map(banner => banner === pill
       ? <StatusPill key={floatingBannerKey(banner)} label={banner.info.title} text={pillText(banner, states)} below={declared.topRow} />
