@@ -20,7 +20,8 @@ export const PROTOCOL_MISMATCH_TEXT = {
 
 export interface CallOptions { signal?: AbortSignal; env?: string; commandId?: string }
 export const VALUE_UNCHANGED = "value-unchanged-v1";
-export interface SubscribeOptions { cursor?: string; env?: string; first?: boolean; have?: string; paramsOnOpen?: () => TopicParams<TopicName> }
+export type SubscribePriority = 0 | 1 | 2 | 3;
+export interface SubscribeOptions { cursor?: string; env?: string; first?: boolean; priority?: SubscribePriority; rank?: () => number; have?: string; paramsOnOpen?: () => TopicParams<TopicName> }
 export type ReadOptions = CallOptions & { have?: string };
 export type ReadResult<M extends MethodName> = { unchanged: true; digest: string } | { unchanged: false; value: MethodResult<M>; digest?: string };
 export interface SubscriptionHandlers<T extends TopicName> {

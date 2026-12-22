@@ -337,3 +337,79 @@ it("a read's unchanged answer applies only to the digest still saved: one that n
   expect(await first).toEqual({ name: "v3" });
   expect(w.held.get(describeKey)).toMatchObject({ value: { name: "v3" }, digest: "d3" });
 });
+
+it("skips archived projects, subscribes active projects newest-first, and releases leases when a project is archived", () => {
+  const older = { id: "old", name: "Old", cwd: "/old" };
+  const newer = { id: "new", name: "New", cwd: "/new" };
+  const archived = { id: "arch", name: "Archived", cwd: "/arch", archived: true };
+  const memory = memoryCache({
+    a: {
+      savedAt: 1,
+      projects: [older, archived, newer],
+      lists: {
+        old: { summaries: [{ ...row("s-old", 1), projectId: "old", updatedAt: 100 }], pinned: [] },
+        new: { summaries: [{ ...row("s-new", 1), projectId: "new", updatedAt: 500 }], pinned: [] },
+      },
+    },
+  });
+  const f = fixture(memory.cache);
+  const index = f.indexes.acquire("a");
+  const lists = f.opened.filter(entry => entry.topic === "sessions.list");
+  expect(lists.map(entry => (entry.params as { projectId: string }).projectId)).toEqual(["new", "old"]);
+  const pins = f.opened.filter(entry => entry.topic === "pins");
+  expect(pins.map(entry => (entry.params as { projectId: string }).projectId)).toEqual(["new", "old"]);
+  const projectsSub = f.opened.find(entry => entry.topic === "projects")!;
+  expect(projectsSub.config?.rank?.()).toBeGreaterThan(lists[0]!.config?.rank?.() ?? 0);
+  expect(lists[0]!.config?.rank?.()).toBeGreaterThan(lists[1]!.config?.rank?.() ?? 0);
+  expect(lists[1]!.config?.rank?.()).toBeGreaterThan(pins[0]!.config?.rank?.() ?? 0);
+  expect(pins[0]!.config?.rank?.()).toBeGreaterThan(pins[1]!.config?.rank?.() ?? 0);
+  projectsSub.handlers.snapshot([older, archived, { ...newer, archived: true }], "p1");
+  expect(lists[0]!.close).toHaveBeenCalledOnce();
+  expect(pins[0]!.close).toHaveBeenCalledOnce();
+  index.release();
+});
+
+it("persists projectsDigest and pinsDigest in ListCache, sends them as have, and handles unchanged answers", () => {
+  const memory = memoryCache();
+  const first = fixture(memory.cache);
+  const firstIndex = first.indexes.acquire("a");
+  const firstProjects = first.opened.find(entry => entry.topic === "projects")!;
+  expect(firstProjects.config?.have).toBe("");
+  firstProjects.handlers.snapshot([savedProject], "p1", "proj-d1");
+  const firstList = first.opened.find(entry => entry.topic === "sessions.list")!;
+  const firstPins = first.opened.find(entry => entry.topic === "pins")!;
+  expect(firstPins.config?.have).toBe("");
+  firstList.handlers.snapshot([row("one")], "l1");
+  firstPins.handlers.snapshot({ projectId: "p", sessionIds: ["one"] }, "pins-1", "pins-d1");
+  expect(memory.cache.read("a")).toMatchObject({ projectsDigest: "proj-d1", lists: { p: { pinsDigest: "pins-d1" } } });
+  firstIndex.release();
+
+  const writesBefore = memory.writes.length;
+  const relaunched = fixture(memory.cache);
+  const secondIndex = relaunched.indexes.acquire("a");
+  const secondProjects = relaunched.opened.find(entry => entry.topic === "projects")!;
+  const secondPins = relaunched.opened.find(entry => entry.topic === "pins")!;
+  expect(secondProjects.config?.have).toBe("proj-d1");
+  expect(secondPins.config?.have).toBe("pins-d1");
+  secondProjects.handlers.unchanged?.("p2", "proj-d1");
+  secondPins.handlers.unchanged?.("pins-2", "pins-d1");
+  expect(secondIndex.getSnapshot().loaded).toBe(true);
+  expect(memory.writes).toHaveLength(writesBefore);
+  secondProjects.handlers.unchanged?.("p3", "wrong-digest");
+  expect(secondProjects.restart).toHaveBeenCalledOnce();
+  secondIndex.release();
+});
+
+it("replaces a cached row when openAsk changes at the same revision on an array snapshot", () => {
+  const f = fixture(), lease = f.projects.acquire("a", "p");
+  const stream = f.opened.find(entry => entry.topic === "sessions.list")!;
+  stream.handlers.snapshot([row("ask", 1)], "c1");
+  expect(lease.getSnapshot().rows[0]?.openAsk).toBeUndefined();
+  stream.handlers.snapshot([{ ...row("ask", 1), openAsk: { kind: "question", title: "Ship now?" } }], "c2");
+  expect(lease.getSnapshot().rows[0]?.openAsk).toEqual({ kind: "question", title: "Ship now?" });
+  stream.handlers.snapshot([{ ...row("ask", 1), openAsk: { kind: "question", title: "Changed title" } }], "c3");
+  expect(lease.getSnapshot().rows[0]?.openAsk).toEqual({ kind: "question", title: "Changed title" });
+  stream.handlers.snapshot([row("ask", 1)], "c4");
+  expect(lease.getSnapshot().rows[0]?.openAsk).toBeUndefined();
+  lease.release();
+});

@@ -33,7 +33,7 @@ async function exchangeNativePairing(options: Pick<NativeConnectionOptions, 'cre
  * long in the background is replaced at once rather than probed for its 6 s deadline. t3code's
  * MOBILE_LONG_BACKGROUND_AFTER_MS (apps/mobile/src/connection/app-state-wakeups.ts:3).
  */
-export const BACKGROUND_RECONNECT_MS = 10_000;
+export const BACKGROUND_RECONNECT_MS = 60_000;
 /**
  * How long a probe waits when an open socket may have died silently: back from a shorter trip away,
  * or after the device's network path changed. t3code's QUICK_CONNECTION_PROBE_TIMEOUT
@@ -41,6 +41,7 @@ export const BACKGROUND_RECONNECT_MS = 10_000;
  * "want a fast answer".
  */
 export const QUICK_PROBE_MS = 3_000;
+export const RESUME_REPLACE_AFTER_MS = 150;
 
 type Machine = { connector: Connector; credential: PairedHost; client: NativeClient; stop: () => void; grace: ConnectionGrace; probing: boolean; dialed?: string };
 
@@ -94,7 +95,7 @@ export function createNativeConnections(options: NativeConnectionOptions) {
       runtime.refreshNetwork();
       for (const machine of machines.values()) {
         const kind = machine.connector.status.kind;
-        if (kind === 'open' && (away === undefined || away < BACKGROUND_RECONNECT_MS)) machine.connector.wake({ probeMs: QUICK_PROBE_MS });
+        if (kind === 'open' && (away === undefined || away < BACKGROUND_RECONNECT_MS)) machine.connector.wake({ probeMs: QUICK_PROBE_MS, replaceAfterMs: RESUME_REPLACE_AFTER_MS });
         else if (away === undefined || kind === 'failed') machine.connector.wake();
         else {
           if (kind === 'open') machine.connector.reconnect(); else machine.connector.wake();

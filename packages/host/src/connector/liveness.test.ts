@@ -300,3 +300,82 @@ it.each(["open", "welcome"])("a late %s deadline after a freeze waits once more 
   second.clock.advance(1); expect(second.sockets[0].readyState).toBe(3);
   second.connector.close();
 });
+
+it("cancels raced replacement when the existing socket answers before replaceAfterMs", async () => {
+  const { connector, clock, socket, sockets } = await live();
+  connector.wake({ probeMs: 3_000, replaceAfterMs: 150 });
+  clock.advance(100);
+  socket.frame({ t: "res", id: socket.frames().at(-1)!.id, ok: {} });
+  clock.advance(500);
+  await flush();
+  expect(sockets).toHaveLength(1);
+  expect(connector.status.kind).toBe("open");
+  connector.close();
+});
+
+it("swaps seamlessly to the raced replacement when it welcomes before the silent socket answers", async () => {
+  const probing: boolean[] = [];
+  const { connector, clock, sockets, open } = setup({ onProbeChange: value => probing.push(value) });
+  const first = await open();
+  connector.subscribe("machines", {}, { snapshot() {}, event() {} });
+  connector.wake({ probeMs: 3_000, replaceAfterMs: 150 });
+  const pendingSend = connector.call("sessions.send", { sessionId: "s", text: "after wake" }, { commandId: "raced-send" });
+  expect(first.frames().some(frame => frame.commandId === "raced-send")).toBe(false);
+  clock.advance(149); await flush();
+  expect(sockets).toHaveLength(1);
+  clock.advance(1); await flush();
+  expect(sockets).toHaveLength(2);
+  const replacement = sockets[1]!;
+  replacement.open();
+  replacement.frame({ t: "welcome", ...welcome, bootId: "boot-2" });
+  expect(first.readyState).toBe(3);
+  expect(connector.status).toMatchObject({ kind: "open", welcome: { bootId: "boot-2" } });
+  expect(probing).toEqual([true, false]);
+  expect(replacement.frames().some(frame => frame.t === "sub" && frame.topic === "machines")).toBe(true);
+  const req = replacement.frames().find(frame => frame.commandId === "raced-send")!;
+  expect(req).toBeDefined();
+  replacement.frame({ t: "res", id: req.id, ok: {} });
+  await pendingSend;
+  connector.close();
+});
+
+it("falls back to the probe deadline when a raced replacement fails while the old socket is still open", async () => {
+  const { connector, clock, socket, sockets } = await live();
+  connector.wake({ probeMs: 3_000, replaceAfterMs: 150 });
+  clock.advance(150); await flush();
+  expect(sockets).toHaveLength(2);
+  sockets[1]!.onerror?.();
+  expect(connector.status.kind).toBe("open");
+  expect(socket.readyState).toBe(1);
+  clock.advance(2_849);
+  expect(connector.status.kind).toBe("open");
+  clock.advance(1);
+  expect(connector.status.kind).toBe("reconnecting");
+  connector.close();
+});
+
+it("recovers cleanly when the old socket receives bye replaced from a raced replacement hello", async () => {
+  const { connector, clock, socket, sockets } = await live();
+  connector.wake({ probeMs: 3_000, replaceAfterMs: 150 });
+  clock.advance(150); await flush();
+  const replacement = sockets[1]!;
+  replacement.open();
+  socket.frame({ t: "bye", reason: "replaced", message: "Replaced by newer hello", supported: [1] });
+  expect(connector.status.kind).toBe("open");
+  replacement.frame({ t: "welcome", ...welcome, bootId: "boot-replacement" });
+  expect(connector.status).toMatchObject({ kind: "open", welcome: { bootId: "boot-replacement" } });
+  connector.close();
+});
+
+it("tracks abandonedHellos when the old socket wins after a raced replacement already sent hello", async () => {
+  const { connector, clock, socket, sockets } = await live();
+  connector.wake({ probeMs: 3_000, replaceAfterMs: 150 });
+  clock.advance(150); await flush();
+  const replacement = sockets[1]!;
+  replacement.open();
+  socket.frame({ t: "res", id: socket.frames().at(-1)!.id, ok: {} });
+  expect(replacement.readyState).toBe(3);
+  socket.frame({ t: "bye", reason: "replaced", message: "Late hello arrived", supported: [1] });
+  expect(connector.status.kind).toBe("reconnecting");
+  connector.close();
+});

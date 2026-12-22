@@ -227,4 +227,67 @@ describe("connector subscriptions", () => {
     expect(list(await open()).params).toEqual({ projectId: "p", known: [{ id: "held-2", revision: 1 }] });
     connector.close();
   });
+  it("reopens subscriptions in four priority tiers and descending rank within a tier without sending priority or rank on the wire", async () => {
+    const { connector, clock, open } = setup(); const socket = await open();
+    const handlers = { snapshot() {}, event() {} };
+    let olderRank = 100;
+    let newerRank = 500;
+    connector.subscribe("settings", {}, handlers, { priority: 3 });
+    connector.subscribe("machines", {}, handlers);
+    connector.subscribe("sessions.list", { projectId: "older" }, handlers, { priority: 1, rank: () => olderRank });
+    connector.subscribe("sessions.list", { projectId: "newer" }, handlers, { priority: 1, rank: () => newerRank });
+    connector.subscribe("projects", {}, handlers, { priority: 1, rank: () => Number.MAX_SAFE_INTEGER });
+    connector.subscribe("session", { sessionId: "active" }, handlers, { priority: 0 });
+    socket.drop(); clock.advance(250);
+    const replacement = await open();
+    const subs = replacement.frames().filter(frame => frame.t === "sub");
+    expect(subs.map(frame => frame.topic === "sessions.list" ? `${frame.topic}:${(frame.params as { projectId: string }).projectId}` : frame.topic)).toEqual([
+      "session", "projects", "sessions.list:newer", "sessions.list:older", "client.requests", "machines", "settings",
+    ]);
+    expect(subs.some(frame => "priority" in frame || "rank" in frame || "first" in frame)).toBe(false);
+    olderRank = 900;
+    newerRank = 200;
+    replacement.drop(); clock.advance(500);
+    const third = await open();
+    const thirdLists = third.frames().filter(frame => frame.t === "sub" && frame.topic === "sessions.list").map(frame => (frame.params as { projectId: string }).projectId);
+    expect(thirdLists).toEqual(["older", "newer"]);
+    connector.close();
+  });
+  it("drains higher-priority deliveries first and yields remaining callbacks once the 8 ms frame budget elapses", async () => {
+    const clock = new Clock();
+    let ticks = 0;
+    const { connector, open } = setup({
+      scheduler: {
+        now: () => clock.now,
+        setTimeout(fn, ms) {
+          return clock.scheduler.setTimeout(() => { if (ms === 0) ticks++; fn(); }, ms);
+        },
+        clearTimeout: clock.scheduler.clearTimeout,
+      },
+    });
+    try {
+      const socket = await open();
+      const seen: string[] = [];
+      connector.subscribe("machines", {}, {
+        snapshot: (_, cursor) => { seen.push(`p2:${cursor}`); clock.now += 5; },
+        event: (_, cursor) => { seen.push(`p2:${cursor}`); clock.now += 5; },
+      }, { priority: 2 });
+      connector.subscribe("session", { sessionId: "s" }, {
+        snapshot: (_, cursor) => { seen.push(`p0:${cursor}`); clock.now += 5; },
+        event: (_, cursor) => { seen.push(`p0:${cursor}`); clock.now += 5; },
+      }, { priority: 0 });
+      const lowId = subFrame(socket, "machines").id;
+      const highId = subFrame(socket, "session").id;
+      socket.frame({ t: "snap", id: lowId, cursor: "1", data: [] });
+      socket.frame({ t: "evt", id: lowId, cursor: "2", data: [] });
+      socket.frame({ t: "snap", id: highId, cursor: "a", data: { kind: "unchanged", revision: 1 } });
+      socket.frame({ t: "evt", id: highId, cursor: "b", data: { kind: "unchanged", revision: 1 } });
+      clock.advance(0);
+      expect(seen).toEqual(["p0:a", "p0:b"]);
+      expect(ticks).toBe(1);
+      clock.advance(20);
+      expect(seen).toEqual(["p0:a", "p0:b", "p2:1", "p2:2"]);
+      expect(ticks).toBe(2);
+    } finally { connector.close(); }
+  });
 });
