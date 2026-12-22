@@ -482,3 +482,76 @@ async fn agents_that_keep_finishing_leave_one_wake_grace_until_the_wake_turn() {
     warm.rig.wait_idle(ID).await;
     warm.rig.core.shutdown().await;
 }
+
+#[tokio::test]
+async fn mark_seen_on_evicted_session_updates_seen_at_without_inserting_blockless_state() {
+    let clock = ManualClock::new(10_000);
+    let harness = Arc::new(ScriptedHarness::new(Vec::new()));
+    let harness_id = harness.descriptor().id;
+    let model = harness.descriptor().models.default_id.to_owned();
+    let rig = HarnessRig::start(harness, clock.clock()).await;
+    let cwd = rig.cwd.to_string_lossy().into_owned();
+
+    let seeded = heavy_session("evicted", &cwd, harness_id, &model, 4 * 1024);
+    let expected_blocks = seeded.session.blocks.clone();
+    rig.seed_session(seeded).await;
+    let mut events = rig.core.events.subscribe();
+
+    assert!(!rig.inspect(|core| core.state.sessions.contains_key("evicted")).await);
+
+    let summary = rig
+        .core
+        .mark_seen(AppId::MINICODE, "evicted", "p1")
+        .await
+        .unwrap();
+    assert_eq!(summary.seen_at, Some(10_000));
+    assert_eq!(summary.revision, 2);
+
+    assert!(
+        !rig.inspect(|core| core.state.sessions.contains_key("evicted"))
+            .await,
+        "mark_seen must not insert a blockless SessionState for an evicted session"
+    );
+
+    let first_event = events.recv().await.unwrap();
+    let second_event = events.recv().await.unwrap();
+    assert!(matches!(
+        first_event,
+        crate::api::SessionEvent::Changed {
+            ref session_id,
+            app: AppId::MINICODE,
+            revision: 2,
+        } if session_id.0 == "evicted"
+    ));
+    assert!(matches!(
+        second_event,
+        crate::api::SessionEvent::ListChanged {
+            ref project_id,
+            session: Some(ref session_id),
+        } if project_id == "p1" && session_id.0 == "evicted"
+    ));
+
+    let renamed = rig
+        .core
+        .update_session(
+            AppId::MINICODE,
+            &SessionId("evicted".to_owned()),
+            crate::metadata::SessionPatch {
+                title: Some("Renamed".to_owned()),
+                ..crate::metadata::SessionPatch::default()
+            },
+        )
+        .await
+        .unwrap();
+    assert_eq!(renamed.title, "Renamed");
+    assert_eq!(renamed.seen_at, Some(10_000));
+
+    let stored = SessionStore::read(&rig.store, |conn| SessionStore::find(conn, "evicted"))
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(stored.seen_at, Some(10_000));
+    assert_eq!(stored.session.title, "Renamed");
+    assert_eq!(stored.session.blocks, expected_blocks);
+    rig.core.shutdown().await;
+}

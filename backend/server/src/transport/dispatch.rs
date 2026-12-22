@@ -8,15 +8,16 @@ use tokio_util::sync::CancellationToken;
 use tracing::Instrument;
 
 use super::connection::{Conn, REQUESTS_IN_FLIGHT};
+use super::outbound::{FrameLane, Priority};
 use minicode_kernel::error::{BackendError, ErrorCode};
 use minicode_kernel::{CommandId, LimitExceeded};
 use minicode_protocol::auth::AuthDevicesRevoke;
-use minicode_protocol::backend::BackendDescribe;
+use minicode_protocol::backend::{BackendDescribe, BackendPing};
 use minicode_protocol::relay::{Kind, PartRelay, RelayError};
 use minicode_protocol::sessions::ModelsList;
 use minicode_protocol::{Attrs, Outcome, Part, ServerFrame};
 use minicode_protocol::{ENVIRONMENT_OFFLINE, Method, device_direct_only};
-use minicode_runtime::relay::{encode_parts, relay_failure, rewrite_whole};
+use minicode_runtime::relay::{encode, encode_parts, relay_failure, rewrite_whole};
 use minicode_runtime::{
     Admitted, CallContext, ClientInfo, Gateway, Handler, RelayAnswer, RelayFrame, Reply, Via,
     app_mismatch, value_digest,
@@ -27,6 +28,15 @@ const READS_ANSWERING_UNCHANGED: [&str; 2] = [BackendDescribe::NAME, ModelsList:
 pub(crate) struct Pending {
     pub cancel: CancellationToken,
     pub admission: Admission,
+    pub lane: FrameLane,
+}
+
+fn request_lane(method: &str, is_command: bool) -> FrameLane {
+    if is_command || method == BackendPing::NAME {
+        FrameLane::ControlOrP0
+    } else {
+        FrameLane::Priority(Priority::P2)
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -194,15 +204,16 @@ pub(crate) fn request(
             .with_reason("unknown_method");
         return conn.respond(id, Err(error));
     };
+    let lane = request_lane(&method, entry.attrs.command);
     let route = match route(conn, &method, Name::Method, entry.attrs, env.as_deref()) {
         Ok(route) => route,
-        Err(error) => return conn.respond(id, Err(error)),
+        Err(error) => return conn.respond_at(id, lane, Err(error)),
     };
     let command_id = command_id.filter(|id| !id.is_empty()).map(CommandId);
     if entry.attrs.command
         && let Err(error) = check_command_id(&method, command_id.as_ref())
     {
-        return conn.respond(id, Err(error));
+        return conn.respond_at(id, lane, Err(error));
     }
     let cancel = conn.closed.child_token();
     {
@@ -210,8 +221,9 @@ pub(crate) fn request(
         if pending.len() >= REQUESTS_IN_FLIGHT {
             let actual = pending.len() + 1;
             drop(pending);
-            return conn.respond(
+            return conn.respond_at(
                 id,
+                lane,
                 Err(BackendError::limit(
                     LimitExceeded {
                         name: "requests_in_flight",
@@ -231,6 +243,7 @@ pub(crate) fn request(
                 } else {
                     Admission::Plain
                 },
+                lane,
             },
         );
     }
@@ -293,9 +306,9 @@ pub(crate) fn request(
             let revoked = admitted.is_ok();
             match (have, admitted) {
                 (Some(have), Ok(Admitted::Done(Reply::Value(value)))) => {
-                    answer_read(&conn, id, value, &have);
+                    answer_read(&conn, id, value, &have).await;
                 }
-                (_, admitted) => settle(&conn, id, &cancel, admitted),
+                (_, admitted) => settle(&conn, id, &cancel, admitted).await,
             }
             if revoked && let Some(device) = revoked_device {
                 conn.shared.cancel_device(&device);
@@ -304,16 +317,58 @@ pub(crate) fn request(
     }
 }
 
-fn answer_read(conn: &Conn, id: u64, value: Value, have: &str) {
+async fn answer(conn: &Conn, id: u64, outcome: Result<Value, BackendError>) {
+    let Some(lane) = conn.pending().get(&id).map(|pending| pending.lane) else {
+        return;
+    };
+    let text = encode(&ServerFrame::res(id, conn.outcome(id, outcome)));
+    let raw_bytes = text.len();
+    let Some(messages) = conn.out.prepare_text(text).await else {
+        return;
+    };
+    if conn.pending().remove(&id).is_some() {
+        conn.out.frame_prepared(Some(id), lane, raw_bytes, messages);
+    }
+}
+
+async fn relay_pieces(conn: &Conn, id: u64, pieces: Vec<String>, last: bool) -> bool {
+    let Some(priority) = conn.pending().get(&id).map(|pending| pending.lane.priority()) else {
+        return false;
+    };
+    let Some(messages) = conn.out.prepare_pieces(pieces).await else {
+        return false;
+    };
+    let mut pending = conn.pending();
+    if !pending.contains_key(&id) {
+        return false;
+    }
+    for message in messages {
+        conn.out.piece_prepared(id, message, priority);
+    }
+    if last {
+        pending.remove(&id);
+    }
+    true
+}
+
+async fn answer_read(conn: &Conn, id: u64, value: Value, have: &str) {
+    let Some(lane) = conn.pending().get(&id).map(|pending| pending.lane) else {
+        return;
+    };
     let digest = value_digest(value.clone());
     let unchanged = digest == have;
+    let text = encode(&ServerFrame::Res {
+        id,
+        outcome: Outcome::Ok(if unchanged { Value::Null } else { value }),
+        digest: Some(digest),
+        unchanged: unchanged.then_some(true),
+    });
+    let raw_bytes = text.len();
+    let Some(messages) = conn.out.prepare_text(text).await else {
+        return;
+    };
     if conn.pending().remove(&id).is_some() {
-        conn.out.frame(&ServerFrame::Res {
-            id,
-            outcome: Outcome::Ok(if unchanged { Value::Null } else { value }),
-            digest: Some(digest),
-            unchanged: unchanged.then_some(true),
-        });
+        conn.out.frame_prepared(Some(id), lane, raw_bytes, messages);
     }
 }
 
@@ -391,18 +446,18 @@ pub(crate) async fn lane(conn: Arc<Conn>, mut jobs: mpsc::UnboundedReceiver<Lane
             }
             other => other,
         };
-        settle(&conn, job.id, &job.cancel, admitted);
+        settle(&conn, job.id, &job.cancel, admitted).await;
     }
 }
 
-fn settle(
+async fn settle(
     conn: &Arc<Conn>,
     id: u64,
     cancel: &CancellationToken,
     admitted: Result<Admitted<Reply>, BackendError>,
 ) {
     match admitted {
-        Ok(Admitted::Done(Reply::Value(value))) => conn.answer(id, Ok(value)),
+        Ok(Admitted::Done(Reply::Value(value))) => answer(conn, id, Ok(value)).await,
         Ok(Admitted::Done(Reply::Relay(answer))) => {
             tokio::spawn(relay(Arc::clone(conn), id, cancel.clone(), answer));
         }
@@ -411,13 +466,13 @@ fn settle(
             let cancel = cancel.clone();
             tokio::spawn(async move {
                 match effect.await {
-                    Ok(Reply::Value(value)) => conn.answer(id, Ok(value)),
+                    Ok(Reply::Value(value)) => answer(&conn, id, Ok(value)).await,
                     Ok(Reply::Relay(answer)) => relay(conn, id, cancel, answer).await,
-                    Err(error) => conn.answer(id, Err(error)),
+                    Err(error) => answer(&conn, id, Err(error)).await,
                 }
             });
         }
-        Err(error) => conn.answer(id, Err(error)),
+        Err(error) => answer(conn, id, Err(error)).await,
     }
 }
 
@@ -425,14 +480,14 @@ async fn relay(
     conn: Arc<Conn>,
     id: u64,
     cancel: CancellationToken,
-    mut answer: Box<dyn RelayAnswer>,
+    mut relayed_answer: Box<dyn RelayAnswer>,
 ) {
     let mut parts: Option<PartRelay> = None;
     loop {
         let next = tokio::select! {
             biased;
             () = cancel.cancelled() => return,
-            next = answer.next() => next,
+            next = relayed_answer.next() => next,
         };
         let relayed = match next {
             None => Err(BackendError::new(
@@ -450,12 +505,12 @@ async fn relay(
         };
         match relayed {
             Ok((pieces, last)) => {
-                if !conn.relay_pieces(id, pieces, last) || last {
+                if !relay_pieces(&conn, id, pieces, last).await || last {
                     return;
                 }
             }
             Err(failure) => {
-                conn.answer(id, Err(failure));
+                answer(&conn, id, Err(failure)).await;
                 return;
             }
         }

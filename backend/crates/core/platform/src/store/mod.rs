@@ -23,7 +23,11 @@ const WRITER_PRAGMAS: &str = "PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL;
 
 const READER_PRAGMAS: &str = "PRAGMA busy_timeout=5000;";
 
-const READERS: usize = 4;
+const READERS: usize = 8;
+
+const INTERACTIVE_READER_RESERVE: usize = 2;
+
+const BACKGROUND_READERS: usize = READERS - INTERACTIVE_READER_RESERVE;
 
 const WRITER_QUEUE: usize = 256;
 
@@ -154,6 +158,7 @@ struct Shared {
     path: PathBuf,
     writer: Mutex<Option<JoinHandle<()>>>,
     readers: Arc<Semaphore>,
+    background_readers: Arc<Semaphore>,
     idle: Mutex<Vec<Connection>>,
     reads: AtomicU64,
     writes: AtomicU64,
@@ -216,6 +221,7 @@ impl Store {
                 path: sqlite_path,
                 writer: Mutex::new(Some(writer)),
                 readers: Arc::new(Semaphore::new(READERS)),
+                background_readers: Arc::new(Semaphore::new(BACKGROUND_READERS)),
                 idle: Mutex::new(Vec::new()),
                 reads: AtomicU64::new(0),
                 writes: AtomicU64::new(0),
@@ -334,10 +340,36 @@ impl Store {
         F: FnOnce(&Connection) -> Result<T, StoreError> + Send + 'static,
         T: Send + 'static,
     {
+        self.read_with_priority(query, true).await
+    }
+
+    pub async fn read_interactive<T, F>(&self, query: F) -> Result<T, StoreError>
+    where
+        F: FnOnce(&Connection) -> Result<T, StoreError> + Send + 'static,
+        T: Send + 'static,
+    {
+        self.read_with_priority(query, false).await
+    }
+
+    async fn read_with_priority<T, F>(&self, query: F, background: bool) -> Result<T, StoreError>
+    where
+        F: FnOnce(&Connection) -> Result<T, StoreError> + Send + 'static,
+        T: Send + 'static,
+    {
         if self.jobs.is_closed() {
             return Err(StoreError::Closed);
         }
         self.shared.reads.fetch_add(1, Ordering::Relaxed);
+        let background_permit = if background {
+            Some(
+                Arc::clone(&self.shared.background_readers)
+                    .acquire_owned()
+                    .await
+                    .map_err(|_| StoreError::Closed)?,
+            )
+        } else {
+            None
+        };
         let permit = Arc::clone(&self.shared.readers)
             .acquire_owned()
             .await
@@ -369,6 +401,7 @@ impl Store {
                 shared.idle().push(conn);
             }
             drop(permit);
+            drop(background_permit);
             result
         });
         match task.await {
@@ -380,6 +413,7 @@ impl Store {
 
     pub async fn close(self) -> Result<(), StoreError> {
         self.shared.readers.close();
+        self.shared.background_readers.close();
         self.shared.idle().clear();
         let (ack, closed) = oneshot::channel();
         self.jobs

@@ -281,6 +281,16 @@ impl SessionStore {
             .await?
     }
 
+    pub async fn read_interactive<T, F>(store: &Store, query: F) -> Result<T, SessionError>
+    where
+        F: FnOnce(&Connection) -> Result<T, SessionError> + Send + 'static,
+        T: Send + 'static,
+    {
+        store
+            .read_interactive(move |conn| Ok(on_one_snapshot(conn, query)))
+            .await?
+    }
+
     pub async fn write<T, F>(store: &Store, job: F) -> Result<T, SessionError>
     where
         F: FnOnce(&Transaction<'_>) -> Result<T, SessionError> + Send + 'static,

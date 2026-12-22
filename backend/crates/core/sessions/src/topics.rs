@@ -51,8 +51,10 @@ impl TopicHandler for SessionHandler {
         }
         let owner = ctx.owner(app.as_ref())?;
         let key = session_id.clone();
-        let found =
-            SessionStore::read(&self.store, move |conn| SessionStore::app(conn, &key)).await?;
+        let found = SessionStore::read_interactive(&self.store, move |conn| {
+            SessionStore::app(conn, &key)
+        })
+        .await?;
         if found.is_some_and(|found| found != owner) {
             return Err(SessionError::SessionNotFound(session_id).into());
         }
@@ -209,14 +211,23 @@ impl TopicHandler for SessionsListHandler {
         let scope = list_scope(owner, filter.as_ref());
         let current: Vec<Listed> = summaries.into_iter().map(Listed::new).collect();
         let digest = list_digest(&scope, &current);
-        let first = if let Some(known) = known {
-            list_item(&resume_from_known(&current, &known), digest)?
-        } else if accept_unchanged == Some(true) && cursor.as_ref() == Some(&digest) {
-            list_item(&SessionsListResume::Unchanged, digest)?
-        } else {
-            let summaries: Vec<&HostSessionSummary> =
-                current.iter().map(|listed| &listed.summary).collect();
-            list_item(&summaries, digest)?
+        let first = match known {
+            Some(known) => match resume_from_known(&current, &known, cursor.as_deref(), &digest) {
+                KnownResume::Resume(resume) => list_item(&resume, digest)?,
+                KnownResume::Full => {
+                    let summaries: Vec<&HostSessionSummary> =
+                        current.iter().map(|listed| &listed.summary).collect();
+                    list_item(&summaries, digest)?
+                }
+            },
+            None if accept_unchanged == Some(true) && cursor.as_ref() == Some(&digest) => {
+                list_item(&SessionsListResume::Unchanged, digest)?
+            }
+            None => {
+                let summaries: Vec<&HostSessionSummary> =
+                    current.iter().map(|listed| &listed.summary).collect();
+                list_item(&summaries, digest)?
+            }
         };
         let stream = SessionsListStream {
             store: self.store.clone(),
@@ -290,18 +301,8 @@ impl TopicStream for SessionsListStream {
             };
             match read {
                 Ok(Read::All(next)) => {
-                    for change in list_changes(&self.current, &next) {
-                        match change {
-                            SessionsListEvent::Upsert { session } => {
-                                self.queue(&session.id.clone(), Some(*session));
-                            }
-                            SessionsListEvent::Remove { session_id } => {
-                                self.queue(&session_id, None)
-                            }
-                            SessionsListEvent::Unknown => {
-                                unreachable!("list_changes produces known events")
-                            }
-                        }
+                    for (id, summary) in list_changes(&self.current, next) {
+                        self.queue(&id, summary);
                     }
                 }
                 Ok(Read::Sessions(read)) => {
@@ -416,39 +417,47 @@ impl SessionsListStream {
     }
 }
 
-fn list_changes(current: &[Listed], next: &[HostSessionSummary]) -> VecDeque<SessionsListEvent> {
+fn list_changes(
+    current: &[Listed],
+    next: Vec<HostSessionSummary>,
+) -> Vec<(String, Option<HostSessionSummary>)> {
     let before: HashMap<&str, &HostSessionSummary> = current
         .iter()
         .map(|Listed { summary, .. }| (summary.id.as_str(), summary))
         .collect();
-    let mut changes: VecDeque<SessionsListEvent> = next
-        .iter()
-        .filter(|summary| before.get(summary.id.as_str()) != Some(summary))
-        .map(|summary| SessionsListEvent::Upsert {
-            session: Box::new(summary.clone()),
-        })
-        .collect();
-    let after: HashSet<&str> = next.iter().map(|summary| summary.id.as_str()).collect();
-    changes.extend(
-        current
-            .iter()
-            .filter(|listed| !after.contains(listed.summary.id.as_str()))
-            .map(|listed| SessionsListEvent::Remove {
-                session_id: listed.summary.id.clone(),
-            }),
-    );
+    let mut after = HashSet::with_capacity(next.len());
+    let mut changes = Vec::new();
+    for summary in next {
+        let unchanged = before.get(summary.id.as_str()) == Some(&&summary);
+        let id = summary.id.clone();
+        after.insert(id.clone());
+        if !unchanged {
+            changes.push((id, Some(summary)));
+        }
+    }
+    for listed in current {
+        if !after.contains(listed.summary.id.as_str()) {
+            changes.push((listed.summary.id.clone(), None));
+        }
+    }
     changes
 }
 
-fn resume_from_known(current: &[Listed], known: &[KnownSession]) -> SessionsListResume {
+#[derive(Debug)]
+enum KnownResume {
+    Resume(SessionsListResume),
+    Full,
+}
+
+fn resume_from_known(
+    current: &[Listed],
+    known: &[KnownSession],
+    cursor: Option<&str>,
+    digest: &str,
+) -> KnownResume {
     let held: HashMap<&str, u64> = known
         .iter()
         .map(|known| (known.id.as_str(), known.revision))
-        .collect();
-    let sessions: Vec<HostSessionSummary> = current
-        .iter()
-        .filter(|listed| held.get(listed.summary.id.as_str()) != Some(&listed.summary.revision))
-        .map(|listed| listed.summary.clone())
         .collect();
     let listed: HashSet<&str> = current
         .iter()
@@ -459,10 +468,33 @@ fn resume_from_known(current: &[Listed], known: &[KnownSession]) -> SessionsList
         .filter(|known| !listed.contains(known.id.as_str()))
         .map(|known| known.id.clone())
         .collect();
+    let cursor_matches = cursor == Some(digest);
+    if cursor_matches
+        && removed.is_empty()
+        && current
+            .iter()
+            .all(|listed| held.get(listed.summary.id.as_str()) == Some(&listed.summary.revision))
+    {
+        return KnownResume::Resume(SessionsListResume::Unchanged);
+    }
+    let sessions: Vec<HostSessionSummary> = current
+        .iter()
+        .filter(|listed| {
+            held.get(listed.summary.id.as_str()) != Some(&listed.summary.revision)
+                || (!cursor_matches
+                    && (listed.summary.open_ask.is_some()
+                        || listed.summary.scheduled_resume_at.is_some()))
+        })
+        .map(|listed| listed.summary.clone())
+        .collect();
     if sessions.is_empty() && removed.is_empty() {
-        SessionsListResume::Unchanged
+        if cursor.is_some() && !cursor_matches {
+            KnownResume::Full
+        } else {
+            KnownResume::Resume(SessionsListResume::Unchanged)
+        }
     } else {
-        SessionsListResume::Changed { sessions, removed }
+        KnownResume::Resume(SessionsListResume::Changed { sessions, removed })
     }
 }
 
@@ -475,7 +507,7 @@ async fn sync(
 ) -> Result<Outgoing, SessionError> {
     let session_id = session_id.to_owned();
     let base = base.cloned();
-    SessionStore::read(store, move |conn| {
+    SessionStore::read_interactive(store, move |conn| {
         SessionStore::outgoing(conn, &session_id, base.as_ref(), view, window)
     })
     .await
@@ -632,334 +664,5 @@ fn failed(subject: &str, error: &dyn LogCause) -> TopicStep {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::core::fixtures::{PROJECT, client, value};
-    use crate::store::SaveEvent;
-    use minicode_kernel::SessionId;
-    use minicode_platform::store::ModuleSchema;
-    use minicode_protocol::sessions::{AttrValue, HostSession};
-    use minicode_transcript::apply::ChangedBlocks;
-    use serde_json::json;
-    use tokio_util::sync::CancellationToken;
-
-    fn store(path: &std::path::Path) -> Store {
-        Store::open(
-            path,
-            &[
-                ModuleSchema {
-                    id: "backend",
-                    schema: minicode_runtime::backend::SCHEMA,
-                    migrations: &[],
-                },
-                ModuleSchema {
-                    id: "sessions",
-                    schema: crate::SCHEMA,
-                    migrations: &[],
-                },
-            ],
-        )
-        .unwrap()
-    }
-
-    async fn fixture() -> (tempfile::TempDir, SessionsListHandler) {
-        let dir = tempfile::tempdir().unwrap();
-        let store = store(&dir.path().join("host.db"));
-        store
-            .write(|tx| {
-                tx.execute(
-                    "INSERT INTO projects (id, cwd, name) VALUES (?1, '/repo', 'repo')",
-                    [PROJECT],
-                )?;
-                Ok(())
-            })
-            .await
-            .unwrap();
-        (
-            dir,
-            SessionsListHandler {
-                store,
-                events: SessionEvents::new(),
-                agents: None,
-            },
-        )
-    }
-
-    async fn save(handler: &SessionsListHandler, value: HostSession) {
-        SessionStore::write(&handler.store, move |tx| {
-            SessionStore::save(
-                tx,
-                &value,
-                None,
-                &ChangedBlocks::default(),
-                &SaveEvent::Changed,
-                None,
-            )
-        })
-        .await
-        .unwrap();
-    }
-
-    async fn open(
-        handler: &SessionsListHandler,
-        accept: Option<bool>,
-        cursor: Option<String>,
-    ) -> (TopicItem, Box<dyn TopicStream>) {
-        let mut params = json!({"projectId": PROJECT});
-        if let Some(accept) = accept {
-            params["acceptUnchanged"] = json!(accept);
-        }
-        open_params(handler, params, cursor).await
-    }
-
-    async fn open_params(
-        handler: &SessionsListHandler,
-        params: Value,
-        cursor: Option<String>,
-    ) -> (TopicItem, Box<dyn TopicStream>) {
-        handler
-            .open(
-                CallContext {
-                    client: client("list"),
-                    connection: 1,
-                    env: None,
-                    grant: None,
-                    command_id: None,
-                    cancel: CancellationToken::new(),
-                },
-                params,
-                cursor,
-            )
-            .await
-            .unwrap()
-    }
-
-    #[tokio::test]
-    async fn sessions_list_reopen_requires_opt_in_and_matching_contents() {
-        let (_dir, handler) = fixture().await;
-        for populated in [false, true] {
-            if populated {
-                save(&handler, value("one", vec![])).await;
-            }
-            let (first, _) = open(&handler, Some(true), None).await;
-            assert!(first.data.to_value().is_array());
-            assert_eq!(
-                first.cursor,
-                if populated {
-                    "HRfyTINCifJqs7h2Xtx5eB"
-                } else {
-                    "XO1xGCyyYoZ8flLFO_FXSb"
-                }
-            );
-            let (resumed, _) = open(&handler, Some(true), Some(first.cursor.clone())).await;
-            assert_eq!(resumed.data, json!({"kind": "unchanged"}));
-            assert_eq!(resumed.cursor, first.cursor);
-            for accept in [None, Some(false)] {
-                let (legacy, _) = open(&handler, accept, Some(first.cursor.clone())).await;
-                assert_eq!(legacy.data, first.data);
-                assert_eq!(legacy.cursor, first.cursor);
-            }
-            let (stale, _) = open(&handler, Some(true), Some("stale".to_owned())).await;
-            assert_eq!(stale.data, first.data);
-        }
-    }
-
-    #[tokio::test]
-    async fn sessions_list_upsert_and_remove_invalidate_the_cursor() {
-        let (_dir, handler) = fixture().await;
-        save(&handler, value("one", vec![])).await;
-        let (first, _) = open(&handler, Some(true), None).await;
-        let mut updated = value("one", vec![]);
-        updated.seen_at = Some(123);
-        save(&handler, updated).await;
-        let (changed, _) = open(&handler, Some(true), Some(first.cursor)).await;
-        assert_eq!(changed.data.to_value()[0]["seenAt"], 123);
-        handler
-            .store
-            .write(|tx| {
-                tx.execute("DELETE FROM sessions WHERE id = 'one'", [])?;
-                Ok(())
-            })
-            .await
-            .unwrap();
-        let (removed, _) = open(&handler, Some(true), Some(changed.cursor)).await;
-        assert_eq!(removed.data, json!([]));
-    }
-
-    async fn batch(all: bool) {
-        let (_dir, handler) = fixture().await;
-        for id in ["one", "two", "three"] {
-            save(&handler, value(id, vec![])).await;
-        }
-        let (_, mut stream) = open(&handler, if all { None } else { Some(true) }, None).await;
-        for (id, updated_at) in [("one", 300), ("two", 200)] {
-            let mut updated = value(id, vec![]);
-            updated.updated_at = updated_at;
-            updated.session.title = format!("updated {id}");
-            save(&handler, updated).await;
-        }
-        handler
-            .store
-            .write(|tx| {
-                tx.execute("DELETE FROM sessions WHERE id = 'three'", [])?;
-                Ok(())
-            })
-            .await
-            .unwrap();
-        if all {
-            handler.events.publish(SessionEvent::ListChanged {
-                project_id: PROJECT.to_owned(),
-                session: None,
-            });
-        } else {
-            for id in ["one", "two", "three"] {
-                handler.events.publish(SessionEvent::ListChanged {
-                    project_id: PROJECT.to_owned(),
-                    session: Some(SessionId(id.to_owned())),
-                });
-            }
-        }
-        let (current, _) = open(&handler, Some(true), None).await;
-        let mut previous = None;
-        for index in 0..3 {
-            let Some(TopicStep::Event(item)) = stream.next().await else {
-                panic!("expected a list event");
-            };
-            assert_ne!(previous.as_ref(), Some(&item.cursor));
-            let (resumed, _) = open(&handler, Some(true), Some(item.cursor.clone())).await;
-            if index < 2 {
-                assert_ne!(
-                    item.cursor, current.cursor,
-                    "a partial batch must not name the final list"
-                );
-                assert_eq!(resumed.data, current.data);
-            } else {
-                assert_eq!(item.cursor, current.cursor);
-                assert_eq!(resumed.data, json!({"kind": "unchanged"}));
-            }
-            previous = Some(item.cursor);
-        }
-    }
-
-    #[tokio::test]
-    async fn sessions_list_all_batch_cursors_name_each_event() {
-        batch(true).await;
-    }
-
-    #[tokio::test]
-    async fn sessions_list_targeted_batch_cursors_name_each_event() {
-        batch(false).await;
-    }
-
-    #[tokio::test]
-    async fn sessions_list_cursor_survives_a_fresh_store_and_event_bus() {
-        let (dir, handler) = fixture().await;
-        save(&handler, value("one", vec![])).await;
-        let (first, stream) = open(&handler, Some(true), None).await;
-        drop(stream);
-        drop(handler);
-        let fresh = SessionsListHandler {
-            store: store(&dir.path().join("host.db")),
-            events: SessionEvents::new(),
-            agents: None,
-        };
-        let (resumed, _) = open(&fresh, Some(true), Some(first.cursor.clone())).await;
-        assert_eq!(resumed.data, json!({"kind": "unchanged"}));
-        assert_eq!(resumed.cursor, first.cursor);
-    }
-
-    async fn reopen_known(
-        handler: &SessionsListHandler,
-        known: &[(&str, u64)],
-        filter: Value,
-    ) -> Value {
-        let known: Vec<Value> = known
-            .iter()
-            .map(|(id, revision)| json!({"id": id, "revision": revision}))
-            .collect();
-        let params = json!({"projectId": PROJECT, "known": known, "filter": filter});
-        open_params(handler, params, None).await.0.data.to_value()
-    }
-
-    #[tokio::test]
-    async fn sessions_list_known_resends_only_the_saved_row_and_reports_the_deleted_one() {
-        let (_dir, handler) = fixture().await;
-        let ids: Vec<String> = (0..500).map(|n| format!("s{n:03}")).collect();
-        let rows: Vec<HostSession> = ids.iter().map(|id| value(id, vec![])).collect();
-        SessionStore::write(&handler.store, move |tx| {
-            for row in &rows {
-                let changed = ChangedBlocks::default();
-                SessionStore::save(tx, row, None, &changed, &SaveEvent::Changed, None)?;
-            }
-            Ok(())
-        })
-        .await
-        .unwrap();
-        let held: Vec<(&str, u64)> = ids.iter().map(|id| (id.as_str(), 1)).collect();
-        let mut saved = value("s123", vec![]);
-        saved.revision = 2;
-        saved.session.title = "saved again".to_owned();
-        save(&handler, saved).await;
-        handler
-            .store
-            .write(|tx| {
-                tx.execute("DELETE FROM sessions WHERE id = 's456'", [])?;
-                Ok(())
-            })
-            .await
-            .unwrap();
-        let resumed = reopen_known(&handler, &held, Value::Null).await;
-        assert_eq!(resumed["sessions"].as_array().unwrap().len(), 1);
-        assert_eq!(resumed["sessions"][0]["title"], "saved again");
-        assert_eq!(resumed["removed"], json!(["s456"]));
-    }
-
-    #[tokio::test]
-    async fn sessions_list_known_sends_unheld_rows_in_list_order_and_overrides_a_matching_cursor() {
-        let (_dir, handler) = fixture().await;
-        for (id, updated_at) in [("old", 100), ("new", 300), ("mid", 200)] {
-            let mut row = value(id, vec![]);
-            row.updated_at = updated_at;
-            save(&handler, row).await;
-        }
-        let (first, _) = open(&handler, Some(true), None).await;
-        let resumed = reopen_known(&handler, &[("mid", 1)], Value::Null).await;
-        let sent = resumed["sessions"].as_array().unwrap();
-        assert_eq!(
-            [&sent[0]["id"], &sent[1]["id"]],
-            [&json!("new"), &json!("old")]
-        );
-        assert_eq!(sent.len(), 2);
-        let known = json!({"projectId": PROJECT, "acceptUnchanged": true, "known": []});
-        let (item, _) = open_params(&handler, known, Some(first.cursor.clone())).await;
-        assert_eq!(item.data.to_value()["kind"], "changed");
-        assert_eq!(item.cursor, first.cursor);
-    }
-
-    #[tokio::test]
-    async fn sessions_list_known_reports_a_row_that_left_the_filter_or_the_app_as_removed() {
-        let (_dir, handler) = fixture().await;
-        let filter = json!({"namespace": "t", "key": "k", "value": true});
-        let mut tagged = value("tagged", vec![]);
-        tagged.attributes.insert(
-            "t".to_owned(),
-            [("k".to_owned(), AttrValue::Bool(true))].into(),
-        );
-        save(&handler, tagged).await;
-        let mut other_app = value("other-app", vec![]);
-        other_app.app = minicode_protocol::minibot::MINIBOT_APP;
-        save(&handler, other_app).await;
-        assert_eq!(
-            reopen_known(&handler, &[("tagged", 1)], filter.clone()).await,
-            json!({"kind": "unchanged"})
-        );
-        let mut untagged = value("tagged", vec![]);
-        untagged.revision = 2;
-        save(&handler, untagged).await;
-        let resumed = reopen_known(&handler, &[("tagged", 1)], filter).await;
-        assert_eq!(resumed["sessions"], json!([]));
-        assert_eq!(resumed["removed"], json!(["tagged"]));
-        let resumed = reopen_known(&handler, &[("tagged", 2), ("other-app", 1)], Value::Null).await;
-        assert_eq!(resumed["removed"], json!(["other-app"]));
-    }
-}
+#[path = "topics_tests.rs"]
+mod tests;
