@@ -28,11 +28,6 @@ async function exchangeNativePairing(options: Pick<NativeConnectionOptions, 'cre
   const identity = options.identity.read();
   return pairWithHost(options.fetch, link, { name: identity.name, ...(identity.icon ? { icon: identity.icon } : {}), ...(identity.updatedAt === undefined ? {} : { updatedAt: identity.updatedAt }), kind: 'mobile', app: options.app, key: await options.credentials.deviceKey() });
 }
-/**
- * iOS often kills a suspended app's socket without a close event, so a connection that spent this
- * long in the background is replaced at once rather than probed for its 6 s deadline. t3code's
- * MOBILE_LONG_BACKGROUND_AFTER_MS (apps/mobile/src/connection/app-state-wakeups.ts:3).
- */
 export const BACKGROUND_RECONNECT_MS = 60_000;
 /**
  * How long a probe waits when an open socket may have died silently: back from a shorter trip away,

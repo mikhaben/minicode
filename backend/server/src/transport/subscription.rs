@@ -323,10 +323,10 @@ impl Sub {
             Ok(Opened::Remote(stream)) => return self.relay(stream, input).await,
             Err((reason, error)) => return self.end_error(reason, Resume::None, false, error),
         };
+        *lock(&input) = stream.input();
         if !self.queue_item(true, first).await {
             return;
         }
-        *lock(&input) = stream.input();
         loop {
             let step = tokio::select! {
                 biased;

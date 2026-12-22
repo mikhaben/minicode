@@ -154,6 +154,14 @@ function holds(turn: Turn, blockId: string): boolean {
   return turn.kind === 'user' ? turn.block.id === blockId : turn.blocks.some(block => block.id === blockId);
 }
 
+function anchorBlockId(turn: FeedTurn): string | undefined {
+  return turn.kind === 'user' ? turn.block.id : turn.blocks[0]?.id;
+}
+
+function turnAnchor(turn: FeedTurn): { key: string; blockId?: string } {
+  return { key: feedTurnKey(turn), blockId: anchorBlockId(turn) };
+}
+
 /**
  * A message's entrance (mockup `bpop`, app.css:244-245): from 85% and 6 pt low to its place, out of
  * its bottom-right corner, with the pop's overshoot. The bubble is opaque, so its fade never
@@ -246,18 +254,24 @@ function TranscriptView({ sessionId, turns, editableId, notes, inputs, headerIns
   const [pendingTarget, setPendingTarget] = useState(target);
   // The window is anchored on its first turn, so turns streaming in at the end never push one out at the top.
   const { height: screen } = useWindowDimensions();
-  const [first, setFirst] = useState(() => {
+  const [first, setFirst] = useState<{ key: string; blockId?: string } | undefined>(() => {
     const fill = Math.max(0, turns.length - turnsToFill(turns, screen, heights));
     const at = target === undefined ? -1 : turns.findIndex(turn => holds(turn, target));
     const turn = turns[at >= 0 ? Math.min(at, fill) : fill];
-    return turn && feedTurnKey(turn);
+    return turn && turnAnchor(turn);
   });
-  const found = first === undefined ? -1 : turns.findIndex(turn => feedTurnKey(turn) === first);
+  const foundKey = first === undefined ? -1 : turns.findIndex(turn => feedTurnKey(turn) === first.key);
+  const found = foundKey >= 0
+    ? foundKey
+    : first?.blockId !== undefined
+      ? turns.findIndex(turn => holds(turn, first.blockId!))
+      : -1;
   const start = found >= 0 ? found : Math.max(0, turns.length - turnsToFill(turns, screen, heights));
   // A chat that opened empty, or lost its first turn to an edit, anchors again right away, so a
   // streaming reply's growing guess never moves the start and unmounts turns above.
-  const anchor = turns[start] && feedTurnKey(turns[start]!);
-  if (found < 0 && anchor !== undefined && anchor !== first) setFirst(anchor);
+  const anchorTurn = turns[start];
+  const anchor = anchorTurn && turnAnchor(anchorTurn);
+  if (foundKey < 0 && anchor !== undefined && anchor.key !== first?.key) setFirst(anchor);
   const shown = start === 0 ? turns : turns.slice(start);
   const more = start > 0;
   // The window's first turn at the last content size: a commit that starts earlier adds turns above.
@@ -291,7 +305,7 @@ function TranscriptView({ sessionId, turns, editableId, notes, inputs, headerIns
       const turn = latestTurns.current[Math.max(0, latestStart.current - add)];
       if (turn) {
         if (sizedFirstRef.current !== undefined) pendingGrow.current = turn.id;
-        setFirst(feedTurnKey(turn));
+        setFirst(turnAnchor(turn));
       }
     });
   }, [sessionId, heights]);
@@ -311,7 +325,20 @@ function TranscriptView({ sessionId, turns, editableId, notes, inputs, headerIns
     following.current = true; dragging.current = false; momentum.current = false; easing.current = true;
   }, [sent]);
   // Turns there when the chat opened, and earlier ones the window adds, appear in place; a turn that arrives later enters.
-  const [opened] = useState(() => new Set(turns.map(turn => turn.id)));
+  const [historyFloor, setHistoryFloor] = useState<{ opened: ReadonlySet<string>; earliestBlock?: string }>(() => ({
+    opened: new Set(turns.map(turn => turn.id)),
+    earliestBlock: turns[0] ? anchorBlockId(turns[0]) : undefined,
+  }));
+  let opened = historyFloor.opened;
+  if (turns.length > 0 && historyFloor.earliestBlock !== undefined) {
+    const earliestIndex = turns.findIndex(turn => holds(turn, historyFloor.earliestBlock!));
+    if (earliestIndex > 0 || (earliestIndex === 0 && !historyFloor.opened.has(turns[0]!.id))) {
+      const nextOpened = new Set(historyFloor.opened);
+      for (let index = 0; index <= earliestIndex; index++) nextOpened.add(turns[index]!.id);
+      opened = nextOpened;
+      setHistoryFloor({ opened: nextOpened, earliestBlock: anchorBlockId(turns[0]!) });
+    }
+  }
   const plays = useMotionPlays();
   const frame = useRef<View>(null);
   const rows = useRef(new Map<string, View>());
@@ -353,7 +380,7 @@ function TranscriptView({ sessionId, turns, editableId, notes, inputs, headerIns
       const add = pageTurnsToAdd(latestTurns.current, latestStart.current, Math.max(viewport.current, latestScreen.current), heights);
       if (add <= 0) return;
       traceOpen(sessionId, 'growth', `+${add} turns`);
-      setFirst(feedTurnKey(latestTurns.current[Math.max(0, latestStart.current - add)]!));
+      setFirst(turnAnchor(latestTurns.current[Math.max(0, latestStart.current - add)]!));
     });
   }, [sessionId, heights]);
   const onFaded = useCallback(() => { faded.current = true; setWhole(true); traceOpen(sessionId, 'fade end'); growIdle(); }, [sessionId, growIdle]);
@@ -370,7 +397,7 @@ function TranscriptView({ sessionId, turns, editableId, notes, inputs, headerIns
     if (index < 0) return;
     following.current = false; dragging.current = false; easing.current = false;
     revealing.current = turnId;
-    if (index < latestStart.current) setFirst(feedTurnKey(latestTurns.current[index]!));
+    if (index < latestStart.current) setFirst(turnAnchor(latestTurns.current[index]!));
     setShowJump(true);
     setRevealed(count => count + 1);
   }, []);
@@ -484,7 +511,7 @@ function TranscriptView({ sessionId, turns, editableId, notes, inputs, headerIns
     if (!placed.current) traceOpen(sessionId, 'transcript commit', `${shown.length} turns`);
     const index = targetId === undefined ? -1 : turns.findIndex(turn => turn.id === targetId);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- measuring the committed layout and correcting it before the frame is what a layout effect is for
-    if (index >= 0 && index < start) { setFirst(feedTurnKey(turns[index]!)); return; }
+    if (index >= 0 && index < start) { setFirst(turnAnchor(turns[index]!)); return; }
     const view = frameOf(frame.current);
     if (view) viewport.current = view.height;
     if (index >= 0) {
@@ -496,7 +523,7 @@ function TranscriptView({ sessionId, turns, editableId, notes, inputs, headerIns
         topUps.current += 1;
         const add = turnsToFill(turns.slice(0, start), top - headerInset, heights);
         traceOpen(sessionId, 'top-up', `+${add} turns for ${Math.round(top - headerInset)}pt`);
-        setFirst(feedTurnKey(turns[Math.max(0, start - add)]!));
+        setFirst(turnAnchor(turns[Math.max(0, start - add)]!));
         return;
       }
       scrollEnd();

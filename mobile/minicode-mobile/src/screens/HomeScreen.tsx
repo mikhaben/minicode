@@ -90,7 +90,7 @@ function useReminders(machines: readonly MachineKey[], navigation: Props['naviga
         });
       };
       load();
-      const stop = onMachineStatus(machine, status => { if (status.kind === 'open') load(); });
+      const stop = onMachineStatus(machine, status => { if (status.kind === 'open') load(true); });
       const focus = navigation.addListener('focus', () => load());
       const blur = navigation.addListener('blur', cancel);
       const active = AppState.addEventListener('change', state => { if (state === 'active') load(); });
@@ -124,11 +124,6 @@ export function HomeScreen({ navigation }: Props) {
   return <FeedHome navigation={navigation} />;
 }
 
-/**
- * The top rows' sessions, loaded in the background once Home is idle, so opening one paints at once:
- * needs-you first, then the most recent, the rows a phone user opens most. Three keeps two of the
- * five closed-session slots (`CLOSED_SESSIONS`) for chats opened from search or notes.
- */
 const PREFETCH_ROWS = 2;
 function usePrefetchTop(items: readonly HomeItem[], enabled: boolean, navigation: Props['navigation']) {
   const rows = enabled ? items.flatMap(item => item.kind === 'row' ? [`${item.machine}\t${item.session.id}\t${item.session.projectId}`] : []).slice(0, PREFETCH_ROWS).join('\n') : '';

@@ -836,3 +836,51 @@ test('contentSizeChange never calls scrollToEnd during a momentum fling', async 
     expect(scrollToEnd).not.toHaveBeenCalled();
   } finally { scrollToEnd.mockRestore(); }
 });
+
+test('prepending mid-turn history pages keeps the anchor turn in place without replaying entrance animations', async () => {
+  const tailBlocks = Array.from({ length: 12 }, (_, index) => [
+    { role: 'user' as const, id: `u${index + 10}`, text: `Prompt ${index + 10}` },
+    { role: 'assistant' as const, id: `a${index + 10}`, text: `Reply ${index + 10}` },
+  ]).flat();
+  const page1Blocks = [
+    { role: 'assistant' as const, id: 'a5_tail', text: 'Second half of reply 5' },
+    { role: 'user' as const, id: 'u6', text: 'Prompt 6' },
+    { role: 'assistant' as const, id: 'a6', text: 'Reply 6' },
+  ];
+  const page2Blocks = [
+    { role: 'user' as const, id: 'u4', text: 'Prompt 4' },
+    { role: 'assistant' as const, id: 'a4', text: 'Reply 4' },
+    { role: 'user' as const, id: 'u5', text: 'Prompt 5' },
+    { role: 'assistant' as const, id: 'a5_head', text: 'First half of reply 5' },
+  ];
+  function Paged({ blocks, hasOlder, loadingOlder }: { blocks: typeof tailBlocks; hasOlder: boolean; loadingOlder: boolean }) {
+    const inputs = { composerHeight: useSharedValue(120), freeze: useSharedValue(false), badgeRoom: useSharedValue(0), offset: 0 };
+    return <Transcript sessionId="session" turns={groupTurns(blocks, { ...session, busy: false })} notes={new Map()} inputs={inputs} headerInset={100}
+      hasOlder={hasOlder} loadingOlder={loadingOlder} />;
+  }
+  const view = await render(<ChatHarness sessionId="follow"><Paged blocks={tailBlocks} hasOlder loadingOlder={false} /></ChatHarness>);
+  const list = screen.getByTestId('transcript');
+  await fireEvent(list, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 800 } } });
+  const withPage1 = [...page1Blocks, ...tailBlocks];
+  await view.rerender(<ChatHarness sessionId="follow"><Paged blocks={withPage1} hasOlder loadingOlder={false} /></ChatHarness>);
+  for (let step = 0; step < 6; step++) {
+    await fireEvent(list, 'contentSizeChange', 390, 2000 + step * 400);
+    await scrollAt(0, 2000 + step * 400);
+    await act(async () => { jest.advanceTimersByTime(16); });
+  }
+  expect(screen.getAllByTestId(/^turn:/)[0]!.props.testID).toBe('turn:agent:a5_tail');
+  expect(screen.getByTestId('enter:agent:a5_tail').props.entering).toBeUndefined();
+  expect(screen.getByTestId('enter:user:u6').props.entering).toBeUndefined();
+
+  const withPage2 = [...page2Blocks, ...withPage1];
+  await view.rerender(<ChatHarness sessionId="follow"><Paged blocks={withPage2} hasOlder={false} loadingOlder={false} /></ChatHarness>);
+  expect(screen.getAllByTestId(/^turn:/)[0]!.props.testID).toBe('turn:agent:u5');
+  expect(screen.getByTestId('enter:agent:u5').props.entering).toBeUndefined();
+
+  await fireEvent(list, 'contentSizeChange', 390, 5000);
+  await scrollAt(0, 5000);
+  await act(async () => { jest.advanceTimersByTime(16); });
+  expect(screen.getAllByTestId(/^turn:/)[0]!.props.testID).toBe('turn:user:u4');
+  expect(screen.getByTestId('enter:user:u4').props.entering).toBeUndefined();
+  expect(screen.getByTestId('enter:user:u5').props.entering).toBeUndefined();
+});
