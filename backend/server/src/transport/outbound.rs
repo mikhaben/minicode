@@ -1,18 +1,24 @@
+#[path = "outbound_queue.rs"]
+mod queue;
+
 use minicode_kernel::LogCause;
-use std::collections::{HashMap, VecDeque};
+use std::collections::VecDeque;
 use std::io::Write as _;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use axum::extract::ws::{CloseFrame, Message};
+use axum::extract::ws::Message;
 use flate2::{Compression, write::DeflateEncoder};
 use futures::{Sink, SinkExt};
 use tokio::sync::{Notify, mpsc};
 use tokio_util::sync::CancellationToken;
 
+use self::queue::{Queue, Tier};
 use minicode_kernel::error::BackendError;
 use minicode_protocol::binary::KIND_DEFLATE_TEXT;
-use minicode_protocol::{EndReason, MAX_FRAME_BYTES, ServerFrame, TopicKind, parts, relay};
+use minicode_protocol::{
+    ClientKind, EndReason, MAX_FRAME_BYTES, ServerFrame, TopicKind, parts, relay,
+};
 use minicode_runtime::relay::{Credit, encode};
 
 pub(crate) const SUBSCRIBER_BYTES: usize = 16 * 1024 * 1024;
@@ -20,7 +26,16 @@ pub(crate) const SUBSCRIBER_BYTES: usize = 16 * 1024 * 1024;
 pub(crate) const STREAM_WINDOW_BYTES: usize = 256 * 1024;
 
 pub const MULTIPLEXED_PART_BYTES: usize = 512 * 1024;
+pub const MOBILE_MULTIPLEXED_PART_BYTES: usize = 64 * 1024;
 const CONTROL_BYTES: usize = 64 * 1024;
+
+pub(crate) fn part_bytes_for(kind: ClientKind) -> usize {
+    if kind == ClientKind::Mobile {
+        MOBILE_MULTIPLEXED_PART_BYTES
+    } else {
+        MULTIPLEXED_PART_BYTES
+    }
+}
 
 const DEFLATE_THRESHOLD: usize = 1024;
 
@@ -28,8 +43,66 @@ const DEFLATE_LEVEL: u32 = 3;
 
 const DEFLATE_OFFLOAD_BYTES: usize = 16 * 1024;
 
-#[derive(Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub(crate) enum Priority {
+    P0 = 0,
+    P1 = 1,
+    P2 = 2,
+    P3 = 3,
+}
+
+impl Priority {
+    const COUNT: usize = 4;
+
+    fn index(self) -> usize {
+        self as usize
+    }
+
+    fn from_index(index: usize) -> Priority {
+        match index {
+            0 => Priority::P0,
+            1 => Priority::P1,
+            2 => Priority::P2,
+            _ => Priority::P3,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum FrameLane {
+    ControlOrP0,
+    Priority(Priority),
+}
+
+impl FrameLane {
+    pub(crate) fn priority(self) -> Priority {
+        match self {
+            FrameLane::ControlOrP0 => Priority::P0,
+            FrameLane::Priority(priority) => priority,
+        }
+    }
+}
+
+pub(crate) fn topic_priority(topic: &str) -> Priority {
+    match topic {
+        "session" => Priority::P0,
+        "projects" | "sessions.list" | "pins" | "client.requests" | "backend.status" => {
+            Priority::P1
+        }
+        "accounts" | "usage" => Priority::P3,
+        _ => Priority::P2,
+    }
+}
+
+fn default_frame_lane(frame: &ServerFrame) -> FrameLane {
+    match frame {
+        ServerFrame::Res { .. } => FrameLane::Priority(Priority::P2),
+        _ => FrameLane::ControlOrP0,
+    }
+}
+
 pub struct SubState {
+    priority: Priority,
     queued: AtomicUsize,
     frames: AtomicUsize,
     room: Notify,
@@ -39,7 +112,29 @@ pub struct SubState {
     last_written: Mutex<Option<String>>,
 }
 
+impl Default for SubState {
+    fn default() -> Self {
+        Self::new(Priority::P2)
+    }
+}
+
 impl SubState {
+    pub(crate) fn new(priority: Priority) -> Self {
+        Self {
+            priority,
+            queued: AtomicUsize::new(0),
+            frames: AtomicUsize::new(0),
+            room: Notify::new(),
+            skip: AtomicBool::new(false),
+            done: AtomicBool::new(false),
+            position: Mutex::new(None),
+            last_written: Mutex::new(None),
+        }
+    }
+
+    pub(crate) fn priority(&self) -> Priority {
+        self.priority
+    }
     pub fn queued(&self) -> usize {
         self.queued.load(Ordering::Acquire)
     }
@@ -94,6 +189,12 @@ pub enum SubFrame {
         text: String,
         cursor: String,
     },
+    Prepared {
+        messages: VecDeque<Message>,
+        bytes: usize,
+        cursor: Option<String>,
+        credit: Option<Credit>,
+    },
     Binary {
         frame: Vec<u8>,
         cursor: Option<String>,
@@ -119,10 +220,30 @@ pub enum Resume {
 }
 
 enum Out {
-    Text { text: String, request: Option<u64> },
-    Piece { text: String, request: u64 },
-    Sub { sub: Arc<SubState>, frame: SubFrame },
-    Close { bye: String, code: u16 },
+    Text {
+        text: String,
+        request: Option<u64>,
+        lane: FrameLane,
+    },
+    Prepared {
+        messages: VecDeque<Message>,
+        raw_bytes: usize,
+        request: Option<u64>,
+        lane: FrameLane,
+    },
+    Piece {
+        text: String,
+        request: u64,
+        priority: Priority,
+    },
+    Sub {
+        sub: Arc<SubState>,
+        frame: SubFrame,
+    },
+    Close {
+        bye: String,
+        code: u16,
+    },
 }
 
 #[derive(Clone)]
@@ -131,6 +252,10 @@ pub struct Outbound {
     ping: Arc<Notify>,
     waiting: Arc<AtomicUsize>,
     sent: Arc<Sent>,
+    closed: CancellationToken,
+    multiplexed: bool,
+    part_bytes: usize,
+    deflate: bool,
 }
 
 #[derive(Default)]
@@ -176,12 +301,25 @@ impl Outbound {
     where
         S: Sink<Message> + Unpin + Send + 'static,
     {
+        Self::start_with_part_bytes(sink, closed, multiplexed, MULTIPLEXED_PART_BYTES, deflate)
+    }
+
+    pub(crate) fn start_with_part_bytes<S>(
+        sink: S,
+        closed: CancellationToken,
+        multiplexed: bool,
+        part_bytes: usize,
+        deflate: bool,
+    ) -> (Outbound, tokio::task::JoinHandle<()>)
+    where
+        S: Sink<Message> + Unpin + Send + 'static,
+    {
         let (tx, rx) = mpsc::unbounded_channel();
         let ping = Arc::new(Notify::new());
         let sent = Arc::new(Sent::default());
         let socket = Socket {
             sink,
-            closed,
+            closed: closed.clone(),
             deflate,
             sent: Arc::clone(&sent),
         };
@@ -192,8 +330,12 @@ impl Outbound {
                 ping: Arc::clone(&ping),
                 waiting,
                 sent,
+                closed,
+                multiplexed,
+                part_bytes,
+                deflate,
             },
-            tokio::spawn(write(socket, rx, ping, multiplexed)),
+            tokio::spawn(write(socket, rx, ping, multiplexed, part_bytes)),
         )
     }
 
@@ -202,6 +344,10 @@ impl Outbound {
     }
 
     pub fn frame(&self, frame: &ServerFrame) {
+        self.frame_at(frame, default_frame_lane(frame));
+    }
+
+    pub(crate) fn frame_at(&self, frame: &ServerFrame, lane: FrameLane) {
         let request = match frame {
             ServerFrame::Res { id, .. } => Some(*id),
             _ => None,
@@ -210,6 +356,56 @@ impl Outbound {
             Out::Text {
                 text: encode(frame),
                 request,
+                lane,
+            },
+            None,
+            0,
+        );
+    }
+
+    pub(crate) async fn prepare_text(&self, text: String) -> Option<VecDeque<Message>> {
+        let texts = split_text(text, self.multiplexed, self.part_bytes);
+        match prepare_messages(texts, self.deflate).await {
+            Ok(messages) => Some(messages),
+            Err(error) => {
+                self.compression_failed(&error);
+                None
+            }
+        }
+    }
+
+    pub(crate) async fn prepare_pieces(&self, pieces: Vec<String>) -> Option<Vec<Message>> {
+        match prepare_messages(pieces.into(), self.deflate).await {
+            Ok(messages) => Some(messages.into()),
+            Err(error) => {
+                self.compression_failed(&error);
+                None
+            }
+        }
+    }
+
+    fn compression_failed(&self, error: &std::io::Error) {
+        tracing::warn!(
+            event = "connection.compress_failed",
+            error_kind = %error.cause(),
+            "cannot compress an outbound text message"
+        );
+        self.closed.cancel();
+    }
+
+    pub(crate) fn frame_prepared(
+        &self,
+        request: Option<u64>,
+        lane: FrameLane,
+        raw_bytes: usize,
+        messages: VecDeque<Message>,
+    ) {
+        self.queue(
+            Out::Prepared {
+                messages,
+                raw_bytes,
+                request,
+                lane,
             },
             None,
             0,
@@ -217,7 +413,32 @@ impl Outbound {
     }
 
     pub fn piece(&self, request: u64, text: String) {
-        self.queue(Out::Piece { text, request }, None, 0);
+        self.piece_at(request, text, Priority::P2);
+    }
+
+    pub(crate) fn piece_at(&self, request: u64, text: String, priority: Priority) {
+        self.queue(
+            Out::Piece {
+                text,
+                request,
+                priority,
+            },
+            None,
+            0,
+        );
+    }
+
+    pub(crate) fn piece_prepared(&self, request: u64, message: Message, priority: Priority) {
+        self.queue(
+            Out::Prepared {
+                messages: [message].into(),
+                raw_bytes: 0,
+                request: Some(request),
+                lane: FrameLane::Priority(priority),
+            },
+            None,
+            0,
+        );
     }
 
     pub fn sub(&self, sub: &Arc<SubState>, frame: SubFrame) {
@@ -275,12 +496,20 @@ impl Outbound {
 fn sub_bytes(frame: &SubFrame) -> usize {
     match frame {
         SubFrame::Text { text, .. } => text.len(),
+        SubFrame::Prepared {
+            bytes,
+            credit: None,
+            ..
+        } => *bytes,
         SubFrame::Binary {
             frame,
             credit: None,
             ..
         } => frame.len(),
-        SubFrame::Binary {
+        SubFrame::Prepared {
+            credit: Some(_), ..
+        }
+        | SubFrame::Binary {
             credit: Some(_), ..
         }
         | SubFrame::Piece { .. }
@@ -318,147 +547,14 @@ impl Drop for Completion {
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
-enum Group {
-    Request(u64),
-    Subscription(usize),
-}
-
-struct Item {
-    messages: VecDeque<Message>,
-    end: Option<SubFrame>,
-    completion: Completion,
-    started: bool,
-    close: bool,
-}
-
-#[derive(Default)]
-struct Queue {
-    control: VecDeque<Item>,
-    groups: HashMap<Group, VecDeque<Item>>,
-    turns: VecDeque<Group>,
-}
-
-impl Queue {
-    fn add(&mut self, queued: Queued, multiplexed: bool) {
-        let Queued {
-            out,
-            mut completion,
-        } = queued;
-        let mut end = None;
-        let mut close = false;
-        let (group, messages) = match out {
-            Out::Text { text, request } => {
-                let group = request
-                    .map(Group::Request)
-                    .filter(|group| text.len() > CONTROL_BYTES || self.groups.contains_key(group));
-                (group, text_messages(text, multiplexed))
-            }
-            Out::Piece { text, request } => (
-                Some(Group::Request(request)),
-                [Message::Text(text.into())].into(),
-            ),
-            Out::Sub { sub, frame } => {
-                let group = Some(Group::Subscription(Arc::as_ptr(&sub) as usize));
-                let messages = match frame {
-                    SubFrame::Text { text, cursor } => {
-                        completion.cursor = Some(cursor);
-                        text_messages(text, multiplexed)
-                    }
-                    SubFrame::Piece {
-                        text,
-                        cursor,
-                        credit,
-                    } => {
-                        completion.cursor = cursor;
-                        completion.credit = Some(credit);
-                        [Message::Text(text.into())].into()
-                    }
-                    SubFrame::Binary {
-                        frame,
-                        cursor,
-                        credit,
-                    } => {
-                        completion.cursor = cursor;
-                        completion.credit = credit;
-                        [Message::Binary(frame.into())].into()
-                    }
-                    frame @ SubFrame::End { .. } => {
-                        end = Some(frame);
-                        VecDeque::new()
-                    }
-                };
-                (group, messages)
-            }
-            Out::Close { bye, code } => {
-                close = true;
-                (
-                    None,
-                    [
-                        Message::Text(bye.into()),
-                        Message::Close(Some(CloseFrame {
-                            code,
-                            reason: "".into(),
-                        })),
-                    ]
-                    .into(),
-                )
-            }
-        };
-        let item = Item {
-            messages,
-            end,
-            completion,
-            started: false,
-            close,
-        };
-        match group {
-            None => self.control.push_back(item),
-            Some(group) => {
-                if !self.groups.contains_key(&group) {
-                    self.turns.push_back(group);
-                }
-                self.groups.entry(group).or_default().push_back(item);
-            }
-        }
-    }
-
-    fn next(&mut self) -> Option<(Option<Group>, Item)> {
-        if let Some(item) = self.control.pop_front() {
-            return Some((None, item));
-        }
-        let group = self.turns.pop_front()?;
-        let items = self.groups.get_mut(&group)?;
-        let item = items.pop_front()?;
-        Some((Some(group), item))
-    }
-
-    fn after(&mut self, group: Option<Group>, unfinished: Option<Item>) {
-        if let Some(group) = group {
-            if let Some(items) = self.groups.get_mut(&group) {
-                if let Some(item) = unfinished {
-                    items.push_front(item);
-                }
-                if items.is_empty() {
-                    self.groups.remove(&group);
-                } else {
-                    self.turns.push_back(group);
-                }
-            }
-        } else if let Some(item) = unfinished {
-            self.control.push_front(item);
-        }
-    }
-}
-
-fn text_messages(text: String, multiplexed: bool) -> VecDeque<Message> {
+fn split_text(text: String, multiplexed: bool, part_bytes: usize) -> VecDeque<String> {
     let maximum = if multiplexed {
-        MULTIPLEXED_PART_BYTES
+        part_bytes
     } else {
         MAX_FRAME_BYTES
     };
     if text.len() <= maximum {
-        return [Message::Text(text.into())].into();
+        return [text].into();
     }
     let id = multiplexed
         .then(|| relay::head(&text).map(|head| head.id))
@@ -466,8 +562,55 @@ fn text_messages(text: String, multiplexed: bool) -> VecDeque<Message> {
     parts::split_for(&text, maximum, id)
         .expect("a locally serialized server frame has complete JSON escapes")
         .into_iter()
-        .map(|part| Message::Text(encode(&part).into()))
+        .map(|part| encode(&part))
         .collect()
+}
+
+fn text_messages(text: String, multiplexed: bool, part_bytes: usize) -> VecDeque<Message> {
+    split_text(text, multiplexed, part_bytes)
+        .into_iter()
+        .map(|part| Message::Text(part.into()))
+        .collect()
+}
+
+fn compress_text(text: String, deflate: bool) -> std::io::Result<Message> {
+    if deflate && text.len() >= DEFLATE_THRESHOLD {
+        deflated(&text).map(|bytes| Message::Binary(bytes.into()))
+    } else {
+        Ok(Message::Text(text.into()))
+    }
+}
+
+async fn prepare_messages(
+    texts: VecDeque<String>,
+    deflate: bool,
+) -> std::io::Result<VecDeque<Message>> {
+    if !deflate {
+        return Ok(texts
+            .into_iter()
+            .map(|text| Message::Text(text.into()))
+            .collect());
+    }
+    let compressible: usize = texts
+        .iter()
+        .filter(|text| text.len() >= DEFLATE_THRESHOLD)
+        .map(String::len)
+        .sum();
+    if compressible >= DEFLATE_OFFLOAD_BYTES {
+        tokio::task::spawn_blocking(move || {
+            texts
+                .into_iter()
+                .map(|text| compress_text(text, true))
+                .collect::<std::io::Result<VecDeque<Message>>>()
+        })
+        .await
+        .unwrap_or_else(|joined| Err(std::io::Error::other(joined)))
+    } else {
+        texts
+            .into_iter()
+            .map(|text| compress_text(text, true))
+            .collect()
+    }
 }
 
 async fn write<S: Sink<Message> + Unpin>(
@@ -475,28 +618,36 @@ async fn write<S: Sink<Message> + Unpin>(
     mut rx: mpsc::UnboundedReceiver<Queued>,
     ping: Arc<Notify>,
     multiplexed: bool,
+    part_bytes: usize,
 ) {
     let mut queue = Queue::default();
     let mut flushed = Vec::new();
     loop {
         while let Ok(out) = rx.try_recv() {
-            queue.add(out, multiplexed);
+            queue.add(out, multiplexed, part_bytes);
         }
         if futures::poll!(std::pin::pin!(ping.notified())).is_ready()
-            && !socket.feed(Message::Ping(Default::default())).await
+            && (!socket.feed(Message::Ping(Default::default())).await
+                || !socket.flush(&mut flushed).await)
         {
             return;
         }
-        let Some((group, mut item)) = queue.next() else {
+        let Some((slot, mut item)) = queue.next() else {
             if !socket.flush(&mut flushed).await {
                 return;
             }
             tokio::select! {
                 biased;
                 () = socket.closed.cancelled() => return,
-                () = ping.notified() => { if !socket.feed(Message::Ping(Default::default())).await { return; } }
+                () = ping.notified() => {
+                    if !socket.feed(Message::Ping(Default::default())).await
+                        || !socket.flush(&mut flushed).await
+                    {
+                        return;
+                    }
+                }
                 out = rx.recv() => match out {
-                    Some(out) => queue.add(out, multiplexed),
+                    Some(out) => queue.add(out, multiplexed, part_bytes),
                     None => return,
                 }
             }
@@ -510,7 +661,7 @@ async fn write<S: Sink<Message> + Unpin>(
                 .as_ref()
                 .is_some_and(|sub| sub.skip.load(Ordering::Acquire))
         {
-            queue.after(group, None);
+            queue.after(slot, None);
             continue;
         }
         item.started = true;
@@ -541,26 +692,45 @@ async fn write<S: Sink<Message> + Unpin>(
                     error,
                 }),
                 multiplexed,
+                part_bytes,
             );
         }
+        let tier = slot.map_or(Tier::Control, |(_, priority)| Tier::Priority(priority));
+        let mut sent_any = false;
         while let Some(message) = item.messages.pop_front() {
             if !socket.feed(message).await {
                 return;
             }
+            sent_any = true;
             if multiplexed && !item.close {
                 break;
             }
         }
-        if item.messages.is_empty() {
+        let has_more_parts = !item.messages.is_empty();
+        if !has_more_parts {
             let close = item.close;
             flushed.push(item.completion);
-            queue.after(group, None);
+            queue.after(slot, None);
             if close {
                 socket.flush(&mut flushed).await;
                 return;
             }
         } else {
-            queue.after(group, Some(item));
+            queue.after(slot, Some(item));
+        }
+        if sent_any {
+            while let Ok(out) = rx.try_recv() {
+                queue.add(out, multiplexed, part_bytes);
+            }
+            let next_tier = queue.peek_tier();
+            let immediate = matches!(
+                tier,
+                Tier::Control | Tier::Priority(Priority::P0 | Priority::P1)
+            );
+            let tier_dropped = next_tier.is_none_or(|next| next > tier);
+            if (immediate || has_more_parts || tier_dropped) && !socket.flush(&mut flushed).await {
+                return;
+            }
         }
     }
 }
@@ -636,3 +806,7 @@ impl<S: Sink<Message> + Unpin> Socket<S> {
         true
     }
 }
+
+#[cfg(test)]
+#[path = "outbound_tests.rs"]
+mod tests;

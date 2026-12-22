@@ -19,13 +19,9 @@ impl SessionCore {
             })
             .await?;
             if let Some((summary, value)) = summary {
-                let app = value.app;
-                self.state
-                    .sessions
-                    .insert(session_id.to_owned(), SessionState::saved(value));
                 self.events.publish(SessionEvent::Changed {
                     session_id: SessionId(session_id.to_owned()),
-                    app,
+                    app: value.app,
                     revision: summary.revision,
                 });
                 self.events.publish(SessionEvent::ListChanged {

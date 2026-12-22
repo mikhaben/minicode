@@ -11,7 +11,7 @@ use tokio_util::sync::CancellationToken;
 
 use super::dispatch::{self, LaneJob};
 use super::io::Progress;
-use super::outbound::{Outbound, Traffic};
+use super::outbound::{FrameLane, Outbound, Priority, Traffic, part_bytes_for};
 use super::subscription::{self, SubEntry};
 use super::{Opening, Shared, elapsed_ms, via_name};
 use minicode_kernel::ClientId;
@@ -79,28 +79,8 @@ impl Conn {
         self.subs.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    pub(crate) fn answer(&self, id: u64, outcome: Result<Value, BackendError>) {
-        if self.pending().remove(&id).is_some() {
-            self.respond(id, outcome);
-        }
-    }
-
-    pub(crate) fn relay_pieces(&self, id: u64, pieces: Vec<String>, last: bool) -> bool {
-        let mut pending = self.pending();
-        if !pending.contains_key(&id) {
-            return false;
-        }
-        for piece in pieces {
-            self.out.piece(id, piece);
-        }
-        if last {
-            pending.remove(&id);
-        }
-        true
-    }
-
-    pub(crate) fn respond(&self, id: u64, outcome: Result<Value, BackendError>) {
-        let outcome = match outcome {
+    pub(crate) fn outcome(&self, id: u64, outcome: Result<Value, BackendError>) -> Outcome {
+        match outcome {
             Ok(value) => Outcome::Ok(value),
             Err(error) => {
                 tracing::debug!(
@@ -113,8 +93,20 @@ impl Conn {
                 );
                 Outcome::Err(error)
             }
-        };
-        self.out.frame(&ServerFrame::res(id, outcome));
+        }
+    }
+
+    pub(crate) fn respond(&self, id: u64, outcome: Result<Value, BackendError>) {
+        self.respond_at(id, FrameLane::Priority(Priority::P2), outcome);
+    }
+
+    pub(crate) fn respond_at(
+        &self,
+        id: u64,
+        lane: FrameLane,
+        outcome: Result<Value, BackendError>,
+    ) {
+        self.out.frame_at(&ServerFrame::res(id, self.outcome(id, outcome)), lane);
     }
 
     fn cancel(&self, id: u64) {
@@ -123,8 +115,9 @@ impl Conn {
         };
         pending.cancel.cancel();
         let cancelled = BackendError::new(ErrorCode::Cancelled, "the client cancelled the request");
-        self.respond(
+        self.respond_at(
             id,
+            pending.lane,
             Err(match pending.admission {
                 dispatch::Admission::Started => cancelled.uncertain(),
                 dispatch::Admission::Plain | dispatch::Admission::Waiting => cancelled,
@@ -768,10 +761,11 @@ async fn run(
     let (sink, mut stream) = socket.split();
     let closed = CancellationToken::new();
     let multiplexed = client.has_feature(GATEWAY_STREAM);
-    let (out, mut writer) = Outbound::start(
+    let (out, mut writer) = Outbound::start_with_part_bytes(
         sink,
         closed.clone(),
         multiplexed,
+        part_bytes_for(client.kind),
         client.has_feature(DEFLATE_TEXT),
     );
     out.frame(&ServerFrame::Welcome(Welcome {

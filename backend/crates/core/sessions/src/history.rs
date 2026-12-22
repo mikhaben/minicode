@@ -170,7 +170,7 @@ pub(crate) async fn page(
             },
         });
     }
-    SessionStore::read(store, move |conn| {
+    SessionStore::read_interactive(store, move |conn| {
         on_one_snapshot(conn, |conn| {
             let id = params.session_id.as_str();
             if SessionStore::app(conn, id)? != Some(owner) {

@@ -9,7 +9,7 @@ use tracing::Instrument;
 
 use super::connection::{Conn, SUBSCRIPTIONS};
 use super::dispatch::{Name, Route, relay_step, route, stamp_app};
-use super::outbound::{Resume, SUBSCRIBER_BYTES, SubFrame, SubState};
+use super::outbound::{Resume, SUBSCRIBER_BYTES, SubFrame, SubState, topic_priority};
 use minicode_kernel::LimitExceeded;
 use minicode_kernel::error::{BackendError, ErrorCode, LimitInfo};
 use minicode_protocol::binary::{self, BinaryFrame, InputKind};
@@ -86,7 +86,7 @@ pub(crate) fn open(
             return;
         }
     }
-    let state = Arc::new(SubState::default());
+    let state = Arc::new(SubState::new(topic_priority(&topic)));
     let cancel = conn.closed.child_token();
     let input = Arc::new(Mutex::new(None));
     let entry = SubEntry {
@@ -323,13 +323,10 @@ impl Sub {
             Ok(Opened::Remote(stream)) => return self.relay(stream, input).await,
             Err((reason, error)) => return self.end_error(reason, Resume::None, false, error),
         };
-        {
-            let mut position = self.state.position();
-            *lock(&input) = stream.input();
-            if !self.queue_item(&mut position, true, first) {
-                return;
-            }
+        if !self.queue_item(true, first).await {
+            return;
         }
+        *lock(&input) = stream.input();
         loop {
             let step = tokio::select! {
                 biased;
@@ -337,7 +334,7 @@ impl Sub {
                 step = next_local(&self.state, kind, stream.as_mut()) => step,
             };
             let more = match step {
-                Some(TopicStep::Event(item)) => self.push(false, item),
+                Some(TopicStep::Event(item)) => self.queue_item(false, item).await,
                 Some(TopicStep::Bytes { offset, bytes }) => {
                     let cursor_at = |at: u64| Some(self.wire_cursor(at.to_string()));
                     self.push_bytes(offset, &bytes, cursor_at, None)
@@ -494,9 +491,11 @@ impl Sub {
             let credit = Credit::received(Arc::clone(&budget), bytes);
             let more = match frame {
                 RelayFrame::Text(text) if parts.is_none() => {
-                    self.relay_whole(&text, credit, &mut boot)
+                    self.relay_whole(&text, credit, &mut boot).await
                 }
-                RelayFrame::Part(part) => self.relay_part(&mut parts, &part, credit, &mut boot),
+                RelayFrame::Part(part) => {
+                    self.relay_part(&mut parts, &part, credit, &mut boot).await
+                }
                 RelayFrame::Bytes { offset, bytes } => {
                     let boot = boot.clone();
                     let cursor_at = |at| boot.as_ref().map(|boot| format!("{boot}.{at}"));
@@ -523,7 +522,7 @@ impl Sub {
         }
     }
 
-    fn relay_whole(&self, text: &str, credit: Credit, boot: &mut Option<String>) -> bool {
+    async fn relay_whole(&self, text: &str, credit: Credit, boot: &mut Option<String>) -> bool {
         let (kind, pieces) = match rewrite_whole(text, self.id) {
             Ok(rewritten) => rewritten,
             Err(error) => return self.relay_failed(error),
@@ -534,10 +533,10 @@ impl Sub {
         let Some(cursor) = relay::cursor_of(text) else {
             return self.relay_broken("a forwarded item has no cursor".to_owned());
         };
-        self.queue_pieces(pieces, Some(cursor), credit, boot)
+        self.queue_pieces(pieces, Some(cursor), credit, boot).await
     }
 
-    fn relay_part(
+    async fn relay_part(
         &self,
         parts: &mut Option<PartRelay>,
         part: &Part,
@@ -558,16 +557,16 @@ impl Sub {
             ));
         }
         if !relay.complete() {
-            return self.queue_pieces(encode_parts(out), None, credit, boot);
+            return self.queue_pieces(encode_parts(out), None, credit, boot).await;
         }
         let Some(cursor) = relay.cursor() else {
             return self.relay_broken("a forwarded item has no cursor".to_owned());
         };
         *parts = None;
-        self.queue_pieces(encode_parts(out), Some(cursor), credit, boot)
+        self.queue_pieces(encode_parts(out), Some(cursor), credit, boot).await
     }
 
-    fn queue_pieces(
+    async fn queue_pieces(
         &self,
         pieces: Vec<String>,
         cursor: Option<String>,
@@ -575,20 +574,32 @@ impl Sub {
         boot: &mut Option<String>,
     ) -> bool {
         let sizes: Vec<usize> = pieces.iter().map(String::len).collect();
-        let mut position = self.state.position();
         let credits = match credit.split(&sizes) {
             Ok(credits) => credits,
             Err(asked) => return self.overflowed(asked),
         };
-        let last = pieces.len().saturating_sub(1);
-        for ((index, text), credit) in pieces.into_iter().enumerate().zip(credits) {
+        let prepared = tokio::select! {
+            biased;
+            () = self.cancel.cancelled() => return false,
+            prepared = self.conn.out.prepare_pieces(pieces) => prepared,
+        };
+        let Some(messages) = prepared else {
+            return false;
+        };
+        let mut position = self.state.position();
+        if self.cancel.is_cancelled() || self.state.finished() {
+            return false;
+        }
+        let last = messages.len().saturating_sub(1);
+        for ((index, message), credit) in messages.into_iter().enumerate().zip(credits) {
             let cursor = if index == last { cursor.clone() } else { None };
             self.conn.out.sub(
                 &self.state,
-                SubFrame::Piece {
-                    text,
+                SubFrame::Prepared {
+                    messages: [message].into(),
+                    bytes: 0,
                     cursor,
-                    credit,
+                    credit: Some(credit),
                 },
             );
         }
@@ -670,26 +681,38 @@ impl Sub {
         }
     }
 
-    fn push(&self, snapshot: bool, item: TopicItem) -> bool {
-        let mut position = self.state.position();
-        self.queue_item(&mut position, snapshot, item)
-    }
-
-    fn queue_item(
-        &self,
-        position: &mut Option<String>,
-        snapshot: bool,
-        mut item: TopicItem,
-    ) -> bool {
+    async fn queue_item(&self, snapshot: bool, mut item: TopicItem) -> bool {
         let cursor = self.wire_cursor(std::mem::take(&mut item.cursor));
         let text = item.frame_text(self.id, snapshot, &cursor, self.have.as_deref());
-        if !self.fits(text.len()) {
+        let raw_bytes = text.len();
+        if !self.fits(raw_bytes) {
+            return false;
+        }
+        let prepared = tokio::select! {
+            biased;
+            () = self.cancel.cancelled() => return false,
+            prepared = self.conn.out.prepare_text(text) => prepared,
+        };
+        let Some(messages) = prepared else {
+            return false;
+        };
+        let mut position = self.state.position();
+        if self.cancel.is_cancelled() || self.state.finished() {
+            return false;
+        }
+        if !self.fits(raw_bytes) {
             return false;
         }
         *position = Some(cursor.clone());
-        self.conn
-            .out
-            .sub(&self.state, SubFrame::Text { text, cursor });
+        self.conn.out.sub(
+            &self.state,
+            SubFrame::Prepared {
+                messages,
+                bytes: raw_bytes,
+                cursor: Some(cursor),
+                credit: None,
+            },
+        );
         true
     }
 
