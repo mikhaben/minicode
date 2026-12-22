@@ -2,15 +2,17 @@ import { useCallback, useRef, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 import type { QueuedSends, SessionRef } from '@minicode/client';
 import { nativeClient, resetNativeClient } from './clientRuntime';
-import { open, closed, copies, saved, keyOf, LOADING, type Entry, type SessionState } from './sessionStoreState';
+import { open, closed, copies, saved, keyOf, LOADING, type Entry, type SessionHistoryState, type SessionState } from './sessionStoreState';
 import { isKnownBlock, type Block, type HostSession, type EndReason } from '@minicode/protocol';
 import { reasonText } from '../app/failure';
-import { retained, type LoadState } from '../app/types';
+import { retained } from '../app/types';
 import type { MachineKey } from './machines';
 import { frameBatch, throttle } from './storeKit';
 import { dropTranscriptState, flushTranscripts, forgetTranscript, hasTranscript, noteLiveSessions, queueTranscript, readTranscript, retainTranscriptsWhile, saveTranscript } from './transcriptCache';
 
-export { CLOSED_SESSIONS, type SessionState } from './sessionStoreState';
+export { CLOSED_SESSIONS, type SessionHistoryState, type SessionState } from './sessionStoreState';
+export const INITIAL_SESSION_WINDOW_TURNS = 20;
+export const PREFETCH_SESSION_WINDOW_TURNS = 10;
 
 const listeners = new Map<string, Set<() => void>>();
 const dirty = new Set<string>();
@@ -40,24 +42,36 @@ function unavailable(code: EndReason, previous: HostSession | undefined): Sessio
   return { kind: 'error', message: `Conversation unavailable: ${reason}`, previous, reason,
     ...(code === 'environment_offline' ? { offline: true } : {}), ...(code === 'not_found' ? { gone: true } : {}) };
 }
+function sameSessionHistory(a: SessionHistoryState | undefined, b: SessionHistoryState | undefined): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return a.hasOlder === b.hasOlder && a.loadingOlder === b.loadingOlder && a.firstBlockId === b.firstBlockId && a.error === b.error;
+}
 function receive(entry: Entry) {
   if (entry.closed) return;
   const value = entry.lease.getSnapshot();
   const previous = retained(entry.state);
   switch (value.kind) {
     case 'loading': entry.state = LOADING; break;
-    case 'live':
+    case 'live': {
       entry.synced = true;
       noteLiveSessions(entry.machineKey, [{ id: entry.sessionId, revision: value.value.revision, archived: value.value.archived }]);
-      entry.state = entry.state.kind === 'ready' && entry.state.data === value.value ? entry.state : { kind: 'ready', data: value.value };
+      const history = value.history;
+      entry.state = entry.state.kind === 'ready' && entry.state.data === value.value && sameSessionHistory(entry.state.history, history)
+        ? entry.state
+        : { kind: 'ready', data: value.value, ...(history === undefined ? {} : { history }) };
       break;
-    case 'stale':
+    }
+    case 'stale': {
+      const history = value.history;
+      const withHistory = history === undefined ? {} : { history };
       entry.state = value.cause === 'saved'
-        ? { kind: 'error', message: 'Saved copy', previous: idleCopy(value.value), savedAt: value.savedAt }
+        ? { kind: 'error', message: 'Saved copy', previous: idleCopy(value.value), savedAt: value.savedAt, ...withHistory }
         : value.cause === 'resync'
-          ? { kind: 'error', message: 'Resyncing conversation', previous: value.value, resyncing: true }
-          : unavailable('environment_offline', value.value);
+          ? { kind: 'error', message: 'Resyncing conversation', previous: value.value, resyncing: true, ...withHistory }
+          : { ...unavailable('environment_offline', value.value), ...withHistory };
       break;
+    }
     case 'missing':
       forgetTranscript(entry.machineKey, entry.sessionId);
       entry.state = unavailable('not_found', previous);
@@ -70,7 +84,13 @@ function receive(entry: Entry) {
 export function saveSessionsNow() {
   for (const [key, entry] of open) {
     const copy = copies.get(key);
-    if (copy && entry.synced && !entry.transient && entry.state.kind === 'ready') queueTranscript(entry.machineKey, { session: copy.value, cursor: copy.cursor });
+    if (copy && entry.synced && !entry.transient && entry.state.kind === 'ready') {
+      queueTranscript(entry.machineKey, {
+        session: copy.value,
+        ...(copy.cursor === undefined ? {} : { cursor: copy.cursor }),
+        ...(copy.window === undefined ? {} : { window: copy.window }),
+      });
+    }
   }
   flushTranscripts();
 }
@@ -81,7 +101,11 @@ function saveQueuedConversation(machineKey: MachineKey, sessionId: string) {
   const key = keyOf(machineKey, sessionId);
   const copy = copies.get(key) ?? closed.peek(key)?.copy;
   if (!copy || copy.savedAt !== undefined || hasTranscript(machineKey, sessionId, copy.value.revision)) return;
-  saveTranscript(machineKey, { session: copy.value, cursor: copy.cursor });
+  saveTranscript(machineKey, {
+    session: copy.value,
+    ...(copy.cursor === undefined ? {} : { cursor: copy.cursor }),
+    ...(copy.window === undefined ? {} : { window: copy.window }),
+  });
 }
 let queueWatch: { sends: QueuedSends; stop(): void } | undefined;
 function watchQueuedSends() {
@@ -106,12 +130,22 @@ function seed(machineKey: MachineKey, sessionId: string) {
   const key = keyOf(machineKey, sessionId);
   if (closed.peek(key)) return;
   const copy = readTranscript(machineKey, sessionId);
-  if (copy) saved.set(key, { value: copy.session, cursor: copy.cursor, savedAt: copy.savedAt });
+  if (copy) {
+    saved.set(key, {
+      value: copy.session,
+      ...(copy.cursor === undefined ? {} : { cursor: copy.cursor }),
+      savedAt: copy.savedAt,
+      ...(copy.window === undefined ? {} : { window: copy.window }),
+    });
+  }
 }
 export function retrySession(machineKey: MachineKey, sessionId: string) {
   const entry = open.get(keyOf(machineKey, sessionId));
   if (!entry || entry.closed || entry.state.kind !== 'error' || entry.state.resyncing) return;
   nativeClient.sessions.retry(refOf(entry), 'chat');
+}
+export function loadOlderSession(machineKey: MachineKey, sessionId: string, limit?: number): Promise<void> {
+  return nativeClient.sessions.loadOlder({ environmentId: machineKey, sessionId }, 'chat', limit);
 }
 export function acquireSession(machineKey: MachineKey, sessionId: string): () => void { return acquire(machineKey, sessionId, false); }
 export function warmSession(machineKey: MachineKey, sessionId: string): () => void {
@@ -120,14 +154,23 @@ export function warmSession(machineKey: MachineKey, sessionId: string): () => vo
 }
 export function followSession(machineKey: MachineKey, sessionId: string): () => void { return acquire(machineKey, sessionId, true); }
 export function sessionSynced(machineKey: MachineKey, sessionId: string): boolean { return open.get(keyOf(machineKey, sessionId))?.synced ?? false; }
-function acquire(machineKey: MachineKey, sessionId: string, transient: boolean): () => void {
+function acquire(
+  machineKey: MachineKey,
+  sessionId: string,
+  transient: boolean,
+  windowTurns = INITIAL_SESSION_WINDOW_TURNS,
+  priority: 0 | 1 | 2 | 3 = transient ? 1 : 0,
+): () => void {
   const key = keyOf(machineKey, sessionId);
   watchAppState();
   watchQueuedSends();
   let entry = open.get(key);
   if (!transient) seed(machineKey, sessionId);
   if (!entry) {
-    const lease = nativeClient.sessions.acquire({ environmentId: machineKey, sessionId }, { view: 'chat', retention: transient ? 'transient' : 'opened' });
+    const lease = nativeClient.sessions.acquire(
+      { environmentId: machineKey, sessionId },
+      { view: 'chat', retention: transient ? 'transient' : 'opened', window: { turns: windowTurns }, priority },
+    );
     entry = { machineKey, sessionId, refs: 0, state: LOADING, lease, stop: () => {}, synced: false, transient, closed: false };
     open.set(key, entry);
     const created = entry;
@@ -135,7 +178,12 @@ function acquire(machineKey: MachineKey, sessionId: string, transient: boolean):
     receive(created);
   } else if (!transient) {
     entry.transient = false;
-    const promotion = nativeClient.sessions.acquire(refOf(entry), { view: 'chat', retention: 'opened' });
+    const promotion = nativeClient.sessions.acquire(refOf(entry), {
+      view: 'chat',
+      retention: 'opened',
+      window: { turns: windowTurns },
+      priority,
+    });
     promotion.release();
   }
   if (!transient) closed.delete(key);
@@ -154,7 +202,7 @@ function acquire(machineKey: MachineKey, sessionId: string, transient: boolean):
 export function prefetchSession(machineKey: MachineKey, sessionId: string): () => void {
   const key = keyOf(machineKey, sessionId);
   if (open.has(key) || closed.peek(key)) return () => {};
-  const release = acquireSession(machineKey, sessionId);
+  const release = acquire(machineKey, sessionId, false, PREFETCH_SESSION_WINDOW_TURNS, 3);
   let held = true;
   const done = () => {
     if (!held) return;
@@ -177,7 +225,7 @@ export function subscribeSession(machineKey: MachineKey, sessionId: string, list
 }
 export function useSessionSelector<T>(machineKey: MachineKey, sessionId: string, selector: (state: SessionState) => T, isEqual: (a: T, b: T) => boolean = Object.is, every?: number): T {
   const key = keyOf(machineKey, sessionId);
-  const memo = useRef<{ key: string; state: LoadState<HostSession>; selector: typeof selector; isEqual: typeof isEqual; value: T }>(undefined);
+  const memo = useRef<{ key: string; state: SessionState; selector: typeof selector; isEqual: typeof isEqual; value: T }>(undefined);
   const subscribe = useCallback((listener: () => void) => {
     if (every === undefined) return subscribeSession(machineKey, sessionId, listener);
     const gate = throttle(listener, every);

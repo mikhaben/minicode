@@ -52,6 +52,7 @@ const JUMP_AFTER = 0.5;
  * within a screen of its top.
  */
 const PAGE_TURNS = 8;
+const MAX_TOP_UPS = 3;
 /**
  * A turn's height guessed from its text, only to size the first window of a turn not laid out
  * before: body text is 16 pt at about 7.5 pt a glyph, so about 40 glyphs on a line inside a bubble
@@ -224,13 +225,15 @@ const TurnRow = memo(function TurnRow({ turn, editable, noteId, day, enters, end
  * that day above them, inside their row. `footer` follows the last turn, or leads an empty chat, such as the chat's requests from its agents;
  * the request the last turn waits on comes after it, last until it is decided.
  */
-function TranscriptView({ sessionId, turns, editableId, notes, inputs, headerInset, target, synced = true, onTargetGone, heights, footer, sent, ref }: {
+function TranscriptView({ sessionId, turns, editableId, notes, inputs, headerInset, target, synced = true, onTargetGone, heights, footer, sent, hasOlder = false, loadingOlder = false, onLoadOlder, ref }: {
   sessionId: string; turns: readonly FeedTurn[]; editableId?: string; notes: ReadonlyMap<string, string>; inputs: ChatScrollInputs; headerInset: number;
   heights?: Map<string, number>; footer?: ReactNode;
   /** The turn of a message this phone is sending: the transcript follows it to the end with an eased scroll. */
   sent?: string;
   /** Whether the turns are live; a target missing from a cached, not yet synced conversation may still arrive. */
-  target?: string; synced?: boolean; onTargetGone?: () => void; ref?: Ref<TranscriptHandle>;
+  target?: string; synced?: boolean; onTargetGone?: () => void;
+  hasOlder?: boolean; loadingOlder?: boolean; onLoadOlder?: () => void;
+  ref?: Ref<TranscriptHandle>;
 }) {
   const list = useRef<Animated.ScrollView>(null);
   const following = useRef(target === undefined);
@@ -258,20 +261,29 @@ function TranscriptView({ sessionId, turns, editableId, notes, inputs, headerIns
   const shown = start === 0 ? turns : turns.slice(start);
   const more = start > 0;
   // The window's first turn at the last content size: a commit that starts earlier adds turns above.
-  const [sizedStart, setSizedStart] = useState<number | undefined>(undefined);
+  const [sizedFirst, setSizedFirst] = useState<string | undefined>(undefined);
+  const sizedFirstRef = useRef<string | undefined>(undefined);
   const firstShown = shown[0]?.id;
   const open = useMemo(() => openRequest(turns), [turns]);
   const days = useMemo(() => dayStarts(turns), [turns]);
   const latestTurns = useRef(turns);
   const latestStart = useRef(start);
+  const latestFirstShown = useRef(firstShown);
   const latestScreen = useRef(screen);
-  useLayoutEffect(() => { latestTurns.current = turns; latestStart.current = start; latestScreen.current = screen; });
+  useLayoutEffect(() => {
+    latestTurns.current = turns;
+    latestStart.current = start;
+    latestFirstShown.current = firstShown;
+    latestScreen.current = screen;
+  });
   const grow = useRef<number | undefined>(undefined);
   /** Adds a page of earlier turns on the next frame, once per frame. */
   const growWindow = useCallback(() => {
     if (grow.current !== undefined) return;
+    if (sizedFirstRef.current !== undefined && sizedFirstRef.current !== latestFirstShown.current) return;
     grow.current = requestAnimationFrame(() => {
       grow.current = undefined;
+      if (sizedFirstRef.current !== undefined && sizedFirstRef.current !== latestFirstShown.current) return;
       const add = pageTurnsToAdd(latestTurns.current, latestStart.current, Math.max(viewport.current, latestScreen.current), heights);
       if (add <= 0) return;
       traceOpen(sessionId, 'growth (scroll)', `+${add} turns`);
@@ -286,10 +298,13 @@ function TranscriptView({ sessionId, turns, editableId, notes, inputs, headerIns
    * jumping; the scroll's end, or a drag, returns to pinning the end at once, as streaming does.
    */
   const easing = useRef(false);
-  const scrollEnd = useCallback(() => list.current?.scrollToEnd({ animated: easing.current }), []);
+  const scrollEnd = useCallback(() => {
+    if (dragging.current || momentum.current) return;
+    list.current?.scrollToEnd({ animated: easing.current });
+  }, []);
   useLayoutEffect(() => {
     if (sent === undefined) return;
-    following.current = true; dragging.current = false; easing.current = true;
+    following.current = true; dragging.current = false; momentum.current = false; easing.current = true;
   }, [sent]);
   // Turns there when the chat opened, and earlier ones the window adds, appear in place; a turn that arrives later enters.
   const [opened] = useState(() => new Set(turns.map(turn => turn.id)));
@@ -322,7 +337,7 @@ function TranscriptView({ sessionId, turns, editableId, notes, inputs, headerIns
   /** Whether the turns fit on the screen, by the latest content size (MAINTAIN). */
   const [fits, setFits] = useState(true);
   // Before the first content size, a window with earlier turns is taken to overflow.
-  const anchored = sizedStart === undefined ? more : start < sizedStart || !fits;
+  const anchored = sizedFirst === undefined ? more : firstShown !== sizedFirst || !fits;
   const idle = useRef(false);
   /** Adds a page of earlier turns when the JS thread is next idle, after the fade, until the content is two screens tall. */
   const growIdle = useCallback(() => {
@@ -341,7 +356,7 @@ function TranscriptView({ sessionId, turns, editableId, notes, inputs, headerIns
   /** The turns and height at the last content size, to tell a layout change from new content (trace only). */
   const sized = useRef<{ turns: readonly Turn[]; height: number } | undefined>(undefined);
   const followLatest = useCallback(() => {
-    following.current = true; dragging.current = false; setShowJump(false);
+    following.current = true; dragging.current = false; momentum.current = false; setShowJump(false);
     scrollEnd();
   }, [scrollEnd]);
   const revealing = useRef<string | undefined>(undefined);
@@ -406,11 +421,14 @@ function TranscriptView({ sessionId, turns, editableId, notes, inputs, headerIns
     scrolled.current = { y: contentOffset.y, inset: contentInset };
     scheduleLinkVisibility();
     track(contentOffset.y, contentSize.height, layoutMeasurement.height);
-    if (more && placed.current && contentOffset.y < layoutMeasurement.height) growWindow();
+    if (placed.current && contentOffset.y < layoutMeasurement.height) {
+      if (more) growWindow();
+      else if (hasOlder && !loadingOlder) onLoadOlder?.();
+    }
     if (dragging.current || momentum.current) return;
     const bounded = offsetInBounds(event.nativeEvent);
     if (bounded !== undefined) list.current?.scrollTo({ y: bounded, animated: false });
-  }, [more, growWindow, track, scheduleLinkVisibility]);
+  }, [more, hasOlder, loadingOlder, onLoadOlder, growWindow, track, scheduleLinkVisibility]);
   /**
    * The same bound when only the content or the viewport changed: iOS keeps the offset as either
    * shrinks under it and sends no scroll event (RN 0.86 RCTEnhancedScrollView
@@ -432,10 +450,11 @@ function TranscriptView({ sessionId, turns, editableId, notes, inputs, headerIns
     }
     sized.current = { turns: latestTurns.current, height };
     contentHeight.current = height;
-    setSizedStart(latestStart.current);
+    sizedFirstRef.current = latestFirstShown.current;
+    setSizedFirst(latestFirstShown.current);
     if (viewport.current) setFits(height <= viewport.current + END_SLOP);
     if (more && height < 2 * viewport.current) growIdle();
-    if (following.current && !dragging.current) scrollEnd();
+    if (following.current && !dragging.current && !momentum.current) scrollEnd();
     else keepInContent();
   }, [sessionId, more, growIdle, scrollEnd, keepInContent]);
   /** Opens on the target message once its row is laid out, where its frame could not be read before the first frame. */
@@ -450,6 +469,7 @@ function TranscriptView({ sessionId, turns, editableId, notes, inputs, headerIns
    * the mount. A window whose rows leave room above them grows first, in this same task, so the
    * first frame is full. A target message that arrives later is scrolled to the same way.
    */
+  const topUps = useRef(0);
   useLayoutEffect(() => {
     if (!turns.length || (placed.current && targetId === undefined)) return;
     if (!placed.current) traceOpen(sessionId, 'transcript commit', `${shown.length} turns`);
@@ -463,7 +483,8 @@ function TranscriptView({ sessionId, turns, editableId, notes, inputs, headerIns
       if (row) { setPendingTarget(undefined); list.current?.scrollTo({ y: row.y, animated: false }); traceOpen(sessionId, 'placement scroll', `target, ${shown.length} turns`); }
     } else {
       const top = frameOf(rows.current.get(firstShown!))?.y;
-      if (top !== undefined && start > 0 && top > headerInset + END_SLOP) {
+      if (top !== undefined && start > 0 && top > headerInset + END_SLOP && topUps.current < MAX_TOP_UPS) {
+        topUps.current += 1;
         const add = turnsToFill(turns.slice(0, start), top - headerInset, heights);
         traceOpen(sessionId, 'top-up', `+${add} turns for ${Math.round(top - headerInset)}pt`);
         setFirst(feedTurnKey(turns[Math.max(0, start - add)]!));
@@ -490,9 +511,24 @@ function TranscriptView({ sessionId, turns, editableId, notes, inputs, headerIns
     const row = frameOf(rows.current.get(turnId));
     list.current?.scrollTo({ y: Math.max(0, (row?.y ?? 0) - headerInset), animated: true });
   }, [revealed, start, headerInset]);
+  const wasLoadingOlder = useRef(false);
+  useLayoutEffect(() => {
+    const finished = wasLoadingOlder.current && !loadingOlder;
+    wasLoadingOlder.current = loadingOlder;
+    if (finished && start > 0 && placed.current && viewport.current > 0 && scrolled.current.y < viewport.current) growWindow();
+  }, [loadingOlder, start, growWindow]);
   const live = useMemo(() => liveTurn(turns), [turns]);
   const endId = turns.at(-1)?.id;
-  const gone = pendingTarget !== undefined && targetId === undefined && turns.length > 0 && synced;
+  const firstTurnId = turns[0]?.id;
+  const lastTargetLoad = useRef<string | undefined>(undefined);
+  useLayoutEffect(() => {
+    if (pendingTarget === undefined || targetId !== undefined || turns.length === 0 || !hasOlder || loadingOlder) return;
+    const key = `${pendingTarget}\n${firstTurnId ?? ''}`;
+    if (lastTargetLoad.current === key) return;
+    lastTargetLoad.current = key;
+    onLoadOlder?.();
+  }, [pendingTarget, targetId, turns.length, hasOlder, loadingOlder, firstTurnId, onLoadOlder]);
+  const gone = pendingTarget !== undefined && targetId === undefined && turns.length > 0 && synced && !hasOlder && !loadingOlder;
   const goneShown = useRef(false);
   useLayoutEffect(() => {
     if (!gone || goneShown.current) return;
