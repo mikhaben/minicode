@@ -17,13 +17,14 @@ use minicode_platform::store::StoreError;
 use minicode_protocol::agent::AgentErrorCode;
 use minicode_protocol::session_notes::{
     SessionNote, SessionNoteAction, SessionNoteKind, SessionNoteResolver, SessionNoteState,
-    SessionNotesChangedTopic, SessionNotesView,
+    SessionNotesChangedTopic, SessionNotesRespondParams, SessionNotesView,
 };
 use minicode_protocol::{AppId, EndReason};
 use minicode_runtime::{
     CallContext, TopicHandler, TopicItem, TopicStep, TopicStream, topic_params,
 };
 use minicode_sessions::agents::grants::TurnGrant;
+use minicode_sessions::media::AnswerFiles;
 
 const TEXT_CHARS: usize = 1000;
 const OPEN_NOTES: u64 = 20;
@@ -111,11 +112,21 @@ fn quote(text: &str) -> String {
     format!("{cut}…")
 }
 
-fn response_message(note: &SessionNote, action: SessionNoteAction, text: &str) -> String {
+fn response_message(
+    note: &SessionNote,
+    action: SessionNoteAction,
+    text: &str,
+    paths: &str,
+) -> String {
     let id = &note.id;
     let asked = quote(&note.text);
+    let text = &[text, paths]
+        .into_iter()
+        .filter(|part| !part.is_empty())
+        .collect::<Vec<_>>()
+        .join("\n\n");
     match action {
-        SessionNoteAction::Answer if text.contains('\n') => {
+        SessionNoteAction::Answer if text.contains('\n') || !paths.is_empty() => {
             format!("Async ask {id} answered:\n{text}\n\nYou asked: {asked}")
         }
         SessionNoteAction::Answer => {
@@ -126,6 +137,9 @@ fn response_message(note: &SessionNote, action: SessionNoteAction, text: &str) -
         }
         SessionNoteAction::Approve => {
             format!("Decision {id} approved: {text}\n\nYou proposed: {asked}")
+        }
+        SessionNoteAction::Change if !paths.is_empty() => {
+            format!("Decision {id} changed:\n{text}\n\nYou proposed: {asked}")
         }
         SessionNoteAction::Change => {
             format!("Decision {id} changed: {text}\n\nYou proposed: {asked}")
@@ -363,67 +377,87 @@ impl AgentService {
     pub(crate) async fn respond_to_note(
         &self,
         app: AppId,
-        id: String,
-        action: SessionNoteAction,
-        text: Option<String>,
-        picks: Vec<String>,
+        params: SessionNotesRespondParams,
     ) -> Result<SessionNote, BackendError> {
+        let SessionNotesRespondParams {
+            note_id: id,
+            action,
+            text,
+            choices: picks,
+            files,
+            app: _,
+        } = params;
         let words = bounded_text(text.as_deref().unwrap_or_default(), "response")?;
+        if !files.is_empty() && action == SessionNoteAction::Approve {
+            return Err(wrong_action("Only an answer or a change takes files."));
+        }
+        let files = AnswerFiles::check(&files, Arc::clone(&self.blobs)).await?;
         let outcome = self
             .sessions
             .store()
-            .write(move |tx| {
-                let mut store = AgentStore::new(tx);
-                let Some(note) = store.session_note(&id, app)? else {
-                    return Ok(Err(note_not_found()));
+            .write_job(move |tx| {
+                let respond = || {
+                    let mut store = AgentStore::new(tx);
+                    let Some(note) = store.session_note(&id, app)? else {
+                        return Ok(Err(note_not_found()));
+                    };
+                    if !takes(note.kind, action) {
+                        return Ok(Err(wrong_action(&format!(
+                            "A {} takes no {} response.",
+                            note.kind.as_str(),
+                            match action {
+                                SessionNoteAction::Answer => "answer",
+                                SessionNoteAction::Approve => "approve",
+                                SessionNoteAction::Change => "change",
+                            }
+                        ))));
+                    }
+                    if !picks.is_empty() && action != SessionNoteAction::Answer {
+                        return Ok(Err(wrong_action("Only an answer takes choices.")));
+                    }
+                    let text = match answer_text(&note, &picks, &words) {
+                        Ok(text) => text,
+                        Err(error) => return Ok(Err(error)),
+                    };
+                    let response = std::iter::once(text.as_str())
+                        .filter(|text| !text.is_empty())
+                        .chain(files.names().iter().map(String::as_str))
+                        .collect::<Vec<_>>()
+                        .join("\n");
+                    if response.is_empty() && action != SessionNoteAction::Approve {
+                        return Ok(Err(wrong_action("This response needs text.")));
+                    }
+                    let response = (!response.is_empty()).then_some(response.as_str());
+                    if note.state != SessionNoteState::Open {
+                        let repeated = note.state == outcome(action)
+                            && note.resolved_by == Some(SessionNoteResolver::User)
+                            && note.response.as_deref() == response;
+                        return Ok(if repeated {
+                            Ok(NoteOutcome::Unchanged(note))
+                        } else {
+                            Err(already_resolved(&note))
+                        });
+                    }
+                    if let Err(error) = files.keep_for(tx, &note.session_id, app) {
+                        return Ok(Err(error));
+                    }
+                    store.resolve_session_note(
+                        &id,
+                        outcome(action),
+                        response,
+                        SessionNoteResolver::User,
+                    )?;
+                    store.enqueue_note_response(
+                        &note.session_id,
+                        &note.id,
+                        response_message(&note, action, &text, files.paths()),
+                    )?;
+                    Ok(store
+                        .changed_note(&id, app)?
+                        .ok_or_else(note_not_found)
+                        .map(NoteOutcome::Changed))
                 };
-                if !takes(note.kind, action) {
-                    return Ok(Err(wrong_action(&format!(
-                        "A {} takes no {} response.",
-                        note.kind.as_str(),
-                        match action {
-                            SessionNoteAction::Answer => "answer",
-                            SessionNoteAction::Approve => "approve",
-                            SessionNoteAction::Change => "change",
-                        }
-                    ))));
-                }
-                if !picks.is_empty() && action != SessionNoteAction::Answer {
-                    return Ok(Err(wrong_action("Only an answer takes choices.")));
-                }
-                let text = match answer_text(&note, &picks, &words) {
-                    Ok(text) => text,
-                    Err(error) => return Ok(Err(error)),
-                };
-                if text.is_empty() && action != SessionNoteAction::Approve {
-                    return Ok(Err(wrong_action("This response needs text.")));
-                }
-                let response = (!text.is_empty()).then_some(text.as_str());
-                if note.state != SessionNoteState::Open {
-                    let repeated = note.state == outcome(action)
-                        && note.resolved_by == Some(SessionNoteResolver::User)
-                        && note.response.as_deref() == response;
-                    return Ok(if repeated {
-                        Ok(NoteOutcome::Unchanged(note))
-                    } else {
-                        Err(already_resolved(&note))
-                    });
-                }
-                store.resolve_session_note(
-                    &id,
-                    outcome(action),
-                    response,
-                    SessionNoteResolver::User,
-                )?;
-                store.enqueue_note_response(
-                    &note.session_id,
-                    &note.id,
-                    response_message(&note, action, &text),
-                )?;
-                Ok(store
-                    .changed_note(&id, app)?
-                    .ok_or_else(note_not_found)
-                    .map(NoteOutcome::Changed))
+                respond().map_err(stored).and_then(|outcome| outcome)
             })
             .await
             .map_err(stored)??;

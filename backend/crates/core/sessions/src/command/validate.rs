@@ -364,7 +364,7 @@ fn baseline(expected: &QueuedMessageBaseline) -> Result<(), SessionError> {
     attachment_list(&expected.attachments)
 }
 
-fn attachment_list(attachments: &[Attachment]) -> Result<(), SessionError> {
+pub(crate) fn attachment_list(attachments: &[Attachment]) -> Result<(), SessionError> {
     at_most(
         "The message has too many attachments.",
         "attachments",

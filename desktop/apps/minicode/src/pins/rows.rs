@@ -289,7 +289,9 @@ impl SessionPins {
                         .reachable(minicode_outline(theme))
                         .cursor_pointer()
                         .hover(move |button| button.bg(hover).text_color(ink))
-                        .on_click(cx.listener(move |pins, _, _, cx| pins.send(call.clone(), cx)))
+                        .on_click(cx.listener(move |pins, _, _, cx| {
+                            pins.send(call.clone(), Vec::new(), cx)
+                        }))
                 })
         };
         let lead = if floating {

@@ -2,6 +2,7 @@ use std::cell::RefCell;
 
 use gpui::{App, Task};
 use minicode_connection::minicode_protocol::sessions::QueueStatus;
+use minicode_ui::draft_files::DraftFile;
 use minicode_ui::settled::click;
 
 use super::*;
@@ -14,7 +15,7 @@ struct PinRecorder {
 }
 
 impl PinsLink for PinRecorder {
-    fn call(&self, call: PinCall, _: &App) -> Task<Result<(), CallError>> {
+    fn call(&self, call: PinCall, _: Vec<DraftFile>, _: &App) -> Task<Result<(), CallError>> {
         self.calls.borrow_mut().push(call);
         Task::ready(Ok(()))
     }

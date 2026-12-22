@@ -1,8 +1,8 @@
 use std::collections::BTreeMap;
 
 use gpui::{
-    AnyElement, App, Context, Focusable, FontWeight, IntoElement, Role, SharedString, Window, div,
-    prelude::*, px,
+    AnyElement, App, Context, Focusable, FontWeight, IntoElement, Pixels, Role, SharedString,
+    Window, div, prelude::*, px,
 };
 use minicode_app_client::rules::questions::{
     CUSTOM_OPTION_ID, OTHER_OPTION_LABEL, QuestionAnswer, display_options, is_custom_selection,
@@ -62,6 +62,10 @@ impl QuestionForm {
             .unwrap_or(&self.prompt.request_id.0)
     }
 
+    pub(crate) fn card_bottom(&self) -> Option<Pixels> {
+        Some(self.card.bounds()?.bottom() + px(OUTER_PAD))
+    }
+
     pub fn set_scope_key(&mut self, key: String) {
         self.scope_key = Some(key);
     }
@@ -98,7 +102,6 @@ impl QuestionForm {
     }
 
     pub fn configure_sticky(&mut self, is_decision: bool, cx: &mut Context<Self>) {
-        self.allow_files = false;
         self.explicit_custom_option = true;
         self.max_chars = STICKY_RESPONSE_MAX_CHARS;
         self.skip_label = STICKY_DISMISS;
@@ -158,32 +161,43 @@ impl QuestionForm {
         }
     }
 
-    pub(super) fn sticky_page_ready(&self, question: &UserQuestion) -> bool {
-        let chosen = self
-            .pages
-            .answers
-            .get(&question.id)
-            .map(Vec::as_slice)
-            .unwrap_or(&[]);
-        let written_ok = || {
-            let len = self
-                .pages
-                .custom
-                .get(&question.id)
-                .map_or(0, |text| written_answer_length(text));
-            len > 0 && len <= self.max_chars
-        };
-        if chosen.is_empty() {
-            return question.allow_custom && question.options.is_empty() && written_ok();
-        }
-        if chosen.len() != 1 {
-            return false;
-        }
-        if chosen[0] == CUSTOM_OPTION_ID {
-            written_ok()
+    pub(super) fn choose_sticky(&mut self, question: &UserQuestion, option_id: &str) {
+        let chosen = self.pages.answers.entry(question.id.clone()).or_default();
+        if !question.multi_select {
+            *chosen = vec![option_id.to_owned()];
+        } else if let Some(at) = chosen.iter().position(|id| id == option_id) {
+            chosen.remove(at);
         } else {
-            true
+            chosen.push(option_id.to_owned());
         }
+    }
+
+    pub(super) fn choose_written_sticky(&mut self, question: &UserQuestion) {
+        let chosen = self.pages.answers.get(&question.id);
+        if !chosen.is_some_and(|chosen| chosen.iter().any(|id| id == CUSTOM_OPTION_ID)) {
+            self.choose_sticky(question, CUSTOM_OPTION_ID);
+        }
+    }
+
+    pub(super) fn sticky_page_ready(&self, question: &UserQuestion) -> bool {
+        if !self.written_selected(question) {
+            return self
+                .pages
+                .answers
+                .get(&question.id)
+                .is_some_and(|chosen| !chosen.is_empty());
+        }
+        let length = self
+            .pages
+            .custom
+            .get(&question.id)
+            .map_or(0, |text| written_answer_length(text));
+        let has_files = self
+            .pages
+            .files
+            .get(&question.id)
+            .is_some_and(|files| !files.is_empty());
+        (length > 0 || has_files) && length <= self.max_chars
     }
 
     pub(super) fn build_sticky_answer(
@@ -194,35 +208,25 @@ impl QuestionForm {
         if !answered {
             return QuestionAnswer::Skipped;
         }
-        let chosen = self
-            .pages
-            .answers
-            .get(&question.id)
-            .cloned()
-            .unwrap_or_default();
+        let id = &question.id;
+        let mut chosen = self.pages.answers.get(id).cloned().unwrap_or_default();
+        let mut custom = BTreeMap::new();
+        let mut files = BTreeMap::new();
         if self.written_selected(question) {
-            let text = self
-                .pages
-                .custom
-                .get(&question.id)
-                .map_or("", |text| text.trim())
-                .to_owned();
-            let mut answers = BTreeMap::new();
-            answers.insert(question.id.clone(), vec![CUSTOM_OPTION_ID.to_owned()]);
-            let mut custom = BTreeMap::new();
-            custom.insert(question.id.clone(), text);
-            return QuestionAnswer::Answered {
-                answers,
-                custom,
-                files: BTreeMap::new(),
-            };
+            if chosen.is_empty() {
+                chosen.push(CUSTOM_OPTION_ID.to_owned());
+            }
+            let text = self.pages.custom.get(id).map_or("", |text| text.trim());
+            custom.insert(id.clone(), text.to_owned());
+            let kept = self.current_files(question);
+            if !kept.is_empty() {
+                files.insert(id.clone(), kept);
+            }
         }
-        let mut answers = BTreeMap::new();
-        answers.insert(question.id.clone(), chosen);
         QuestionAnswer::Answered {
-            answers,
-            custom: BTreeMap::new(),
-            files: BTreeMap::new(),
+            answers: BTreeMap::from([(id.clone(), chosen)]),
+            custom,
+            files,
         }
     }
 

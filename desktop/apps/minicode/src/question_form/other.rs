@@ -134,10 +134,17 @@ impl QuestionForm {
         if self.pending || self.disabled {
             return false;
         }
+        let reading = self
+            .pages
+            .files
+            .values()
+            .flatten()
+            .any(DraftFile::is_reading);
         if self.explicit_custom_option {
-            return self
-                .current()
-                .is_some_and(|question| self.sticky_page_ready(question));
+            return !reading
+                && self
+                    .current()
+                    .is_some_and(|question| self.sticky_page_ready(question));
         }
         let page = minicode_app_client::rules::questions::question_page(
             &self.prompt.questions,
@@ -152,14 +159,16 @@ impl QuestionForm {
                     .map_or(0, |text| written_answer_length(text))
                     <= self.max_chars
         });
-        page.ready
-            && within_limit
-            && !self
-                .pages
-                .files
-                .values()
-                .flatten()
-                .any(DraftFile::is_reading)
+        page.ready && within_limit && !reading
+    }
+
+    fn keep_files(&mut self, question: &UserQuestion, files: Vec<DraftFile>) {
+        if self.explicit_custom_option {
+            self.choose_written_sticky(question);
+            self.pages.files.insert(question.id.clone(), files);
+        } else {
+            self.pages = attach_question_files(&self.pages, question, files);
+        }
     }
 
     pub(super) fn interact(&self, cx: &mut Context<Self>) {
@@ -224,7 +233,8 @@ impl QuestionForm {
             move |form: &mut Self| form.pages.files.entry(id.clone()).or_default(),
             |form, error| form.file_notice = Some(error),
         );
-        self.pages = attach_question_files(&self.pages, &question, files);
+        self.keep_files(&question, files);
+        self.error = None;
         self.reveal_other();
         self.interact(cx);
         cx.notify();
@@ -239,7 +249,7 @@ impl QuestionForm {
         };
         let mut files = self.current_files(&question);
         files.retain(|file| file.id != id);
-        self.pages = attach_question_files(&self.pages, &question, files);
+        self.keep_files(&question, files);
         self.file_notice = None;
         cx.notify();
     }

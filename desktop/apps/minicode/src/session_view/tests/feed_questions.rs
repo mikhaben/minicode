@@ -1,6 +1,7 @@
 use std::cell::RefCell;
 
 use gpui::{App, Task};
+use minicode_ui::draft_files::DraftFile;
 use minicode_ui::settled::click;
 
 use super::*;
@@ -14,10 +15,12 @@ use crate::session_view::sticky_questions::{
 struct PinRecorder {
     calls: Rc<RefCell<Vec<PinCall>>>,
     answer: Rc<RefCell<Option<CallError>>>,
+    files: Rc<RefCell<Vec<String>>>,
 }
 
 impl PinsLink for PinRecorder {
-    fn call(&self, call: PinCall, _: &App) -> Task<Result<(), CallError>> {
+    fn call(&self, call: PinCall, files: Vec<DraftFile>, _: &App) -> Task<Result<(), CallError>> {
+        *self.files.borrow_mut() = files.into_iter().map(|file| file.name).collect();
         self.calls.borrow_mut().push(call);
         Task::ready(self.answer.borrow_mut().take().map_or(Ok(()), Err))
     }
@@ -181,7 +184,7 @@ fn async_question_and_decision_actions_limits_errors_and_resolved_history_in_fee
     );
     assert!(
         opened.cx.debug_bounds(QUESTION_ATTACH).is_none(),
-        "async questions do not expose file attachment buttons"
+        "files wait for Other to open"
     );
     assert!(
         opened
@@ -222,10 +225,8 @@ fn async_question_and_decision_actions_limits_errors_and_resolved_history_in_fee
     let q_form = opened
         .view
         .read_with(opened.cx, |view, _| view.question_forms()[0].clone());
-    assert!(
-        !q_form.read_with(opened.cx, |form, _| form.takes_file_drop()),
-        "async questions never capture file drops"
-    );
+    assert!(q_form.read_with(opened.cx, |form, _| form.takes_file_drop()));
+    assert!(opened.cx.debug_bounds(QUESTION_ATTACH).is_some());
     let field = q_form.read_with(opened.cx, |form, _| form.other_answer().clone());
     field.update(opened.cx, |field, cx| field.set_text("a".repeat(1_000), cx));
     opened.cx.simulate_input("a");
@@ -806,5 +807,182 @@ fn capture_feed_questions_and_compact_cards() {
         &[0],
         false,
         false,
+    );
+}
+
+fn asked_async(opened: &mut Opened, notes: Vec<SessionNote>) -> PinRecorder {
+    let recorder = PinRecorder::default();
+    opened.cx.update(|_, cx| cx.set_reduce_motion(true));
+    opened.cx.simulate_resize(gpui::size(px(1280.), px(900.)));
+    opened.view.update(opened.cx, |view, cx| {
+        view.step(feed_snapshot(false, false), cx);
+        view.pins.update(cx, |pins, cx| {
+            pins.replace_link(Rc::new(recorder.clone()));
+            pins.apply(notes, cx);
+        });
+    });
+    settle(opened.cx);
+    recorder
+}
+
+#[gpui::test]
+fn a_multi_select_async_question_keeps_every_pick_and_the_written_answer(
+    cx: &mut gpui::TestAppContext,
+) {
+    let mut opened = opened(cx);
+    let recorder = asked_async(
+        &mut opened,
+        vec![note(
+            "q-many",
+            "question",
+            "open",
+            json!({ "choices": ["CSV", "PDF", "JSON"], "multiSelect": true }),
+        )],
+    );
+    for option in [
+        "question-option-choice-0",
+        "question-option-choice-1",
+        "question-option-choice-2",
+        "question-option-choice-1",
+        "question-option-__custom__",
+    ] {
+        click(opened.cx, option);
+    }
+    click(opened.cx, "question-continue-sticky-note:q-many");
+    assert!(
+        recorder.calls.borrow().is_empty(),
+        "an open written answer holds the reply until it has words or files"
+    );
+    let field = opened.view.read_with(opened.cx, |view, cx| {
+        view.question_forms()[0].read(cx).other_answer().clone()
+    });
+    opened
+        .cx
+        .update(|window, cx| window.focus(&field.focus_handle(cx), cx));
+    opened.cx.simulate_input("Drop PDF later");
+    click(opened.cx, "question-continue-sticky-note:q-many");
+    settle(opened.cx);
+    assert_eq!(
+        recorder.calls.borrow().last(),
+        Some(&PinCall::Respond {
+            note_id: "q-many".into(),
+            action: PinAction::Answer,
+            text: Some("Drop PDF later".into()),
+            choices: vec!["CSV".into(), "JSON".into()],
+        })
+    );
+}
+
+#[gpui::test]
+fn files_pasted_into_an_async_answer_send_with_it_and_need_no_words(cx: &mut gpui::TestAppContext) {
+    let mut opened = opened(cx);
+    let recorder = asked_async(
+        &mut opened,
+        vec![
+            note(
+                "q-look",
+                "question",
+                "open",
+                json!({ "choices": ["Black", "Spinner"] }),
+            ),
+            note("d-ship", "decision", "open", json!({})),
+        ],
+    );
+    let dir = tempfile::tempdir().expect("a temporary folder");
+    let shot = dir.path().join("player.png");
+    std::fs::write(&shot, b"synthetic").expect("a synthetic file");
+    let paste = |cx: &mut gpui::VisualTestContext| {
+        cx.write_to_clipboard(gpui::ClipboardItem {
+            entries: vec![gpui::ClipboardEntry::ExternalPaths(gpui::ExternalPaths(
+                vec![shot.clone()].into(),
+            ))],
+        });
+        cx.simulate_keystrokes("cmd-v");
+        settle(cx);
+    };
+    click(opened.cx, "question-option-__custom__");
+    paste(opened.cx);
+    assert!(opened.view.read_with(opened.cx, |view, cx| {
+        view.composer().read(cx).files().is_empty()
+    }));
+    *recorder.answer.borrow_mut() = Some(CallError::Failed("Network timeout".into()));
+    for _ in 0..2 {
+        click(opened.cx, "question-continue-sticky-note:q-look");
+        settle(opened.cx);
+        assert_eq!(
+            recorder.calls.borrow().last(),
+            Some(&PinCall::Respond {
+                note_id: "q-look".into(),
+                action: PinAction::Answer,
+                text: None,
+                choices: Vec::new(),
+            })
+        );
+        assert_eq!(*recorder.files.borrow(), ["player.png"]);
+    }
+    assert_eq!(
+        recorder.calls.borrow().len(),
+        2,
+        "a failed send keeps the file for the retry"
+    );
+
+    click(opened.cx, "question-option-choice-0");
+    click(opened.cx, "question-continue-sticky-note:q-look");
+    settle(opened.cx);
+    assert!(
+        recorder.files.borrow().is_empty(),
+        "a file kept under Other stays behind when another choice is sent"
+    );
+
+    opened.view.update(opened.cx, |view, cx| {
+        view.pins.update(cx, |pins, cx| {
+            pins.apply(vec![note("d-ship", "decision", "open", json!({}))], cx)
+        });
+    });
+    settle(opened.cx);
+    click(opened.cx, "question-option-__custom__");
+    paste(opened.cx);
+    click(opened.cx, "question-continue-sticky-note:d-ship");
+    settle(opened.cx);
+    assert_eq!(
+        recorder.calls.borrow().last(),
+        Some(&PinCall::Respond {
+            note_id: "d-ship".into(),
+            action: PinAction::Change,
+            text: None,
+            choices: Vec::new(),
+        })
+    );
+    assert_eq!(*recorder.files.borrow(), ["player.png"]);
+}
+
+#[gpui::test]
+fn a_dropped_file_reaches_only_the_async_question_on_screen(cx: &mut gpui::TestAppContext) {
+    let mut opened = opened(cx);
+    let choices = json!({ "choices": ["Yes", "No"] });
+    asked_async(
+        &mut opened,
+        vec![
+            note("q-first", "question", "open", choices.clone()),
+            note("q-second", "question", "open", choices),
+        ],
+    );
+    click(opened.cx, "question-option-__custom__");
+    let shown = |opened: &mut Opened| {
+        opened.view.read_with(opened.cx, |view, cx| {
+            use crate::composer::file_drop::DropHost;
+            view.drop_answer(cx)
+                .map(|form| form.read(cx).prompt().request_id.0.clone())
+        })
+    };
+    assert_eq!(shown(&mut opened).as_deref(), Some("sticky-note:q-first"));
+    opened
+        .view
+        .update(opened.cx, |view, cx| view.step_request(1, cx));
+    settle(opened.cx);
+    assert_eq!(
+        shown(&mut opened),
+        None,
+        "the hidden question's open Other takes nothing"
     );
 }

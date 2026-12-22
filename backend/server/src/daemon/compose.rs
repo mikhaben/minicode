@@ -653,6 +653,7 @@ pub(crate) async fn modules(deps: &Deps) -> Result<Composed, BackendError> {
         }),
         account_usage: agent_usage,
         storage: deps.storage.clone(),
+        blobs: Arc::clone(&deps.blobs),
     });
     let minibot = MinibotModule::new(
         deps.store.clone(),

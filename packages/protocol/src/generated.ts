@@ -6739,6 +6739,11 @@ export type SessionNotesRespondParams = {
    * `multiSelect` question.
    */
   "choices"?: (string)[];
+  /**
+   * Files that go with an answer's or a change's own words, at most 20, shaped as a message's
+   * attachments. The agent reads their paths on this machine after the text.
+   */
+  "files"?: (Attachment)[];
   "noteId": string;
   "text"?: (string | null);
 };

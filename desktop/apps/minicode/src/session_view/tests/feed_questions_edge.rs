@@ -466,8 +466,8 @@ fn scroll_stack_until_visible(
     let stack = cx
         .debug_bounds(SESSION_QUESTIONS)
         .expect("sticky questions stack");
-    for delta in [-36., 36.] {
-        for _ in 0..24 {
+    for (delta, steps) in [(-36., 24), (36., 24), (-12., 72)] {
+        for _ in 0..steps {
             cx.simulate_event(gpui::ScrollWheelEvent {
                 position: stack.center(),
                 delta: gpui::ScrollDelta::Pixels(gpui::point(px(0.), px(delta))),

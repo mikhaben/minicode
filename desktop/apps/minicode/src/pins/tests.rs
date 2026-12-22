@@ -24,7 +24,7 @@ struct Recorder {
 }
 
 impl PinsLink for Recorder {
-    fn call(&self, call: PinCall, _: &App) -> Task<Result<(), CallError>> {
+    fn call(&self, call: PinCall, _: Vec<DraftFile>, _: &App) -> Task<Result<(), CallError>> {
         self.calls.borrow_mut().push(call);
         Task::ready(self.answer.borrow_mut().take().map_or(Ok(()), Err))
     }

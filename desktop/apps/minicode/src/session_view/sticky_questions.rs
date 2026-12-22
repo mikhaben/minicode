@@ -6,6 +6,7 @@ use gpui::{
     AnyElement, Context, Entity, FontWeight, Role, Subscription, Window, div, prelude::*, px,
 };
 use minicode_app_client::rules::questions::QuestionAnswer;
+use minicode_connection::machines::MachineId;
 use minicode_connection::minicode_protocol::sessions::{
     PendingQuestion, RequestId, UserQuestion, UserQuestionOption,
 };
@@ -50,6 +51,7 @@ pub(super) struct StickyQuestionsState {
     answered_notes_synced: Option<(u64, bool)>,
     keys: Vec<String>,
     shown: Option<(String, usize)>,
+    shown_form: Option<Entity<QuestionForm>>,
 }
 
 pub fn sticky_request_id(note_id: &str) -> String {
@@ -105,8 +107,11 @@ pub fn sticky_answer_to_call(
             note_id: note_id.to_owned(),
         }),
         QuestionAnswer::Answered {
-            answers, custom, ..
+            answers,
+            custom,
+            files,
         } => {
+            let has_files = files.get(note_id).is_some_and(|files| !files.is_empty());
             let custom_text = custom
                 .get(note_id)
                 .map(|text| text.trim())
@@ -121,19 +126,21 @@ pub fn sticky_answer_to_call(
                         .filter_map(|id| id.strip_prefix(CHOICE_PREFIX)?.parse::<usize>().ok())
                         .filter_map(|index| note_choices.get(index).cloned())
                         .collect();
-                    (custom_text.is_some() || !picks.is_empty()).then(|| PinCall::Respond {
-                        note_id: note_id.to_owned(),
-                        action: PinAction::Answer,
-                        text: custom_text,
-                        choices: picks,
+                    (custom_text.is_some() || !picks.is_empty() || has_files).then(|| {
+                        PinCall::Respond {
+                            note_id: note_id.to_owned(),
+                            action: PinAction::Answer,
+                            text: custom_text,
+                            choices: picks,
+                        }
                     })
                 }
                 NoteKind::Decision => {
-                    if let Some(text) = custom_text {
+                    if custom_text.is_some() || has_files {
                         return Some(PinCall::Respond {
                             note_id: note_id.to_owned(),
                             action: PinAction::Change,
-                            text: Some(text),
+                            text: custom_text,
                             choices: Vec::new(),
                         });
                     }
@@ -160,6 +167,10 @@ impl SessionView {
             .iter()
             .map(|card| card.form.clone())
             .collect()
+    }
+
+    pub(super) fn shown_question_form(&self) -> Option<&Entity<QuestionForm>> {
+        self.sticky_questions.shown_form.as_ref()
     }
 
     pub(super) fn sync_sticky_questions(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -225,20 +236,33 @@ impl SessionView {
             (kinds.clone(), labels.clone())
         };
         let is_decision = note.kind == NoteKind::Decision;
+        let local_files = self.machine.id == MachineId::local();
         let form = cx.new(|cx| {
             let mut form = QuestionForm::new(prompt, pane, dock, cx);
             form.configure_sticky(is_decision, cx);
+            form.local_files = local_files;
+            form.host_file_drops();
             form.set_vocabulary(kinds, labels, cx);
             form.set_pending(pending, cx);
             form.set_error(error, cx);
             form
         });
         let note_id = note.id.clone();
-        let events = cx.subscribe_in(&form, window, move |view, _, event, _, cx| {
-            if let QuestionFormEvent::Answer(answer) = event {
-                view.answer_sticky_question(&note_id, answer, cx);
-            }
-        });
+        let events = cx.subscribe_in(
+            &form,
+            window,
+            move |view, _, event, window, cx| match event {
+                QuestionFormEvent::Answer(answer) => {
+                    view.answer_sticky_question(&note_id, answer, cx)
+                }
+                QuestionFormEvent::OpenPhoto(gallery) => {
+                    view.composer.update(cx, |composer, cx| {
+                        composer.show_photo(gallery.clone(), window, cx)
+                    })
+                }
+                QuestionFormEvent::KeepOpen => {}
+            },
+        );
         let observe = cx.observe(&form, |_, _, cx| cx.notify());
         StickyQuestionCard {
             note_id: note.id,
@@ -267,10 +291,16 @@ impl SessionView {
         let Some(call) = sticky_answer_to_call(note_id, card.kind, &card.choices, answer) else {
             return;
         };
-        self.pins.update(cx, |pins, cx| pins.send(call, cx));
+        let files = match answer {
+            QuestionAnswer::Answered { files, .. } => files.get(note_id).cloned(),
+            QuestionAnswer::Skipped => None,
+        };
+        self.pins.update(cx, |pins, cx| {
+            pins.send(call, files.unwrap_or_default(), cx)
+        });
     }
 
-    fn step_request(&mut self, delta: isize, cx: &mut Context<Self>) {
+    pub(super) fn step_request(&mut self, delta: isize, cx: &mut Context<Self>) {
         let keys = &self.sticky_questions.keys;
         let Some((key, at)) = self.sticky_questions.shown.as_ref() else {
             return;
@@ -349,6 +379,7 @@ impl SessionView {
         theme: &Theme,
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
+        self.sticky_questions.shown_form = None;
         let feed_error = self.pins.read(cx).feed_error().map(str::to_owned);
         let mut seen_owners = HashSet::new();
         let mut forms: Vec<(String, Entity<QuestionForm>, Option<String>)> = self
@@ -399,6 +430,7 @@ impl SessionView {
             let _gone = view.update(cx, |view, cx| view.step_request(delta, cx));
         });
         let shown = forms.into_iter().nth(at).map(|(_, form, selector)| {
+            self.sticky_questions.shown_form = Some(form.clone());
             form.update(cx, |form, cx| {
                 form.set_queue(
                     Some(Queue {

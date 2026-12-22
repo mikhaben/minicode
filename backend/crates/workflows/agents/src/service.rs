@@ -34,6 +34,7 @@ use minicode_protocol::settings::FollowUpBehavior;
 use minicode_protocol::worktrees::{WorktreesCreateParams, WorktreesRemoveParams};
 use minicode_protocol::{AppId, Method};
 use minicode_runtime::backend::presentation::Presentation;
+use minicode_runtime::blobs::BlobStore;
 use minicode_runtime::settings::SettingsService;
 use minicode_runtime::storage::Storage;
 use minicode_runtime::{CallContext, Events};
@@ -71,6 +72,7 @@ pub(crate) struct AgentService {
     pub(crate) automations: Arc<dyn AgentAutomations>,
     pub(crate) account_usage: Arc<dyn AgentAccountUsage>,
     pub(crate) storage: Storage,
+    pub(crate) blobs: Arc<dyn BlobStore>,
     pub(crate) note_changes: Events<String>,
 }
 
@@ -91,6 +93,7 @@ impl AgentService {
             automations,
             account_usage,
             storage,
+            blobs,
         } = deps;
         AgentService {
             grants: sessions.grants(),
@@ -108,6 +111,7 @@ impl AgentService {
             automations,
             account_usage,
             storage,
+            blobs,
             note_changes: Events::new(),
         }
     }

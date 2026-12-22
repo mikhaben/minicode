@@ -5,7 +5,7 @@ use gpui::{ExternalPaths, FileDropEvent, Point, VisualTestContext, point, px};
 
 use super::*;
 use crate::question_form::{QUESTION_OTHER_FIELD, QuestionForm};
-use minicode_ui::drop_light::Stage;
+use minicode_ui::drop_light::{Aim, Stage};
 
 fn conversation() -> serde_json::Value {
     json!([
@@ -43,6 +43,12 @@ fn stage(opened: &mut Opened) -> Stage {
     opened
         .view
         .read_with(opened.cx, |view, cx| view.drop_light.read(cx).stage())
+}
+
+fn aim(opened: &mut Opened) -> Aim {
+    opened
+        .view
+        .read_with(opened.cx, |view, cx| view.drop_light.read(cx).aim())
 }
 
 fn spots(opened: &mut Opened) -> (Point<gpui::Pixels>, Point<gpui::Pixels>) {
@@ -472,7 +478,7 @@ fn the_pending_question_and_composer_keep_their_position_during_a_drag(
 }
 
 #[gpui::test]
-fn a_file_dropped_on_the_feed_lands_in_an_open_written_answer_and_otherwise_in_the_composer(
+fn an_open_written_answer_splits_the_drop_between_itself_and_the_composer(
     cx: &mut gpui::TestAppContext,
 ) {
     let (mut opened, form) = asked(cx);
@@ -491,24 +497,70 @@ fn a_file_dropped_on_the_feed_lands_in_an_open_written_answer_and_otherwise_in_t
         "with Other closed the composer takes the file"
     );
     assert_eq!(answer_files(&mut opened, &form), 0);
+    assert!(opened.cx.debug_bounds("drop-light-top").is_none());
+
     click(opened.cx, "question-option-__custom__");
+    let (upper, _) = spots(&mut opened);
     let lower = above_the_dock_bottom(&mut opened);
     enter(opened.cx, lower, vec![file(&dir, "answer.txt", 9)]);
+    assert_eq!(aim(&mut opened), Aim::Bottom);
+    opened
+        .cx
+        .simulate_event(FileDropEvent::Pending { position: upper });
+    draw(opened.cx);
     assert_eq!(stage(&mut opened), Stage::Active);
+    assert_eq!(aim(&mut opened), Aim::Top);
+    let top = opened
+        .cx
+        .debug_bounds("drop-light-top")
+        .expect("the answer's half");
+    let bottom = opened
+        .cx
+        .debug_bounds("drop-light-bottom")
+        .expect("the message's half");
+    let field = opened
+        .cx
+        .debug_bounds(QUESTION_OTHER_FIELD)
+        .expect("the written answer");
+    let message = opened.cx.debug_bounds("composer").expect("the composer");
+    assert!(top.contains(&field.center()) && top.bottom() >= field.bottom());
+    assert!(bottom.contains(&message.center()) && bottom.top() <= message.top());
+    assert_eq!(top.bottom(), bottom.top());
+    let pill = opened
+        .cx
+        .debug_bounds("drop-light-pill")
+        .expect("the aimed half's label");
+    assert!(top.contains(&pill.center()));
+    opened
+        .cx
+        .simulate_event(FileDropEvent::Submit { position: upper });
+    pass(opened.cx, 500);
+    assert_eq!(answer_files(&mut opened, &form), 1);
+    assert_eq!(
+        composer.read_with(opened.cx, |composer, _| composer.files().len()),
+        1,
+        "the top half leaves the message alone"
+    );
+
+    enter(opened.cx, upper, vec![file(&dir, "message.txt", 9)]);
     opened
         .cx
         .simulate_event(FileDropEvent::Submit { position: lower });
     pass(opened.cx, 500);
-    assert_eq!(
-        answer_files(&mut opened, &form),
-        1,
-        "with Other open the written answer takes the file"
-    );
+    assert_eq!(answer_files(&mut opened, &form), 1);
     assert_eq!(
         composer.read_with(opened.cx, |composer, _| composer.files().len()),
-        1,
-        "the composer keeps only its earlier file"
+        2,
+        "the half under the release takes the file, not the one last hovered"
     );
+
+    enter(
+        opened.cx,
+        upper,
+        vec![file(&dir, "huge.mov", 148 * 1024 * 1024)],
+    );
+    assert!(opened.cx.debug_bounds("drop-light-refused").is_some());
+    assert!(opened.cx.debug_bounds("drop-light-top").is_none());
 }
 
 #[cfg(target_os = "macos")]
@@ -641,6 +693,55 @@ fn capture_drop_light_states() {
     window
         .update(capture.app(), |view, _, cx| {
             assert_eq!(view.composer().read(cx).files().len(), 3);
+            view.step(asking_over_the_conversation(), cx);
         })
-        .expect("read attached drafts");
+        .expect("read attached drafts, then ask");
+    draw(&mut capture, 0, "asking");
+    let form = window
+        .update(capture.app(), |view, _, _| view.question_forms()[0].clone())
+        .expect("the pending question");
+    for event in [
+        PlatformInput::MouseDown(gpui::MouseDownEvent {
+            button: gpui::MouseButton::Left,
+            position: point(px(80.), px(396.)),
+            click_count: 1,
+            ..Default::default()
+        }),
+        PlatformInput::MouseUp(gpui::MouseUpEvent {
+            button: gpui::MouseButton::Left,
+            position: point(px(80.), px(396.)),
+            click_count: 1,
+            ..Default::default()
+        }),
+    ] {
+        capture
+            .app()
+            .update_window(window.into(), |_, window, cx| {
+                window.dispatch_event(event, cx);
+            })
+            .expect("open the written answer");
+    }
+    draw(&mut capture, 0, "answering");
+    let shot = file(&dir, "player-black.png", 9_216);
+    dispatch(&mut capture, entered(vec![shot.clone()]));
+    draw(&mut capture, 460, "split-answer");
+    dispatch(
+        &mut capture,
+        FileDropEvent::Pending {
+            position: point(px(450.), px(560.)),
+        },
+    );
+    draw(&mut capture, 200, "split-message");
+    dispatch(&mut capture, FileDropEvent::Submit { position });
+    draw(&mut capture, 125, "split-landing");
+    draw(&mut capture, 400, "split-attached");
+    assert_eq!(
+        form.read_with(capture.app(), |form, _| form
+            .pages()
+            .files
+            .values()
+            .flatten()
+            .count()),
+        1
+    );
 }

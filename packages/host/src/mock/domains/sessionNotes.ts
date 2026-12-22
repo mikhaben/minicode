@@ -7,6 +7,7 @@ declare module "../state" {
 }
 
 const TEXT_CHARS = 1000;
+const ATTACHMENTS = 20;
 
 function view(ctx: MockContext, sessionId: string): SessionNotesView {
   const notes = ctx.slice("sessionNotes").get(sessionId) ?? [];
@@ -34,7 +35,7 @@ export const sessionNotesDomain = {
   createSlice: () => ({ sessionNotes: new Map<string, SessionNote[]>() }),
   methods: {
     "sessionNotes.list": (ctx, { sessionId }) => view(ctx, sessionId),
-    "sessionNotes.respond": (ctx, { noteId, action, text, choices = [] }) => {
+    "sessionNotes.respond": (ctx, { noteId, action, text, choices = [], files = [] }) => {
       const note = find(ctx, noteId);
       const typed = text?.trim() || undefined;
       if (typed) checkLimit("session_note_text_chars", TEXT_CHARS, Array.from(typed).length);
@@ -43,7 +44,9 @@ export const sessionNotesDomain = {
       const stranger = picks.find((pick) => !(note.choices ?? []).includes(pick));
       if (stranger !== undefined) ctx.fail("bad_request", "session_note_action", `"${stranger}" isn't one of the question's choices`);
       if (picks.length > 1 && !note.multiSelect) ctx.fail("bad_request", "session_note_action", "this question takes one choice");
-      const words = [...picks, ...(typed ? [typed] : [])].join("\n") || undefined;
+      checkLimit("attachments", ATTACHMENTS, files.length);
+      if (files.length && action === "approve") ctx.fail("bad_request", "session_note_action", "only an answer or a change takes files");
+      const words = [...picks, ...(typed ? [typed] : []), ...files.map((file) => file.name)].join("\n") || undefined;
       const state = action === "answer" ? "answered" : action === "approve" ? "approved" : "changed";
       const fits = note.kind === "question" ? action === "answer" && !!words : note.kind === "decision" && (action === "approve" || !!words) && action !== "answer";
       if (!fits) ctx.fail("bad_request", "session_note_action", `a ${note.kind} cannot take ${action}${words ? "" : " without text"}`);

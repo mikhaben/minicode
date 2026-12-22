@@ -381,9 +381,7 @@ impl QuestionForm {
             return;
         }
         if self.explicit_custom_option {
-            self.pages
-                .answers
-                .insert(question.id.clone(), vec![CUSTOM_OPTION_ID.to_owned()]);
+            self.choose_written_sticky(&question);
             self.pages
                 .custom
                 .insert(question.id.clone(), text.to_owned());
@@ -417,9 +415,7 @@ impl QuestionForm {
         self.highlighted = index;
         self.error = None;
         if self.explicit_custom_option {
-            self.pages
-                .answers
-                .insert(question.id.clone(), vec![option.id.clone()]);
+            self.choose_sticky(&question, &option.id);
         } else {
             self.pages = choose_question_option(&self.pages, &question, &option.id);
         }

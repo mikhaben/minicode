@@ -15711,6 +15711,13 @@
           "maxItems": 4,
           "type": "array"
         },
+        "files": {
+          "description": "Files that go with an answer's or a change's own words, at most 20, shaped as a message's\nattachments. The agent reads their paths on this machine after the text.",
+          "items": {
+            "$ref": "#/$defs/Attachment"
+          },
+          "type": "array"
+        },
         "noteId": {
           "maxLength": 128,
           "minLength": 1,

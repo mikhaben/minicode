@@ -16,15 +16,13 @@ impl DropHost for SessionView {
     }
 
     fn drop_answer(&self, cx: &App) -> Option<Entity<QuestionForm>> {
-        self.question_forms()
-            .into_iter()
-            .find(|form| form.read(cx).takes_file_drop())
+        self.shown_question_form()
+            .filter(|form| form.read(cx).takes_file_drop())
+            .cloned()
     }
 
-    fn takes_files(&self, cx: &App) -> bool {
-        self.drop_answer(cx).is_some()
-            || self
-                .shown_composer()
-                .is_some_and(|composer| composer.read(cx).takes_file_drop(cx))
+    fn composer_takes_files(&self, cx: &App) -> bool {
+        self.shown_composer()
+            .is_some_and(|composer| composer.read(cx).takes_file_drop(cx))
     }
 }

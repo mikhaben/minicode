@@ -54,6 +54,7 @@ use minicode_protocol::sessions::{AgentModeSetting, AgentModel, RuntimeMode};
 use minicode_protocol::settings::FallbackModel;
 use minicode_protocol::{AppId, HarnessId};
 use minicode_runtime::backend::presentation::Presentation;
+use minicode_runtime::blobs::BlobStore;
 use minicode_runtime::settings::SettingsService;
 use minicode_runtime::storage::Storage;
 use minicode_runtime::{Module, ModuleId, Registrar, TopicHandler};
@@ -164,6 +165,7 @@ pub struct AgentsDeps {
     pub automations: Arc<dyn AgentAutomations>,
     pub account_usage: Arc<dyn AgentAccountUsage>,
     pub storage: Storage,
+    pub blobs: Arc<dyn BlobStore>,
 }
 
 pub struct AgentsModule {
@@ -269,15 +271,7 @@ impl Module for AgentsModule {
         });
         api.method::<SessionNotesRespond, _, _>(|m, ctx, params| async move {
             let app = ctx.owner(params.app.as_ref())?;
-            m.service
-                .respond_to_note(
-                    app,
-                    params.note_id,
-                    params.action,
-                    params.text,
-                    params.choices,
-                )
-                .await
+            m.service.respond_to_note(app, params).await
         });
         api.method::<SessionNotesDismiss, _, _>(|m, ctx, params| async move {
             let app = ctx.owner(params.app.as_ref())?;

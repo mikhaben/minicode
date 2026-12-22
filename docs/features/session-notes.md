@@ -7,7 +7,7 @@ Native blocking questions (Claude's AskUserQuestion, Codex's request_user_input 
 ## Sub-features
 
 - `sticky-cli`: the session's own agent adds, resolves and lists its sticky notes, in every agent mode, and never reaches another session's.
-- `sticky-respond`: the user answers a question (a suggested choice, several for a `--multiSelect` question, their own words, or both), approves a decision (optionally with a reason) or changes it (with text). The response is delivered to the session in the same transaction that closes the sticky note.
+- `sticky-respond`: the user answers a question (a suggested choice, several for a `--multiSelect` question, their own words, files, or several of these), approves a decision (optionally with a reason) or changes it (with text, files or both). On desktop, files are pasted, dropped or picked in the open Other or Change field, as in a native question's; the phone's card takes none yet. The response is delivered to the session in the same transaction that closes the sticky note.
 - `sticky-dismiss`: the user closes any open sticky note without a response; the agent is told nothing, and `sticky list --all` shows it as dismissed.
 - `sticky-row`: while a question or decision is open, the session's list row says so (`openAsk`), so the desktop rail, its tab, the Dock badge and iPhone Home show it as waiting for you although its agent works on. It sends no toast or push.
 - `sticky-live`: clients follow one session's sticky notes and see every change, whoever made it.
@@ -25,11 +25,11 @@ minicode-cli sticky list --all
 minicode-cli sticky resolve --id <id> --text 'Settled by the failing test'
 ```
 
-A response the user gives arrives as an agent message of kind `notice` from the user, for example `Async ask <id> answered: Keep it`, followed by the quoted prompt (cut to 512 characters). Several picks, or picks with the user's own words, arrive one per line below `answered:`. It steers a running turn, starts an idle session's turn, and waits while the user paused the session's queue.
+A response the user gives arrives as an agent message of kind `notice` from the user, for example `Async ask <id> answered: Keep it`, followed by the quoted prompt (cut to 512 characters). Several picks, or picks with the user's own words, arrive one per line below `answered:`. Files follow as paths on the session's machine; the answered row names them. It steers a running turn, starts an idle session's turn, and waits while the user paused the session's queue.
 
 ## Limits
 
-A note, prompt, outcome or response holds at most 1,000 characters, a question 2 to 4 choices of at most 80 characters each, and a session at most 20 open sticky notes. These numbers are a product policy that keeps the sticky-note surface scannable. Each refusal names the limit and the value asked for. A question with fewer than 2 choices is refused with advice to split it or to ask it in the reply; one stored earlier without choices still shows a text field.
+A note, prompt, outcome or response holds at most 1,000 characters, a question 2 to 4 choices of at most 80 characters each, a response at most 20 files, and a session at most 20 open sticky notes. These numbers are a product policy that keeps the sticky-note surface scannable. Each refusal names the limit and the value asked for. A question with fewer than 2 choices is refused with advice to split it or to ask it in the reply; one stored earlier without choices still shows a text field.
 
 ## Where it lives
 

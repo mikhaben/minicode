@@ -6,15 +6,18 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use bytes::Bytes;
 
-use super::command::FOLDER_MIME;
+use super::command::{FOLDER_MIME, attachment_list};
 use super::core::SessionCoreHandle;
+use super::decide::attached_paths;
 use super::errors::SessionError;
 use super::store::SessionStore;
 use minicode_harness::api::{GeneratedMediaSink, SavedImage};
 use minicode_kernel::error::{BackendError, ErrorCode};
 use minicode_kernel::{LimitExceeded, SessionId};
+use minicode_protocol::AppId;
 use minicode_protocol::sessions::Attachment;
 use minicode_runtime::blobs::{BlobId, BlobLimit, BlobOwner, BlobStore, NewBlob, decode_base64};
+use rusqlite::Transaction;
 
 const GENERATED_IMAGE: BlobLimit = BlobLimit {
     name: "generated_image_bytes",
@@ -105,6 +108,55 @@ fn check_local(name: String, path: String, folder: bool) -> Result<(), SessionEr
             path,
             expected,
         })
+    }
+}
+
+pub struct AnswerFiles {
+    names: Vec<String>,
+    paths: String,
+    uploads: Vec<BlobId>,
+    blobs: Arc<dyn BlobStore>,
+}
+
+impl AnswerFiles {
+    pub async fn check(
+        files: &[Attachment],
+        blobs: Arc<dyn BlobStore>,
+    ) -> Result<AnswerFiles, BackendError> {
+        attachment_list(files)?;
+        check_local_files(files).await?;
+        let paths = attached_paths(&UploadPaths::new(Arc::clone(&blobs)), files)?;
+        let uploads = files
+            .iter()
+            .filter_map(|file| file.blob_id.as_deref())
+            .map(|blob| {
+                BlobId::parse(blob).map_err(|_| SessionError::AttachmentNotFound(blob.into()))
+            })
+            .collect::<Result<_, _>>()?;
+        Ok(AnswerFiles {
+            names: files.iter().map(|file| file.name.clone()).collect(),
+            paths,
+            uploads,
+            blobs,
+        })
+    }
+
+    pub fn names(&self) -> &[String] {
+        &self.names
+    }
+
+    pub fn paths(&self) -> &str {
+        &self.paths
+    }
+
+    pub fn keep_for(
+        &self,
+        tx: &Transaction<'_>,
+        session: &str,
+        app: AppId,
+    ) -> Result<(), BackendError> {
+        let owner = BlobOwner::Session(SessionId(session.to_owned()));
+        self.blobs.bind(tx, &self.uploads, &owner, Some(app))
     }
 }
 

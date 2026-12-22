@@ -459,6 +459,17 @@ fn native_policy(state: &CoreState, current: &SessionState) -> NativeAgentPolicy
         .unwrap_or_default()
 }
 
+pub(crate) fn attached_paths(
+    uploads: &UploadPaths,
+    attached: &[Attachment],
+) -> Result<String, SessionError> {
+    Ok(turn_attachments(uploads, attached)?
+        .iter()
+        .map(|file| path_text(file, FolderMime::Exact))
+        .collect::<Vec<_>>()
+        .join("\n\n"))
+}
+
 fn written_with_files(
     uploads: &UploadPaths,
     custom: &BTreeMap<String, String>,
@@ -466,10 +477,7 @@ fn written_with_files(
 ) -> Result<BTreeMap<String, String>, SessionError> {
     let mut written = custom.clone();
     for (id, attached) in files {
-        let paths = turn_attachments(uploads, attached)?
-            .iter()
-            .map(|file| path_text(file, FolderMime::Exact))
-            .collect::<Vec<_>>();
+        let paths = attached_paths(uploads, attached)?;
         if paths.is_empty() {
             continue;
         }
@@ -479,7 +487,7 @@ fn written_with_files(
         if !text.is_empty() {
             text.push_str("\n\n");
         }
-        text.push_str(&paths.join("\n\n"));
+        text.push_str(&paths);
     }
     Ok(written)
 }

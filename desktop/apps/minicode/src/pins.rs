@@ -4,6 +4,7 @@ use std::rc::Rc;
 use gpui::{App, AppContext, Context, Entity, FocusHandle, ScrollHandle, Subscription, Task};
 use minicode_connection::minicode_client::Step;
 use minicode_connection::minicode_protocol::sessions::TasksBlock;
+use minicode_ui::draft_files::DraftFile;
 use minicode_ui::popover::AnchorSlot;
 
 use crate::machine::Machine;
@@ -69,7 +70,7 @@ pub enum CallError {
 }
 
 pub trait PinsLink {
-    fn call(&self, call: PinCall, cx: &App) -> Task<Result<(), CallError>>;
+    fn call(&self, call: PinCall, files: Vec<DraftFile>, cx: &App) -> Task<Result<(), CallError>>;
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -374,13 +375,13 @@ impl SessionPins {
         self.feed_error.is_some() || self.has_tasks() || self.counts().open > 0
     }
 
-    pub fn send(&mut self, call: PinCall, cx: &mut Context<Self>) {
+    pub fn send(&mut self, call: PinCall, files: Vec<DraftFile>, cx: &mut Context<Self>) {
         let note_id = call.note_id().to_owned();
         if self.feed_error.is_some() || !self.pending.insert(note_id.clone()) {
             return;
         }
         self.note_errors.remove(&note_id);
-        let sent = self.link.call(call, cx);
+        let sent = self.link.call(call, files, cx);
         cx.notify();
         cx.spawn(async move |pins, cx| {
             let answer = sent.await;

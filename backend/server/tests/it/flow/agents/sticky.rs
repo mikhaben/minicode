@@ -6,6 +6,8 @@ use minicode_protocol::session_notes::{
 };
 use minicode_protocol::sessions::{SessionAttention, SessionAttentionKind, SessionsListEvent};
 
+mod files;
+
 fn sticky_flow(scenarios: &[&str], pauses: &str) -> Flow {
     Flow::with_fake(Fake::claude(scenarios), &[("MINICODE_TEST_PAUSE", pauses)])
 }
@@ -33,6 +35,7 @@ async fn respond(
             action,
             text: text.map(str::to_owned),
             choices: Vec::new(),
+            files: Vec::new(),
             app: None,
         })
         .await
@@ -50,6 +53,7 @@ async fn pick(
             action: SessionNoteAction::Answer,
             text: text.map(str::to_owned),
             choices: choices.iter().map(|choice| (*choice).to_owned()).collect(),
+            files: Vec::new(),
             app: None,
         })
         .await

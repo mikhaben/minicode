@@ -54,7 +54,8 @@ use minicode_transcript::worktrees::{SelectedWorktree, is_auto_worktree_branch};
 mod validate;
 
 pub(crate) use self::validate::{
-    at_most, chars, id, normalize_objective, validate_objectives, validate_text_run,
+    at_most, attachment_list, chars, id, normalize_objective, validate_objectives,
+    validate_text_run,
 };
 use self::validate::{invalid, validate};
 
