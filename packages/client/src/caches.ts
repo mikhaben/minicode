@@ -3,8 +3,8 @@ import type { HostDataSource, MethodParams, MethodResult, Subscription, Subscrip
 import type { HostProject, HostSessionSummary, MethodName, TopicName, Topics } from "@minicode/protocol";
 import type { MachineAccess } from "./types";
 
-export type SavedList = { summaries: readonly HostSessionSummary[]; cursor?: string; pinned: readonly string[]; build?: string };
-export type SavedLists = { savedAt: number; projects: readonly HostProject[]; lists: Readonly<Record<string, SavedList>> };
+export type SavedList = { summaries: readonly HostSessionSummary[]; cursor?: string; pinned: readonly string[]; pinsDigest?: string; build?: string };
+export type SavedLists = { savedAt: number; projects: readonly HostProject[]; projectsDigest?: string; lists: Readonly<Record<string, SavedList>> };
 export interface ListCache {
   read(environmentId: string): SavedLists | undefined;
   write(environmentId: string, lists: SavedLists): void;
@@ -16,17 +16,27 @@ const samePins = (a: readonly string[], b: readonly string[]) => a.length === b.
 export function saveList(cache: ListCache | undefined, environmentId: string, projectId: string, list: SavedList): void {
   if (!cache) return;
   const saved = cache.read(environmentId), known = saved?.lists[projectId];
-  if (known && known.summaries === list.summaries && known.cursor === list.cursor && known.build === list.build && samePins(known.pinned, list.pinned)) return;
-  cache.write(environmentId, { savedAt: Date.now(), projects: saved?.projects ?? [], lists: { ...saved?.lists, [projectId]: list } });
+  if (known && known.summaries === list.summaries && known.cursor === list.cursor && known.build === list.build && known.pinsDigest === list.pinsDigest && samePins(known.pinned, list.pinned)) return;
+  cache.write(environmentId, {
+    savedAt: Date.now(),
+    projects: saved?.projects ?? [],
+    ...(saved?.projectsDigest === undefined ? {} : { projectsDigest: saved.projectsDigest }),
+    lists: { ...saved?.lists, [projectId]: list },
+  });
 }
 
-export function saveProjects(cache: ListCache | undefined, environmentId: string, projects: readonly HostProject[]): void {
+export function saveProjects(cache: ListCache | undefined, environmentId: string, projects: readonly HostProject[], projectsDigest?: string): void {
   if (!cache) return;
   const saved = cache.read(environmentId);
   const ids = new Set(projects.map(project => project.id));
   const lists = Object.fromEntries(Object.entries(saved?.lists ?? {}).filter(([id]) => ids.has(id)));
-  if (saved && saved.projects === projects && Object.keys(lists).length === Object.keys(saved.lists).length) return;
-  cache.write(environmentId, { savedAt: Date.now(), projects, lists });
+  if (saved && saved.projects === projects && saved.projectsDigest === projectsDigest && Object.keys(lists).length === Object.keys(saved.lists).length) return;
+  cache.write(environmentId, {
+    savedAt: Date.now(),
+    projects,
+    ...(projectsDigest === undefined ? {} : { projectsDigest }),
+    lists,
+  });
 }
 
 export type SavedValue<T> = { value: T; digest?: string; savedAt: number };

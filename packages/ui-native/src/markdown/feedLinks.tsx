@@ -260,14 +260,10 @@ export function useSentLinkRuns(texts: readonly string[]) {
   const previews = useSyncExternalStore(urls.length ? reads?.subscribe ?? NO_LINKS : NO_LINKS, snapshot);
   useEffect(() => {
     if (!reads || !urls.length) return;
-    const always = urls.filter(url => !workItem(url));
-    const gated = urls.filter(url => !!workItem(url));
-    const releaseAlways = always.length ? watchUrls(reads, always, true) : undefined;
-    if (!gated.length) return releaseAlways;
     let releaseVisible: (() => void) | undefined;
     const sync = () => {
       const shown = visibility ? visibility.get() : true;
-      if (shown && !releaseVisible) releaseVisible = watchUrls(reads, gated, true);
+      if (shown && !releaseVisible) releaseVisible = watchUrls(reads, urls, true);
       else if (!shown && releaseVisible) { releaseVisible(); releaseVisible = undefined; }
     };
     sync();
@@ -275,7 +271,6 @@ export function useSentLinkRuns(texts: readonly string[]) {
     return () => {
       stop?.();
       releaseVisible?.();
-      releaseAlways?.();
     };
   }, [urls, reads, visibility]);
   let at = 0;
