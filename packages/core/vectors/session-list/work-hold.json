@@ -4,7 +4,6 @@
       "steps": [
         {
           "now": 0,
-          "agents": 0,
           "sessions": [
             {
               "id": "s",
@@ -28,7 +27,6 @@
         },
         {
           "now": 10000,
-          "agents": 0,
           "sessions": [
             {
               "id": "s",
@@ -53,7 +51,6 @@
         },
         {
           "now": 12607,
-          "agents": 0,
           "sessions": [
             {
               "id": "s",
@@ -78,7 +75,6 @@
         },
         {
           "now": 12608,
-          "agents": 0,
           "sessions": [
             {
               "id": "s",
@@ -102,7 +98,6 @@
         },
         {
           "now": 20000,
-          "agents": 0,
           "sessions": [
             {
               "id": "s",
@@ -129,47 +124,32 @@
     },
     "output": [
       {
-        "shown": [
-          {
-            "status": "working",
-            "agents": 0
-          }
+        "held": [
+          false
         ],
         "deadline": null
       },
       {
-        "shown": [
-          {
-            "status": "working",
-            "agents": 0
-          }
+        "held": [
+          true
         ],
         "deadline": 13000
       },
       {
-        "shown": [
-          {
-            "status": "working",
-            "agents": 0
-          }
+        "held": [
+          true
         ],
         "deadline": 13000
       },
       {
-        "shown": [
-          {
-            "status": "working",
-            "agents": 0
-          }
+        "held": [
+          false
         ],
         "deadline": null
       },
       {
-        "shown": [
-          {
-            "status": "working",
-            "agents": 0
-          }
+        "held": [
+          true
         ],
         "deadline": 23000
       }
@@ -180,7 +160,6 @@
       "steps": [
         {
           "now": 0,
-          "agents": 0,
           "sessions": [
             {
               "id": "s",
@@ -204,7 +183,6 @@
         },
         {
           "now": 10000,
-          "agents": 0,
           "sessions": [
             {
               "id": "s",
@@ -229,7 +207,6 @@
         },
         {
           "now": 12999,
-          "agents": 0,
           "sessions": [
             {
               "id": "s",
@@ -254,7 +231,6 @@
         },
         {
           "now": 13000,
-          "agents": 0,
           "sessions": [
             {
               "id": "s",
@@ -279,7 +255,6 @@
         },
         {
           "now": 13001,
-          "agents": 0,
           "sessions": [
             {
               "id": "s",
@@ -306,47 +281,32 @@
     },
     "output": [
       {
-        "shown": [
-          {
-            "status": "working",
-            "agents": 0
-          }
+        "held": [
+          false
         ],
         "deadline": null
       },
       {
-        "shown": [
-          {
-            "status": "working",
-            "agents": 0
-          }
+        "held": [
+          true
         ],
         "deadline": 13000
       },
       {
-        "shown": [
-          {
-            "status": "working",
-            "agents": 0
-          }
+        "held": [
+          true
         ],
         "deadline": 13000
       },
       {
-        "shown": [
-          {
-            "status": "failed",
-            "agents": 0
-          }
+        "held": [
+          false
         ],
         "deadline": null
       },
       {
-        "shown": [
-          {
-            "status": "failed",
-            "agents": 0
-          }
+        "held": [
+          false
         ],
         "deadline": null
       }
@@ -357,7 +317,6 @@
       "steps": [
         {
           "now": 0,
-          "agents": 2,
           "sessions": [
             {
               "id": "s",
@@ -383,7 +342,6 @@
         },
         {
           "now": 5,
-          "agents": 0,
           "sessions": [
             {
               "id": "s",
@@ -409,7 +367,6 @@
         },
         {
           "now": 3005,
-          "agents": 0,
           "sessions": [
             {
               "id": "s",
@@ -437,29 +394,20 @@
     },
     "output": [
       {
-        "shown": [
-          {
-            "status": "background",
-            "agents": 2
-          }
+        "held": [
+          false
         ],
         "deadline": null
       },
       {
-        "shown": [
-          {
-            "status": "background",
-            "agents": 2
-          }
+        "held": [
+          true
         ],
         "deadline": 3005
       },
       {
-        "shown": [
-          {
-            "status": "idle",
-            "agents": 0
-          }
+        "held": [
+          false
         ],
         "deadline": null
       }
@@ -470,7 +418,6 @@
       "steps": [
         {
           "now": 0,
-          "agents": 0,
           "sessions": [
             {
               "id": "s",
@@ -494,7 +441,6 @@
         },
         {
           "now": 5,
-          "agents": 0,
           "sessions": [
             {
               "id": "s",
@@ -519,7 +465,6 @@
         },
         {
           "now": 6,
-          "agents": 0,
           "sessions": [
             {
               "id": "s",
@@ -544,7 +489,6 @@
         },
         {
           "now": 7,
-          "agents": 0,
           "sessions": [
             {
               "id": "s",
@@ -571,38 +515,26 @@
     },
     "output": [
       {
-        "shown": [
-          {
-            "status": "working",
-            "agents": 0
-          }
+        "held": [
+          false
         ],
         "deadline": null
       },
       {
-        "shown": [
-          {
-            "status": "working",
-            "agents": 0
-          }
+        "held": [
+          true
         ],
         "deadline": 3005
       },
       {
-        "shown": [
-          {
-            "status": "needs",
-            "agents": 0
-          }
+        "held": [
+          false
         ],
         "deadline": null
       },
       {
-        "shown": [
-          {
-            "status": "unseen",
-            "agents": 0
-          }
+        "held": [
+          false
         ],
         "deadline": null
       }
@@ -613,7 +545,6 @@
       "steps": [
         {
           "now": 0,
-          "agents": 0,
           "sessions": [
             {
               "id": "s",
@@ -637,7 +568,6 @@
         },
         {
           "now": 5,
-          "agents": 0,
           "sessions": [
             {
               "id": "s",
@@ -664,20 +594,14 @@
     },
     "output": [
       {
-        "shown": [
-          {
-            "status": "working",
-            "agents": 0
-          }
+        "held": [
+          false
         ],
         "deadline": null
       },
       {
-        "shown": [
-          {
-            "status": "unseen",
-            "agents": 0
-          }
+        "held": [
+          false
         ],
         "deadline": null
       }
@@ -688,7 +612,6 @@
       "steps": [
         {
           "now": 0,
-          "agents": 0,
           "sessions": [
             {
               "id": "s",
@@ -712,7 +635,6 @@
         },
         {
           "now": 5,
-          "agents": 0,
           "sessions": [
             {
               "id": "s",
@@ -737,7 +659,6 @@
         },
         {
           "now": 6,
-          "agents": 0,
           "sessions": [
             {
               "id": "s",
@@ -765,29 +686,20 @@
     },
     "output": [
       {
-        "shown": [
-          {
-            "status": "working",
-            "agents": 0
-          }
+        "held": [
+          false
         ],
         "deadline": null
       },
       {
-        "shown": [
-          {
-            "status": "working",
-            "agents": 0
-          }
+        "held": [
+          true
         ],
         "deadline": 3005
       },
       {
-        "shown": [
-          {
-            "status": "unseen",
-            "agents": 0
-          }
+        "held": [
+          false
         ],
         "deadline": null
       }
@@ -798,7 +710,6 @@
       "steps": [
         {
           "now": 0,
-          "agents": 0,
           "sessions": [
             {
               "id": "s",
@@ -822,7 +733,6 @@
         },
         {
           "now": 5,
-          "agents": 0,
           "sessions": [
             {
               "id": "s",
@@ -850,20 +760,14 @@
     },
     "output": [
       {
-        "shown": [
-          {
-            "status": "working",
-            "agents": 0
-          }
+        "held": [
+          false
         ],
         "deadline": null
       },
       {
-        "shown": [
-          {
-            "status": "unseen",
-            "agents": 0
-          }
+        "held": [
+          false
         ],
         "deadline": null
       }
@@ -874,7 +778,6 @@
       "steps": [
         {
           "now": 0,
-          "agents": 0,
           "sessions": [
             {
               "id": "s",
@@ -898,7 +801,6 @@
         },
         {
           "now": 5,
-          "agents": 0,
           "sessions": [
             {
               "id": "s",
@@ -929,20 +831,14 @@
     },
     "output": [
       {
-        "shown": [
-          {
-            "status": "working",
-            "agents": 0
-          }
+        "held": [
+          false
         ],
         "deadline": null
       },
       {
-        "shown": [
-          {
-            "status": "unseen",
-            "agents": 0
-          }
+        "held": [
+          false
         ],
         "deadline": null
       }
@@ -953,7 +849,6 @@
       "steps": [
         {
           "now": 0,
-          "agents": 0,
           "sessions": [
             {
               "id": "s",
@@ -978,7 +873,6 @@
         },
         {
           "now": 5,
-          "agents": 0,
           "sessions": [
             {
               "id": "s",
@@ -1004,7 +898,6 @@
         },
         {
           "now": 6,
-          "agents": 0,
           "sessions": [
             {
               "id": "s",
@@ -1031,29 +924,20 @@
     },
     "output": [
       {
-        "shown": [
-          {
-            "status": "unseen",
-            "agents": 0
-          }
+        "held": [
+          false
         ],
         "deadline": null
       },
       {
-        "shown": [
-          {
-            "status": "sending",
-            "agents": 0
-          }
+        "held": [
+          false
         ],
         "deadline": null
       },
       {
-        "shown": [
-          {
-            "status": "unseen",
-            "agents": 0
-          }
+        "held": [
+          false
         ],
         "deadline": null
       }
@@ -1064,7 +948,6 @@
       "steps": [
         {
           "now": 0,
-          "agents": 0,
           "sessions": [
             {
               "id": "s",
@@ -1106,7 +989,6 @@
         },
         {
           "now": 5,
-          "agents": 0,
           "sessions": [
             {
               "id": "s",
@@ -1149,7 +1031,6 @@
         },
         {
           "now": 1000,
-          "agents": 0,
           "sessions": [
             {
               "id": "s",
@@ -1193,7 +1074,6 @@
         },
         {
           "now": 1500,
-          "agents": 0,
           "sessions": [
             {
               "id": "t",
@@ -1218,7 +1098,6 @@
         },
         {
           "now": 1600,
-          "agents": 0,
           "sessions": [
             {
               "id": "s",
@@ -1264,63 +1143,36 @@
     },
     "output": [
       {
-        "shown": [
-          {
-            "status": "working",
-            "agents": 0
-          },
-          {
-            "status": "working",
-            "agents": 0
-          }
+        "held": [
+          false,
+          false
         ],
         "deadline": null
       },
       {
-        "shown": [
-          {
-            "status": "working",
-            "agents": 0
-          },
-          {
-            "status": "working",
-            "agents": 0
-          }
+        "held": [
+          true,
+          false
         ],
         "deadline": 3005
       },
       {
-        "shown": [
-          {
-            "status": "working",
-            "agents": 0
-          },
-          {
-            "status": "working",
-            "agents": 0
-          }
+        "held": [
+          true,
+          true
         ],
         "deadline": 3005
       },
       {
-        "shown": [
-          {
-            "status": "working",
-            "agents": 0
-          }
+        "held": [
+          true
         ],
         "deadline": 4000
       },
       {
-        "shown": [
-          {
-            "status": "unseen",
-            "agents": 0
-          },
-          {
-            "status": "working",
-            "agents": 0
-          }
+        "held": [
+          false,
+          true
         ],
         "deadline": 4000
       }

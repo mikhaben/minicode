@@ -2,7 +2,6 @@ import 'expo';
 import './runtime';
 import { AppState } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { WORK_SETTLE_MS } from '@minicode/core';
 import { createManualScheduler, createMockHost } from '@minicode/host/mock';
 import { serveDemo } from '../testing/machines';
 import App from '../../App';
@@ -81,7 +80,6 @@ test('first working flow: home row → chat → send → streamed reply → home
   expect(screen.queryByTestId('work-row')).not.toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Stop' })).not.toBeOnTheScreen();
   await swipeBack(); await pump(scheduler);
-  expect(screen.getByRole('button', { name: 'Review minicode · 3, Working' })).toBeOnTheScreen();
-  expect(await screen.findByRole('button', { name: 'Review minicode · 3, Idle' }, { timeout: 2 * WORK_SETTLE_MS })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Review minicode · 3, Idle' })).toBeOnTheScreen();
   expect(recorded.called('sessions.markSeen').length).toBeGreaterThan(0);
-}, 4 * WORK_SETTLE_MS);
+});

@@ -268,21 +268,21 @@ fn listing_with<'a>(
     };
     let tree: Vec<&HostSessionSummary> = listed.iter().map(Cow::as_ref).collect();
     let facts = facts_by_id(&listed, &facts_vec);
-    let marked = |needed: bool, keep: fn(&PriorityFacts) -> bool| {
+    let marked = |needed: bool, keep: fn(&RowFacts) -> bool| {
         if !needed {
             return HashSet::new();
         }
         facts
             .iter()
-            .filter(|(_, facts)| keep(&facts.priority))
+            .filter(|(_, facts)| keep(facts))
             .map(|(id, _)| (*id).to_owned())
             .collect::<HashSet<_>>()
     };
     let status = narrow.filters.status;
     let (busy, approval, done) = (
-        marked(status.working, |facts| facts.busy),
-        marked(status.needs_approval, |facts| facts.needs_approval),
-        marked(status.done, |facts| facts.done),
+        marked(status.working, |facts| facts.placed.busy),
+        marked(status.needs_approval, |facts| facts.priority.needs_approval),
+        marked(status.done, |facts| facts.priority.done),
     );
     let sets = StatusSets {
         busy: &busy,

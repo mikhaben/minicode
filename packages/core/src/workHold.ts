@@ -3,38 +3,40 @@ import type { SessionRowStatus } from "./sessionList";
 
 export const WORK_SETTLE_MS = 3000;
 
-export type RowWork = { status: SessionRowStatus; agents: number };
-export type WorkEntry = { key: string; work: RowWork; over: boolean };
-export type WorkHolds = ReadonlyMap<string, { shown: RowWork; until?: number }>;
+export type WorkEntry = { key: string; status: SessionRowStatus; over: boolean };
+export type WorkHolds = ReadonlyMap<string, "working" | { until: number }>;
 
 export function isWorkOver(session: Pick<HostSessionSummary, "archived" | "scheduledResumeAt" | "latestTurn">): boolean {
   return !!session.archived || session.scheduledResumeAt != null
     || session.latestTurn?.state === "stopped" || session.latestTurn?.quota != null;
 }
 
-export function holdWork(entries: readonly WorkEntry[], previous: WorkHolds, now: number): { shown: RowWork[]; holds: WorkHolds } {
-  const holds = new Map<string, { shown: RowWork; until?: number }>();
-  const shown = entries.map(({ key, work, over }) => {
-    switch (work.status) {
+export function holdWork(entries: readonly WorkEntry[], previous: WorkHolds, now: number): WorkHolds {
+  const holds = new Map<string, "working" | { until: number }>();
+  for (const { key, status, over } of entries) {
+    switch (status) {
       case "working": case "background":
-        holds.set(key, { shown: work });
-        return work;
+        holds.set(key, "working");
+        break;
       case "needs": case "sending":
-        return work;
+        break;
       case "idle": case "unseen": case "failed": {
         const held = over ? undefined : previous.get(key);
-        const until = held && (held.until ?? now + WORK_SETTLE_MS);
-        if (!held || until === undefined || now >= until) return work;
-        holds.set(key, { shown: held.shown, until });
-        return held.shown;
+        const hold = held === "working" ? { until: now + WORK_SETTLE_MS } : held;
+        if (hold && now < hold.until) holds.set(key, hold);
       }
     }
-  });
-  return { shown, holds };
+  }
+  return holds;
+}
+
+export function keepsWorkingPlace(holds: WorkHolds, key: string): boolean {
+  const hold = holds.get(key);
+  return hold !== undefined && hold !== "working";
 }
 
 export function workHoldDeadline(holds: WorkHolds): number | undefined {
   let due: number | undefined;
-  for (const { until } of holds.values()) if (until !== undefined && (due === undefined || until < due)) due = until;
+  for (const hold of holds.values()) if (hold !== "working" && (due === undefined || hold.until < due)) due = hold.until;
   return due;
 }

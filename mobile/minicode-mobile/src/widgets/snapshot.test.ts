@@ -62,8 +62,8 @@ test('sessions follow the app priority order and counts skip idle', () => {
   expect(snapshot.sessions[0]!.mascot?.rest).toHaveLength(8);
 });
 
-test('a row Home still shows as Working after its turn reaches the widget as finished', () => {
-  const held: HomeRow = { ...row('ended', 'unseen', 1), status: 'working', liveStatus: 'unseen' };
+test('a finished row still holding its Working place on Home reaches the widget as finished', () => {
+  const held: HomeRow = { ...row('ended', 'unseen', 1), heldPlace: true };
   const snapshot = buildWidgetSnapshot({ now: NOW, clock: '24h', working: '#459BF7', machines: [machine([held])] });
   expect(snapshot.sessions.map(session => session.status)).toEqual(['finished']);
   expect(snapshot.counts).toEqual({ needs: 0, failed: 0, finished: 1, working: 0 });

@@ -4,7 +4,7 @@ import {
 } from '@minicode/core';
 import { hslToRgb, isHexColor } from '@minicode/theme';
 import type { HostProject, LimitWindow, UsageReport } from '@minicode/protocol';
-import { liveRowStatus, type HomeRow } from '../data/sessionIndex';
+import { homeRowStatus, type HomeRow } from '../data/sessionIndex';
 
 /** The large Sessions widget shows 6 rows; the rest is room for a push to move a session up (widgets plan, Decisions). */
 export const WIDGET_SESSION_LIMIT = 12;
@@ -24,7 +24,7 @@ export type SnapshotMachine = {
 };
 export type SnapshotInput = { now: number; clock: ClockFormat; working: string; machines: readonly SnapshotMachine[] };
 
-const STATUS: Record<ReturnType<typeof liveRowStatus>, WidgetStatus | null> = {
+const STATUS: Record<ReturnType<typeof homeRowStatus>, WidgetStatus | null> = {
   needs: 'needs', failed: 'failed', unseen: 'finished', working: 'working', sending: 'working', background: 'working', idle: null,
 };
 const WINDOW_ORDER: Record<LimitWindow['kind'], number> = { session: 0, weekly: 1, monthly: 2, modelWeekly: 3, unknown: 4 };
@@ -40,10 +40,10 @@ export function buildWidgetSnapshot({ now, clock, working, machines }: SnapshotI
   const shown = online.length > 0 ? online : machines;
   const rows = shown.flatMap(machine => machine.rows);
   const projects = shown.flatMap(machine => machine.projects.map(project => ({ machine: machine.id, project })));
-  const ordered = groupSessions([...rows], 'priority', projects, { pinned: false, status: liveRowStatus }).flatMap(group => group.rows);
+  const ordered = groupSessions([...rows], 'priority', projects, { pinned: false, status: homeRowStatus }).flatMap(group => group.rows);
   const sessions: WidgetSession[] = [];
   for (const row of ordered) {
-    const status = STATUS[liveRowStatus(row)];
+    const status = STATUS[homeRowStatus(row)];
     if (!status) continue;
     counts[status]++;
     if (sessions.length < WIDGET_SESSION_LIMIT) sessions.push(widgetSession(row, status, projects.find(entry => entry.machine === row.machine && entry.project.id === row.session.projectId)?.project));

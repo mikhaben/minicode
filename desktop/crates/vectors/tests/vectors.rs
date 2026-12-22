@@ -10,9 +10,7 @@ use minicode_app_client::rules::agent_rows::{
     AgentRowStatus, AgentStatusFields, FollowedAgentStatus, agent_live_status, agent_row_status,
     agent_row_time,
 };
-use minicode_app_client::rules::agent_tree::{
-    AgentTreeRow, RowAgentStatus, aggregate_row_status, chain_label,
-};
+use minicode_app_client::rules::agent_tree::{AgentTreeRow, aggregate_row_status, chain_label};
 use minicode_app_client::rules::app_search::{
     AppSearchHit, SearchScope, flatten_grouped, group_hits, merge_hits,
 };
@@ -94,7 +92,7 @@ use minicode_app_client::rules::turn_items::{
 };
 use minicode_app_client::rules::turn_metrics::{format_metric_count, turn_metrics_summary};
 use minicode_app_client::rules::work_hold::{
-    WorkEntry, WorkHolds, hold_work, is_work_over, work_hold_deadline,
+    WorkEntry, WorkHolds, hold_work, is_work_over, keeps_working_place, work_hold_deadline,
 };
 use minicode_app_client::rules::work_status::{
     BackgroundTasks, BackgroundWork, WorkStatus, background_wait_status, wake_line,

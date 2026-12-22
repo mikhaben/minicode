@@ -268,7 +268,7 @@ fn activity_from_another_machine_does_not_keep_a_local_parent_working() {
 }
 
 #[test]
-fn a_list_narrowed_to_one_machine_keeps_the_held_working_look() {
+fn a_list_narrowed_to_one_machine_or_to_working_holds_a_finished_rows_place() {
     let turn = |status: &str, state: &str| {
         let mut row = summary("s", 20, json!({"latestTurn":{"runId":"r","state":state}}));
         row["status"] = json!(status);
@@ -276,34 +276,46 @@ fn a_list_narrowed_to_one_machine_keeps_the_held_working_look() {
     };
     let (running, ended) = (turn("running", "running"), turn("idle", "settled"));
     let holds = prepare_live(&running, None).hold_work(&Default::default(), 0);
-    let mut prepared = prepare_live(&ended, None);
-    prepared.hold_work(&holds, 10);
-    let held = prepared.take_live();
-    let filters = SessionSidebarFilters::default();
-    let shown = listing_prepared(
-        &ended,
-        View {
-            bucket: NavigatorBucket::All,
-            narrow: plain(&filters),
-            project: None,
-            project_order: &[],
-            loading: &[],
-            machine: &MachineScope::One(None),
-            active: None,
-            held: &held,
-            working: &Default::default(),
-            live_limits: &HashMap::new(),
-            now: 100,
-            clock: &Clock::system(),
-        },
-        prepared,
-        None,
-    );
-    assert_eq!(shown.priorities["s"], SESSION_PRIORITY.working);
-    assert_eq!(
-        shown.sections[0].cards[0].indicator.kind,
-        RowIndicatorKind::Working
-    );
+    for only_working in [false, true] {
+        let mut prepared = prepare_live(&ended, None);
+        prepared.hold_work(&holds, 10);
+        let held = prepared.take_live();
+        let mut filters = SessionSidebarFilters::default();
+        filters.status.working = only_working;
+        let shown = listing_prepared(
+            &ended,
+            View {
+                bucket: NavigatorBucket::All,
+                narrow: plain(&filters),
+                project: None,
+                project_order: &[],
+                loading: &[],
+                machine: &MachineScope::One(None),
+                active: None,
+                held: &held,
+                working: &Default::default(),
+                live_limits: &HashMap::new(),
+                now: 100,
+                clock: &Clock::system(),
+            },
+            prepared,
+            None,
+        );
+        assert_eq!(
+            shown.priorities.get("s"),
+            Some(&SESSION_PRIORITY.working),
+            "only working: {only_working}"
+        );
+        let card = shown
+            .sections
+            .iter()
+            .flat_map(|section| &section.cards)
+            .next();
+        assert_eq!(
+            card.expect("the row").indicator.kind,
+            RowIndicatorKind::Unseen
+        );
+    }
 }
 
 #[test]

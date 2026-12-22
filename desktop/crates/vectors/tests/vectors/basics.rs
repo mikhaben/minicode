@@ -593,27 +593,20 @@ pub(super) fn session_list_work_hold(cases: &Value) -> Result<(), String> {
             .ok_or("input.steps is not an array")?
         {
             let sessions = summaries(&step["sessions"])?;
-            let running = typed(&step["agents"], "agents")?;
             let now = typed(&step["now"], "now")?;
-            let mut entries = sessions
+            let entries = sessions
                 .iter()
                 .map(|session| WorkEntry {
                     key: &session.id,
-                    work: RowAgentStatus {
-                        status: session_row_status(session),
-                        running,
-                    },
+                    status: session_row_status(session),
                     over: is_work_over(session),
                 })
                 .collect::<Vec<_>>();
-            holds = hold_work(&mut entries, &holds, now);
+            holds = hold_work(&entries, &holds, now);
             outputs.push(json!({
-                "shown": entries
+                "held": sessions
                     .iter()
-                    .map(|entry| json!({
-                        "status": entry.work.status.as_str(),
-                        "agents": entry.work.running,
-                    }))
+                    .map(|session| keeps_working_place(&holds, &session.id))
                     .collect::<Vec<_>>(),
                 "deadline": work_hold_deadline(&holds),
             }));

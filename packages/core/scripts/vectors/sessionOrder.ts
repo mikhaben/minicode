@@ -1,6 +1,6 @@
 import type { HostSessionSummary, LatestTurn } from "@minicode/protocol";
 import { holdWorkingPlaces, orderSessionsByActivity, orderSessionsByPriority, sessionActivityAt, sessionPlaces, sessionRowStatus, SESSION_STATUS_PRIORITY, type SessionPlaces } from "../../src/sessionList";
-import { holdWork, isWorkOver, workHoldDeadline, type WorkHolds } from "../../src/workHold";
+import { holdWork, isWorkOver, keepsWorkingPlace, workHoldDeadline, type WorkHolds } from "../../src/workHold";
 
 type OrderStep = { now: number; entries: { id: string; pinned?: boolean; updatedAt: number; priority: number }[] };
 
@@ -177,28 +177,27 @@ function runWorking({ steps }: (typeof WORKING_INPUTS)[number]) {
 
 const settledAt = (id: string, state: LatestTurn["state"], patch: Partial<HostSessionSummary> = {}) =>
   session(id, { updatedAt: 40, ...patch }, { state, startedAt: 20, endedAt: 40 });
-const at = (now: number, agents: number, ...sessions: HostSessionSummary[]) => ({ now, agents, sessions });
+const at = (now: number, ...sessions: HostSessionSummary[]) => ({ now, sessions });
 const LIVE = session("s", { status: "running" }, { state: "running", startedAt: 20 });
 
 const HOLD_INPUTS: { steps: ReturnType<typeof at>[] }[] = [
-  { steps: [at(0, 0, LIVE), at(10_000, 0, settledAt("s", "settled")), at(12_607, 0, settledAt("s", "settled")), at(12_608, 0, LIVE), at(20_000, 0, settledAt("s", "settled"))] },
-  { steps: [at(0, 0, LIVE), at(10_000, 0, settledAt("s", "failed")), at(12_999, 0, settledAt("s", "failed")), at(13_000, 0, settledAt("s", "failed")), at(13_001, 0, settledAt("s", "failed"))] },
-  { steps: [at(0, 2, session("s", { backgroundTasks: 1 }, { state: "settled", startedAt: 1, endedAt: 2 })), at(5, 0, settledAt("s", "settled", { seenAt: 50 })), at(3_005, 0, settledAt("s", "settled", { seenAt: 50 }))] },
-  { steps: [at(0, 0, LIVE), at(5, 0, settledAt("s", "settled")), at(6, 0, { ...LIVE, needsInput: true }), at(7, 0, settledAt("s", "settled"))] },
-  { steps: [at(0, 0, LIVE), at(5, 0, settledAt("s", "stopped"))] },
-  { steps: [at(0, 0, LIVE), at(5, 0, settledAt("s", "settled")), at(6, 0, settledAt("s", "settled", { archived: true }))] },
-  { steps: [at(0, 0, LIVE), at(5, 0, settledAt("s", "settled", { scheduledResumeAt: 99_000 }))] },
-  { steps: [at(0, 0, LIVE), at(5, 0, session("s", { updatedAt: 40 }, { state: "settled", startedAt: 20, endedAt: 40, quota: { reason: "usageLimit", resetsAt: 99_000 } }))] },
-  { steps: [at(0, 0, settledAt("s", "settled")), at(5, 0, settledAt("s", "settled", { sending: true })), at(6, 0, settledAt("s", "settled"))] },
-  { steps: [at(0, 0, LIVE, { ...LIVE, id: "t" }), at(5, 0, settledAt("s", "settled"), { ...LIVE, id: "t" }), at(1_000, 0, settledAt("s", "settled"), settledAt("t", "settled")), at(1_500, 0, settledAt("t", "settled")), at(1_600, 0, settledAt("s", "settled"), settledAt("t", "settled"))] },
+  { steps: [at(0, LIVE), at(10_000, settledAt("s", "settled")), at(12_607, settledAt("s", "settled")), at(12_608, LIVE), at(20_000, settledAt("s", "settled"))] },
+  { steps: [at(0, LIVE), at(10_000, settledAt("s", "failed")), at(12_999, settledAt("s", "failed")), at(13_000, settledAt("s", "failed")), at(13_001, settledAt("s", "failed"))] },
+  { steps: [at(0, session("s", { backgroundTasks: 1 }, { state: "settled", startedAt: 1, endedAt: 2 })), at(5, settledAt("s", "settled", { seenAt: 50 })), at(3_005, settledAt("s", "settled", { seenAt: 50 }))] },
+  { steps: [at(0, LIVE), at(5, settledAt("s", "settled")), at(6, { ...LIVE, needsInput: true }), at(7, settledAt("s", "settled"))] },
+  { steps: [at(0, LIVE), at(5, settledAt("s", "stopped"))] },
+  { steps: [at(0, LIVE), at(5, settledAt("s", "settled")), at(6, settledAt("s", "settled", { archived: true }))] },
+  { steps: [at(0, LIVE), at(5, settledAt("s", "settled", { scheduledResumeAt: 99_000 }))] },
+  { steps: [at(0, LIVE), at(5, session("s", { updatedAt: 40 }, { state: "settled", startedAt: 20, endedAt: 40, quota: { reason: "usageLimit", resetsAt: 99_000 } }))] },
+  { steps: [at(0, settledAt("s", "settled")), at(5, settledAt("s", "settled", { sending: true })), at(6, settledAt("s", "settled"))] },
+  { steps: [at(0, LIVE, { ...LIVE, id: "t" }), at(5, settledAt("s", "settled"), { ...LIVE, id: "t" }), at(1_000, settledAt("s", "settled"), settledAt("t", "settled")), at(1_500, settledAt("t", "settled")), at(1_600, settledAt("s", "settled"), settledAt("t", "settled"))] },
 ];
 
 function runHold({ steps }: (typeof HOLD_INPUTS)[number]) {
   let holds: WorkHolds = new Map();
-  return steps.map(({ now, agents, sessions }) => {
-    const held = holdWork(sessions.map((row) => ({ key: row.id, work: { status: sessionRowStatus(row), agents }, over: isWorkOver(row) })), holds, now);
-    holds = held.holds;
-    return { shown: held.shown, deadline: workHoldDeadline(holds) ?? null };
+  return steps.map(({ now, sessions }) => {
+    holds = holdWork(sessions.map((row) => ({ key: row.id, status: sessionRowStatus(row), over: isWorkOver(row) })), holds, now);
+    return { held: sessions.map((row) => keepsWorkingPlace(holds, row.id)), deadline: workHoldDeadline(holds) ?? null };
   });
 }
 

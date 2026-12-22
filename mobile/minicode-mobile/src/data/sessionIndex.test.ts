@@ -6,7 +6,7 @@ import { ClientCommands, draftKey } from './commands';
 import { serveMachines } from '../testing/machines';
 import { acquireSession, disposeSessionStore } from './sessionStore';
 import { projectGroupKey, WORK_SETTLE_MS } from '@minicode/core';
-import { disposeSessionIndexes, feedKey, getSessionIndex, holdSessionIndex, homeRowStatus, liveRowStatus, SEARCH_DEBOUNCE_MS, type HomeItem, type SessionIndex } from './sessionIndex';
+import { disposeSessionIndexes, feedKey, getSessionIndex, holdSessionIndex, homeRowStatus, placeStatus, SEARCH_DEBOUNCE_MS, type HomeItem, type SessionIndex } from './sessionIndex';
 import { machineCaches } from './clientRuntime';
 import { fakeFileSystem } from '../testing/fakeFileSystem';
 import { readTranscript, saveTranscript } from './transcriptCache';
@@ -142,6 +142,7 @@ test('a running session keeps its row while upserts change only its revision, ti
 });
 
 function homeRow(w: { index: SessionIndex }, id: string) { return w.index.getRowItems(false).find(item => item.session.id === id)!; }
+function shown(w: { index: SessionIndex }, id = 'a') { const row = homeRow(w, id); return [homeRowStatus(row), placeStatus(row)]; }
 function workedThenEnded(state: 'settled' | 'failed' | 'stopped', patch: Partial<HostSessionSummary> = {}) {
   const w = resumableLists(), list = w.lists.get('a')!.handlers;
   const running: HostSessionSummary = { ...w.summary('a'), status: 'running', revision: 2, updatedAt: 2, latestTurn: { runId: 'r1', state: 'running', startedAt: 2 } };
@@ -151,43 +152,43 @@ function workedThenEnded(state: 'settled' | 'failed' | 'stopped', patch: Partial
   return { ...w, list, running };
 }
 
-test('a session between two turns stays Working on Home and repaints nothing while other projects change', () => {
+test('a session between two turns shows its outcome in its Working place and repaints nothing while other projects change', () => {
   const w = workedThenEnded('settled');
   const held = homeRow(w, 'a');
-  expect([homeRowStatus(held), liveRowStatus(held)]).toEqual(['working', 'unseen']);
+  expect(shown(w)).toEqual(['unseen', 'working']);
   w.lists.get('b')!.handlers.event({ kind: 'upsert', session: { ...w.summary('b'), revision: 2, title: 'Renamed' } }, 'b2'); frame();
   expect(homeRow(w, 'a')).toBe(held);
   jest.advanceTimersByTime(2_607 - 32);
-  expect(homeRowStatus(homeRow(w, 'a'))).toBe('working');
+  expect(shown(w)).toEqual(['unseen', 'working']);
   w.list.event({ kind: 'upsert', session: { ...w.running, revision: 4, updatedAt: 4, latestTurn: { runId: 'r2', state: 'running', startedAt: 4 } } }, 'c3'); frame();
   jest.advanceTimersByTime(10_000);
-  expect(homeRowStatus(homeRow(w, 'a'))).toBe('working');
+  expect(shown(w)).toEqual(['working', 'working']);
 });
 
-test.each([['settled', 'unseen'], ['failed', 'failed']] as const)('a %s session tells Home its outcome once the buffer ends, with no further event', (state, status) => {
+test.each([['settled', 'unseen'], ['failed', 'failed']] as const)('a %s session shows Home its outcome at once and leaves its place once the buffer ends, with no further event', (state, status) => {
   const w = workedThenEnded(state);
-  expect(homeRowStatus(homeRow(w, 'a'))).toBe('working');
+  expect(shown(w)).toEqual([status, 'working']);
   const told = jest.fn();
   w.index.subscribe(told);
   jest.advanceTimersByTime(WORK_SETTLE_MS + 16);
   expect(told).toHaveBeenCalled();
-  expect(homeRowStatus(homeRow(w, 'a'))).toBe(status);
+  expect(shown(w)).toEqual([status, status]);
 });
 
-test('a session that ended while a chat covered Home shows its outcome on the first look back', () => {
+test('a session that ended while a chat covered Home has left its place on the first look back', () => {
   const w = resumableLists(), list = w.lists.get('a')!.handlers;
   const running: HostSessionSummary = { ...w.summary('a'), status: 'running', revision: 2, latestTurn: { runId: 'r', state: 'running' } };
   list.event({ kind: 'upsert', session: running }, 'c1'); frame();
   expect(homeRowStatus(homeRow(w, 'a'))).toBe('working');
   list.event({ kind: 'upsert', session: { ...running, revision: 3, status: 'idle', latestTurn: { runId: 'r', state: 'settled' } } }, 'c2'); frame();
   jest.advanceTimersByTime(WORK_SETTLE_MS + 16);
-  expect(homeRowStatus(homeRow(w, 'a'))).toBe('unseen');
+  expect(shown(w)).toEqual(['unseen', 'unseen']);
 });
 
-test('a session that needs the user, was stopped or comes back from a reconnect shows its status at once', () => {
-  expect(homeRowStatus(homeRow(workedThenEnded('settled', { needsInput: true }), 'a'))).toBe('needs');
+test('a session that needs the user, was stopped or comes back from a reconnect takes its new place at once', () => {
+  expect(shown(workedThenEnded('settled', { needsInput: true }))).toEqual(['needs', 'needs']);
   disposeSessionIndexes();
-  expect(homeRowStatus(homeRow(workedThenEnded('stopped'), 'a'))).not.toBe('working');
+  expect(shown(workedThenEnded('stopped'))).toEqual(['unseen', 'unseen']);
   disposeSessionIndexes();
   const w = resumableLists(), list = w.lists.get('a')!.handlers;
   list.event({ kind: 'upsert', session: { ...w.summary('a'), status: 'running', revision: 2, latestTurn: { runId: 'r', state: 'running' } } }, 'c1'); frame();
@@ -196,7 +197,7 @@ test('a session that needs the user, was stopped or comes back from a reconnect 
   w.open();
   w.projects.snapshot(w.projectRows, 'p2');
   w.lists.get('a')!.handlers.snapshot([{ ...w.summary('a'), revision: 3, updatedAt: 3 }], 'a3'); frame();
-  expect(homeRowStatus(homeRow(w, 'a'))).toBe('unseen');
+  expect(shown(w)).toEqual(['unseen', 'unseen']);
 });
 
 // Plan 2026-10-30-auto-archive, iPhone parity. Defects: an archived child under a live parent has no Archived row,
@@ -745,10 +746,11 @@ test.each([40, 400])("agents across projects reach their root's row once, withou
   expect(rows(index.selectHomeItems('projects', new Set(), '')).find(item => item.session.id === 'parent')).toMatchObject({ status: 'working', session: { status: 'idle' } });
   lists.get(`${demo} deep`)!.event({ kind: 'upsert', session: listed('worker', 'deep', { title: 'Worker', parentSessionId: 'child', revision: 2 }) }, 'deep-3');
   frame();
-  expect(homeRowStatus(homeRow({ index }, 'parent'))).toBe('working');
+  expect(shown({ index }, 'parent')).toEqual(['unseen', 'working']);
   jest.advanceTimersByTime(WORK_SETTLE_MS + 16);
   const settled = rows(index.selectHomeItems('projects', new Set(), '')).find(item => item.session.id === 'parent');
   expect(settled?.status).toBeUndefined();
+  expect(settled?.heldPlace).toBeUndefined();
   expect(settled?.waiting).toBeUndefined();
   expect(opened(demo, 'agents.watching') + opened(demo, 'session')).toBe(0);
 });

@@ -9,7 +9,6 @@ use minicode_app_client::rules::paths::project_name;
 use minicode_app_client::rules::session_list::{
     SessionRowStatus, waits_for_answer, with_session_activity,
 };
-use minicode_app_client::rules::work_hold::settling_work;
 use minicode_app_client::rules::workspace_tabs::{
     FilePaneTab, WorkspaceTab, focused_file_tab, is_changes_tab, is_commit_tab, is_review_tab,
     is_session_changes_tab, is_subagent_tab, is_terminal_tab,
@@ -407,9 +406,7 @@ impl TabStatuses<'_> {
         let raw = self.workspace.sessions.rows().find(|row| row.id == id)?;
         let row = with_session_activity(&[raw], &self.activity).pop()?;
         let row = self.workspace.delivery_tab_row(Some(&row))?.into_owned();
-        let status = settling_work(&self.workspace.work_holds, id)
-            .unwrap_or_else(|| self.agents.row_status(&row))
-            .status;
+        let status = self.agents.row_status(&row).status;
         let live = self.workspace.live_limits.get(id).copied();
         let activity = match row_limit(&row, status, live) {
             Some(_) => TabActivity::Limit {

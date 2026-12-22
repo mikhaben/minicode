@@ -1,45 +1,44 @@
 import { expect, it } from "vitest";
-import { holdWork, workHoldDeadline, WORK_SETTLE_MS, type RowWork, type WorkHolds } from "./workHold";
+import type { SessionRowStatus } from "./sessionList";
+import { holdWork, keepsWorkingPlace, workHoldDeadline, WORK_SETTLE_MS, type WorkHolds } from "./workHold";
 
 const OWNERS_LONGEST_AGENT_PAUSE_MS = 2607;
-const working: RowWork = { status: "working", agents: 1 };
-const done: RowWork = { status: "unseen", agents: 0 };
 
 function watch() {
   let holds: WorkHolds = new Map();
-  return (now: number, work: RowWork, over = false) => {
-    const held = holdWork([{ key: "s", work, over }], holds, now);
-    holds = held.holds;
-    return { work: held.shown[0], due: workHoldDeadline(holds) };
+  return (now: number, status: SessionRowStatus, over = false) => {
+    holds = holdWork([{ key: "s", status, over }], holds, now);
+    return { held: keepsWorkingPlace(holds, "s"), due: workHoldDeadline(holds) };
   };
 }
 
-it("keeps a session working through the pause before its next turn, and starts over at the next one", () => {
+it("holds a session's place through the pause before its next turn, and starts over at the next one", () => {
   const see = watch();
-  see(0, working);
+  see(0, "working");
   for (const ended of [10_000, 20_000]) {
-    expect(see(ended, done)).toEqual({ work: working, due: ended + WORK_SETTLE_MS });
-    expect(see(ended + OWNERS_LONGEST_AGENT_PAUSE_MS, done).work).toEqual(working);
-    expect(see(ended + OWNERS_LONGEST_AGENT_PAUSE_MS, working)).toEqual({ work: working, due: undefined });
+    const due = ended + WORK_SETTLE_MS;
+    expect(see(ended, "unseen")).toEqual({ held: true, due });
+    expect(see(ended + OWNERS_LONGEST_AGENT_PAUSE_MS, "unseen")).toEqual({ held: true, due });
+    expect(see(ended + OWNERS_LONGEST_AGENT_PAUSE_MS, "working")).toEqual({ held: false, due: undefined });
   }
 });
 
-it("shows the outcome at the deadline, however often the finished session changes meanwhile", () => {
+it("releases the place at the deadline, however often the finished session changes meanwhile", () => {
   const see = watch();
-  see(0, working);
-  see(100, done);
-  see(2000, { status: "idle", agents: 0 });
-  expect(see(99 + WORK_SETTLE_MS, done).work).toEqual(working);
-  expect(see(100 + WORK_SETTLE_MS, done)).toEqual({ work: done, due: undefined });
+  see(0, "working");
+  see(100, "unseen");
+  see(2000, "idle");
+  expect(see(99 + WORK_SETTLE_MS, "unseen").held).toBe(true);
+  expect(see(100 + WORK_SETTLE_MS, "unseen")).toEqual({ held: false, due: undefined });
 });
 
 it.each([
-  ["needs the user", { status: "needs", agents: 0 }, false],
-  ["is held for Undo", { status: "sending", agents: 0 }, false],
-  ["was stopped", done, true],
-] as const)("shows at once that a session %s, and forgets its work", (_, work, over) => {
+  ["needs the user", "needs", false],
+  ["is held for Undo", "sending", false],
+  ["was stopped", "unseen", true],
+] as const)("releases at once a session that %s, and forgets its work", (_, status, over) => {
   const see = watch();
-  see(0, working);
-  expect(see(1, work, over)).toEqual({ work, due: undefined });
-  expect(see(2, done)).toEqual({ work: done, due: undefined });
+  see(0, "working");
+  expect(see(1, status, over)).toEqual({ held: false, due: undefined });
+  expect(see(2, "unseen")).toEqual({ held: false, due: undefined });
 });

@@ -3,13 +3,14 @@ use std::borrow::Cow;
 use super::*;
 use minicode_app_client::rules::agent_tree::{AgentTreeRow, RowAgentStatus, row_statuses};
 use minicode_app_client::rules::work_hold::{
-    WorkEntry, WorkHolds, hold_work, is_work_over, settling_work,
+    WorkEntry, WorkHolds, hold_work, is_work_over, keeps_working_place,
 };
 use minicode_connection::minicode_protocol::agent::ActiveSession;
 
 #[derive(Clone, Copy)]
 pub(super) struct RowFacts {
     pub priority: PriorityFacts,
+    pub placed: PriorityFacts,
     pub status: SessionRowStatus,
     pub agents: u32,
 }
@@ -23,10 +24,8 @@ fn priority_facts_vec(
     row_statuses(sessions, activity, extras)
         .into_iter()
         .zip(sessions.iter())
-        .map(|(RowAgentStatus { status, running }, session)| RowFacts {
-            status,
-            agents: running,
-            priority: PriorityFacts {
+        .map(|(RowAgentStatus { status, running }, session)| {
+            let priority = PriorityFacts {
                 needs_approval: status == SessionRowStatus::Needs,
                 busy: matches!(
                     status,
@@ -35,7 +34,13 @@ fn priority_facts_vec(
                         | SessionRowStatus::Background
                 ),
                 done: is_unseen(session) && active != Some(session.id.as_str()),
-            },
+            };
+            RowFacts {
+                status,
+                agents: running,
+                priority,
+                placed: priority,
+            }
         })
         .collect()
 }
@@ -58,7 +63,7 @@ pub(super) fn priorities_for(
     shown
         .iter()
         .map(|session| {
-            let priority = session_priority(session, facts[session.id.as_str()].priority);
+            let priority = session_priority(session, facts[session.id.as_str()].placed);
             (session.id.clone(), priority)
         })
         .collect()
@@ -72,17 +77,13 @@ pub struct PreparedListing<'a> {
     holds: WorkHolds,
 }
 
-fn show_held_work(facts: &mut [RowFacts], tree: &[&HostSessionSummary], holds: &WorkHolds) {
+fn hold_places(facts: &mut [RowFacts], tree: &[&HostSessionSummary], holds: &WorkHolds) {
     for (facts, session) in facts.iter_mut().zip(tree) {
-        if let Some(work) = settling_work(holds, &session.id) {
-            *facts = RowFacts {
-                status: work.status,
-                agents: work.running,
-                priority: PriorityFacts {
-                    needs_approval: false,
-                    busy: true,
-                    done: false,
-                },
+        if keeps_working_place(holds, &session.id) {
+            facts.placed = PriorityFacts {
+                needs_approval: false,
+                busy: true,
+                done: false,
             };
         }
     }
@@ -91,23 +92,20 @@ fn show_held_work(facts: &mut [RowFacts], tree: &[&HostSessionSummary], holds: &
 impl PreparedListing<'_> {
     pub fn hold_work(&mut self, previous: &WorkHolds, now: i64) -> WorkHolds {
         let tree: Vec<&HostSessionSummary> = self.listed.iter().map(Cow::as_ref).collect();
-        let mut entries: Vec<WorkEntry> = tree
+        let entries: Vec<WorkEntry> = tree
             .iter()
             .zip(&self.facts)
             .map(|(session, facts)| WorkEntry {
                 key: &session.id,
-                work: RowAgentStatus {
-                    status: facts.status,
-                    running: facts.agents,
-                },
+                status: facts.status,
                 over: is_work_over(session),
             })
             .collect();
-        self.holds = hold_work(&mut entries, previous, now);
-        show_held_work(&mut self.facts, &tree, &self.holds);
+        self.holds = hold_work(&entries, previous, now);
+        hold_places(&mut self.facts, &tree, &self.holds);
         for (session, facts) in tree.iter().zip(&self.facts) {
             if let Some(priority) = self.live.get_mut(&session.id) {
-                *priority = session_priority(session, facts.priority);
+                *priority = session_priority(session, facts.placed);
             }
         }
         self.holds.clone()
@@ -173,7 +171,7 @@ pub(super) fn machine_facts<'a>(
     let activity = list.active_sessions(machine);
     let mut facts = priority_facts_vec(&tree, active, list.operator_extras(), &activity);
     if let Some(prepared) = prepared {
-        show_held_work(&mut facts, &tree, &prepared.holds);
+        hold_places(&mut facts, &tree, &prepared.holds);
     }
     (listed, facts)
 }

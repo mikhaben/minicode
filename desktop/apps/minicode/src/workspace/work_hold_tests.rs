@@ -86,15 +86,14 @@ fn rows<const N: usize>(rows: [(&str, RowIndicatorKind); N]) -> Vec<(String, Row
 }
 
 #[gpui::test]
-fn a_session_between_two_turns_keeps_its_place_and_working_look(cx: &mut TestAppContext) {
-    use RowIndicatorKind::Working;
+fn a_session_between_two_turns_shows_its_outcome_at_once_and_keeps_its_place(
+    cx: &mut TestAppContext,
+) {
+    use RowIndicatorKind::{Failed, Unseen, Working};
     let (workspace, cx, _data) = open(cx);
     let (top, idle) = (running("top", 30), ended("idle", "settled", 1, 2));
-    let working = rows([
-        ("top", Working),
-        ("lower", Working),
-        ("idle", RowIndicatorKind::Unseen),
-    ]);
+    let lower = |kind| rows([("top", Working), ("lower", kind), ("idle", Unseen)]);
+    let working = lower(Working);
     list(
         &workspace,
         cx,
@@ -103,27 +102,27 @@ fn a_session_between_two_turns_keeps_its_place_and_working_look(cx: &mut TestApp
     pass(PAST_EVERY_HOLD, cx);
     assert_eq!(rail(&workspace, cx), working);
 
-    for state in ["settled", "failed"] {
+    for (state, outcome, tab) in [
+        ("settled", Unseen, TabActivity::Done),
+        ("failed", Failed, TabActivity::Error),
+    ] {
         list(
             &workspace,
             cx,
             &[top.clone(), ended("lower", state, 20, 40), idle.clone()],
         );
-        assert_eq!(rail(&workspace, cx), working, "as the turn ends {state}");
-        let tab = workspace.read_with(cx, |workspace, _| {
+        let ended = lower(outcome);
+        assert_eq!(rail(&workspace, cx), ended, "as the turn ends {state}");
+        let shown = workspace.read_with(cx, |workspace, _| {
             workspace
                 .tab_statuses()
                 .session("lower", false)
                 .expect("a tab")
                 .1
         });
-        assert_eq!(
-            tab,
-            TabActivity::Working,
-            "its tab as the turn ends {state}"
-        );
+        assert_eq!(shown, tab, "its tab as the turn ends {state}");
         pass(OWNERS_LONGEST_AGENT_PAUSE, cx);
-        assert_eq!(rail(&workspace, cx), working, "before the next turn");
+        assert_eq!(rail(&workspace, cx), ended, "before the next turn");
         list(
             &workspace,
             cx,
@@ -136,29 +135,35 @@ fn a_session_between_two_turns_keeps_its_place_and_working_look(cx: &mut TestApp
 }
 
 #[gpui::test]
-fn a_finished_session_shows_its_outcome_after_the_buffer_without_another_event(
+fn a_finished_session_leaves_its_place_after_the_buffer_without_another_event(
     cx: &mut TestAppContext,
 ) {
     use RowIndicatorKind::{Failed, Unseen, Working};
     let (workspace, cx, _data) = open(cx);
-    for (state, outcome, places) in [
-        ("settled", Unseen, ["top", "lower"]),
-        ("failed", Failed, ["lower", "top"]),
+    for (state, outcome, held, places) in [
+        ("settled", Unseen, ["lower", "top"], ["top", "lower"]),
+        ("failed", Failed, ["top", "lower"], ["lower", "top"]),
     ] {
-        list(&workspace, cx, &[running("top", 30), running("lower", 20)]);
+        let lower_started = if held[0] == "lower" { 40 } else { 20 };
+        list(
+            &workspace,
+            cx,
+            &[running("top", 30), running("lower", lower_started)],
+        );
         pass(PAST_EVERY_HOLD, cx);
         list(
             &workspace,
             cx,
-            &[running("top", 30), ended("lower", state, 20, 40)],
+            &[running("top", 30), ended("lower", state, lower_started, 50)],
         );
+        let kind = |id| if id == "lower" { outcome } else { Working };
         pass(Duration::from_millis(2_999), cx);
         assert_eq!(
             rail(&workspace, cx),
-            rows([("top", Working), ("lower", Working)])
+            rows(held.map(|id| (id, kind(id)))),
+            "{state} within the buffer"
         );
         pass(Duration::from_millis(1), cx);
-        let kind = |id| if id == "lower" { outcome } else { Working };
         assert_eq!(
             rail(&workspace, cx),
             rows(places.map(|id| (id, kind(id)))),
@@ -213,7 +218,7 @@ fn drawn_tab(id: &str, cx: &mut VisualTestContext) -> String {
 }
 
 #[gpui::test]
-fn the_drawn_tab_follows_a_held_turn_an_open_question_and_a_limit(cx: &mut TestAppContext) {
+fn the_drawn_tab_follows_a_finished_turn_an_open_question_and_a_limit(cx: &mut TestAppContext) {
     let (workspace, cx, _data) = open(cx);
     cx.simulate_a11y_activation();
     list(&workspace, cx, &[running("top", 30), running("lower", 20)]);
@@ -228,17 +233,10 @@ fn the_drawn_tab_follows_a_held_turn_an_open_question_and_a_limit(cx: &mut TestA
 
     let finished = ended("lower", "settled", 20, 40);
     list(&workspace, cx, &[running("top", 30), finished]);
-    pass(Duration::from_millis(2_999), cx);
-    assert_eq!(
-        drawn_tab("lower", cx),
-        "p · lower",
-        "held between two turns"
-    );
-    pass(Duration::from_millis(1), cx);
     assert_eq!(
         drawn_tab("lower", cx),
         "p · lower · Response complete",
-        "the hold ran out without another event"
+        "as the turn ends"
     );
 
     let mut asks = ended("lower", "settled", 20, 40);

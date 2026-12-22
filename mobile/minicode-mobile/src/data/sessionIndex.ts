@@ -4,7 +4,7 @@ import type { IndexState, Lease, ListFailure, ProjectRows } from '@minicode/clie
 import { nativeClient, liveCatalogs, catalogConfirmed } from './clientRuntime';
 import { machineStatus } from '../app/hostRuntime';
 import {
-  aggregateRowStatus, childrenOf, SESSION_PRIORITY, SESSION_STATUS_PRIORITY, countAgents, createSessionSearchIndex, rankSessionSearch, searchSessionMessageMatches, sessionActivityAt, SESSION_SEARCH_DEBOUNCE_MS, firstWaiting, flatListRoots, groupSessions, holdWork, isListedProject, isWorkOver, workHoldDeadline, type RowWork, type WorkHolds, projectGroupKey, sessionDisplayTitle, sessionRowStatus, type HarnessId, type SessionRowStatus, type SessionSearchTitle, type SessionRow } from '@minicode/core';
+  aggregateRowStatus, childrenOf, SESSION_PRIORITY, SESSION_STATUS_PRIORITY, countAgents, createSessionSearchIndex, rankSessionSearch, searchSessionMessageMatches, sessionActivityAt, SESSION_SEARCH_DEBOUNCE_MS, firstWaiting, flatListRoots, groupSessions, holdWork, isListedProject, isWorkOver, keepsWorkingPlace, workHoldDeadline, type WorkHolds, projectGroupKey, sessionDisplayTitle, sessionRowStatus, type HarnessId, type SessionRowStatus, type SessionSearchTitle, type SessionRow } from '@minicode/core';
 import type { HostProject, SessionSearchHit } from '@minicode/protocol';
 import { failureText } from '../app/failure';
 import type { MachineKey } from './machines';
@@ -32,10 +32,10 @@ export type HomeItem =
  * the summary as the row shows it: while a session on Home runs, an upsert that changes only its
  * revision, `updatedAt` or context keeps the row, with the summary it had (`getSummary` has the latest).
  */
-export type HomeRow = { kind: 'row'; key: string; machine: MachineKey; session: SessionRow; fresh: boolean; status?: SessionRowStatus; liveStatus?: SessionRowStatus; waiting?: string; agentsRunning?: number };
+export type HomeRow = { kind: 'row'; key: string; machine: MachineKey; session: SessionRow; fresh: boolean; status?: SessionRowStatus; heldPlace?: true; waiting?: string; agentsRunning?: number };
 /** The row's dot and priority: its agents' aggregate on a parent's row, else the session's own. */
 export function homeRowStatus(row: HomeRow): SessionRowStatus { return row.status ?? sessionRowStatus(row.session); }
-export function liveRowStatus(row: HomeRow): SessionRowStatus { return row.liveStatus ?? homeRowStatus(row); }
+export function placeStatus(row: HomeRow): SessionRowStatus { return row.heldPlace ? 'working' : homeRowStatus(row); }
 /** What Home shows: every machine, one machine, or one project on its machine. */
 export type FeedScope = { machine?: MachineKey; projectId?: string };
 export type HomeOrder = { status(row: HomeRow): SessionRowStatus; compare(a: HomeRow, b: HomeRow): number };
@@ -333,25 +333,18 @@ class Index implements SessionIndex {
   private withHeldWork(rows: readonly HomeRow[]): HomeRow[] {
     const now = Date.now();
     const fresh = rows.filter(row => row.fresh);
-    const { shown, holds } = holdWork(fresh.map(row => ({
-      key: row.key, work: { status: homeRowStatus(row), agents: row.agentsRunning ?? 0 }, over: isWorkOver(row.session),
-    })), this.workHolds, now);
+    const holds = holdWork(fresh.map(row => ({ key: row.key, status: homeRowStatus(row), over: isWorkOver(row.session) })), this.workHolds, now);
     this.workHolds = holds;
     clearTimeout(this.workHoldTimer);
     const due = workHoldDeadline(holds);
     if (due !== undefined && !this.disposed) this.workHoldTimer = setTimeout(() => this.changed(), due - now);
-    const shownFor = new Map(fresh.map((row, index) => [row, shown[index]!]));
-    return rows.map(row => {
-      const work = shownFor.get(row);
-      return work && work.status !== homeRowStatus(row) ? this.heldRow(row, work) : row;
-    });
+    return rows.map(row => keepsWorkingPlace(holds, row.key) ? this.heldRow(row) : row);
   }
 
-  private heldRow(row: HomeRow, { status, agents }: RowWork): HomeRow {
+  private heldRow(row: HomeRow): HomeRow {
     const known = this.heldItems.get(row);
-    if (known && known.status === status && known.agentsRunning === (agents || undefined)) return known;
-    const { agentsRunning: _, ...rest } = row;
-    const next: HomeRow = { ...rest, status, liveStatus: homeRowStatus(row), ...(agents ? { agentsRunning: agents } : {}) };
+    if (known) return known;
+    const next: HomeRow = { ...row, heldPlace: true };
     this.heldItems.set(row, next);
     return next;
   }
@@ -505,8 +498,8 @@ export function homeItems(indexes: readonly SessionIndex[], { archived, view, co
   }
   rows = rows.filter(row => (pinned && row.session.pinned) || ((scope.machine === undefined || row.machine === scope.machine) && (scope.projectId === undefined || row.session.projectId === scope.projectId)));
   const projects = indexes.flatMap(index => index.getProjects().map(project => ({ machine: index.machineKey, project })));
-  const compare = order?.compare ?? ((a: HomeRow, b: HomeRow) => SESSION_STATUS_PRIORITY[homeRowStatus(a)] - SESSION_STATUS_PRIORITY[homeRowStatus(b)] || sessionActivityAt(b.session) - sessionActivityAt(a.session));
-  const groups = mergeHomeProjects(groupSessions(rows, view, projects, { pinned, status: order?.status ?? homeRowStatus, ...(order ? { compare: order.compare } : {}) }), groupAcrossMachines && scope.projectId === undefined, compare, projects);
+  const compare = order?.compare ?? ((a: HomeRow, b: HomeRow) => SESSION_STATUS_PRIORITY[placeStatus(a)] - SESSION_STATUS_PRIORITY[placeStatus(b)] || sessionActivityAt(b.session) - sessionActivityAt(a.session));
+  const groups = mergeHomeProjects(groupSessions(rows, view, projects, { pinned, status: order?.status ?? placeStatus, ...(order ? { compare: order.compare } : {}) }), groupAcrossMachines && scope.projectId === undefined, compare, projects);
   if (query.trim()) {
     const missing = rows.filter(row => !searchTitles.has(row));
     for (const [row, title] of createSessionSearchIndex(missing, row => sessionDisplayTitle(row.session.title, row.session.harness as HarnessId))) searchTitles.set(row, title);

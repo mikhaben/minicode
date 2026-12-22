@@ -53,12 +53,12 @@ test('a working row keeps its place when it turns to background work', async () 
   expect(ids(result.current)).toEqual(['local:a', 'local:b']);
 });
 
-test('a row held as Working between two turns keeps its place when the next turn starts', async () => {
+test('a finished row holding its place keeps it when the next turn starts', async () => {
   const a = row('a', 'local', { latestTurn: { runId: 'a', state: 'running', startedAt: 30 } });
   const b = row('b', 'local', { latestTurn: { runId: 'b', state: 'running', startedAt: 20 } });
   const world = fixture([a, b]);
   const { result, rerender } = await renderHook(() => useHomeItems(world.indexes, 'priority', empty, '', {}, empty));
-  world.update([a, { ...b, status: 'working', liveStatus: 'unseen', session: { ...b.session, status: 'idle', updatedAt: 40, latestTurn: { runId: 'b', state: 'settled', startedAt: 20, endedAt: 40 } } }]);
+  world.update([a, { ...b, heldPlace: true, session: { ...b.session, status: 'idle', updatedAt: 40, latestTurn: { runId: 'b', state: 'settled', startedAt: 20, endedAt: 40 } } }]);
   await rerender({});
   await act(async () => { jest.advanceTimersByTime(WORK_HOLD_MS); });
   expect(ids(result.current)).toEqual(['local:a', 'local:b']);
@@ -66,6 +66,14 @@ test('a row held as Working between two turns keeps its place when the next turn
   await rerender({});
   await act(async () => { jest.advanceTimersByTime(WORK_HOLD_MS * 2); });
   expect(ids(result.current)).toEqual(['local:a', 'local:b']);
+});
+
+test('a message sent from a finished row still holding its place reads as Sending', async () => {
+  const held: HomeRow = { ...settled('a', 'local', 200, 100), heldPlace: true };
+  const world = fixture([held]);
+  const sending = new Map([['local\na', Infinity]]);
+  const { result } = await renderHook(() => useHomeItems(world.indexes, 'priority', empty, '', {}, empty, false, sending));
+  expect(result.current).toEqual([expect.objectContaining({ status: 'sending' })]);
 });
 
 test('accepted user input moves an old Sending row to the front of Working', async () => {

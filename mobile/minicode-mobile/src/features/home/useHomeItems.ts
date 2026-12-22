@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { holdWorkingPlaces, orderSessionsByActivity, sessionActivityAt, SESSION_STATUS_PRIORITY, type SessionRowStatus, type WorkingKeys } from '@minicode/core';
 import { feedItems } from '../../data/homeFeed';
-import { homeRowStatus, type FeedScope, type HomeOrder, type HomeRow, type HomeView, type SessionIndex } from '../../data/sessionIndex';
+import { homeRowStatus, placeStatus, type FeedScope, type HomeOrder, type HomeRow, type HomeView, type SessionIndex } from '../../data/sessionIndex';
 import { sendWorking } from '../../chat/sendWorking';
 import { useHeldMap } from '../../motion/useHeldMap';
 
@@ -21,7 +21,7 @@ export function useHomeItems(indexes: readonly SessionIndex[], view: HomeView, c
   }));
   const statusOf = (row: HomeRow): SessionRowStatus => {
     const own = homeRowStatus(row);
-    return own !== 'needs' && own !== 'working' && sendWorking(sending, row.machine, row.session.id, row.session.revision) ? 'sending' : own;
+    return own !== 'needs' && own !== 'working' && sendWorking(sending, row.machine, row.session.id, row.session.revision) ? 'sending' : placeStatus(row);
   };
   const live: Statuses = new Map(rows.map(({ row }) => [row.key, statusOf(row)]));
   // Reduced Motion disables animation, not the hold that protects a row's touch target.
@@ -43,7 +43,7 @@ export function useHomeItems(indexes: readonly SessionIndex[], view: HomeView, c
     const placed: [string, SessionRowStatus][] = JSON.parse(positions);
     const byKey = new Map(placed.map(([id, status], index) => [id, { status, index }]));
     return {
-      status: row => byKey.get(row.key)?.status ?? homeRowStatus(row),
+      status: row => byKey.get(row.key)?.status ?? placeStatus(row),
       compare: (a, b) => byKey.get(a.key)!.index - byKey.get(b.key)!.index,
     };
   }, [positions]);
