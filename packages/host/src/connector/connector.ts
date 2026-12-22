@@ -1,7 +1,7 @@
 import { METHOD_ATTRS, olderSide, PROTOCOL_GENERATION } from "@minicode/protocol";
 import type { BuildStamp, ClientKind, DeviceIdentity, MethodName, ServerFrame, Welcome } from "@minicode/protocol";
 import { HostError, limitError, RequestFailure, serverError } from "../errors";
-import { PROTOCOL_MISMATCH_TEXT, VALUE_UNCHANGED, type CallOptions, type HostDataSource, type HostStatus, type MethodParams, type MethodResult, type OutboxEntry, type ReadOptions, type ReadResult } from "../types";
+import { PROTOCOL_MISMATCH_TEXT, VALUE_UNCHANGED, type CallOptions, type HostDataSource, type HostStatus, type MethodParams, type MethodResult, type OutboxEntry, type ReadOptions, type ReadResult, type SubscribePriority } from "../types";
 import { createReassembler, decodeDeflateText, FrameFailure, parseFrame, stableJSON } from "./frames";
 import { isLoopbackUrl } from "../pairing/link";
 import { decodeBinary } from "./binary";
@@ -66,7 +66,7 @@ export interface Connector extends HostDataSource {
    * replaced by a fresh one: for when the device's path may have changed, as after it changed
    * networks or slept. Ends a `suspend`.
    */
-  wake(options?: { probeMs?: number }): void;
+  wake(options?: { probeMs?: number; replaceAfterMs?: number }): void;
   /**
    * The app is being suspended, its timers frozen with it: no deadline armed before decides the
    * connection's health once they run late, and nothing is dialed until `wake` or `reconnect`.
@@ -89,6 +89,8 @@ type Pending = {
   promise: Promise<unknown>; resolve(value: unknown): void; reject(error: HostError): void; cleanup(): void; abort(): void;
 };
 type Dial = { socket?: SocketLike; openTimer?: unknown; started: number; abort: AbortController; direct: boolean };
+type Replacement = { id: number; socket?: SocketLike; openTimer?: unknown; welcomeTimer?: unknown; abort: AbortController; direct: boolean; unwelcomed: boolean };
+const DELIVERY_BUDGET_MS = 8;
 /**
  * A dial at least this old when the device's path may have changed started on the old path; a
  * younger one probably started on the new path, and its hedge still covers it. Orca's
@@ -140,6 +142,9 @@ export function createConnector(options: ConnectorOptions): Connector {
   let welcomeTimer: unknown;
   let silenceTimer: unknown;
   let probeTimer: unknown;
+  let replacementTimer: unknown;
+  let replacement: Replacement | undefined;
+  let replacementSeq = 0;
   let commandsAwaitingProbe = false;
   /** When the probe in flight drops the connection; a quicker probe moves it earlier, never later. */
   let probeDue = 0;
@@ -153,27 +158,57 @@ export function createConnector(options: ConnectorOptions): Connector {
   const receipts = new Map<string, { signature: string; promise: Promise<unknown> }>();
   const uncertain = new Map<string, UncertainCommand>();
   const reassembler = createReassembler();
-  const delivery = new Map<object, () => void>();
+  const deliveryBuckets: [Map<object, () => void>, Map<object, () => void>, Map<object, () => void>, Map<object, () => void>] = [
+    new Map(), new Map(), new Map(), new Map(),
+  ];
+  const deliveryPriority = new Map<object, SubscribePriority>();
+  let deliveryCount = 0;
   let deliveryTimer: unknown;
   let draining = false;
-  function scheduleDelivery(fn: () => void): object {
+  function scheduleDelivery(fn: () => void, priority: SubscribePriority = 2): object {
     const handle = {};
-    delivery.set(handle, fn);
+    deliveryBuckets[priority].set(handle, fn);
+    deliveryPriority.set(handle, priority);
+    deliveryCount++;
     scheduleDrain();
     return handle;
   }
+  function nextDelivery(): [object, () => void] | undefined {
+    for (const bucket of deliveryBuckets) {
+      const first = bucket.entries().next();
+      if (!first.done) return first.value;
+    }
+    return undefined;
+  }
   function scheduleDrain() {
-    if (draining || deliveryTimer !== undefined || !delivery.size) return;
+    if (draining || deliveryTimer !== undefined || !deliveryCount) return;
     deliveryTimer = scheduler.setTimeout(() => {
       deliveryTimer = undefined; draining = true;
+      const started = now();
+      let ran = 0;
       try {
-        for (const [handle, fn] of delivery) { delivery.delete(handle); fn(); }
+        while (deliveryCount) {
+          if (ran > 0 && now() - started >= DELIVERY_BUDGET_MS) break;
+          const entry = nextDelivery();
+          if (!entry) break;
+          const [handle, fn] = entry;
+          const priority = deliveryPriority.get(handle)!;
+          deliveryBuckets[priority].delete(handle);
+          deliveryPriority.delete(handle);
+          deliveryCount--;
+          ran++;
+          fn();
+        }
       } finally { draining = false; scheduleDrain(); }
     }, 0);
   }
   function cancelDelivery(handle: unknown) {
-    delivery.delete(handle as object);
-    if (!delivery.size && deliveryTimer !== undefined) {
+    const key = handle as object;
+    const priority = deliveryPriority.get(key);
+    if (priority === undefined) return;
+    deliveryPriority.delete(key);
+    if (deliveryBuckets[priority].delete(key)) deliveryCount--;
+    if (!deliveryCount && deliveryTimer !== undefined) {
       scheduler.clearTimeout(deliveryTimer); deliveryTimer = undefined;
     }
   }
@@ -226,11 +261,24 @@ export function createConnector(options: ConnectorOptions): Connector {
       request.resolve(result);
     }
   }
+  function cancelReplacement(preserveAbandoned = true) {
+    scheduler.clearTimeout(replacementTimer);
+    replacementTimer = undefined;
+    if (!replacement) return;
+    const current = replacement;
+    replacement = undefined;
+    scheduler.clearTimeout(current.openTimer);
+    scheduler.clearTimeout(current.welcomeTimer);
+    if (preserveAbandoned && current.unwelcomed) abandonedHellos++;
+    current.abort.abort();
+    current.socket?.close(1000);
+  }
   function retire(message: string) {
     generation++;
     scheduler.clearTimeout(stableTimer);
     for (const timer of [hedgeTimer, welcomeTimer, silenceTimer, probeTimer]) scheduler.clearTimeout(timer);
     hedgeTimer = welcomeTimer = silenceTimer = probeTimer = undefined;
+    cancelReplacement(true);
     if (unwelcomed) abandonedHellos++;
     unwelcomed = false;
     socket = undefined;
@@ -283,6 +331,15 @@ export function createConnector(options: ConnectorOptions): Connector {
    * client holds the id, and redialing would evict it in turn, so the takeover is final (CH5).
    */
   function replaced(message: string) {
+    if (replacement?.unwelcomed) {
+      const old = socket;
+      socket = undefined;
+      if (old) {
+        old.onopen = old.onmessage = old.onclose = old.onerror = null;
+        old.close(1000);
+      }
+      return;
+    }
     if (abandonedHellos === 0) { fail("replaced", message); return; }
     abandonedHellos--;
     dropped(message, "replaced");
@@ -294,6 +351,7 @@ export function createConnector(options: ConnectorOptions): Connector {
   function inbound() {
     const probed = probeTimer !== undefined;
     scheduler.clearTimeout(probeTimer); probeTimer = undefined;
+    cancelReplacement(true);
     if (probed) options.onProbeChange?.(false);
     armSilence();
   }
@@ -310,25 +368,35 @@ export function createConnector(options: ConnectorOptions): Connector {
       send(JSON.stringify({ t: "req", id: allocateId(), method: "backend.ping", params: {} }));
     }
   }
-  function wake(options: { probeMs?: number } = {}) {
+  function wake(wakeOptions: { probeMs?: number; replaceAfterMs?: number } = {}) {
     suspended = false;
-    resume(options);
+    resume(wakeOptions);
   }
-  function resume(options: { probeMs?: number } = {}) {
+  function resume(wakeOptions: { probeMs?: number; replaceAfterMs?: number } = {}) {
     if (closed || suspended || status.kind === "failed") return;
     if (!online) {
-      if (status.kind === "open") probe(options.probeMs ?? probeDeadlineMs);
+      if (status.kind === "open") probe(wakeOptions.probeMs ?? probeDeadlineMs);
       return;
     }
     if (waiting && restartEpisodeOnResume) startEpisode();
     restartEpisodeOnResume = false;
     if (status.kind === "open") {
-      if (options.probeMs !== undefined) probe(options.probeMs);
+      if (wakeOptions.probeMs !== undefined) probe(wakeOptions.probeMs);
+      else if (wakeOptions.replaceAfterMs !== undefined) probe(probeDeadlineMs);
       else if (now() - (lastReceived ?? 0) >= probeAfterMs) probe(probeDeadlineMs);
       else if (silenceTimer === undefined && probeTimer === undefined) armSilence();
+      if (wakeOptions.replaceAfterMs !== undefined && probeTimer !== undefined && !replacement && replacementTimer === undefined) {
+        const after = Math.max(0, wakeOptions.replaceAfterMs);
+        replacementTimer = scheduler.setTimeout(() => {
+          replacementTimer = undefined;
+          if (!closed && !suspended && online && status.kind === "open" && probeTimer !== undefined && !replacement) {
+            void startReplacement();
+          }
+        }, after);
+      }
       return;
     }
-    if (!waiting && options.probeMs !== undefined && dials.size && [...dials].every(each => now() - each.started >= STALE_DIAL_MS)) {
+    if (!waiting && wakeOptions.probeMs !== undefined && dials.size && [...dials].every(each => now() - each.started >= STALE_DIAL_MS)) {
       retire("The network changed");
       waiting = true;
     }
@@ -401,6 +469,162 @@ export function createConnector(options: ConnectorOptions): Connector {
     episodeAttempts = 0;
     if (status.kind === "reconnecting" && status.lastError.reason !== "disconnected") setStatus({ ...status, lastError: { ...status.lastError, reason: "disconnected" } });
   }
+  function handleOpenMessage(opened: SocketLike, isActive: () => boolean, event: { data: string | ArrayBuffer }) {
+    if (!isActive() || socket !== opened) return;
+    lastReceived = now();
+    const priorProbe = probeTimer;
+    try {
+      if (typeof event.data === "string") {
+        receive(parseFrame(event.data));
+      }
+      else if (event.data.byteLength && new DataView(event.data).getUint8(0) === 3) receive(parseFrame(decodeDeflateText(event.data)));
+      else subscriptions.binary(decodeBinary(event.data));
+      if (!isActive() || socket !== opened) return;
+      if (probeTimer === priorProbe) inbound();
+      if (commandsAwaitingProbe && !suspended && status.kind === "open" && probeTimer === undefined) {
+        commandsAwaitingProbe = false;
+        for (const request of pending.values()) sendRequest(request);
+      }
+    }
+    catch (error) {
+      if (error instanceof FrameFailure && error.id !== undefined) {
+        const request = pending.get(error.id);
+        if (request) settle(request, new HostError(error.message, { kind: error.error.kind,
+          wire: error.error.wire ? { ...error.error.wire, uncertain: request.commandId !== undefined } : undefined, uncertain: request.commandId !== undefined }));
+        else subscriptions.failure(error.id, error.error.wire?.code === "limit_exceeded");
+      } else fail(error instanceof HostError && error.wire?.code === "limit_exceeded" ? "limit_exceeded" : "invalid_frame", error instanceof Error ? error.message : String(error));
+    }
+  }
+  function adoptReplacement(rep: Replacement, frame: Welcome) {
+    if (closed || status.kind !== "open" || replacement !== rep || !rep.socket) return;
+    if (frame.protocol !== PROTOCOL_GENERATION) { fail("protocol_mismatch", protocolMismatch([frame.protocol])); return; }
+    if (options.expectEnvironmentId !== undefined && frame.environmentId !== options.expectEnvironmentId) {
+      fail("environment_mismatch", `expected ${options.expectEnvironmentId}, host says ${frame.environmentId}`); return;
+    }
+    const repSocket = rep.socket;
+    const probed = probeTimer !== undefined;
+    replacement = undefined;
+    scheduler.clearTimeout(replacementTimer); replacementTimer = undefined;
+    scheduler.clearTimeout(rep.openTimer);
+    scheduler.clearTimeout(rep.welcomeTimer);
+    const oldSocket = socket;
+    if (oldSocket) {
+      oldSocket.onopen = oldSocket.onmessage = oldSocket.onclose = oldSocket.onerror = null;
+    }
+    retire("Replaced by faster connection");
+    if (oldSocket && oldSocket.readyState !== 3) oldSocket.close(1000);
+    if (probed) options.onProbeChange?.(false);
+    const current = generation;
+    socket = repSocket;
+    socketOpenedDirect = rep.direct;
+    welcome = frame;
+    unwelcomed = false;
+    lastReceived = now();
+    nextDialDirect = options.direct !== undefined && (socketOpenedDirect || frame.capabilities.includes(DEVICE_UPGRADE_CAPABILITY));
+    delay = 250;
+    attempt = 0;
+    const isActive = () => current === generation && socket === repSocket && !closed;
+    repSocket.onopen = null;
+    repSocket.onmessage = event => handleOpenMessage(repSocket, isActive, event);
+    repSocket.onclose = event => {
+      if (!isActive()) return;
+      if (event.code === 4401) fail("unpaired", "This device was unpaired");
+      else if (event.code === 4410) replaced(event.reason || "Another connection took over");
+      else if (event.code === 4426) fail("protocol_mismatch", protocolMismatch([]));
+      else if (event.code === 4400) fail("invalid_frame", event.reason || "The machine refused this connection");
+      else dropped(event.reason || "Connection closed");
+    };
+    repSocket.onerror = () => { if (isActive()) dropped("Socket error"); };
+    setStatus({ kind: "open", welcome });
+    armSilence();
+    stableTimer = scheduler.setTimeout(() => { delay = 250; attempt = 0; }, 60_000);
+    subscriptions.opened();
+    commandsAwaitingProbe = false;
+    for (const request of [...pending.values()]) sendRequest(request);
+  }
+  async function startReplacement() {
+    if (closed || suspended || !online || status.kind !== "open" || probeTimer === undefined || replacement) return;
+    const direct = nextDialDirect ? options.direct : undefined;
+    const started = now();
+    const rep: Replacement = { id: ++replacementSeq, abort: new AbortController(), direct: direct !== undefined, unwelcomed: false };
+    replacement = rep;
+    const isCurrent = () => replacement === rep && !closed && !suspended && status.kind === "open";
+    const failRep = (message: string, reason = "disconnected") => {
+      if (replacement !== rep) return;
+      if (rep.direct) nextDialDirect = false;
+      cancelReplacement(true);
+      if (!socket && status.kind === "open") dropped(message, reason);
+    };
+    let target: () => { url: string; socket: SocketLike };
+    if (direct) {
+      target = () => {
+        const { url, token } = direct();
+        return { url, socket: options.openSocket(url, ["minicode.1"], { Authorization: `Bearer ${token}` }) };
+      };
+    } else {
+      let info: ConnectInfo | ConnectRefusal;
+      try { info = await options.connectInfo(rep.abort.signal); }
+      catch (error) {
+        failRep(error instanceof Error ? error.message : String(error), error instanceof RequestFailure ? error.reason : "unavailable");
+        return;
+      }
+      if (!isCurrent()) return;
+      if ("reason" in info) { fail(info.reason, info.message); return; }
+      const ticketed = info;
+      target = () => ({ url: ticketed.url, socket: options.openSocket(ticketed.url, ["minicode.1", `ticket.${ticketed.ticket}`]) });
+    }
+    try {
+      const { url, socket: opened } = target();
+      rep.socket = opened;
+      opened.binaryType = "arraybuffer";
+      const repReassembler = createReassembler();
+      deadline(openDeadlineMs, () => failRep(`Socket did not open within ${openDeadlineMs} ms`, "open_timeout"), handle => { rep.openTimer = handle; });
+      opened.onopen = () => {
+        if (!isCurrent()) return;
+        scheduler.clearTimeout(rep.openTimer); rep.openTimer = undefined;
+        deadline(welcomeDeadlineMs, () => failRep(`No welcome within ${welcomeDeadlineMs} ms`, "welcome_timeout"), handle => { rep.welcomeTimer = handle; });
+        const features = options.features.filter(feature => feature !== "deflate-v1");
+        if (options.compress && !isLoopbackUrl(url)) features.push("deflate-v1");
+        const device = options.device?.();
+        const dialReport = { attempt: 1, waitedMs: Math.max(0, Math.round(now() - started)) };
+        try { opened.send(JSON.stringify({ t: "hello", protocol: PROTOCOL_GENERATION, client: device ? { ...options.client, device } : options.client, features, dial: dialReport })); rep.unwelcomed = true; }
+        catch { failRep("Hello write failed"); }
+      };
+      const accept = (frame: ServerFrame) => {
+        if (!isCurrent()) return;
+        if (frame.t === "part") {
+          const joined = repReassembler.accept(frame);
+          if (joined) accept(joined);
+        } else if (frame.t === "welcome") {
+          rep.unwelcomed = false;
+          adoptReplacement(rep, frame);
+        } else if (frame.t === "bye") {
+          if (frame.reason === "revoked") fail("unpaired", "This device was unpaired");
+          else if (frame.reason === "protocol_mismatch") fail(frame.reason, protocolMismatch(frame.supported));
+          else if (["hello_required", "duplicate_hello", "invalid_frame"].includes(frame.reason)) fail(frame.reason, frame.message);
+          else failRep(frame.message, frame.reason);
+        }
+      };
+      opened.onmessage = event => {
+        if (!isCurrent()) return;
+        try {
+          if (typeof event.data === "string") accept(parseFrame(event.data));
+          else if (event.data.byteLength && new DataView(event.data).getUint8(0) === 3) accept(parseFrame(decodeDeflateText(event.data)));
+        } catch (error) {
+          failRep(error instanceof Error ? error.message : String(error), "invalid_frame");
+        }
+      };
+      opened.onclose = event => {
+        if (!isCurrent()) return;
+        if (rep.direct && !rep.unwelcomed) failRep(event.reason || "Connection closed");
+        else if (event.code === 4401) fail("unpaired", "This device was unpaired");
+        else if (event.code === 4426) fail("protocol_mismatch", protocolMismatch([]));
+        else if (event.code === 4400) fail("invalid_frame", event.reason || "The machine refused this connection");
+        else failRep(event.reason || "Connection closed");
+      };
+      opened.onerror = () => failRep("Socket error");
+    } catch (error) { failRep(error instanceof Error ? error.message : String(error), "unavailable"); }
+  }
   function dial() {
     if (!online || closed || suspended) return;
     waiting = false;
@@ -463,32 +687,7 @@ export function createConnector(options: ConnectorOptions): Connector {
         try { opened.send(JSON.stringify({ t: "hello", protocol: PROTOCOL_GENERATION, client: device ? { ...options.client, device } : options.client, features, dial: dialReport })); unwelcomed = true; }
         catch { transient("Hello write failed"); }
       };
-      opened.onmessage = event => {
-        if (!active() || socket !== opened) return;
-        lastReceived = now();
-        const priorProbe = probeTimer;
-        try {
-          if (typeof event.data === "string") {
-            receive(parseFrame(event.data));
-          }
-          else if (event.data.byteLength && new DataView(event.data).getUint8(0) === 3) receive(parseFrame(decodeDeflateText(event.data)));
-          else subscriptions.binary(decodeBinary(event.data));
-          if (!active()) return;
-          if (probeTimer === priorProbe) inbound();
-          if (commandsAwaitingProbe && !suspended && status.kind === "open" && probeTimer === undefined) {
-            commandsAwaitingProbe = false;
-            for (const request of pending.values()) sendRequest(request);
-          }
-        }
-        catch (error) {
-          if (error instanceof FrameFailure && error.id !== undefined) {
-            const request = pending.get(error.id);
-            if (request) settle(request, new HostError(error.message, { kind: error.error.kind,
-              wire: error.error.wire ? { ...error.error.wire, uncertain: request.commandId !== undefined } : undefined, uncertain: request.commandId !== undefined }));
-            else subscriptions.failure(error.id, error.error.wire?.code === "limit_exceeded");
-          } else fail(error instanceof HostError && error.wire?.code === "limit_exceeded" ? "limit_exceeded" : "invalid_frame", error instanceof Error ? error.message : String(error));
-        }
-      };
+      opened.onmessage = event => handleOpenMessage(opened, active, event);
       opened.onclose = event => {
         if (!active()) return;
         if (dial.direct && socket !== opened) transient(event.reason || "Connection closed");
@@ -598,6 +797,7 @@ export function createConnector(options: ConnectorOptions): Connector {
       restartEpisodeOnResume = true;
       for (const timer of [silenceTimer, probeTimer, reconnectTimer]) scheduler.clearTimeout(timer);
       silenceTimer = probeTimer = reconnectTimer = undefined;
+      cancelReplacement(true);
       options.onProbeChange?.(false);
       if (status.kind !== "open" && status.kind !== "failed" && !waiting) { retire("Suspended"); waiting = true; }
     },
@@ -607,6 +807,7 @@ export function createConnector(options: ConnectorOptions): Connector {
       if (!value) {
         restartEpisodeOnResume = true;
         scheduler.clearTimeout(reconnectTimer);
+        cancelReplacement(true);
         // An open socket is asked whether it still works, since an offline report can be wrong; a
         // dial in flight cannot outlive the network and waits for it.
         if (status.kind === "open") probe(probeDeadlineMs);

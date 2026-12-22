@@ -4,7 +4,7 @@ import type { FetchLike } from '@minicode/host/pairing';
 import { createManualScheduler, createMockHost } from '@minicode/host/mock';
 import { cachedSubscribe, createClient, valueKey, withValueCache, type SavedLists, type SavedValue, type ValueCache } from '@minicode/client';
 import { METHOD_ATTRS, PROTOCOL_GENERATION, TOPIC_ATTRS, type HostSessionSummary, type Welcome } from '@minicode/protocol';
-import { createNativeConnections } from './connections';
+import { BACKGROUND_RECONNECT_MS, createNativeConnections, QUICK_PROBE_MS, RESUME_REPLACE_AFTER_MS } from './connections';
 import { createCredentialRepository, type SecureStorage } from './credentials';
 
 const credential = (environmentId: string) => ({ environmentId, baseUrl: `https://${environmentId}.test`, name: environmentId, deviceId: `phone-${environmentId}`, deviceToken: `synthetic-${environmentId}` });
@@ -287,4 +287,56 @@ test('a list the machine ends reports its failure by kind, and acquiring it agai
     expect(lease.getSnapshot()).toMatchObject({ rows: [{ id: 'one' }], fresh: true });
     expect(lease.getSnapshot().error).toBeUndefined();
   } finally { world.dispose(); jest.useRealTimers(); }
+});
+
+test('foreground return races a replacement at 150 ms while keeping a responsive socket intact', async () => {
+  jest.useFakeTimers();
+  const sockets: TestSocket[] = [];
+  let appListener: ((state: string) => void) | undefined;
+  const storage: SecureStorage = { getItemAsync: async () => null, setItemAsync: async () => {}, deleteItemAsync: async () => {} };
+  const controller = createNativeConnections({
+    credentials: createCredentialRepository({ namespace: 'minicode', storage, randomBytes: () => new Uint8Array(16) }),
+    identity: { read: () => ({ name: 'Synthetic phone' }) }, app: 'minicode', fetch: jest.fn(),
+    appState: { currentState: 'active', addEventListener: (_event, listener) => { appListener = listener; return { remove() {} }; } },
+    network: { read: async () => ({ isConnected: true }), subscribe: () => ({ remove() {} }) },
+    openSocket: () => { const socket = new TestSocket(); sockets.push(socket); return socket; },
+  });
+  try {
+    controller.setMachines([credential('a')]);
+    await jest.advanceTimersByTimeAsync(0);
+    const first = sockets[0]!;
+    first.readyState = 1; first.onopen?.();
+    first.frame({ t: 'welcome', ...WELCOME });
+    await jest.advanceTimersByTimeAsync(0);
+
+    appListener?.('background');
+    jest.setSystemTime(Date.now() + 5_000);
+    appListener?.('active');
+    const ping = first.sent.findLast(frame => frame.method === 'backend.ping')!;
+    first.frame({ t: 'res', id: ping.id, ok: {} });
+    await jest.advanceTimersByTimeAsync(RESUME_REPLACE_AFTER_MS * 2);
+    expect(sockets).toHaveLength(1);
+    expect(controller.machines.status('a').kind).toBe('open');
+
+    appListener?.('background');
+    jest.setSystemTime(Date.now() + 20_000);
+    appListener?.('active');
+    await jest.advanceTimersByTimeAsync(RESUME_REPLACE_AFTER_MS);
+    expect(sockets).toHaveLength(2);
+    const replacement = sockets[1]!;
+    replacement.readyState = 1; replacement.onopen?.();
+    replacement.frame({ t: 'welcome', ...WELCOME, bootId: 'boot-2' });
+    await jest.advanceTimersByTimeAsync(0);
+    expect(first.readyState).toBe(3);
+    expect(controller.machines.status('a')).toMatchObject({ kind: 'open', welcome: { bootId: 'boot-2' } });
+    expect(controller.machines.probing?.('a')).toBe(false);
+
+    appListener?.('background');
+    jest.setSystemTime(Date.now() + BACKGROUND_RECONNECT_MS);
+    appListener?.('active');
+    await jest.advanceTimersByTimeAsync(0);
+    expect(replacement.readyState).toBe(3);
+    expect(controller.machines.status('a').kind).toBe('reconnecting');
+    expect(QUICK_PROBE_MS).toBe(3_000);
+  } finally { controller.dispose(); jest.useRealTimers(); }
 });

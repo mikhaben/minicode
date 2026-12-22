@@ -1,6 +1,6 @@
 import { TOPIC_ATTRS } from "@minicode/protocol";
 import type { EndReason, ServerFrame, TopicName, Welcome } from "@minicode/protocol";
-import { VALUE_UNCHANGED, type SubscribeOptions, type Subscription, type SubscriptionHandlers, type TopicParams, type TopicSnapshot, type TopicEvent } from "../types";
+import { VALUE_UNCHANGED, type SubscribeOptions, type SubscribePriority, type Subscription, type SubscriptionHandlers, type TopicParams, type TopicSnapshot, type TopicEvent } from "../types";
 import { encodeInput } from "./binary";
 
 export interface SubscriptionTransport {
@@ -8,13 +8,13 @@ export interface SubscriptionTransport {
   welcome(): Welcome | undefined;
   send(data: string | ArrayBuffer): boolean;
   discard(id: number): void;
-  schedule(fn: () => void): unknown;
+  schedule(fn: () => void, priority?: SubscribePriority): unknown;
   cancel(handle: unknown): void;
 }
 
 export function createSubscriptions(transport: SubscriptionTransport) {
   type Entry = {
-    id?: number; first: boolean; open(): void; drop(): void; close(reason: EndReason): void;
+    id?: number; priority: SubscribePriority; rank: () => number; open(): void; drop(): void; close(reason: EndReason): void;
     frame(frame: Extract<ServerFrame, { t: "snap" | "evt" | "end" }>): void;
     binary(kind: "output" | "replay", bytes: Uint8Array, offset?: number): void;
     limit(): void;
@@ -23,6 +23,11 @@ export function createSubscriptions(transport: SubscriptionTransport) {
   const byId = new Map<number, Entry>();
   function subscribe<T extends TopicName>(topic: T, params: TopicParams<T>, handlers: SubscriptionHandlers<T>, options: SubscribeOptions = {}): Subscription {
     const payload = structuredClone(params);
+    const priority: SubscribePriority = options.priority ?? (options.first ? 1 : 2);
+    const rank = () => {
+      const value = options.rank?.() ?? 0;
+      return Number.isFinite(value) ? value : 0;
+    };
     let cursor = options.cursor;
     let have = handlers.unchanged ? options.have : undefined;
     let closed = false;
@@ -37,7 +42,7 @@ export function createSubscriptions(transport: SubscriptionTransport) {
       const handle = transport.schedule(() => {
         queued.delete(handle);
         if (!closed && current === version) fn();
-      });
+      }, priority);
       queued.add(handle);
     }
     function retire() {
@@ -54,7 +59,7 @@ export function createSubscriptions(transport: SubscriptionTransport) {
       entries.delete(entry);
       retire();
       if (inDelivery) handlers.end?.(reason, resumeCursor);
-      else transport.schedule(() => handlers.end?.(reason, resumeCursor));
+      else transport.schedule(() => handlers.end?.(reason, resumeCursor), priority);
     }
     function open() {
       if (closed || ending || entry.id !== undefined) return;
@@ -74,7 +79,8 @@ export function createSubscriptions(transport: SubscriptionTransport) {
       open();
     }
     const entry: Entry = {
-      first: options.first === true,
+      priority,
+      rank,
       open,
       drop() {
         if (ending) {
@@ -155,9 +161,9 @@ export function createSubscriptions(transport: SubscriptionTransport) {
     subscribe,
     has: (id: number) => byId.has(id),
     opened() {
-      const all = [...entries];
-      for (const entry of all) if (entry.first) entry.open();
-      for (const entry of all) if (!entry.first) entry.open();
+      const ordered = [...entries].map((entry, order) => ({ entry, priority: entry.priority, rank: entry.rank(), order }));
+      ordered.sort((a, b) => a.priority !== b.priority ? a.priority - b.priority : a.rank !== b.rank ? b.rank - a.rank : a.order - b.order);
+      for (const item of ordered) item.entry.open();
     },
     dropped() { for (const entry of entries) entry.drop(); },
     close(reason: EndReason) { for (const entry of [...entries]) entry.close(reason); },
