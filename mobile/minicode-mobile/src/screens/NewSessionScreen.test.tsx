@@ -126,15 +126,15 @@ async function sessionOf(world: World, sessionId: string) {
   return value;
 }
 
-test('the FAB prefetches models and branches once for the active project, with none loaded on Home', async () => {
+test('the FAB reuses the warmed default project models and asks only for branches before the page opens, once', async () => {
   const world = await launch();
-  expect(world.called('models.list')).toHaveLength(0);
+  const warmed = new Set(world.called('models.list').map(call => (call.params as { projectId?: string }).projectId));
+  expect(warmed.size).toBeGreaterThanOrEqual(1);
+  expect(warmed.size).toBeLessThan((await world.source.call('projects.list', {})).length);
   const before = world.routes.length;
   await openNew(world);
   const reads = world.routes.slice(before).filter(entry => ['models.list', 'worktrees.list', 'git.branches'].includes(entry.method));
-  expect(reads.filter(entry => entry.method === 'git.branches')).toEqual([{ method: 'git.branches', route: 'Home' }]);
-  expect(reads.filter(entry => entry.method === 'models.list')).toHaveLength(HARNESSES.length);
-  expect(reads.every(entry => entry.route === 'Home')).toBe(true);
+  expect(reads).toEqual([{ method: 'git.branches', route: 'Home' }]);
   expect(screen.getByRole('button', { name: 'Project: atlas-api' })).toBeOnTheScreen();
   expect(screen.getByRole('header', { name: 'What should we work on in atlas-api?' })).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: /^Checkout: / })).not.toBeOnTheScreen();
@@ -529,14 +529,14 @@ test("a pick in a chat on M1 makes M1's next new chat start with it while anothe
 // D29. Defect: a page opened while the machine was away keeps its first answers forever.
 test('the page reads its catalogs again when the machine reconnects', async () => {
   const world = await launch();
-  expect(world.called('models.list')).toHaveLength(0);
+  const homeCatalogs = world.called('models.list').length;
+  expect(homeCatalogs).toBeGreaterThanOrEqual(HARNESSES.length);
   await openNew(world);
-  const openedCatalogs = world.called('models.list').length;
-  expect(openedCatalogs).toBe(HARNESSES.length);
+  expect(world.called('models.list')).toHaveLength(homeCatalogs);
   await act(async () => world.offline());
   await act(async () => world.online());
   await settle(world.scheduler);
-  expect(world.called('models.list')).toHaveLength(openedCatalogs * 2);
+  expect(world.called('models.list')).toHaveLength(homeCatalogs * 2);
   expect(world.called('git.branches')).toHaveLength(2);
 });
 
@@ -676,11 +676,12 @@ test.each(['model', 'commands'] as const)('%s catalog refetches when the connect
     await presentSheets(); await settle(world.scheduler);
   } else { await sheet(world, 'Model: Claude Opus 5.5'); expect(screen.getByRole('radio', { name: 'Claude Opus 5.5, claude' })).toBeOnTheScreen(); }
   const count = () => kind === 'commands' ? world.subscribes.filter(entry => entry.topic === 'skills').length : world.called('models.list').length;
+  const warmedProjects = new Set(world.called('models.list').map(call => (call.params as { projectId?: string }).projectId)).size;
   const before = count();
   await act(async () => world.drop()); if (kind === 'model') expect(screen.getByRole('radio', { name: 'Claude Opus 5.5, claude' })).toBeOnTheScreen();
   await act(async () => world.online()); if (kind === 'model') expect(screen.getByRole('radio', { name: 'Claude Opus 5.5, claude' })).toBeOnTheScreen();
   await settle(world.scheduler);
-  expect(count()).toBe(before + (kind === 'model' ? HARNESSES.length : 1));
+  expect(count()).toBe(before + (kind === 'model' ? warmedProjects * HARNESSES.length : 1));
 });
 test('a signed-out Antigravity catalog neither appears on a Claude draft nor stops its first message', async () => {
   const refusal = "not signed in: Antigravity isn't signed in on this machine. Choose Sign in, or sign in once with `agy` on this machine, then try again.";

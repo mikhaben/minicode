@@ -34,7 +34,7 @@ async function openChat(world: { scheduler: ChatWorld['scheduler'] }, sessionId:
 test('Chat asks for the chat view and never holds what it leaves out, through the snapshot and a streamed turn', async () => {
   const world = await launchChat();
   await openChat(world, 'session-rich');
-  expect(sessionSubscribes(world).at(-1)?.params).toEqual({ sessionId: 'session-rich', view: 'chat' });
+  expect(sessionSubscribes(world).at(-1)?.params).toEqual({ sessionId: 'session-rich', view: 'chat', window: { turns: 20 } });
   expect(stripped(retained(sessionState(DEMO, 'session-rich')))).toEqual([]);
   expect(screen.queryByText('All checks passed.')).not.toBeOnTheScreen();
   await swipeBack();

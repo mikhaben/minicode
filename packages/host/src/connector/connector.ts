@@ -52,6 +52,7 @@ export interface ConnectorOptions {
   welcomeDeadlineMs?: number;
   hedgeAfterMs?: number;
   maxDelayMs?: number;
+  deliveryBudgetMs?: number;
   random?: () => number;
   scheduler?: { setTimeout(fn: () => void, ms: number): unknown; clearTimeout(handle: unknown): void; now?(): number };
 }
@@ -112,6 +113,7 @@ export function createConnector(options: ConnectorOptions): Connector {
   const hedgeAfterMs = options.hedgeAfterMs ?? 3_000;
   // CH5: local ceiling 5 s; remote callers choose their own ceiling.
   const maxDelayMs = options.maxDelayMs ?? 5_000;
+  const deliveryBudgetMs = options.deliveryBudgetMs ?? (options.client.kind === "mobile" ? DELIVERY_BUDGET_MS : undefined);
   // A deadline that runs more than this many times its length after it was armed ran late because
   // the process was paused, not because the link is dead: orca's WAKE_GAP_MS, a tick gap of three
   // intervals (src/main/ssh/ssh-channel-multiplexer.ts:62-64, its issue #7773).
@@ -188,7 +190,7 @@ export function createConnector(options: ConnectorOptions): Connector {
       let ran = 0;
       try {
         while (deliveryCount) {
-          if (ran > 0 && now() - started >= DELIVERY_BUDGET_MS) break;
+          if (ran > 0 && deliveryBudgetMs !== undefined && now() - started >= deliveryBudgetMs) break;
           const entry = nextDelivery();
           if (!entry) break;
           const [handle, fn] = entry;
@@ -281,8 +283,17 @@ export function createConnector(options: ConnectorOptions): Connector {
     cancelReplacement(true);
     if (unwelcomed) abandonedHellos++;
     unwelcomed = false;
+    const activeSocket = socket;
     socket = undefined;
-    for (const dial of dials) abandon(dial);
+    let closedActive = false;
+    for (const dial of dials) {
+      if (dial.socket === activeSocket) closedActive = true;
+      abandon(dial);
+    }
+    if (activeSocket && !closedActive) {
+      activeSocket.onopen = activeSocket.onmessage = activeSocket.onclose = activeSocket.onerror = null;
+      activeSocket.close(1000);
+    }
     reassembler.clear();
     subscriptions.dropped();
     clientRequests.dropped();

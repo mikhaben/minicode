@@ -263,6 +263,7 @@ function TranscriptView({ sessionId, turns, editableId, notes, inputs, headerIns
   // The window's first turn at the last content size: a commit that starts earlier adds turns above.
   const [sizedFirst, setSizedFirst] = useState<string | undefined>(undefined);
   const sizedFirstRef = useRef<string | undefined>(undefined);
+  const pendingGrow = useRef<string | undefined>(undefined);
   const firstShown = shown[0]?.id;
   const open = useMemo(() => openRequest(turns), [turns]);
   const days = useMemo(() => dayStarts(turns), [turns]);
@@ -280,15 +281,18 @@ function TranscriptView({ sessionId, turns, editableId, notes, inputs, headerIns
   /** Adds a page of earlier turns on the next frame, once per frame. */
   const growWindow = useCallback(() => {
     if (grow.current !== undefined) return;
-    if (sizedFirstRef.current !== undefined && sizedFirstRef.current !== latestFirstShown.current) return;
+    if (sizedFirstRef.current !== undefined && pendingGrow.current !== undefined && pendingGrow.current === latestFirstShown.current) return;
     grow.current = requestAnimationFrame(() => {
       grow.current = undefined;
-      if (sizedFirstRef.current !== undefined && sizedFirstRef.current !== latestFirstShown.current) return;
+      if (sizedFirstRef.current !== undefined && pendingGrow.current !== undefined && pendingGrow.current === latestFirstShown.current) return;
       const add = pageTurnsToAdd(latestTurns.current, latestStart.current, Math.max(viewport.current, latestScreen.current), heights);
       if (add <= 0) return;
       traceOpen(sessionId, 'growth (scroll)', `+${add} turns`);
       const turn = latestTurns.current[Math.max(0, latestStart.current - add)];
-      if (turn) setFirst(feedTurnKey(turn));
+      if (turn) {
+        if (sizedFirstRef.current !== undefined) pendingGrow.current = turn.id;
+        setFirst(feedTurnKey(turn));
+      }
     });
   }, [sessionId, heights]);
   useLayoutEffect(() => () => { if (grow.current !== undefined) cancelAnimationFrame(grow.current); }, []);
@@ -418,6 +422,10 @@ function TranscriptView({ sessionId, turns, editableId, notes, inputs, headerIns
   }, []);
   const onScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const { contentOffset, contentSize, layoutMeasurement, contentInset } = event.nativeEvent;
+    if (contentSize.height !== contentHeight.current) {
+      contentHeight.current = contentSize.height;
+      pendingGrow.current = undefined;
+    }
     scrolled.current = { y: contentOffset.y, inset: contentInset };
     scheduleLinkVisibility();
     track(contentOffset.y, contentSize.height, layoutMeasurement.height);
@@ -451,6 +459,7 @@ function TranscriptView({ sessionId, turns, editableId, notes, inputs, headerIns
     sized.current = { turns: latestTurns.current, height };
     contentHeight.current = height;
     sizedFirstRef.current = latestFirstShown.current;
+    pendingGrow.current = undefined;
     setSizedFirst(latestFirstShown.current);
     if (viewport.current) setFits(height <= viewport.current + END_SLOP);
     if (more && height < 2 * viewport.current) growIdle();

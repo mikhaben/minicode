@@ -338,7 +338,7 @@ it("a read's unchanged answer applies only to the digest still saved: one that n
   expect(w.held.get(describeKey)).toMatchObject({ value: { name: "v3" }, digest: "d3" });
 });
 
-it("skips archived projects, subscribes active projects newest-first, and releases leases when a project is archived", () => {
+it("subscribes active projects newest-first at priority 1 and archived projects at priority 3", () => {
   const older = { id: "old", name: "Old", cwd: "/old" };
   const newer = { id: "new", name: "New", cwd: "/new" };
   const archived = { id: "arch", name: "Archived", cwd: "/arch", archived: true };
@@ -355,17 +355,22 @@ it("skips archived projects, subscribes active projects newest-first, and releas
   const f = fixture(memory.cache);
   const index = f.indexes.acquire("a");
   const lists = f.opened.filter(entry => entry.topic === "sessions.list");
-  expect(lists.map(entry => (entry.params as { projectId: string }).projectId)).toEqual(["new", "old"]);
+  expect(lists.map(entry => [(entry.params as { projectId: string }).projectId, entry.config?.priority])).toEqual([
+    ["new", 1],
+    ["old", 1],
+    ["arch", 3],
+  ]);
   const pins = f.opened.filter(entry => entry.topic === "pins");
-  expect(pins.map(entry => (entry.params as { projectId: string }).projectId)).toEqual(["new", "old"]);
+  expect(pins.map(entry => [(entry.params as { projectId: string }).projectId, entry.config?.priority])).toEqual([
+    ["new", 1],
+    ["old", 1],
+    ["arch", 3],
+  ]);
   const projectsSub = f.opened.find(entry => entry.topic === "projects")!;
   expect(projectsSub.config?.rank?.()).toBeGreaterThan(lists[0]!.config?.rank?.() ?? 0);
   expect(lists[0]!.config?.rank?.()).toBeGreaterThan(lists[1]!.config?.rank?.() ?? 0);
   expect(lists[1]!.config?.rank?.()).toBeGreaterThan(pins[0]!.config?.rank?.() ?? 0);
   expect(pins[0]!.config?.rank?.()).toBeGreaterThan(pins[1]!.config?.rank?.() ?? 0);
-  projectsSub.handlers.snapshot([older, archived, { ...newer, archived: true }], "p1");
-  expect(lists[0]!.close).toHaveBeenCalledOnce();
-  expect(pins[0]!.close).toHaveBeenCalledOnce();
   index.release();
 });
 

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Pressable, StyleSheet, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { useIsFocused } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { host } from '@minicode/host';
@@ -19,6 +18,7 @@ import { savePrefs } from '../data/savePrefs';
 import { useSavedMachines } from '../data/machineList';
 import { feedProjects, useFeedIndexes } from '../data/homeFeed';
 import { feedKey, getSessionIndex, type FeedScope, type HomeItem, type SessionIndex } from '../data/sessionIndex';
+import { readProjectCatalog, useWarmDefaultCatalog } from '../data/modelCatalog';
 import { acquireSession, prefetchSession, warmSession } from '../data/sessionStore';
 import { whenIdle } from '../data/storeKit';
 import { traceOpenStart } from '../app/openTrace';
@@ -131,7 +131,7 @@ export function HomeScreen({ navigation }: Props) {
  */
 const PREFETCH_ROWS = 2;
 function usePrefetchTop(items: readonly HomeItem[], enabled: boolean, navigation: Props['navigation']) {
-  const rows = enabled ? items.flatMap(item => item.kind === 'row' ? [`${item.machine}\t${item.session.id}`] : []).slice(0, PREFETCH_ROWS).join('\n') : '';
+  const rows = enabled ? items.flatMap(item => item.kind === 'row' ? [`${item.machine}\t${item.session.id}\t${item.session.projectId}`] : []).slice(0, PREFETCH_ROWS).join('\n') : '';
   useEffect(() => {
     if (!rows) return;
     const cancels: (() => void)[] = [];
@@ -143,7 +143,11 @@ function usePrefetchTop(items: readonly HomeItem[], enabled: boolean, navigation
     const blur = navigation.addListener('blur', stop);
     whenIdle(() => {
       if (!live || !navigation.isFocused()) return;
-      for (const row of rows.split('\n')) { const [machine, id] = row.split('\t'); cancels.push(prefetchSession(machine!, id!)); }
+      for (const row of rows.split('\n')) {
+        const [machine, id, projectId] = row.split('\t');
+        cancels.push(prefetchSession(machine!, id!));
+        if (projectId) void readProjectCatalog(machine!, projectId);
+      }
     });
     return () => { blur(); stop(); };
   }, [rows, navigation]);
@@ -185,7 +189,6 @@ function FeedHome({ navigation }: Pick<Props, 'navigation'>) {
   const [collapsed, setCollapsed] = useState(NO_KEYS);
   const [query, setQuery] = useState('');
   const { search, include } = useHomeSearch(indexes, query, scope);
-  const focused = useIsFocused();
   const [interacting, setInteracting] = useState(false);
   const catchingUp = useCatchUpWash(indexes, scoped);
   const items = useHomeItems(indexes, view, collapsed, query, scope, include, interacting, useSendingSessions(), groupAcrossMachines);
@@ -215,7 +218,13 @@ function FeedHome({ navigation }: Pick<Props, 'navigation'>) {
     return () => { focus(); settled(); release(); };
   }, [navigation]);
   const allLive = scoped.length > 0 && scoped.every(index => index.isLive());
-  usePrefetchTop(items, focused && allLive, navigation);
+  const availableNewProjects = sheetMachine === undefined ? [] : projects.list
+    .filter(entry => entry.machine === sheetMachine && !entry.project.unlisted && !entry.project.archived)
+    .map(entry => entry.project);
+  const rememberedNewProject = sheetMachine === undefined ? undefined : client.newProject(sheetMachine);
+  const defaultNewProject = scope.projectId ?? availableNewProjects.find(project => project.id === rememberedNewProject)?.id ?? availableNewProjects[0]?.id;
+  useWarmDefaultCatalog(sheetMachine, defaultNewProject, defaultNewProject !== undefined);
+  usePrefetchTop(items, allLive, navigation);
   const actions = useMemo<RowActions>(() => ({
     open(session, machine) {
       traceOpenStart(session.id, 'tap');

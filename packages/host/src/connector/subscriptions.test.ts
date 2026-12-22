@@ -257,6 +257,7 @@ describe("connector subscriptions", () => {
     const clock = new Clock();
     let ticks = 0;
     const { connector, open } = setup({
+      deliveryBudgetMs: 8,
       scheduler: {
         now: () => clock.now,
         setTimeout(fn, ms) {

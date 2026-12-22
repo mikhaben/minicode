@@ -42,15 +42,19 @@ export function createIndexes(options: ClientOptions, projects: Client["projects
     return max;
   };
   const adopt = (entry: Entry, next: readonly HostProject[]) => {
-    const active = next.filter(project => !project.archived);
-    const ids = new Set(active.map(project => project.id));
+    const ids = new Set(next.map(project => project.id));
     for (const [id, project] of entry.projects) if (!ids.has(id)) { project.stop(); project.lease.release(); entry.projects.delete(id); }
-    const fresh = active
+    for (const project of next) {
+      if (entry.projects.has(project.id)) {
+        projects.acquire(entry.environmentId, project.id, { priority: project.archived ? 3 : 1, rank: () => projectRank(entry, project.id) }).release();
+      }
+    }
+    const fresh = next
       .filter(project => !entry.projects.has(project.id))
-      .map((project, order) => ({ project, rank: cachedUpdatedAt(entry.environmentId, project.id), order }))
-      .sort((a, b) => b.rank - a.rank || a.order - b.order);
+      .map((project, order) => ({ project, archived: project.archived ? 1 : 0, rank: cachedUpdatedAt(entry.environmentId, project.id), order }))
+      .sort((a, b) => a.archived - b.archived || b.rank - a.rank || a.order - b.order);
     for (const { project } of fresh) {
-      const lease = projects.acquire(entry.environmentId, project.id, { rank: () => projectRank(entry, project.id) });
+      const lease = projects.acquire(entry.environmentId, project.id, { priority: project.archived ? 3 : 1, rank: () => projectRank(entry, project.id) });
       const held = { lease, stop: () => {} };
       entry.projects.set(project.id, held);
       held.stop = lease.subscribe(() => { if (current(entry)) publish(entry); });

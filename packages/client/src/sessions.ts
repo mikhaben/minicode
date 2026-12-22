@@ -108,7 +108,7 @@ function sameHistory(a: SessionHistoryState | undefined, b: SessionHistoryState 
   return a.hasOlder === b.hasOlder && a.loadingOlder === b.loadingOlder && a.firstBlockId === b.firstBlockId && a.error === b.error;
 }
 function historyOf(record: RecordState): SessionHistoryState | undefined {
-  if (record.window === undefined && !record.hasOlder && !record.loadingOlder && record.firstBlockId === undefined && record.olderError === undefined) return undefined;
+  if (!record.hasOlder && !record.loadingOlder && record.olderError === undefined) return undefined;
   return {
     hasOlder: record.hasOlder,
     loadingOlder: record.loadingOlder,

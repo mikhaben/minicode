@@ -109,7 +109,8 @@ test('viewport visibility toggles start and stop watchers without re-rendering s
       <FeedLinkRow viewport={viewport} id="sent"><SentRow /></FeedLinkRow>
       <FeedLinkRow viewport={viewport} id="reply"><ReplyRow /></FeedLinkRow>
     </FeedLinksProvider>);
-    expect(call).not.toHaveBeenCalled();
+    expect(call).toHaveBeenCalledTimes(1);
+    expect(call).toHaveBeenCalledWith('links.preview', { url: doc }, expect.objectContaining({ env: 'machine-a' }));
     const sentBefore = sentRenders;
     const replyBefore = markRowRenders;
     for (let step = 0; step < 5; step++) {
@@ -120,8 +121,7 @@ test('viewport visibility toggles start and stop watchers without re-rendering s
     expect(markRowRenders).toBe(replyBefore);
     expect(otherSpy).not.toHaveBeenCalled();
     expect(call).toHaveBeenCalledTimes(2);
-    expect(call).toHaveBeenCalledWith('links.preview', { url: doc }, expect.objectContaining({ env: 'machine-a' }));
-    expect(call).toHaveBeenCalledWith('inbox.item', { provider: 'github', ref: { cwd: '/synthetic', kind: 'pr', repo: 'acme/app', number: 88 } }, expect.objectContaining({ env: 'machine-a' }));
+    expect(call).toHaveBeenLastCalledWith('inbox.item', { provider: 'github', ref: { cwd: '/synthetic', kind: 'pr', repo: 'acme/app', number: 88 } }, expect.objectContaining({ env: 'machine-a' }));
     await act(async () => viewport.show(['sent', 'reply']));
     await act(async () => {
       resolveDoc({ title: 'Guide' });

@@ -79,12 +79,18 @@ function isSummary(value: unknown): boolean {
 }
 function isList(value: unknown): value is SavedList {
   return record(value) && Array.isArray(value.summaries) && value.summaries.every(isSummary) && optional(value, ['cursor'], 'string')
-    && Array.isArray(value.pinned) && value.pinned.every(id => typeof id === 'string') && optional(value, ['build'], 'string');
+    && Array.isArray(value.pinned) && value.pinned.every(id => typeof id === 'string') && optional(value, ['build', 'pinsDigest'], 'string');
 }
 function savedLists(value: unknown, environmentId: string): SavedLists | undefined {
   if (!record(value) || value.v !== LISTS_VERSION || value.environmentId !== environmentId || !finite(value.savedAt)
+    || !optional(value, ['projectsDigest'], 'string')
     || !Array.isArray(value.projects) || !value.projects.every(isProject) || !record(value.lists) || !Object.values(value.lists).every(isList)) return undefined;
-  return { savedAt: value.savedAt, projects: value.projects as SavedLists['projects'], lists: value.lists as SavedLists['lists'] };
+  return {
+    savedAt: value.savedAt,
+    projects: value.projects as SavedLists['projects'],
+    ...(typeof value.projectsDigest === 'string' ? { projectsDigest: value.projectsDigest } : {}),
+    lists: value.lists as SavedLists['lists'],
+  };
 }
 
 function listFiles(directory: Directory): { file: File; size: number; savedAt: number }[] {
@@ -276,7 +282,14 @@ export function createDiskCaches(options: { appState: AppStateLike; draftEnviron
   const changed = () => { timer ??= setTimeout(flush, DISK_WRITE_DELAY_MS); };
   const listStore = machineStore<SavedLists>({
     folder: 'lists', decode: savedLists, changed,
-    encode: (environmentId, value) => ({ v: LISTS_VERSION, savedAt: value.savedAt, environmentId, projects: value.projects, lists: value.lists }),
+    encode: (environmentId, value) => ({
+      v: LISTS_VERSION,
+      savedAt: value.savedAt,
+      environmentId,
+      projects: value.projects,
+      ...(value.projectsDigest === undefined ? {} : { projectsDigest: value.projectsDigest }),
+      lists: value.lists,
+    }),
     written: (directory, target) => enforceListBudget(directory, target.uri),
   });
   const valueStore = machineStore<SavedValues>({

@@ -2,7 +2,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { createCachedModelCatalogs } from '@minicode/client';
 import { host } from '@minicode/host';
 import { HARNESSES, type HarnessId, type ModelCatalogState } from '@minicode/core';
-import type { HostModelCatalog, HostProject } from '@minicode/protocol';
+import type { HostModelCatalog } from '@minicode/protocol';
 import type { LoadState } from '../app/types';
 import { machineStatus, machineSubscribe, onMachineStatus, reconnectMachine } from '../app/hostRuntime';
 import { machineAccess, machineCaches } from './clientRuntime';
@@ -57,9 +57,9 @@ export function useModelCatalog(env: MachineKey, projectId?: string, load = true
   } };
 }
 
-export function useWarmProjectCatalogs(projects: readonly { machine: MachineKey; project: HostProject }[]) {
-  const wanted = JSON.stringify(projects.map(entry => [entry.machine, entry.project.id]));
+export function useWarmDefaultCatalog(machine: MachineKey | undefined, projectId: string | undefined, ready: boolean) {
   useEffect(() => {
-    for (const [machine, id] of JSON.parse(wanted) as [MachineKey, string][]) void scopeFor(machine, id).load();
-  }, [wanted]);
+    if (!ready || machine === undefined || projectId === undefined) return;
+    void scopeFor(machine, projectId).load();
+  }, [machine, projectId, ready]);
 }
