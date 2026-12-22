@@ -9,6 +9,7 @@ import { projectGroupKey, WORK_SETTLE_MS } from '@minicode/core';
 import { disposeSessionIndexes, feedKey, getSessionIndex, holdSessionIndex, homeRowStatus, placeStatus, SEARCH_DEBOUNCE_MS, type HomeItem, type SessionIndex } from './sessionIndex';
 import { machineCaches } from './clientRuntime';
 import { fakeFileSystem } from '../testing/fakeFileSystem';
+import * as transcriptCache from './transcriptCache';
 import { readTranscript, saveTranscript } from './transcriptCache';
 
 const demo = DEMO;
@@ -919,4 +920,34 @@ test('the saved lists hold daemon data only: no drafts, outbox, operations or co
   expect(text).not.toContain('unsent words');
   expect(text).not.toContain('uncertain-demo');
   client.dispose();
+});
+
+test('openAsk changes at the same revision replace the reused row', () => {
+  const w = resumableLists();
+  const list = w.lists.get('a')!.handlers;
+  const asking: HostSessionSummary = { ...w.summary('a'), openAsk: { kind: 'question', title: 'Ship it?' } };
+  list.event({ kind: 'upsert', session: asking }, 'a1'); frame();
+  expect(w.index.getSummary('a')?.openAsk).toEqual({ kind: 'question', title: 'Ship it?' });
+  list.event({ kind: 'upsert', session: { ...w.summary('a'), openAsk: null } }, 'a2'); frame();
+  expect(w.index.getSummary('a')?.openAsk).toBeNull();
+});
+
+test('archiving an Operator session releases its agents.watching subscription', async () => {
+  const { scheduler, source, open } = await connected('agents');
+  getSessionIndex(demo);
+  await flush(scheduler); frame();
+  expect(open('agents.watching')).toBe(1);
+  await source.call('sessions.update', { projectId: 'project-notes', sessionId: 'agent-operator', archived: true, stopWorking: true });
+  await flush(scheduler); frame();
+  expect(open('agents.watching')).toBe(0);
+});
+
+test('updating one project skips pruning unchanged projects', () => {
+  const w = resumableLists();
+  const prune = jest.spyOn(transcriptCache, 'pruneTranscripts');
+  try {
+    w.lists.get('b')!.handlers.event({ kind: 'upsert', session: { ...w.summary('b'), revision: 2, title: 'Updated B' } }, 'b2');
+    frame();
+    expect(prune.mock.calls.map(call => call[1])).toEqual(['b']);
+  } finally { prune.mockRestore(); }
 });

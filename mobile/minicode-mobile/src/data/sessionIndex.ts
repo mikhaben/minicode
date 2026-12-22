@@ -89,9 +89,10 @@ export interface SessionIndex {
   retry(): void;
 }
 
-type ProjectState = { project: HostProject; rows: Map<string, SessionRow>; fresh: boolean; error?: ListFailure; pendingProject?: HostProject; lease?: Lease<ProjectRows>; stop?: () => void };
+type ProjectState = { project: HostProject; rows: Map<string, SessionRow>; lastRows?: readonly SessionRow[]; fresh: boolean; error?: ListFailure; pendingProject?: HostProject; lease?: Lease<ProjectRows>; stop?: () => void };
 type Watch = { release: () => void; ids: readonly string[] };
 const NO_IDS: readonly string[] = [];
+const NO_SESSION_ROWS: readonly SessionRow[] = [];
 const IDLE_SEARCH: MessageSearch = { query: '', status: 'idle', hits: [], truncated: false };
 const NO_KEYS: ReadonlySet<string> = new Set();
 let serials = 0;
@@ -189,15 +190,26 @@ class Index implements SessionIndex {
     for (const [id, state] of this.states) if (!ids.has(id) && !state.lease) {
       this.states.delete(id); pruneTranscripts(this.machineKey, id, () => false);
     }
+    const rowsByProject = new Map<string, SessionRow[]>();
+    for (const row of snapshot.rows) {
+      const list = rowsByProject.get(row.projectId);
+      if (list) list.push(row);
+      else rowsByProject.set(row.projectId, [row]);
+    }
     for (const project of snapshot.projects) {
       let state = this.states.get(project.id);
       if (!state) { state = { project, rows: new Map(), fresh: false }; this.states.set(project.id, state); }
       state.stop?.(); state.lease?.release(); state.stop = undefined; state.lease = undefined;
       const offered = state.pendingProject ?? project;
       state.project = jsonEqual(state.project, offered) ? state.project : offered;
-      const rows = snapshot.rows.filter(row => row.projectId === project.id);
+      const rows = rowsByProject.get(project.id) ?? NO_SESSION_ROWS;
       const fresh = snapshot.freshProjects.has(project.id);
-      if (fresh || rows.length) this.projectRows(state, rows, fresh);
+      const sameSlice = state.lastRows !== undefined && state.lastRows.length === rows.length && state.lastRows.every((row, index) => row === rows[index]);
+      const freshChanged = state.fresh !== fresh;
+      if ((fresh || rows.length > 0) && (!sameSlice || freshChanged)) {
+        this.projectRows(state, rows, fresh);
+        state.lastRows = rows;
+      }
       state.fresh = fresh;
     }
     const projects = [...snapshot.projects.map(project => this.states.get(project.id)!.project), ...[...this.states.values()].filter(state => state.lease && !ids.has(state.project.id)).map(state => state.project)];
@@ -215,7 +227,8 @@ class Index implements SessionIndex {
       const known = state.rows.get(row.id);
       // A pin is the organization's, not the session's, so pinning leaves the revision unchanged.
       const nextRow = known?.revision === row.revision && known.pinned === row.pinned
-        && known.scheduledResumeAt === row.scheduledResumeAt ? known : row;
+        && known.scheduledResumeAt === row.scheduledResumeAt
+        && known.openAsk?.kind === row.openAsk?.kind && known.openAsk?.title === row.openAsk?.title ? known : row;
       const shown = known && this.rowItems.get(known);
       if (shown && unshownChange(known, nextRow)) this.rowItems.set(nextRow, shown);
       next.set(row.id, nextRow);
@@ -258,6 +271,7 @@ class Index implements SessionIndex {
       if (this.disposed || this.states.get(project.id) !== state || state.lease !== lease) return;
       const snapshot = lease.getSnapshot();
       this.projectRows(state, snapshot.rows, snapshot.fresh);
+      state.lastRows = snapshot.rows;
       state.fresh = snapshot.fresh; state.error = snapshot.error;
       this.syncWatches(); this.changed();
     };
@@ -273,7 +287,7 @@ class Index implements SessionIndex {
    */
   private syncWatches() {
     const wanted = new Set<string>();
-    for (const state of this.states.values()) for (const row of state.rows.values()) if (row.agentMode === 'operator' && !row.parentSessionId) wanted.add(row.id);
+    for (const state of this.states.values()) for (const row of state.rows.values()) if (row.agentMode === 'operator' && !row.parentSessionId && !row.archived) wanted.add(row.id);
     for (const [id, watch] of this.watches) if (!wanted.has(id)) { this.watches.delete(id); watch.release(); }
     for (const id of wanted) {
       if (this.watches.has(id)) continue;

@@ -1,6 +1,6 @@
 import type { HostSession } from '@minicode/protocol';
 import { fakeFileSystem } from '../testing/fakeFileSystem';
-import { clearMachineTranscripts, dropTranscriptState, forgetTranscript, noteLiveSessions, OFFLINE_TRANSCRIPTS, pruneTranscripts, queueTranscript, readTranscript, retainTranscriptsWhile, saveTranscript } from './transcriptCache';
+import { clearMachineTranscripts, dropTranscriptState, forgetTranscript, hasTranscript, MAX_TRANSCRIPT_BYTES, noteLiveSessions, OFFLINE_TRANSCRIPTS, pruneTranscripts, queueTranscript, readTranscript, retainTranscriptsWhile, saveTranscript } from './transcriptCache';
 
 const a = 'machine-a', b = 'machine-b';
 const transcript = (id: string, revision = 1, extra: Partial<HostSession> = {}): HostSession => ({
@@ -169,4 +169,36 @@ test('a copy of another version is never read, and the next save deletes it', ()
   save(a, transcript('s2'), 'c2', 2);
   expect(files()).toHaveLength(1);
   expect(readTranscript(a, 's2')).toMatchObject({ cursor: 'c2' });
+});
+
+test('the transcript index stays cached in memory across repeated reads and prunes', () => {
+  save(a, transcript('s1', 2), 'c1', 1);
+  dropTranscriptState();
+  const indexReads = () => fakeFileSystem.operations().filter(entry => entry.op === 'read' && entry.uri.endsWith('/transcripts/index.json')).length;
+  const before = indexReads();
+  expect(hasTranscript(a, 's1', 2)).toBe(true);
+  expect(hasTranscript(a, 's1', 2)).toBe(true);
+  pruneTranscripts(a, 'project-a', id => id === 's1');
+  expect(readTranscript(a, 's1')?.cursor).toBe('c1');
+  expect(indexReads()).toBe(before + 1);
+});
+
+test('an oversized transcript is rejected before writing any file to disk', () => {
+  save(a, transcript('small'), 'c1', 1);
+  const one = fakeFileSystem.readText(files()[0]!)!.length;
+  jest.replaceProperty(OFFLINE_TRANSCRIPTS, 'bytes', one * 2 + 10);
+  const beforeWrites = fakeFileSystem.operations().filter(entry => entry.op === 'write' && !entry.uri.endsWith('/index.json.tmp')).length;
+  const huge = transcript('huge');
+  huge.session.blocks = Array.from({ length: 40 }, (_, index) => ({ id: `huge-${index}`, role: 'user', text: 'x'.repeat(100) })) as HostSession['session']['blocks'];
+  save(a, huge, 'c2', 2);
+  const afterWrites = fakeFileSystem.operations().filter(entry => entry.op === 'write' && !entry.uri.endsWith('/index.json.tmp')).length;
+  expect(afterWrites).toBe(beforeWrites);
+  expect(readTranscript(a, 'huge')).toBeUndefined();
+  expect(MAX_TRANSCRIPT_BYTES).toBe(4 * 1024 * 1024);
+});
+
+test('optional window metadata persists and restores alongside the transcript', () => {
+  saveTranscript(a, { session: transcript('win', 3), cursor: 'cw', window: { hasOlder: true, firstBlockId: 'win-1' } }, 10);
+  dropTranscriptState();
+  expect(readTranscript(a, 'win')).toMatchObject({ cursor: 'cw', savedAt: 10, window: { hasOlder: true, firstBlockId: 'win-1' } });
 });

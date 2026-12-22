@@ -1,6 +1,8 @@
 import 'expo';
 import '../../app/runtime';
+import { type ContextType } from 'react';
 import { StyleSheet, Text, type ViewStyle } from 'react-native';
+import { NavigationContext } from '@react-navigation/native';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { configureHost } from '@minicode/host';
 import { createManualScheduler, createMockHost } from '@minicode/host/mock';
@@ -404,4 +406,31 @@ test("a project header's Done count is its unseen finished rows only", async () 
   } as unknown as SessionIndex;
   const header = homeItems([index], { archived: false, view: 'projects', collapsed: new Set(), query: '' }).find(item => item.kind === 'header');
   expect(header?.kind === 'header' && header.counts).toEqual({ total: 6, needs: 2, working: 1, done: 2 });
+});
+
+test('navigation blur releases a held touch interaction when the screen freezes without touchEnd', async () => {
+  const source = createMockHost({ scenario: 'demo', scheduler: createManualScheduler() });
+  configureHost(source);
+  const project = (await source.call('projects.list', {}))[0]!;
+  const session = (await source.call('sessions.list', { projectId: project.id }))[0]!;
+  const change = jest.fn();
+  const listeners = new Map<string, Set<() => void>>();
+  const navigation = {
+    isFocused: () => true,
+    addListener: (event: string, listener: () => void) => {
+      const set = listeners.get(event) ?? new Set();
+      set.add(listener);
+      listeners.set(event, set);
+      return () => { set.delete(listener); };
+    },
+  };
+  const items: HomeItem[] = [{ kind: 'row', key: session.id, machine: M, session, fresh: true }];
+  await render(<NavigationContext.Provider value={navigation as unknown as ContextType<typeof NavigationContext>}>
+    <ThemeProvider><MotionProvider><SessionList projects={new Map()} contentStyle={{}} testID="held-blur-list"
+      onInteractionChange={change} actions={{ open: jest.fn(), menu: jest.fn(), archive: jest.fn(async () => true) }} items={items} /></MotionProvider></ThemeProvider>
+  </NavigationContext.Provider>);
+  await fireEvent(screen.getByTestId('held-blur-list'), 'touchStart');
+  expect(change).toHaveBeenLastCalledWith(true);
+  await act(async () => { for (const listener of [...listeners.get('blur') ?? []]) listener(); });
+  expect(change).toHaveBeenLastCalledWith(false);
 });

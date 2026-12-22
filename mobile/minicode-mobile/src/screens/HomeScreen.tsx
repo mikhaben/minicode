@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Pressable, StyleSheet, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
+import { useIsFocused } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { host } from '@minicode/host';
@@ -18,7 +19,6 @@ import { savePrefs } from '../data/savePrefs';
 import { useSavedMachines } from '../data/machineList';
 import { feedProjects, useFeedIndexes } from '../data/homeFeed';
 import { feedKey, getSessionIndex, type FeedScope, type HomeItem, type SessionIndex } from '../data/sessionIndex';
-import { useWarmProjectCatalogs } from '../data/modelCatalog';
 import { acquireSession, prefetchSession, warmSession } from '../data/sessionStore';
 import { whenIdle } from '../data/storeKit';
 import { traceOpenStart } from '../app/openTrace';
@@ -27,7 +27,7 @@ import { addProjectMachine } from '../features/addProject';
 import { font, radius, size, space } from '../theme/type';
 import { useStyles, useTheme } from '../theme/ThemeProvider';
 import { Button } from '../ui/Button';
-import { useConnectionBanner, useListFailureBanner } from '../ui/ConnectionBanner';
+import { useConnectionBanner, useConnectionBannerVisible, useListFailureBanner } from '../ui/ConnectionBanner';
 import { LoadingState } from '../ui/LoadingState';
 import { Unreachable } from '../ui/MachineGate';
 import { EmptyState } from '../ui/EmptyState';
@@ -70,20 +70,32 @@ function useReminders(machines: readonly MachineKey[], navigation: Props['naviga
   useEffect(() => {
     const stops = (list ? list.split('\n') : []).map(machine => {
       let abort: AbortController | undefined;
-      const load = () => {
-        if (machineStatus(machine).kind !== 'open') return;
+      let inFlight = false;
+      const cancel = () => {
+        abort?.abort();
+        abort = undefined;
+        inFlight = false;
+      };
+      const load = (force = false) => {
+        if (!navigation.isFocused() || machineStatus(machine).kind !== 'open') return;
+        if (inFlight && !force) return;
         abort?.abort();
         const current = abort = new AbortController();
+        inFlight = true;
         host.call('reminders.list', {}, { env: machine, signal: current.signal }).then(rows => {
+          if (abort === current) inFlight = false;
           if (!current.signal.aborted) setReminders(previous => new Map(previous).set(machine, rows));
-        }, () => {});
+        }, () => {
+          if (abort === current) inFlight = false;
+        });
       };
       load();
       const stop = onMachineStatus(machine, status => { if (status.kind === 'open') load(); });
-      const focus = navigation.addListener('focus', load);
+      const focus = navigation.addListener('focus', () => load());
+      const blur = navigation.addListener('blur', cancel);
       const active = AppState.addEventListener('change', state => { if (state === 'active') load(); });
-      const notifications = machineSubscribe('notifications', {}, { snapshot() {}, event: load }, machine);
-      return () => { abort?.abort(); stop(); focus(); active.remove(); notifications.close(); };
+      const notifications = machineSubscribe('notifications', {}, { snapshot() {}, event: () => load(true) }, machine);
+      return () => { cancel(); stop(); focus(); blur(); active.remove(); notifications.close(); };
     });
     return () => { for (const stop of stops) stop(); };
   }, [list, version, navigation]);
@@ -117,19 +129,24 @@ export function HomeScreen({ navigation }: Props) {
  * needs-you first, then the most recent, the rows a phone user opens most. Three keeps two of the
  * five closed-session slots (`CLOSED_SESSIONS`) for chats opened from search or notes.
  */
-const PREFETCH_ROWS = 3;
-function usePrefetchTop(items: readonly HomeItem[]) {
-  const rows = items.flatMap(item => item.kind === 'row' ? [`${item.machine}\t${item.session.id}`] : []).slice(0, PREFETCH_ROWS).join('\n');
+const PREFETCH_ROWS = 2;
+function usePrefetchTop(items: readonly HomeItem[], enabled: boolean, navigation: Props['navigation']) {
+  const rows = enabled ? items.flatMap(item => item.kind === 'row' ? [`${item.machine}\t${item.session.id}`] : []).slice(0, PREFETCH_ROWS).join('\n') : '';
   useEffect(() => {
     if (!rows) return;
     const cancels: (() => void)[] = [];
     let live = true;
+    const stop = () => {
+      live = false;
+      for (const cancel of cancels.splice(0)) cancel();
+    };
+    const blur = navigation.addListener('blur', stop);
     whenIdle(() => {
-      if (!live) return;
+      if (!live || !navigation.isFocused()) return;
       for (const row of rows.split('\n')) { const [machine, id] = row.split('\t'); cancels.push(prefetchSession(machine!, id!)); }
     });
-    return () => { live = false; for (const cancel of cancels) cancel(); };
-  }, [rows]);
+    return () => { blur(); stop(); };
+  }, [rows, navigation]);
 }
 
 const NO_RETRY = () => {};
@@ -168,11 +185,11 @@ function FeedHome({ navigation }: Pick<Props, 'navigation'>) {
   const [collapsed, setCollapsed] = useState(NO_KEYS);
   const [query, setQuery] = useState('');
   const { search, include } = useHomeSearch(indexes, query, scope);
+  const focused = useIsFocused();
   const [interacting, setInteracting] = useState(false);
-  useCatchUpWash(indexes, scoped);
+  const catchingUp = useCatchUpWash(indexes, scoped);
   const items = useHomeItems(indexes, view, collapsed, query, scope, include, interacting, useSendingSessions(), groupAcrossMachines);
   const projects = feedProjects(indexes);
-  useWarmProjectCatalogs(projects.list);
   const [reminders, firedReminders, reloadReminders] = useReminders(indexes.map(index => index.machineKey), navigation);
   const selected = scope.machine === undefined || scope.projectId === undefined ? undefined : projects.byKey.get(projectGroupKey(scope.machine, scope.projectId));
   const sheetMachine = scope.machine ?? fallback;
@@ -197,7 +214,8 @@ function FeedHome({ navigation }: Pick<Props, 'navigation'>) {
     const settled = navigation.addListener('transitionEnd', release);
     return () => { focus(); settled(); release(); };
   }, [navigation]);
-  usePrefetchTop(items);
+  const allLive = scoped.length > 0 && scoped.every(index => index.isLive());
+  usePrefetchTop(items, focused && allLive, navigation);
   const actions = useMemo<RowActions>(() => ({
     open(session, machine) {
       traceOpenStart(session.id, 'tap');
@@ -257,6 +275,9 @@ function FeedHome({ navigation }: Pick<Props, 'navigation'>) {
   const unreachable = !searching && items.length === 0 && lone !== undefined && loneState !== undefined && UNREACHABLE.has(loneState.state.kind) ? { machine: lone, ...loneState } : undefined;
   useConnectionBanner(unreachable ? NO_KEYS_LIST : bannerMachines);
   useListFailureBanner(listFailed?.[1].error && { machine: listFailed[0].machineKey, info: listFailureBanner(listFailed[1].error, nameOf(listFailed[0].machineKey)) });
+  const bannerVisible = useConnectionBannerVisible();
+  const syncing = (items.length > 0 || loaded) && !unreachable && !(items.length === 0 && failure) && !bannerVisible
+    && (catchingUp || scoped.some(index => !index.isLive() && !unanswering.has(index.machineKey)));
   const header = <View>
     {(searching || items.length > 0) && <View style={styles.searchRow}>
       <View style={styles.search}>
@@ -289,9 +310,9 @@ function FeedHome({ navigation }: Pick<Props, 'navigation'>) {
       reminders={reminders} onToggle={toggle} onInteractionChange={setInteracting} header={header} empty={empty}
       footer={note ? <StateView message={note.text} loading={note.loading} onRetry={note.retry ? () => { for (const index of scoped) index.searchMessages(query, scope.projectId); } : undefined} /> : null}
       contentStyle={{ paddingTop: top, paddingHorizontal: space.sm, paddingBottom: floatBottom(insets) + size.fab + space.lg }}
-      testID="home-list" onLayout={hideSplash} resetKey={`${view}\n${query.trim()}`} />
+      testID="home-list" onLayout={hideSplash} resetKey={`${view}\n${scope.machine ?? ''}\n${scope.projectId ?? ''}\n${query.trim()}`} />
     <HomeHeader title={selected ? projectTitle(selected) : 'All projects'} project={selected} {...(headerMachine === undefined ? {} : { machineKey: headerMachine })} machineName={headerMachine === undefined ? 'All machines' : nameOf(headerMachine)}
-      automationsMachine={sheetMachine} onTitle={() => { void pickProject(); }}
+      syncing={syncing} automationsMachine={sheetMachine} onTitle={() => { void pickProject(); }}
       onAutomations={() => navigation.push('Automations')} onNotes={() => navigation.push('Notes')} onSettings={() => navigation.push('Settings')} />
     <Fab label="New session" onPress={() => {
       if (sheetMachine === undefined) return;
@@ -309,11 +330,11 @@ function FeedHome({ navigation }: Pick<Props, 'navigation'>) {
  * Home's header (mockup `.hrow`, app.js:262-264): the project title button, then Automations (with
  * a red dot when an automation's latest run failed on the machine, D81), Notes and Settings, on the top band.
  */
-function HomeHeader({ title, project, machineKey, machineName, automationsMachine, onTitle, onAutomations, onNotes, onSettings }: {
-  title: string; project?: HostProject; machineKey?: MachineKey; machineName?: string; automationsMachine?: MachineKey; onTitle?: () => void; onAutomations: () => void; onNotes: () => void; onSettings: () => void;
+function HomeHeader({ title, project, machineKey, machineName, syncing = false, automationsMachine, onTitle, onAutomations, onNotes, onSettings }: {
+  title: string; project?: HostProject; machineKey?: MachineKey; machineName?: string; syncing?: boolean; automationsMachine?: MachineKey; onTitle?: () => void; onAutomations: () => void; onNotes: () => void; onSettings: () => void;
 }) {
   return <PageHeader title="Home" onTitle={onTitle} titleLabel={machineName ? `${title}, ${machineName}` : title} titleHint="Choose a project or machine"
-    subtitle={machineName ? <ScopeLabel project={project} name={title} {...(machineKey === undefined ? {} : { machineKey })} machineName={machineName} chevron /> : undefined}
+    subtitle={machineName ? <ScopeLabel project={project} name={title} {...(machineKey === undefined ? {} : { machineKey })} machineName={machineName} syncing={syncing} chevron /> : undefined}
     trailing={<>
       {automationsMachine ? <AutomationsButton machine={automationsMachine} onPress={onAutomations} /> : <HeaderButton icon="automation" label="Automations" onPress={onAutomations} />}
       <HeaderButton icon="note2" label="Notes" onPress={onNotes} />

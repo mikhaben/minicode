@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, type ReactElement } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, type ReactElement } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
+import { NavigationContext } from '@react-navigation/native';
 import { FlashList, type FlashListRef, type ListRenderItemInfo } from '@shopify/flash-list';
 import type { ThemeTokens } from '@minicode/theme';
 import type { HostProject } from '@minicode/protocol';
@@ -40,13 +41,26 @@ function pinnedItem(item: HomeItem, last: boolean): PinnedItem {
 /** Filtered index items, in the same virtualized rows on Home and Archived. Screens own their query and empty-state copy. */
 export function SessionList({ items, projects, actions, machineNames, showRowMachines = false, archived = false, reminders, onToggle, header, empty, footer, contentStyle, testID, onLayout, onInteractionChange, resetKey }: Props) {
   const styles = useStyles(makeStyles);
+  const navigation = useContext(NavigationContext);
   const interaction = useRef({ touching: false, dragging: false, momentum: false });
   const interact = useCallback((kind: keyof typeof interaction.current, active: boolean) => {
     interaction.current[kind] = active;
     const state = interaction.current;
     onInteractionChange?.(state.touching || state.dragging || state.momentum);
   }, [onInteractionChange]);
+  const resetInteraction = useCallback(() => {
+    const state = interaction.current;
+    if (!state.touching && !state.dragging && !state.momentum) return;
+    interaction.current = { touching: false, dragging: false, momentum: false };
+    onInteractionChange?.(false);
+  }, [onInteractionChange]);
   useEffect(() => () => onInteractionChange?.(false), [onInteractionChange]);
+  useEffect(() => {
+    if (!navigation) return;
+    const blur = navigation.addListener('blur', resetInteraction);
+    const focus = navigation.addListener('focus', resetInteraction);
+    return () => { blur(); focus(); };
+  }, [navigation, resetInteraction]);
   const list = useRef<FlashListRef<ListItem>>(null);
   // The list keeps its offset as the data changes, which leaves a new query's results scrolled part
   // way down; a new list starts at its top instead.

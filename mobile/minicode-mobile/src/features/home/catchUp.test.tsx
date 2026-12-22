@@ -106,3 +106,33 @@ test('a dropped machine is quiet for 2 s, then one Reconnecting pill that stays 
   expect(screen.queryByLabelText(/^Demo is offline/)).not.toBeOnTheScreen();
   expect(screen.queryByTestId('banner-pill')).not.toBeOnTheScreen();
 });
+
+test('the header sync spinner shows during quiet catch-up and hides once live or when a floating connection banner appears', async () => {
+  const { scheduler, source, pings } = await launch();
+  await settle(scheduler, 5_000);
+  expect(row('Review atlas-api · 7')).toBeOnTheScreen();
+  expect(screen.getByTestId('scope-sync-spinner')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Updating')).toBeOnTheScreen();
+  await answer(pings);
+  expect(screen.queryByTestId('scope-sync-spinner')).not.toBeOnTheScreen();
+
+  await appState('background', 'active');
+  expect(screen.getByTestId('scope-sync-spinner')).toBeOnTheScreen();
+  await answer(pings);
+  expect(screen.queryByTestId('scope-sync-spinner')).not.toBeOnTheScreen();
+
+  await act(async () => { source.simulateReconnect(); jest.advanceTimersByTime(16); });
+  await act(async () => { jest.advanceTimersByTime(CONNECTING_SHOWN_AFTER_MS - 17); });
+  expect(screen.queryByTestId('banner-pill')).not.toBeOnTheScreen();
+  expect(screen.getByTestId('scope-sync-spinner')).toBeOnTheScreen();
+
+  await act(async () => { jest.advanceTimersByTime(1); });
+  expect(screen.getByTestId('banner-pill')).toBeOnTheScreen();
+  expect(screen.queryByTestId('scope-sync-spinner')).not.toBeOnTheScreen();
+
+  await settle(scheduler);
+  await act(async () => { jest.advanceTimersByTime(CONNECTING_SHOWN_FOR_MS); });
+  await answer(pings);
+  expect(screen.queryByTestId('banner-pill')).not.toBeOnTheScreen();
+  expect(screen.queryByTestId('scope-sync-spinner')).not.toBeOnTheScreen();
+});
