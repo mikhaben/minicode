@@ -497,7 +497,10 @@ async fn mark_seen_on_evicted_session_updates_seen_at_without_inserting_blockles
     rig.seed_session(seeded).await;
     let mut events = rig.core.events.subscribe();
 
-    assert!(!rig.inspect(|core| core.state.sessions.contains_key("evicted")).await);
+    assert!(
+        !rig.inspect(|core| core.state.sessions.contains_key("evicted"))
+            .await
+    );
 
     let summary = rig
         .core

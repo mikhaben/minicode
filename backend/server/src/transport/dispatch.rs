@@ -32,7 +32,7 @@ pub(crate) struct Pending {
 }
 
 fn request_lane(method: &str, is_command: bool) -> FrameLane {
-    if is_command || method == BackendPing::NAME {
+    if is_command || method == BackendPing::NAME || method == AuthDevicesRevoke::NAME {
         FrameLane::ControlOrP0
     } else {
         FrameLane::Priority(Priority::P2)
@@ -332,7 +332,11 @@ async fn answer(conn: &Conn, id: u64, outcome: Result<Value, BackendError>) {
 }
 
 async fn relay_pieces(conn: &Conn, id: u64, pieces: Vec<String>, last: bool) -> bool {
-    let Some(priority) = conn.pending().get(&id).map(|pending| pending.lane.priority()) else {
+    let Some(priority) = conn
+        .pending()
+        .get(&id)
+        .map(|pending| pending.lane.priority())
+    else {
         return false;
     };
     let Some(messages) = conn.out.prepare_pieces(pieces).await else {

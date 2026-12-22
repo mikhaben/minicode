@@ -21,7 +21,9 @@ pub mod process {
 pub mod internals {
     pub mod outbound {
         pub use crate::transport::outbound::{
-            MULTIPLEXED_PART_BYTES, Outbound, Resume, SubFrame, SubState,
+            CONTROL_BYTES, DEFLATE_THRESHOLD, FrameLane, MOBILE_MULTIPLEXED_PART_BYTES,
+            MULTIPLEXED_PART_BYTES, Outbound, Priority, Resume, SubFrame, SubState, Traffic,
+            topic_priority,
         };
         pub use crate::transport::subscription::next_local;
     }

@@ -557,13 +557,16 @@ impl Sub {
             ));
         }
         if !relay.complete() {
-            return self.queue_pieces(encode_parts(out), None, credit, boot).await;
+            return self
+                .queue_pieces(encode_parts(out), None, credit, boot)
+                .await;
         }
         let Some(cursor) = relay.cursor() else {
             return self.relay_broken("a forwarded item has no cursor".to_owned());
         };
         *parts = None;
-        self.queue_pieces(encode_parts(out), Some(cursor), credit, boot).await
+        self.queue_pieces(encode_parts(out), Some(cursor), credit, boot)
+            .await
     }
 
     async fn queue_pieces(

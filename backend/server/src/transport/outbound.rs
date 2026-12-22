@@ -27,7 +27,7 @@ pub(crate) const STREAM_WINDOW_BYTES: usize = 256 * 1024;
 
 pub const MULTIPLEXED_PART_BYTES: usize = 512 * 1024;
 pub const MOBILE_MULTIPLEXED_PART_BYTES: usize = 64 * 1024;
-const CONTROL_BYTES: usize = 64 * 1024;
+pub const CONTROL_BYTES: usize = 64 * 1024;
 
 pub(crate) fn part_bytes_for(kind: ClientKind) -> usize {
     if kind == ClientKind::Mobile {
@@ -37,14 +37,14 @@ pub(crate) fn part_bytes_for(kind: ClientKind) -> usize {
     }
 }
 
-const DEFLATE_THRESHOLD: usize = 1024;
+pub const DEFLATE_THRESHOLD: usize = 1024;
 
 const DEFLATE_LEVEL: u32 = 3;
 
 const DEFLATE_OFFLOAD_BYTES: usize = 16 * 1024;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub(crate) enum Priority {
+pub enum Priority {
     P0 = 0,
     P1 = 1,
     P2 = 2,
@@ -69,7 +69,7 @@ impl Priority {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum FrameLane {
+pub enum FrameLane {
     ControlOrP0,
     Priority(Priority),
 }
@@ -83,7 +83,7 @@ impl FrameLane {
     }
 }
 
-pub(crate) fn topic_priority(topic: &str) -> Priority {
+pub fn topic_priority(topic: &str) -> Priority {
     match topic {
         "session" => Priority::P0,
         "projects" | "sessions.list" | "pins" | "client.requests" | "backend.status" => {
@@ -119,7 +119,7 @@ impl Default for SubState {
 }
 
 impl SubState {
-    pub(crate) fn new(priority: Priority) -> Self {
+    pub fn new(priority: Priority) -> Self {
         Self {
             priority,
             queued: AtomicUsize::new(0),
@@ -265,7 +265,7 @@ struct Sent {
 }
 
 #[derive(Default, Clone, Copy)]
-pub(crate) struct Traffic {
+pub struct Traffic {
     pub frames_in: u64,
     pub bytes_in: u64,
     pub frames_out: u64,
@@ -304,7 +304,7 @@ impl Outbound {
         Self::start_with_part_bytes(sink, closed, multiplexed, MULTIPLEXED_PART_BYTES, deflate)
     }
 
-    pub(crate) fn start_with_part_bytes<S>(
+    pub fn start_with_part_bytes<S>(
         sink: S,
         closed: CancellationToken,
         multiplexed: bool,
@@ -347,7 +347,7 @@ impl Outbound {
         self.frame_at(frame, default_frame_lane(frame));
     }
 
-    pub(crate) fn frame_at(&self, frame: &ServerFrame, lane: FrameLane) {
+    pub fn frame_at(&self, frame: &ServerFrame, lane: FrameLane) {
         let request = match frame {
             ServerFrame::Res { id, .. } => Some(*id),
             _ => None,
@@ -363,7 +363,7 @@ impl Outbound {
         );
     }
 
-    pub(crate) async fn prepare_text(&self, text: String) -> Option<VecDeque<Message>> {
+    pub async fn prepare_text(&self, text: String) -> Option<VecDeque<Message>> {
         let texts = split_text(text, self.multiplexed, self.part_bytes);
         match prepare_messages(texts, self.deflate).await {
             Ok(messages) => Some(messages),
@@ -393,7 +393,7 @@ impl Outbound {
         self.closed.cancel();
     }
 
-    pub(crate) fn frame_prepared(
+    pub fn frame_prepared(
         &self,
         request: Option<u64>,
         lane: FrameLane,
@@ -470,7 +470,7 @@ impl Outbound {
         self.waiting.load(Ordering::Acquire) != 0
     }
 
-    pub(crate) fn traffic(&self, received: Traffic) -> Traffic {
+    pub fn traffic(&self, received: Traffic) -> Traffic {
         Traffic {
             frames_out: self.sent.frames.load(Ordering::Acquire),
             bytes_out: self.sent.bytes.load(Ordering::Acquire),
@@ -806,7 +806,3 @@ impl<S: Sink<Message> + Unpin> Socket<S> {
         true
     }
 }
-
-#[cfg(test)]
-#[path = "outbound_tests.rs"]
-mod tests;

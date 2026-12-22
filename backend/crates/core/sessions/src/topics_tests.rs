@@ -365,7 +365,11 @@ async fn sessions_list_known_handles_scheduled_resume_set_unchanged_and_cleared_
     let (cleared, _) = open_params(&handler, known, Some(gained.cursor)).await;
     assert!(cleared.data.to_value().is_array());
     assert_eq!(cleared.data.to_value()[0]["id"], "one");
-    assert!(cleared.data.to_value()[0].get("scheduledResumeAt").is_none());
+    assert!(
+        cleared.data.to_value()[0]
+            .get("scheduledResumeAt")
+            .is_none()
+    );
 }
 
 #[tokio::test]

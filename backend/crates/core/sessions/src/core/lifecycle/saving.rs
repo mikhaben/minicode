@@ -19,6 +19,7 @@ impl SessionCore {
             })
             .await?;
             if let Some((summary, value)) = summary {
+                self.track_cold_usage_limit(session_id, &value);
                 self.events.publish(SessionEvent::Changed {
                     session_id: SessionId(session_id.to_owned()),
                     app: value.app,

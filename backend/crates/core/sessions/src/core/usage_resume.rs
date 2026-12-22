@@ -200,7 +200,44 @@ impl UsageResumes {
     }
 }
 
+struct UsageSnapshot {
+    archived: bool,
+    idle: bool,
+    carried: bool,
+    resumes: bool,
+    armed_reset: Option<i64>,
+    has_limit: bool,
+    needs_lookup: bool,
+    run_id: Option<String>,
+    provider: Option<AccountProvider>,
+}
+
 impl SessionCore {
+    fn usage_provider(&self, harness: &minicode_protocol::HarnessId) -> Option<AccountProvider> {
+        self.state
+            .harnesses
+            .get(harness)
+            .and_then(|harness| harness.account_provider)
+            .and_then(|name| serde_json::from_value(serde_json::Value::from(name)).ok())
+            .filter(|provider| *provider != AccountProvider::Unknown)
+    }
+
+    fn usage_snapshot(&self, value: &HostSession, idle: bool, carried: bool) -> UsageSnapshot {
+        let limited = value.session.usage_limit.as_ref();
+        UsageSnapshot {
+            archived: value.archived,
+            idle,
+            carried,
+            resumes: resumes(value),
+            armed_reset: armed(value),
+            has_limit: limited.is_some(),
+            needs_lookup: limited
+                .is_some_and(|limit| limit.resets_at.is_none() && limit.account_block.is_none()),
+            run_id: value.run_id.clone(),
+            provider: self.usage_provider(&value.session.harness),
+        }
+    }
+
     pub(super) async fn auto_resume_at_reset_enabled(&self) -> bool {
         self.settings
             .values(vec![SettingKey::SessionsAutoResumeAtReset])
@@ -226,39 +263,45 @@ impl SessionCore {
     }
 
     pub(super) fn track_usage_limit(&mut self, session_id: &str) {
-        if let Some(state) = self.state.sessions.get(session_id) {
-            let value = &state.value;
-            if !value.archived && value.session.usage_limit.is_some() && !resumes(value) {
-                self.usage.recoverable.insert(session_id.to_owned());
-            } else {
-                self.usage.recoverable.remove(session_id);
-            }
+        let Some(snapshot) = self.state.sessions.get(session_id).map(|state| {
+            let idle = state.run.is_none() && state.value.status != SessionStatus::Running;
+            self.usage_snapshot(&state.value, idle, state.unknown_reset_auto_guard)
+        }) else {
+            return;
+        };
+        self.track_usage_limit_snapshot(session_id, snapshot);
+    }
+
+    pub(super) fn track_cold_usage_limit(&mut self, session_id: &str, value: &HostSession) {
+        let idle = value.status != SessionStatus::Running;
+        let snapshot = self.usage_snapshot(value, idle, false);
+        self.track_usage_limit_snapshot(session_id, snapshot);
+    }
+
+    fn track_usage_limit_snapshot(&mut self, session_id: &str, snapshot: UsageSnapshot) {
+        if !snapshot.archived && snapshot.has_limit && !snapshot.resumes {
+            self.usage.recoverable.insert(session_id.to_owned());
+        } else {
+            self.usage.recoverable.remove(session_id);
         }
         if self.rotation_blocks_resume(session_id) {
             return;
         }
-        let Some(state) = self.state.sessions.get(session_id) else {
-            return;
-        };
-        let value = &state.value;
-        let idle = state.run.is_none() && value.status != SessionStatus::Running;
-        let limited = value.session.usage_limit.as_ref();
-        if limited.is_none() {
+        if !snapshot.has_limit {
             self.usage.looked_up.remove(session_id);
         }
-        if idle
-            && limited
-                .is_some_and(|limit| limit.resets_at.is_none() && limit.account_block.is_none())
-        {
-            self.look_up_reset(session_id);
+        if snapshot.idle && snapshot.needs_lookup {
+            self.look_up_reset_with(
+                session_id,
+                snapshot.run_id,
+                snapshot.provider,
+                snapshot.carried,
+            );
         }
         if self.rotation_blocks_resume(session_id) {
             return;
         }
-        let Some(state) = self.state.sessions.get(session_id) else {
-            return;
-        };
-        let Some(resets_at) = armed(&state.value) else {
+        let Some(resets_at) = snapshot.armed_reset else {
             self.usage.waits.remove(session_id);
             return;
         };
@@ -266,7 +309,7 @@ impl SessionCore {
         let kept = current.is_some_and(|wait| {
             wait.resets_at == resets_at && (wait.spent || wait.timer.is_some())
         });
-        if kept || !idle || self.state.closing {
+        if kept || !snapshot.idle || self.state.closing {
             if !kept {
                 let wait = Wait {
                     resets_at,
@@ -353,27 +396,20 @@ impl SessionCore {
         }
     }
 
-    fn look_up_reset(&mut self, session_id: &str) {
+    fn look_up_reset_with(
+        &mut self,
+        session_id: &str,
+        run_id: Option<String>,
+        provider: Option<AccountProvider>,
+        carried: bool,
+    ) {
         if self.rotation_blocks_resume(session_id) {
             return;
         }
-        let Some(state) = self.state.sessions.get(session_id) else {
-            return;
-        };
-        let session = &state.value.session;
-        let run_id = state.value.run_id.clone();
         if self.usage.looked_up.get(session_id) == Some(&run_id) {
             return;
         }
-        let provider = self
-            .state
-            .harnesses
-            .get(&session.harness)
-            .and_then(|harness| harness.account_provider)
-            .and_then(|name| serde_json::from_value(serde_json::Value::from(name)).ok())
-            .filter(|provider| *provider != AccountProvider::Unknown);
         let lookup = self.usage_resets.as_ref().map(Arc::clone).zip(provider);
-        let carried = state.unknown_reset_auto_guard;
         if lookup.is_none() && !carried {
             return;
         }

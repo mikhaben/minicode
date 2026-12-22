@@ -51,10 +51,9 @@ impl TopicHandler for SessionHandler {
         }
         let owner = ctx.owner(app.as_ref())?;
         let key = session_id.clone();
-        let found = SessionStore::read_interactive(&self.store, move |conn| {
-            SessionStore::app(conn, &key)
-        })
-        .await?;
+        let found =
+            SessionStore::read_interactive(&self.store, move |conn| SessionStore::app(conn, &key))
+                .await?;
         if found.is_some_and(|found| found != owner) {
             return Err(SessionError::SessionNotFound(session_id).into());
         }

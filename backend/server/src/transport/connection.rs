@@ -106,7 +106,8 @@ impl Conn {
         lane: FrameLane,
         outcome: Result<Value, BackendError>,
     ) {
-        self.out.frame_at(&ServerFrame::res(id, self.outcome(id, outcome)), lane);
+        self.out
+            .frame_at(&ServerFrame::res(id, self.outcome(id, outcome)), lane);
     }
 
     fn cancel(&self, id: u64) {

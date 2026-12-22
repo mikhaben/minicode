@@ -8,7 +8,7 @@ use tokio::sync::{mpsc, oneshot};
 
 use super::super::agents::grants::TurnGrant;
 use super::super::attributes::{self, AttributePatch};
-use super::super::decide::{SessionState, fields_changed, stamp_stopped_by};
+use super::super::decide::{fields_changed, stamp_stopped_by};
 use super::super::delete::{self, Deleted, subtree};
 use super::super::errors::SessionError;
 use super::super::metadata::SessionPatch;
