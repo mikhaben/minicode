@@ -206,7 +206,19 @@ impl Render for General {
             .child(SettingsGroup::new(super::look(cx)).title("Alerts").description("How Minicode reaches you while you are looking somewhere else.")
                 .row(super::toggle(&self.reveal,"sounds", "Sounds", prefs.sounds, false, cx, |page, on, cx| page.sounds(on, cx)).description("Short cues for project activity, and finished turns. Choose project notification categories in Inbox settings. Switches and Copy on a finished turn also play."))
                 .row(notifications_row)
-                .rows(alert_rows))
+                .rows(alert_rows)
+                .row(
+                    super::toggle(
+                        &self.reveal,
+                        "suppress-async-ask-notices",
+                        "Suppress async question and decision notifications",
+                        prefs.suppress_async_ask_notices,
+                        false,
+                        cx,
+                        |page, on, cx| page.flag(local::SUPPRESS_ASYNC_ASK_NOTICES, on, cx),
+                    )
+                    .description("Hides in-app alerts for sticky questions and decisions. Sidebar badges stay visible."),
+                ))
             .child(SettingsGroup::new(super::look(cx)).title("Workspace").description("Project navigation and quick access.")
                 .row(super::toggle(&self.reveal,"notes", "Notes", prefs.notes, false, cx, |page, on, cx| page.flag(local::NOTES, on, cx)).description("A global markdown notebook on the project rail. Save a finished turn from the transcript, then mention it later with @note or add it to chat."))
                 .when(cfg!(target_os = "macos"), |group| group.row(super::toggle(&self.reveal,"quick-composer", "Quick composer", prefs.quick_composer, false, cx, |page, on, cx| page.flag(local::QUICK_COMPOSER, on, cx)).description(format!("Press {shortcut} in any app to float a prompt over it and start a session without switching to Minicode. Change the shortcut in Keybindings. Return starts it in the background; ⌘Return starts it and brings the session forward.")))))
@@ -274,5 +286,45 @@ mod tests {
             .expect("a recorded time");
         assert!(at >= before);
         assert!(Local::load(&store).sounds);
+    }
+
+    #[gpui::test]
+    fn suppress_async_ask_notifications_starts_off_stays_visible_and_persists(
+        cx: &mut TestAppContext,
+    ) {
+        let fixture = Fixture::new(cx);
+        let store = cx.read(|cx| cx.global::<SettingsRuntime>().store.clone());
+        let (page, cx) =
+            cx.add_window_view(|_, cx| General::new(fixture.machine.clone(), store.clone(), cx));
+        until(cx, "app settings arrive", |cx| {
+            page.read(cx).data.read(cx).app_loaded
+        });
+        page.update(cx, |page, cx| page.notifications(false, cx));
+        until(cx, "os notifications off", |cx| {
+            let data = page.read(cx).data.read(cx);
+            !data.values().app.notifications_enabled && !data.disabled("notifications.enabled", cx)
+        });
+        cx.run_until_parked();
+        assert!(!Local::load(&store).suppress_async_ask_notices);
+        assert!(!cx.read(|cx| cx.global::<Local>().suppress_async_ask_notices));
+        let toggle = cx
+            .debug_bounds("suppress-async-ask-notices")
+            .expect("suppress async ask switch remains visible when OS notifications are off");
+        cx.simulate_click(toggle.center(), Modifiers::none());
+        cx.run_until_parked();
+        assert!(Local::load(&store).suppress_async_ask_notices);
+        assert!(cx.read(|cx| cx.global::<Local>().suppress_async_ask_notices));
+        assert_eq!(
+            store.borrow().get(local::SUPPRESS_ASYNC_ASK_NOTICES),
+            Some("1")
+        );
+        cx.simulate_click(toggle.center(), Modifiers::none());
+        cx.run_until_parked();
+        assert!(!Local::load(&store).suppress_async_ask_notices);
+        assert!(!cx.read(|cx| cx.global::<Local>().suppress_async_ask_notices));
+        assert_eq!(
+            store.borrow().get(local::SUPPRESS_ASYNC_ASK_NOTICES),
+            Some("0")
+        );
     }
 }

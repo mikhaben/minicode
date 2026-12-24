@@ -267,6 +267,32 @@ fn searching_a_general_control_reveals_its_real_toggle(cx: &mut TestAppContext) 
             "search must reveal the actual sound control, not only the page"
         );
     });
+    for query in ["async question", "decision"] {
+        view.update(cx, |view, cx| {
+            view.select("chat".into(), cx);
+            view.search
+                .update(cx, |field, cx| field.set_text(query, cx));
+            assert!(view.choose_search(cx), "{query} chooses a result");
+        });
+        minicode_launch::testing::render_frame(cx);
+        view.read_with(cx, |view, _| {
+            assert_eq!(view.page.as_ref(), "general", "{query} opens general");
+            assert_eq!(
+                view.reveal.selected.get(),
+                Some("suppress-async-ask-notices"),
+                "{query} selects suppress-async-ask-notices"
+            );
+            assert!(
+                view.reveal
+                    .targets
+                    .borrow()
+                    .get("suppress-async-ask-notices")
+                    .and_then(|slot| slot.bounds())
+                    .is_some(),
+                "{query} reveals the real suppress-async-ask-notices control"
+            );
+        });
+    }
 }
 
 #[gpui::test]

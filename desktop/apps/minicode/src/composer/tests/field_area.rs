@@ -178,6 +178,7 @@ fn every_composer_press_preserves_placeholder_geometry_at_wrapping_and_fractiona
         cx.set_global(crate::settings::remaining::local::Local {
             notes: true,
             sounds: false,
+            suppress_async_ask_notices: false,
             quick_composer: false,
             diff_viewer: "editor".into(),
             follow_up: "queue".into(),

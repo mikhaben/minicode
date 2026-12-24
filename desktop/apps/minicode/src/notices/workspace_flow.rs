@@ -516,3 +516,142 @@ fn wait_for_question_card(flow: &mut Flow<'_>, asking: &str) {
         assert!(started.elapsed() < WAIT, "{question} is drawn");
     }
 }
+
+#[gpui::test]
+fn an_async_ask_in_a_background_session_shows_its_toast_and_opens_the_session(
+    cx: &mut TestAppContext,
+) {
+    use minicode_connection::minicode_protocol::sessions::{
+        SessionAttention, SessionAttentionKind, SessionsListEvent,
+    };
+    let fixture = crate::settings::flow_tests::Fixture::new(cx);
+    let data =
+        cx.update(|cx| crate::settings::remaining::data::Data::shared(fixture.machine.clone(), cx));
+    cx.update(minicode_ui::locator::start_locating);
+    let root = tempfile::tempdir().expect("isolated async ask workspace");
+    let (workspace, cx) = cx.add_window_view(|_, cx| {
+        Workspace::new(
+            Some(fixture.machine.clone()),
+            DeviceSettings::load(root.path()),
+            None,
+            None,
+            false,
+            cx,
+        )
+    });
+    crate::settings::flow_tests::until(cx, "workspace sessions and settings loaded", |cx| {
+        workspace.read(cx).sessions.is_loaded() && data.read(cx).loaded
+    });
+    let mut row = workspace.read_with(cx, |workspace, _| {
+        workspace
+            .sessions
+            .rows()
+            .find(|row| !row.archived && !row.needs_input)
+            .expect("background session")
+            .clone()
+    });
+    row.id = "synthetic-async-ask".into();
+    row.title = "Fix App Templates".into();
+    let id = row.id.clone();
+    row.open_ask = Some(SessionAttention {
+        kind: SessionAttentionKind::Question,
+        title: "Keep the CSV export?".into(),
+    });
+    workspace.update(cx, |workspace, cx| {
+        workspace
+            .sessions
+            .apply_event(
+                &row.project_id,
+                SessionsListEvent::Upsert {
+                    session: Box::new(row.clone()),
+                },
+            )
+            .expect("upsert async ask");
+        workspace.refresh_rail(cx);
+    });
+    minicode_launch::testing::render_frame(cx);
+    let expected_prefix = format!("open-async-ask-{id}:async-question:");
+    let button = cx.read(|cx| {
+        minicode_ui::locator::located(cx)
+            .iter()
+            .find(|control| {
+                control
+                    .id
+                    .as_ref()
+                    .is_some_and(|control_id| control_id.starts_with(&expected_prefix))
+            })
+            .cloned()
+    });
+    let button = button.expect("async ask toast should be drawn for background session");
+    cx.simulate_click(button.bounds.center(), gpui::Modifiers::none());
+    cx.run_until_parked();
+    assert_eq!(
+        workspace.read_with(cx, |workspace, _| workspace
+            .decks
+            .active_session()
+            .map(str::to_owned)),
+        Some(id.clone())
+    );
+    minicode_launch::testing::render_frame(cx);
+    assert!(
+        cx.read(
+            |cx| minicode_ui::locator::located(cx).iter().all(|control| {
+                !control
+                    .id
+                    .as_ref()
+                    .is_some_and(|control_id| control_id.starts_with(&expected_prefix))
+            })
+        ),
+        "opening and focusing the session hides its async ask toast"
+    );
+    let other = workspace.read_with(cx, |workspace, _| {
+        workspace
+            .sessions
+            .rows()
+            .find(|other| other.id != id && !other.archived)
+            .expect("second session")
+            .id
+            .clone()
+    });
+    workspace.update_in(cx, |workspace, window, cx| {
+        workspace.open_id(&other, window, cx);
+    });
+    minicode_launch::testing::render_frame(cx);
+    assert!(
+        cx.read(
+            |cx| minicode_ui::locator::located(cx).iter().any(|control| {
+                control
+                    .id
+                    .as_ref()
+                    .is_some_and(|control_id| control_id.starts_with(&expected_prefix))
+            })
+        ),
+        "switching to another session reveals the unresolved async ask toast again"
+    );
+    row.open_ask = None;
+    let project_id = row.project_id.clone();
+    workspace.update(cx, |workspace, cx| {
+        workspace
+            .sessions
+            .apply_event(
+                &project_id,
+                SessionsListEvent::Upsert {
+                    session: Box::new(row),
+                },
+            )
+            .expect("resolve async ask");
+        workspace.refresh_rail(cx);
+    });
+    minicode_launch::testing::render_frame(cx);
+    assert!(
+        cx.read(
+            |cx| minicode_ui::locator::located(cx).iter().all(|control| {
+                !control
+                    .id
+                    .as_ref()
+                    .is_some_and(|control_id| control_id.starts_with(&expected_prefix))
+            })
+        ),
+        "clearing openAsk removes the async ask toast"
+    );
+}

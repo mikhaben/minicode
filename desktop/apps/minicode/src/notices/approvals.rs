@@ -1,7 +1,7 @@
 use crate::{
     live::{LiveSession, Synced},
     machine::Machine,
-    settings::remaining::data::Data,
+    settings::remaining::{data::Data, local::Local},
 };
 #[cfg(test)]
 #[path = "approvals_tests.rs"]
@@ -12,8 +12,8 @@ use gpui::{
 use minicode_app_client::rules::requests::{TurnRequest, open_request};
 use minicode_connection::minicode_protocol::{
     sessions::{
-        ApprovalDecision, SessionApproveParams, SessionTopic, SessionTopicParams, SessionView,
-        SessionsApprove,
+        ApprovalDecision, SessionApproveParams, SessionAttentionKind, SessionTopic,
+        SessionTopicParams, SessionView, SessionsApprove,
     },
     settings::NotificationCategory,
 };
@@ -28,6 +28,8 @@ use std::{
     rc::Rc,
 };
 
+const ASYNC_ASK_LINES: usize = 3;
+
 #[derive(Clone)]
 pub struct Target {
     pub id: String,
@@ -37,6 +39,17 @@ pub struct Target {
     pub title: String,
     pub open_id: String,
     pub harness: minicode_connection::minicode_protocol::HarnessId,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AsyncAsk {
+    pub id: String,
+    pub cwd: String,
+    pub title: String,
+    pub open_id: String,
+    pub harness: minicode_connection::minicode_protocol::HarnessId,
+    pub kind: SessionAttentionKind,
+    pub ask_title: String,
 }
 
 pub type Open = Rc<dyn Fn(&str, &str, &mut Window, &mut App)>;
@@ -55,6 +68,9 @@ pub struct Approvals {
     order: Vec<String>,
     hidden: HashSet<String>,
     occurred: HashMap<String, i64>,
+    async_asks: Vec<AsyncAsk>,
+    async_hidden: HashSet<String>,
+    async_occurred: HashMap<String, i64>,
     pending: HashSet<String>,
     uncertain: HashMap<String, (String, ApprovalDecision)>,
     failures: HashMap<String, String>,
@@ -62,6 +78,7 @@ pub struct Approvals {
     focused: Focused,
     open: Open,
     _settings: Option<Subscription>,
+    _local: Subscription,
 }
 
 impl Approvals {
@@ -74,11 +91,15 @@ impl Approvals {
         let settings = data
             .as_ref()
             .map(|data| cx.observe(data, |_, _, cx| cx.notify()));
+        let local = cx.observe_global::<Local>(|_, cx| cx.notify());
         Self {
             feeds: HashMap::new(),
             order: Vec::new(),
             hidden: HashSet::new(),
             occurred: HashMap::new(),
+            async_asks: Vec::new(),
+            async_hidden: HashSet::new(),
+            async_occurred: HashMap::new(),
             pending: HashSet::new(),
             uncertain: HashMap::new(),
             failures: HashMap::new(),
@@ -86,11 +107,30 @@ impl Approvals {
             focused,
             open,
             _settings: settings,
+            _local: local,
         }
     }
     #[cfg(test)]
     pub fn targets(&self) -> impl Iterator<Item = &Target> {
         self.order.iter().map(|id| &self.feeds[id].target)
+    }
+    #[cfg(test)]
+    pub fn async_asks(&self) -> &[AsyncAsk] {
+        &self.async_asks
+    }
+    pub fn sync_async_asks(&mut self, asks: Vec<AsyncAsk>, cx: &mut Context<Self>) {
+        if self.async_asks == asks {
+            return;
+        }
+        let active: HashSet<String> = asks.iter().map(Self::async_key).collect();
+        self.async_hidden.retain(|key| active.contains(key));
+        self.async_occurred.retain(|key, _| active.contains(key));
+        let now = super::now();
+        for key in active {
+            self.async_occurred.entry(key).or_insert(now);
+        }
+        self.async_asks = asks;
+        cx.notify();
     }
     pub fn sync(&mut self, targets: Vec<Target>, cx: &mut Context<Self>) {
         if self.order.len() == targets.len()
@@ -232,8 +272,87 @@ impl Approvals {
             }
         }
     }
-    pub fn visible(&self) -> bool {
-        !self.feeds.is_empty()
+    fn async_key(ask: &AsyncAsk) -> String {
+        let kind = match ask.kind {
+            SessionAttentionKind::Approval => "decision",
+            SessionAttentionKind::Question => "question",
+            SessionAttentionKind::Unknown => "ask",
+        };
+        format!("{}:async-{kind}:{}", ask.id, ask.ask_title)
+    }
+    fn async_suppressed(cx: &App) -> bool {
+        cx.try_global::<Local>()
+            .is_some_and(|local| local.suppress_async_ask_notices)
+    }
+    pub fn visible(&self, cx: &App) -> bool {
+        !self.feeds.is_empty() || (!self.async_asks.is_empty() && !Self::async_suppressed(cx))
+    }
+    fn render_async_ask(
+        &self,
+        ask: &AsyncAsk,
+        key: String,
+        look: &minicode_theme::Theme,
+        cx: &mut Context<Self>,
+    ) -> NoticeShell {
+        let (title, icon) = match ask.kind {
+            SessionAttentionKind::Approval => ("Async decision", LucideIcon::CircleAlert),
+            SessionAttentionKind::Question | SessionAttentionKind::Unknown => {
+                ("Async question", LucideIcon::CircleHelp)
+            }
+        };
+        let text = if ask.ask_title.trim().is_empty() {
+            title.to_owned()
+        } else {
+            ask.ask_title.clone()
+        };
+        let open_row = ask.clone();
+        let open_button = ask.clone();
+        let open_title = self.open.clone();
+        let open_action = self.open.clone();
+        let hide = key.clone();
+        let row = NoticeRow::new(
+            format!("async-ask-row-{key}"),
+            minicode_ui::harness::harness_mark(&ask.harness, px(16.), look.text),
+            ask.title.clone(),
+        )
+        .below(
+            div()
+                .min_w_0()
+                .overflow_hidden()
+                .text_step(PX_12_5)
+                .line_clamp(ASYNC_ASK_LINES)
+                .text_ellipsis()
+                .child(text),
+        )
+        .on_open(move |_, window, cx| open_title(&open_row.open_id, &open_row.cwd, window, cx));
+        NoticeShell::new(
+            format!("async-ask-toast-{key}"),
+            format!("{title}: {}", ask.title),
+            title,
+        )
+        .tone(NoticeTone::Warn)
+        .icon(icon)
+        .on_dismiss(
+            format!("Hide: {}", ask.title),
+            false,
+            cx.listener(move |this, _, _, cx| {
+                this.async_hidden.insert(hide.clone());
+                cx.notify();
+            }),
+        )
+        .child(row)
+        .action(
+            super::button(
+                format!("open-async-ask-{key}"),
+                "Open session",
+                true,
+                false,
+                cx,
+            )
+            .on_click(move |_, window, cx| {
+                open_action(&open_button.open_id, &open_button.cwd, window, cx)
+            }),
+        )
     }
     fn decide(
         &mut self,
@@ -498,6 +617,34 @@ impl Render for Approvals {
                 }
             }
             body = body.child(shell);
+        }
+        if !Self::async_suppressed(cx) {
+            for ask in &self.async_asks {
+                if (self.focused)(&ask.id, window, cx) {
+                    continue;
+                }
+                let key = Self::async_key(ask);
+                if self.async_hidden.contains(&key) {
+                    continue;
+                }
+                let at = self
+                    .async_occurred
+                    .get(&key)
+                    .copied()
+                    .unwrap_or_else(super::now);
+                if !settings.as_ref().is_some_and(|settings| {
+                    super::policy::allows(
+                        settings,
+                        &ask.cwd,
+                        NotificationCategory::AgentInput,
+                        at,
+                        super::now(),
+                    )
+                }) {
+                    continue;
+                }
+                body = body.child(self.render_async_ask(ask, key, &look, cx));
+            }
         }
         body
     }

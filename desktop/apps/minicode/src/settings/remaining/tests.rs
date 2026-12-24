@@ -1,6 +1,38 @@
-use super::local::{Local, NOTES};
+use super::local::{Local, NOTES, SUPPRESS_ASYNC_ASK_NOTICES};
 use crate::settings::runtime::{SettingsRuntime, init};
 use gpui::TestAppContext;
+
+#[test]
+fn suppress_async_ask_notices_defaults_off_and_rejects_malformed_values() {
+    let root = tempfile::tempdir().expect("isolated settings");
+    let store = std::rc::Rc::new(std::cell::RefCell::new(
+        crate::device::DeviceSettings::load(root.path()),
+    ));
+    assert!(!Local::load(&store).suppress_async_ask_notices);
+    for value in ["", "unknown", "0", "false", "1", "true"] {
+        store
+            .borrow_mut()
+            .set(SUPPRESS_ASYNC_ASK_NOTICES, value)
+            .expect("synthetic async ask suppression flag");
+        assert_eq!(
+            Local::load(&store).suppress_async_ask_notices,
+            matches!(value, "1" | "true"),
+            "{value:?}"
+        );
+    }
+}
+
+#[gpui::test]
+fn suppress_async_ask_notices_persists_through_local_write(cx: &mut TestAppContext) {
+    let root = tempfile::tempdir().expect("isolated settings");
+    cx.update(|cx| init(root.path(), cx));
+    assert!(!cx.read(|cx| cx.global::<Local>().suppress_async_ask_notices));
+    let store = cx.read(|cx| cx.global::<SettingsRuntime>().store.clone());
+    cx.update(|cx| Local::write(&store, SUPPRESS_ASYNC_ASK_NOTICES, "1", cx).expect("saved flag"));
+    assert!(cx.read(|cx| cx.global::<Local>().suppress_async_ask_notices));
+    let reloaded = crate::device::DeviceSettings::load(&root.path().join("preferences"));
+    assert_eq!(reloaded.get(SUPPRESS_ASYNC_ASK_NOTICES), Some("1"));
+}
 
 #[test]
 fn malformed_local_flags_are_false_but_absent_flags_keep_the_default() {

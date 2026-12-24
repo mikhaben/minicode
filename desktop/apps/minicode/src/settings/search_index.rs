@@ -37,6 +37,12 @@ pub(super) const ROWS: &[(&str, &str, Option<&str>, &str)] = &[
     ),
     (
         "general",
+        "Suppress async question and decision notifications",
+        Some("suppress-async-ask-notices"),
+        "async ask sticky question decision popup toast notice suppress alert",
+    ),
+    (
+        "general",
         "Notes",
         Some("notes"),
         "notebook markdown rail scratchpad",

@@ -9,7 +9,7 @@ Native blocking questions (Claude's AskUserQuestion, Codex's request_user_input 
 - `sticky-cli`: the session's own agent adds, resolves and lists its sticky notes, in every agent mode, and never reaches another session's.
 - `sticky-respond`: the user answers a question (a suggested choice, several for a `--multiSelect` question, their own words, files, or several of these), approves a decision (optionally with a reason) or changes it (with text, files or both). On desktop, files are pasted, dropped or picked in the open Other or Change field, as in a native question's; the phone's card takes none yet. The response is delivered to the session in the same transaction that closes the sticky note.
 - `sticky-dismiss`: the user closes any open sticky note without a response; the agent is told nothing, and `sticky list --all` shows it as dismissed.
-- `sticky-row`: while a question or decision is open, the session's list row says so (`openAsk`), so the desktop rail, its tab, the Dock badge and iPhone Home show it as waiting for you although its agent works on. It sends no toast or push.
+- `sticky-row`: while a question or decision is open, the session's list row says so (`openAsk`), so the desktop rail, its tab, the Dock badge and iPhone Home show it as waiting for you although its agent works on. On Minicode desktop, a background session with an open question or decision also shows a top-right in-app notice (following focused-conversation and project notification rules) unless "Suppress async question and decision notifications" is enabled in Settings > General > Alerts. It sends no OS notification or push.
 - `sticky-live`: clients follow one session's sticky notes and see every change, whoever made it.
 
 ## How a user gets there

@@ -3,7 +3,7 @@ use crate::{
     machine::Machine,
     notice::cards::{
         actions::{Action, ActionNotice, Actions},
-        approvals::{Approvals, Target},
+        approvals::{Approvals, AsyncAsk, Target},
         reminders::{ReminderEvent, Reminders},
         updates::Updates,
     },
@@ -311,57 +311,77 @@ impl Workspace {
             )
         });
     }
+    fn notice_lineage(
+        &self,
+        row: &minicode_connection::minicode_protocol::sessions::HostSessionSummary,
+    ) -> (String, String) {
+        let mut chain = vec![row];
+        let mut root = row.id.clone();
+        for _ in 0..3 {
+            let Some(parent) = chain
+                .last()
+                .and_then(|row| row.parent_session_id.as_deref())
+            else {
+                break;
+            };
+            if chain.iter().any(|row| row.id == parent) {
+                break;
+            }
+            root = parent.to_owned();
+            let Some(parent) = self.sessions.rows().find(|row| row.id == parent) else {
+                break;
+            };
+            chain.push(parent);
+        }
+        let title = chain
+            .iter()
+            .rev()
+            .map(|row| {
+                minicode_app_client::rules::labels::session_display_title(&row.title, &row.harness)
+            })
+            .collect::<Vec<_>>()
+            .join(" › ");
+        (title, root)
+    }
     pub(super) fn sync_notice_cards(&mut self, cx: &mut Context<Self>) {
-        let targets = self
-            .sessions
-            .rows()
-            .filter(|row| row.needs_input && !row.archived)
-            .filter_map(|row| {
-                let (env, raw) = unscoped(&row.id);
-                let machine = self.machine_of(env.as_deref())?;
-                let mut chain = vec![row];
-                let mut root = row.id.clone();
-                for _ in 0..3 {
-                    let Some(parent) = chain
-                        .last()
-                        .and_then(|row| row.parent_session_id.as_deref())
-                    else {
-                        break;
-                    };
-                    if chain.iter().any(|row| row.id == parent) {
-                        break;
-                    }
-                    root = parent.to_owned();
-                    let Some(parent) = self.sessions.rows().find(|row| row.id == parent) else {
-                        break;
-                    };
-                    chain.push(parent);
-                }
-                let title = chain
-                    .iter()
-                    .rev()
-                    .map(|row| {
-                        minicode_app_client::rules::labels::session_display_title(
-                            &row.title,
-                            &row.harness,
-                        )
-                    })
-                    .collect::<Vec<_>>()
-                    .join(" › ");
-                Some(Target {
+        let mut targets = Vec::new();
+        let mut async_asks = Vec::new();
+        for row in self.sessions.rows().filter(|row| !row.archived) {
+            if !row.needs_input && row.open_ask.is_none() {
+                continue;
+            }
+            let (env, raw) = unscoped(&row.id);
+            let Some(machine) = self.machine_of(env.as_deref()) else {
+                continue;
+            };
+            let (title, root) = self.notice_lineage(row);
+            if row.needs_input {
+                targets.push(Target {
                     id: row.id.clone(),
                     raw,
                     machine,
                     cwd: row.cwd.clone(),
-                    title,
+                    title: title.clone(),
                     open_id: root,
                     harness: row.harness,
-                })
-            })
-            .collect();
-        self.cards
-            .approvals
-            .update(cx, |approvals, cx| approvals.sync(targets, cx));
+                });
+            }
+            if let Some(ask) = &row.open_ask {
+                async_asks.push(AsyncAsk {
+                    id: row.id.clone(),
+                    cwd: row.cwd.clone(),
+                    title,
+                    open_id: row.id.clone(),
+                    harness: row.harness,
+                    kind: ask.kind,
+                    ask_title: ask.title.clone(),
+                });
+            }
+        }
+        self.cards.approvals.update(cx, |approvals, cx| {
+            approvals.sync(targets, cx);
+            approvals.sync_async_asks(async_asks, cx);
+        });
         let machine = self
             .tree_root(cx)
             .and_then(|cwd| crate::scope::host_path(&cwd).0)
@@ -450,7 +470,7 @@ impl Workspace {
         {
             elements.push(updates.clone().into_any_element());
         }
-        if self.cards.approvals.read(cx).visible() {
+        if self.cards.approvals.read(cx).visible(cx) {
             elements.push(self.cards.approvals.clone().into_any_element());
         }
         elements

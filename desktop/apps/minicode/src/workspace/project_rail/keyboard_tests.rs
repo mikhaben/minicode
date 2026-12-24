@@ -236,6 +236,7 @@ fn the_collapsed_rail_leaves_out_notes_while_notes_are_off(cx: &mut TestAppConte
         cx.set_global(crate::settings::remaining::local::Local {
             notes: false,
             sounds: true,
+            suppress_async_ask_notices: false,
             quick_composer: true,
             diff_viewer: String::new(),
             follow_up: String::new(),

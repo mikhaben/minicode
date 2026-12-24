@@ -237,6 +237,7 @@ fn turning_notes_off_keeps_the_first_rail_rows_measured_height_true(cx: &mut Tes
         cx.set_global(crate::settings::remaining::local::Local {
             notes: false,
             sounds: true,
+            suppress_async_ask_notices: false,
             quick_composer: true,
             diff_viewer: "editor".into(),
             follow_up: "steer".into(),

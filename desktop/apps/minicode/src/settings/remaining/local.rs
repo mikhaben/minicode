@@ -3,6 +3,7 @@ use gpui::{App, Global};
 
 pub const NOTES: &str = "monocode.notesEnabled";
 pub const SOUNDS: &str = "monocode.sounds";
+pub const SUPPRESS_ASYNC_ASK_NOTICES: &str = "monocode.suppressAsyncAskNotices";
 pub use minicode_app_client::rules::quick_shortcut::QUICK_COMPOSER_ENABLED_KEY as QUICK_COMPOSER;
 pub const DIFF_VIEWER: &str = "monocode.diffViewer";
 
@@ -10,6 +11,7 @@ pub const DIFF_VIEWER: &str = "monocode.diffViewer";
 pub struct Local {
     pub notes: bool,
     pub sounds: bool,
+    pub suppress_async_ask_notices: bool,
     pub quick_composer: bool,
     pub diff_viewer: String,
     pub follow_up: String,
@@ -25,6 +27,10 @@ impl Local {
         Self {
             notes: flag(NOTES),
             sounds: flag(SOUNDS),
+            suppress_async_ask_notices: minicode_app_client::rules::appearance_prefs::parse_flag(
+                store.get(SUPPRESS_ASYNC_ASK_NOTICES),
+                false,
+            ),
             quick_composer: flag(QUICK_COMPOSER),
             diff_viewer: if store.get(DIFF_VIEWER) == Some("unified") {
                 "unified"
