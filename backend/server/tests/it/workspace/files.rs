@@ -429,3 +429,135 @@ async fn a_strict_listing_outside_git_walks() {
         .unwrap();
     assert_eq!((listed, truncated), (vec!["app.ts".to_owned()], false));
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn read_bytes_media_purpose_enforces_256_mib_ceiling_and_wire_compatibility() {
+    let daemon = Daemon::start(DaemonOptions::default());
+    let project = daemon.sandbox().root().join("project");
+    std::fs::create_dir(&project).unwrap();
+    let clip = project.join("recording.mp4");
+    let over_preview = 25 * 1024 * 1024 + 1;
+    let media_max = 256 * 1024 * 1024;
+    let file = std::fs::File::create(&clip).unwrap();
+    file.set_len(over_preview).unwrap();
+    let outside = daemon.sandbox().root().join("outside.mp4");
+    std::fs::File::create(&outside)
+        .unwrap()
+        .set_len(over_preview)
+        .unwrap();
+
+    let client = daemon.connect().await;
+
+    let preview_err = server_error(
+        client
+            .call::<FilesReadBytes>(ReadBytesParams {
+                path: s(&clip),
+                purpose: ReadPurpose::Preview,
+                offset: None,
+                within: None,
+            })
+            .await,
+    );
+    assert_eq!(preview_err.code, ErrorCode::LimitExceeded);
+    assert_eq!(
+        preview_err
+            .limit
+            .as_ref()
+            .map(|limit| (limit.name.as_str(), limit.max, limit.actual)),
+        Some(("max_preview_bytes", 25 * 1024 * 1024, over_preview))
+    );
+
+    let first = client
+        .call::<FilesReadBytes>(ReadBytesParams {
+            path: s(&clip),
+            purpose: ReadPurpose::Media,
+            offset: None,
+            within: Some(s(&project)),
+        })
+        .await
+        .unwrap();
+    assert_eq!(
+        (first.offset, first.size, first.eof),
+        (524_286, over_preview, false)
+    );
+
+    let eof = client
+        .call::<FilesReadBytes>(ReadBytesParams {
+            path: s(&clip),
+            purpose: ReadPurpose::Media,
+            offset: Some(over_preview),
+            within: Some(s(&project)),
+        })
+        .await
+        .unwrap();
+    assert_eq!(
+        (eof.offset, eof.size, eof.eof),
+        (over_preview, over_preview, true)
+    );
+    assert!(eof.data.is_empty());
+
+    let outside_err = server_error(
+        client
+            .call::<FilesReadBytes>(ReadBytesParams {
+                path: s(&outside),
+                purpose: ReadPurpose::Media,
+                offset: None,
+                within: Some(s(&project)),
+            })
+            .await,
+    );
+    assert_eq!(
+        (outside_err.code, outside_err.reason.as_deref()),
+        (ErrorCode::BadRequest, Some("outside_folder"))
+    );
+
+    file.set_len(media_max).unwrap();
+    let max_chunk = client
+        .call::<FilesReadBytes>(ReadBytesParams {
+            path: s(&clip),
+            purpose: ReadPurpose::Media,
+            offset: Some(media_max - 524_288),
+            within: None,
+        })
+        .await
+        .unwrap();
+    assert_eq!(
+        (max_chunk.offset, max_chunk.size, max_chunk.eof),
+        (media_max, media_max, true)
+    );
+
+    file.set_len(media_max + 1).unwrap();
+    let over_media = server_error(
+        client
+            .call::<FilesReadBytes>(ReadBytesParams {
+                path: s(&clip),
+                purpose: ReadPurpose::Media,
+                offset: None,
+                within: None,
+            })
+            .await,
+    );
+    assert_eq!(over_media.code, ErrorCode::LimitExceeded);
+    assert_eq!(
+        over_media
+            .limit
+            .as_ref()
+            .map(|limit| (limit.name.as_str(), limit.max, limit.actual)),
+        Some(("max_media_bytes", media_max, media_max + 1))
+    );
+
+    let unknown = server_error(
+        client
+            .request(RawRequest {
+                method: FilesReadBytes::NAME.to_owned(),
+                params: json!({ "path": s(&clip), "purpose": "future" }),
+                command_id: None,
+                env: None,
+            })
+            .await,
+    );
+    assert_eq!(
+        (unknown.code, unknown.reason.as_deref()),
+        (ErrorCode::BadRequest, Some("purpose_unknown"))
+    );
+}

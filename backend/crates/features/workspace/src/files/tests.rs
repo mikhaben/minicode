@@ -352,7 +352,11 @@ async fn binary_reads_return_bytes_and_refuse_directories() {
     let bytes: [u8; 5] = [0x89, 80, 78, 71, 13];
     fs::write(&path, bytes).unwrap();
     let files = service(root.path());
-    for purpose in [ReadPurpose::Preview, ReadPurpose::Attach] {
+    for purpose in [
+        ReadPurpose::Preview,
+        ReadPurpose::Attach,
+        ReadPurpose::Media,
+    ] {
         let chunk = files.read_bytes(&s(&path), purpose, 0, None).await.unwrap();
         assert_eq!(STANDARD.decode(&chunk.data).unwrap(), bytes);
         assert_eq!((chunk.offset, chunk.size, chunk.eof), (5, 5, true));
@@ -371,7 +375,8 @@ async fn binary_reads_return_bytes_and_refuse_directories() {
         .read_bytes(&s(&path), ReadPurpose::Unknown, 0, None)
         .await
         .unwrap_err();
-    refused(error, ErrorCode::BadRequest, "purpose_unknown");
+    let error = refused(error, ErrorCode::BadRequest, "purpose_unknown");
+    assert_eq!(error.message, "purpose must be preview, attach or media");
 }
 
 #[tokio::test]
@@ -384,22 +389,24 @@ async fn reads_within_a_folder_stay_inside_it() {
     std::os::unix::fs::symlink(root.path().join("secret.png"), project.join("link.png")).unwrap();
     let files = service(root.path());
     let within = Some(s(&project));
-    let chunk = files
-        .read_bytes(
-            &s(&project.join("docs/../docs/logo.png")),
-            ReadPurpose::Preview,
-            0,
-            within.as_deref(),
-        )
-        .await
-        .unwrap();
-    assert_eq!(STANDARD.decode(&chunk.data).unwrap(), b"png");
-    for outside in [project.join("../secret.png"), project.join("link.png")] {
-        let error = files
-            .read_bytes(&s(&outside), ReadPurpose::Preview, 0, within.as_deref())
+    for purpose in [ReadPurpose::Preview, ReadPurpose::Media] {
+        let chunk = files
+            .read_bytes(
+                &s(&project.join("docs/../docs/logo.png")),
+                purpose,
+                0,
+                within.as_deref(),
+            )
             .await
-            .unwrap_err();
-        refused(error, ErrorCode::BadRequest, "outside_folder");
+            .unwrap();
+        assert_eq!(STANDARD.decode(&chunk.data).unwrap(), b"png");
+        for outside in [project.join("../secret.png"), project.join("link.png")] {
+            let error = files
+                .read_bytes(&s(&outside), purpose, 0, within.as_deref())
+                .await
+                .unwrap_err();
+            refused(error, ErrorCode::BadRequest, "outside_folder");
+        }
     }
 }
 
@@ -735,6 +742,11 @@ async fn local_limits_apply_to_every_file_transport() {
             20 * 1024 * 1024,
             "File is too large to attach inline (maximum 20 MB). max_attachment_embed_bytes=20971520",
         ),
+        (
+            ReadPurpose::Media,
+            256 * 1024 * 1024,
+            "File is too large to preview (maximum 256 MB). max_media_bytes=268435456",
+        ),
     ] {
         file.set_len(max).unwrap();
         files.read_bytes(&s(&path), purpose, 0, None).await.unwrap();
@@ -798,4 +810,113 @@ async fn paths_expand_home_and_must_be_absolute() {
     refused(error, ErrorCode::BadRequest, "path_invalid");
     fs::write(root.path().join("notes"), "home").unwrap();
     assert_eq!(files.read_text("~/notes").await.unwrap(), "home");
+}
+
+#[tokio::test]
+async fn media_reads_sparse_large_files_with_bounds_alignment_offsets_and_within() {
+    let root = tempfile::tempdir().unwrap();
+    let project = root.path().join("project");
+    fs::create_dir(&project).unwrap();
+    let files = service(root.path());
+
+    let clip = project.join("clip.mp4");
+    let over_preview = 25 * 1024 * 1024 + 1;
+    let file = fs::File::create(&clip).unwrap();
+    file.set_len(over_preview).unwrap();
+
+    let preview_err = wire(
+        files
+            .read_bytes(&s(&clip), ReadPurpose::Preview, 0, None)
+            .await
+            .unwrap_err(),
+    );
+    assert_eq!(preview_err.code, ErrorCode::LimitExceeded);
+    assert!(
+        preview_err
+            .message
+            .ends_with("max_preview_bytes=26214400, asked for 26214401"),
+        "{}",
+        preview_err.message
+    );
+
+    let first = files
+        .read_bytes(&s(&clip), ReadPurpose::Media, 0, Some(&s(&project)))
+        .await
+        .unwrap();
+    assert_eq!(
+        (first.offset, first.size, first.eof),
+        (524_286, over_preview, false)
+    );
+    assert_eq!(first.offset % 3, 0);
+    assert_eq!(STANDARD.decode(&first.data).unwrap().len(), 524_286);
+
+    let middle_offset = 25 * 1024 * 1024 - 10;
+    let tail = files
+        .read_bytes(
+            &s(&clip),
+            ReadPurpose::Media,
+            middle_offset,
+            Some(&s(&project)),
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        (tail.offset, tail.size, tail.eof),
+        (over_preview, over_preview, true)
+    );
+    assert_eq!(STANDARD.decode(&tail.data).unwrap().len(), 11);
+
+    let at_eof = files
+        .read_bytes(&s(&clip), ReadPurpose::Media, over_preview, None)
+        .await
+        .unwrap();
+    assert_eq!(
+        (at_eof.offset, at_eof.size, at_eof.eof),
+        (over_preview, over_preview, true)
+    );
+    assert!(at_eof.data.is_empty());
+
+    let past_eof = files
+        .read_bytes(&s(&clip), ReadPurpose::Media, over_preview + 1, None)
+        .await
+        .unwrap_err();
+    refused(past_eof, ErrorCode::BadRequest, "offset_past_end");
+
+    let media_max = 256 * 1024 * 1024;
+    file.set_len(media_max).unwrap();
+    let head = files
+        .read_bytes(&s(&clip), ReadPurpose::Media, 0, None)
+        .await
+        .unwrap();
+    assert_eq!(
+        (head.offset, head.size, head.eof),
+        (524_286, media_max, false)
+    );
+    let final_full_chunk = files
+        .read_bytes(&s(&clip), ReadPurpose::Media, media_max - 524_288, None)
+        .await
+        .unwrap();
+    assert_eq!(
+        (
+            final_full_chunk.offset,
+            final_full_chunk.size,
+            final_full_chunk.eof
+        ),
+        (media_max, media_max, true)
+    );
+    assert_eq!(
+        STANDARD.decode(&final_full_chunk.data).unwrap().len(),
+        524_288
+    );
+
+    let outside = root.path().join("outside.mp4");
+    fs::File::create(&outside)
+        .unwrap()
+        .set_len(over_preview)
+        .unwrap();
+    let error = files
+        .read_bytes(&s(&outside), ReadPurpose::Media, 0, Some(&s(&project)))
+        .await
+        .unwrap_err();
+    refused(error, ErrorCode::BadRequest, "outside_folder");
 }

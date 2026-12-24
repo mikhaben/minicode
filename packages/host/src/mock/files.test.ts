@@ -31,9 +31,27 @@ it("serves every world project and worktree with the required demo file kinds", 
 });
 
 it("reads a preview inside its folder and refuses one outside it", async () => {
-  expect((await host.call("files.readBytes", { path: `${root}/assets/logo.png`, within: root, purpose: "preview" }).then(result => Uint8Array.from(Buffer.from(result.data, "base64")))).slice(0, 4)).toEqual(new Uint8Array([137, 80, 78, 71]));
-  await expect(host.call("files.readBytes", { path: `${root}/assets/logo.png`, within: `${root}/src`, purpose: "preview" }).then(result => Uint8Array.from(Buffer.from(result.data, "base64")))).rejects.toMatchObject({ wire: { code: "bad_request", reason: "outside_folder" } });
-  await expect(host.call("files.readBytes", { path: `${root}/src/../assets/logo.png`, within: `${root}/src`, purpose: "preview" }).then(result => Uint8Array.from(Buffer.from(result.data, "base64")))).rejects.toMatchObject({ wire: { reason: "outside_folder" } });
+  for (const purpose of ["preview", "media"] as const) {
+    expect((await host.call("files.readBytes", { path: `${root}/assets/logo.png`, within: root, purpose }).then(result => Uint8Array.from(Buffer.from(result.data, "base64")))).slice(0, 4)).toEqual(new Uint8Array([137, 80, 78, 71]));
+    await expect(host.call("files.readBytes", { path: `${root}/assets/logo.png`, within: `${root}/src`, purpose }).then(result => Uint8Array.from(Buffer.from(result.data, "base64")))).rejects.toMatchObject({ wire: { code: "bad_request", reason: "outside_folder" } });
+    await expect(host.call("files.readBytes", { path: `${root}/src/../assets/logo.png`, within: `${root}/src`, purpose }).then(result => Uint8Array.from(Buffer.from(result.data, "base64")))).rejects.toMatchObject({ wire: { reason: "outside_folder" } });
+  }
+});
+
+it("reads large sparse media files past preview limit while keeping purpose and within guards", async () => {
+  const path = `${root}/assets/over-preview-limit.bin`;
+  const size = 25 * 1024 * 1024 + 1;
+  const first = await host.call("files.readBytes", { path, purpose: "media", within: root });
+  expect(first).toMatchObject({ offset: 524286, size, eof: false });
+  expect(Buffer.from(first.data, "base64").length).toBe(524286);
+  const tail = await host.call("files.readBytes", { path, purpose: "media", offset: size - 11, within: root });
+  expect(tail).toMatchObject({ offset: size, size, eof: true });
+  expect(Buffer.from(tail.data, "base64").length).toBe(11);
+  const eof = await host.call("files.readBytes", { path, purpose: "media", offset: size });
+  expect(eof).toEqual({ data: "", offset: size, size, eof: true });
+  await expect(host.call("files.readBytes", { path, purpose: "media", offset: size + 1 })).rejects.toMatchObject({ wire: { code: "bad_request", reason: "offset_past_end" } });
+  await expect(host.call("files.readBytes", { path, purpose: "media", within: `${root}/src` })).rejects.toMatchObject({ wire: { code: "bad_request", reason: "outside_folder" } });
+  await expect(host.call("files.readBytes", { path, purpose: "unknown" })).rejects.toMatchObject({ wire: { code: "bad_request", reason: "purpose_unknown" } });
 });
 
 it("creates nested paths, saves, renames, moves and deletes without changing another project", async () => {
@@ -85,7 +103,7 @@ it("copies with free names and command replay, and renames a project folder", as
 it("serves advancing byte chunks across a UTF-8 boundary and inspects sizes", async () => {
   const path = `${root}/bytes.txt`, content = "x".repeat(524285) + "é-end";
   await host.call("files.writeText", { path, content });
-  for (const purpose of ["preview", "attach"] as const) {
+  for (const purpose of ["preview", "attach", "media"] as const) {
     const first = await host.call("files.readBytes", { path, purpose });
     expect(first).toMatchObject({ offset: 524286, eof: false, size: 524291 });
     const second = await host.call("files.readBytes", { path, purpose, offset: first.offset });

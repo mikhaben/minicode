@@ -108,6 +108,12 @@ export function listProjectFiles(ctx: MockContext, input: string) {
   return { root, files: files.slice(0, 20000), truncated: files.length > 20000 };
 }
 
+const READ_LIMITS = {
+  preview: { name: "max_preview_bytes", max: 25 * 1024 * 1024 },
+  attach: { name: "max_attachment_embed_bytes", max: 20 * 1024 * 1024 },
+  media: { name: "max_media_bytes", max: 256 * 1024 * 1024 },
+} as const;
+
 export const filesDomain = {
   createSlice: (scenario, _workspace, world = localWorld(scenario)) => ({ files: { environments: { [world.environmentId === "mock-local" ? "local" : world.environmentId]: structuredClone(fileWorld(scenario, world)) }, revision: 0 } }),
   topics: {},
@@ -126,15 +132,27 @@ export const filesDomain = {
       // files/read.rs `inside`: the mock world has no links, so the paths compare as written.
       if (params.within != null && !inside(found.entry.path, path(ctx, params.within)))
         ctx.fail("bad_request", "outside_folder", `${found.entry.path} is outside ${params.within}`);
-      if (params.purpose !== "preview" && params.purpose !== "attach") ctx.fail("bad_request", "purpose_unknown", `Unknown read purpose: ${params.purpose}`);
-      const preview = params.purpose === "preview";
-      checkLimit(preview ? "max_preview_bytes" : "max_attachment_embed_bytes", (preview ? 25 : 20) * 1024 * 1024, size(found));
-      const bytes = found.kind === "text" ? [...new TextEncoder().encode(found.content)] : found.bytes;
+      const limit = params.purpose === "preview" || params.purpose === "attach" || params.purpose === "media"
+        ? READ_LIMITS[params.purpose]
+        : undefined;
+      if (!limit) ctx.fail("bad_request", "purpose_unknown", `Unknown read purpose: ${params.purpose}`);
+      const total = size(found);
+      checkLimit(limit.name, limit.max, total);
       const offset = params.offset ?? 0;
-      if (offset > bytes.length) ctx.fail("bad_request", "offset_past_end", `Offset ${offset} is past file size ${bytes.length}`);
+      if (offset > total) ctx.fail("bad_request", "offset_past_end", `Offset ${offset} is past file size ${total}`);
+      const remaining = total - offset;
       // workspace.rs: chunks are at most 512 KiB and non-final chunks a multiple of three.
-      const end = Math.min(offset + 524286, bytes.length);
-      return { data: encodeBase64(bytes.slice(offset, end)), offset: end, size: bytes.length, eof: end === bytes.length };
+      const end = remaining <= 524288 ? total : offset + 524286;
+      const chunk = found.kind === "text"
+        ? new TextEncoder().encode(found.content).subarray(offset, end)
+        : end <= found.bytes.length
+          ? found.bytes.slice(offset, end)
+          : (() => {
+              const page = new Uint8Array(end - offset);
+              if (offset < found.bytes.length) page.set(found.bytes.slice(offset, Math.min(end, found.bytes.length)));
+              return page;
+            })();
+      return { data: encodeBase64(chunk), offset: end, size: total, eof: end === total };
     },
     "files.stat": (ctx, params) => {
       checkLimit("max_stat_files", 64, params.paths.length);
