@@ -10,6 +10,19 @@ use minicode_ui::video_player::{VideoPlayerOverride, VideoSource};
 
 use super::*;
 
+fn wait_for(
+    cx: &mut gpui::VisualTestContext,
+    what: &str,
+    mut ready: impl FnMut(&mut gpui::VisualTestContext) -> bool,
+) {
+    let started = std::time::Instant::now();
+    while !ready(cx) {
+        assert!(started.elapsed() < Duration::from_secs(10), "{what}");
+        cx.run_until_parked();
+        std::thread::yield_now();
+    }
+}
+
 #[gpui::test]
 fn minibot_reply_video_and_document_links_and_auto_reveal_work(cx: &mut TestAppContext) {
     let played = Rc::new(RefCell::new(Vec::<(String, &'static str, bool)>::new()));
@@ -78,12 +91,7 @@ fn minibot_reply_video_and_document_links_and_auto_reveal_work(cx: &mut TestAppC
         gpui::point(px((x + width / 2.) as f32), px((y + height / 2.) as f32)),
         Modifiers::none(),
     );
-    let started = std::time::Instant::now();
-    while played.borrow().is_empty() {
-        cx.run_until_parked();
-        assert!(started.elapsed() < Duration::from_secs(10), "video plays");
-        std::thread::sleep(Duration::from_millis(10));
-    }
+    wait_for(cx, "video plays", |_| !played.borrow().is_empty());
     assert_eq!(
         played.borrow().as_slice(),
         [("clip space.mp4".to_owned(), "video/mp4", true)]
@@ -101,19 +109,12 @@ fn minibot_reply_video_and_document_links_and_auto_reveal_work(cx: &mut TestAppC
             cx,
         );
     });
-    let started = std::time::Instant::now();
-    loop {
-        cx.run_until_parked();
-        let ready = conversation.read_with(cx, |c, cx| {
+    wait_for(cx, "dmg modal", |cx| {
+        conversation.read_with(cx, |c, cx| {
             c.file_preview()
                 .is_some_and(|modal| modal.read(cx).is_unsupported_binary())
-        });
-        if ready {
-            break;
-        }
-        assert!(started.elapsed() < Duration::from_secs(10), "dmg modal");
-        std::thread::sleep(Duration::from_millis(10));
-    }
+        })
+    });
     assert!(revealed.lock().expect("revealed").is_empty());
     let reveal_btn = cx
         .debug_bounds("minibot-file-reveal")
@@ -140,12 +141,9 @@ fn minibot_reply_video_and_document_links_and_auto_reveal_work(cx: &mut TestAppC
             cx,
         );
     });
-    let started = std::time::Instant::now();
-    while revealed.lock().expect("revealed").len() < 2 {
-        cx.run_until_parked();
-        assert!(started.elapsed() < Duration::from_secs(10), "auto-reveal");
-        std::thread::sleep(Duration::from_millis(10));
-    }
+    wait_for(cx, "auto-reveal", |_| {
+        revealed.lock().expect("revealed").len() >= 2
+    });
     assert!(conversation.read_with(cx, |c, _| c.file_preview().is_none()));
 
     let html_path = "/Users/demo/code/minicode/report.html".to_owned();
@@ -170,12 +168,7 @@ fn minibot_reply_video_and_document_links_and_auto_reveal_work(cx: &mut TestAppC
             *mark.borrow_mut() = true;
         })
         .detach();
-    let started = std::time::Instant::now();
-    while !*done.borrow() {
-        cx.run_until_parked();
-        assert!(started.elapsed() < Duration::from_secs(10));
-        std::thread::sleep(Duration::from_millis(10));
-    }
+    wait_for(cx, "html write", |_| *done.borrow());
 
     conversation.update_in(cx, |c, window, cx| {
         c.open_file_path(
@@ -187,19 +180,12 @@ fn minibot_reply_video_and_document_links_and_auto_reveal_work(cx: &mut TestAppC
             cx,
         );
     });
-    let started = std::time::Instant::now();
-    loop {
-        cx.run_until_parked();
-        let ready = conversation.read_with(cx, |c, cx| {
+    wait_for(cx, "html modal", |cx| {
+        conversation.read_with(cx, |c, cx| {
             c.file_preview()
                 .is_some_and(|modal| modal.read(cx).is_ready())
-        });
-        if ready {
-            break;
-        }
-        assert!(started.elapsed() < Duration::from_secs(10), "html modal");
-        std::thread::sleep(Duration::from_millis(10));
-    }
+        })
+    });
     let modal = conversation
         .read_with(cx, |c, _| c.file_preview().cloned())
         .expect("html modal");

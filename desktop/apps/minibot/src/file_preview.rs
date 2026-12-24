@@ -1,48 +1,49 @@
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, AppContext, ClipboardItem, Context, Entity, FocusHandle, Focusable,
     FontWeight, InteractiveElement, IntoElement, KeyDownEvent, MouseButton, ObjectFit,
-    ParentElement, Render, Role, SharedString, StatefulInteractiveElement, Styled, StyledImage,
-    Subscription, Task, Window, div, prelude::FluentBuilder, px,
+    ParentElement, Render, Role, StatefulInteractiveElement, Styled, StyledImage, Subscription,
+    Task, Window, div, list, prelude::FluentBuilder, px,
 };
-use minicode_app_client::rules::attachments::MAX_ATTACHMENT_BYTES;
-use minicode_app_client::rules::blobs::{Blob, read_blob};
-use minicode_app_client::rules::file_bytes::read_file_bytes;
+use minicode_app_client::rules::blobs::Blob;
 use minicode_app_client::rules::file_preview::{
-    DocumentPreviewKind, DocumentViewMode, document_preview_kind, is_image_path, is_video_path,
-    sniff_image_mime,
+    DocumentPreviewKind, DocumentViewMode, document_preview_kind,
 };
 use minicode_app_client::rules::line_endings::normalize_line_breaks;
 use minicode_connection::link::CommandError;
 use minicode_connection::machines::{MachineId, Machines};
-use minicode_connection::minicode_protocol::blobs::BlobsRead;
 use minicode_connection::minicode_protocol::workspace::{
-    FileParams, FilesInspect, FilesReadBytes, FilesReadText, InspectParams, ReadPurpose,
+    FileParams, FilesInspect, FilesReadText, InspectParams,
 };
 use minicode_markdown::Document;
 use minicode_theme::MiniTokens;
 use minicode_ui::a11y::Named;
 use minicode_ui::code_block::CodePath;
+use minicode_ui::document::DocumentList;
 use minicode_ui::file_reveal::{
     LocalBinaryProbe, REVEAL_LABEL, probe_local_unsupported_binary, reveal_local_path,
 };
 use minicode_ui::html_preview::HtmlPreview;
-use minicode_ui::photos::{Decoded, FileRef, decoded_image};
+use minicode_ui::list::{Row, RowList};
+use minicode_ui::photos::{Decoded, decoded_image};
 use minicode_ui::preview_mode::{remember_view_mode, remembered_view_mode, view_mode_label};
 use minicode_ui::type_scale::{PX_11, PX_12, PX_13, PX_14, TypeScaled};
-use minicode_ui::video_player::{self, Failed};
-use minicode_ui::viewer::{Gallery, ViewerItem};
-use minicode_ui::{Icon, LucideIcon, Markdown, MarkdownLook, minibot_tokens};
+use minicode_ui::viewer::Gallery;
+use minicode_ui::{Icon, LucideIcon, MarkdownLook, minibot_tokens};
 
 use minibot_native::pressable::Pressable;
 use minibot_native::settings::RevealUnsupportedFiles;
 
+mod routes;
+pub use routes::{open_attachment_file, play_draft_video, route_file_path};
+
 const MODAL_WIDTH: f32 = 860.;
 const MODAL_HEIGHT: f32 = 640.;
 const HEADER_HEIGHT: f32 = 48.;
-const SOURCE_LINE_CAP: usize = 4000;
+const SOURCE_OVERDRAW: f32 = 400.;
+const SOURCE_ROW_HEIGHT: f32 = 20.;
 
 pub type PhotoOpened = Rc<dyn Fn(Gallery, &mut Window, &mut App)>;
 pub type NoticeFn = Rc<dyn Fn(String, &mut App)>;
@@ -75,145 +76,10 @@ pub fn auto_reveal_enabled(cx: &App) -> bool {
         .is_some_and(|flag| flag.0)
 }
 
-fn file_name(path: &str) -> String {
+pub(super) fn file_name(path: &str) -> String {
     Path::new(path)
         .file_name()
         .map_or_else(|| path.to_owned(), |n| n.to_string_lossy().into_owned())
-}
-
-pub fn open_attachment_file(
-    host: PreviewHost,
-    file: &FileRef,
-    preview_host: impl Fn(OpenTarget, &mut Window, &mut App) + 'static,
-    window: &mut Window,
-    cx: &mut App,
-) {
-    let PreviewHost {
-        machines,
-        machine,
-        on_photo,
-        on_notice,
-    } = host;
-    let local = machine == MachineId::local();
-    if let Some(blob_id) = file.blob_id.clone() {
-        if is_video_path(&file.name) || file.mime_type.starts_with("video/") {
-            let key = format!("minibot-blob:{}:{blob_id}", machine.0);
-            let name = file.name.clone();
-            let size = file.size;
-            let failed: Failed = on_notice.clone();
-            cx.spawn(async move |cx| {
-                let read =
-                    read_blob(&blob_id, Some(size), MAX_ATTACHMENT_BYTES, |params| {
-                        Some(cx.update(|cx| {
-                            machines.read(cx).request::<BlobsRead>(&machine, params, cx)
-                        }))
-                    })
-                    .await;
-                let Some(read) = read else {
-                    return;
-                };
-                let video = match read {
-                    Ok(blob) => {
-                        let shown = name.clone();
-                        cx.background_spawn(async move {
-                            video_player::video_from_bytes(&shown, &blob.bytes, None)
-                        })
-                        .await
-                    }
-                    Err(error) => Err(format!("{} {error}", video_player::CANT_PLAY)),
-                };
-                cx.update(|cx| match video {
-                    Ok(video) => video_player::play(&key, &name, video, None, failed, cx),
-                    Err(reason) => failed(reason, cx),
-                });
-            })
-            .detach();
-            return;
-        }
-        on_notice(
-            format!("Previewing uploaded {} is not supported here.", file.name),
-            cx,
-        );
-        return;
-    }
-    if file.detail.is_none() {
-        return;
-    }
-    let path = file.key.clone();
-    if is_video_path(&path) || file.mime_type.starts_with("video/") {
-        if local {
-            video_player::play_local_path(PathBuf::from(path), None, on_notice, cx);
-        } else {
-            video_player::play_remote_path(machines, machine, path, None, on_notice, cx);
-        }
-        return;
-    }
-    if is_image_path(&path) {
-        open_image_path(machines, machine, path, on_photo, on_notice, window, cx);
-        return;
-    }
-    preview_host(
-        OpenTarget {
-            machines,
-            machine,
-            path,
-            line: None,
-        },
-        window,
-        cx,
-    );
-}
-
-pub fn open_image_path(
-    machines: Entity<Machines>,
-    machine: MachineId,
-    path: String,
-    on_photo: PhotoOpened,
-    on_notice: NoticeFn,
-    window: &mut Window,
-    cx: &mut App,
-) {
-    let name = file_name(&path);
-    let handle = window.window_handle();
-    cx.spawn(async move |cx| {
-        let read = read_file_bytes(&path, ReadPurpose::Preview, None, |params| {
-            Some(cx.update(|cx| {
-                machines
-                    .read(cx)
-                    .request::<FilesReadBytes>(&machine, params, cx)
-            }))
-        })
-        .await;
-        let Some(read) = read else {
-            return;
-        };
-        let decoded = match read {
-            Err(error) => Err(format!("Couldn’t open {name}: {error}")),
-            Ok(bytes) => match sniff_image_mime(&bytes) {
-                None => Err(format!("{name} is not a readable image.")),
-                Some(mime) => {
-                    let svg = cx.update(|cx| cx.svg_renderer());
-                    let blob = Blob {
-                        name: name.clone(),
-                        mime_type: mime.to_owned(),
-                        size: bytes.len() as u64,
-                        bytes,
-                    };
-                    cx.background_spawn(async move { decoded_image(blob, svg) })
-                        .await
-                }
-            },
-        };
-        cx.update(|cx| match decoded {
-            Ok(image) => {
-                if let Some(gallery) = Gallery::new(Rc::from([ViewerItem::image(image, name)]), 0) {
-                    let _ = handle.update(cx, |_, window, cx| on_photo(gallery, window, cx));
-                }
-            }
-            Err(error) => on_notice(error, cx),
-        });
-    })
-    .detach();
 }
 
 enum PreviewLoad {
@@ -223,8 +89,7 @@ enum PreviewLoad {
     },
     Failed(String),
     Text {
-        content: String,
-        markdown: Option<Document>,
+        lines: Vec<String>,
         svg: Option<Result<Decoded, String>>,
         html: Option<Entity<HtmlPreview>>,
     },
@@ -235,6 +100,8 @@ pub struct FilePreviewModal {
     kind: Option<DocumentPreviewKind>,
     mode: DocumentViewMode,
     load: PreviewLoad,
+    source_list: RowList<usize>,
+    document_list: DocumentList,
     reveal_error: Option<String>,
     focus: FocusHandle,
     opener: Option<FocusHandle>,
@@ -289,6 +156,11 @@ impl FilePreviewModal {
             kind,
             mode,
             load: PreviewLoad::Loading,
+            source_list: RowList::with_uniform_item_height(
+                px(SOURCE_OVERDRAW),
+                px(SOURCE_ROW_HEIGHT),
+            ),
+            document_list: DocumentList::default(),
             reveal_error: None,
             focus,
             opener,
@@ -432,8 +304,12 @@ impl FilePreviewModal {
     }
 
     fn finish_text(&mut self, content: String, cx: &mut Context<Self>) {
-        let markdown = (self.kind == Some(DocumentPreviewKind::Markdown))
-            .then(|| Document::with_hard_breaks(&content));
+        if self.kind == Some(DocumentPreviewKind::Markdown) {
+            let doc = Document::with_hard_breaks(&content);
+            self.document_list.sync(&content, doc.blocks(), &[]);
+        } else {
+            self.document_list.sync("", &[], &[]);
+        }
         let html = (self.kind == Some(DocumentPreviewKind::Html)).then(|| {
             let show = self.mode == DocumentViewMode::Preview;
             let raw = content.clone();
@@ -445,9 +321,22 @@ impl FilePreviewModal {
         });
         let decode_svg = self.kind == Some(DocumentPreviewKind::Svg);
         let svg_bytes = decode_svg.then(|| content.as_bytes().to_vec());
+        let lines: Vec<String> = content.lines().map(str::to_owned).collect();
+        let rows: Vec<Row<usize>> = (0..lines.len())
+            .map(|index| Row {
+                key: index,
+                signature: index as u64,
+            })
+            .collect();
+        self.source_list.sync(rows);
+        if let Some(line) = self.target.line {
+            let index = (line as usize).saturating_sub(1);
+            if index < lines.len() {
+                self.source_list.state().scroll_to_reveal_item(index);
+            }
+        }
         self.load = PreviewLoad::Text {
-            content,
-            markdown,
+            lines,
             svg: None,
             html,
         };
@@ -580,28 +469,29 @@ impl FilePreviewModal {
             .into_any_element()
     }
 
-    fn render_source(&self, content: &str, t: &MiniTokens) -> AnyElement {
-        let highlight = self.target.line.map(|line| line as usize);
-        let lines: Vec<&str> = content.lines().take(SOURCE_LINE_CAP).collect();
-        let truncated = content.lines().count() > SOURCE_LINE_CAP;
+    fn render_source_row(&self, row: usize, cx: &mut Context<Self>) -> AnyElement {
+        let t = minibot_tokens(cx);
+        let line = match &self.load {
+            PreviewLoad::Text { lines, .. } => lines.get(row).map(String::as_str).unwrap_or(""),
+            _ => "",
+        };
+        let number = row + 1;
+        let active = self.target.line.map(|line| line as usize) == Some(number);
+        let top = if row == 0 { px(16.) } else { px(0.) };
         div()
-            .id("minibot-file-source")
-            .debug_selector(|| "minibot-file-source".to_owned())
-            .size_full()
-            .overflow_y_scroll()
-            .p(px(16.))
+            .w_full()
+            .px(px(16.))
+            .pt(top)
             .font_family(t.font_mono)
             .text_step(PX_12)
-            .line_height(px(20.))
-            .children(lines.into_iter().enumerate().map(|(index, line)| {
-                let number = index + 1;
-                let active = highlight == Some(number);
+            .line_height(px(SOURCE_ROW_HEIGHT))
+            .child(
                 div()
                     .flex()
                     .gap(px(12.))
                     .px(px(6.))
                     .rounded(t.r_xs)
-                    .when(active, |row| row.bg(t.accent.opacity(0.18)))
+                    .when(active, |el| el.bg(t.accent.opacity(0.18)))
                     .child(
                         div()
                             .w(px(40.))
@@ -616,16 +506,48 @@ impl FilePreviewModal {
                             .min_w_0()
                             .text_color(t.ink)
                             .child(line.to_owned()),
-                    )
-            }))
-            .when(truncated, |body| {
-                body.child(
-                    div()
-                        .mt(px(8.))
-                        .text_color(t.ink3)
-                        .child(format!("Showing first {SOURCE_LINE_CAP} lines.")),
+                    ),
+            )
+            .into_any_element()
+    }
+
+    fn render_source(&self, cx: &mut Context<Self>) -> AnyElement {
+        div()
+            .id("minibot-file-source")
+            .debug_selector(|| "minibot-file-source".to_owned())
+            .size_full()
+            .child(
+                list(
+                    self.source_list.state().clone(),
+                    cx.processor(|modal, row, _, cx| modal.render_source_row(row, cx)),
                 )
-            })
+                .size_full(),
+            )
+            .into_any_element()
+    }
+
+    fn render_markdown_row(&self, row: usize, cx: &mut Context<Self>) -> AnyElement {
+        let t = minibot_tokens(cx);
+        let look = Rc::new(MarkdownLook::minibot(t));
+        let gap = self.document_list.gap(row, &look);
+        let top = if row == 0 { px(24.) } else { gap };
+        let bottom = if row + 1 == self.document_list.rows().len() {
+            px(24.)
+        } else {
+            px(0.)
+        };
+        div()
+            .w_full()
+            .px(px(24.))
+            .pt(top)
+            .pb(bottom)
+            .child(
+                self.document_list
+                    .markdown(row, "minibot-file-markdown", look)
+                    .on_copy(|code, _, cx| {
+                        cx.write_to_clipboard(ClipboardItem::new_string(code.to_owned()))
+                    }),
+            )
             .into_any_element()
     }
 
@@ -744,39 +666,23 @@ impl Render for FilePreviewModal {
                 &t,
                 cx,
             ),
-            PreviewLoad::Text {
-                content,
-                markdown,
-                svg,
-                html,
-            } => {
+            PreviewLoad::Text { svg, html, .. } => {
                 if self.mode == DocumentViewMode::Preview {
                     match self.kind {
-                        Some(DocumentPreviewKind::Markdown) => {
-                            let blocks = markdown
-                                .as_ref()
-                                .map(|doc| doc.blocks().to_vec())
-                                .unwrap_or_default();
-                            div()
-                                .id("minibot-markdown-preview")
-                                .debug_selector(|| "minibot-markdown-preview".to_owned())
-                                .size_full()
-                                .overflow_y_scroll()
-                                .p(px(24.))
-                                .child(
-                                    Markdown::new(
-                                        SharedString::from("minibot-file-markdown"),
-                                        blocks,
-                                        Rc::new(MarkdownLook::minibot(&t)),
-                                    )
-                                    .on_copy(|code, _, cx| {
-                                        cx.write_to_clipboard(ClipboardItem::new_string(
-                                            code.to_owned(),
-                                        ))
+                        Some(DocumentPreviewKind::Markdown) => div()
+                            .id("minibot-markdown-preview")
+                            .debug_selector(|| "minibot-markdown-preview".to_owned())
+                            .size_full()
+                            .child(
+                                list(
+                                    self.document_list.state().clone(),
+                                    cx.processor(|modal, row, _, cx| {
+                                        modal.render_markdown_row(row, cx)
                                     }),
                                 )
-                                .into_any_element()
-                        }
+                                .size_full(),
+                            )
+                            .into_any_element(),
                         Some(DocumentPreviewKind::Svg) => {
                             let picture = match svg {
                                 Some(Ok(image)) => Some(
@@ -813,12 +719,12 @@ impl Render for FilePreviewModal {
                                 .size_full()
                                 .child(html.clone())
                                 .into_any_element(),
-                            None => self.render_source(content, &t),
+                            None => self.render_source(cx),
                         },
-                        None => self.render_source(content, &t),
+                        None => self.render_source(cx),
                     }
                 } else {
-                    self.render_source(content, &t)
+                    self.render_source(cx)
                 }
             }
         };
@@ -865,110 +771,4 @@ impl Render for FilePreviewModal {
                     .child(div().flex_1().min_h_0().w_full().child(body)),
             )
     }
-}
-
-pub fn route_file_path(
-    host: PreviewHost,
-    code_path: &CodePath,
-    open_modal: impl Fn(OpenTarget, &mut Window, &mut App) + 'static,
-    window: &mut Window,
-    cx: &mut App,
-) {
-    let PreviewHost {
-        machines,
-        machine,
-        on_photo,
-        on_notice,
-    } = host;
-    let local = machine == MachineId::local();
-    let path = code_path.path.clone();
-    if is_video_path(&path) {
-        if local {
-            video_player::play_local_path(PathBuf::from(path), None, on_notice, cx);
-        } else {
-            video_player::play_remote_path(machines, machine, path, None, on_notice, cx);
-        }
-        return;
-    }
-    if is_image_path(&path) {
-        open_image_path(machines, machine, path, on_photo, on_notice, window, cx);
-        return;
-    }
-    if local
-        && code_path.line.is_none()
-        && document_preview_kind(&path).is_none()
-        && auto_reveal_enabled(cx)
-    {
-        let probe_path = PathBuf::from(&path);
-        let handle = window.window_handle();
-        let line = code_path.line;
-        cx.spawn(async move |cx| {
-            let probed = cx
-                .background_spawn(async move { probe_local_unsupported_binary(&probe_path) })
-                .await;
-            cx.update(|cx| {
-                if matches!(probed, LocalBinaryProbe::UnsupportedBinary { .. }) {
-                    if let Err(error) = reveal_local_path(Path::new(&path), cx) {
-                        on_notice(format!("Couldn’t reveal {}: {error}", file_name(&path)), cx);
-                    }
-                    return;
-                }
-                let _ = handle.update(cx, |_, window, cx| {
-                    open_modal(
-                        OpenTarget {
-                            machines,
-                            machine,
-                            path,
-                            line,
-                        },
-                        window,
-                        cx,
-                    );
-                });
-            });
-        })
-        .detach();
-        return;
-    }
-    open_modal(
-        OpenTarget {
-            machines,
-            machine,
-            path,
-            line: code_path.line,
-        },
-        window,
-        cx,
-    );
-}
-
-pub fn play_draft_video(
-    file: &minicode_ui::draft_files::DraftFile,
-    on_notice: NoticeFn,
-    cx: &mut App,
-) -> bool {
-    if !is_video_path(&file.name) && !file.mime_type.starts_with("video/") {
-        return false;
-    }
-    if let minicode_ui::draft_files::Bytes::Path(path) = &file.bytes {
-        video_player::play_local_path(path.clone(), None, on_notice, cx);
-        return true;
-    }
-    let key = format!("minibot-draft:{}", file.id);
-    let name = file.name.clone();
-    let file = file.clone();
-    cx.spawn(async move |cx| {
-        let shown = name.clone();
-        let video = cx
-            .background_spawn(async move {
-                video_player::video_from_bytes(&shown, &file.ready_bytes().await?, None)
-            })
-            .await;
-        cx.update(|cx| match video {
-            Ok(video) => video_player::play(&key, &name, video, None, on_notice, cx),
-            Err(reason) => on_notice(reason, cx),
-        });
-    })
-    .detach();
-    true
 }
