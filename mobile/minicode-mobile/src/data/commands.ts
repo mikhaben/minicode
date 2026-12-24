@@ -23,7 +23,7 @@ export type ResultOf<M extends WriteMethod> = Methods[M]['result'];
 /** One command as first sent; retries resend exactly this, to the same machine (D65). */
 export type Envelope<M extends WriteMethod = WriteMethod> = { [K in M]: Readonly<{ method: K; params: ParamsOf<K>; commandId: string; machine: MachineKey }> }[M];
 export type Accepted = { [K in WriteMethod]: { kind: 'accepted'; method: K; result: ResultOf<K>; command: Envelope<K> } }[WriteMethod];
-type DraftLink = { key: string; revision: number };
+type DraftLink = { key: string; revision: number; restoreText?: string };
 export type Operation =
   | { kind: 'pending' | 'uncertain'; command: Envelope; message?: string; draft?: DraftLink }
   /**
@@ -529,19 +529,21 @@ export class ClientCommands {
   async execute<M extends WriteMethod>(key: string, method: M, params: ParamsOf<M>, options: { machine: MachineKey; preserveDraft?: boolean; draftRevision?: number; commandId?: string; signal?: AbortSignal; appWritten?: boolean }): Promise<ResultOf<M> | undefined> {
     if (this.disposed || unresolved(this.snapshot.operations.get(key))) return;
     const commandId = options.commandId ?? crypto.randomUUID();
-    const stagedAt = [...this.snapshot.dispatching.values()].find(entry => entry.commandId === commandId)?.stagedAt;
+    const staged = this.snapshot.dispatching.get(key);
+    const submitted = staged?.commandId === commandId ? staged : undefined;
+    const stagedAt = submitted?.stagedAt;
     const command = frozen({ method, params: structuredClone(withUndo(method, params, stagedAt === undefined ? 0 : Date.now() - stagedAt, options.appWritten ?? false)), commandId, machine: options.machine }) as Envelope;
     // A composer names the draft revision it sent, whose text the message trims and may prefix
     // with MCP context; another sender's message clears the draft only when it is the draft's text.
-    const linkTo = (linked: string, text: string): DraftLink | undefined => {
+    const linkTo = (linked: string, text: string, restoreText?: string): DraftLink | undefined => {
       const current = this.snapshot.drafts.get(linked);
       if (options.preserveDraft || !current) return undefined;
-      if (options.draftRevision !== undefined) return { key: linked, revision: options.draftRevision };
+      if (options.draftRevision !== undefined) return { key: linked, revision: options.draftRevision, ...(restoreText ? { restoreText } : {}) };
       return current.text === text ? { key: linked, revision: current.revision } : undefined;
     };
     let link: DraftLink | undefined;
     if (command.method === 'sessions.send' || command.method === 'sessions.steer' || command.method === 'sessions.queue' || command.method === 'sessions.editLastTurn') {
-      link = linkTo(draftKey(command.machine, { sessionId: command.params.sessionId }), command.params.text);
+      link = linkTo(draftKey(command.machine, { sessionId: command.params.sessionId }), command.params.text, command.method === 'sessions.editLastTurn' ? undefined : submitted?.draft.text);
     } else if (command.method === 'sessions.create') {
       link = linkTo(draftKey(command.machine, { projectId: command.params.projectId }), command.params.initialMessage?.text ?? '');
     }
@@ -588,10 +590,17 @@ export class ClientCommands {
     } catch (error) {
       // A command its machine's connection never delivered (the machine was disconnected) stays
       // retryable under its id like an uncertain one; nothing resends it on its own (root E29).
-      this.operation(key, error instanceof HostError && (error.uncertain || error.kind === 'disconnected')
-        ? { kind: 'uncertain', command, draft, message: errorMessage(error) }
-        : { kind: 'refused', message: errorMessage(error), ...(error instanceof HostError && error.wire?.reason ? { reason: error.wire.reason } : {}),
-          ...(error instanceof HostError && error.wire?.current != null ? { current: error.wire.current } : {}) });
+      if (error instanceof HostError && (error.uncertain || error.kind === 'disconnected')) {
+        this.operation(key, { kind: 'uncertain', command, draft, message: errorMessage(error) });
+        return;
+      }
+      const pending = this.snapshot.operations.get(key);
+      if (draft?.restoreText && pending?.kind === 'pending' && pending.command === command) {
+        const current = this.snapshot.drafts.get(draft.key);
+        if (current && current.revision !== draft.revision) this.edit(draft.key, current.text ? `${draft.restoreText}\n${current.text}` : draft.restoreText);
+      }
+      this.operation(key, { kind: 'refused', message: errorMessage(error), ...(error instanceof HostError && error.wire?.reason ? { reason: error.wire.reason } : {}),
+        ...(error instanceof HostError && error.wire?.current != null ? { current: error.wire.current } : {}) });
     }
   }
 }

@@ -187,6 +187,25 @@ test('lost message acknowledgment preserves the draft and retries only the origi
   expect(sent[1]).toEqual(sent[0]);
 });
 
+test.each(['Finish the sidebar', ''] as const)('native Send takes the last keyboard edit before it rerenders: %j', async text => {
+  const agent = { ...native('direct_conversation'), execution: { id: 'ne-ended', state: 'settled' as const, startedAt: 1000, endedAt: 2000 } };
+  const world = await show(agent);
+  const field = screen.getByLabelText('Message');
+  await fireEvent(field, 'focus');
+  await fireEvent.changeText(field, 'Finish the sideb');
+  const button = screen.getByRole('button', { name: 'Send' });
+  await act(async () => {
+    field.props.onChangeText(text);
+    await fireEvent.press(button);
+  });
+  const sent = world.calls.filter(call => call.method === 'sessions.nativeAgents.message');
+  expect(sent.map(call => call.params)).toEqual(text ? [{ sessionId: 'agent-parent', agentId: agent.id, executionId: 'ne-ended', intent: 'start', text }] : []);
+  expect(screen.getByLabelText('Message')).toBe(field);
+  expect(field).toHaveDisplayValue(text);
+  if (text) await world.update({ ...agent, lastOperation: { action: 'start', actor: { kind: 'user' }, admission: 'accepted', at: 3000, executionId: 'ne-ended', operationId: sent[0]!.commandId!, reportedBy: 'harness' } });
+  expect(field).toHaveDisplayValue('');
+});
+
 test('a later typed draft survives acceptance of the sent message and a replacement execution never inherits the old Stop', async () => {
   const world = await show(native('running_steer'));
   await fireEvent.changeText(screen.getByLabelText('Message'), 'First message');

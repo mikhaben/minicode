@@ -341,15 +341,6 @@ export function Composer({ editing, listed = false, onEditDone, onAccepted, shee
   useEffect(() => { if (editSentKey && editSentShown) client.forget(editSentKey); }, [editSentKey, editSentShown, client]);
   const placeholder = !online && !queueable ? 'Offline. Your draft stays here.' : live.busy ? steerable && behavior === 'steer' && !live.compacting ? 'Steer the running turn' : 'Queue a message' : 'Ask, build, / for commands';
   const options = { machine: machineKey };
-  // A refused message comes back to the field; text typed while it travelled follows it.
-  const travelling = useRef<{ text: string; revision: number }>(undefined);
-  useEffect(() => {
-    const message = travelling.current;
-    if (sent?.kind === 'pending' || !message) return;
-    travelling.current = undefined;
-    const current = client.getSnapshot().drafts.get(key);
-    if (sent?.kind === 'refused' && current && current.revision !== message.revision) client.edit(key, current.text ? `${message.text}\n${current.text}` : message.text);
-  }, [sent, client, key]);
   // Every path that delivers the edit (Send, Retry here, Retry in the machine's unsent commands) ends edit mode.
   useEffect(() => { if (sent?.kind === 'accepted' && sent.method === 'sessions.editLastTurn') onEditDone(); }, [sent, onEditDone]);
 
@@ -428,7 +419,6 @@ export function Composer({ editing, listed = false, onEditDone, onAccepted, shee
           if (!configured) return;
         }
         setPending(undefined);
-        if (method !== 'sessions.editLastTurn') travelling.current = { text: submitted.text, revision: draftRevision };
         const receipt = await client.execute(sendKey, method, { ...params, ...(method === 'sessions.send' || method === 'sessions.queue' ? { followUp: behavior } : {}) }, { ...options, draftRevision, commandId, signal });
         if (receipt) onAccepted();
       },
