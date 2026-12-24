@@ -181,7 +181,7 @@ fn a_harness_error_clears_when_it_recovers_even_after_the_change_feed_ended_once
 }
 
 #[gpui::test]
-fn retry_failed_recovers_only_failed_harnesses_without_flickering_and_manual_refresh_bypasses_backoff(
+async fn retry_failed_recovers_only_failed_harnesses_without_flickering_and_manual_refresh_bypasses_backoff(
     cx: &mut TestAppContext,
 ) {
     cx.executor().allow_parking();
@@ -211,31 +211,14 @@ fn retry_failed_recovers_only_failed_harnesses_without_flickering_and_manual_ref
     catalogs.update(cx, |catalogs, cx| catalogs.ensure(&machines, &local, cx));
     let claude = HarnessId::new("claude");
     let agy = HarnessId::new("antigravity");
-    let read_error = |cx: &mut TestAppContext| {
-        catalogs.read_with(cx, |catalogs, _| {
-            catalogs
-                .state(&local, None)
-                .and_then(|state| state.read_errors.get(&agy).cloned())
+    cx.condition(&catalogs, |catalogs, _| {
+        catalogs.state(&local, None).is_some_and(|state| {
+            state.phase(&claude) == CatalogPhase::Ready
+                && state.phase(&agy) == CatalogPhase::Failed
+                && state.read_errors.get(&agy).map(String::as_str) == Some("agy fail 1")
         })
-    };
-    let started = Instant::now();
-    loop {
-        cx.run_until_parked();
-        let settled = catalogs.read_with(cx, |catalogs, _| {
-            catalogs.state(&local, None).is_some_and(|state| {
-                state.phase(&claude) == CatalogPhase::Ready
-                    && state.phase(&agy) == CatalogPhase::Failed
-            })
-        });
-        if settled && read_error(cx).as_deref() == Some("agy fail 1") {
-            break;
-        }
-        assert!(
-            started.elapsed() < WAIT,
-            "initial mixed catalog did not settle"
-        );
-        std::thread::sleep(Duration::from_millis(10));
-    }
+    })
+    .await;
 
     catalogs.update(cx, |catalogs, cx| {
         catalogs.retry_failed(&machines, &local, None, &[claude, agy], cx);
@@ -249,31 +232,20 @@ fn retry_failed_recovers_only_failed_harnesses_without_flickering_and_manual_ref
         (CatalogPhase::Ready, CatalogPhase::Failed),
         "retry_failed must not transition a failed harness back to Loading"
     );
-    let started = Instant::now();
-    while read_error(cx).as_deref() != Some("agy fail 2") {
-        cx.run_until_parked();
-        assert!(started.elapsed() < WAIT, "first retry_failed did not run");
-        std::thread::sleep(Duration::from_millis(10));
-    }
+    cx.condition(&catalogs, |catalogs, _| {
+        catalogs.state(&local, None).is_some_and(|state| {
+            state.read_errors.get(&agy).map(String::as_str) == Some("agy fail 2")
+        })
+    })
+    .await;
 
     catalogs.update(cx, |catalogs, cx| {
         catalogs.load(&machines, &local, None, &[agy], true, cx);
     });
-    let started = Instant::now();
-    loop {
-        cx.run_until_parked();
-        let ready = catalogs.read_with(cx, |catalogs, _| {
-            catalogs.state(&local, None).is_some_and(|state| {
-                state.phase(&agy) == CatalogPhase::Ready && !state.models(&agy).is_empty()
-            })
-        });
-        if ready {
-            break;
-        }
-        assert!(
-            started.elapsed() < WAIT,
-            "explicit manual refresh must bypass backoff and recover immediately"
-        );
-        std::thread::sleep(Duration::from_millis(10));
-    }
+    cx.condition(&catalogs, |catalogs, _| {
+        catalogs.state(&local, None).is_some_and(|state| {
+            state.phase(&agy) == CatalogPhase::Ready && !state.models(&agy).is_empty()
+        })
+    })
+    .await;
 }

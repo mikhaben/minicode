@@ -1,5 +1,5 @@
 use super::*;
-use crate::settings::flow_tests::Fixture;
+use crate::settings::flow_tests::{Fixture, until};
 use gpui::{TestAppContext, VisualTestContext};
 use minicode_connection::minicode_protocol::settings::SettingsSet;
 use std::time::{Duration, Instant};
@@ -293,34 +293,23 @@ fn reopening_the_picker_recovers_a_failed_provider_without_flickering_or_hammeri
     let pi = HarnessId::new("pi");
     let claude = HarnessId::new("claude");
     let codex = HarnessId::new("codex");
-    let started = Instant::now();
-    loop {
-        cx.run_until_parked();
-        let ready = draft.read_with(cx, |draft, cx| {
-            let Some(picker) = draft.composer().read(cx).model_picker() else {
-                return false;
-            };
-            let picker = picker.read(cx);
-            let Some(state) = picker.state(cx) else {
-                return false;
-            };
-            draft.start().is_some()
-                && picker.favorites_loaded
-                && picker.hidden == ["pi"]
-                && state.phase(&claude) == CatalogPhase::Ready
-                && state.phase(&codex) == CatalogPhase::Ready
-                && state.phase(&antigravity) == CatalogPhase::Failed
-                && state.phase(&pi) == CatalogPhase::Failed
-        });
-        if ready {
-            break;
-        }
-        assert!(
-            started.elapsed() < Duration::from_secs(20),
-            "initial mixed-provider NewSession catalog did not settle"
-        );
-        std::thread::sleep(Duration::from_millis(10));
-    }
+    until(cx, "initial mixed-provider NewSession catalog", |cx| {
+        let draft = draft.read(cx);
+        let Some(picker) = draft.composer().read(cx).model_picker() else {
+            return false;
+        };
+        let picker = picker.read(cx);
+        let Some(state) = picker.state(cx) else {
+            return false;
+        };
+        draft.start().is_some()
+            && picker.favorites_loaded
+            && picker.hidden == ["pi"]
+            && state.phase(&claude) == CatalogPhase::Ready
+            && state.phase(&codex) == CatalogPhase::Ready
+            && state.phase(&antigravity) == CatalogPhase::Failed
+            && state.phase(&pi) == CatalogPhase::Failed
+    });
 
     let (picker, healthy_start) = draft.update(cx, |draft, cx| {
         draft
@@ -357,15 +346,9 @@ fn reopening_the_picker_recovers_a_failed_provider_without_flickering_or_hammeri
         picker.toggle_card(window, cx);
         picker.open_beside(super::Submenu::Models, window, cx);
     });
-    let started = Instant::now();
-    while harness_list_calls(&fixture, "project-atlas", "antigravity") <= agy_before {
-        cx.run_until_parked();
-        assert!(
-            started.elapsed() < Duration::from_secs(5),
-            "reopening the picker did not retry the failed Antigravity catalog"
-        );
-        std::thread::sleep(Duration::from_millis(10));
-    }
+    until(cx, "picker retries the failed Antigravity catalog", |_| {
+        harness_list_calls(&fixture, "project-atlas", "antigravity") > agy_before
+    });
 
     draft.read_with(cx, |draft, cx| {
         assert_eq!(
