@@ -263,7 +263,7 @@ catalogs:
       version: 19.2.8
 
 patchedDependencies:
-  '@bsky.app/react-native-uitextview@2.7.2': 968ba0ded889cca5105def26c0212e7f944d697436c4112a0c71e4c3500d1e05
+  '@bsky.app/react-native-uitextview@2.7.2': 62fde8544af22dac76b04d7ee4112ad126c8eb6bff3af56ad66dd7baebec6658
 
 importers:
 
@@ -413,7 +413,7 @@ importers:
     dependencies:
       '@bsky.app/react-native-uitextview':
         specifier: catalog:native
-        version: 2.7.2(patch_hash=968ba0ded889cca5105def26c0212e7f944d697436c4112a0c71e4c3500d1e05)(react-native@0.86.3(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/jest-preset@0.86.3(@babel/core@7.29.7(supports-color@8.1.1))(react@19.2.3)(supports-color@8.1.1))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.3)(supports-color@8.1.1))(react@19.2.3)
+        version: 2.7.2(patch_hash=62fde8544af22dac76b04d7ee4112ad126c8eb6bff3af56ad66dd7baebec6658)(react-native@0.86.3(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/jest-preset@0.86.3(@babel/core@7.29.7(supports-color@8.1.1))(react@19.2.3)(supports-color@8.1.1))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.3)(supports-color@8.1.1))(react@19.2.3)
       '@expo-google-fonts/ibm-plex-mono':
         specifier: catalog:native
         version: 0.4.1
@@ -579,7 +579,7 @@ importers:
         version: 5.0.0(expo@57.0.27)(supports-color@8.1.1)(typescript@6.0.3)
       '@bsky.app/react-native-uitextview':
         specifier: catalog:native
-        version: 2.7.2(patch_hash=968ba0ded889cca5105def26c0212e7f944d697436c4112a0c71e4c3500d1e05)(react-native@0.86.3(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/jest-preset@0.86.3(@babel/core@7.29.7(supports-color@8.1.1))(react@19.2.3)(supports-color@8.1.1))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.3)(supports-color@8.1.1))(react@19.2.3)
+        version: 2.7.2(patch_hash=62fde8544af22dac76b04d7ee4112ad126c8eb6bff3af56ad66dd7baebec6658)(react-native@0.86.3(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/jest-preset@0.86.3(@babel/core@7.29.7(supports-color@8.1.1))(react@19.2.3)(supports-color@8.1.1))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.3)(supports-color@8.1.1))(react@19.2.3)
       '@gorhom/bottom-sheet':
         specifier: catalog:native
         version: 5.2.14(fec0d93b6d07d3a6f13fafa3e68050f1)
@@ -7952,7 +7952,7 @@ snapshots:
 
   '@bcoe/v8-coverage@0.2.3': {}
 
-  '@bsky.app/react-native-uitextview@2.7.2(patch_hash=968ba0ded889cca5105def26c0212e7f944d697436c4112a0c71e4c3500d1e05)(react-native@0.86.3(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/jest-preset@0.86.3(@babel/core@7.29.7(supports-color@8.1.1))(react@19.2.3)(supports-color@8.1.1))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.3)(supports-color@8.1.1))(react@19.2.3)':
+  '@bsky.app/react-native-uitextview@2.7.2(patch_hash=62fde8544af22dac76b04d7ee4112ad126c8eb6bff3af56ad66dd7baebec6658)(react-native@0.86.3(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/jest-preset@0.86.3(@babel/core@7.29.7(supports-color@8.1.1))(react@19.2.3)(supports-color@8.1.1))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.3)(supports-color@8.1.1))(react@19.2.3)':
     dependencies:
       react: 19.2.3
       react-native: 0.86.3(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/jest-preset@0.86.3(@babel/core@7.29.7(supports-color@8.1.1))(react@19.2.3)(supports-color@8.1.1))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.3)(supports-color@8.1.1)
