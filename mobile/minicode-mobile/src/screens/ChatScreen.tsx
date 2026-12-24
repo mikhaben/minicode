@@ -69,7 +69,6 @@ type Header = { title: string; needs: boolean; working: boolean; ready: boolean 
 type ChatSheetFocus = {
   owner: object;
   requests: Set<object>;
-  keyboardHide?: { done: Promise<void>; finish: () => void };
   menuPending?: boolean;
 };
 function headerOf(state: LoadState<HostSession>): Header | undefined {
@@ -455,12 +454,13 @@ function Chat({ route, navigation, projectId, machineKey }: ChatProps & { projec
 
   const sheetOwner = useMemo(() => ({ machineKey, sessionId, projectId }), [machineKey, sessionId, projectId]);
   const sheetFocus = useRef<ChatSheetFocus | undefined>(undefined);
+  const keyboardHide = useRef<{ focus: ChatSheetFocus; done: Promise<void>; finish: () => void } | undefined>(undefined);
   useFocusEffect(useCallback(() => {
     const focus: ChatSheetFocus = { owner: sheetOwner, requests: new Set() };
     sheetFocus.current = focus;
     return () => {
       sheetFocus.current = undefined;
-      focus.keyboardHide?.finish();
+      if (keyboardHide.current?.focus === focus) keyboardHide.current.finish();
       sheetHost.closeWhere(request => focus.requests.has(request.props));
       freeze.set(false);
     };
@@ -472,17 +472,17 @@ function Chat({ route, navigation, projectId, machineKey }: ChatProps & { projec
         let settle = () => {};
         const done = new Promise<void>(resolve => { settle = resolve; });
         const subscription = KeyboardEvents.addListener('keyboardDidHide', () => {
-          if (focus.keyboardHide?.done !== done) return;
-          focus.keyboardHide.finish();
+          if (keyboardHide.current?.done !== done) return;
+          keyboardHide.current.finish();
           freeze.set(true);
         });
-        focus.keyboardHide = { done, finish: () => { subscription.remove(); delete focus.keyboardHide; settle(); } };
+        keyboardHide.current = { focus, done, finish: () => { keyboardHide.current = undefined; subscription.remove(); settle(); } };
       } else freeze.set(true);
     }
     focus.requests.add(props);
     return () => {
       if (!focus.requests.delete(props) || focus.requests.size) return;
-      focus.keyboardHide?.finish();
+      if (keyboardHide.current?.focus === focus) keyboardHide.current.finish();
       if (sheetFocus.current === focus) freeze.set(false);
     };
   }, [sheetOwner, navigation, freeze]);
@@ -503,9 +503,10 @@ function Chat({ route, navigation, projectId, machineKey }: ChatProps & { projec
     const focus = sheetFocus.current;
     const release = holdSheet(props, focus);
     if (!release) return undefined;
+    const hidden = keyboardHide.current?.done;
     try {
       const result = await openSheetUntilClosed(kind, props, stackBehavior ? { stackBehavior } : undefined);
-      if (result !== undefined) await focus?.keyboardHide?.done;
+      if (result !== undefined) await hidden;
       return sheetFocus.current === focus && navigation.isFocused() ? result : undefined;
     } finally { release(); }
   }, [holdSheet, navigation]);
