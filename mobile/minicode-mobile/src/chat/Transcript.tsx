@@ -207,7 +207,7 @@ const TurnRow = memo(function TurnRow({ turn, editable, noteId, day, enters, end
     onLayout={event => { onMeasure?.(turn.id, event.nativeEvent.layout.height); onLinkLayout(turn.id, event); onLayout?.(event); }} testID={`turn:${turn.id}`}>
     <FeedLinkVisibility value={linkVisibility}><Animated.View testID={`enter:${turn.id}`} entering={enters ? user ? MESSAGE_ENTER : REPLY_ENTER : undefined} style={ownUser && styles.fromCorner}>
       {day !== undefined && <DaySeparator at={day} />}
-      <StickyAnswersBefore anchor={turn.id} />
+      {hasAnswers && <StickyAnswersBefore anchor={turn.id} />}
       {turn.kind === 'agent' ? room
         ? <AgentTurn turn={turn} noteId={noteId} {...(endsWith === undefined ? {} : { inStepWith: endsWith })} />
         : <TurnAgents turnId={turn.id} style={styles.item} />
@@ -627,7 +627,7 @@ function TranscriptView({ sessionId, turns, editableId, notes, inputs, headerIns
   return <ChatScrollContext.Provider value={inputs}>
     <View ref={frame} testID="transcript-frame" style={styles.container}>
       {turns.length ? <Animated.View testID="transcript-fade" style={[styles.container, whole ? styles.whole : fadeIn]}><ChatScroll ref={list} testID="transcript" maintainVisibleContentPosition={anchored ? MAINTAIN : undefined}
-        contentContainerStyle={[styles.content, { paddingTop: headerInset, paddingBottom: releasedHeight }]} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive"
+        contentContainerStyle={[styles.content, { paddingTop: headerInset, paddingBottom: releasedHeight || undefined }]} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive"
         onLayout={event => { viewport.current = event.nativeEvent.layout.height; keepInContent(); scheduleLinkVisibility(); }} onContentSizeChange={onContentSizeChange}
         onScroll={onScroll} scrollEventThrottle={16}
         onScrollBeginDrag={() => { dragging.current = true; following.current = false; easing.current = false; }}

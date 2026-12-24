@@ -29,7 +29,7 @@ describe('an active chat that keeps growing', () => {
     return <Transcript sessionId="session" turns={groupTurns(turnsOf(count), session)} notes={new Map()} inputs={inputs} headerInset={100} />;
   }
   const mounted = () => screen.getAllByTestId(/^turn:/).map(row => (row.props.testID as string).slice('turn:'.length));
-  const padding = () => StyleSheet.flatten(screen.getByTestId('transcript').props.contentContainerStyle).paddingBottom;
+  const padding = () => StyleSheet.flatten(screen.getByTestId('transcript').props.contentContainerStyle).paddingBottom ?? 0;
   const layOut = async () => {
     const rows = screen.getAllByTestId(/^turn:/);
     for (const [index, row] of rows.entries()) await fireEvent(row, 'layout', { nativeEvent: { layout: { x: 0, y: index * ROW, width: 390, height: ROW } } });

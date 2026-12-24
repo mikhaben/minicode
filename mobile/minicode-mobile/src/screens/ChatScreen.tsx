@@ -265,8 +265,9 @@ function ChatTranscript({ machineKey, sessionId, target, inputs, transcript, onO
   const failed = state.kind === 'error' && !state.resyncing && !state.offline && state.savedAt === undefined;
   const reason = failed ? state.reason ?? state.message : undefined, gone = failed && !!state.gone;
   const queued = useQueuedSends(machineKey, sessionId);
-  const footer = useMemo(() => <><StickyAnswersBefore anchor={AFTER_TRANSCRIPT} />{incoming}{refused && <NotSentCards />}{queued.map(send => <QueuedSendCard key={send.commandId} send={send} />)}<AgentRequests rootId={sessionId} extra={driven} />
-    {reason !== undefined && <UnavailableCard reason={reason} gone={gone} />}</>, [incoming, refused, queued, sessionId, driven, reason, gone]);
+  const hasTrailingAnswers = answered.has(AFTER_TRANSCRIPT);
+  const footer = useMemo(() => <>{hasTrailingAnswers && <StickyAnswersBefore anchor={AFTER_TRANSCRIPT} />}{incoming}{refused && <NotSentCards />}{queued.map(send => <QueuedSendCard key={send.commandId} send={send} />)}<AgentRequests rootId={sessionId} extra={driven} />
+    {reason !== undefined && <UnavailableCard reason={reason} gone={gone} />}</>, [hasTrailingAnswers, incoming, refused, queued, sessionId, driven, reason, gone]);
   const watching = useWatching(machineKey, sessionId, true);
   const [orderOf] = useState(() => chained<[readonly WatchedSession[] | undefined], readonly string[] | undefined>((items, previous) => {
     if (!items?.length) return undefined;

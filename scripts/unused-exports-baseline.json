@@ -105,7 +105,6 @@
     "saveSessionsNow"
   ],
   "mobile/minicode-mobile/src/chat/turns.ts": [
-    "turnCopyText",
     "turnNoteBlockId"
   ],
   "mobile/minicode-mobile/src/testing/harnessAccess.ts": [
@@ -127,8 +126,7 @@
     "SESSIONS_STOP_TEXT"
   ],
   "mobile/minicode-mobile/src/features/automations/model.ts": [
-    "SCHEDULES",
-    "isTimeTrigger"
+    "SCHEDULES"
   ],
   "mobile/minicode-mobile/src/features/sessionOptions.ts": [
     "visibleSettings"

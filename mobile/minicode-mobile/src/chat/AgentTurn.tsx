@@ -55,6 +55,15 @@ export const AgentTurn = memo(function AgentTurn({ turn, noteId, inStepWith }: {
   const details = updatesOpen && earlier.length > 0 && selectableMessage(<View style={styles.parts}>
     {earlier.map(part => <Part key={part.id} part={part} />)}
   </View>);
+  const hasAnswers = parts.some(part => part.kind === 'answer');
+  const reply = <View style={styles.parts}>
+    {parts.map(part => {
+      if (part.kind === 'answer') return <Fragment key={part.id}><StickyAnswersBefore anchor={questionPlace(part.id)} /><AnsweredQuestionRow answer={part.answer} /></Fragment>;
+      const content = <Part key={part.id} part={part} />;
+      return hasAnswers ? <Fragment key={part.id}>{selectableMessage(content)}</Fragment> : content;
+    })}
+    {turn.streaming && <Caret />}
+  </View>;
   return <View style={styles.turn}>
     {compaction && <FeedDivider testID="compaction">{compaction}</FeedDivider>}
     {turn.wake && !turn.continuation && <Text testID="wake" numberOfLines={1} style={styles.wake}>{wakeLine(turn.wake)}</Text>}
@@ -66,12 +75,7 @@ export const AgentTurn = memo(function AgentTurn({ turn, noteId, inStepWith }: {
       </Pressable>
       {details}
     </>}
-    {parts.length > 0 && <View style={styles.parts}>
-      {parts.map(part => part.kind === 'answer'
-        ? <Fragment key={part.id}><StickyAnswersBefore anchor={questionPlace(part.id)} /><AnsweredQuestionRow answer={part.answer} /></Fragment>
-        : <Fragment key={part.id}>{selectableMessage(<Part part={part} />)}</Fragment>)}
-      {turn.streaming && <Caret />}
-    </View>}
+    {parts.length > 0 && (hasAnswers ? reply : selectableMessage(reply))}
     <TurnAgents turnId={turn.id} />
     {!turn.continues && <>
       {turn.notices && <TurnNotices notices={turn.notices} />}
