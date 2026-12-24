@@ -2,7 +2,7 @@ import { createContext, useContext } from 'react';
 import { Image, Pressable, StyleSheet, Text, View, type ImageRequireSource } from 'react-native';
 import { noteImageBlobId } from '@minicode/core';
 import { OPACITY, type ThemeTokens } from '@minicode/theme';
-import { fileIcon, useFileOpen } from '@minicode/ui-native';
+import { feedLinkMarkSize, fileIcon, useFileOpen } from '@minicode/ui-native';
 import type { MachineKey } from '../data/machines';
 import { fontFamily, font, lineHeight, radius } from '../theme/type';
 import { useStyles, useTheme } from '../theme/ThemeProvider';
@@ -75,11 +75,11 @@ const CELL_PAD = 10;
 type BodyProps = { segment: MarkdownSegment; gap: number; room: number; scale: number; bleed: number; quiet: boolean };
 declare const require: (path: './file-marks.png') => ImageRequireSource;
 const fileMarks = require('./file-marks.png');
-const markWidth = PILLS.body.icon + 6;
+const { width: markWidth, height: markHeight } = feedLinkMarkSize;
 const fileTypes = Object.keys(FILE_ICONS);
 const fileMark = StyleSheet.create({
-  box: { width: markWidth, height: PILLS.body.icon, overflow: 'hidden' },
-  strip: { width: markWidth * fileTypes.length, height: PILLS.body.icon, position: 'absolute' },
+  box: { ...feedLinkMarkSize, overflow: 'hidden' },
+  strip: { width: markWidth * fileTypes.length, height: markHeight, position: 'absolute' },
 });
 
 function fileLinkIcon(path: string) {

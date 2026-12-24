@@ -10,7 +10,7 @@ if (!entries.length || entries.length !== source.split('include_bytes!').length 
 }
 const folder = new URL('../packages/ui-native/src/markdown/', import.meta.url);
 const output = new URL('websiteMarks.json', folder);
-const cell = 14;
+const cell = 18;
 const columns = Math.ceil(Math.sqrt(entries.length));
 const side = columns * cell;
 const marks = entries.map(([, aliases, name]) => [JSON.parse(`[${aliases}]`), name]);
