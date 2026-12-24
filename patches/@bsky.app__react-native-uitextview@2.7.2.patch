@@ -1,5 +1,5 @@
 diff --git a/ios/RNUITextView.mm b/ios/RNUITextView.mm
-index d7cf2216206d1ca6ebde9be2f7e0bed93d4cbf18..c42fbe279794ff654aed653395910ab3a5a66118 100644
+index d7cf2216206d1ca6ebde9be2f7e0bed93d4cbf18..2be4fba224dd5119d94b1cf2e3bc39e7a73ff423 100644
 --- a/ios/RNUITextView.mm
 +++ b/ios/RNUITextView.mm
 @@ -8,6 +8,7 @@
@@ -211,7 +211,33 @@ index d7cf2216206d1ca6ebde9be2f7e0bed93d4cbf18..c42fbe279794ff654aed653395910ab3
      _textView.delegate = self;
      // Must match RCTTextLayoutManager, which measures with usesFontLeading = NO.
      _textView.layoutManager.usesFontLeading = NO;
-@@ -216,70 +360,65 @@ - (void)prepareForRecycle
+@@ -195,13 +339,21 @@ - (instancetype)initWithFrame:(CGRect)frame
+ - (void)didMoveToWindow
+ {
+   [super didMoveToWindow];
+-  if (self.window) {
+-    [self.window addGestureRecognizer:_outsideTapRecognizer];
+-  } else {
++  if (!self.window) {
+     [self invalidateActivePress];
+     [self clearPressHighlight];
+-    [_outsideTapRecognizer.view removeGestureRecognizer:_outsideTapRecognizer];
+   }
++  [self watchOutsideTapsWhileSelected];
++}
++
++- (void)watchOutsideTapsWhileSelected
++{
++  UIWindow *window = _textView.selectedRange.length > 0 ? self.window : nil;
++  if (_outsideTapRecognizer.view == window) {
++    return;
++  }
++  [_outsideTapRecognizer.view removeGestureRecognizer:_outsideTapRecognizer];
++  [window addGestureRecognizer:_outsideTapRecognizer];
+ }
+ 
+ - (void)dealloc
+@@ -216,70 +368,66 @@ - (void)prepareForRecycle
    [self invalidateActivePress];
    [self clearPressHighlight];
    _state.reset();
@@ -303,6 +329,7 @@ index d7cf2216206d1ca6ebde9be2f7e0bed93d4cbf18..c42fbe279794ff654aed653395910ab3
 +    _textView.selectedRange = savedRange;
 +  }
 +  _suppressSelectionChange = NO;
++  [self watchOutsideTapsWhileSelected];
  
    if (_activeHighlightGroup != nil) {
      [self updatePressHighlight];
@@ -310,19 +337,19 @@ index d7cf2216206d1ca6ebde9be2f7e0bed93d4cbf18..c42fbe279794ff654aed653395910ab3
 +  _textLayoutNeedsUpdate = YES;
 +  [self setNeedsDisplay];
 +}
- 
++
 +- (void)drawRect:(CGRect)rect
 +{
 +  if (!_state || !_textLayoutNeedsUpdate) {
 +    return;
 +  }
 +  _textLayoutNeedsUpdate = NO;
-+
+ 
 +  const auto &props = *std::static_pointer_cast<RNUITextViewProps const>(_props);
    __block std::vector<std::string> lines;
    const int maxLines = props.numberOfLines;
    [_textView.layoutManager enumerateLineFragmentsForGlyphRange:NSMakeRange(0, _textView.layoutManager.numberOfGlyphs) usingBlock:^(CGRect rect,
-@@ -308,8 +447,16 @@ - (void)updateProps:(Props::Shared const &)props oldProps:(Props::Shared const &
+@@ -308,8 +456,16 @@ - (void)updateProps:(Props::Shared const &)props oldProps:(Props::Shared const &
    const auto &oldViewProps = *std::static_pointer_cast<RNUITextViewProps const>(_props);
    const auto &newViewProps = *std::static_pointer_cast<RNUITextViewProps const>(props);
  
@@ -341,7 +368,7 @@ index d7cf2216206d1ca6ebde9be2f7e0bed93d4cbf18..c42fbe279794ff654aed653395910ab3
    }
  
    if (oldViewProps.selectable != newViewProps.selectable) {
-@@ -326,18 +473,13 @@ - (void)updateProps:(Props::Shared const &)props oldProps:(Props::Shared const &
+@@ -326,18 +482,13 @@ - (void)updateProps:(Props::Shared const &)props oldProps:(Props::Shared const &
      }
    }
  
@@ -361,7 +388,7 @@ index d7cf2216206d1ca6ebde9be2f7e0bed93d4cbf18..c42fbe279794ff654aed653395910ab3
    }
  
    [super updateProps:props oldProps:oldProps];
-@@ -347,7 +489,6 @@ - (void)updateProps:(Props::Shared const &)props oldProps:(Props::Shared const &
+@@ -347,7 +498,6 @@ - (void)updateProps:(Props::Shared const &)props oldProps:(Props::Shared const &
  - (void)updateState:(const facebook::react::State::Shared &)state oldState:(const facebook::react::State::Shared &)oldState
  {
    _state = std::static_pointer_cast<const RNUITextViewShadowNode::ConcreteState>(state);
@@ -369,7 +396,7 @@ index d7cf2216206d1ca6ebde9be2f7e0bed93d4cbf18..c42fbe279794ff654aed653395910ab3
  }
  
  // MARK: - UIGestureRecognizerDelegate
-@@ -761,8 +902,11 @@ - (CGPoint)getLocationOfPress:(UIGestureRecognizer*)sender
+@@ -761,8 +911,11 @@ - (CGPoint)getLocationOfPress:(UIGestureRecognizer*)sender
  
  - (std::shared_ptr<const RNUITextViewChildEventEmitter>)getTouchEventEmitter:(CGPoint)location
  {
@@ -382,7 +409,7 @@ index d7cf2216206d1ca6ebde9be2f7e0bed93d4cbf18..c42fbe279794ff654aed653395910ab3
                                                                 inTextContainer:_textView.textContainer
                                        fractionOfDistanceBetweenInsertionPoints:&fraction];
  
-@@ -781,9 +925,6 @@ - (CGPoint)getLocationOfPress:(UIGestureRecognizer*)sender
+@@ -781,9 +934,6 @@ - (CGPoint)getLocationOfPress:(UIGestureRecognizer*)sender
    const auto glyphIndex = [_textView.layoutManager glyphIndexForCharacterAtIndex:characterIndex];
    const auto lineUsedRect = [_textView.layoutManager lineFragmentUsedRectForGlyphAtIndex:glyphIndex
                                                                             effectiveRange:nullptr];
@@ -392,6 +419,22 @@ index d7cf2216206d1ca6ebde9be2f7e0bed93d4cbf18..c42fbe279794ff654aed653395910ab3
    missedGlyphs = missedGlyphs || !CGRectContainsPoint(lineUsedRect, textContainerLocation);
  
    NSData *eventEmitterWrapper =
+@@ -815,6 +965,7 @@ - (void)textViewDidChangeSelection:(UITextView *)textView
+   if (_suppressSelectionChange) {
+     return;
+   }
++  [self watchOutsideTapsWhileSelected];
+ 
+   const NSRange selectedRange = textView.selectedRange;
+   if (_pressIsActive && selectedRange.location != NSNotFound && selectedRange.length > 0) {
+@@ -824,6 +975,7 @@ - (void)textViewDidChangeSelection:(UITextView *)textView
+       _suppressSelectionChange = YES;
+       textView.selectedTextRange = nil;
+       _suppressSelectionChange = NO;
++      [self watchOutsideTapsWhileSelected];
+       return;
+     }
+ 
 diff --git a/ios/RNUITextViewShadowNode.cpp b/ios/RNUITextViewShadowNode.cpp
 index 88843d86d592006a2bf562d952796a0fbcdbf777..bebd947b27c90733a5f6411d11b92d5fb092bada 100644
 --- a/ios/RNUITextViewShadowNode.cpp

@@ -54,6 +54,8 @@ const JUMP_AFTER = 0.5;
  */
 const PAGE_TURNS = 8;
 const MAX_TOP_UPS = 3;
+const FOLLOWED_SCREENS_KEPT = 4;
+const FOLLOWED_SCREENS_BEFORE_RELEASE = 8;
 /**
  * A turn's height guessed from its text, only to size the first window of a turn not laid out
  * before: body text is 16 pt at about 7.5 pt a glyph, so about 40 glyphs on a line inside a bubble
@@ -253,6 +255,9 @@ function TranscriptView({ sessionId, turns, editableId, notes, inputs, headerIns
   const momentum = useRef(false);
   const atEnd = useRef(false);
   const viewport = useRef(0);
+  const contentHeight = useRef(0);
+  /** The offset and insets of the latest scroll. */
+  const scrolled = useRef<{ y: number; height: number; inset?: NativeScrollEvent['contentInset'] }>({ y: 0, height: 0 });
   const [showJump, setShowJump] = useState(target !== undefined);
   const [pendingTarget, setPendingTarget] = useState(target);
   // The window is anchored on its first turn, so turns streaming in at the end never push one out at the top.
@@ -288,11 +293,14 @@ function TranscriptView({ sessionId, turns, editableId, notes, inputs, headerIns
   const latestStart = useRef(start);
   const latestFirstShown = useRef(firstShown);
   const latestScreen = useRef(screen);
+  const [releasedHeight, setReleasedHeight] = useState(0);
+  const endPadding = useRef(releasedHeight);
   useLayoutEffect(() => {
     latestTurns.current = turns;
     latestStart.current = start;
     latestFirstShown.current = firstShown;
     latestScreen.current = screen;
+    endPadding.current = releasedHeight;
   });
   const grow = useRef<number | undefined>(undefined);
   /** Adds a page of earlier turns on the next frame, once per frame. */
@@ -321,7 +329,10 @@ function TranscriptView({ sessionId, turns, editableId, notes, inputs, headerIns
   const easing = useRef(false);
   const scrollEnd = useCallback(() => {
     if (dragging.current || momentum.current) return;
-    list.current?.scrollToEnd({ animated: easing.current });
+    if (endPadding.current > 0) {
+      const end = contentHeight.current - endPadding.current - viewport.current + (scrolled.current.inset?.bottom ?? 0);
+      list.current?.scrollTo({ y: Math.max(0, end), animated: easing.current });
+    } else list.current?.scrollToEnd({ animated: easing.current });
   }, []);
   useLayoutEffect(() => {
     if (sent === undefined) return;
@@ -367,7 +378,6 @@ function TranscriptView({ sessionId, turns, editableId, notes, inputs, headerIns
   const [whole, setWhole] = useState(false);
   useLayoutEffect(() => () => clearTimeout(deadline.current), []);
   const measure = useCallback((id: string, height: number) => { heights?.set(id, height); }, [heights]);
-  const contentHeight = useRef(0);
   /** Whether the turns fit on the screen, by the latest content size (MAINTAIN). */
   const [fits, setFits] = useState(true);
   // Before the first content size, a window with earlier turns is taken to overflow.
@@ -386,9 +396,35 @@ function TranscriptView({ sessionId, turns, editableId, notes, inputs, headerIns
       setFirst(turnAnchor(latestTurns.current[Math.max(0, latestStart.current - add)]!));
     });
   }, [sessionId, heights]);
-  const onFaded = useCallback(() => { faded.current = true; setWhole(true); traceOpen(sessionId, 'fade end'); growIdle(); }, [sessionId, growIdle]);
-  /** The turns and height at the last content size, to tell a layout change from new content (trace only). */
   const sized = useRef<{ turns: readonly Turn[]; height: number } | undefined>(undefined);
+  const releasing = useRef(false);
+  const releaseIdle = useCallback(() => {
+    if (releasing.current) return;
+    releasing.current = true;
+    whenIdle(() => {
+      releasing.current = false;
+      const moving = dragging.current || momentum.current || easing.current || grow.current !== undefined || pendingGrow.current !== undefined;
+      const endShown = atEnd.current && Math.abs(scrolled.current.height - (sized.current?.height ?? 0)) <= END_SLOP;
+      if (!faded.current || !following.current || moving || endPadding.current > 0 || !endShown) return;
+      const all = latestTurns.current, rowOf = (index: number) => linkRows.current.get(all[index]!.id);
+      const oldest = rowOf(latestStart.current), latest = rowOf(all.length - 1);
+      if (!oldest || !latest) return;
+      const end = latest.y + latest.height;
+      if (end - oldest.y <= FOLLOWED_SCREENS_BEFORE_RELEASE * viewport.current) return;
+      let from = latestStart.current, height = 0;
+      for (let row = rowOf(from); row && from < all.length - 1 && row.y + row.height <= end - FOLLOWED_SCREENS_KEPT * viewport.current; row = rowOf(from)) {
+        height = row.y + row.height - oldest.y;
+        from++;
+      }
+      if (height < viewport.current) return;
+      const released = all.slice(latestStart.current, from);
+      traceOpen(sessionId, 'release', `-${released.length} turns`);
+      setHistoryFloor(floor => ({ ...floor, opened: new Set([...floor.opened, ...released.map(turn => turn.id)]) }));
+      setFirst(turnAnchor(all[from]!));
+      setReleasedHeight(height);
+    });
+  }, [sessionId]);
+  const onFaded = useCallback(() => { faded.current = true; setWhole(true); traceOpen(sessionId, 'fade end'); growIdle(); }, [sessionId, growIdle]);
   const followLatest = useCallback(() => {
     following.current = true; dragging.current = false; momentum.current = false; setShowJump(false);
     scrollEnd();
@@ -408,7 +444,8 @@ function TranscriptView({ sessionId, turns, editableId, notes, inputs, headerIns
   const settle = useCallback(() => {
     dragging.current = false; easing.current = false;
     if (atEnd.current) { following.current = true; setShowJump(false); }
-  }, []);
+    if (endPadding.current > 0) scrollEnd();
+  }, [scrollEnd]);
   /**
    * A scroll this view makes without animation also reports a momentum end, with no begin (RN 0.86
    * RCTScrollViewComponentView scrollToOffset); one that lands during a drag leaves the drag alone,
@@ -419,8 +456,6 @@ function TranscriptView({ sessionId, turns, editableId, notes, inputs, headerIns
     momentum.current = false;
     settle();
   }, [settle]);
-  /** The offset and insets of the latest scroll. */
-  const scrolled = useRef<{ y: number; inset?: NativeScrollEvent['contentInset'] }>({ y: 0 });
   const flushLinkVisibility = useCallback(() => {
     if (!placed.current) return;
     const top = scrolled.current.y;
@@ -456,9 +491,14 @@ function TranscriptView({ sessionId, turns, editableId, notes, inputs, headerIns
       contentHeight.current = contentSize.height;
       pendingGrow.current = undefined;
     }
-    scrolled.current = { y: contentOffset.y, inset: contentInset };
+    scrolled.current = { y: contentOffset.y, height: contentSize.height, inset: contentInset };
     scheduleLinkVisibility();
-    track(contentOffset.y, contentSize.height, layoutMeasurement.height);
+    track(contentOffset.y, contentSize.height - endPadding.current, layoutMeasurement.height);
+    if (endPadding.current > 0) {
+      const releaseMounted = contentSize.height - contentOffset.y - layoutMeasurement.height > endPadding.current / 2;
+      if (releaseMounted) setReleasedHeight(0);
+      else scrollEnd();
+    } else if (following.current && atEnd.current && contentSize.height > FOLLOWED_SCREENS_BEFORE_RELEASE * layoutMeasurement.height) releaseIdle();
     if (placed.current && contentOffset.y < layoutMeasurement.height) {
       if (more) growWindow();
       else if (hasOlder && !loadingOlder) onLoadOlder?.();
@@ -466,7 +506,7 @@ function TranscriptView({ sessionId, turns, editableId, notes, inputs, headerIns
     if (dragging.current || momentum.current) return;
     const bounded = offsetInBounds(event.nativeEvent);
     if (bounded !== undefined) list.current?.scrollTo({ y: bounded, animated: false });
-  }, [more, hasOlder, loadingOlder, onLoadOlder, growWindow, track, scheduleLinkVisibility]);
+  }, [more, hasOlder, loadingOlder, onLoadOlder, growWindow, releaseIdle, scrollEnd, track, scheduleLinkVisibility]);
   /**
    * The same bound when only the content or the viewport changed: iOS keeps the offset as either
    * shrinks under it and sends no scroll event (RN 0.86 RCTEnhancedScrollView
@@ -477,7 +517,7 @@ function TranscriptView({ sessionId, turns, editableId, notes, inputs, headerIns
     const { y, inset } = scrolled.current;
     const bounded = offsetInBounds({ contentOffset: { x: 0, y }, contentSize: { width: 0, height: contentHeight.current }, layoutMeasurement: { width: 0, height: viewport.current }, ...(inset ? { contentInset: inset } : {}) });
     if (bounded === undefined) return;
-    scrolled.current = { y: bounded, ...(inset ? { inset } : {}) };
+    scrolled.current = { y: bounded, height: contentHeight.current, ...(inset ? { inset } : {}) };
     list.current?.scrollTo({ y: bounded, animated: false });
     track(bounded, contentHeight.current, viewport.current);
   }, [track]);
@@ -550,6 +590,7 @@ function TranscriptView({ sessionId, turns, editableId, notes, inputs, headerIns
     const row = frameOf(rows.current.get(turnId));
     list.current?.scrollTo({ y: Math.max(0, (row?.y ?? 0) - headerInset), animated: true });
   }, [revealed, start, headerInset]);
+  useLayoutEffect(() => { if (releasedHeight > 0) scrollEnd(); }, [releasedHeight, scrollEnd]);
   const wasLoadingOlder = useRef(false);
   useLayoutEffect(() => {
     const finished = wasLoadingOlder.current && !loadingOlder;
@@ -586,7 +627,7 @@ function TranscriptView({ sessionId, turns, editableId, notes, inputs, headerIns
   return <ChatScrollContext.Provider value={inputs}>
     <View ref={frame} testID="transcript-frame" style={styles.container}>
       {turns.length ? <Animated.View testID="transcript-fade" style={[styles.container, whole ? styles.whole : fadeIn]}><ChatScroll ref={list} testID="transcript" maintainVisibleContentPosition={anchored ? MAINTAIN : undefined}
-        contentContainerStyle={[styles.content, { paddingTop: headerInset }]} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive"
+        contentContainerStyle={[styles.content, { paddingTop: headerInset, paddingBottom: releasedHeight }]} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive"
         onLayout={event => { viewport.current = event.nativeEvent.layout.height; keepInContent(); scheduleLinkVisibility(); }} onContentSizeChange={onContentSizeChange}
         onScroll={onScroll} scrollEventThrottle={16}
         onScrollBeginDrag={() => { dragging.current = true; following.current = false; easing.current = false; }}
