@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type ColorValue, type TextStyle } from 'react-native';
+import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SvgAst } from 'react-native-svg';
 import { inspectSvgForPreview } from '@minicode/core';
 import { RADIUS } from '@minicode/theme';
+import { PreviewNotice, type PreviewTone } from './PreviewNotice';
 import { drawnSafeSvg } from './visuals/Drawing';
 
 export function SvgFilePreview({
@@ -10,22 +11,14 @@ export function SvgFilePreview({
   name,
   topPadding,
   bottomPadding,
-  body,
-  surface,
-  border,
-  accent,
-  accentText,
+  tone,
   onViewSource,
 }: {
   source: string;
   name: string;
   topPadding: number;
   bottomPadding: number;
-  body: TextStyle;
-  surface: ColorValue;
-  border: ColorValue;
-  accent: ColorValue;
-  accentText: ColorValue;
+  tone: PreviewTone;
   onViewSource: () => void;
 }) {
   const { width, height } = useWindowDimensions();
@@ -34,47 +27,16 @@ export function SvgFilePreview({
     () => (safety.ok ? drawnSafeSvg(source, { allowDimensionsFallback: true }) : undefined),
     [safety.ok, source],
   );
+  const viewSource = [{ label: 'View source', primary: true, onPress: onViewSource }];
 
   if (!safety.ok) {
-    return (
-      <View testID="svg-preview-blocked" style={[styles.center, { paddingTop: topPadding, paddingBottom: bottomPadding }]}>
-        <Text accessibilityRole="alert" style={[body, styles.message]}>{safety.reason}</Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="View source"
-          onPress={onViewSource}
-          style={[styles.button, { backgroundColor: accent }]}
-        >
-          <Text style={[styles.buttonText, { color: accentText }]}>View source</Text>
-        </Pressable>
-      </View>
-    );
+    return <PreviewNotice testID="svg-preview-blocked" alert message={safety.reason} topPadding={topPadding} bottomPadding={bottomPadding} tone={tone} actions={viewSource} />;
   }
-
   if (!drawn) {
-    return (
-      <View testID="svg-preview-invalid" style={[styles.center, { paddingTop: topPadding, paddingBottom: bottomPadding }]}>
-        <Text accessibilityRole="alert" style={[body, styles.message]}>
-          Could not render this SVG preview. Switch to Source to inspect it.
-        </Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="View source"
-          onPress={onViewSource}
-          style={[styles.button, { backgroundColor: accent }]}
-        >
-          <Text style={[styles.buttonText, { color: accentText }]}>View source</Text>
-        </Pressable>
-      </View>
-    );
+    return <PreviewNotice testID="svg-preview-invalid" alert message="Could not render this SVG preview. Switch to Source to inspect it." topPadding={topPadding} bottomPadding={bottomPadding} tone={tone} actions={viewSource} />;
   }
 
-  const maxW = Math.max(120, width - 48);
-  const maxH = Math.max(120, height - topPadding - bottomPadding - 48);
-  const scale = Math.min(maxW / drawn.width, maxH / drawn.height, 4);
-  const drawW = Math.max(1, Math.round(drawn.width * scale));
-  const drawH = Math.max(1, Math.round(drawn.height * scale));
-
+  const scale = Math.min(Math.max(120, width - 48) / drawn.width, Math.max(120, height - topPadding - bottomPadding - 48) / drawn.height, 4);
   return (
     <ScrollView
       testID="svg-preview-canvas"
@@ -87,19 +49,15 @@ export function SvgFilePreview({
         accessible
         accessibilityRole="image"
         accessibilityLabel={`SVG preview of ${name}`}
-        style={[styles.frame, { backgroundColor: surface, borderColor: border }]}
+        style={[styles.frame, { backgroundColor: tone.surface, borderColor: tone.border }]}
       >
-        <SvgAst ast={drawn.ast} override={{ width: drawW, height: drawH }} />
+        <SvgAst ast={drawn.ast} override={{ width: Math.max(1, Math.round(drawn.width * scale)), height: Math.max(1, Math.round(drawn.height * scale)) }} />
       </View>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, gap: 14 },
-  message: { textAlign: 'center' },
-  button: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: RADIUS.native.pill, minHeight: 40, justifyContent: 'center' },
-  buttonText: { fontSize: 14, fontWeight: '600' },
   canvas: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
   frame: { padding: 12, borderRadius: RADIUS.native.md, borderWidth: 1, overflow: 'hidden' },
 });

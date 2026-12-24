@@ -12,7 +12,7 @@ import { Icon } from "../ui/Icon";
 import { type } from "../theme/type";
 import { useReducedMotion } from "../ui/useReducedMotion";
 import { Directory } from "expo-file-system";
-import { FILE_PREVIEW_IMAGE_BYTES, readBlob, readMediaToDisk } from '@minicode/core';
+import { readFilePreview } from '@minicode/core';
 import { createNativePreviewMediaStorage } from '@minicode/platform-native';
 import type { LiveRoutes } from '../live/runtime';
 import { useRuntime } from '../live/runtime';
@@ -76,31 +76,14 @@ export function LivePhotoScreen({ route, navigation }: NativeStackScreenProps<Li
     const controller = new AbortController();
     let dispose: (() => void) | undefined;
     if (!attachment.blobId) return;
-    const load = typeof Directory === 'function'
-      ? readMediaToDisk({
-          host: runtime.host,
-          environmentId,
-          name: attachment.name,
-          mimeType: attachment.mimeType,
-          kind: 'image',
-          blobId: attachment.blobId,
-          expectedSize: attachment.size,
-          maxBytes: FILE_PREVIEW_IMAGE_BYTES,
-          limitName: 'file_preview_image_bytes',
-          storage: photoMediaStorage,
-          signal: controller.signal,
-        }).then(media => {
-          dispose = media.dispose;
-          return media.uri;
-        })
-      : readBlob(runtime.host, { id: attachment.blobId, env: environmentId, signal: controller.signal, size: attachment.size, accept: mime => mime.startsWith('image/') }).then(blob => `data:${blob.mimeType};base64,${blob.chunks.join('')}`);
-    void load.then(uri => {
-      if (controller.signal.aborted) {
-        dispose?.();
-        dispose = undefined;
-        return;
-      }
-      setResult({ uri });
+    void readFilePreview(runtime.host, attachment, environmentId, controller.signal, {
+      allowLargeMedia: true,
+      ...(typeof Directory === 'function' ? { mediaStorage: photoMediaStorage } : {}),
+    }).then(preview => {
+      if (preview.kind !== 'image') throw new Error(`Cannot show ${attachment.name} as a photo`);
+      if (controller.signal.aborted) { preview.dispose?.(); return; }
+      dispose = preview.dispose;
+      setResult({ uri: preview.uri });
     }, error => { if (!controller.signal.aborted) setResult({ error: String(error instanceof Error ? error.message : error) }); });
     return () => {
       controller.abort();

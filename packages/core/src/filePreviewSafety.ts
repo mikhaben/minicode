@@ -1,425 +1,224 @@
+import { decodeSvgEntities } from "./visuals";
+
 export const FILE_PREVIEW_SVG_PREVIEW_BYTES = 1024 * 1024;
 export const FILE_PREVIEW_HTML_PREVIEW_BYTES = 2 * 1024 * 1024;
 export const FILE_PREVIEW_SVG_MAX_NODES = 2000;
 
 export type StaticPreviewSafety = { ok: true } | { ok: false; reason: string };
 
-const SVG_FORBIDDEN_ELEMENTS = new Set([
-  "script",
-  "foreignobject",
-  "iframe",
-  "frame",
-  "frameset",
-  "object",
-  "embed",
-  "applet",
-  "audio",
-  "video",
-  "a",
-  "meta",
-  "base",
-  "link",
-  "form",
-  "input",
-  "button",
-  "textarea",
-  "select",
-  "animate",
-  "animatemotion",
-  "animatetransform",
-  "set",
-  "handler",
-  "listener",
-  "image",
-  "feimage",
-]);
-
-const HTML_FORBIDDEN_ELEMENTS = new Set([
-  "script",
-  "iframe",
-  "frame",
-  "frameset",
-  "object",
-  "embed",
-  "applet",
-  "portal",
-  "base",
-  "link",
-  "form",
-  "input",
-  "button",
-  "textarea",
-  "select",
-  "audio",
-  "video",
-  "source",
-  "track",
-  "img",
-  "picture",
-  "canvas",
-  "svg",
-  "math",
-  "marquee",
-]);
-
-const URL_BEARING_ATTRS = new Set([
-  "href",
-  "xlink:href",
-  "src",
-  "srcdoc",
-  "srcset",
-  "action",
-  "formaction",
-  "poster",
-  "cite",
-  "data",
-  "ping",
-  "background",
-  "longdesc",
-  "usemap",
-]);
-
+const SVG_FORBIDDEN = new Set(
+  "script foreignobject iframe frame frameset object embed applet audio video a meta base link form input button textarea select animate animatemotion animatetransform set handler listener image feimage".split(" "),
+);
+const HTML_FORBIDDEN = new Set(
+  "script iframe frame frameset object embed applet portal base link form input button textarea select audio video source track img picture canvas svg math marquee".split(" "),
+);
+const URL_ATTRS = new Set(
+  "href xlink:href src srcdoc srcset action formaction poster cite data ping background longdesc usemap".split(" "),
+);
 const SAFE_SVG_XMLNS = new Set([
   "http://www.w3.org/2000/svg",
   "http://www.w3.org/1999/xlink",
   "http://www.w3.org/XML/1998/namespace",
 ]);
-
+const EXTRA_ENTITIES: Readonly<Record<string, string>> = {
+  nbsp: " ",
+  mdash: "\u2014",
+  ndash: "\u2013",
+  hellip: "\u2026",
+  copy: "\u00a9",
+  middot: "\u00b7",
+};
 const BRIDGE_PATTERN = /\b(?:ReactNativeWebView|webkit\.messageHandlers|postMessage)\b/i;
 
-function decodeHtmlEntities(input: string): string {
-  return input.replace(/&(?:#x([0-9a-fA-F]+)|#([0-9]+)|([a-zA-Z]+));/g, (whole, hex: string | undefined, dec: string | undefined, named: string | undefined) => {
-    if (hex !== undefined) {
-      const code = Number.parseInt(hex, 16);
-      return Number.isFinite(code) && code > 0 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff)
-        ? String.fromCodePoint(code)
-        : whole;
-    }
-    if (dec !== undefined) {
-      const code = Number.parseInt(dec, 10);
-      return Number.isFinite(code) && code > 0 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff)
-        ? String.fromCodePoint(code)
-        : whole;
-    }
-    switch (named?.toLowerCase()) {
-      case "lt": return "<";
-      case "gt": return ">";
-      case "amp": return "&";
-      case "quot": return '"';
-      case "apos": return "'";
-      case "nbsp": return " ";
-      case "mdash": return "\u2014";
-      case "ndash": return "\u2013";
-      case "hellip": return "\u2026";
-      case "copy": return "\u00a9";
-      case "middot": return "\u00b7";
-      default: return whole;
-    }
+function decodeEntities(input: string): string {
+  return input.replace(/&(?:#x[0-9a-fA-F]+|#[0-9]+|[a-zA-Z]+);/g, entity => {
+    const basic = decodeSvgEntities(entity);
+    if (basic !== null) return basic;
+    return EXTRA_ENTITIES[entity.slice(1, -1).toLowerCase()] ?? entity;
   });
 }
 
-function normalizeForSafety(value: string): string {
-  return decodeHtmlEntities(value).replace(/[\u0000-\u001f\u007f]+/g, "").trim();
+function normalize(value: string): string {
+  return decodeEntities(value).replace(/[\u0000-\u001f\u007f]+/g, "").trim();
 }
 
-function hasUnsafeCss(css: string): string | undefined {
-  const cleaned = css.replace(/\/\*[\s\S]*?\*\//g, "");
-  const normalized = normalizeForSafety(cleaned).toLowerCase();
-  if (/@import\b/.test(normalized)) return "CSS @import rules are blocked";
-  if (/expression\s*\(/.test(normalized)) return "CSS expression() is blocked";
-  if (/behavior\s*:/.test(normalized)) return "CSS behavior rules are blocked";
-  if (/-moz-binding\s*:/.test(normalized)) return "CSS bindings are blocked";
-  if (/javascript\s*:|vbscript\s*:|data\s*:/.test(normalized)) return "unsafe CSS URI scheme is blocked";
-  for (let at = normalized.indexOf("url("); at >= 0; at = normalized.indexOf("url(", at + 4)) {
-    const rest = normalized.slice(at + 4).trimStart().replace(/^['"]+/, "");
-    if (!rest.startsWith("#")) return "external or local CSS url() resources are blocked";
+function cssIssue(css: string): string | undefined {
+  const norm = normalize(css.replace(/\/\*[\s\S]*?\*\//g, "")).toLowerCase();
+  if (/@import\b/.test(norm)) return "CSS @import rules are blocked";
+  if (/expression\s*\(|behavior\s*:|-moz-binding\s*:/.test(norm)) return "active CSS rules are blocked";
+  if (/javascript\s*:|vbscript\s*:|data\s*:/.test(norm)) return "unsafe CSS URI scheme is blocked";
+  for (let at = norm.indexOf("url("); at >= 0; at = norm.indexOf("url(", at + 4)) {
+    if (!norm.slice(at + 4).trimStart().replace(/^['"]+/, "").startsWith("#")) {
+      return "external or local CSS url() resources are blocked";
+    }
   }
   return undefined;
 }
 
-function hasUnsafeScheme(value: string): boolean {
-  const normalized = normalizeForSafety(value).toLowerCase();
-  if (!normalized) return false;
-  if (normalized.startsWith("//")) return true;
-  return /^[a-z][a-z0-9+.-]*:/.test(normalized);
+function hasScheme(value: string): boolean {
+  const norm = normalize(value).toLowerCase();
+  return !!norm && (norm.startsWith("//") || /^[a-z][a-z0-9+.-]*:/.test(norm));
 }
 
-type ScannedAttr = { name: string; value: string };
-type ScannedToken =
-  | { kind: "open"; tag: string; attrs: ScannedAttr[]; selfClosing: boolean }
-  | { kind: "close"; tag: string }
-  | { kind: "text"; text: string }
-  | { kind: "doctype"; raw: string }
-  | { kind: "pi"; raw: string };
+type Token =
+  | { k: "o"; tag: string; attrs: [string, string][]; self: boolean }
+  | { k: "c"; tag: string }
+  | { k: "t"; text: string }
+  | { k: "d"; raw: string }
+  | { k: "p"; raw: string };
 
-function scanMarkup(source: string): ScannedToken[] {
-  const tokens: ScannedToken[] = [];
-  let index = 0;
-  const len = source.length;
-  while (index < len) {
-    const lt = source.indexOf("<", index);
-    if (lt < 0) {
-      tokens.push({ kind: "text", text: source.slice(index) });
-      break;
-    }
-    if (lt > index) {
-      tokens.push({ kind: "text", text: source.slice(index, lt) });
-    }
+function scan(source: string): Token[] {
+  const out: Token[] = [];
+  let i = 0;
+  const n = source.length;
+  while (i < n) {
+    const lt = source.indexOf("<", i);
+    if (lt < 0) { out.push({ k: "t", text: source.slice(i) }); break; }
+    if (lt > i) out.push({ k: "t", text: source.slice(i, lt) });
     if (source.startsWith("<!--", lt)) {
       const end = source.indexOf("-->", lt + 4);
-      index = end < 0 ? len : end + 3;
+      i = end < 0 ? n : end + 3;
       continue;
     }
     if (source.startsWith("<![CDATA[", lt)) {
       const end = source.indexOf("]]>", lt + 9);
-      const text = end < 0 ? source.slice(lt + 9) : source.slice(lt + 9, end);
-      tokens.push({ kind: "text", text });
-      index = end < 0 ? len : end + 3;
+      out.push({ k: "t", text: end < 0 ? source.slice(lt + 9) : source.slice(lt + 9, end) });
+      i = end < 0 ? n : end + 3;
       continue;
     }
-    if (source.startsWith("<?", lt)) {
-      const end = source.indexOf("?>", lt + 2);
-      const raw = end < 0 ? source.slice(lt) : source.slice(lt, end + 2);
-      tokens.push({ kind: "pi", raw });
-      index = end < 0 ? len : end + 2;
-      continue;
-    }
-    if (source.startsWith("<!", lt)) {
-      const end = source.indexOf(">", lt + 2);
-      const raw = end < 0 ? source.slice(lt) : source.slice(lt, end + 1);
-      tokens.push({ kind: "doctype", raw });
-      index = end < 0 ? len : end + 1;
+    if (source.startsWith("<?", lt) || source.startsWith("<!", lt)) {
+      const pi = source[lt + 1] === "?";
+      const end = source.indexOf(pi ? "?>" : ">", lt + 2);
+      const step = pi ? 2 : 1;
+      out.push({ k: pi ? "p" : "d", raw: end < 0 ? source.slice(lt) : source.slice(lt, end + step) });
+      i = end < 0 ? n : end + step;
       continue;
     }
     if (source[lt + 1] === "/") {
       const end = source.indexOf(">", lt + 2);
       const tag = (end < 0 ? source.slice(lt + 2) : source.slice(lt + 2, end)).trim().toLowerCase();
-      if (tag) tokens.push({ kind: "close", tag });
-      index = end < 0 ? len : end + 1;
+      if (tag) out.push({ k: "c", tag });
+      i = end < 0 ? n : end + 1;
       continue;
     }
     let pos = lt + 1;
-    while (pos < len && /[A-Za-z0-9:_-]/.test(source[pos]!)) pos++;
+    while (pos < n && /[A-Za-z0-9:_-]/.test(source[pos]!)) pos++;
     const tag = source.slice(lt + 1, pos).toLowerCase();
-    if (!tag) {
-      tokens.push({ kind: "text", text: "<" });
-      index = lt + 1;
-      continue;
-    }
-    const attrs: ScannedAttr[] = [];
-    let selfClosing = false;
-    while (pos < len) {
-      while (pos < len && /\s/.test(source[pos]!)) pos++;
-      if (pos >= len) break;
+    if (!tag) { out.push({ k: "t", text: "<" }); i = lt + 1; continue; }
+    const attrs: [string, string][] = [];
+    let self = false;
+    while (pos < n) {
+      while (pos < n && /\s/.test(source[pos]!)) pos++;
+      if (pos >= n) break;
       if (source[pos] === ">") { pos++; break; }
-      if (source[pos] === "/" && source[pos + 1] === ">") { selfClosing = true; pos += 2; break; }
-      const nameStart = pos;
-      while (pos < len && !/[\s=/>]/.test(source[pos]!)) pos++;
-      const attrName = source.slice(nameStart, pos).toLowerCase();
-      while (pos < len && /\s/.test(source[pos]!)) pos++;
-      let attrValue = "";
+      if (source[pos] === "/" && source[pos + 1] === ">") { self = true; pos += 2; break; }
+      const ns = pos;
+      while (pos < n && !/[\s=/>]/.test(source[pos]!)) pos++;
+      const name = source.slice(ns, pos).toLowerCase();
+      while (pos < n && /\s/.test(source[pos]!)) pos++;
+      let val = "";
       if (source[pos] === "=") {
         pos++;
-        while (pos < len && /\s/.test(source[pos]!)) pos++;
-        const quote = source[pos];
-        if (quote === '"' || quote === "'") {
+        while (pos < n && /\s/.test(source[pos]!)) pos++;
+        const q = source[pos];
+        if (q === '"' || q === "'") {
           pos++;
-          const valStart = pos;
-          const closeQuote = source.indexOf(quote, pos);
-          if (closeQuote < 0) {
-            attrValue = source.slice(valStart);
-            pos = len;
-          } else {
-            attrValue = source.slice(valStart, closeQuote);
-            pos = closeQuote + 1;
-          }
+          const close = source.indexOf(q, pos);
+          val = close < 0 ? source.slice(pos) : source.slice(pos, close);
+          pos = close < 0 ? n : close + 1;
         } else {
-          const valStart = pos;
-          while (pos < len && !/[\s>]/.test(source[pos]!)) pos++;
-          attrValue = source.slice(valStart, pos);
+          const vs = pos;
+          while (pos < n && !/[\s>]/.test(source[pos]!)) pos++;
+          val = source.slice(vs, pos);
         }
       }
-      if (attrName) attrs.push({ name: attrName, value: attrValue });
+      if (name) attrs.push([name, val]);
     }
-    tokens.push({ kind: "open", tag, attrs, selfClosing });
-    index = pos;
-    if ((tag === "script" || tag === "style") && !selfClosing) {
-      const closePattern = new RegExp(`</${tag}\\s*>`, "i");
-      const rest = source.slice(index);
-      const match = closePattern.exec(rest);
-      const rawText = match ? rest.slice(0, match.index) : rest;
-      if (rawText) tokens.push({ kind: "text", text: rawText });
-      if (match) {
-        tokens.push({ kind: "close", tag });
-        index += match.index + match[0].length;
-      } else {
-        index = len;
+    out.push({ k: "o", tag, attrs, self });
+    i = pos;
+    if ((tag === "script" || tag === "style") && !self) {
+      const m = new RegExp(`</${tag}\\s*>`, "i").exec(source.slice(i));
+      const raw = m ? source.slice(i, i + m.index) : source.slice(i);
+      if (raw) out.push({ k: "t", text: raw });
+      if (m) { out.push({ k: "c", tag }); i += m.index + m[0].length; }
+      else i = n;
+    }
+  }
+  return out;
+}
+
+function inspectMarkup(source: string, mode: "svg" | "html"): StaticPreviewSafety {
+  const isSvg = mode === "svg";
+  const label = isSvg ? "SVG" : "HTML";
+  const limit = isSvg ? FILE_PREVIEW_SVG_PREVIEW_BYTES : FILE_PREVIEW_HTML_PREVIEW_BYTES;
+  const limitName = isSvg ? "file_preview_svg_preview_bytes" : "file_preview_html_preview_bytes";
+  const bytes = new TextEncoder().encode(source).byteLength;
+  if (bytes > limit) {
+    return { ok: false, reason: `${label} is too large to render safely (${limitName}=${limit}, asked for ${bytes}).` };
+  }
+  if (isSvg ? /<!\s*(?:doctype|entity)\b/i.test(source) : /<!\s*entity\b/i.test(source) || /<!\s*doctype[^>]*\[/i.test(source)) {
+    return { ok: false, reason: `${label} preview blocked: DTD or entity declarations are not allowed.` };
+  }
+  const forbidden = isSvg ? SVG_FORBIDDEN : HTML_FORBIDDEN;
+  const block = (detail: string): StaticPreviewSafety => ({ ok: false, reason: `${label} preview blocked: ${detail}.` });
+  let sawSvg = false;
+  let nodes = 0;
+  let inStyle = false;
+  for (const tok of scan(source)) {
+    if (tok.k === "p") {
+      if (!isSvg || /<\s*svg\b|xml-stylesheet/i.test(tok.raw)) return block("processing instructions are not allowed");
+      continue;
+    }
+    if (tok.k === "d") {
+      if (isSvg || !/^<!\s*doctype\s+html(?:\s[^[\]>]*)?>$/i.test(tok.raw.trim())) return block("unsupported document type declaration");
+      continue;
+    }
+    if (tok.k === "c") { if (tok.tag === "style") inStyle = false; continue; }
+    if (tok.k === "t") {
+      if (inStyle) { const err = cssIssue(tok.text); if (err) return block(err); }
+      continue;
+    }
+    if (isSvg) {
+      if (++nodes > FILE_PREVIEW_SVG_MAX_NODES) {
+        return { ok: false, reason: `SVG exceeds preview node limit (file_preview_svg_max_nodes=${FILE_PREVIEW_SVG_MAX_NODES}).` };
+      }
+      if (!sawSvg) {
+        if (tok.tag !== "svg") return { ok: false, reason: "SVG preview requires an <svg> root element." };
+        sawSvg = true;
+      }
+    }
+    if (tok.tag === "style") { inStyle = !tok.self; continue; }
+    if (forbidden.has(tok.tag)) return block(`<${tok.tag}> elements are not allowed`);
+    for (const [name, raw] of tok.attrs) {
+      const value = normalize(raw);
+      if (name.startsWith("on")) return block(`event handler ${name} is not allowed`);
+      if (!isSvg && tok.tag === "meta" && name === "http-equiv") return block("<meta http-equiv> directives are not allowed");
+      if (!isSvg && BRIDGE_PATTERN.test(value)) return block("app bridge references are not allowed");
+      if (isSvg && (name === "xmlns" || name.startsWith("xmlns:"))) {
+        if (!SAFE_SVG_XMLNS.has(value)) return block(`unsupported XML namespace ${name}`);
+        continue;
+      }
+      if (URL_ATTRS.has(name)) {
+        if (value && !value.startsWith("#")) return block(`external or local reference in ${name}`);
+      } else if (hasScheme(value)) {
+        return block(`external or active URI in ${name}`);
+      }
+      if (name === "style" || isSvg) {
+        const err = cssIssue(value);
+        if (err) return block(err);
       }
     }
   }
-  return tokens;
+  if (isSvg && !sawSvg) return { ok: false, reason: "SVG preview requires an <svg> root element." };
+  return { ok: true };
 }
 
 export function inspectSvgForPreview(source: string): StaticPreviewSafety {
-  const bytes = new TextEncoder().encode(source).byteLength;
-  if (bytes > FILE_PREVIEW_SVG_PREVIEW_BYTES) {
-    return {
-      ok: false,
-      reason: `SVG is too large to render safely (file_preview_svg_preview_bytes=${FILE_PREVIEW_SVG_PREVIEW_BYTES}, asked for ${bytes}).`,
-    };
-  }
-  if (/<!\s*(?:doctype|entity)\b/i.test(source)) {
-    return { ok: false, reason: "SVG DTD or entity declarations are not allowed in preview." };
-  }
-  const tokens = scanMarkup(source);
-  let sawSvgRoot = false;
-  let openCount = 0;
-  let inStyle = false;
-  for (const token of tokens) {
-    if (token.kind === "pi") {
-      if (/<\s*svg\b/i.test(token.raw) || /xml-stylesheet/i.test(token.raw)) {
-        return { ok: false, reason: "SVG processing instructions with stylesheets or embedded markup are blocked." };
-      }
-      continue;
-    }
-    if (token.kind === "doctype") {
-      return { ok: false, reason: "SVG DTD declarations are not allowed in preview." };
-    }
-    if (token.kind === "close") {
-      if (token.tag === "style") inStyle = false;
-      continue;
-    }
-    if (token.kind === "text") {
-      if (inStyle) {
-        const cssIssue = hasUnsafeCss(token.text);
-        if (cssIssue) return { ok: false, reason: `SVG preview blocked: ${cssIssue}.` };
-      }
-      continue;
-    }
-    openCount++;
-    if (openCount > FILE_PREVIEW_SVG_MAX_NODES) {
-      return {
-        ok: false,
-        reason: `SVG exceeds preview node limit (file_preview_svg_max_nodes=${FILE_PREVIEW_SVG_MAX_NODES}).`,
-      };
-    }
-    if (!sawSvgRoot) {
-      if (token.tag !== "svg") {
-        return { ok: false, reason: "SVG preview requires an <svg> root element." };
-      }
-      sawSvgRoot = true;
-    }
-    if (token.tag === "style") {
-      inStyle = !token.selfClosing;
-      continue;
-    }
-    if (SVG_FORBIDDEN_ELEMENTS.has(token.tag)) {
-      return { ok: false, reason: `SVG preview blocked: <${token.tag}> elements are not allowed.` };
-    }
-    for (const attr of token.attrs) {
-      const attrName = attr.name.toLowerCase();
-      const value = normalizeForSafety(attr.value);
-      if (attrName.startsWith("on")) {
-        return { ok: false, reason: `SVG preview blocked: event handler ${attrName} is not allowed.` };
-      }
-      if (attrName === "xmlns" || attrName.startsWith("xmlns:")) {
-        if (!SAFE_SVG_XMLNS.has(value)) {
-          return { ok: false, reason: `SVG preview blocked: unsupported XML namespace ${attrName}.` };
-        }
-        continue;
-      }
-      if (attrName === "style") {
-        const cssIssue = hasUnsafeCss(value);
-        if (cssIssue) return { ok: false, reason: `SVG preview blocked: ${cssIssue}.` };
-      }
-      if (URL_BEARING_ATTRS.has(attrName)) {
-        if (value && !value.startsWith("#")) {
-          return { ok: false, reason: `SVG preview blocked: external or local reference in ${attrName}.` };
-        }
-      } else if (hasUnsafeScheme(value)) {
-        return { ok: false, reason: `SVG preview blocked: external or active URI in ${attrName}.` };
-      }
-      const cssUrlIssue = hasUnsafeCss(value);
-      if (cssUrlIssue) return { ok: false, reason: `SVG preview blocked: ${cssUrlIssue}.` };
-    }
-  }
-  if (!sawSvgRoot) {
-    return { ok: false, reason: "SVG preview requires an <svg> root element." };
-  }
-  return { ok: true };
+  return inspectMarkup(source, "svg");
 }
 
 export function inspectHtmlForPreview(source: string): StaticPreviewSafety {
-  const bytes = new TextEncoder().encode(source).byteLength;
-  if (bytes > FILE_PREVIEW_HTML_PREVIEW_BYTES) {
-    return {
-      ok: false,
-      reason: `HTML is too large to render safely (file_preview_html_preview_bytes=${FILE_PREVIEW_HTML_PREVIEW_BYTES}, asked for ${bytes}).`,
-    };
-  }
-  if (/<!\s*entity\b/i.test(source) || /<!\s*doctype[^>]*\[/i.test(source)) {
-    return { ok: false, reason: "HTML preview blocked: DTD entity declarations are not allowed." };
-  }
-  const tokens = scanMarkup(source);
-  let inStyle = false;
-  for (const token of tokens) {
-    if (token.kind === "doctype") {
-      if (!/^<!\s*doctype\s+html(?:\s[^[\]>]*)?>$/i.test(token.raw.trim())) {
-        return { ok: false, reason: "HTML preview blocked: unsupported document type declaration." };
-      }
-      continue;
-    }
-    if (token.kind === "pi") {
-      return { ok: false, reason: "HTML preview blocked: processing instructions are not allowed." };
-    }
-    if (token.kind === "close") {
-      if (token.tag === "style") inStyle = false;
-      continue;
-    }
-    if (token.kind === "text") {
-      if (inStyle) {
-        const cssIssue = hasUnsafeCss(token.text);
-        if (cssIssue) return { ok: false, reason: `HTML preview blocked: ${cssIssue}.` };
-      }
-      continue;
-    }
-    if (token.tag === "style") {
-      inStyle = !token.selfClosing;
-      continue;
-    }
-    if (HTML_FORBIDDEN_ELEMENTS.has(token.tag)) {
-      return { ok: false, reason: `HTML preview blocked: <${token.tag}> elements are not allowed.` };
-    }
-    if (token.tag === "meta") {
-      for (const attr of token.attrs) {
-        if (attr.name === "http-equiv") {
-          return { ok: false, reason: "HTML preview blocked: <meta http-equiv> directives are not allowed." };
-        }
-      }
-    }
-    for (const attr of token.attrs) {
-      const attrName = attr.name.toLowerCase();
-      const value = normalizeForSafety(attr.value);
-      if (attrName.startsWith("on")) {
-        return { ok: false, reason: `HTML preview blocked: event handler ${attrName} is not allowed.` };
-      }
-      if (BRIDGE_PATTERN.test(value)) {
-        return { ok: false, reason: "HTML preview blocked: app bridge references are not allowed." };
-      }
-      if (attrName === "style") {
-        const cssIssue = hasUnsafeCss(value);
-        if (cssIssue) return { ok: false, reason: `HTML preview blocked: ${cssIssue}.` };
-      }
-      if (URL_BEARING_ATTRS.has(attrName)) {
-        if (value && !value.startsWith("#")) {
-          return { ok: false, reason: `HTML preview blocked: navigation or external/local resource in ${attrName}.` };
-        }
-      } else if (hasUnsafeScheme(value)) {
-        return { ok: false, reason: `HTML preview blocked: external or active URI in ${attrName}.` };
-      }
-    }
-  }
-  return { ok: true };
+  return inspectMarkup(source, "html");
 }
 
 export type StaticHtmlInline = {
@@ -441,316 +240,132 @@ export type StaticHtmlBlock =
   | { kind: "table"; rows: { header: boolean; cells: string[] }[] }
   | { kind: "rule" };
 
-export type StaticHtmlDocument = {
-  title?: string;
-  blocks: StaticHtmlBlock[];
+export type StaticHtmlDocument = { title?: string; blocks: StaticHtmlBlock[] };
+
+const BLOCK_TAGS = new Set("h1 h2 h3 h4 h5 h6 p div section article main header footer aside nav figure figcaption details summary blockquote pre ul ol li table thead tbody tfoot tr th td dl dt dd hr".split(" "));
+const MARK_MAP: Readonly<Record<string, keyof Omit<StaticHtmlInline, "text">>> = {
+  strong: "bold", b: "bold", dt: "bold", summary: "bold",
+  em: "italic", i: "italic", cite: "italic",
+  code: "code", kbd: "code", samp: "code",
+  s: "strike", del: "strike", u: "underline", mark: "mark",
 };
 
-const VOID_HTML_TAGS = new Set(["br", "hr", "meta", "wbr", "col"]);
-const BLOCK_TAGS = new Set([
-  "h1", "h2", "h3", "h4", "h5", "h6", "p", "div", "section", "article", "main",
-  "header", "footer", "aside", "nav", "figure", "figcaption", "details", "summary",
-  "blockquote", "pre", "ul", "ol", "li", "table", "thead", "tbody", "tfoot", "tr", "th", "td",
-  "dl", "dt", "dd", "hr",
-]);
-
-type InlineMarks = {
-  bold: boolean;
-  italic: boolean;
-  code: boolean;
-  strike: boolean;
-  underline: boolean;
-  mark: boolean;
-};
-
-function collapseInlineWhitespace(text: string): string {
+function collapse(text: string): string {
   return text.replace(/\s+/g, " ");
 }
 
-function pushRun(runs: StaticHtmlInline[], text: string, marks: InlineMarks) {
-  if (!text) return;
-  const run: StaticHtmlInline = {
-    text,
-    ...(marks.bold ? { bold: true } : {}),
-    ...(marks.italic ? { italic: true } : {}),
-    ...(marks.code ? { code: true } : {}),
-    ...(marks.strike ? { strike: true } : {}),
-    ...(marks.underline ? { underline: true } : {}),
-    ...(marks.mark ? { mark: true } : {}),
-  };
-  const previous = runs[runs.length - 1];
-  if (
-    previous &&
-    !!previous.bold === !!run.bold &&
-    !!previous.italic === !!run.italic &&
-    !!previous.code === !!run.code &&
-    !!previous.strike === !!run.strike &&
-    !!previous.underline === !!run.underline &&
-    !!previous.mark === !!run.mark
-  ) {
-    previous.text += run.text;
-  } else {
-    runs.push(run);
-  }
-}
-
 function trimRuns(runs: StaticHtmlInline[]): StaticHtmlInline[] {
-  const out = runs.map(run => ({ ...run }));
+  const out = runs.map(r => ({ ...r }));
   while (out.length && !out[0]!.text.trim()) out.shift();
   while (out.length && !out[out.length - 1]!.text.trim()) out.pop();
   if (out.length) {
     out[0]!.text = out[0]!.text.replace(/^\s+/, "");
     out[out.length - 1]!.text = out[out.length - 1]!.text.replace(/\s+$/, "");
   }
-  return out.filter(run => run.text.length > 0);
+  return out.filter(r => r.text.length > 0);
 }
 
 export function parseStaticHtml(source: string): StaticHtmlDocument {
-  const tokens = scanMarkup(source);
   const blocks: StaticHtmlBlock[] = [];
   let title: string | undefined;
-  let inHead = false;
-  let inTitle = false;
-  let inStyle = false;
-  let inPre = false;
-  let preBuffer = "";
-  let headingLevel: 1 | 2 | 3 | 4 | 5 | 6 | undefined;
-  let inQuote = false;
-  let quoteBlocks: StaticHtmlBlock[] = [];
+  let inHead = false, inTitle = false, inStyle = false, inPre = false, inQuote = false, inLi = false, inTable = false, inCell = false;
+  let pre = "", cell = "";
+  let heading: 1 | 2 | 3 | 4 | 5 | 6 | undefined;
   let listOrdered: boolean | undefined;
-  let listItems: StaticHtmlInline[][] = [];
-  let inListItem = false;
-  let inTable = false;
-  let tableRows: { header: boolean; cells: string[] }[] = [];
-  let currentRow: { header: boolean; cells: string[] } | undefined;
-  let inCell = false;
-  let cellBuffer = "";
-  let currentRuns: StaticHtmlInline[] = [];
-  const markStack: string[] = [];
+  let quoteBlocks: StaticHtmlBlock[] = [], listItems: StaticHtmlInline[][] = [], runs: StaticHtmlInline[] = [];
+  let rows: { header: boolean; cells: string[] }[] = [];
+  let row: { header: boolean; cells: string[] } | undefined;
+  const marks: string[] = [];
 
-  const currentMarks = (): InlineMarks => ({
-    bold: markStack.includes("strong") || markStack.includes("b") || markStack.includes("dt") || markStack.includes("summary"),
-    italic: markStack.includes("em") || markStack.includes("i") || markStack.includes("cite"),
-    code: markStack.includes("code") || markStack.includes("kbd") || markStack.includes("samp"),
-    strike: markStack.includes("s") || markStack.includes("del"),
-    underline: markStack.includes("u"),
-    mark: markStack.includes("mark"),
-  });
-
-  const emitBlock = (block: StaticHtmlBlock) => {
-    if (inQuote) quoteBlocks.push(block);
-    else blocks.push(block);
+  const emit = (b: StaticHtmlBlock) => (inQuote ? quoteBlocks : blocks).push(b);
+  const pushText = (text: string) => {
+    if (!text) return;
+    const run: StaticHtmlInline = { text };
+    for (const tag of marks) { const key = MARK_MAP[tag]; if (key) run[key] = true; }
+    const prev = runs[runs.length - 1];
+    if (prev && prev.bold === run.bold && prev.italic === run.italic && prev.code === run.code && prev.strike === run.strike && prev.underline === run.underline && prev.mark === run.mark) {
+      prev.text += text;
+    } else runs.push(run);
   };
-
-  const flushParagraph = () => {
-    const cleaned = trimRuns(currentRuns);
-    currentRuns = [];
+  const flushPara = () => {
+    const cleaned = trimRuns(runs);
+    runs = [];
     if (!cleaned.length) return;
-    if (headingLevel) {
-      emitBlock({ kind: "heading", level: headingLevel, runs: cleaned });
-      headingLevel = undefined;
-    } else if (inListItem) {
-      listItems.push(cleaned);
-    } else {
-      emitBlock({ kind: "paragraph", runs: cleaned });
-    }
+    if (heading) { emit({ kind: "heading", level: heading, runs: cleaned }); heading = undefined; }
+    else if (inLi) listItems.push(cleaned);
+    else emit({ kind: "paragraph", runs: cleaned });
   };
-
   const flushList = () => {
-    if (inListItem) {
-      flushParagraph();
-      inListItem = false;
-    }
-    if (listOrdered !== undefined && listItems.length) {
-      emitBlock({ kind: "list", ordered: listOrdered, items: listItems });
-    }
+    if (inLi) { flushPara(); inLi = false; }
+    if (listOrdered !== undefined && listItems.length) emit({ kind: "list", ordered: listOrdered, items: listItems });
     listOrdered = undefined;
     listItems = [];
   };
-
+  const flushCell = () => {
+    if (inCell && row) row.cells.push(collapse(decodeEntities(cell)).trim());
+    cell = "";
+    inCell = false;
+  };
   const flushTable = () => {
-    if (inCell && currentRow) {
-      currentRow.cells.push(collapseInlineWhitespace(decodeHtmlEntities(cellBuffer)).trim());
-      cellBuffer = "";
-      inCell = false;
-    }
-    if (currentRow && currentRow.cells.length) {
-      tableRows.push(currentRow);
-      currentRow = undefined;
-    }
-    if (tableRows.length) {
-      emitBlock({ kind: "table", rows: tableRows });
-    }
-    tableRows = [];
+    flushCell();
+    if (row?.cells.length) rows.push(row);
+    row = undefined;
+    if (rows.length) emit({ kind: "table", rows });
+    rows = [];
     inTable = false;
   };
 
-  for (const token of tokens) {
-    if (token.kind === "doctype" || token.kind === "pi") continue;
-    if (token.kind === "text") {
+  for (const tok of scan(source)) {
+    if (tok.k === "d" || tok.k === "p") continue;
+    if (tok.k === "t") {
       if (inStyle) continue;
-      if (inTitle) {
-        const text = collapseInlineWhitespace(decodeHtmlEntities(token.text)).trim();
-        if (text) title = title ? `${title} ${text}` : text;
-        continue;
-      }
+      if (inTitle) { const t = collapse(decodeEntities(tok.text)).trim(); if (t) title = title ? `${title} ${t}` : t; continue; }
       if (inHead) continue;
-      if (inPre) {
-        preBuffer += decodeHtmlEntities(token.text);
-        continue;
-      }
-      if (inCell) {
-        cellBuffer += token.text;
-        continue;
-      }
-      const text = collapseInlineWhitespace(decodeHtmlEntities(token.text));
-      if (text.trim() || currentRuns.length) {
-        pushRun(currentRuns, text, currentMarks());
-      }
+      if (inPre) { pre += decodeEntities(tok.text); continue; }
+      if (inCell) { cell += tok.text; continue; }
+      const text = collapse(decodeEntities(tok.text));
+      if (text.trim() || runs.length) pushText(text);
       continue;
     }
-    if (token.kind === "open") {
-      const tag = token.tag;
-      if (tag === "head") { inHead = !token.selfClosing; continue; }
+    const { tag } = tok;
+    if (tok.k === "o") {
+      if (tag === "head") { inHead = !tok.self; continue; }
       if (tag === "body") { inHead = false; continue; }
-      if (tag === "title") { inTitle = !token.selfClosing; continue; }
-      if (tag === "style") { inStyle = !token.selfClosing; continue; }
+      if (tag === "title") { inTitle = !tok.self; continue; }
+      if (tag === "style") { inStyle = !tok.self; continue; }
       if (inHead) continue;
-      if (tag === "br") {
-        if (inPre) preBuffer += "\n";
-        else if (inCell) cellBuffer += "\n";
-        else pushRun(currentRuns, "\n", currentMarks());
-        continue;
-      }
-      if (tag === "hr") {
-        flushParagraph();
-        flushList();
-        emitBlock({ kind: "rule" });
-        continue;
-      }
-      if (tag === "pre") {
-        flushParagraph();
-        flushList();
-        inPre = !token.selfClosing;
-        preBuffer = "";
-        continue;
-      }
-      if (tag === "blockquote") {
-        flushParagraph();
-        flushList();
-        inQuote = !token.selfClosing;
-        quoteBlocks = [];
-        continue;
-      }
-      if (tag === "ul" || tag === "ol") {
-        flushParagraph();
-        flushList();
-        listOrdered = tag === "ol";
-        listItems = [];
-        continue;
-      }
-      if (tag === "li") {
-        if (inListItem) flushParagraph();
-        inListItem = true;
-        currentRuns = [];
-        continue;
-      }
-      if (tag === "table") {
-        flushParagraph();
-        flushList();
-        inTable = true;
-        tableRows = [];
-        continue;
-      }
-      if (tag === "tr" && inTable) {
-        if (currentRow && currentRow.cells.length) tableRows.push(currentRow);
-        currentRow = { header: false, cells: [] };
-        continue;
-      }
-      if ((tag === "th" || tag === "td") && inTable) {
-        if (!currentRow) currentRow = { header: tag === "th", cells: [] };
-        if (tag === "th") currentRow.header = true;
-        inCell = true;
-        cellBuffer = "";
-        continue;
-      }
-      if (/^h[1-6]$/.test(tag)) {
-        flushParagraph();
-        flushList();
-        headingLevel = Number(tag[1]) as 1 | 2 | 3 | 4 | 5 | 6;
-        continue;
-      }
-      if (BLOCK_TAGS.has(tag)) {
-        flushParagraph();
-      }
-      if (!VOID_HTML_TAGS.has(tag) && !token.selfClosing && ["strong", "b", "em", "i", "code", "kbd", "samp", "s", "del", "u", "mark", "cite", "dt", "summary"].includes(tag)) {
-        markStack.push(tag);
-      }
+      if (tag === "br") { if (inPre) pre += "\n"; else if (inCell) cell += "\n"; else pushText("\n"); continue; }
+      if (tag === "hr") { flushPara(); flushList(); emit({ kind: "rule" }); continue; }
+      if (tag === "pre") { flushPara(); flushList(); inPre = !tok.self; pre = ""; continue; }
+      if (tag === "blockquote") { flushPara(); flushList(); inQuote = !tok.self; quoteBlocks = []; continue; }
+      if (tag === "ul" || tag === "ol") { flushPara(); flushList(); listOrdered = tag === "ol"; listItems = []; continue; }
+      if (tag === "li") { if (inLi) flushPara(); inLi = true; runs = []; continue; }
+      if (tag === "table") { flushPara(); flushList(); inTable = true; rows = []; continue; }
+      if (tag === "tr" && inTable) { if (row?.cells.length) rows.push(row); row = { header: false, cells: [] }; continue; }
+      if ((tag === "th" || tag === "td") && inTable) { row ??= { header: false, cells: [] }; if (tag === "th") row.header = true; inCell = true; cell = ""; continue; }
+      if (/^h[1-6]$/.test(tag)) { flushPara(); flushList(); heading = Number(tag[1]) as 1 | 2 | 3 | 4 | 5 | 6; continue; }
+      if (BLOCK_TAGS.has(tag)) flushPara();
+      if (!tok.self && MARK_MAP[tag]) marks.push(tag);
       continue;
     }
-    const tag = token.tag;
     if (tag === "head") { inHead = false; continue; }
     if (tag === "title") { inTitle = false; continue; }
     if (tag === "style") { inStyle = false; continue; }
     if (inHead) continue;
-    if (tag === "pre") {
-      if (inPre) {
-        const text = preBuffer.replace(/^\n/, "").replace(/\n$/, "");
-        emitBlock({ kind: "code", text });
-        preBuffer = "";
-        inPre = false;
-      }
-      continue;
-    }
-    if (tag === "blockquote") {
-      flushParagraph();
-      flushList();
-      if (inQuote) {
-        inQuote = false;
-        if (quoteBlocks.length) blocks.push({ kind: "quote", blocks: quoteBlocks });
-        quoteBlocks = [];
-      }
-      continue;
-    }
-    if (tag === "li") {
-      if (inListItem) {
-        flushParagraph();
-        inListItem = false;
-      }
-      continue;
-    }
-    if (tag === "ul" || tag === "ol") {
-      flushList();
-      continue;
-    }
-    if ((tag === "th" || tag === "td") && inTable) {
-      if (inCell && currentRow) {
-        currentRow.cells.push(collapseInlineWhitespace(decodeHtmlEntities(cellBuffer)).trim());
-      }
-      cellBuffer = "";
-      inCell = false;
-      continue;
-    }
-    if (tag === "tr" && inTable) {
-      if (currentRow && currentRow.cells.length) tableRows.push(currentRow);
-      currentRow = undefined;
-      continue;
-    }
-    if (tag === "table") {
-      flushTable();
-      continue;
-    }
-    if (/^h[1-6]$/.test(tag) || BLOCK_TAGS.has(tag)) {
-      flushParagraph();
-    }
-    const idx = markStack.lastIndexOf(tag);
-    if (idx >= 0) markStack.splice(idx, 1);
+    if (tag === "pre" && inPre) { emit({ kind: "code", text: pre.replace(/^\n|\n$/g, "") }); pre = ""; inPre = false; continue; }
+    if (tag === "blockquote" && inQuote) { flushPara(); flushList(); inQuote = false; if (quoteBlocks.length) blocks.push({ kind: "quote", blocks: quoteBlocks }); quoteBlocks = []; continue; }
+    if (tag === "li" && inLi) { flushPara(); inLi = false; continue; }
+    if (tag === "ul" || tag === "ol") { flushList(); continue; }
+    if ((tag === "th" || tag === "td") && inTable) { flushCell(); continue; }
+    if (tag === "tr" && inTable) { if (row?.cells.length) rows.push(row); row = undefined; continue; }
+    if (tag === "table") { flushTable(); continue; }
+    if (BLOCK_TAGS.has(tag)) flushPara();
+    const idx = marks.lastIndexOf(tag);
+    if (idx >= 0) marks.splice(idx, 1);
   }
-  flushParagraph();
+  flushPara();
   flushList();
   flushTable();
-  if (inQuote && quoteBlocks.length) {
-    blocks.push({ kind: "quote", blocks: quoteBlocks });
-  }
+  if (inQuote && quoteBlocks.length) blocks.push({ kind: "quote", blocks: quoteBlocks });
   return { ...(title ? { title } : {}), blocks };
 }

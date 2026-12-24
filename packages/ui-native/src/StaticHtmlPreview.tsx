@@ -1,75 +1,45 @@
 import { useMemo, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, type ColorValue, type TextStyle } from 'react-native';
-import {
-  inspectHtmlForPreview,
-  parseStaticHtml,
-  type StaticHtmlBlock,
-  type StaticHtmlInline,
-} from '@minicode/core';
+import { ScrollView, StyleSheet, Text, View, type TextStyle } from 'react-native';
+import { inspectHtmlForPreview, parseStaticHtml, type StaticHtmlBlock, type StaticHtmlInline } from '@minicode/core';
 import { RADIUS } from '@minicode/theme';
+import { PreviewNotice, type PreviewTone } from './PreviewNotice';
 
-const HEADING_SIZES: Readonly<Record<1 | 2 | 3 | 4 | 5 | 6, number>> = {
-  1: 24,
-  2: 20,
-  3: 18,
-  4: 16,
-  5: 15,
-  6: 14,
-};
+const HEADING_SIZES = [24, 20, 18, 16, 15, 14] as const;
 
-function renderRuns(
-  runs: readonly StaticHtmlInline[],
-  baseStyle: TextStyle,
-  mono: TextStyle,
-  surface: ColorValue,
-): ReactNode[] {
-  return runs.map((run, index) => {
-    const decorated: TextStyle[] = [baseStyle];
-    if (run.bold) decorated.push(styles.bold);
-    if (run.italic) decorated.push(styles.italic);
-    if (run.strike) decorated.push(styles.strike);
-    if (run.underline) decorated.push(styles.underline);
-    if (run.code) decorated.push(mono, { backgroundColor: surface });
-    if (run.mark) decorated.push({ backgroundColor: surface });
-    return <Text key={index} style={decorated}>{run.text}</Text>;
-  });
+function renderRuns(runs: readonly StaticHtmlInline[], base: TextStyle, tone: PreviewTone): ReactNode[] {
+  return runs.map((run, index) => (
+    <Text
+      key={index}
+      style={[
+        base,
+        run.bold && styles.bold,
+        run.italic && styles.italic,
+        run.strike && styles.strike,
+        run.underline && styles.underline,
+        run.code && tone.mono,
+        (run.code || run.mark) && { backgroundColor: tone.surface },
+      ]}
+    >
+      {run.text}
+    </Text>
+  ));
 }
 
-function renderBlock(
-  block: StaticHtmlBlock,
-  key: number,
-  body: TextStyle,
-  title: TextStyle,
-  mono: TextStyle,
-  surface: ColorValue,
-  border: ColorValue,
-): ReactNode {
+function renderBlock(block: StaticHtmlBlock, key: number, tone: PreviewTone): ReactNode {
   switch (block.kind) {
     case 'heading': {
-      const size = HEADING_SIZES[block.level];
-      const headingStyle: TextStyle = { ...body, ...title, fontSize: size, lineHeight: Math.round(size * 1.3), fontWeight: '600', textAlign: 'left' };
-      return (
-        <Text key={key} selectable accessibilityRole="header" style={styles.heading}>
-          {renderRuns(block.runs, headingStyle, mono, surface)}
-        </Text>
-      );
+      const size = HEADING_SIZES[block.level - 1] ?? 16;
+      const style: TextStyle = { ...tone.body, ...tone.title, fontSize: size, lineHeight: Math.round(size * 1.3), fontWeight: '600', textAlign: 'left' };
+      return <Text key={key} selectable accessibilityRole="header" style={styles.heading}>{renderRuns(block.runs, style, tone)}</Text>;
     }
     case 'paragraph':
-      return (
-        <Text key={key} selectable style={styles.paragraph}>
-          {renderRuns(block.runs, body, mono, surface)}
-        </Text>
-      );
+      return <Text key={key} selectable style={styles.paragraph}>{renderRuns(block.runs, tone.body, tone)}</Text>;
     case 'quote':
-      return (
-        <View key={key} style={[styles.quote, { borderLeftColor: border }]}>
-          {block.blocks.map((child, idx) => renderBlock(child, idx, body, title, mono, surface, border))}
-        </View>
-      );
+      return <View key={key} style={[styles.quote, { borderLeftColor: tone.border }]}>{block.blocks.map((child, idx) => renderBlock(child, idx, tone))}</View>;
     case 'code':
       return (
-        <ScrollView key={key} horizontal style={[styles.codeBox, { backgroundColor: surface, borderColor: border }]} contentContainerStyle={styles.codeInner}>
-          <Text selectable style={mono}>{block.text}</Text>
+        <ScrollView key={key} horizontal style={[styles.codeBox, { backgroundColor: tone.surface, borderColor: tone.border }]} contentContainerStyle={styles.codeInner}>
+          <Text selectable style={tone.mono}>{block.text}</Text>
         </ScrollView>
       );
     case 'list':
@@ -77,8 +47,8 @@ function renderBlock(
         <View key={key} style={styles.list}>
           {block.items.map((item, idx) => (
             <View key={idx} style={styles.listRow}>
-              <Text style={[body, styles.listMarker]}>{block.ordered ? `${idx + 1}.` : '\u2022'}</Text>
-              <Text selectable style={styles.listText}>{renderRuns(item, body, mono, surface)}</Text>
+              <Text style={[tone.body, styles.listMarker]}>{block.ordered ? `${idx + 1}.` : '\u2022'}</Text>
+              <Text selectable style={styles.listText}>{renderRuns(item, tone.body, tone)}</Text>
             </View>
           ))}
         </View>
@@ -86,27 +56,11 @@ function renderBlock(
     case 'table':
       return (
         <ScrollView key={key} horizontal style={styles.tableScroll}>
-          <View style={[styles.table, { borderColor: border }]}>
+          <View style={[styles.table, { borderColor: tone.border }]}>
             {block.rows.map((row, rowIndex) => (
-              <View
-                key={rowIndex}
-                style={[
-                  styles.tableRow,
-                  rowIndex > 0 && { borderTopWidth: 1, borderTopColor: border },
-                  row.header && { backgroundColor: surface },
-                ]}
-              >
+              <View key={rowIndex} style={[styles.tableRow, rowIndex > 0 && { borderTopWidth: 1, borderTopColor: tone.border }, row.header && { backgroundColor: tone.surface }]}>
                 {row.cells.map((cell, cellIndex) => (
-                  <Text
-                    key={cellIndex}
-                    selectable
-                    style={[
-                      body,
-                      styles.tableCell,
-                      cellIndex > 0 && { borderLeftWidth: 1, borderLeftColor: border },
-                      row.header && styles.bold,
-                    ]}
-                  >
+                  <Text key={cellIndex} selectable style={[tone.body, styles.tableCell, cellIndex > 0 && { borderLeftWidth: 1, borderLeftColor: tone.border }, row.header && styles.bold]}>
                     {cell || ' '}
                   </Text>
                 ))}
@@ -116,7 +70,7 @@ function renderBlock(
         </ScrollView>
       );
     case 'rule':
-      return <View key={key} style={[styles.rule, { backgroundColor: border }]} />;
+      return <View key={key} style={[styles.rule, { backgroundColor: tone.border }]} />;
   }
 }
 
@@ -124,93 +78,35 @@ export function StaticHtmlPreview({
   source,
   topPadding,
   bottomPadding,
-  title,
-  body,
-  mono,
-  surface,
-  border,
-  accent,
-  accentText,
+  tone,
   onViewSource,
-  htmlRenderer,
 }: {
   source: string;
   topPadding: number;
   bottomPadding: number;
-  title: TextStyle;
-  body: TextStyle;
-  mono: TextStyle;
-  surface: ColorValue;
-  border: ColorValue;
-  accent: ColorValue;
-  accentText: ColorValue;
+  tone: PreviewTone;
   onViewSource: () => void;
-  htmlRenderer?: (props: { html: string; onError: (message: string) => void }) => ReactNode;
 }) {
   const safety = useMemo(() => inspectHtmlForPreview(source), [source]);
-  const document = useMemo(() => (safety.ok ? parseStaticHtml(source) : undefined), [safety.ok, source]);
+  const doc = useMemo(() => (safety.ok ? parseStaticHtml(source) : undefined), [safety.ok, source]);
+  const viewSource = [{ label: 'View source', primary: true, onPress: onViewSource }];
 
   if (!safety.ok) {
-    return (
-      <View testID="html-preview-blocked" style={[styles.center, { paddingTop: topPadding, paddingBottom: bottomPadding }]}>
-        <Text accessibilityRole="alert" style={[body, styles.message]}>{safety.reason}</Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="View source"
-          onPress={onViewSource}
-          style={[styles.button, { backgroundColor: accent }]}
-        >
-          <Text style={[styles.buttonText, { color: accentText }]}>View source</Text>
-        </Pressable>
-      </View>
-    );
+    return <PreviewNotice testID="html-preview-blocked" alert message={safety.reason} topPadding={topPadding} bottomPadding={bottomPadding} tone={tone} actions={viewSource} />;
   }
-
-  if (htmlRenderer) {
-    return (
-      <View testID="html-preview-custom" style={[styles.customWrap, { paddingTop: topPadding, paddingBottom: bottomPadding }]}>
-        {htmlRenderer({ html: source, onError: onViewSource })}
-      </View>
-    );
-  }
-
-  if (!document || (!document.title && document.blocks.length === 0)) {
-    return (
-      <View testID="html-preview-empty" style={[styles.center, { paddingTop: topPadding, paddingBottom: bottomPadding }]}>
-        <Text style={[body, styles.message]}>This HTML file has no visible static content.</Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="View source"
-          onPress={onViewSource}
-          style={[styles.button, { backgroundColor: accent }]}
-        >
-          <Text style={[styles.buttonText, { color: accentText }]}>View source</Text>
-        </Pressable>
-      </View>
-    );
+  if (!doc || (!doc.title && !doc.blocks.length)) {
+    return <PreviewNotice testID="html-preview-empty" message="This HTML file has no visible static content." topPadding={topPadding} bottomPadding={bottomPadding} tone={tone} actions={viewSource} />;
   }
 
   return (
-    <ScrollView
-      testID="html-preview-static"
-      contentContainerStyle={[styles.doc, { paddingTop: topPadding, paddingBottom: bottomPadding }]}
-    >
-      {document.title ? (
-        <View style={[styles.titleBar, { borderBottomColor: border }]}>
-          <Text selectable style={[title, styles.docTitle]}>{document.title}</Text>
-        </View>
-      ) : null}
-      {document.blocks.map((block, index) => renderBlock(block, index, body, title, mono, surface, border))}
+    <ScrollView testID="html-preview-static" contentContainerStyle={[styles.doc, { paddingTop: topPadding, paddingBottom: bottomPadding }]}>
+      {doc.title ? <View style={[styles.titleBar, { borderBottomColor: tone.border }]}><Text selectable style={[tone.title, styles.docTitle]}>{doc.title}</Text></View> : null}
+      {doc.blocks.map((block, index) => renderBlock(block, index, tone))}
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, gap: 14 },
-  message: { textAlign: 'center' },
-  button: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: RADIUS.native.pill, minHeight: 40, justifyContent: 'center' },
-  buttonText: { fontSize: 14, fontWeight: '600' },
-  customWrap: { flex: 1 },
   doc: { paddingHorizontal: 16, gap: 12 },
   titleBar: { paddingBottom: 10, borderBottomWidth: 1, marginBottom: 4 },
   docTitle: { textAlign: 'left', fontSize: 13, opacity: 0.75 },
