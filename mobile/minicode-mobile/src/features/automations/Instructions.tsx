@@ -12,6 +12,13 @@ import { hexColor } from '../../widgets/snapshot';
 const PREVIEW_LINES = 4;
 const PREVIEW_CHARS = 1000;
 const INSET = 14;
+const UNFINISHED_LINK_OR_WORD = /(?:!?\[[^\]\n]*(?:\]\([^)\n]*)?|\S+)$/;
+
+function previewOf(text: string): string {
+  if (text.length <= PREVIEW_CHARS) return text;
+  const head = text.slice(0, PREVIEW_CHARS);
+  return head.replace(UNFINISHED_LINK_OR_WORD, '') || head;
+}
 
 export function Instructions({ text, expanded, onToggle }: { text: string; expanded: boolean; onToggle: () => void }) {
   const styles = useStyles(makeStyles);
@@ -23,11 +30,11 @@ export function Instructions({ text, expanded, onToggle }: { text: string; expan
   const cut = long && !expanded;
   return <View style={styles.card}>
     <Text accessibilityRole="header" style={styles.label}>Instructions</Text>
-    <View testID="automation-instructions" style={cut && { maxHeight: preview, overflow: 'hidden' }}>
+    <View accessible={cut} pointerEvents={cut ? 'none' : 'auto'} style={cut && { maxHeight: preview, overflow: 'hidden' }}>
       <View testID="automation-instructions-text" onLayout={event => setHeight(event.nativeEvent.layout.height)}>
-        <Markdown text={expanded ? text : text.slice(0, PREVIEW_CHARS)} bleed={INSET} />
+        <Markdown text={expanded ? text : previewOf(text)} bleed={INSET} />
       </View>
-      {cut && <View pointerEvents="none" style={styles.fade}>
+      {cut && <View style={styles.fade}>
         <LinearGradient colors={[`${hexColor(theme.bg)}00`, theme.bg]} style={StyleSheet.absoluteFill} />
         <LinearGradient colors={['transparent', theme.fillSubtle]} style={StyleSheet.absoluteFill} />
       </View>}

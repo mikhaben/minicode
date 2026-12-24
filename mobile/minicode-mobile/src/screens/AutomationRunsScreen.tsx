@@ -62,7 +62,7 @@ function Runs({ machine, automation, navigation }: { machine: MachineKey; automa
   return <ScrollPageToTop.Provider value={toTop}>
     <FlatList ref={list} data={shown} keyExtractor={run => run.id} initialNumToRender={PAGE_SIZE} contentContainerStyle={[styles.content, { paddingTop: top, paddingBottom: bottom }]}
       ListHeaderComponent={state.kind === 'error' ? <StateView message={state.message} onRetry={reload} /> : null}
-      ListFooterComponent={<Pagination page={page} total={runs.length} onPrevious={() => setAsked(page - 1)} onNext={() => setAsked(page + 1)} />}
+      ListFooterComponent={runs.length <= PAGE_SIZE ? null : <Pagination page={page} total={runs.length} onPrevious={() => setAsked(page - 1)} onNext={() => setAsked(page + 1)} />}
       renderItem={({ item: run, index }) => {
         const sessionId = runSessionOf(run, machine);
         const title = formatDayTime(run.scheduledFor, now, clock);

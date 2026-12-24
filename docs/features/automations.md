@@ -112,6 +112,14 @@ full page; MiniBot calls them routines; agents manage them with `minicode-cli au
   ("Ask Mini to change" on MiniBot) opens a new session in the automation's project (iPhone) or
   Mini's home chat with a drafted request naming the automation, sending nothing. A push about an
   automation opens its page (iPhone) or its routine (MiniBot mobile).
+- `iphone-page`: the page has the Enabled switch, Runs, the triggers and Delivery, the
+  instructions and the settings. It never shows a failed run; the switch's line says the next run,
+  or why the daemon paused the automation. A cron trigger reads in words above its expression
+  ("Every year on December 24 and 25 at 17:30"); an expression the words can't state exactly reads
+  "Custom schedule". Delivery opens the target chat unless it was deleted. A long prompt shows its
+  start until Show more. More actions (⋯) copies the ID and deletes. Runs opens its own page, the
+  only place that reads the history: 25 rows a page over the same runs as desktop's Run history, a
+  failed one with its reason.
 
 ## How a user gets there
 
@@ -119,9 +127,9 @@ full page; MiniBot calls them routines; agents manage them with `minicode-cli au
   picker; the + menu has Manual, which opens a blank automation (Cancel returns to the picker),
   and Ask agent. A result message, a card, the Overview's
   Automations tab, a sent mention and the palette lead to an automation's page.
-- Minicode iOS: an automation row opens its page; a result message opens its run session. The
-  list's + opens New session with "Create an automation that " drafted after any draft it held;
-  nothing is sent until the user sends it.
+- Minicode iOS: an automation row opens its page, and Runs there opens the run history; a result
+  message opens its run session. The list's + opens New session with "Create an automation that "
+  drafted after any draft it held; nothing is sent until the user sends it.
 - MiniBot: Settings, then Routines. On the phone, New routine returns to Mini's home chat with a
   drafted request asking Mini to set one up with `minicode-cli automations`, as Minicode desktop's
   Ask agent drafts one in a new chat; nothing is sent until the user sends it.
@@ -132,7 +140,7 @@ full page; MiniBot calls them routines; agents manage them with `minicode-cli au
 - Daemon delivery and final replies: [launch_claimed](../../backend/crates/workflows/automations/src/launcher.rs#L185) selects run-session or direct delivery; [reported_outcome](../../backend/crates/workflows/agents/src/run_sessions.rs#L10) reports the result. The automation workflow owns save validation, failure accounting, target pauses, links, grants and run-session cleanup.
 - Wire and shared presentation: [AutomationStatus](../../backend/crates/core/protocol/src/automations.rs#L390), [Rust status rules](../../desktop/crates/client/src/rules/automation_status.rs#L139) and [phone status rules](../../packages/core/src/automationStatus.ts) keep status and run-place semantics aligned across apps.
 - Minicode desktop: [AutomationsView](../../desktop/apps/minicode/src/automations/mod.rs#L276) owns the page and editor; [workspace automation feed](../../desktop/apps/minicode/src/workspace/automations.rs#L206) joins the rail issue dot and other entry points. The feature's sibling modules own cards, confirmations, mentions and search.
-- Other apps: [AutomationScreen](../../mobile/minicode-mobile/src/screens/AutomationScreen.tsx#L45), [RoutinePage](../../mobile/minibot-mobile/src/live/RoutinePage.tsx#L55) and [MiniBot routines](../../desktop/apps/minibot/src/routines.rs) supply their own controls over the shared contract.
+- Other apps: [AutomationScreen](../../mobile/minicode-mobile/src/screens/AutomationScreen.tsx#L44) and its [AutomationRunsScreen](../../mobile/minicode-mobile/src/screens/AutomationRunsScreen.tsx#L28), [RoutinePage](../../mobile/minibot-mobile/src/live/RoutinePage.tsx#L55) and [MiniBot routines](../../desktop/apps/minibot/src/routines.rs) supply their own controls over the shared contract.
 - Agent commands: [within_caller_access](../../backend/crates/workflows/agents/src/automations.rs#L347) enforces the caller's access ceiling; [actions.json](../../backend/crates/workflows/agents/src/actions.json#L10) owns the command/help contract.
 
 ## How to prove it
@@ -166,7 +174,7 @@ The capture command, then the focused suites:
   covers the page and leaving Settings for a run or Mini's composer; its Routines captures (list, Settings, Run history and each banner, Night and Day) come from the
   [inline visual capture command](visuals.md#how-to-prove-it) (`test(~visuals_capture)`).
 - Phones: in `mobile/minicode-mobile`,
-  `NODE_OPTIONS=--no-experimental-webstorage npx jest src/features/automations/automations.test.tsx`;
+  `NODE_OPTIONS=--no-experimental-webstorage npx jest src/features/automations`;
   in `mobile/minibot-mobile`, `NODE_OPTIONS=--no-experimental-webstorage npx jest src/live/routineAccess.test.tsx src/settings/settings.test.tsx src/live/journeys.test.tsx -t routine`.
 
 Automated: the [capture driver](../../desktop/apps/minicode/src/workspace/automation_capture_tests.rs) for the Minicode UI states and the suites above. No automation runs an automation from save through delivery to its target chat and a UI reload; that needs an automation case in the [native replay](../../test/TESTING.md#native-replay).

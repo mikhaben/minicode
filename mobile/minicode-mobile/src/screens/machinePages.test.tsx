@@ -125,10 +125,10 @@ test("Runs says why it is empty when opened offline, lists the history once back
   await open(world, 'AutomationRuns', { machine: DEMO, id: 'daily-review' });
   expect(screen.getByTestId('empty-unreachable')).toBeOnTheScreen();
   await back(world);
-  expect(button(/Scheduled · 1m$/)).toBeEnabled();
+  expect(screen.getByText(/Scheduled · 1m$/)).toBeOnTheScreen();
   await offline(world);
   expect(banner()).toBeOnTheScreen();
-  expect(button(/Scheduled · 1m$/)).toBeOnTheScreen();
+  expect(screen.getByText(/Scheduled · 1m$/)).toBeOnTheScreen();
 });
 
 // Chat's rule (offline.test.tsx) on a new session. Defects: a blip locks the draft and says

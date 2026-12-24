@@ -563,6 +563,7 @@ test('Runs offers Retry when the first read fails, and keeps its rows under the 
   await fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
   await settle(scheduler);
   expect(screen.getByText('Run now · 1m')).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Next page' })).toBeNull();
   answer = () => Promise.reject(new Error('The history is busy'));
   await act(async () => { source.simulateReconnect(); });
   await settle(scheduler);
@@ -602,6 +603,16 @@ test('a long prompt mounts only its start until Show more; a short one shows who
   expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull();
   await fireEvent(screen.getByTestId('automation-instructions-text'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 400 } } });
   expect(screen.getByRole('button', { name: 'Show more' })).toBeOnTheScreen();
+});
+
+test('a folded prompt leaves out a link its cut falls in; the opened one shows it', async () => {
+  const cutLink = `${'word '.repeat(196)}[the publishing guide](https://example.com/guide/${'a'.repeat(60)})`;
+  const { scheduler } = await launch('demo', source => source.call('automations.upsert', { automation: definition({ id: 'links', name: 'Links', cwd: MINICODE, prompt: cutLink }) }));
+  await openPage(scheduler, 'Links');
+  expect(screen.queryByText(/publishing/)).toBeNull();
+  expect(screen.queryByText(/https:/)).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Show more' }));
+  expect(screen.getByText(/the publishing guide/)).toBeOnTheScreen();
 });
 
 test('Delivery opens a live chat; a lost one says why runs stopped and a deleted one opens nothing', async () => {

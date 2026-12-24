@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { automationDestinationLabel, automationFilterLabels, automationStatusFacts, automationStatusLook, effortLevelLabel, formatDayTime, projectName, RUNTIME_MODE_LABEL, UNATTENDED_FULL_ACCESS, type Automation } from '@minicode/core';
 import type { ThemeTokens } from '@minicode/theme';
@@ -84,10 +84,16 @@ function AutomationView({ machine, automation, navigation, error }: Props & { au
     const end = viewport.current.offset + viewport.current.height - bottom;
     setReading(card.current.y + size.hit * 2 < end && card.current.y + card.current.height > end);
   }
+  function trackScroll(event: NativeSyntheticEvent<NativeScrollEvent>) {
+    viewport.current.offset = event.nativeEvent.contentOffset.y;
+    placePill();
+  }
   function toggleInstructions() {
     setExpanded(!expanded);
     const start = card.current.y - top;
-    if (expanded && viewport.current.offset > start) scroll.current?.scrollTo({ y: start, animated: false });
+    if (!expanded || viewport.current.offset <= start) return;
+    viewport.current.offset = start;
+    scroll.current?.scrollTo({ y: start, animated: false });
   }
 
   function toggle(value: boolean) {
@@ -113,7 +119,7 @@ function AutomationView({ machine, automation, navigation, error }: Props & { au
   return <View style={plain.page}>
     <ScrollView ref={scroll} contentContainerStyle={[styles.content, { paddingTop: top, paddingBottom: bottom }]} scrollEventThrottle={16}
       onLayout={event => { viewport.current.height = event.nativeEvent.layout.height; placePill(); }}
-      onScroll={event => { viewport.current.offset = event.nativeEvent.contentOffset.y; placePill(); }}>
+      onScroll={expanded ? trackScroll : undefined} onScrollEndDrag={trackScroll} onMomentumScrollEnd={trackScroll}>
       {error && <StateView message={error} onRetry={() => retryAutomations(machine)} />}
       <Group>
         <ControlRow title="Enabled" subtitle={pause ?? (next === undefined ? undefined : `Next: ${formatDayTime(next, now, clock)}`)} subtitleColor={pause && look.broken ? theme.needs : undefined}>
