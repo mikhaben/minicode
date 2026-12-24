@@ -107,3 +107,41 @@ test('sweeps orphaned part files after an app kill and enforces disk budget and 
   purgeMachinePreviewMedia('machine-z');
   expect(new File(committed).exists).toBe(false);
 });
+
+test('concurrent preview writers never evict active files and refuse exceeding the byte budget', () => {
+  const storage = createNativePreviewMediaStorage({
+    budgetBytes: 100,
+    availableBytes: () => 512 * 1024 * 1024,
+  });
+  const staleDir = new Directory(Paths.cache, 'file-previews', 'stale001');
+  staleDir.create({ intermediates: true, idempotent: true });
+  const stale = new File(staleDir, 'old.png');
+  stale.create();
+  stale.write(new Uint8Array(60));
+
+  const first = storage.createTempFile({ environmentId: 'machine-a', extension: 'png', maxBytes: 100, expectedBytes: 60 });
+  first.writeBase64(Buffer.alloc(60, 1).toString('base64'));
+  const firstUri = first.commit();
+  expect(stale.exists).toBe(false);
+  expect(new File(firstUri).exists).toBe(true);
+
+  const second = storage.createTempFile({ environmentId: 'machine-b', extension: 'mp4', maxBytes: 100, expectedBytes: 30 });
+  second.writeBase64(Buffer.alloc(30, 2).toString('base64'));
+
+  expect(() =>
+    storage.createTempFile({ environmentId: 'machine-c', extension: 'mp4', maxBytes: 100, expectedBytes: 20 }),
+  ).toThrow('preview_disk_budget_bytes=100, asked for 110');
+  expect(new File(firstUri).exists).toBe(true);
+
+  expect(() => second.writeBase64(Buffer.alloc(15, 3).toString('base64'))).toThrow('preview_disk_budget_bytes=100, asked for 105');
+  expect(new File(firstUri).exists).toBe(true);
+  expect(fakeFileSystem.files().filter(uri => uri.endsWith('.part'))).toEqual([]);
+
+  storage.removeTempFile(firstUri);
+  expect(new File(firstUri).exists).toBe(false);
+  const third = storage.createTempFile({ environmentId: 'machine-c', extension: 'mp4', maxBytes: 100, expectedBytes: 90 });
+  third.writeBase64(Buffer.alloc(90, 4).toString('base64'));
+  const thirdUri = third.commit();
+  expect(new File(thirdUri).exists).toBe(true);
+  storage.removeTempFile(thirdUri);
+});

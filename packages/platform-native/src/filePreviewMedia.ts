@@ -8,7 +8,8 @@ const FILE_PREVIEW_TEMP_MAX_AGE_MS = 6 * 60 * 60 * 1000;
 const SAFE_EXTENSION = /^[a-z0-9]{1,8}$/;
 const PREVIEW_FOLDER = 'file-previews';
 
-const activeParts = new Set<string>();
+const activeParts = new Map<string, number>();
+const activeCommitted = new Map<string, number>();
 let nextId = 0;
 
 function hashMachine(environmentId: string): string {
@@ -49,6 +50,33 @@ function availableDiskBytes(): number | undefined {
   }
 }
 
+function fileExistsSafely(uri: string): boolean {
+  try {
+    return new File(uri).exists;
+  } catch {
+    return false;
+  }
+}
+
+function activeBytes(excludePartUri?: string): number {
+  let total = 0;
+  for (const [uri, bytes] of [...activeCommitted]) {
+    if (!fileExistsSafely(uri)) {
+      activeCommitted.delete(uri);
+      continue;
+    }
+    total += bytes;
+  }
+  for (const [uri, bytes] of [...activeParts]) {
+    if (!fileExistsSafely(uri)) {
+      activeParts.delete(uri);
+      continue;
+    }
+    if (uri !== excludePartUri) total += bytes;
+  }
+  return total;
+}
+
 function checkPreviewFreeSpace(
   requiredBytes: number,
   options?: { availableBytes?: number; minFreeBytes?: number },
@@ -68,6 +96,7 @@ export function sweepPreviewMedia(options?: {
   now?: number;
   maxAgeMs?: number;
   budgetBytes?: number;
+  reserveBytes?: number;
 }): void {
   if (typeof Directory !== 'function') return;
   let root: Directory;
@@ -80,12 +109,21 @@ export function sweepPreviewMedia(options?: {
   const now = options?.now ?? Date.now();
   const maxAgeMs = options?.maxAgeMs ?? FILE_PREVIEW_TEMP_MAX_AGE_MS;
   const budgetBytes = options?.budgetBytes ?? FILE_PREVIEW_DISK_BUDGET_BYTES;
-  const entries: { file: File; size: number; modified: number }[] = [];
-  let total = 0;
+  const reserveBytes = Math.max(0, options?.reserveBytes ?? 0);
+  const evictable: { file: File; size: number; modified: number }[] = [];
+  let protectedBytes = reserveBytes;
+  let inactiveBytes = 0;
   try {
+    for (const [uri, bytes] of [...activeParts]) {
+      if (!fileExistsSafely(uri)) {
+        activeParts.delete(uri);
+        continue;
+      }
+      protectedBytes += bytes;
+    }
     for (const child of root.list()) {
       if (!(child instanceof Directory)) {
-        if (child instanceof File && !activeParts.has(child.uri)) removeSafely(child);
+        if (child instanceof File && !activeParts.has(child.uri) && !activeCommitted.has(child.uri)) removeSafely(child);
         continue;
       }
       for (const item of child.list()) {
@@ -96,18 +134,23 @@ export function sweepPreviewMedia(options?: {
         }
         const info = item.info();
         const size = info.size ?? 0;
+        if (activeCommitted.has(item.uri)) {
+          protectedBytes += Math.max(size, activeCommitted.get(item.uri) ?? 0);
+          continue;
+        }
         const modified = info.modificationTime ?? 0;
         if (modified > 0 && now - modified > maxAgeMs) {
           removeSafely(item);
           continue;
         }
-        total += size;
-        entries.push({ file: item, size, modified });
+        inactiveBytes += size;
+        evictable.push({ file: item, size, modified });
       }
     }
+    let total = protectedBytes + inactiveBytes;
     if (total <= budgetBytes) return;
-    entries.sort((a, b) => a.modified - b.modified || a.file.uri.localeCompare(b.file.uri));
-    for (const entry of entries) {
+    evictable.sort((a, b) => a.modified - b.modified || a.file.uri.localeCompare(b.file.uri));
+    for (const entry of evictable) {
       if (total <= budgetBytes) break;
       removeSafely(entry.file);
       total -= entry.size;
@@ -119,7 +162,10 @@ export function sweepPreviewMedia(options?: {
 export function purgeMachinePreviewMedia(environmentId: string): void {
   if (typeof Directory !== 'function') return;
   try {
-    removeSafely(machineDirectory(environmentId));
+    const dir = machineDirectory(environmentId);
+    for (const uri of [...activeCommitted.keys()]) if (uri.startsWith(dir.uri)) activeCommitted.delete(uri);
+    for (const uri of [...activeParts.keys()]) if (uri.startsWith(dir.uri)) activeParts.delete(uri);
+    removeSafely(dir);
   } catch {
   }
 }
@@ -130,6 +176,22 @@ export function createNativePreviewMediaStorage(options?: {
   maxAgeMs?: number;
   availableBytes?: () => number | undefined;
 }): PreviewMediaStorage {
+  const budgetBytes = options?.budgetBytes ?? FILE_PREVIEW_DISK_BUDGET_BYTES;
+
+  const ensureBudget = (neededForWriter: number, excludePartUri?: string) => {
+    sweepPreviewMedia({
+      budgetBytes,
+      ...(options?.maxAgeMs !== undefined ? { maxAgeMs: options.maxAgeMs } : {}),
+      reserveBytes: neededForWriter,
+    });
+    const projected = activeBytes(excludePartUri) + neededForWriter;
+    if (projected > budgetBytes) {
+      throw new Error(
+        `Temporary preview storage budget exceeded. preview_disk_budget_bytes=${budgetBytes}, asked for ${projected}.`,
+      );
+    }
+  };
+
   return {
     checkFreeSpace(requiredBytes) {
       checkPreviewFreeSpace(requiredBytes, {
@@ -139,18 +201,20 @@ export function createNativePreviewMediaStorage(options?: {
     },
     sweepExpired() {
       sweepPreviewMedia({
-        ...(options?.budgetBytes !== undefined ? { budgetBytes: options.budgetBytes } : {}),
+        budgetBytes,
         ...(options?.maxAgeMs !== undefined ? { maxAgeMs: options.maxAgeMs } : {}),
       });
     },
-    createTempFile({ environmentId, extension, maxBytes }): PreviewMediaWriter {
+    createTempFile({ environmentId, extension, maxBytes, expectedBytes }): PreviewMediaWriter {
+      const initialReserve = Math.max(0, expectedBytes ?? 0);
+      ensureBudget(initialReserve);
       const dir = machineDirectory(environmentId);
       dir.create({ intermediates: true, idempotent: true });
       const base = `${Date.now().toString(36)}-${(++nextId).toString(36)}`;
       const ext = safeExtension(extension);
       const finalFile = new File(dir, `${base}.${ext}`);
       const partFile = new File(dir, `${base}.${ext}.part`);
-      activeParts.add(partFile.uri);
+      activeParts.set(partFile.uri, initialReserve);
       removeSafely(partFile);
       partFile.create();
       let written = 0;
@@ -165,14 +229,18 @@ export function createNativePreviewMediaStorage(options?: {
           if (closed) throw new Error('Preview writer is closed');
           const padding = chunk.endsWith('==') ? 2 : chunk.endsWith('=') ? 1 : 0;
           const chunkBytes = (chunk.length / 4) * 3 - padding;
-          if (written + chunkBytes > maxBytes) {
+          const nextWritten = written + chunkBytes;
+          if (nextWritten > maxBytes) {
             closed = true;
             cleanupPart();
-            throw new Error(`Preview file exceeded limit. preview_temp_bytes=${maxBytes}, asked for ${written + chunkBytes}`);
+            throw new Error(`Preview file exceeded limit. preview_temp_bytes=${maxBytes}, asked for ${nextWritten}`);
           }
+          const nextReserve = Math.max(initialReserve, nextWritten);
           try {
+            ensureBudget(nextReserve, partFile.uri);
             partFile.write(chunk, { encoding: 'base64', append: true });
-            written += chunkBytes;
+            written = nextWritten;
+            activeParts.set(partFile.uri, nextReserve);
           } catch (error) {
             closed = true;
             cleanupPart();
@@ -190,16 +258,20 @@ export function createNativePreviewMediaStorage(options?: {
           if (closed) throw new Error('Preview writer is closed');
           closed = true;
           try {
+            const finalBytes = partFile.exists ? partFile.size : written;
+            ensureBudget(finalBytes, partFile.uri);
             partFile.moveSync(finalFile, { overwrite: true });
             activeParts.delete(partFile.uri);
+            activeCommitted.set(finalFile.uri, finalBytes);
             sweepPreviewMedia({
-              ...(options?.budgetBytes !== undefined ? { budgetBytes: options.budgetBytes } : {}),
+              budgetBytes,
               ...(options?.maxAgeMs !== undefined ? { maxAgeMs: options.maxAgeMs } : {}),
             });
             return finalFile.uri;
           } catch (error) {
             cleanupPart();
             removeSafely(finalFile);
+            activeCommitted.delete(finalFile.uri);
             throw error;
           }
         },
@@ -211,8 +283,13 @@ export function createNativePreviewMediaStorage(options?: {
       };
     },
     removeTempFile(uri) {
-      if (!uri.startsWith(previewRoot().uri)) return;
-      removeSafely(new File(uri));
+      activeCommitted.delete(uri);
+      if (typeof Directory !== 'function') return;
+      try {
+        if (!uri.startsWith(previewRoot().uri)) return;
+        removeSafely(new File(uri));
+      } catch {
+      }
     },
   };
 }

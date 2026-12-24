@@ -2,11 +2,12 @@ import { HostError } from "@minicode/host";
 import { attachmentExtension, attachmentMime } from "./attachments";
 import { readBlob } from "./blobs";
 import {
-  decodeBase64Strict,
+  decodeBase64Prefix,
   isPurposeUnknownError,
   readMediaToDisk,
   sniffImageDimensions,
   sniffImageMime,
+  validatedBase64ByteLength,
   type FilePreviewProgress,
   type ImageDimensions,
   type PreviewHost,
@@ -366,12 +367,13 @@ async function imageBytesDataUri(
       throw new Error(`${file.name} changed while loading. Retry to reload the updated file.`);
     }
     size = page.size;
-    const decoded = decodeBase64Strict(page.data);
+    validatedBase64ByteLength(page.data);
     if (offset === 0) {
-      const detected = sniffImageMime(decoded);
+      const prefix = decodeBase64Prefix(page.data);
+      const detected = sniffImageMime(prefix);
       if (!detected) throw new Error(`${file.name} is not a supported raster image.`);
       sniffedMime = detected;
-      dimensions = sniffImageDimensions(decoded);
+      dimensions = sniffImageDimensions(prefix);
     }
     pages.push(page.data);
     onProgress?.({ loaded: page.offset, total: size });
@@ -504,7 +506,7 @@ export async function readFilePreview(
         accept: mime => mime.startsWith("image/"),
       });
       checkSize("file_preview_image_bytes", FILE_PREVIEW_IMAGE_BYTES, blob.size);
-      const first = blob.chunks[0] ? decodeBase64Strict(blob.chunks[0]) : new Uint8Array();
+      const first = blob.chunks[0] ? decodeBase64Prefix(blob.chunks[0]) : new Uint8Array();
       const detected = first.byteLength ? sniffImageMime(first) : null;
       if (!detected) throw new Error(`${file.name} is not a supported raster image.`);
       const dimensions = sniffImageDimensions(first);

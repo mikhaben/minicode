@@ -23,7 +23,7 @@ export type PreviewMediaWriter = {
 };
 
 export type PreviewMediaStorage = {
-  createTempFile(options: { environmentId: string; extension: string; maxBytes: number }): PreviewMediaWriter;
+  createTempFile(options: { environmentId: string; extension: string; maxBytes: number; expectedBytes?: number }): PreviewMediaWriter;
   removeTempFile(uri: string): void;
   checkFreeSpace?(requiredBytes: number): void;
   sweepExpired?(): void;
@@ -31,6 +31,7 @@ export type PreviewMediaStorage = {
 
 export const FILE_PREVIEW_MAX_IMAGE_EDGE = 2048;
 
+const FIRST_PAGE_SNIFF_BYTES = 64 * 1024;
 const BASE64_PATTERN = /^[A-Za-z0-9+/]*={0,2}$/;
 const BASE64_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 const BASE64_INDEX = new Map([...BASE64_ALPHABET].map((char, index) => [char, index]));
@@ -40,23 +41,28 @@ function startsWith(bytes: Uint8Array, magic: readonly number[]): boolean {
   return magic.every((byte, index) => bytes[index] === byte);
 }
 
-export function decodeBase64Strict(chunk: string): Uint8Array {
+export function validatedBase64ByteLength(chunk: string): number {
   if (chunk.length % 4 !== 0 || !BASE64_PATTERN.test(chunk)) {
     throw new Error("Invalid base64 chunk in media stream");
   }
   const padding = chunk.endsWith("==") ? 2 : chunk.endsWith("=") ? 1 : 0;
-  const byteLength = (chunk.length / 4) * 3 - padding;
-  const out = new Uint8Array(byteLength);
+  return (chunk.length / 4) * 3 - padding;
+}
+
+export function decodeBase64Prefix(chunk: string, maxBytes = FIRST_PAGE_SNIFF_BYTES): Uint8Array {
+  const totalBytes = validatedBase64ByteLength(chunk);
+  const wantBytes = Math.min(totalBytes, Math.max(0, maxBytes));
+  const out = new Uint8Array(wantBytes);
   let outPos = 0;
-  for (let i = 0; i < chunk.length; i += 4) {
+  for (let i = 0; i < chunk.length && outPos < wantBytes; i += 4) {
     const a = BASE64_INDEX.get(chunk[i]!) ?? 0;
     const b = BASE64_INDEX.get(chunk[i + 1]!) ?? 0;
     const c = chunk[i + 2] === "=" ? 0 : (BASE64_INDEX.get(chunk[i + 2]!) ?? 0);
     const d = chunk[i + 3] === "=" ? 0 : (BASE64_INDEX.get(chunk[i + 3]!) ?? 0);
     const triple = (a << 18) | (b << 12) | (c << 6) | d;
-    if (outPos < byteLength) out[outPos++] = (triple >> 16) & 0xff;
-    if (outPos < byteLength) out[outPos++] = (triple >> 8) & 0xff;
-    if (outPos < byteLength) out[outPos++] = triple & 0xff;
+    if (outPos < wantBytes) out[outPos++] = (triple >> 16) & 0xff;
+    if (outPos < wantBytes) out[outPos++] = (triple >> 8) & 0xff;
+    if (outPos < wantBytes) out[outPos++] = triple & 0xff;
   }
   return out;
 }
@@ -165,34 +171,44 @@ export function imageDisplaySize(
   natural: ImageDimensions | undefined,
   viewport: ImageDimensions,
   maxEdge = FILE_PREVIEW_MAX_IMAGE_EDGE,
-): { width: number; height: number; downsampled: boolean } {
+): ImageDimensions {
   const safeViewportW = Math.max(1, viewport.width);
   const safeViewportH = Math.max(1, viewport.height);
   if (!natural || natural.width <= 0 || natural.height <= 0) {
-    return { width: safeViewportW, height: safeViewportH, downsampled: false };
+    return { width: safeViewportW, height: safeViewportH };
   }
   const fitScale = Math.min(safeViewportW / natural.width, safeViewportH / natural.height, 1);
   const capScale = Math.min(maxEdge / Math.max(natural.width, natural.height), 1);
   const effectiveScale = Math.min(fitScale, capScale);
-  const width = Math.max(1, Math.round(natural.width * effectiveScale));
-  const height = Math.max(1, Math.round(natural.height * effectiveScale));
   return {
-    width,
-    height,
-    downsampled: natural.width > maxEdge || natural.height > maxEdge || effectiveScale < 1,
+    width: Math.max(1, Math.round(natural.width * effectiveScale)),
+    height: Math.max(1, Math.round(natural.height * effectiveScale)),
   };
 }
 
 export function looksLikeMarkupBytes(bytes: Uint8Array): boolean {
-  const sample = new TextDecoder("utf-8", { fatal: false }).decode(bytes.subarray(0, 512)).trimStart().toLowerCase();
+  let at = startsWith(bytes, [0xef, 0xbb, 0xbf]) ? 3 : 0;
+  while (at < bytes.length && at < 512) {
+    const code = bytes[at]!;
+    if (code === 0x20 || code === 0x09 || code === 0x0a || code === 0x0d || code === 0x0c) at++;
+    else break;
+  }
+  const end = Math.min(bytes.length, at + 16);
+  let prefix = "";
+  for (let i = at; i < end; i++) {
+    const code = bytes[i]!;
+    if (code >= 0x41 && code <= 0x5a) prefix += String.fromCharCode(code + 32);
+    else if (code >= 0x20 && code <= 0x7e) prefix += String.fromCharCode(code);
+    else break;
+  }
   return (
-    sample.startsWith("<!doctype") ||
-    sample.startsWith("<html") ||
-    sample.startsWith("<head") ||
-    sample.startsWith("<body") ||
-    sample.startsWith("<script") ||
-    sample.startsWith("<svg") ||
-    sample.startsWith("<?xml")
+    prefix.startsWith("<!doctype") ||
+    prefix.startsWith("<html") ||
+    prefix.startsWith("<head") ||
+    prefix.startsWith("<body") ||
+    prefix.startsWith("<script") ||
+    prefix.startsWith("<svg") ||
+    prefix.startsWith("<?xml")
   );
 }
 
@@ -205,7 +221,7 @@ function validatePageGeometry(
   expectedOffset: number,
   expectedSize: number | undefined,
   page: { data: string; offset: number; size: number; eof: boolean },
-): Uint8Array {
+): number {
   if (
     !Number.isSafeInteger(page.size) ||
     page.size < 0 ||
@@ -218,12 +234,12 @@ function validatePageGeometry(
   ) {
     throw new Error(`${name} changed or returned an invalid page at offset ${expectedOffset}. Retry to reload.`);
   }
-  const decoded = decodeBase64Strict(page.data);
+  const byteLength = validatedBase64ByteLength(page.data);
   const delta = page.offset - expectedOffset;
-  if (decoded.byteLength !== delta || (!page.eof && decoded.byteLength % 3 !== 0)) {
+  if (byteLength !== delta || (!page.eof && byteLength % 3 !== 0)) {
     throw new Error(`${name} returned malformed page bytes at offset ${expectedOffset}.`);
   }
-  return decoded;
+  return byteLength;
 }
 
 export async function readMediaToDisk(params: {
@@ -254,6 +270,7 @@ export async function readMediaToDisk(params: {
     environmentId: environmentId ?? "local",
     extension: ext,
     maxBytes,
+    ...(params.expectedSize !== undefined ? { expectedBytes: params.expectedSize } : {}),
   });
   let committedUri: string | undefined;
   let sniffedMime = params.mimeType;
@@ -262,20 +279,21 @@ export async function readMediaToDisk(params: {
   let checkedSpace = params.expectedSize !== undefined;
   let totalWritten = 0;
 
-  const inspectFirstPage = (bytes: Uint8Array) => {
+  const inspectFirstPage = (chunk: string) => {
     if (checkedFirstPage) return;
     checkedFirstPage = true;
-    if (bytes.byteLength === 0) {
+    const prefix = decodeBase64Prefix(chunk, FIRST_PAGE_SNIFF_BYTES);
+    if (prefix.byteLength === 0) {
       throw new Error(`${name} is empty and cannot be previewed.`);
     }
     if (kind === "image") {
-      const detected = sniffImageMime(bytes);
+      const detected = sniffImageMime(prefix);
       if (!detected) {
         throw new Error(`${name} is not a supported raster image.`);
       }
       sniffedMime = detected;
-      dimensions = sniffImageDimensions(bytes);
-    } else if (looksLikeMarkupBytes(bytes)) {
+      dimensions = sniffImageDimensions(prefix);
+    } else if (looksLikeMarkupBytes(prefix)) {
       throw new Error(`${name} does not contain playable video data.`);
     }
   };
@@ -298,9 +316,9 @@ export async function readMediaToDisk(params: {
             storage.checkFreeSpace?.(blobSize);
             checkedSpace = true;
           }
-          const decoded = decodeBase64Strict(chunk);
-          if (offset === 0) inspectFirstPage(decoded);
-          totalWritten += decoded.byteLength;
+          const chunkBytes = validatedBase64ByteLength(chunk);
+          if (offset === 0) inspectFirstPage(chunk);
+          totalWritten += chunkBytes;
           if (totalWritten > maxBytes) {
             throw new Error(`This file is too large to preview. ${limitName}=${maxBytes}, asked for ${totalWritten}`);
           }
@@ -322,7 +340,7 @@ export async function readMediaToDisk(params: {
       try {
         const beforeStat = await host.call("files.stat", { paths: [path] }, { env: environmentId, signal });
         startMtime = beforeStat.files[0]?.mtimeMs;
-      } catch (statError) {
+      } catch {
         if (signal?.aborted) throw new Error("Preview cancelled");
         startMtime = undefined;
       }
@@ -347,14 +365,14 @@ export async function readMediaToDisk(params: {
           storage.checkFreeSpace?.(page.size);
           checkedSpace = true;
         }
-        const decoded = validatePageGeometry(name, offset, size, page);
+        const chunkBytes = validatePageGeometry(name, offset, size, page);
         size = page.size;
-        if (offset === 0) inspectFirstPage(decoded);
-        totalWritten += decoded.byteLength;
+        if (offset === 0) inspectFirstPage(page.data);
+        totalWritten += chunkBytes;
         if (totalWritten > maxBytes) {
           throw new Error(`This file is too large to preview. ${limitName}=${maxBytes}, asked for ${totalWritten}`);
         }
-        if (decoded.byteLength > 0) {
+        if (chunkBytes > 0) {
           writer.writeBase64(page.data);
         }
         offset = page.offset;

@@ -187,9 +187,9 @@ describe("image sniffing and display downsampling", () => {
     expect(sniffImageDimensions(png)).toEqual({ width: 4032, height: 3024 });
     expect(sniffImageMime(new TextEncoder().encode("<html>nope</html>"))).toBeNull();
     const fit = imageDisplaySize({ width: 4032, height: 3024 }, { width: 390, height: 700 });
-    expect(fit).toEqual({ width: 390, height: 293, downsampled: true });
+    expect(fit).toEqual({ width: 390, height: 293 });
     const small = imageDisplaySize({ width: 200, height: 100 }, { width: 390, height: 700 });
-    expect(small).toEqual({ width: 200, height: 100, downsampled: false });
+    expect(small).toEqual({ width: 200, height: 100 });
   });
 });
 

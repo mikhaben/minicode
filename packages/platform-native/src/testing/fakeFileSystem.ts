@@ -12,7 +12,30 @@ const log: FakeFsEntry[] = [];
 let faults: Fault[] = [];
 let freeDiskSpace = 1024 * 1024 * 1024;
 const encoder = new TextEncoder();
-const decoder = new TextDecoder();
+
+function decodeUtf8(bytes: Uint8Array): string {
+  let out = '';
+  for (let i = 0; i < bytes.length;) {
+    const b0 = bytes[i++]!;
+    if (b0 < 0x80) { out += String.fromCharCode(b0); continue; }
+    if ((b0 & 0xe0) === 0xc0 && i < bytes.length) {
+      out += String.fromCharCode(((b0 & 0x1f) << 6) | (bytes[i++]! & 0x3f));
+      continue;
+    }
+    if ((b0 & 0xf0) === 0xe0 && i + 1 < bytes.length) {
+      out += String.fromCharCode(((b0 & 0x0f) << 12) | ((bytes[i++]! & 0x3f) << 6) | (bytes[i++]! & 0x3f));
+      continue;
+    }
+    if ((b0 & 0xf8) === 0xf0 && i + 2 < bytes.length) {
+      const code = ((b0 & 0x07) << 18) | ((bytes[i++]! & 0x3f) << 12) | ((bytes[i++]! & 0x3f) << 6) | (bytes[i++]! & 0x3f);
+      const value = code - 0x10000;
+      out += String.fromCharCode(0xd800 + (value >> 10), 0xdc00 + (value & 0x3ff));
+      continue;
+    }
+    out += '\ufffd';
+  }
+  return out;
+}
 
 const withSlash = (uri: string) => uri.endsWith('/') ? uri : `${uri}/`;
 const withoutSlash = (uri: string) => uri.replace(/\/+$/, '');
@@ -44,7 +67,7 @@ function readBytes(uri: string) {
   return bytes;
 }
 function fromBase64(text: string): Uint8Array {
-  return Uint8Array.from(Buffer.from(text, 'base64'));
+  return Uint8Array.from(atob(text), char => char.charCodeAt(0));
 }
 function makeDirectories(uri: string) {
   for (let current = withSlash(uri); !dirs.has(current); current = parentOf(current)) dirs.add(current);
@@ -62,7 +85,7 @@ export class File {
     const bytes = files.get(this.#uri);
     return bytes === undefined ? { exists: false, uri: this.#uri } : { exists: true, uri: this.#uri, size: bytes.byteLength };
   }
-  textSync() { return decoder.decode(readBytes(this.#uri)); }
+  textSync() { return decodeUtf8(readBytes(this.#uri)); }
   bytesSync() { return readBytes(this.#uri).slice(); }
   open() {
     const uri = this.#uri;
@@ -164,7 +187,7 @@ export const fakeFileSystem = {
   },
   operations(): readonly FakeFsEntry[] { return [...log]; },
   writeText(uri: string, text: string) { makeDirectories(parentOf(uri)); files.set(uri, encoder.encode(text)); },
-  readText(uri: string): string | undefined { const bytes = files.get(uri); return bytes && decoder.decode(bytes); },
+  readText(uri: string): string | undefined { const bytes = files.get(uri); return bytes && decodeUtf8(bytes); },
   files(): string[] { return [...files.keys()].sort(); },
 };
 fakeFileSystem.reset();
