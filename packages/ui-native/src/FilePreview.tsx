@@ -129,13 +129,20 @@ function noticeForState(params: {
       heading: preview.size !== undefined ? `Video \u00b7 ${formatFileSize(preview.size)}` : 'Video',
       message: hasVideoPlayer
         ? 'Load this video into temporary storage to play it. Playback never starts automatically.'
-        : 'Video playback is not enabled in this build yet.',
+        : "Video playback isn't supported in this build.",
       path: file.path,
-      actions: join(hasVideoPlayer ? { label: 'Load video', primary: true, onPress: onAllowLarge } : undefined, copyAction),
+      actions: join(
+        hasVideoPlayer ? { label: 'Load video', primary: true, onPress: onAllowLarge } : undefined,
+        copyAction ? (hasVideoPlayer ? copyAction : { ...copyAction, primary: true }) : undefined,
+      ),
     };
   }
   if (preview.kind === 'video' && !hasVideoPlayer) {
-    return { message: 'Video playback is not enabled in this build yet.', actions: join(copyAction) };
+    return {
+      message: "Video playback isn't supported in this build.",
+      path: file.path,
+      actions: join(copyAction ? { ...copyAction, primary: true } : undefined),
+    };
   }
   return undefined;
 }
@@ -277,6 +284,8 @@ function ImageStage({
   );
 }
 
+const MAX_SCROLL_RETRIES = 6;
+
 function SourceLines({
   text,
   line,
@@ -293,10 +302,44 @@ function SourceLines({
   const listRef = useRef<FlatList<string>>(null);
   const lines = useMemo(() => text.split('\n'), [text]);
   const target = line && line > 0 && line <= lines.length ? line - 1 : undefined;
+  const navKey = target !== undefined ? `${resetKey}:${target}` : undefined;
+  const pendingTargetRef = useRef<number | undefined>(undefined);
+  const retriesRef = useRef(0);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  const cancelRetry = useCallback(() => {
+    if (timerRef.current !== undefined) {
+      clearTimeout(timerRef.current);
+      timerRef.current = undefined;
+    }
+    pendingTargetRef.current = undefined;
+  }, []);
+
   useEffect(() => {
-    if (target === undefined || !listRef.current) return;
+    if (!navKey || target === undefined || !listRef.current) return;
+    retriesRef.current = 0;
+    pendingTargetRef.current = target;
     try { listRef.current.scrollToIndex({ index: target, animated: false, viewPosition: 0.25 }); } catch {}
-  }, [target, resetKey]);
+    return cancelRetry;
+  }, [navKey, target, cancelRetry]);
+
+  const handleScrollFailed = useCallback((info: { index: number; averageItemLength: number }) => {
+    if (pendingTargetRef.current !== info.index) return;
+    if (retriesRef.current >= MAX_SCROLL_RETRIES) {
+      cancelRetry();
+      return;
+    }
+    retriesRef.current += 1;
+    const step = info.averageItemLength > 0 ? info.averageItemLength : 20;
+    try { listRef.current?.scrollToOffset({ offset: Math.max(0, step * info.index), animated: false }); } catch {}
+    if (timerRef.current !== undefined) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => {
+      timerRef.current = undefined;
+      if (pendingTargetRef.current !== info.index) return;
+      try { listRef.current?.scrollToIndex({ index: info.index, animated: false, viewPosition: 0.25 }); } catch {}
+    }, 50);
+  }, [cancelRetry]);
+
   return (
     <FlatList
       ref={listRef}
@@ -304,7 +347,8 @@ function SourceLines({
       data={lines}
       keyExtractor={(_, index) => String(index)}
       contentContainerStyle={room}
-      onScrollToIndexFailed={() => {}}
+      onScrollBeginDrag={cancelRetry}
+      onScrollToIndexFailed={handleScrollFailed}
       renderItem={({ item, index }) => (
         <View
           testID={target === index ? 'file-preview-line-active' : undefined}
@@ -415,6 +459,7 @@ export function FilePreviewPage({
   const controllerRef = useRef<AbortController | undefined>(undefined);
   const disposeRef = useRef<(() => void) | undefined>(undefined);
 
+  const hasVideoPlayer = !!videoPlayer;
   const allowLargeMedia = largeMediaAllowedFor === baseKey;
   const copiedPath = copiedPathFor === baseKey;
   const requestKey = `${baseKey}:${allowLargeMedia ? '1' : '0'}:${reloadNonce}`;
@@ -433,6 +478,7 @@ export function FilePreviewPage({
     void readFilePreview(host, file, environmentId, controller.signal, {
       ...(mediaStorage ? { mediaStorage } : {}),
       allowLargeMedia,
+      videoPlaybackSupported: hasVideoPlayer,
       onProgress: next => { if (active && !controller.signal.aborted) setProgress(next); },
     }).then(
       preview => {
@@ -454,7 +500,7 @@ export function FilePreviewPage({
       if (controllerRef.current === controller) controllerRef.current = undefined;
       release();
     };
-  }, [host, file, environmentId, mediaStorage, allowLargeMedia, requestKey]);
+  }, [host, file, environmentId, mediaStorage, allowLargeMedia, hasVideoPlayer, requestKey]);
 
   const current = read?.key === requestKey ? read : undefined;
   const preview = current?.preview;
@@ -518,7 +564,11 @@ export function FilePreviewPage({
           markdown={markdown}
           videoPlayer={videoPlayer}
           onViewSource={() => selectMode('source')}
-          onError={message => setRenderErrorState({ key: requestKey, message })}
+          onError={message => {
+            disposeRef.current?.();
+            disposeRef.current = undefined;
+            setRenderErrorState({ key: requestKey, message });
+          }}
           fallback={boundaryFallback}
         />
       ) : null}

@@ -113,6 +113,44 @@ jest.mock('expo-camera', () => {
   const { View } = require('react-native');
   return { CameraView: View, useCameraPermissions: () => [{ granted: true, canAskAgain: true }, jest.fn()] };
 });
+jest.mock('expo-video', () => {
+  const React = jest.requireActual<typeof import('react')>('react');
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  const useVideoPlayer = jest.fn((source: unknown, setup?: (player: Record<string, unknown>) => void) => {
+    const [player] = React.useState(() => {
+      const listeners = new Map<string, Set<(payload: unknown) => void>>();
+      const instance: Record<string, unknown> = {
+        source,
+        loop: false,
+        staysActiveInBackground: false,
+        showNowPlayingNotification: false,
+        playing: false,
+        status: 'idle',
+        play: jest.fn(() => { instance.playing = true; }),
+        pause: jest.fn(() => { instance.playing = false; }),
+        release: jest.fn(),
+        addListener: jest.fn((event: string, listener: (payload: unknown) => void) => {
+          const set = listeners.get(event) ?? new Set();
+          set.add(listener);
+          listeners.set(event, set);
+          return { remove: jest.fn(() => set.delete(listener)) };
+        }),
+        emit(event: string, payload: unknown) {
+          if (event === 'statusChange' && payload && typeof payload === 'object' && 'status' in payload) {
+            instance.status = (payload as { status: string }).status;
+          }
+          for (const listener of [...(listeners.get(event) ?? [])]) listener(payload);
+        },
+      };
+      setup?.(instance);
+      return instance;
+    });
+    React.useEffect(() => () => { (player.release as () => void)(); }, [player]);
+    return player;
+  });
+  const VideoView = (props: Record<string, unknown>) => React.createElement(View, props);
+  return { useVideoPlayer, VideoView };
+});
 
 jest.mock('expo-secure-store', () => ({
   WHEN_UNLOCKED_THIS_DEVICE_ONLY: 7,

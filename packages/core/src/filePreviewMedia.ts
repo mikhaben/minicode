@@ -130,17 +130,40 @@ export function imageDisplaySize(
   return { width: Math.max(1, Math.round(natural.width * scale)), height: Math.max(1, Math.round(natural.height * scale)) };
 }
 
-function looksLikeMarkupBytes(bytes: Uint8Array): boolean {
-  let at = startsWith(bytes, [0xef, 0xbb, 0xbf]) ? 3 : 0;
-  while (at < bytes.length && at < 512 && [0x20, 0x09, 0x0a, 0x0d, 0x0c].includes(bytes[at]!)) at++;
-  let prefix = "";
-  for (let i = at; i < Math.min(bytes.length, at + 16); i++) {
-    const c = bytes[i]!;
-    if (c >= 0x41 && c <= 0x5a) prefix += String.fromCharCode(c + 32);
-    else if (c >= 0x20 && c <= 0x7e) prefix += String.fromCharCode(c);
-    else break;
+const IMAGE_FTYP_BRANDS = new Set(["avif", "avis", "heic", "heix", "hevc", "hevx", "mif1", "msf1"]);
+const QT_TOP_BOXES = new Set(["moov", "wide", "free", "mdat", "skip", "pnot"]);
+
+function hasFourCc(bytes: Uint8Array, code: readonly [number, number, number, number]): boolean {
+  for (let i = 0; i + 4 <= bytes.length; i++) {
+    if (bytes[i] === code[0] && bytes[i + 1] === code[1] && bytes[i + 2] === code[2] && bytes[i + 3] === code[3]) return true;
   }
-  return /^(?:<!doctype|<html|<head|<body|<script|<svg|<\?xml)/.test(prefix);
+  return false;
+}
+
+export function sniffVideoMime(bytes: Uint8Array): string | null {
+  if (bytes.length < 12) return null;
+  if (hasFourCc(bytes, [0x72, 0x6d, 0x72, 0x61]) || hasFourCc(bytes, [0x72, 0x64, 0x72, 0x66])) return null;
+  const box = String.fromCharCode(bytes[4]!, bytes[5]!, bytes[6]!, bytes[7]!);
+  if (box === "ftyp") {
+    const brand = String.fromCharCode(bytes[8]!, bytes[9]!, bytes[10]!, bytes[11]!);
+    if (IMAGE_FTYP_BRANDS.has(brand)) return null;
+    if (brand === "qt  ") return "video/quicktime";
+    if (brand.startsWith("3gp")) return "video/3gpp";
+    if (brand.startsWith("3g2")) return "video/3gpp2";
+    return "video/mp4";
+  }
+  if (QT_TOP_BOXES.has(box) && u32be(bytes, 0) >= 8) return "video/quicktime";
+  if (startsWith(bytes, [0x1a, 0x45, 0xdf, 0xa3])) {
+    const head = String.fromCharCode(...bytes.subarray(0, Math.min(bytes.length, 64))).toLowerCase();
+    return head.includes("webm") ? "video/webm" : "video/x-matroska";
+  }
+  if (startsWith(bytes, [0x4f, 0x67, 0x67, 0x53])) return "video/ogg";
+  if (startsWith(bytes, [0x52, 0x49, 0x46, 0x46]) && startsWith(bytes.subarray(8), [0x41, 0x56, 0x49, 0x20])) {
+    return "video/x-msvideo";
+  }
+  if (startsWith(bytes, [0x00, 0x00, 0x01, 0xba]) || startsWith(bytes, [0x00, 0x00, 0x01, 0xb3])) return "video/mpeg";
+  if (bytes.length >= 377 && bytes[0] === 0x47 && bytes[188] === 0x47 && bytes[376] === 0x47) return "video/mpeg";
+  return null;
 }
 
 function validatePage(name: string, offset: number, expectedSize: number | undefined, page: { data: string; offset: number; size: number; eof: boolean }): number {
@@ -170,6 +193,7 @@ export async function readMediaToDisk(params: {
   expectedSize?: number;
   maxBytes: number;
   limitName: string;
+  useMediaPurpose?: boolean;
   storage: PreviewMediaStorage;
   signal?: AbortSignal;
   onProgress?: (progress: FilePreviewProgress) => void;
@@ -207,8 +231,10 @@ export async function readMediaToDisk(params: {
       if (!detected) throw new Error(`${name} is not a supported raster image.`);
       sniffedMime = detected;
       dimensions = sniffImageDimensions(prefix);
-    } else if (looksLikeMarkupBytes(prefix)) {
-      throw new Error(`${name} does not contain playable video data.`);
+    } else {
+      const detected = sniffVideoMime(prefix);
+      if (!detected) throw new Error(`${name} does not contain playable video data.`);
+      sniffedMime = detected;
     }
   };
 
@@ -248,8 +274,9 @@ export async function readMediaToDisk(params: {
       for (;;) {
         checkCancelled();
         let page;
+        const purpose = params.useMediaPurpose ? "media" : "preview";
         try {
-          page = await host.call("files.readBytes", { path, offset, purpose: "preview" }, { env: environmentId, signal });
+          page = await host.call("files.readBytes", { path, offset, purpose }, { env: environmentId, signal });
         } catch (error) {
           if (error instanceof HostError && error.wire?.reason === "purpose_unknown") {
             throw new Error("Update the daemon on this machine to preview large media files.");

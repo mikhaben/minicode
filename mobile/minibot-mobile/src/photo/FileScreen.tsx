@@ -3,7 +3,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import * as Clipboard from 'expo-clipboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { createNativePreviewMediaStorage } from '@minicode/platform-native';
-import { FilePreviewPage } from '@minicode/ui-native';
+import { FilePreviewPage, NativeVideoPlayer } from '@minicode/ui-native';
 import { Markdown } from '../live/Markdown';
 import { useRuntime, type LiveRoutes } from '../live/runtime';
 import { type } from '../theme/type';
@@ -19,6 +19,7 @@ export function FileScreen({ route, navigation }: NativeStackScreenProps<LiveRou
     background={colors.bg} spinner={colors.ink3} title={styles.title} body={type.body} mono={styles.mono}
     surface={colors.sunk} border={colors.line2} accent={colors.accent} accentText={colors.accentInk}
     mediaStorage={mediaStorage}
+    videoPlayer={NativeVideoPlayer}
     onCopyPath={path => { void Clipboard.setStringAsync(path); }}
     close={<Pressable accessibilityRole="button" accessibilityLabel="Close file" onPress={() => navigation.goBack()}><FloatSurface radius={22} style={styles.close}><Icon name="x" /></FloatSurface></Pressable>}
     markdown={text => <Markdown text={text} streaming={false} />} />;

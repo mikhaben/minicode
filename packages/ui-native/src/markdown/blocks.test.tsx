@@ -191,3 +191,28 @@ test('local video, archive, home and spaced paths in prose, inline code and link
     ['~/Notes/summary.html', { line: 7 }],
   ]);
 });
+
+test('dotted code identifiers stay plain pills while path-qualified and unmistakable file names stay tappable', async () => {
+  const onFile = jest.fn();
+  await draw(
+    'Check `self.db`, `ctx.db`, `req.app`, `foo.so`, `x.img`, `process.env`, `console.log` vs `./data.db`, `/Applications/Minicode.app`, `lib/foo.so`, `assets/disk.img`, `installer.dmg`.',
+    { onFile },
+  );
+  expect(screen.queryByRole('button', { name: 'Open self.db' })).not.toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Open ctx.db' })).not.toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Open req.app' })).not.toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Open foo.so' })).not.toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Open x.img' })).not.toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Open process.env' })).not.toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Open console.log' })).not.toBeOnTheScreen();
+  for (const target of ['./data.db', '/Applications/Minicode.app', 'lib/foo.so', 'assets/disk.img', 'installer.dmg']) {
+    await fireEvent.press(screen.getByRole('button', { name: `Open ${target}` }));
+  }
+  expect(onFile.mock.calls).toEqual([
+    ['./data.db'],
+    ['/Applications/Minicode.app'],
+    ['lib/foo.so'],
+    ['assets/disk.img'],
+    ['installer.dmg'],
+  ]);
+});

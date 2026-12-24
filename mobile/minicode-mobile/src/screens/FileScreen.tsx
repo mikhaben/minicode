@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { host } from '@minicode/host';
 import { createNativePreviewMediaStorage } from '@minicode/platform-native';
 import type { ThemeTokens } from '@minicode/theme';
-import { FilePreviewPage } from '@minicode/ui-native';
+import { FilePreviewPage, NativeVideoPlayer } from '@minicode/ui-native';
 import type { Routes } from '../app/types';
 import { Markdown } from '../chat/Markdown';
 import { fontFamily, font } from '../theme/type';
@@ -21,6 +21,7 @@ export function FileScreen({ route, navigation }: NativeStackScreenProps<Routes,
     background={theme.bg} spinner={theme.textTertiary} title={styles.title} body={styles.body} mono={styles.mono}
     surface={theme.fillHover} border={theme.strokeControl} accent={theme.accent} accentText={theme.bg}
     mediaStorage={mediaStorage}
+    videoPlayer={NativeVideoPlayer}
     onCopyPath={path => { void Clipboard.setStringAsync(path); }}
     close={<Pressable accessibilityRole="button" accessibilityLabel="Close file" onPress={() => navigation.goBack()}><Frosted tone="toast" radius={22} style={styles.close}><Icon name="cancel" size={18} color={theme.text} /></Frosted></Pressable>}
     markdown={text => <Markdown text={text} bleed={16} />} />;

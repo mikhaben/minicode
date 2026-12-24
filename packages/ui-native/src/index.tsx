@@ -13,6 +13,7 @@ export type { Tokens, PairingProps, AccountProps, RequestProps } from './types';
 export * from './markdown';
 export { FileOpenProvider, FilePreviewPage, useFileOpen } from './FilePreview';
 export type { FileOpen, FilePreviewPageProps, FilePreviewVideoProps } from './FilePreview';
+export { NativeVideoPlayer } from './VideoFilePreview';
 export { Visual } from './visuals/Visual';
 export type { VisualLook } from './visuals/look';
 export { createScreenDeclarations, floatingBannerKey, floatingBanners, pillText, useMachineBanners, useCalmNotice, useCalmShown, useScreenDeclaration } from './floatingBanners';

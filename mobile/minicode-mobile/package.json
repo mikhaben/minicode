@@ -37,6 +37,7 @@
     "expo-splash-screen": "catalog:native",
     "expo-status-bar": "catalog:native",
     "expo-task-manager": "catalog:native",
+    "expo-video": "catalog:native",
     "markdown-it": "catalog:native",
     "react": "catalog:native",
     "react-native": "catalog:native",

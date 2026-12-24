@@ -52,6 +52,7 @@ test('switches SVG/HTML views, handles video confirmation and copies unsupported
   const videoCall = jest.fn().mockResolvedValue({ files: [{ path: '/tmp/demo.mp4', name: 'demo.mp4', size: 8192, isDir: false }] });
   const { view: videoView } = await open({ name: 'demo.mp4', path: '/tmp/demo.mp4' }, videoCall);
   expect(await screen.findByTestId('file-preview-video-confirm')).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Load video' })).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Copy path' }));
   expect(Clipboard.setStringAsync).toHaveBeenCalledWith('/tmp/demo.mp4');
   await videoView.unmount();

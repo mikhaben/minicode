@@ -38,6 +38,7 @@ export type FilePreview =
 export type ReadFilePreviewOptions = {
   mediaStorage?: PreviewMediaStorage;
   allowLargeMedia?: boolean;
+  videoPlaybackSupported?: boolean;
   onProgress?: (progress: FilePreviewProgress) => void;
 };
 
@@ -45,6 +46,7 @@ export const FILE_PREVIEW_IMAGE_BYTES = 20 * 1024 * 1024;
 export const FILE_PREVIEW_AUTO_LOAD_IMAGE_BYTES = 8 * 1024 * 1024;
 export const FILE_PREVIEW_TEXT_BYTES = 8 * 1024 * 1024;
 export const FILE_PREVIEW_VIDEO_BYTES = 25 * 1024 * 1024;
+export const FILE_PREVIEW_MEDIA_BYTES = 256 * 1024 * 1024;
 
 const IMAGE_TYPES = new Set([
   "image/png", "image/jpeg", "image/gif", "image/webp", "image/heic", "image/heif", "image/avif", "image/bmp", "image/x-icon",
@@ -290,45 +292,57 @@ export async function readFilePreview(
 
   if (kind === "video") {
     const mimeType = videoMimeForPath(file.name, file.mimeType) ?? "video/mp4";
-    const maxBytes = file.blobId ? FILE_PREVIEW_IMAGE_BYTES : FILE_PREVIEW_VIDEO_BYTES;
-    const limitName = file.blobId ? "file_preview_blob_bytes" : "file_preview_video_bytes";
+    const isBlob = !!file.blobId;
+    const maxBytes = isBlob ? FILE_PREVIEW_IMAGE_BYTES : FILE_PREVIEW_MEDIA_BYTES;
+    const limitName = isBlob ? "file_preview_blob_bytes" : "file_preview_media_bytes";
     let size = file.size;
-    if (size === undefined && file.path && !file.blobId) {
+    if (size === undefined && file.path && !isBlob) {
       const found = await inspectPath(host, file.path, env, signal);
       if (!found) throw new Error(`${file.name} was not found on this machine`);
       if (found.isDir) throw new Error(`${file.name} is a folder, not a video file`);
       size = found.size;
     }
+    if (options?.videoPlaybackSupported === false) {
+      return { kind: "video-confirm", mimeType, ...(size !== undefined ? { size } : {}) };
+    }
     checkSize(limitName, maxBytes, size);
     if (!options?.allowLargeMedia) return { kind: "video-confirm", mimeType, ...(size !== undefined ? { size } : {}) };
     if (!options.mediaStorage) throw new Error("Video preview requires temporary disk storage.");
+    const useMediaPurpose = !isBlob && size !== undefined && size > FILE_PREVIEW_VIDEO_BYTES;
     const media = await readMediaToDisk({
       host, environmentId: env, name: file.name, mimeType, kind: "video",
       blobId: file.blobId, path: file.path, expectedSize: size, maxBytes, limitName,
-      storage: options.mediaStorage, signal, onProgress: options.onProgress,
+      useMediaPurpose, storage: options.mediaStorage, signal, onProgress: options.onProgress,
     });
     return { kind: "video", uri: media.uri, mimeType: media.mimeType, size: media.size, dispose: media.dispose };
   }
 
   if (kind === "image") {
     const mimeType = attachmentMime(file.name, file.mimeType);
+    const isBlob = !!file.blobId;
+    const canStreamLargePath = !isBlob && !!options?.mediaStorage;
+    const maxBytes = canStreamLargePath ? FILE_PREVIEW_MEDIA_BYTES : FILE_PREVIEW_IMAGE_BYTES;
+    const limitName = canStreamLargePath ? "file_preview_media_bytes" : "file_preview_image_bytes";
     let size = file.size;
-    if (size === undefined && file.path && !file.blobId && !options?.allowLargeMedia) {
+    if (size === undefined && file.path && !isBlob) {
       try { size = (await inspectPath(host, file.path, env, signal))?.size; }
       catch (error) { if (signal?.aborted) throw error; }
     }
-    checkSize("file_preview_image_bytes", FILE_PREVIEW_IMAGE_BYTES, size);
+    checkSize(limitName, maxBytes, size);
     if (size !== undefined && size > FILE_PREVIEW_AUTO_LOAD_IMAGE_BYTES && !options?.allowLargeMedia) {
       return { kind: "image-confirm", mimeType, size };
     }
     if (!options?.mediaStorage && size !== undefined && size > FILE_PREVIEW_AUTO_LOAD_IMAGE_BYTES) {
       throw new Error("Large image preview requires temporary disk storage.");
     }
-    const maxBytes = options?.mediaStorage ? FILE_PREVIEW_IMAGE_BYTES : FILE_PREVIEW_AUTO_LOAD_IMAGE_BYTES;
+    const transferCap = options?.mediaStorage
+      ? (options.allowLargeMedia ? maxBytes : FILE_PREVIEW_AUTO_LOAD_IMAGE_BYTES)
+      : FILE_PREVIEW_AUTO_LOAD_IMAGE_BYTES;
+    const useMediaPurpose = canStreamLargePath && !!options?.allowLargeMedia && size !== undefined && size > FILE_PREVIEW_VIDEO_BYTES;
     const media = await readMediaToDisk({
       host, environmentId: env, name: file.name, mimeType, kind: "image",
-      blobId: file.blobId, path: file.path, expectedSize: size, maxBytes, limitName: "file_preview_image_bytes",
-      storage: options?.mediaStorage ?? memoryDataUriStorage(), signal, onProgress: options?.onProgress,
+      blobId: file.blobId, path: file.path, expectedSize: size, maxBytes: transferCap, limitName,
+      useMediaPurpose, storage: options?.mediaStorage ?? memoryDataUriStorage(), signal, onProgress: options?.onProgress,
     });
     return {
       kind: "image",
