@@ -218,6 +218,7 @@ impl SessionCore {
                 .any(|effect| matches!(effect, Effect::StartRun { .. }))
             {
                 self.user_acted(&session_id, UserAct::Turn).await;
+                self.release_stopped_reports(&outcome.next);
             } else if matches!(command, ParsedCommand::Cancel(_)) {
                 self.user_acted(&session_id, UserAct::Stop).await;
             }

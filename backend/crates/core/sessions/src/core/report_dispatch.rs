@@ -89,6 +89,41 @@ fn outcome_follows(report: &ClaimedReport, findings: &HashSet<(String, String)>)
     })
 }
 
+fn carries_only_messages(entry: &QueuedMessage) -> bool {
+    entry.attachments.is_empty()
+        && entry.note_card.is_none()
+        && entry.ci_context.is_none()
+        && entry.wake.is_none()
+}
+
+fn reports_to(session: &Session, message: &AgentMessage) -> bool {
+    message.delivery_id.is_some()
+        && !message.queue_after_turn
+        && message.coordination != Some(Coordination::Followup)
+        && session.parent_session_id.as_deref() != Some(&message.from)
+        && match message.kind {
+            AgentMessageKind::Outcome | AgentMessageKind::Attention | AgentMessageKind::Notice => {
+                true
+            }
+            AgentMessageKind::Message => {
+                message.attempt_id.is_some() && message.automation.is_none()
+            }
+            AgentMessageKind::Task | AgentMessageKind::Unknown => false,
+        }
+}
+
+pub(super) fn only_reports_queued(session: &Session) -> bool {
+    !session.queued_messages.is_empty()
+        && session.queued_messages.iter().all(|entry| {
+            carries_only_messages(entry)
+                && !entry.agent_messages.is_empty()
+                && entry
+                    .agent_messages
+                    .iter()
+                    .all(|message| reports_to(session, message))
+        })
+}
+
 fn queued_report_attempt<'a>(
     session: &Session,
     entry: &'a QueuedMessage,
@@ -96,10 +131,7 @@ fn queued_report_attempt<'a>(
     if entry.follow_up != Some(minicode_protocol::settings::FollowUpBehavior::Queue)
         || session.uncertain_queue_ids.contains(&entry.id)
         || session.editing_queued_message_id.as_deref() == Some(&entry.id)
-        || !entry.attachments.is_empty()
-        || entry.note_card.is_some()
-        || entry.ci_context.is_some()
-        || entry.wake.is_some()
+        || !carries_only_messages(entry)
     {
         return None;
     }
@@ -211,8 +243,62 @@ impl SessionCore {
         })
     }
 
+    pub(super) async fn steer_queued_reports(&mut self, id: &str) {
+        let Some(state) = self.state.sessions.get(id) else {
+            return;
+        };
+        let session = &state.value.session;
+        if state.value.status != SessionStatus::Running
+            || session.usage_limit.is_some()
+            || interaction_holds_report(session)
+            || queue::passive_waits(&self.state, &state.value)
+            || !only_reports_queued(session)
+            || !self
+                .state
+                .harnesses
+                .get(&session.harness)
+                .is_some_and(|harness| harness.capabilities.steer)
+        {
+            return;
+        }
+        let owner = state.value.app;
+        for entry in session.queued_messages.clone() {
+            if let Err(error) = self.steer_queued_report(id, owner, entry).await {
+                tracing::warn!(
+                    error_kind = %error.cause(),
+                    event = "sessions.report_steer",
+                    subsystem = "sessions",
+                    outcome = "queued",
+                    session_id = id,
+                    "a report the running turn didn't take as a steer waits in the queue"
+                );
+                return;
+            }
+        }
+    }
+
+    async fn steer_queued_report(
+        &mut self,
+        id: &str,
+        owner: AppId,
+        entry: QueuedMessage,
+    ) -> Result<(), SessionError> {
+        let steer = queue::DrainAction::Steer(entry);
+        let Some(steer) = self.refresh_drain(id, steer).await? else {
+            return Ok(());
+        };
+        let Some(command) = queue::drain_command(id, owner, steer) else {
+            return Ok(());
+        };
+        let (command, ctx) = command?;
+        super::boxed(|| self.command(command, ctx)).await.map(drop)
+    }
+
     pub(super) fn report_handoff_held(&self, id: &str) -> bool {
         self.reports_held(id)
+            || self
+                .running(id)
+                .is_some_and(|run| run.cancelled && !run.forced)
             || self
                 .state
                 .sessions

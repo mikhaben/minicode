@@ -4,17 +4,19 @@ use rusqlite::{Connection, OptionalExtension, Transaction};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-use super::{SessionCore, queue};
+use super::{SessionCore, queue, report_dispatch};
 use crate::command::ParsedCommand;
-use crate::decide::CommandContext;
+use crate::decide::{CommandContext, CoreState, Decision, save_now};
 use crate::errors::SessionError;
 use crate::store::SessionStore;
 use minicode_kernel::{CommandId, LogCause};
 use minicode_platform::store::Store;
 use minicode_protocol::sessions::{
-    CommandReceipt, QueueStatus, SessionCancelParams, SessionStatus,
+    Actor, Block, CommandReceipt, HostSession, QueuePause, QueueStatus, Session,
+    SessionCancelParams, SessionStatus,
 };
 use minicode_runtime::receipts;
+use minicode_transcript::turns::last_turn_block;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -334,6 +336,21 @@ impl SessionCore {
         self.save_holds(changed).await;
     }
 
+    pub(super) fn release_stopped_reports(&mut self, next: &HostSession) {
+        let session_id = next.session.id.as_str();
+        let released = users_turn(&next.session)
+            && !self.reports_held(session_id)
+            && self.state.sessions.get(session_id).is_some_and(|state| {
+                let session = &state.value.session;
+                session.queue_status == Some(QueueStatus::Paused)
+                    && session.queue_pause == Some(QueuePause::Stopped)
+                    && report_dispatch::only_reports_queued(session)
+            });
+        if released && !self.released_stops.iter().any(|id| id == session_id) {
+            self.released_stops.push(session_id.to_owned());
+        }
+    }
+
     async fn save_holds(&mut self, ids: Vec<String>) {
         if ids.is_empty() {
             return;
@@ -371,12 +388,44 @@ impl SessionCore {
             if self.load(&session_id).await.is_err() || self.flush(&session_id).await.is_err() {
                 continue;
             }
-            let decision = queue::stop_released(&self.state, &session_id);
+            let decision = stop_released(&self.state, &session_id);
+            let released = decision.next.is_some();
             if self.apply(&session_id, decision).await.is_ok() {
+                if released {
+                    self.steer_queued_reports(&session_id).await;
+                }
                 self.drain(&session_id).await;
             }
         }
     }
+}
+
+fn users_turn(session: &Session) -> bool {
+    last_turn_block(&session.blocks).is_some_and(|index| {
+        matches!(&*session.blocks[index], Block::User(user)
+            if user.compaction.is_none()
+                && user.actor.as_deref().is_some_and(Actor::is_user))
+    })
+}
+
+fn stop_released(state: &CoreState, session_id: &str) -> Decision {
+    let Some(current) = state.sessions.get(session_id) else {
+        return Decision::default();
+    };
+    let session = &current.value.session;
+    let released = match session.queue_status {
+        Some(QueueStatus::Paused) => session.queue_pause == Some(QueuePause::Stopped),
+        Some(QueueStatus::Resuming) => report_dispatch::only_reports_queued(session),
+        _ => false,
+    };
+    if !released || !session.uncertain_queue_ids.is_empty() {
+        return Decision::default();
+    }
+    let mut next = current.clone();
+    next.value.session.queue_status = Some(QueueStatus::Active);
+    next.value.session.queue_pause = None;
+    next.pending.fields = true;
+    save_now(next)
 }
 
 pub(crate) fn read_hold(conn: &Connection, id: &str) -> Result<Option<StopHold>, SessionError> {
