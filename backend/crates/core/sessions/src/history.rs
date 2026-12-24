@@ -311,7 +311,12 @@ impl Candidate {
 
 macro_rules! block_matches {
     () => {
-        "(b.search_text LIKE ?1 ESCAPE '\\' \
+        "((b.search_text LIKE ?1 ESCAPE '\\' \
+           AND (instr(?1, char(10)) = 0 OR unicode(b.search_text) <> 10 OR EXISTS ( \
+               SELECT 1 FROM json_each(CASE WHEN json_valid(b.body) THEN \
+                   json_extract(b.body, '$.title', '$.preview.query', '$.preview.path', \
+                                '$.preview.output', '$.preview.title') END) \
+               WHERE value LIKE ?1 ESCAPE '\\'))) \
          OR (b.search_text = '' \
              AND CASE WHEN json_valid(b.body) THEN json_extract(b.body, '$.text') END \
                  LIKE ?1 ESCAPE '\\') \

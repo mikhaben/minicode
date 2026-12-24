@@ -319,7 +319,7 @@ async fn tool_detail_search_preserves_metadata_escaping_unicode_and_rejects_json
     let mut rich_preview = ToolPreview::new(PreviewKind::Search);
     rich_preview.query = Some("preview_query_hit".to_owned());
     rich_preview.path = Some("crates/demo/preview_path_hit.rs".to_owned());
-    rich_preview.output = Some("preview_output_hit".to_owned());
+    rich_preview.output = Some("preview_output_hit\nsecond line".to_owned());
     rich_preview.title = Some("preview_title_hit".to_owned());
     rich_preview.lines = Some(vec![PreviewLine {
         number: Some(7),
@@ -398,6 +398,7 @@ async fn tool_detail_search_preserves_metadata_escaping_unicode_and_rejects_json
         ("preview_query_hit", "t-rich"),
         ("preview_path_hit.rs", "t-rich"),
         ("preview_output_hit", "t-rich"),
+        ("preview_output_hit\nsecond line", "t-rich"),
         ("preview_title_hit", "t-rich"),
         ("BOTH_MATCH_DETAIL", "t-rich"),
         ("quoted \"alpha\\beta\"", "t-rich"),
@@ -473,22 +474,34 @@ async fn tool_detail_search_preserves_metadata_escaping_unicode_and_rejects_json
         vec![
             prompt("u", "old"),
             tool("t-real", "Check", Some("actual status in detail")),
+            tool("t-lines", "Check", Some("ls -la\nls -la")),
         ],
     );
     older_real.updated_at = 1;
     save_new(&store, &older_real).await;
+    let mut command = tool("t-decoy", "ls -la", Some("plain output without keyword"));
+    if let Block::Tool(tool) = &mut command {
+        let mut preview = ToolPreview::new(PreviewKind::Shell);
+        preview.title = Some(tool.title.clone());
+        tool.preview = Some(preview);
+    }
     for index in 0..405 {
         let mut decoy = value(
             &format!("decoy-{index:03}"),
-            vec![
-                prompt("u", "decoy"),
-                tool("t-decoy", "Run", Some("plain output without keyword")),
-            ],
+            vec![prompt("u", "decoy"), command.clone()],
         );
         decoy.updated_at = 1_000 + index as i64;
         save_new(&store, &decoy).await;
     }
     let status_hits = message_hits(&store, "status").await;
+    assert_eq!(
+        message_hits(&store, "ls -la\nls -la").await,
+        vec![(
+            "older-real".to_owned(),
+            "t-lines".to_owned(),
+            "ls -la ls -la".to_owned(),
+        )]
+    );
     assert_eq!(
         status_hits,
         vec![(
