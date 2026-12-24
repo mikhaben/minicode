@@ -117,6 +117,8 @@ struct Turn {
     calls: HashSet<String>,
     paths: HashMap<String, Vec<PathBuf>>,
     usage: protocol::TurnUsage,
+    input_kept: bool,
+    worked: bool,
 }
 
 impl Turn {
@@ -127,6 +129,24 @@ impl Turn {
     ) {
         self.usage_limited |= usage_limited;
         self.account_block = self.account_block.or(account_block);
+    }
+
+    fn note_progress(&mut self, method: &str, params: &Value) {
+        let input =
+            params.get("item").and_then(|item| str_field(item, "type")) == Some("userMessage");
+        match method {
+            "item/started" if input => {}
+            "item/completed" if input => {
+                self.worked |= self.input_kept;
+                self.input_kept = true;
+            }
+            "turn/plan/updated" => self.worked = true,
+            _ => self.worked |= method.starts_with("item/"),
+        }
+    }
+
+    fn unanswered(&self) -> bool {
+        self.input_kept && !self.worked && !self.compact
     }
 }
 
@@ -314,6 +334,8 @@ impl Core {
             calls: HashSet::new(),
             paths: HashMap::new(),
             usage: protocol::TurnUsage::default(),
+            input_kept: false,
+            worked: false,
         });
         self.turn_seq
     }

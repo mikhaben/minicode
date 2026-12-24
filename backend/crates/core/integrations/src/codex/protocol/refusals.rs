@@ -28,7 +28,17 @@ const ACCOUNT_REFUSALS: [(&str, UsageFailureReason); 4] = [
     ),
 ];
 
+const ROUTING_TIMED_OUT: &str = "workspace routing discovery timed out";
+
+pub(crate) fn routing_timed_out(error: &Value) -> bool {
+    str_field(error, "codexErrorInfo") == Some("other")
+        && str_field(error, "message") == Some(ROUTING_TIMED_OUT)
+}
+
 pub(crate) fn unavailable(error: &Value) -> Option<FallbackReason> {
+    if routing_timed_out(error) {
+        return Some(FallbackReason::Unreachable);
+    }
     let (variant, status) = match error.get("codexErrorInfo")? {
         Value::String(info) => (info.as_str(), None),
         Value::Object(info) => {

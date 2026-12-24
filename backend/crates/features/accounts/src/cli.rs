@@ -148,6 +148,7 @@ pub(crate) fn harness_error(error: HarnessError) -> BackendError {
         | HarnessError::Failed { .. }
         | HarnessError::ConversationLost { .. }
         | HarnessError::Unavailable { .. }
+        | HarnessError::Unanswered { .. }
         | HarnessError::VersionUnsupported { .. } => {
             BackendError::new(ErrorCode::Unavailable, message)
         }

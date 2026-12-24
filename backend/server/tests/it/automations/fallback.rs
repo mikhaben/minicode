@@ -52,7 +52,7 @@ async fn runs(client: &TestClient) -> Vec<AutomationRun> {
         .unwrap()
 }
 
-fn turns(value: &HostSession) -> Vec<TurnState> {
+pub(super) fn turns(value: &HostSession) -> Vec<TurnState> {
     value
         .session
         .blocks

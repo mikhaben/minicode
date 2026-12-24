@@ -36,6 +36,10 @@ full page; MiniBot calls them routines; agents manage them with `minicode-cli au
   read-only (with Stop while it runs), a direct row opens the target at the run's message, or at
   its end when the message is gone. Rows whose session was deleted don't open. A run that falls
   out of history takes its run session with it; a new chat stays.
+- `routing-retry`: when Codex times out finding its workspace route before it answers anything, the
+  run continues once on the same model, also with no fallback models. The run stays running, its
+  history shows the switch from the model to itself, and a second timeout fails it. The prompt is
+  not sent again. Every Codex session does the same, not only automations.
 - `banners` and `cards`: the page shows a banner for a lost target, a pause after failures and a
   failure, with Fix, Ask agent to fix, Unarchive and resume, Open run, Pause or Resume. Fix shows
   the Settings tab and lights the Delivery row. A live target shows one card per undismissed
@@ -182,6 +186,8 @@ Automated: the [capture driver](../../desktop/apps/minicode/src/workspace/automa
   notifies. The phones reach each paired machine directly.
 - The iPhone still shows a composer in a run session; the daemon takes such a turn as an ordinary
   one that reports nowhere.
+- Codex tries for several minutes before it reports a routing timeout, so a run that hits it twice
+  takes twice as long to fail.
 - A run waiting on an approval nobody answers has no time limit: it stays running and later
   scheduled runs skip as overlaps.
 - Create stays disabled until the machine's default model loads, because a draft needs a model.

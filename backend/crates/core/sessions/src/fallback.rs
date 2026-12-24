@@ -80,6 +80,9 @@ pub(crate) fn summary(reason: FallbackReason, from: &TurnModel, to: &TurnModel) 
         FallbackReason::NotInstalled => "can't run: its CLI isn't installed",
         FallbackReason::Unknown => "couldn't answer",
     };
+    if from == to {
+        return format!("{} {why}. Trying once more.", from.name);
+    }
     format!("{} {why}. Continued on {}.", from.name, to.name)
 }
 
@@ -119,6 +122,52 @@ pub(crate) fn fall_back(
     );
     session.usage_limit = None;
     let to = turn_model(&state.models, session);
+    Some(continue_turn(
+        current, next, run_id, failed, reason, from, to,
+    ))
+}
+
+pub(crate) fn retry_unanswered(
+    state: &CoreState,
+    current: &SessionState,
+    next: &mut SessionState,
+    run_id: &str,
+    reason: FallbackReason,
+) -> Option<ChangedBlocks> {
+    let session = &next.value.session;
+    if session.queue_status == Some(QueueStatus::Paused)
+        || session.usage_limit.is_some()
+        || current.background_work() > 0
+    {
+        return None;
+    }
+    let failed = recorded_turn_block(&session.blocks, run_id)?;
+    let Block::User(user) = &*session.blocks[failed] else {
+        return None;
+    };
+    let only_notices = session.blocks[failed + 1..]
+        .iter()
+        .all(|block| matches!(&**block, Block::System(_)));
+    if user.text == CONTINUE_PROMPT || !only_notices {
+        return None;
+    }
+    let from = user.turn_model.clone()?;
+    let to = turn_model(&state.models, session);
+    Some(continue_turn(
+        current, next, run_id, failed, reason, from, to,
+    ))
+}
+
+fn continue_turn(
+    current: &SessionState,
+    next: &mut SessionState,
+    run_id: &str,
+    failed: usize,
+    reason: FallbackReason,
+    from: TurnModel,
+    to: TurnModel,
+) -> ChangedBlocks {
+    let session = &mut next.value.session;
     let session_id = session.id.clone();
     let queue_id = continue_id(&session_id, run_id);
     let continued_as = drain_command_id(&session_id, &queue_id).0;
@@ -149,7 +198,7 @@ pub(crate) fn fall_back(
     let (queued, _) = put_first(&mut next.value, message);
     changed.merge(queued);
     changed.fields = true;
-    Some(changed)
+    changed
 }
 
 const FALLBACK_MODELS: u64 = 5;
@@ -451,5 +500,126 @@ mod tests {
         let fallback = turn_of(&next, &run).fallback.expect("a fallback");
         assert_eq!(fallback.reason, FallbackReason::ModelUnavailable);
         assert_eq!(effects.last(), Some(&Effect::Drain));
+    }
+
+    fn unanswered() -> TurnOutcome {
+        TurnOutcome::failed_by(HarnessError::Unanswered {
+            message: "workspace routing discovery timed out".into(),
+        })
+    }
+
+    #[test]
+    fn an_unanswered_turn_without_fallbacks_continues_once_on_its_own_model() {
+        let (next, effects, run) = settle_after(Vec::new(), Vec::new(), unanswered(), |state| {
+            state.value.session.fallback_disabled = true;
+        });
+        let session = &next.value.session;
+        assert_eq!(session.model, "claude:sonnet-5");
+        assert!(session.fallback_disabled && session.handoff.is_none());
+        let [message] = session.queued_messages.as_slice() else {
+            panic!("one continue: {:?}", session.queued_messages);
+        };
+        assert_eq!(message.text, CONTINUE_PROMPT);
+        let wake = message.wake.as_ref().expect("a fallback wake");
+        assert_eq!(
+            wake.summary.as_deref(),
+            Some("Claude Sonnet 5 is unreachable. Trying once more.")
+        );
+        let retry = turn_of(&next, &run).fallback.expect("the retry's record");
+        assert_eq!(
+            (retry.from.id.as_str(), &retry.to),
+            ("claude:sonnet-5", &retry.from)
+        );
+        assert_eq!(retry.continued_as, drain_command_id("s1", &message.id).0);
+        assert!(
+            effects.contains(&Effect::Park),
+            "the failed process is replaced"
+        );
+        assert_eq!(effects.last(), Some(&Effect::Drain));
+    }
+
+    #[test]
+    fn an_unanswered_turn_takes_a_chosen_fallback_before_its_own_model() {
+        let (next, _, run) = settle_after(
+            vec![entry(codex::ID, "codex:gpt")],
+            Vec::new(),
+            unanswered(),
+            |_| {},
+        );
+        assert_eq!(next.value.session.model, "codex:gpt");
+        assert_eq!(next.value.session.queued_messages.len(), 1);
+        let fallback = turn_of(&next, &run).fallback.expect("a fallback");
+        assert_eq!(fallback.to.id, "codex:gpt");
+    }
+
+    #[test]
+    fn an_unanswered_turn_is_left_failed_when_a_retry_could_repeat_or_interfere() {
+        type Edit = fn(&mut SessionState);
+        let cases: [(&str, TurnOutcome, Edit); 9] = [
+            (
+                "a plain unreachable failure",
+                failed(Some(FallbackReason::Unreachable)),
+                |_| {},
+            ),
+            ("a stopped turn", unanswered(), |state| {
+                state.run.as_mut().expect("a run").cancelled = true;
+            }),
+            ("a turn storage lost", unanswered(), |state| {
+                state.run.as_mut().expect("a run").storage_failed = true;
+            }),
+            ("a continue, whoever queued it", unanswered(), |state| {
+                for block in &mut state.value.session.blocks {
+                    if let Block::User(user) = Arc::make_mut(block) {
+                        user.text = CONTINUE_PROMPT.into();
+                    }
+                }
+            }),
+            ("a steered turn", unanswered(), |state| {
+                let steer = crate::core::fixtures::user_block("steer", "Also this");
+                state.value.session.blocks.push(Arc::new(steer));
+            }),
+            ("a paused queue", unanswered(), |state| {
+                let session = &mut state.value.session;
+                session.queued_messages.push(QueuedMessage {
+                    id: "q1".into(),
+                    text: "later".into(),
+                    ..QueuedMessage::default()
+                });
+                session.queue_status = Some(QueueStatus::Paused);
+            }),
+            ("a usage limit a rotation waits on", unanswered(), |state| {
+                state.value.session.usage_limit = Some(UsageLimit::default());
+            }),
+            ("a native subagent", unanswered(), |state| {
+                state.native_jobs = 1
+            }),
+            ("a background task", unanswered(), |state| {
+                state.value.session.background_tasks = vec!["npm test".into()];
+            }),
+        ];
+        for (what, outcome, edit) in cases {
+            let (next, _, run) = settle_after(Vec::new(), Vec::new(), outcome, edit);
+            assert_eq!(turn_of(&next, &run).fallback, None, "{what}");
+            assert!(
+                next.value
+                    .session
+                    .queued_messages
+                    .iter()
+                    .all(|message| message.wake.is_none()),
+                "{what}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_daemon_stopping_on_an_unanswered_turn_queues_no_retry() {
+        let (current, run) = running("s1");
+        let mut core = crate::core::fixtures::state(vec![current]);
+        core.closing = true;
+        let next = settle(&core, "s1", &unanswered(), 9_000)
+            .next
+            .expect("settled");
+        assert_eq!(turn_of(&next, &run).fallback, None);
+        assert!(next.value.session.queued_messages.is_empty());
     }
 }

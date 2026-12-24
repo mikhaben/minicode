@@ -173,7 +173,15 @@ impl Core {
         let outcome = match mapped.turn_completed {
             Some(end) if end.status == TurnStatus::Failed => {
                 let message = end.error.unwrap_or_else(|| protocol::TURN_FAILED.into());
-                TurnOutcome::failed_as(message, end.unauthorized).with_unavailable(end.unavailable)
+                if !self.text_run
+                    && protocol::routing_timed_out(&params["turn"]["error"])
+                    && self.turn.as_ref().is_some_and(Turn::unanswered)
+                {
+                    TurnOutcome::failed_by(HarnessError::Unanswered { message })
+                } else {
+                    TurnOutcome::failed_as(message, end.unauthorized)
+                        .with_unavailable(end.unavailable)
+                }
             }
             Some(end) if matches!(end.status, TurnStatus::Interrupted | TurnStatus::Cancelled) => {
                 TurnOutcome::Cancelled
