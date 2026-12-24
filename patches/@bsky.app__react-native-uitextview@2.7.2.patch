@@ -1,5 +1,5 @@
 diff --git a/ios/RNUITextView.mm b/ios/RNUITextView.mm
-index d7cf2216206d1ca6ebde9be2f7e0bed93d4cbf18..25031f86c7cf205b786a61aaf57519f4bdb841d9 100644
+index d7cf2216206d1ca6ebde9be2f7e0bed93d4cbf18..bf7bb8d85088b3cacead63011352438f35742fa5 100644
 --- a/ios/RNUITextView.mm
 +++ b/ios/RNUITextView.mm
 @@ -19,6 +19,9 @@
@@ -122,31 +122,118 @@ index d7cf2216206d1ca6ebde9be2f7e0bed93d4cbf18..25031f86c7cf205b786a61aaf57519f4
      _textView.textContainer.lineFragmentPadding = 0;
      // Keep UIKit's initial state in sync with the Codegen prop default. Since
      // both oldProps and newProps default to `tail`, updateProps will not apply
-@@ -228,10 +299,11 @@ - (void)layoutSubviews
-   // Keep the inner view in sync synchronously, like RCTParagraphComponentView.
-   // Deferring this to drawRect can leave UITextView at an intermediate width
-   // after a rotation because display invalidations may be coalesced.
+@@ -216,70 +287,65 @@ - (void)prepareForRecycle
+   [self invalidateActivePress];
+   [self clearPressHighlight];
+   _state.reset();
++  _textLayoutNeedsUpdate = NO;
+ 
+   // Reset the frame to zero so that when it properly lays out on the next use
+   _textView.frame = CGRectZero;
+   _textView.attributedText = nil;
+ }
+ 
+-- (void)layoutSubviews
+-{
+-  [super layoutSubviews];
+-  // Keep the inner view in sync synchronously, like RCTParagraphComponentView.
+-  // Deferring this to drawRect can leave UITextView at an intermediate width
+-  // after a rotation because display invalidations may be coalesced.
 -  if (!CGRectEqualToRect(_textView.frame, _view.frame)) {
-+  const CGRect textFrame = UIEdgeInsetsInsetRect(_view.frame, UIEdgeInsetsMake(0, -RNUITextViewChipPadding, 0, 0));
-+  if (!CGRectEqualToRect(_textView.frame, textFrame)) {
-     const NSRange savedRange = _textView.selectedRange;
-     _suppressSelectionChange = YES;
+-    const NSRange savedRange = _textView.selectedRange;
+-    _suppressSelectionChange = YES;
 -    _textView.frame = _view.frame;
-+    _textView.frame = textFrame;
-     if (savedRange.location != NSNotFound &&
-         NSMaxRange(savedRange) <= _textView.attributedText.length) {
-       _textView.selectedRange = savedRange;
-@@ -252,7 +324,8 @@ - (void)drawRect:(CGRect)rect
-   const auto &props = *std::static_pointer_cast<RNUITextViewProps const>(_props);
+-    if (savedRange.location != NSNotFound &&
+-        NSMaxRange(savedRange) <= _textView.attributedText.length) {
+-      _textView.selectedRange = savedRange;
+-    }
+-    _suppressSelectionChange = NO;
+-
+-    _textLayoutNeedsUpdate = YES;
+-    [self setNeedsDisplay];
+-  }
+-}
+-
+-- (void)drawRect:(CGRect)rect
++- (void)finalizeUpdates:(RNComponentViewUpdateMask)updateMask
+ {
++  [super finalizeUpdates:updateMask];
+   if (!_state) {
+     return;
+   }
  
-   const auto attrString = _state->getData().attributedString;
+-  const auto &props = *std::static_pointer_cast<RNUITextViewProps const>(_props);
+-
+-  const auto attrString = _state->getData().attributedString;
 -  const auto convertedAttrString = RCTNSAttributedStringFromAttributedString(attrString);
-+  NSMutableAttributedString *convertedAttrString = [RCTNSAttributedStringFromAttributedString(attrString) mutableCopy];
-+  RCTApplyBaselineOffset(convertedAttrString);
+-
+-  // Setting attributedText clears any active text selection. Bail out entirely
+-  // when neither the text nor its layout changed so a JS-side state update made
+-  // in response to onSelectionChange doesn't deselect what the user is selecting.
+-  const BOOL textChanged = ![_textView.attributedText isEqualToAttributedString:convertedAttrString];
+-  if (!textChanged && !_textLayoutNeedsUpdate) {
++  const CGRect textFrame = UIEdgeInsetsInsetRect(_view.frame, UIEdgeInsetsMake(0, -RNUITextViewChipPadding, 0, 0));
++  const BOOL frameChanged = !CGRectEqualToRect(_textView.frame, textFrame);
++  NSMutableAttributedString *newText = nil;
++  if (updateMask & RNComponentViewUpdateMaskState) {
++    const auto &attrString = _state->getData().attributedString;
++    newText = [RCTNSAttributedStringFromAttributedString(attrString) mutableCopy];
++    RCTApplyBaselineOffset(newText);
++    if ([_textView.attributedText isEqualToAttributedString:newText]) {
++      newText = nil;
++    }
++  }
++  if (!frameChanged && newText == nil) {
+     return;
+   }
+-  if (textChanged) {
+-    // Reassigning attributedText clears any active selection. Save it and
+-    // restore after, while suppressing the synthetic textViewDidChangeSelection
+-    // events the clear-then-restore would otherwise produce — those would
+-    // round-trip to JS and re-trigger this same path, causing a loop.
+-    const NSRange savedRange = _textView.selectedRange;
+-    _suppressSelectionChange = YES;
+-    _textView.attributedText = convertedAttrString;
+-    if (savedRange.length > 0 && NSMaxRange(savedRange) <= _textView.attributedText.length) {
+-      _textView.selectedRange = savedRange;
+-    }
+-    _suppressSelectionChange = NO;
++
++  const NSRange savedRange = _textView.selectedRange;
++  _suppressSelectionChange = YES;
++  if (frameChanged) {
++    _textView.frame = textFrame;
+   }
+-  _textLayoutNeedsUpdate = NO;
++  if (newText != nil) {
++    _textView.attributedText = newText;
++  }
++  if (savedRange.location != NSNotFound &&
++      (newText == nil || savedRange.length > 0) &&
++      NSMaxRange(savedRange) <= _textView.attributedText.length) {
++    _textView.selectedRange = savedRange;
++  }
++  _suppressSelectionChange = NO;
  
-   // Setting attributedText clears any active text selection. Bail out entirely
-   // when neither the text nor its layout changed so a JS-side state update made
-@@ -338,6 +411,7 @@ - (void)updateProps:(Props::Shared const &)props oldProps:(Props::Shared const &
+   if (_activeHighlightGroup != nil) {
+     [self updatePressHighlight];
+   }
++  _textLayoutNeedsUpdate = YES;
++  [self setNeedsDisplay];
++}
++
++- (void)drawRect:(CGRect)rect
++{
++  if (!_state || !_textLayoutNeedsUpdate) {
++    return;
++  }
++  _textLayoutNeedsUpdate = NO;
+ 
++  const auto &props = *std::static_pointer_cast<RNUITextViewProps const>(_props);
+   __block std::vector<std::string> lines;
+   const int maxLines = props.numberOfLines;
+   [_textView.layoutManager enumerateLineFragmentsForGlyphRange:NSMakeRange(0, _textView.layoutManager.numberOfGlyphs) usingBlock:^(CGRect rect,
+@@ -338,6 +404,7 @@ - (void)updateProps:(Props::Shared const &)props oldProps:(Props::Shared const &
    // This is how the base <Text> component works though, so we'll go with it for now. Can change later if we want.
    if (oldViewProps.backgroundColor != newViewProps.backgroundColor) {
      _textView.backgroundColor = RCTUIColorFromSharedColor(newViewProps.backgroundColor);
@@ -154,6 +241,14 @@ index d7cf2216206d1ca6ebde9be2f7e0bed93d4cbf18..25031f86c7cf205b786a61aaf57519f4
    }
  
    [super updateProps:props oldProps:oldProps];
+@@ -347,7 +414,6 @@ - (void)updateProps:(Props::Shared const &)props oldProps:(Props::Shared const &
+ - (void)updateState:(const facebook::react::State::Shared &)state oldState:(const facebook::react::State::Shared &)oldState
+ {
+   _state = std::static_pointer_cast<const RNUITextViewShadowNode::ConcreteState>(state);
+-  [self setNeedsDisplay];
+ }
+ 
+ // MARK: - UIGestureRecognizerDelegate
 diff --git a/ios/RNUITextViewShadowNode.cpp b/ios/RNUITextViewShadowNode.cpp
 index 88843d86d592006a2bf562d952796a0fbcdbf777..d9ab8561911d2703648340551ce8f201f2130bfe 100644
 --- a/ios/RNUITextViewShadowNode.cpp
