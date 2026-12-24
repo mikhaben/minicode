@@ -1,5 +1,5 @@
 use std::collections::{HashMap, HashSet};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use gpui::{App, AppContext, Context, Entity, Global, Subscription, Task};
 use minicode_app_client::rules::catalog::HARNESSES;
@@ -17,6 +17,20 @@ use crate::machines::{MachineId, Machines};
 type Project = Option<String>;
 
 pub const RESUBSCRIBE: Duration = Duration::from_secs(1);
+const RETRY_CAP: Duration = Duration::from_secs(60);
+
+fn retry_backoff(attempt: u32) -> Duration {
+    RESUBSCRIBE
+        .saturating_mul(1 << attempt.min(6))
+        .min(RETRY_CAP)
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ReadMode {
+    Initial,
+    Refresh,
+    RecoverFailed,
+}
 
 #[derive(Default)]
 struct Scope {
@@ -24,6 +38,7 @@ struct Scope {
     active: bool,
     running: HashMap<HarnessId, Task<()>>,
     dirty: HashSet<HarnessId>,
+    retry_after: HashMap<HarnessId, (u32, Instant)>,
 }
 
 struct Machine {
@@ -151,8 +166,48 @@ impl ModelCatalogs {
             }
             return;
         }
+        let mode = if refresh {
+            ReadMode::Refresh
+        } else {
+            ReadMode::Initial
+        };
         for harness in harnesses {
-            self.read(machine, &project, harness, refresh, cx);
+            self.read(machine, &project, harness, mode, cx);
+        }
+    }
+
+    pub fn retry_failed(
+        &mut self,
+        machines: &Entity<Machines>,
+        machine: &MachineId,
+        project: Project,
+        harnesses: &[HarnessId],
+        cx: &mut Context<Self>,
+    ) {
+        self.attach(machines, machine, cx);
+        let Some(entry) = self.machines.get_mut(machine) else {
+            return;
+        };
+        if !entry.online || !entry.ready {
+            return;
+        }
+        let scope = entry.scopes.entry(project.clone()).or_default();
+        scope.active = true;
+        let now = cx.background_executor().now();
+        let failed: Vec<HarnessId> = harnesses
+            .iter()
+            .copied()
+            .filter(|harness| {
+                scope.state.phase(harness) == CatalogPhase::Failed
+                    && !scope.running.contains_key(harness)
+                    && scope
+                        .retry_after
+                        .get(harness)
+                        .is_none_or(|(_, deadline)| now >= *deadline)
+            })
+            .collect();
+        for harness in failed {
+            self.read(machine, &project, &harness, ReadMode::RecoverFailed, cx);
         }
     }
 
@@ -170,6 +225,7 @@ impl ModelCatalogs {
             let scope = entry.scopes.entry(project.map(str::to_owned)).or_default();
             scope.running.clear();
             scope.dirty.clear();
+            scope.retry_after.clear();
             scope.state = state;
             cx.notify();
         }
@@ -221,6 +277,7 @@ impl ModelCatalogs {
         for scope in entry.scopes.values_mut() {
             scope.running.clear();
             scope.dirty.clear();
+            scope.retry_after.clear();
         }
         if !online {
             cx.notify();
@@ -328,7 +385,7 @@ impl ModelCatalogs {
                 if scope.running.contains_key(harness) {
                     scope.dirty.insert(*harness);
                 } else {
-                    self.read(id, &project, harness, true, cx);
+                    self.read(id, &project, harness, ReadMode::Refresh, cx);
                 }
             }
         }
@@ -339,7 +396,7 @@ impl ModelCatalogs {
         id: &MachineId,
         project: &Project,
         harness: &HarnessId,
-        refresh: bool,
+        mode: ReadMode,
         cx: &mut Context<Self>,
     ) {
         let Some(entry) = self.machines.get_mut(id) else {
@@ -353,13 +410,41 @@ impl ModelCatalogs {
         let Some(scope) = entry.scopes.get_mut(project) else {
             return;
         };
-        if scope.running.contains_key(harness)
-            || (!refresh && scope.state.phase(harness) != CatalogPhase::Idle)
-        {
-            return;
-        }
-        if adopt(&mut scope.state, |state| state.loading(*harness)) {
-            cx.notify();
+        match mode {
+            ReadMode::Initial => {
+                if scope.running.contains_key(harness)
+                    || scope.state.phase(harness) != CatalogPhase::Idle
+                {
+                    return;
+                }
+                if adopt(&mut scope.state, |state| state.loading(*harness)) {
+                    cx.notify();
+                }
+            }
+            ReadMode::Refresh => {
+                if scope.running.contains_key(harness) {
+                    return;
+                }
+                scope.retry_after.remove(harness);
+                if adopt(&mut scope.state, |state| state.loading(*harness)) {
+                    cx.notify();
+                }
+            }
+            ReadMode::RecoverFailed => {
+                if scope.running.contains_key(harness)
+                    || scope.state.phase(harness) != CatalogPhase::Failed
+                {
+                    return;
+                }
+                let attempt = scope
+                    .retry_after
+                    .get(harness)
+                    .map_or(0, |(attempt, _)| *attempt);
+                let deadline = cx.background_executor().now() + retry_backoff(attempt);
+                scope
+                    .retry_after
+                    .insert(*harness, (attempt.saturating_add(1), deadline));
+            }
         }
         let request = machines.read(cx).request::<ModelsList>(
             id,
@@ -403,16 +488,32 @@ impl ModelCatalogs {
         let again = scope.dirty.remove(harness);
         let changed = !again
             && match answer {
-                Ok(catalog) => adopt(&mut scope.state, |state| state.read(*harness, &catalog)),
-                Err(error) => adopt(&mut scope.state, |state| {
-                    state.request_failed(*harness, &problem(error))
-                }),
+                Ok(catalog) => {
+                    if catalog.errors.contains_key(harness) {
+                        if let Some((attempt, deadline)) = scope.retry_after.get_mut(harness) {
+                            *deadline = cx.background_executor().now()
+                                + retry_backoff(attempt.saturating_sub(1));
+                        }
+                    } else {
+                        scope.retry_after.remove(harness);
+                    }
+                    adopt(&mut scope.state, |state| state.read(*harness, &catalog))
+                }
+                Err(error) => {
+                    if let Some((attempt, deadline)) = scope.retry_after.get_mut(harness) {
+                        *deadline = cx.background_executor().now()
+                            + retry_backoff(attempt.saturating_sub(1));
+                    }
+                    adopt(&mut scope.state, |state| {
+                        state.request_failed(*harness, &problem(error))
+                    })
+                }
             };
         if changed {
             cx.notify();
         }
         if again {
-            self.read(id, project, harness, true, cx);
+            self.read(id, project, harness, ReadMode::Refresh, cx);
         }
     }
 }

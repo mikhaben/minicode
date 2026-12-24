@@ -300,7 +300,10 @@ impl AutomationsView {
         catalogs.update(cx, |catalogs, cx| {
             catalogs.ensure(&machine.machines, &machine.id, cx)
         });
-        let named = cx.observe(&catalogs, |_, _, cx| cx.notify());
+        let named = cx.observe(&catalogs, |view: &mut Self, _, cx| {
+            view.sync_fallbacks(cx);
+            cx.notify();
+        });
         Self {
             title_inset: 0.,
             machine,

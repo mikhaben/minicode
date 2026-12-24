@@ -364,3 +364,89 @@ fn ac1_s53_a_new_automation_has_full_access_and_its_line_shows_only_with_it(
         "the line belongs to Full access alone"
     );
 }
+
+#[gpui::test]
+fn automations_shared_picker_recovers_a_failed_provider_and_updates_fallbacks(
+    cx: &mut TestAppContext,
+) {
+    use minicode_app_client::rules::catalog::HARNESSES;
+    use minicode_app_client::rules::models::{CatalogPhase, ModelCatalogState};
+    use minicode_connection::minicode_protocol::HarnessId;
+    use minicode_connection::minicode_protocol::sessions::HostModelCatalog;
+
+    let (view, cx, fixture) = mounted(cx);
+    click(cx, SCRATCH);
+    let antigravity = HarnessId::new("antigravity");
+    let claude = HarnessId::new("claude");
+    until(cx, "machine-wide catalog settles", |cx| {
+        view.read(cx)
+            .catalogs
+            .read(cx)
+            .state(&fixture.machine.id, None)
+            .is_some_and(|state| state.settled(&HARNESSES))
+    });
+
+    let failed_catalog: HostModelCatalog = serde_json::from_value(json!({
+        "models": {
+            "claude": [{"id": "claude:sonnet-5", "harness": "claude", "name": "Sonnet 5"}]
+        },
+        "errors": {
+            "antigravity": "agy timed out"
+        }
+    }))
+    .expect("synthetic mixed catalog");
+    let failed_state =
+        HARNESSES
+            .into_iter()
+            .fold(ModelCatalogState::default(), |state, harness| {
+                state
+                    .read(harness, &failed_catalog)
+                    .expect("catalog transition")
+            });
+    cx.update(|_, cx| {
+        ModelCatalogs::shared(cx).update(cx, |catalogs, cx| {
+            catalogs.set_state(
+                &fixture.machine.machines,
+                &fixture.machine.id,
+                None,
+                failed_state,
+                cx,
+            )
+        });
+    });
+    cx.run_until_parked();
+
+    assert!(
+        !view
+            .read_with(cx, |view, cx| view.fallback_candidates(cx))
+            .iter()
+            .any(|entry| entry.harness == antigravity),
+        "failed Antigravity stays out of automation fallbacks before recovery"
+    );
+    let picker = view.read_with(cx, |view, _| {
+        view.editor().expect("an editor").models.clone()
+    });
+    picker.update_in(cx, |picker, window, cx| {
+        picker.toggle_card(window, cx);
+        picker.open_beside(crate::model_picker::Submenu::Models, window, cx);
+    });
+    until(
+        cx,
+        "automation picker recovers Antigravity and refreshes fallback candidates",
+        |cx| {
+            let state = view
+                .read(cx)
+                .catalogs
+                .read(cx)
+                .state(&fixture.machine.id, None);
+            state.is_some_and(|state| {
+                state.phase(&claude) == CatalogPhase::Ready
+                    && state.phase(&antigravity) == CatalogPhase::Ready
+            }) && view
+                .read(cx)
+                .fallback_candidates(cx)
+                .iter()
+                .any(|entry| entry.harness == antigravity)
+        },
+    );
+}

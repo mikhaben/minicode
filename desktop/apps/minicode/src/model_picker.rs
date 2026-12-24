@@ -230,6 +230,28 @@ impl ModelPicker {
         });
     }
 
+    fn visible_harnesses(&self) -> Vec<HarnessId> {
+        HARNESSES
+            .into_iter()
+            .filter(|harness| !self.hidden.iter().any(|hidden| hidden == harness.as_str()))
+            .collect()
+    }
+
+    pub(super) fn recover_failed(&mut self, cx: &mut Context<Self>) {
+        let harnesses = self.visible_harnesses();
+        if harnesses.is_empty() {
+            return;
+        }
+        let (machines, id, project) = (
+            self.machine.machines.clone(),
+            self.machine.id.clone(),
+            self.project.clone(),
+        );
+        self.catalogs.update(cx, |catalogs, cx| {
+            catalogs.retry_failed(&machines, &id, project, &harnesses, cx)
+        });
+    }
+
     pub fn set_choice(
         &mut self,
         harness: HarnessId,
@@ -414,6 +436,7 @@ impl ModelPicker {
             .shown;
         self.read_settings(cx);
         self.load(false, cx);
+        self.recover_failed(cx);
     }
 
     pub fn open_recent(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -431,6 +454,7 @@ impl ModelPicker {
         self.submenu = None;
         self.recent = Some(models);
         self.read_settings(cx);
+        self.recover_failed(cx);
         window.focus(&self.focus, cx);
         cx.notify();
     }

@@ -382,7 +382,7 @@ impl AutomationsView {
             .collect()
     }
 
-    fn sync_fallbacks(&mut self, cx: &mut Context<Self>) {
+    pub(super) fn sync_fallbacks(&mut self, cx: &mut Context<Self>) {
         let Some(editor) = &self.editor else {
             return;
         };

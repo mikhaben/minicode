@@ -180,6 +180,7 @@ impl ModelPicker {
             return;
         }
         self.card.open = true;
+        self.recover_failed(cx);
         cx.notify();
     }
 
