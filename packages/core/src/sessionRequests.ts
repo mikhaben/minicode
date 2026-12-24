@@ -43,11 +43,16 @@ export function approvalRequest(block: Block, runId: string | undefined, cwd: st
 }
 
 function activeRunUser(value: HostSession): UserMessageBlock | undefined {
-  if (value.status !== 'running' || !value.runId) return;
-  const user = value.session.blocks?.findLast((block): block is UserMessageBlock =>
-    isKnownBlock(block) && block.role === 'user' && block.turn?.runId === value.runId);
-  const state = user?.turn?.state;
-  return state === 'submitted' || state === 'running' ? user : undefined;
+  const runId = value.runId;
+  if (value.status !== 'running' || !runId) return;
+  const blocks = value.session.blocks ?? [];
+  for (let index = blocks.length - 1; index >= 0; index--) {
+    const block = blocks[index]!;
+    if (!isKnownBlock(block) || block.role !== 'user' || block.turn?.runId !== runId) continue;
+    const state = block.turn.state;
+    return state === 'submitted' || state === 'running' ? block : undefined;
+  }
+  return undefined;
 }
 
 export function activeRun(value: HostSession): string | undefined {
