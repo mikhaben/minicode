@@ -14,6 +14,8 @@ Home Screen widgets depend on [the snapshot writer/background task](src/widgets/
 
 ## Development and proof
 
+The chat shows the newest prose after a stretch of work, with earlier updates available through Worked on a finished turn or the Earlier updates control while it runs. Copy and Add to notes use the latest reply and task text. Answered sticky and native questions appear as expandable history beside their answer time. Older child sessions join the feed when their history window is loaded.
+
 Install the root pnpm workspace once; do not install dependencies separately here. [package.json](package.json) owns start, lint, test, export and prebuild commands. Metro starts offline/localhost-only on 8081. Root `pnpm check` covers phone typechecks/tests, the shared code-standards guard and this app's `lint` command, which runs Expo lint and the structure check.
 
 Jest exercises the live screens over [synthetic machines](src/testing/machines.ts), native doubles and a manual scheduler. A highlighted command/skill draft is rendered as styled children, not the field's `value`; tests use `shownDraft` from [chat helpers](src/testing/chat.tsx). Synthetic fixtures do not prove real native permissions, gestures, keyboard behavior, VoiceOver, Hermes or visual fidelity. The phone has no replay target; use [TESTING.md](../../test/TESTING.md) for Simulator mechanics and known gaps.

@@ -30,6 +30,7 @@ export type AgentPlacement = {
   parentId: string;
   turnStarts: readonly number[];
   turnIndex: ReadonlyMap<string, number>;
+  hasOlder?: boolean;
   order?: readonly string[];
   open: (row: SessionRow) => void;
   openSender?: (sessionId: string, projectId?: string) => void;
@@ -249,10 +250,10 @@ export const RunRow = memo(function RunRow({ run, onOpen, variant = 'chat' }: {
  * window holds their `createdAt`), in the order `agents.watching` lists them, then the harness's
  * own `runs` the turn spawned, in transcript order; tapping one opens its thread or its run.
  */
-function windowBounds(turnStarts: readonly number[], turnIndex: number | undefined): { windowStart: number; windowEnd: number } {
+function windowBounds(turnStarts: readonly number[], turnIndex: number | undefined, hasOlder = false): { windowStart: number; windowEnd: number } {
   if (turnIndex === undefined || !turnStarts.length) return { windowStart: Infinity, windowEnd: -Infinity };
   return {
-    windowStart: turnIndex === 0 ? -Infinity : turnStarts[turnIndex]!,
+    windowStart: turnIndex === 0 && !hasOlder ? -Infinity : turnStarts[turnIndex]!,
     windowEnd: turnStarts[turnIndex + 1] ?? Infinity,
   };
 }
@@ -289,7 +290,7 @@ export function AgentRows({ parentId, turnIndex, turnStarts, runs = NO_RUNS, sty
   parentId: string; turnIndex?: number; turnStarts: readonly number[]; runs?: readonly BuiltinRun[]; style?: StyleProp<ViewStyle>;
 }) {
   const placement = useContext(AgentPlacementContext)!;
-  const { windowStart, windowEnd } = windowBounds(turnStarts, turnIndex);
+  const { windowStart, windowEnd } = windowBounds(turnStarts, turnIndex, placement.hasOlder);
   return <AgentRowsView machineKey={placement.machineKey} parentId={parentId} turnIndex={turnIndex} windowStart={windowStart} windowEnd={windowEnd}
     runs={runs} order={placement.order} tombstones={placement.tombstones} open={placement.open} openRun={placement.openRun} style={style} />;
 }
@@ -300,7 +301,7 @@ export const TurnAgents = memo(function TurnAgents({ turnId, style }: { turnId: 
   const index = placement?.turnIndex.get(turnId);
   const runs = placement?.runs.get(turnId) ?? NO_RUNS;
   if (!placement || (index === undefined && !runs.length)) return null;
-  const { windowStart, windowEnd } = windowBounds(placement.turnStarts, index);
+  const { windowStart, windowEnd } = windowBounds(placement.turnStarts, index, placement.hasOlder);
   return <AgentRowsView machineKey={placement.machineKey} parentId={placement.parentId} turnIndex={index} windowStart={windowStart} windowEnd={windowEnd}
     runs={runs} order={placement.order} tombstones={placement.tombstones} open={placement.open} openRun={placement.openRun} style={style} />;
 });

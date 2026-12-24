@@ -478,7 +478,12 @@ pub(crate) fn tidy(session: &mut Session) {
 }
 
 pub(crate) fn pause(session: &mut Session) {
-    if !session.queued_messages.is_empty() && session.queue_pause != Some(QueuePause::Edit) {
+    if !session.queued_messages.is_empty()
+        && !matches!(
+            session.queue_pause,
+            Some(QueuePause::Edit | QueuePause::Refused)
+        )
+    {
         session.queue_status = Some(QueueStatus::Paused);
         session.queue_pause = Some(QueuePause::Stopped);
     }
@@ -496,24 +501,6 @@ pub(crate) fn drain_refused(state: &CoreState, session_id: &str) -> Decision {
     let mut next = current.clone();
     next.value.session.queue_status = Some(QueueStatus::Paused);
     next.value.session.queue_pause = Some(QueuePause::Refused);
-    next.pending.fields = true;
-    save_now(next)
-}
-
-pub(crate) fn stop_released(state: &CoreState, session_id: &str) -> Decision {
-    let Some(current) = state.sessions.get(session_id) else {
-        return Decision::default();
-    };
-    let session = &current.value.session;
-    if session.queue_status != Some(QueueStatus::Paused)
-        || session.queue_pause != Some(QueuePause::Stopped)
-        || !session.uncertain_queue_ids.is_empty()
-    {
-        return Decision::default();
-    }
-    let mut next = current.clone();
-    next.value.session.queue_status = Some(QueueStatus::Active);
-    next.value.session.queue_pause = None;
     next.pending.fields = true;
     save_now(next)
 }
@@ -744,7 +731,7 @@ impl SessionCore {
             self.drain_safe_inputs(session_id).await;
             return false;
         }
-        if self.deliveries_wait(session_id, &pending) {
+        if self.deliveries_wait(session_id, &pending) || self.report_answer_due(session_id) {
             return false;
         }
         let Some(ctx) = self.drain_context(session_id).await else {

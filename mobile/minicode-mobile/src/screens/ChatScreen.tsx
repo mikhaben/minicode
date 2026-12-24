@@ -19,6 +19,8 @@ import { AgentBubble } from '../chat/AgentBubble';
 import { AgentRequests } from '../chat/AgentRequests';
 import { PendingAgentMessages } from '../chat/PendingAgentMessages';
 import { agentMessageTurns } from '../chat/agentMessageTurns';
+import { AnsweredQuestionsContext, StickyAnswersBefore } from '../chat/AnsweredQuestion';
+import { AFTER_TRANSCRIPT, placeStickyAnswers } from '../chat/answeredQuestions';
 import { UnavailableCard } from '../chat/UnavailableCard';
 import { promptsOf } from '../chat/prompts';
 import { AgentPlacementContext, AgentReportContext, runsByTurn, turnWindows, type AgentPlacement, type AgentReportPlacement } from '../chat/AgentRows';
@@ -50,6 +52,7 @@ import { unarchiveSession, type SessionTarget } from '../features/home/sessionAc
 import { runSessionMenu, type MenuSession } from '../features/home/sessionMenu';
 import { removeMessageNote, saveMessageNote } from '../features/notes/saveMessageNote';
 import { useNoteSources } from '../features/notes/useNoteSources';
+import { usePinsFeed } from '../features/pins/feed';
 import { CommandKindsContext, useCommandKindsStore } from '../chat/CommandKinds';
 import { closeSheet, openSheet, openSheetUntilClosed, sheets as sheetHost, type SheetKind, type SheetProps, type SheetResult } from '../sheets/sheetContext';
 import { space } from '../theme/type';
@@ -220,6 +223,10 @@ function ChatTranscript({ machineKey, sessionId, target, inputs, transcript, onO
   const value = retained(state);
   const all = useMemo(() => value ? turnsOf(value.session) : [], [turnsOf, value]);
   const agentMessages = useMemo(() => value ? agentMessageTurns(all, value) : undefined, [all, value]);
+  const hasOlder = state.history?.hasOlder ?? false;
+  const pins = usePinsFeed(machineKey, sessionId, state => state.notes);
+  const [placeAnswers] = useState(() => chained(placeStickyAnswers));
+  const answered = useMemo(() => placeAnswers(pins, agentMessages?.turns ?? all, hasOlder), [placeAnswers, pins, agentMessages, all, hasOlder]);
   const linkScope = useFeedLinkScope({ call: host.call, env: machineKey, sessionId, cwd: value?.session.cwd ?? '',
     fileCwd: value?.session.worktreeCwd ?? value?.session.cwd, active: !!value && focused && machineOpen, colors: linkColors });
   const followUp = usePrefs().prefs.followUp;
@@ -258,7 +265,7 @@ function ChatTranscript({ machineKey, sessionId, target, inputs, transcript, onO
   const failed = state.kind === 'error' && !state.resyncing && !state.offline && state.savedAt === undefined;
   const reason = failed ? state.reason ?? state.message : undefined, gone = failed && !!state.gone;
   const queued = useQueuedSends(machineKey, sessionId);
-  const footer = useMemo(() => <>{incoming}{refused && <NotSentCards />}{queued.map(send => <QueuedSendCard key={send.commandId} send={send} />)}<AgentRequests rootId={sessionId} extra={driven} />
+  const footer = useMemo(() => <><StickyAnswersBefore anchor={AFTER_TRANSCRIPT} />{incoming}{refused && <NotSentCards />}{queued.map(send => <QueuedSendCard key={send.commandId} send={send} />)}<AgentRequests rootId={sessionId} extra={driven} />
     {reason !== undefined && <UnavailableCard reason={reason} gone={gone} />}</>, [incoming, refused, queued, sessionId, driven, reason, gone]);
   const watching = useWatching(machineKey, sessionId, true);
   const [orderOf] = useState(() => chained<[readonly WatchedSession[] | undefined], readonly string[] | undefined>((items, previous) => {
@@ -293,10 +300,9 @@ function ChatTranscript({ machineKey, sessionId, target, inputs, transcript, onO
     return next;
   }));
   const rowed = useMemo(() => rowedOf(windows.turnStarts.length > 0, children, tombstones), [rowedOf, windows.turnStarts.length, children, tombstones]);
-  const placement = useMemo<AgentPlacement>(() => ({ machineKey, parentId: sessionId, ...windows, ...(order ? { order } : {}), open: onOpenAgent, openSender: onOpenSender, runs, openRun: onOpenRun, rowed, tombstones }),
-    [machineKey, sessionId, windows, order, onOpenAgent, onOpenSender, runs, onOpenRun, rowed, tombstones]);
+  const placement = useMemo<AgentPlacement>(() => ({ machineKey, parentId: sessionId, ...windows, hasOlder, ...(order ? { order } : {}), open: onOpenAgent, openSender: onOpenSender, runs, openRun: onOpenRun, rowed, tombstones }),
+    [machineKey, sessionId, windows, hasOlder, order, onOpenAgent, onOpenSender, runs, onOpenRun, rowed, tombstones]);
   const reportPlacement = useMemo<AgentReportPlacement>(() => ({ rowed, tombstones, openSender: onOpenSender }), [rowed, tombstones, onOpenSender]);
-  const hasOlder = state.history?.hasOlder ?? false;
   const loadingOlder = state.history?.loadingOlder ?? false;
   const onLoadOlder = useCallback(() => { void loadOlderSession(machineKey, sessionId); }, [machineKey, sessionId]);
   const synced = useSyncExternalStore(useCallback((listener: () => void) => subscribeSession(machineKey, sessionId, listener), [machineKey, sessionId]),
@@ -305,9 +311,11 @@ function ChatTranscript({ machineKey, sessionId, target, inputs, transcript, onO
   if (value) return <View style={styles.state}><FeedLinkScope key={sessionId} value={linkScope}>
     <AgentPlacementContext.Provider value={placement}>
       <AgentReportContext.Provider value={reportPlacement}>
-        <Transcript ref={transcript} sessionId={sessionId} turns={turns} editableId={editableId} notes={notes} inputs={inputs} headerInset={transcriptTop} heights={heights}
-          hasOlder={hasOlder} loadingOlder={loadingOlder} onLoadOlder={onLoadOlder}
-          {...(target === undefined ? {} : { target, synced, onTargetGone: messageGone })} footer={footer} {...(sent.length ? { sent: sent.at(-1)!.id } : {})} />
+        <AnsweredQuestionsContext.Provider value={answered}>
+          <Transcript ref={transcript} sessionId={sessionId} turns={turns} editableId={editableId} notes={notes} inputs={inputs} headerInset={transcriptTop} heights={heights}
+            hasOlder={hasOlder} loadingOlder={loadingOlder} onLoadOlder={onLoadOlder}
+            {...(target === undefined ? {} : { target, synced, onTargetGone: messageGone })} footer={footer} {...(sent.length ? { sent: sent.at(-1)!.id } : {})} />
+        </AnsweredQuestionsContext.Provider>
       </AgentReportContext.Provider>
     </AgentPlacementContext.Provider>
   </FeedLinkScope></View>;

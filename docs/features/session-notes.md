@@ -47,6 +47,8 @@ Automated: [backend sticky-note cases](../../backend/server/tests/it/flow/agents
 
 From `desktop/`, run `heavy -- cargo nextest run --locked -p minicode-native --lib --no-tests fail -E 'test(async_ask) | test(notice::cards::approvals::) | test(workspace::flow::notice_tests::)'` to check the desktop alert, session navigation, dismissal, project rules and suppression preference.
 
+On iPhone, [the feed parity tests](../../mobile/minicode-mobile/src/chat/feedParity.test.tsx) exercise answered rows, expansion and deduplication through deferred, queued and accepted delivery.
+
 ## Gotchas
 
 - The session list identifies the oldest open question or decision by kind and title. If you hide its alert and the next item has the same kind and title, the alert can stay hidden until the list reports a different item or no open question or decision.
@@ -55,7 +57,7 @@ From `desktop/`, run `heavy -- cargo nextest run --locked -p minicode-native --l
 
 - A response waiting for delivery survives archive. The daemon holds it while archived or usage-limited. Restoring a session makes the same response eligible once those conditions clear.
 - On desktop, open questions and actionable decisions share the sticky `QuestionForm` above the composer. The chevron folds a card into one yellow row and keeps its draft. The dock and floating pill contain tasks and plain notes only.
-- Answered questions and decisions stay in the feed as compact, expandable read-only rows. The feed places async answers by `resolvedAt` relative to timestamped messages and accepted answers (`SystemBlock.questionAnswer`), even if delivery comes later. The `sticky:<note.id>` delivery identifies duplicates. An uninterrupted reply remains one block. Dismissed and skipped prompts stay out of history.
+- On desktop and iPhone, answered questions and decisions stay in the feed as compact, expandable read-only rows. The feed places async answers by `resolvedAt` relative to timestamped messages and accepted answers (`SystemBlock.questionAnswer`), even if delivery comes later. The `sticky:<note.id>` delivery identifies duplicates. An uninterrupted reply remains one block. Dismissed and skipped prompts stay out of history. On iPhone, open sticky questions and decisions are in the Sticky notes sheet.
 - A failed sticky subscription replaces stale actions with Retry, and a fresh snapshot restores current choices and preserved drafts. Find temporarily reveals a matching task in history even when the dock or pill owns the list.
 - A conversation-scoped task list gets a new snapshot when a later turn updates it. A steer stays in the same turn. Earlier progress stays in history.
 - A sticky note the agent resolved refuses a later user response with `conflict` (`session_note_resolved`); clients show it as resolved rather than retrying.

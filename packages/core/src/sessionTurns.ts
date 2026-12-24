@@ -245,12 +245,16 @@ export function turnsOfSession(session: Session, previous?: readonly Turn[]): re
   return turns;
 }
 
-export function groupTurns(blocks: readonly Block[], session: Session, previous?: readonly Turn[]): readonly Turn[] {
+export function groupTurns(blocks: readonly Block[], session: Session, previous?: readonly Turn[], inlineSteer?: (block: UserMessageBlock) => boolean): readonly Turn[] {
   const groups: Group[] = [];
   let current: Group = { steers: [], blocks: [] };
   for (const block of blocks) {
     if (isKnownBlock(block) && block.role === 'user') {
-      if (isSteer(block, current)) { current.steers.push({ block, at: current.blocks.length }); continue; }
+      if (isSteer(block, current)) {
+        if (inlineSteer?.(block)) current.blocks.push(block);
+        else current.steers.push({ block, at: current.blocks.length });
+        continue;
+      }
       if (current.user || current.blocks.length) groups.push(current);
       current = { user: block, steers: [], blocks: [] };
     } else current.blocks.push(block);

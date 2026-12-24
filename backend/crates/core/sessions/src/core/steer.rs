@@ -19,14 +19,16 @@ use minicode_harness::api::{
 };
 use minicode_kernel::error::BackendError;
 use minicode_protocol::sessions::{
-    AgentMessage, Attachment, Block, HostSession, MessagePresentation, QueueStatus, QueuedMessage,
-    Session, SessionQueueEntryParams, SessionStatus, SessionSteerParams, UserBlock,
+    ActorKind, AgentMessage, Attachment, Block, HostSession, MessagePresentation, QueueStatus,
+    QueuedMessage, Session, SessionQueueEntryParams, SessionStatus, SessionSteerParams, TurnState,
+    UserBlock,
 };
 use minicode_transcript::apply::ChangedBlocks;
 use minicode_transcript::message_queue::{
     SubmitMode, dequeue_queued_message, queued_message_for_submit,
 };
 use minicode_transcript::note_prompt::compose_note_message;
+use minicode_transcript::turns::last_turn_block;
 
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct SteerRequest {
@@ -75,6 +77,22 @@ impl Steers {
             .chain(&self.preparing)
             .chain(&self.in_flight)
             .any(Pending::is_split_report)
+    }
+
+    fn refuse(&mut self, pending: Pending) {
+        let report = pending.is_report();
+        self.refused.push(pending);
+        if report {
+            let later = self.take_waiting_reports();
+            self.refused.extend(later);
+        }
+    }
+
+    fn take_waiting_reports(&mut self) -> Vec<Pending> {
+        let (reports, others): (Vec<_>, Vec<_>) =
+            self.waiting.drain(..).partition(Pending::is_report);
+        self.waiting = others.into();
+        reports
     }
 
     pub(crate) fn idle(&self) -> bool {
@@ -524,8 +542,7 @@ impl SessionCore {
                         .entry(session_id.to_owned())
                         .or_default()
                         .steers
-                        .refused
-                        .push(pending);
+                        .refuse(pending);
                     self.reports_dirty = true;
                     return;
                 }
@@ -587,7 +604,7 @@ impl SessionCore {
             return;
         };
         let Some((_, harness)) = open else {
-            runtime.steers.refused.push(pending);
+            runtime.steers.refuse(pending);
             return;
         };
         let run_id = pending.run_id.clone();
@@ -671,7 +688,7 @@ impl SessionCore {
                     let _ = self.apply(session_id, decision).await;
                 }
                 if let Some(runtime) = self.runtime.get_mut(session_id) {
-                    runtime.steers.refused.push(pending);
+                    runtime.steers.refuse(pending);
                 }
             }
         }
@@ -710,7 +727,8 @@ impl SessionCore {
             .get_mut(session_id)
             .and_then(|runtime| runtime.steers.in_flight.take());
         let owned = pending.is_some();
-        self.reports_dirty |= pending.as_ref().is_some_and(Pending::is_report);
+        let report = pending.as_ref().is_some_and(Pending::is_report);
+        self.reports_dirty |= report;
         let steer_id = pending
             .as_ref()
             .map(|pending| pending.request.message.id.clone());
@@ -778,6 +796,35 @@ impl SessionCore {
             let _ = self.apply(session_id, decision).await;
         }
         self.pump_steers(session_id).await;
+        if report && self.drains_after_answer(session_id) {
+            super::boxed(|| self.drain(session_id)).await;
+        }
+    }
+
+    pub(super) fn report_answer_due(&self, session_id: &str) -> bool {
+        self.running(session_id).is_none()
+            && self
+                .runtime
+                .get(session_id)
+                .and_then(|runtime| runtime.steers.in_flight.as_ref())
+                .is_some_and(Pending::is_report)
+            && self.state.sessions.get(session_id).is_some_and(|state| {
+                state
+                    .value
+                    .session
+                    .queued_messages
+                    .first()
+                    .is_some_and(|head| super::report_dispatch::has_report(&head.agent_messages))
+            })
+    }
+
+    fn drains_after_answer(&self, session_id: &str) -> bool {
+        self.running(session_id).is_none()
+            && self
+                .state
+                .sessions
+                .get(session_id)
+                .is_some_and(|state| last_stop(&state.value.session) != Some(ActorKind::Agent))
     }
 
     async fn refused_steer(&mut self, session_id: &str, pending: Pending, reason: &str) {
@@ -793,11 +840,15 @@ impl SessionCore {
             .is_some_and(|run| run.id == pending.run_id)
         {
             if let Some(runtime) = self.runtime.get_mut(session_id) {
-                runtime.steers.refused.push(pending);
+                runtime.steers.refuse(pending);
             }
             return;
         }
         if self.load(session_id).await.is_err() {
+            return;
+        }
+        if pending.is_report() {
+            self.refused_late(session_id, pending).await;
             return;
         }
         let decision = requeued(&self.state, session_id, pending.request.message);
@@ -805,6 +856,57 @@ impl SessionCore {
             self.drain(session_id).await;
         }
     }
+
+    async fn refused_late(&mut self, session_id: &str, report: Pending) {
+        let later: Vec<QueuedMessage> = self
+            .runtime
+            .get_mut(session_id)
+            .map(|runtime| runtime.steers.take_waiting_reports())
+            .unwrap_or_default()
+            .into_iter()
+            .map(|pending| pending.request.message)
+            .collect();
+        let steers_again = !later.is_empty();
+        let idle = self.running(session_id).is_none();
+        let held = self.reports_held(session_id);
+        let Some(state) = self.state.sessions.get_mut(session_id) else {
+            return;
+        };
+        let session = &mut state.value.session;
+        let stopped = idle
+            && session.queued_messages.is_empty()
+            && (held || last_stop(session) == Some(ActorKind::User));
+        if steers_again {
+            let changed = requeue(session, later);
+            state.pending.merge(changed);
+        }
+        let mut decision = requeued(&self.state, session_id, report.request.message);
+        if stopped && let Some(next) = &mut decision.next {
+            queue::pause(&mut next.value.session);
+        }
+        if self.apply(session_id, decision).await.is_err() {
+            return;
+        }
+        if steers_again {
+            self.steer_queued_reports(session_id).await;
+        }
+        if !idle {
+            self.drain(session_id).await;
+        }
+    }
+}
+
+fn last_stop(session: &Session) -> Option<ActorKind> {
+    let Block::User(UserBlock {
+        turn: Some(turn), ..
+    }) = &*session.blocks[last_turn_block(&session.blocks)?]
+    else {
+        return None;
+    };
+    (turn.state == TurnState::Stopped).then(|| match turn.stopped_by.as_deref() {
+        Some(actor) if actor.kind == ActorKind::Agent => ActorKind::Agent,
+        _ => ActorKind::User,
+    })
 }
 
 #[cfg(test)]

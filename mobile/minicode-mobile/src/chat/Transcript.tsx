@@ -14,6 +14,7 @@ import { traceOpen } from '../app/openTrace';
 import { AgentReports } from './AgentReport';
 import { AgentReportContext, TurnAgents } from './AgentRows';
 import { AgentTurn } from './AgentTurn';
+import { AnsweredQuestionsContext, StickyAnswersBefore } from './AnsweredQuestion';
 import { DaySeparator } from './DaySeparator';
 import { TRANSCRIPT_GUTTER } from './markdownNodes';
 import { RequestCard } from './RequestCard';
@@ -190,10 +191,11 @@ const TurnRow = memo(function TurnRow({ turn, editable, noteId, day, enters, end
   links: ReturnType<typeof createFeedLinkViewport>;
 }) {
   const rowed = useContext(AgentReportContext)?.rowed;
+  const hasAnswers = useContext(AnsweredQuestionsContext)?.has(turn.id);
   const reports = turn.kind === 'user' && !turn.packet && turn.envelope?.kind === 'report' && turn.block.agentMessages
     ? rowed ? turn.block.agentMessages.filter(message => !rowed.has(message.from)) : turn.block.agentMessages : undefined;
-  const room = day !== undefined || (turn.kind === 'agent'
-    ? !turn.continues || turn.parts.length > 0 || (!turn.continuation && !!(turn.compact || turn.wake))
+  const room = hasAnswers || day !== undefined || (turn.kind === 'agent'
+    ? !turn.continues || turn.parts.length > 0 || turn.blocks.some(block => block.role === 'system' && block.questionAnswer) || (!turn.continuation && !!(turn.compact || turn.wake))
     : !reports || reports.length > 0);
   const user = turn.kind === 'user' && !reports;
   const ownUser = user && !turn.packet && !turn.envelope;
@@ -203,6 +205,7 @@ const TurnRow = memo(function TurnRow({ turn, editable, noteId, day, enters, end
     onLayout={event => { onMeasure?.(turn.id, event.nativeEvent.layout.height); onLinkLayout(turn.id, event); onLayout?.(event); }} testID={`turn:${turn.id}`}>
     <FeedLinkVisibility value={linkVisibility}><Animated.View testID={`enter:${turn.id}`} entering={enters ? user ? MESSAGE_ENTER : REPLY_ENTER : undefined} style={ownUser && styles.fromCorner}>
       {day !== undefined && <DaySeparator at={day} />}
+      <StickyAnswersBefore anchor={turn.id} />
       {turn.kind === 'agent' ? room
         ? <AgentTurn turn={turn} noteId={noteId} {...(endsWith === undefined ? {} : { inStepWith: endsWith })} />
         : <TurnAgents turnId={turn.id} style={styles.item} />
