@@ -1,18 +1,68 @@
 diff --git a/ios/RNUITextView.mm b/ios/RNUITextView.mm
-index d7cf2216206d1ca6ebde9be2f7e0bed93d4cbf18..bf7bb8d85088b3cacead63011352438f35742fa5 100644
+index d7cf2216206d1ca6ebde9be2f7e0bed93d4cbf18..c42fbe279794ff654aed653395910ab3a5a66118 100644
 --- a/ios/RNUITextView.mm
 +++ b/ios/RNUITextView.mm
-@@ -19,6 +19,9 @@
+@@ -8,6 +8,7 @@
+ #import <react/renderer/components/RNUITextViewSpec/EventEmitters.h>
+ #import <react/renderer/components/RNUITextViewSpec/Props.h>
+ #import <react/renderer/components/RNUITextViewSpec/RCTComponentViewHelpers.h>
++#import <react/utils/ManagedObjectWrapper.h>
+ #import "RCTFabricComponentsPlugins.h"
+ 
+ #include <cmath>
+@@ -19,6 +20,51 @@
  static const CFTimeInterval RNUITextViewMinimumPressHighlightDuration = 0.13;
  static const CFTimeInterval RNUITextViewLongPressDelay = 0.5;
  static const CGFloat RNUITextViewPressMovementThreshold = 10;
 +static const CGFloat RNUITextViewChipPadding = 6;
 +static const CGFloat RNUITextViewChipRadius = 6;
 +static const CGFloat RNUITextViewChipRowGap = 2;
++static NSAttributedStringKey const RNUITextViewLayoutJoiner = @"RNUITextViewLayoutJoiner";
++
++static NSMutableAttributedString *RNUITextViewAttributedText(const AttributedString &attributedString)
++{
++  NSMutableAttributedString *text = [RCTNSAttributedStringFromAttributedString(attributedString) mutableCopy];
++  __block std::vector<NSUInteger> joinerLocations;
++  [text enumerateAttribute:NSAttachmentAttributeName
++                    inRange:NSMakeRange(0, text.length)
++                    options:0
++                 usingBlock:^(NSTextAttachment *attachment, NSRange range, BOOL *stop) {
++    const NSUInteger following = NSMaxRange(range);
++    if (!attachment || following == text.length) {
++      return;
++    }
++
++    for (NSAttributedStringKey key in @[NSFontAttributeName, NSParagraphStyleAttributeName]) {
++      if (id value = [text attribute:key atIndex:following effectiveRange:nil]) {
++        [text addAttribute:key value:value range:range];
++      }
++    }
++    const unichar next = [text.string characterAtIndex:following];
++    if (next != 0xfffc && ![NSCharacterSet.whitespaceAndNewlineCharacterSet characterIsMember:next]) {
++      joinerLocations.push_back(following);
++    }
++  }];
++  for (auto location = joinerLocations.rbegin(); location != joinerLocations.rend(); ++location) {
++    NSMutableDictionary *attributes = [NSMutableDictionary dictionaryWithObject:@YES forKey:RNUITextViewLayoutJoiner];
++    for (NSAttributedStringKey key in @[NSFontAttributeName, NSParagraphStyleAttributeName, RCTAttributedStringEventEmitterKey]) {
++      if (id value = [text attribute:key atIndex:*location effectiveRange:nil]) {
++        attributes[key] = value;
++      }
++    }
++    [text insertAttributedString:[[NSAttributedString alloc] initWithString:@"\u2060" attributes:attributes]
++                          atIndex:*location];
++  }
++  return text;
++}
++
++AttributedStringBox facebook::react::RNUITextViewMeasurementString(const AttributedString &attributedString)
++{
++  return AttributedStringBox{wrapManagedObject(RNUITextViewAttributedText(attributedString))};
++}
  
  static NSLineBreakMode RCTNSLineBreakModeFromEllipsizeMode(RNUITextViewEllipsizeMode ellipsizeMode)
  {
-@@ -107,6 +110,74 @@ - (BOOL)canBePreventedByGestureRecognizer:(UIGestureRecognizer *)preventingGestu
+@@ -107,6 +153,107 @@ - (BOOL)canBePreventedByGestureRecognizer:(UIGestureRecognizer *)preventingGestu
  
  @end
  
@@ -84,10 +134,43 @@ index d7cf2216206d1ca6ebde9be2f7e0bed93d4cbf18..bf7bb8d85088b3cacead63011352438f
 +
 +@end
 +
++@interface RNUITextViewTextView : UITextView
++@end
++
++@implementation RNUITextViewTextView
++
++- (NSString *)joinedSelectionPlainText
++{
++  NSAttributedString *text = self.attributedText;
++  const NSRange range = NSIntersectionRange(self.selectedRange, NSMakeRange(0, text.length));
++  __block BOOL hasJoiner = NO;
++  NSMutableString *plain = [NSMutableString string];
++  [text enumerateAttributesInRange:range options:0 usingBlock:^(NSDictionary *attributes, NSRange run, BOOL *stop) {
++    if (attributes[RNUITextViewLayoutJoiner]) {
++      hasJoiner = YES;
++    } else if (!attributes[NSAttachmentAttributeName]) {
++      [plain appendString:[text.string substringWithRange:run]];
++    }
++  }];
++  return hasJoiner ? plain : nil;
++}
++
++- (void)copy:(id)sender
++{
++  NSString *plain = [self joinedSelectionPlainText];
++  if (plain == nil) {
++    [super copy:sender];
++  } else if (plain.length > 0) {
++    UIPasteboard.generalPasteboard.string = plain;
++  }
++}
++
++@end
++
  @interface RNUITextView () <RCTRNUITextViewViewProtocol, UIGestureRecognizerDelegate, UITextViewDelegate>
  
  @end
-@@ -114,6 +185,7 @@ @interface RNUITextView () <RCTRNUITextViewViewProtocol, UIGestureRecognizerDele
+@@ -114,6 +261,7 @@ @interface RNUITextView () <RCTRNUITextViewViewProtocol, UIGestureRecognizerDele
  @implementation RNUITextView{
    UIView * _view;
    UITextView * _textView;
@@ -95,7 +178,7 @@ index d7cf2216206d1ca6ebde9be2f7e0bed93d4cbf18..bf7bb8d85088b3cacead63011352438f
    RNUITextViewShadowNode::ConcreteState::Shared _state;
    UITapGestureRecognizer * _outsideTapRecognizer;
    RNUITextViewPressGestureRecognizer * _pressGestureRecognizer;
-@@ -155,18 +227,17 @@ - (instancetype)initWithFrame:(CGRect)frame
+@@ -155,23 +303,19 @@ - (instancetype)initWithFrame:(CGRect)frame
      // attachments to paint outside the measured text bounds. Explicit
      // `overflow: hidden` styles are still handled by RCTViewComponentView.
  
@@ -113,16 +196,22 @@ index d7cf2216206d1ca6ebde9be2f7e0bed93d4cbf18..bf7bb8d85088b3cacead63011352438f
 +    NSTextContainer *textContainer = [[NSTextContainer alloc] initWithSize:CGSizeMake(0, CGFLOAT_MAX)];
 +    textContainer.widthTracksTextView = YES;
 +    [layoutManager addTextContainer:textContainer];
-+    _textView = [[UITextView alloc] initWithFrame:CGRectZero textContainer:textContainer];
++    _textView = [[RNUITextViewTextView alloc] initWithFrame:CGRectZero textContainer:textContainer];
      _textView.scrollEnabled = false;
      _textView.editable = false;
      _textView.selectable = false;
 -    _textView.textContainerInset = UIEdgeInsetsZero;
 +    _textView.textContainerInset = UIEdgeInsetsMake(0, RNUITextViewChipPadding, 0, 0);
      _textView.textContainer.lineFragmentPadding = 0;
-     // Keep UIKit's initial state in sync with the Codegen prop default. Since
-     // both oldProps and newProps default to `tail`, updateProps will not apply
-@@ -216,70 +287,65 @@ - (void)prepareForRecycle
+-    // Keep UIKit's initial state in sync with the Codegen prop default. Since
+-    // both oldProps and newProps default to `tail`, updateProps will not apply
+-    // this value on the first render.
+-    _textView.textContainer.lineBreakMode = NSLineBreakByTruncatingTail;
++    _textView.textContainer.lineBreakMode = NSLineBreakByClipping;
+     _textView.delegate = self;
+     // Must match RCTTextLayoutManager, which measures with usesFontLeading = NO.
+     _textView.layoutManager.usesFontLeading = NO;
+@@ -216,70 +360,65 @@ - (void)prepareForRecycle
    [self invalidateActivePress];
    [self clearPressHighlight];
    _state.reset();
@@ -177,7 +266,7 @@ index d7cf2216206d1ca6ebde9be2f7e0bed93d4cbf18..bf7bb8d85088b3cacead63011352438f
 +  NSMutableAttributedString *newText = nil;
 +  if (updateMask & RNComponentViewUpdateMaskState) {
 +    const auto &attrString = _state->getData().attributedString;
-+    newText = [RCTNSAttributedStringFromAttributedString(attrString) mutableCopy];
++    newText = RNUITextViewAttributedText(attrString);
 +    RCTApplyBaselineOffset(newText);
 +    if ([_textView.attributedText isEqualToAttributedString:newText]) {
 +      newText = nil;
@@ -221,19 +310,50 @@ index d7cf2216206d1ca6ebde9be2f7e0bed93d4cbf18..bf7bb8d85088b3cacead63011352438f
 +  _textLayoutNeedsUpdate = YES;
 +  [self setNeedsDisplay];
 +}
-+
+ 
 +- (void)drawRect:(CGRect)rect
 +{
 +  if (!_state || !_textLayoutNeedsUpdate) {
 +    return;
 +  }
 +  _textLayoutNeedsUpdate = NO;
- 
++
 +  const auto &props = *std::static_pointer_cast<RNUITextViewProps const>(_props);
    __block std::vector<std::string> lines;
    const int maxLines = props.numberOfLines;
    [_textView.layoutManager enumerateLineFragmentsForGlyphRange:NSMakeRange(0, _textView.layoutManager.numberOfGlyphs) usingBlock:^(CGRect rect,
-@@ -338,6 +404,7 @@ - (void)updateProps:(Props::Shared const &)props oldProps:(Props::Shared const &
+@@ -308,8 +447,16 @@ - (void)updateProps:(Props::Shared const &)props oldProps:(Props::Shared const &
+   const auto &oldViewProps = *std::static_pointer_cast<RNUITextViewProps const>(_props);
+   const auto &newViewProps = *std::static_pointer_cast<RNUITextViewProps const>(props);
+ 
+-  if (oldViewProps.numberOfLines != newViewProps.numberOfLines) {
+-    _textView.textContainer.maximumNumberOfLines = newViewProps.numberOfLines;
++  NSTextContainer *textContainer = _textView.textContainer;
++  const NSUInteger lineLimit = newViewProps.numberOfLines > 0 ? newViewProps.numberOfLines : 0;
++  const NSLineBreakMode lineBreakMode = lineLimit > 0
++      ? RCTNSLineBreakModeFromEllipsizeMode(newViewProps.ellipsizeMode)
++      : NSLineBreakByClipping;
++  if (textContainer.maximumNumberOfLines != lineLimit) {
++    textContainer.maximumNumberOfLines = lineLimit;
++  }
++  if (textContainer.lineBreakMode != lineBreakMode) {
++    textContainer.lineBreakMode = lineBreakMode;
+   }
+ 
+   if (oldViewProps.selectable != newViewProps.selectable) {
+@@ -326,18 +473,13 @@ - (void)updateProps:(Props::Shared const &)props oldProps:(Props::Shared const &
+     }
+   }
+ 
+-  if (oldViewProps.ellipsizeMode != newViewProps.ellipsizeMode) {
+-    _textView.textContainer.lineBreakMode =
+-        RCTNSLineBreakModeFromEllipsizeMode(newViewProps.ellipsizeMode);
+-  }
+-  
+-
+   // I'm not sure if this is really the right way to handle this style. This means that the entire _view_ the text
+   // is in will have this background color applied. To apply it just to a particular part of a string, you'd need
+   // to do <Text><Text style={{backgroundColor: 'blue'}}>Hello</Text></Text>.
    // This is how the base <Text> component works though, so we'll go with it for now. Can change later if we want.
    if (oldViewProps.backgroundColor != newViewProps.backgroundColor) {
      _textView.backgroundColor = RCTUIColorFromSharedColor(newViewProps.backgroundColor);
@@ -241,7 +361,7 @@ index d7cf2216206d1ca6ebde9be2f7e0bed93d4cbf18..bf7bb8d85088b3cacead63011352438f
    }
  
    [super updateProps:props oldProps:oldProps];
-@@ -347,7 +414,6 @@ - (void)updateProps:(Props::Shared const &)props oldProps:(Props::Shared const &
+@@ -347,7 +489,6 @@ - (void)updateProps:(Props::Shared const &)props oldProps:(Props::Shared const &
  - (void)updateState:(const facebook::react::State::Shared &)state oldState:(const facebook::react::State::Shared &)oldState
  {
    _state = std::static_pointer_cast<const RNUITextViewShadowNode::ConcreteState>(state);
@@ -249,8 +369,31 @@ index d7cf2216206d1ca6ebde9be2f7e0bed93d4cbf18..bf7bb8d85088b3cacead63011352438f
  }
  
  // MARK: - UIGestureRecognizerDelegate
+@@ -761,8 +902,11 @@ - (CGPoint)getLocationOfPress:(UIGestureRecognizer*)sender
+ 
+ - (std::shared_ptr<const RNUITextViewChildEventEmitter>)getTouchEventEmitter:(CGPoint)location
+ {
++  const auto textContainerLocation = CGPointMake(
++      location.x - _textView.textContainerInset.left,
++      location.y - _textView.textContainerInset.top);
+   CGFloat fraction;
+-  const auto characterIndex = [_textView.layoutManager characterIndexForPoint:location
++  const auto characterIndex = [_textView.layoutManager characterIndexForPoint:textContainerLocation
+                                                                inTextContainer:_textView.textContainer
+                                       fractionOfDistanceBetweenInsertionPoints:&fraction];
+ 
+@@ -781,9 +925,6 @@ - (CGPoint)getLocationOfPress:(UIGestureRecognizer*)sender
+   const auto glyphIndex = [_textView.layoutManager glyphIndexForCharacterAtIndex:characterIndex];
+   const auto lineUsedRect = [_textView.layoutManager lineFragmentUsedRectForGlyphAtIndex:glyphIndex
+                                                                            effectiveRange:nullptr];
+-  const auto textContainerLocation = CGPointMake(
+-      location.x - _textView.textContainerInset.left,
+-      location.y - _textView.textContainerInset.top);
+   missedGlyphs = missedGlyphs || !CGRectContainsPoint(lineUsedRect, textContainerLocation);
+ 
+   NSData *eventEmitterWrapper =
 diff --git a/ios/RNUITextViewShadowNode.cpp b/ios/RNUITextViewShadowNode.cpp
-index 88843d86d592006a2bf562d952796a0fbcdbf777..d9ab8561911d2703648340551ce8f201f2130bfe 100644
+index 88843d86d592006a2bf562d952796a0fbcdbf777..bebd947b27c90733a5f6411d11b92d5fb092bada 100644
 --- a/ios/RNUITextViewShadowNode.cpp
 +++ b/ios/RNUITextViewShadowNode.cpp
 @@ -18,6 +18,33 @@ static ShadowView shadowViewFromShadowNode(const ShadowNode& shadowNode) {
@@ -287,7 +430,20 @@ index 88843d86d592006a2bf562d952796a0fbcdbf777..d9ab8561911d2703648340551ce8f201
  static ParagraphAttributes paragraphAttributesFromProps(
      const RNUITextViewProps& props) {
    auto paragraphAttributes = ParagraphAttributes{};
-@@ -209,7 +236,15 @@ AttributedString RNUITextViewShadowNode::getAttributedString(
+@@ -54,8 +81,11 @@ Size RNUITextViewShadowNode::measureContent(
+     };
+     const auto textLayoutManager = std::make_shared<const TextLayoutManager>(getContextContainer());
+ 
++    const auto text = content.attachments.empty()
++        ? AttributedStringBox{content.attributedString}
++        : RNUITextViewMeasurementString(content.attributedString);
+     return textLayoutManager->measure(
+-      AttributedStringBox{content.attributedString},
++      text,
+       paragraphAttributes,
+       textLayoutContext,
+       layoutConstraints
+@@ -209,7 +239,15 @@ AttributedString RNUITextViewShadowNode::getAttributedString(
            });
          }
  
@@ -303,3 +459,25 @@ index 88843d86d592006a2bf562d952796a0fbcdbf777..d9ab8561911d2703648340551ce8f201
        } else if (attachments != nullptr) {
          auto fragment = AttributedString::Fragment{};
          fragment.string = AttributedString::Fragment::AttachmentCharacter();
+@@ -257,7 +295,7 @@ void RNUITextViewShadowNode::layout(LayoutContext layoutContext) {
+   const auto textLayoutManager =
+       std::make_shared<const TextLayoutManager>(getContextContainer());
+   const auto measurement = textLayoutManager->measure(
+-      AttributedStringBox{content.attributedString},
++      RNUITextViewMeasurementString(content.attributedString),
+       paragraphAttributes,
+       textLayoutContext,
+       layoutConstraints);
+diff --git a/ios/RNUITextViewShadowNode.h b/ios/RNUITextViewShadowNode.h
+index 2174c067675c459f6dd38836953a85834d28af93..a28782429d2ec0eabecc734986ef75aa51293959 100644
+--- a/ios/RNUITextViewShadowNode.h
++++ b/ios/RNUITextViewShadowNode.h
+@@ -14,6 +14,8 @@ namespace facebook::react {
+ 
+ extern const char RNUITextViewComponentName[];
+ 
++AttributedStringBox RNUITextViewMeasurementString(const AttributedString &attributedString);
++
+ struct RNUITextViewHighlightMetadata {
+   Tag tag;
+   std::string group;
