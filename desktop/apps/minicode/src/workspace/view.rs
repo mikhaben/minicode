@@ -108,6 +108,33 @@ impl Render for Workspace {
             } else {
                 0.
             }));
+        let narrow_menu = self.narrow_menu(cx);
+        let menu_bar_menu = self.menu_bar_menu(cx);
+        let project_rail_menu = self.project_rail_menu(cx);
+        let project_mute_popover = self.project_mute_popover(cx);
+        let session_menu = self.session_menu(cx);
+        let inbox_menu = self.inbox_menu(cx);
+        let inbox_mute_popover = self.inbox_mute_popover(cx);
+        let link_dialog = self.link_dialog().cloned();
+        let automation_confirm = self.automation_confirm_dialog(cx);
+        let prompts = crate::settings::runtime::prompts(cx);
+        let unobstructed = self.editor_preview_unobstructed(cx)
+            && menu.is_none()
+            && tab_menu.is_none()
+            && narrow_menu.is_none()
+            && menu_bar_menu.is_none()
+            && project_rail_menu.is_none()
+            && project_mute_popover.is_none()
+            && session_menu.is_none()
+            && inbox_menu.is_none()
+            && inbox_mute_popover.is_none()
+            && link_dialog.is_none()
+            && automation_confirm.is_none()
+            && notices.is_empty()
+            && !prompts
+                .as_ref()
+                .is_some_and(|prompts| prompts.read(cx).has_prompt());
+        self.set_editor_preview_unobstructed(unobstructed, cx);
         let shell = div()
             .relative()
             .children(minicode_ui::locator::surface(cx, "workspace", "Workspace"))
@@ -158,19 +185,19 @@ impl Render for Workspace {
             )
             .children(panel)
             .children(menu)
-            .children(self.narrow_menu(cx))
-            .children(self.menu_bar_menu(cx))
-            .children(self.project_rail_menu(cx))
-            .children(self.project_mute_popover(cx))
-            .children(self.session_menu(cx))
-            .children(self.inbox_menu(cx))
-            .children(self.inbox_mute_popover(cx))
-            .children(self.link_dialog().cloned())
-            .children(self.automation_confirm_dialog(cx))
+            .children(narrow_menu)
+            .children(menu_bar_menu)
+            .children(project_rail_menu)
+            .children(project_mute_popover)
+            .children(session_menu)
+            .children(inbox_menu)
+            .children(inbox_mute_popover)
+            .children(link_dialog)
+            .children(automation_confirm)
             .children(tab_menu)
             .child(notices)
             .child(self.overlays.clone())
-            .children(crate::settings::runtime::prompts(cx));
+            .children(prompts);
         #[cfg(test)]
         let shell = shell.children(self.cached_parts_stay_fresh(cx));
         shell

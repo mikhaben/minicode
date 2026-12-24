@@ -180,7 +180,7 @@ impl MenuBar {
         self.alt_alone = false;
     }
 
-    fn shown(&self) -> bool {
+    pub(super) fn shown(&self) -> bool {
         self.enabled && (self.open || self.active.is_some())
     }
 }

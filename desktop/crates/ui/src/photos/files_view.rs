@@ -273,7 +273,7 @@ fn chip(
                         .child(second),
                 ),
         );
-    match open_file {
+    match open_file.filter(|_| can_open_chip(file)) {
         Some(open_file) => {
             let file_ref = file.clone();
             let open_file = open_file.clone();
@@ -283,5 +283,14 @@ fn chip(
                 .into_any_element()
         }
         None => base.into_any_element(),
+    }
+}
+
+fn can_open_chip(file: &FileRef) -> bool {
+    if file.blob_id.is_some() {
+        minicode_app_client::rules::file_preview::is_video_path(&file.name)
+            || file.mime_type.starts_with("video/")
+    } else {
+        file.detail.is_some()
     }
 }

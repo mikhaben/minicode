@@ -453,6 +453,18 @@ impl Workspace {
             }
         });
     }
+    pub(super) fn any_notice_card_visible(&self, cx: &gpui::App) -> bool {
+        self.cards.actions.read(cx).visible()
+            || self.cards.reminders.read(cx).visible(cx)
+            || self
+                .cards
+                .updates
+                .as_ref()
+                .is_some_and(|updates| updates.read(cx).visible())
+            || self.cards.approvals.read(cx).visible(cx)
+            || !self.storage_notices(cx).is_empty()
+    }
+
     pub(super) fn notices_before_connection(&self, cx: &gpui::App) -> Vec<AnyElement> {
         let mut elements = Vec::new();
         if self.cards.actions.read(cx).visible() {

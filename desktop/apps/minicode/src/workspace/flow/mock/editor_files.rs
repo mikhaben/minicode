@@ -567,3 +567,62 @@ fn auto_reveal_preference_reveals_local_dmg_only_on_explicit_open_and_never_on_r
     );
     assert_eq!(revealed.lock().expect("revealed").as_slice(), [dmg]);
 }
+
+#[gpui::test]
+fn html_preview_hides_behind_notices_and_workspace_menus(cx: &mut TestAppContext) {
+    let Some((mut flow, root, _served)) = project(cx) else {
+        return;
+    };
+    let html_path = format!("{root}/overlay-check.html");
+    write(&mut flow, &html_path, "<h1>Overlay Check</h1>");
+    flow.workspace.update_in(flow.cx, |workspace, window, cx| {
+        workspace.tree_event(
+            &TreeEvent::Open {
+                path: html_path.clone(),
+                pin: false,
+            },
+            window,
+            cx,
+        )
+    });
+    let pane = flow.until("html preview opens ready", |workspace, cx| {
+        let file = workspace.decks.active_file()?;
+        let (pane, _) = workspace.editors.get(&file.id)?;
+        let preview = pane.read(cx).preview()?;
+        preview
+            .read(cx)
+            .html_visible(cx)
+            .is_some()
+            .then(|| pane.clone())
+    });
+    let html_visible = |flow: &Flow| {
+        pane.read_with(flow.cx, |pane, cx| {
+            pane.preview().and_then(|p| p.read(cx).html_visible(cx))
+        })
+    };
+
+    flow.workspace.update(flow.cx, |workspace, cx| {
+        workspace.show_file_action_failure(
+            crate::files::file_actions::failure(
+                crate::files::file_actions::FileAction::Reveal,
+                &html_path,
+                "Not found",
+            ),
+            cx,
+        );
+    });
+    flow.cx.run_until_parked();
+    assert!(flow.workspace.read_with(flow.cx, |workspace, cx| {
+        !workspace.editor_preview_unobstructed(cx)
+    }));
+    assert_eq!(html_visible(&flow), Some(false));
+
+    flow.workspace.update(flow.cx, |workspace, cx| {
+        workspace.open_inbox_menu(gpui::point(gpui::px(40.), gpui::px(40.)), cx);
+    });
+    flow.cx.run_until_parked();
+    assert!(flow.workspace.read_with(flow.cx, |workspace, cx| {
+        !workspace.editor_preview_unobstructed(cx)
+    }));
+    assert_eq!(html_visible(&flow), Some(false));
+}

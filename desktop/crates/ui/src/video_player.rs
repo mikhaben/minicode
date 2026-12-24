@@ -228,6 +228,13 @@ pub fn play_local_path(path: PathBuf, cache_dir: Option<PathBuf>, failed: Failed
     .detach();
 }
 
+pub fn remote_display_path(machine_id: &str, path: &str) -> String {
+    format!(
+        "remote://{machine_id}/{}",
+        path.replace('\\', "/").trim_start_matches('/')
+    )
+}
+
 pub fn remote_video_limit_error(size: u64) -> Option<String> {
     (size > REMOTE_VIDEO_MAX_BYTES).then(|| {
         format!(
@@ -284,7 +291,7 @@ pub fn play_remote_path(
             });
             return;
         };
-        let display = format!("remote://{}/{path}", machine_id.0);
+        let display = remote_display_path(&machine_id.0, &path);
         let result = match read {
             Ok(bytes) => {
                 let shown = name.clone();
@@ -344,5 +351,9 @@ mod tests {
         let message = remote_video_limit_error(too_big).expect("over limit fails");
         assert!(message.contains("max_preview_bytes=26214400"), "{message}");
         assert!(message.contains(&too_big.to_string()), "{message}");
+        assert_eq!(
+            remote_display_path("dev", "/Users/me/clip.mp4"),
+            "remote://dev/Users/me/clip.mp4"
+        );
     }
 }

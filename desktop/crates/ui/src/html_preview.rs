@@ -207,6 +207,13 @@ impl Render for HtmlPreview {
                     .child(format!("Couldn’t show HTML preview: {error}"))
                     .into_any_element();
             }
+            if !visible {
+                if let Some(Ok(view)) = host.borrow_mut().as_mut() {
+                    view.set_visible(false);
+                }
+                return self
+                    .render_fallback(cx, "Static HTML preview (paused while an overlay is open)");
+            }
             div()
                 .id("html-preview")
                 .debug_selector(|| "html-preview".to_owned())

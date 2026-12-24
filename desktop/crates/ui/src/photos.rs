@@ -731,4 +731,120 @@ mod tests {
             [(vec!["A wide red banner".to_owned()], 0)]
         );
     }
+
+    #[gpui::test]
+    fn non_openable_attachment_chips_do_not_expose_inert_buttons(cx: &mut TestAppContext) {
+        struct Chips(FilesLook, Vec<File>);
+
+        impl Render for Chips {
+            fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+                let open_photo: OpenPhoto = Rc::new(|_, _, _| {});
+                let open_file: OpenFile = Rc::new(|_, _, _| {});
+                files_with_open(
+                    &self.0,
+                    &self.1,
+                    Variant::Sent,
+                    &open_photo,
+                    Some(&open_file),
+                )
+            }
+        }
+
+        let t = minicode_theme::derive_theme(&minicode_theme::DEFAULT_APPEARANCE);
+        let look = FilesLook {
+            radius: px(4.),
+            tile_radius: px(2.),
+            frame: Frame::Border {
+                line: t.stroke_control,
+                fill: t.fill_subtle,
+            },
+            texts: None,
+            caption: None,
+            fill: t.fill_control,
+            tile_fill: t.fill_subtle,
+            ink: t.text,
+            ink2: t.text_secondary,
+            ink3: t.text_tertiary,
+            reply: size(px(100.), px(100.)),
+            sent: size(px(120.), px(90.)),
+            sent_share: 1.,
+            gap: px(6.),
+            mark_gap: px(4.),
+            icon: px(16.),
+            small_icon: px(12.),
+            chip: size(px(180.), px(48.)),
+            chip_tile: px(36.),
+            chip_gap: px(6.),
+            chip_pad_right: px(12.),
+            name_size: PX_12,
+            meta_size: PX_11,
+            chip_line: 1.3,
+        };
+        let shown = vec![
+            File {
+                file: FileRef {
+                    key: "blob-pdf".into(),
+                    name: "spec.pdf".into(),
+                    alt: "spec.pdf".into(),
+                    mime_type: "application/pdf".into(),
+                    size: 1024,
+                    blob_id: Some("b-pdf".into()),
+                    detail: None,
+                    from_phone: false,
+                },
+                photo: Photo::Chip,
+            },
+            File {
+                file: FileRef {
+                    key: "blob-mp4".into(),
+                    name: "clip.mp4".into(),
+                    alt: "clip.mp4".into(),
+                    mime_type: "video/mp4".into(),
+                    size: 2048,
+                    blob_id: Some("b-mp4".into()),
+                    detail: None,
+                    from_phone: false,
+                },
+                photo: Photo::Chip,
+            },
+            File {
+                file: FileRef {
+                    key: "/tmp/readme.md".into(),
+                    name: "readme.md".into(),
+                    alt: "readme.md".into(),
+                    mime_type: "text/markdown".into(),
+                    size: 512,
+                    blob_id: None,
+                    detail: Some("/tmp/readme.md".into()),
+                    from_phone: false,
+                },
+                photo: Photo::Chip,
+            },
+            File {
+                file: FileRef {
+                    key: "no-detail".into(),
+                    name: "orphan.txt".into(),
+                    alt: "orphan.txt".into(),
+                    mime_type: "text/plain".into(),
+                    size: 128,
+                    blob_id: None,
+                    detail: None,
+                    from_phone: false,
+                },
+                photo: Photo::Chip,
+            },
+        ];
+        let (_, cx) = cx.add_window_view(move |_, _| Chips(look, shown));
+        cx.simulate_a11y_activation();
+        cx.update(|window, _| window.refresh());
+        cx.run_until_parked();
+        let controls = cx.update(|window, _| Tree::read(window).expect("chip accessibility tree"));
+        let buttons: Vec<String> = controls
+            .controls()
+            .into_iter()
+            .filter(|control| control.role == "Button")
+            .map(|control| control.name)
+            .collect();
+        assert_eq!(buttons, ["Open clip.mp4", "Open readme.md"]);
+    }
 }

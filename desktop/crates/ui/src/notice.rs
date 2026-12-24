@@ -61,6 +61,10 @@ impl NoticeStack {
         self.right_inset = inset;
         self
     }
+
+    pub fn is_empty(&self) -> bool {
+        self.children.is_empty()
+    }
 }
 
 impl ParentElement for NoticeStack {

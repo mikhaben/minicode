@@ -172,12 +172,44 @@ mod tests {
             Served::Part { start: 50, end: 99 }
         );
         assert_eq!(
+            served_range(Some("bytes=-500"), 100, None),
+            Served::Part { start: 0, end: 99 }
+        );
+        assert_eq!(
             served_range(Some("bytes=0-"), 10_000_000, Some(MAX_RANGE_CHUNK)),
             Served::Part {
                 start: 0,
                 end: MAX_RANGE_CHUNK - 1
             }
         );
+    }
+
+    #[test]
+    fn uncapped_ranges_refuse_out_of_bounds_and_serve_whole_on_unreadable_headers() {
+        assert_eq!(
+            served_range(Some("bytes=100-"), 100, None),
+            Served::Unsatisfiable
+        );
+        assert_eq!(
+            served_range(Some("bytes=100-120"), 100, None),
+            Served::Unsatisfiable
+        );
+        assert_eq!(
+            served_range(Some("bytes=-0"), 100, None),
+            Served::Unsatisfiable
+        );
+        assert_eq!(
+            served_range(Some("bytes=0-0"), 0, None),
+            Served::Unsatisfiable
+        );
+        assert_eq!(served_range(None, 100, None), Served::Whole);
+        assert_eq!(served_range(Some("items=0-1"), 100, None), Served::Whole);
+        assert_eq!(
+            served_range(Some("bytes=0-1,5-6"), 100, None),
+            Served::Whole
+        );
+        assert_eq!(served_range(Some("bytes=x-1"), 100, None), Served::Whole);
+        assert_eq!(served_range(Some("bytes=9-3"), 100, None), Served::Whole);
     }
 
     #[test]
@@ -219,8 +251,27 @@ mod tests {
         assert_eq!(route("POST", CLIP_PATH), Route::Missing);
         assert_eq!(route("GET", "/other"), Route::Missing);
         assert!(allows_navigation(PLAYER_URL));
+        assert!(!allows_navigation(
+            "https://github.com/user-attachments/assets/1"
+        ));
         assert!(!allows_navigation("minicodevideo://localhost/clip"));
         assert!(!allows_navigation("file:///tmp/a.mp4"));
+        assert!(PLAYER_CSP.contains("media-src minicodevideo:;"));
+        assert!(!PLAYER_CSP.contains("http"));
+        assert!(!PLAYER_CSP.contains("connect-src"));
+        let page = player_page("video/quicktime", "rgb(1 2 3 / 1)");
+        assert!(
+            page.contains("<video controls autoplay playsinline"),
+            "{page}"
+        );
+        assert!(
+            page.contains(
+                r#"<source src="minicodevideo://localhost/clip" type="video/quicktime">"#
+            ),
+            "{page}"
+        );
+        assert!(page.contains(&format!("postMessage(\"{PLAYBACK_FAILED}\")")));
+        assert!(page.contains("background:rgb(1 2 3 / 1)"));
         assert_eq!(
             parse_meta(
                 r#"{"type":"minicode:video-meta","width":1920,"height":1080,"duration":65.4}"#

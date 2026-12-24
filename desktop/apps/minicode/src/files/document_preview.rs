@@ -374,6 +374,14 @@ impl DocumentPreview {
         self.find.open
     }
 
+    #[cfg(test)]
+    pub fn html_visible(&self, cx: &App) -> Option<bool> {
+        match &self.content {
+            Content::Html(html) => Some(html.read(cx).is_visible()),
+            _ => None,
+        }
+    }
+
     pub fn find_label(&self) -> String {
         count_label(&self.find.query, &self.find.count, self.find.current)
     }

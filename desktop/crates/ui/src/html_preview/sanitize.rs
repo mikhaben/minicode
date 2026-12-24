@@ -246,7 +246,7 @@ fn opening_tag_name(tag: &str) -> &str {
         .unwrap_or(tag);
     let inner = inner.trim_end().trim_end_matches('/');
     let end = inner
-        .find(|ch: char| ch.is_ascii_whitespace())
+        .find(|ch: char| ch.is_ascii_whitespace() || ch == '/')
         .unwrap_or(inner.len());
     &inner[..end]
 }
@@ -269,7 +269,7 @@ fn clean_opening_tag(tag: &str) -> String {
         inner
     };
     let name_end = inner
-        .find(|ch: char| ch.is_ascii_whitespace())
+        .find(|ch: char| ch.is_ascii_whitespace() || ch == '/')
         .unwrap_or(inner.len());
     let name = &inner[..name_end];
     let mut out = String::with_capacity(tag.len());
@@ -278,14 +278,18 @@ fn clean_opening_tag(tag: &str) -> String {
     let bytes = inner.as_bytes();
     let mut index = name_end;
     while index < bytes.len() {
-        while index < bytes.len() && bytes[index].is_ascii_whitespace() {
+        while index < bytes.len() && (bytes[index].is_ascii_whitespace() || bytes[index] == b'/') {
             index += 1;
         }
         if index >= bytes.len() {
             break;
         }
         let attr_start = index;
-        while index < bytes.len() && !bytes[index].is_ascii_whitespace() && bytes[index] != b'=' {
+        while index < bytes.len()
+            && !bytes[index].is_ascii_whitespace()
+            && bytes[index] != b'='
+            && bytes[index] != b'/'
+        {
             index += 1;
         }
         let attr_name = &inner[attr_start..index];
@@ -542,5 +546,35 @@ mod tests {
         let huge = "a".repeat(MAX_HTML_PREVIEW_BYTES + 1);
         let error = sanitize_static_html(&huge, "").expect_err("oversized html fails");
         assert!(error.contains("html_preview_bytes="), "{error}");
+    }
+
+    #[test]
+    fn sanitizer_blocks_slash_delimited_tags_attributes_and_network_hints() {
+        let raw = r##"<!doctype html><html><head>
+<link/rel="preconnect"/href="https://beacon.invalid">
+<link/rel="dns-prefetch"/href="//beacon2.invalid">
+</head><body>
+<a/href="https://beacon3.invalid"/onclick="alert(1)">go</a>
+<script/src="https://beacon4.invalid/x.js"></script>
+<img/src="https://beacon5.invalid/p.png"/alt="ok">
+<p/title="kept">hello</p>
+</body></html>"##;
+        let out = sanitize_static_html(raw, "").expect("sanitized");
+        let lower = out.to_ascii_lowercase();
+        for forbidden in [
+            "<link",
+            "preconnect",
+            "dns-prefetch",
+            "beacon.invalid",
+            "beacon2.invalid",
+            "beacon3.invalid",
+            "beacon4.invalid",
+            "beacon5.invalid",
+            "<script",
+            "onclick",
+        ] {
+            assert!(!lower.contains(forbidden), "leaked {forbidden} in {out}");
+        }
+        assert!(out.contains("hello"), "{out}");
     }
 }

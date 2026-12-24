@@ -60,6 +60,10 @@ pub struct SshPrompts {
 }
 
 impl SshPrompts {
+    pub fn has_prompt(&self) -> bool {
+        !self.queue.is_empty()
+    }
+
     pub fn cancel_job(&mut self, job_id: &str, cx: &mut Context<Self>) {
         self.queue
             .retain(|prompt| prompt.question.params.job_id != job_id);

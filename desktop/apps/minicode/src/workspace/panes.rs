@@ -70,18 +70,42 @@ impl Workspace {
             && self.overlays.read(cx).top().is_none()
             && self.menu.is_none()
             && self.tab_menu.is_none()
+            && self.narrow.menu.is_none()
+            && self
+                .menu_bar
+                .active
+                .filter(|_| self.menu_bar.shown())
+                .is_none()
+            && self.projects_ui.menu.is_none()
+            && self.picks.menu.is_none()
+            && !self.inbox_menu_open()
+            && !self.inbox_mute_custom_open()
+            && self.link_dialog().is_none()
+            && self.automations_state.confirm.is_none()
             && self.inbox().is_none()
             && self.automations_view().is_none()
             && !self.notes.open
+            && !self.any_notice_card_visible(cx)
+            && !self.dragging.is_lifting()
+            && !cx.has_active_drag()
+            && !crate::settings::runtime::prompts(cx)
+                .is_some_and(|prompts| prompts.read(cx).has_prompt())
     }
 
-    pub(super) fn sync_editor_preview_obstruction(&self, cx: &mut Context<Self>) {
-        let unobstructed = self.editor_preview_unobstructed(cx);
+    pub(super) fn set_editor_preview_unobstructed(
+        &self,
+        unobstructed: bool,
+        cx: &mut Context<Self>,
+    ) {
         for (pane, _) in self.editors.values() {
             pane.update(cx, |pane, cx| {
                 pane.set_preview_unobstructed(unobstructed, cx)
             });
         }
+    }
+
+    pub(super) fn sync_editor_preview_obstruction(&self, cx: &mut Context<Self>) {
+        self.set_editor_preview_unobstructed(self.editor_preview_unobstructed(cx), cx);
     }
 
     pub(super) fn sync_review(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
