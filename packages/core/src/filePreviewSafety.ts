@@ -15,11 +15,6 @@ const HTML_FORBIDDEN = new Set(
 const URL_ATTRS = new Set(
   "href xlink:href src srcdoc srcset action formaction poster cite data ping background longdesc usemap".split(" "),
 );
-const SAFE_SVG_XMLNS = new Set([
-  "http://www.w3.org/2000/svg",
-  "http://www.w3.org/1999/xlink",
-  "http://www.w3.org/XML/1998/namespace",
-]);
 const EXTRA_ENTITIES: Readonly<Record<string, string>> = {
   nbsp: " ",
   mdash: "\u2014",
@@ -53,11 +48,6 @@ function cssIssue(css: string): string | undefined {
     }
   }
   return undefined;
-}
-
-function hasScheme(value: string): boolean {
-  const norm = normalize(value).toLowerCase();
-  return !!norm && (norm.startsWith("//") || /^[a-z][a-z0-9+.-]*:/.test(norm));
 }
 
 type Token =
@@ -112,6 +102,7 @@ function scan(source: string): Token[] {
       if (pos >= n) break;
       if (source[pos] === ">") { pos++; break; }
       if (source[pos] === "/" && source[pos + 1] === ">") { self = true; pos += 2; break; }
+      if (source[pos] === "/") { pos++; continue; }
       const ns = pos;
       while (pos < n && !/[\s=/>]/.test(source[pos]!)) pos++;
       const name = source.slice(ns, pos).toLowerCase();
@@ -194,14 +185,13 @@ function inspectMarkup(source: string, mode: "svg" | "html"): StaticPreviewSafet
       if (name.startsWith("on")) return block(`event handler ${name} is not allowed`);
       if (!isSvg && tok.tag === "meta" && name === "http-equiv") return block("<meta http-equiv> directives are not allowed");
       if (!isSvg && BRIDGE_PATTERN.test(value)) return block("app bridge references are not allowed");
-      if (isSvg && (name === "xmlns" || name.startsWith("xmlns:"))) {
-        if (!SAFE_SVG_XMLNS.has(value)) return block(`unsupported XML namespace ${name}`);
+      if (name === "xmlns" || name.startsWith("xmlns:")) {
+        if (value && !/^(?:https?:\/\/|urn:)/i.test(value)) return block(`unsupported XML namespace ${name}`);
         continue;
       }
       if (URL_ATTRS.has(name)) {
-        if (value && !value.startsWith("#")) return block(`external or local reference in ${name}`);
-      } else if (hasScheme(value)) {
-        return block(`external or active URI in ${name}`);
+        const inertHtmlLink = !isSvg && tok.tag === "a" && name === "href" && /^https?:\/\//i.test(value);
+        if (value && !value.startsWith("#") && !inertHtmlLink) return block(`external or local reference in ${name}`);
       }
       if (name === "style" || isSvg) {
         const err = cssIssue(value);

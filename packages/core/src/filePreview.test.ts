@@ -389,4 +389,28 @@ describe("readFilePreview", () => {
     await expect(readFilePreview({ call: huge }, { name: "huge.mp4", path: "/tmp/huge.mp4" }, "m")).rejects.toThrow(`file_preview_video_bytes=${FILE_PREVIEW_VIDEO_BYTES}, asked for ${FILE_PREVIEW_VIDEO_BYTES + 1}`);
     await expect(readFilePreview({ call: huge }, { name: "huge.png", path: "/tmp/huge.png", size: FILE_PREVIEW_IMAGE_BYTES + 1 }, "m")).rejects.toThrow(`file_preview_image_bytes=${FILE_PREVIEW_IMAGE_BYTES}, asked for ${FILE_PREVIEW_IMAGE_BYTES + 1}`);
   });
+
+  it("reports unsupported video metadata without failing size cap or downloading when video playback is unavailable", async () => {
+    const { storage } = makeMemoryStorage();
+    const largeVideoBytes = FILE_PREVIEW_VIDEO_BYTES + 5 * 1024 * 1024;
+    const call = vi.fn(async (method: string) => {
+      if (method === "files.inspect") return { files: [{ path: "/tmp/long.mp4", name: "long.mp4", size: largeVideoBytes, isDir: false }] };
+      throw new Error(`unexpected ${method}`);
+    });
+    await expect(readFilePreview({ call }, { name: "long.mp4", path: "/tmp/long.mp4" }, "remote", undefined, {
+      mediaStorage: storage,
+      allowLargeMedia: true,
+      videoPlaybackSupported: false,
+    })).resolves.toEqual({ kind: "video-confirm", mimeType: "video/mp4", size: largeVideoBytes });
+    expect(call).toHaveBeenCalledTimes(1);
+    expect(call).toHaveBeenCalledWith("files.inspect", { paths: ["/tmp/long.mp4"] }, expect.objectContaining({ env: "remote" }));
+
+    const blobCall = vi.fn();
+    await expect(readFilePreview({ call: blobCall }, { name: "clip.mov", mimeType: "video/quicktime", blobId: "b1", size: largeVideoBytes }, "remote", undefined, {
+      mediaStorage: storage,
+      allowLargeMedia: true,
+      videoPlaybackSupported: false,
+    })).resolves.toEqual({ kind: "video-confirm", mimeType: "video/quicktime", size: largeVideoBytes });
+    expect(blobCall).not.toHaveBeenCalled();
+  });
 });

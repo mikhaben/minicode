@@ -38,6 +38,7 @@ export type FilePreview =
 export type ReadFilePreviewOptions = {
   mediaStorage?: PreviewMediaStorage;
   allowLargeMedia?: boolean;
+  videoPlaybackSupported?: boolean;
   onProgress?: (progress: FilePreviewProgress) => void;
 };
 
@@ -298,6 +299,9 @@ export async function readFilePreview(
       if (!found) throw new Error(`${file.name} was not found on this machine`);
       if (found.isDir) throw new Error(`${file.name} is a folder, not a video file`);
       size = found.size;
+    }
+    if (options?.videoPlaybackSupported === false) {
+      return { kind: "video-confirm", mimeType, ...(size !== undefined ? { size } : {}) };
     }
     checkSize(limitName, maxBytes, size);
     if (!options?.allowLargeMedia) return { kind: "video-confirm", mimeType, ...(size !== undefined ? { size } : {}) };

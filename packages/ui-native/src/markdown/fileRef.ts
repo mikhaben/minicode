@@ -13,6 +13,10 @@ const EXTRA_FILE_EXTS = new Set([
   'rtf', 'bin', 'dat', 'out', 'pem', 'crt', 'key',
 ]);
 
+const PATH_REQUIRED_EXTS = new Set([
+  'db', 'app', 'so', 'img', 'pkg', 'doc', 'env', 'log', 'key', 'out', 'cfg', 'conf', 'ini', 'bin', 'dat',
+]);
+
 const SIMPLE_FILE_REF = /^(?:[\w@.~/-]+\.[A-Za-z0-9]{1,8}|(?:[\w@.~/-]+\/)?(?:dockerfile|\.gitignore|readme|makefile|license|gemfile))$/i;
 const SHELL_DISALLOWED = /[;|&><$=`"'\n\r]/;
 const SPACE_PATH_PREFIX = /^(?:\/|~\/|\.\.?\/)/;
@@ -25,9 +29,10 @@ function extensionOf(name: string): string {
 }
 
 function isRecognizedFileName(name: string): boolean {
+  const ext = extensionOf(name);
+  if (!name.includes('/') && ext && PATH_REQUIRED_EXTS.has(ext)) return false;
   if (fileIcon(name) !== 'document') return true;
   if (filePreviewKind(name) !== 'text') return true;
-  const ext = extensionOf(name);
   if (ext && EXTRA_FILE_EXTS.has(ext)) return true;
   const tail = name.split('/').pop() ?? name;
   if (EXTENSIONLESS_TAIL.test(tail)) return true;

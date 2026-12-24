@@ -45,9 +45,20 @@ test('shows Source/Preview switcher for HTML/SVG/MD and supports safe Copy path 
   await htmlView.unmount();
 
   const copy = jest.spyOn(Clipboard, 'setStringAsync').mockResolvedValue(true);
-  await open({ name: 'App.dmg', path: '/tmp/App.dmg' });
+  const dmgView = await open({ name: 'App.dmg', path: '/tmp/App.dmg' });
   expect(await screen.findByTestId('file-preview-unsupported')).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Copy path' }));
   expect(copy).toHaveBeenCalledWith('/tmp/App.dmg');
+  await dmgView.unmount();
+
+  call.mockImplementation(async (method: string) => {
+    if (method === 'files.inspect') return { files: [{ path: '/tmp/big.mp4', name: 'big.mp4', size: 35 * 1024 * 1024, isDir: false }] } as never;
+    throw new Error(`unexpected ${method}`);
+  });
+  await open({ name: 'big.mp4', path: '/tmp/big.mp4' });
+  expect(await screen.findByTestId('file-preview-video-confirm')).toBeOnTheScreen();
+  expect(screen.getByText(/isn't supported/i)).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'Copy path' }));
+  expect(copy).toHaveBeenCalledWith('/tmp/big.mp4');
   call.mockRestore();
 });
