@@ -41,6 +41,7 @@
     "expo-build-properties": "catalog:native",
     "expo-status-bar": "catalog:native",
     "expo-splash-screen": "catalog:native",
+    "expo-video": "catalog:native",
     "react": "catalog:native",
     "react-native": "catalog:native",
     "react-native-gesture-handler": "catalog:native",

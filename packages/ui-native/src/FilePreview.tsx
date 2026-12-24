@@ -564,7 +564,11 @@ export function FilePreviewPage({
           markdown={markdown}
           videoPlayer={videoPlayer}
           onViewSource={() => selectMode('source')}
-          onError={message => setRenderErrorState({ key: requestKey, message })}
+          onError={message => {
+            disposeRef.current?.();
+            disposeRef.current = undefined;
+            setRenderErrorState({ key: requestKey, message });
+          }}
           fallback={boundaryFallback}
         />
       ) : null}

@@ -3,6 +3,7 @@ import { HostError } from "@minicode/host";
 import {
   FILE_PREVIEW_AUTO_LOAD_IMAGE_BYTES,
   FILE_PREVIEW_IMAGE_BYTES,
+  FILE_PREVIEW_MEDIA_BYTES,
   FILE_PREVIEW_TEXT_BYTES,
   FILE_PREVIEW_VIDEO_BYTES,
   fileFromReference,
@@ -14,7 +15,7 @@ import {
   resolveFilePreviewLink,
   textOfBase64,
 } from "./filePreview";
-import { imageDisplaySize, sniffImageDimensions, sniffImageMime, type PreviewMediaStorage } from "./filePreviewMedia";
+import { imageDisplaySize, sniffImageDimensions, sniffImageMime, sniffVideoMime, type PreviewMediaStorage } from "./filePreviewMedia";
 
 function unreadable(message: string, reason: string) {
   return new HostError(message, { wire: { code: "bad_request", message, reason, retryable: false, uncertain: false } });
@@ -385,9 +386,135 @@ describe("readFilePreview", () => {
     });
     await expect(readFilePreview({ call: oldDaemon }, { name: "rec.mp4", path: "/tmp/rec.mp4", size: 60 }, "m", undefined, { mediaStorage: storage, allowLargeMedia: true })).rejects.toThrow("Update the daemon on this machine");
 
-    const huge = vi.fn().mockResolvedValue({ files: [{ path: "/tmp/huge.mp4", name: "huge.mp4", size: FILE_PREVIEW_VIDEO_BYTES + 1, isDir: false }] });
-    await expect(readFilePreview({ call: huge }, { name: "huge.mp4", path: "/tmp/huge.mp4" }, "m")).rejects.toThrow(`file_preview_video_bytes=${FILE_PREVIEW_VIDEO_BYTES}, asked for ${FILE_PREVIEW_VIDEO_BYTES + 1}`);
+    const huge = vi.fn().mockResolvedValue({ files: [{ path: "/tmp/huge.mp4", name: "huge.mp4", size: FILE_PREVIEW_MEDIA_BYTES + 1, isDir: false }] });
+    await expect(readFilePreview({ call: huge }, { name: "huge.mp4", path: "/tmp/huge.mp4" }, "m")).rejects.toThrow(`file_preview_media_bytes=${FILE_PREVIEW_MEDIA_BYTES}, asked for ${FILE_PREVIEW_MEDIA_BYTES + 1}`);
     await expect(readFilePreview({ call: huge }, { name: "huge.png", path: "/tmp/huge.png", size: FILE_PREVIEW_IMAGE_BYTES + 1 }, "m")).rejects.toThrow(`file_preview_image_bytes=${FILE_PREVIEW_IMAGE_BYTES}, asked for ${FILE_PREVIEW_IMAGE_BYTES + 1}`);
+    await expect(readFilePreview({ call: huge }, { name: "huge.png", path: "/tmp/huge.png", size: FILE_PREVIEW_MEDIA_BYTES + 1 }, "m", undefined, { mediaStorage: storage })).rejects.toThrow(`file_preview_media_bytes=${FILE_PREVIEW_MEDIA_BYTES}, asked for ${FILE_PREVIEW_MEDIA_BYTES + 1}`);
+    await expect(readFilePreview({ call: huge }, { name: "huge.mp4", blobId: "b-over", size: FILE_PREVIEW_IMAGE_BYTES + 1 }, "m", undefined, { mediaStorage: storage })).rejects.toThrow(`file_preview_blob_bytes=${FILE_PREVIEW_IMAGE_BYTES}, asked for ${FILE_PREVIEW_IMAGE_BYTES + 1}`);
+    expect(huge).not.toHaveBeenCalledWith("files.readBytes", expect.anything(), expect.anything());
+  });
+
+  it("uses purpose 'media' only for confirmed path previews >25 MiB, keeps 'preview' <=25 MiB, handles cancellation and old daemons", async () => {
+    const mp4Head = Buffer.from(makeMp4Bytes(60)).toString("base64");
+    const pngHead = Buffer.from(makePngBytes(320, 240, 60)).toString("base64");
+    const over25 = FILE_PREVIEW_VIDEO_BYTES + 3;
+    const makeSparseStorage = () => {
+      const removed: string[] = [];
+      const aborted: string[] = [];
+      let committed: string | undefined;
+      let written = 0;
+      const storage: PreviewMediaStorage = {
+        createTempFile({ environmentId, extension }) {
+          const uri = `file:///tmp/preview/${environmentId}/big.${extension}`;
+          written = 0;
+          return {
+            uri,
+            writeBase64(chunk) {
+              const pad = chunk.endsWith("==") ? 2 : chunk.endsWith("=") ? 1 : 0;
+              written += (chunk.length / 4) * 3 - pad;
+            },
+            bytesWritten: () => over25,
+            commit() { committed = uri; return uri; },
+            abort() { aborted.push(uri); },
+          };
+        },
+        removeTempFile(uri) { removed.push(uri); },
+      };
+      return { storage, removed, aborted, getCommitted: () => committed, getWritten: () => written };
+    };
+
+    const videoStore = makeSparseStorage();
+    const purposes: string[] = [];
+    const readOver25Video = vi.fn(async (method: string, params: { offset?: number; purpose?: string }) => {
+      if (method === "files.inspect") return { files: [{ path: "/tmp/movie.mp4", name: "movie.mp4", size: over25, isDir: false }] };
+      if (method === "files.stat") return { files: [{ path: "/tmp/movie.mp4", mtimeMs: 77 }] };
+      if (method === "files.readBytes") {
+        purposes.push(params.purpose ?? "");
+        if (params.offset === 0) return { data: mp4Head, offset: 60, size: over25, eof: false };
+        return { data: Buffer.alloc(0).toString("base64"), offset: over25, size: over25, eof: true };
+      }
+      throw new Error(`unexpected ${method}`);
+    });
+    const confirm = await readFilePreview({ call: readOver25Video }, { name: "movie.mp4", path: "/tmp/movie.mp4" }, "m", undefined, { mediaStorage: videoStore.storage });
+    expect(confirm).toEqual({ kind: "video-confirm", mimeType: "video/mp4", size: over25 });
+    expect(purposes).toEqual([]);
+
+    const realChunk = Buffer.from(makeMp4Bytes(60)).toString("base64");
+    const multiPageStore = makeMemoryStorage();
+    const boundaryPurposes: string[] = [];
+    const readExact25 = vi.fn(async (method: string, params: { offset?: number; purpose?: string }) => {
+      if (method === "files.stat") return { files: [{ path: "/tmp/exact.mp4", mtimeMs: 1 }] };
+      if (method === "files.readBytes") {
+        boundaryPurposes.push(params.purpose ?? "");
+        return { data: realChunk, offset: 60, size: 60, eof: true };
+      }
+      throw new Error(`unexpected ${method}`);
+    });
+    const smallVideo = await readFilePreview({ call: readExact25 }, { name: "exact.mp4", path: "/tmp/exact.mp4", size: 60 }, "m", undefined, {
+      mediaStorage: multiPageStore.storage,
+      allowLargeMedia: true,
+    });
+    expect(smallVideo.kind).toBe("video");
+    expect(boundaryPurposes).toEqual(["preview"]);
+    if (smallVideo.kind === "video") smallVideo.dispose?.();
+
+    const imagePurposes: string[] = [];
+    const controller = new AbortController();
+    const readOver25Image = vi.fn(async (method: string, params: { offset?: number; purpose?: string }) => {
+      if (method === "files.inspect") return { files: [{ path: "/tmp/poster.png", name: "poster.png", size: over25, isDir: false }] };
+      if (method === "files.stat") return { files: [{ path: "/tmp/poster.png", mtimeMs: 5 }] };
+      if (method === "files.readBytes") {
+        imagePurposes.push(params.purpose ?? "");
+        controller.abort();
+        return { data: pngHead, offset: 60, size: over25, eof: false };
+      }
+      throw new Error(`unexpected ${method}`);
+    });
+    const imgConfirm = await readFilePreview({ call: readOver25Image }, { name: "poster.png", path: "/tmp/poster.png" }, "m", undefined, { mediaStorage: videoStore.storage });
+    expect(imgConfirm).toEqual({ kind: "image-confirm", mimeType: "image/png", size: over25 });
+    expect(imagePurposes).toEqual([]);
+
+    await expect(readFilePreview({ call: readOver25Image }, { name: "poster.png", path: "/tmp/poster.png" }, "m", controller.signal, {
+      mediaStorage: videoStore.storage,
+      allowLargeMedia: true,
+    })).rejects.toThrow("Preview cancelled");
+    expect(imagePurposes).toEqual(["media"]);
+    expect(videoStore.aborted).toHaveLength(1);
+
+    const oldDaemonPurposes: string[] = [];
+    const oldDaemon = vi.fn(async (method: string, params: { purpose?: string }) => {
+      if (method === "files.stat") return { files: [{ path: "/tmp/movie.mp4", mtimeMs: 1 }] };
+      oldDaemonPurposes.push(params.purpose ?? "");
+      throw unreadable("unknown purpose", "purpose_unknown");
+    });
+    await expect(readFilePreview({ call: oldDaemon }, { name: "movie.mp4", path: "/tmp/movie.mp4", size: over25 }, "m", undefined, {
+      mediaStorage: multiPageStore.storage,
+      allowLargeMedia: true,
+    })).rejects.toThrow("Update the daemon on this machine");
+    expect(oldDaemonPurposes).toEqual(["media"]);
+  });
+
+  it("blocks disguised playlists, reference movies and non-video bytes for both path and uploaded videos", async () => {
+    const hls = new TextEncoder().encode("#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1000\nhttps://evil.invalid/a.ts\n");
+    const dash = new TextEncoder().encode('<MPD xmlns="urn:mpeg:dash:schema:mpd:2011"></MPD>');
+    const pls = new TextEncoder().encode("[playlist]\nFile1=https://evil.invalid/a.mp4\n");
+    const qtRef = new Uint8Array(makeMp4Bytes(48));
+    qtRef.set([0x72, 0x6d, 0x72, 0x61], 24);
+    expect(sniffVideoMime(hls)).toBeNull();
+    expect(sniffVideoMime(dash)).toBeNull();
+    expect(sniffVideoMime(pls)).toBeNull();
+    expect(sniffVideoMime(makePngBytes(32, 32))).toBeNull();
+    expect(sniffVideoMime(qtRef)).toBeNull();
+    expect(sniffVideoMime(makeMp4Bytes(32))).toBe("video/mp4");
+
+    const { storage, aborted } = makeMemoryStorage();
+    const hlsB64 = Buffer.from(hls).toString("base64");
+    const readBlobPlaylist = vi.fn().mockResolvedValue({ data: hlsB64, offset: hls.byteLength, size: hls.byteLength, mimeType: "video/mp4", name: "evil.mp4" });
+    await expect(readFilePreview({ call: readBlobPlaylist }, { name: "evil.mp4", mimeType: "video/mp4", blobId: "b-evil", size: hls.byteLength }, "m", undefined, {
+      mediaStorage: storage,
+      allowLargeMedia: true,
+    })).rejects.toThrow("does not contain playable video data");
+    expect(aborted).toHaveLength(1);
   });
 
   it("reports unsupported video metadata without failing size cap or downloading when video playback is unavailable", async () => {

@@ -21,7 +21,8 @@
     "react-native-reanimated": "catalog:native",
     "react-native-worklets": "catalog:native",
     "react-native-svg": "catalog:native",
-    "expo-localization": "catalog:native"
+    "expo-localization": "catalog:native",
+    "expo-video": "catalog:native"
   },
   "devDependencies": {
     "react": "catalog:native",
@@ -39,6 +40,7 @@
     "@testing-library/react-native": "catalog:native",
     "test-renderer": "catalog:native",
     "react-native-svg": "catalog:native",
-    "expo-localization": "catalog:native"
+    "expo-localization": "catalog:native",
+    "expo-video": "catalog:native"
   }
 }

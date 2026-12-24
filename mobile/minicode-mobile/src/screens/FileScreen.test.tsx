@@ -51,14 +51,20 @@ test('shows Source/Preview switcher for HTML/SVG/MD and supports safe Copy path 
   expect(copy).toHaveBeenCalledWith('/tmp/App.dmg');
   await dmgView.unmount();
 
+  const mp4 = new Uint8Array(60);
+  mp4.set([0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d], 0);
   call.mockImplementation(async (method: string) => {
-    if (method === 'files.inspect') return { files: [{ path: '/tmp/big.mp4', name: 'big.mp4', size: 35 * 1024 * 1024, isDir: false }] } as never;
+    if (method === 'files.inspect') return { files: [{ path: '/tmp/demo.mp4', name: 'demo.mp4', size: 60, isDir: false }] } as never;
+    if (method === 'files.stat') return { files: [{ path: '/tmp/demo.mp4', mtimeMs: 1 }] } as never;
+    if (method === 'files.readBytes') return { data: Buffer.from(mp4).toString('base64'), offset: 60, size: 60, eof: true } as never;
     throw new Error(`unexpected ${method}`);
   });
-  await open({ name: 'big.mp4', path: '/tmp/big.mp4' });
+  const videoView = await open({ name: 'demo.mp4', path: '/tmp/demo.mp4' });
   expect(await screen.findByTestId('file-preview-video-confirm')).toBeOnTheScreen();
-  expect(screen.getByText(/isn't supported/i)).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Copy path' }));
-  expect(copy).toHaveBeenCalledWith('/tmp/big.mp4');
+  expect(copy).toHaveBeenCalledWith('/tmp/demo.mp4');
+  await fireEvent.press(screen.getByRole('button', { name: 'Load video' }));
+  expect(await screen.findByTestId('file-preview-video-view')).toBeOnTheScreen();
+  await videoView.unmount();
   call.mockRestore();
 });

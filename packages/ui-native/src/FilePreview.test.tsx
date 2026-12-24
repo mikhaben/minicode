@@ -1,4 +1,4 @@
-import { FlatList, Linking, StyleSheet, Text } from 'react-native';
+import { AppState, FlatList, Linking, StyleSheet, Text, type AppStateStatus } from 'react-native';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import {
   FILE_PREVIEW_AUTO_LOAD_IMAGE_BYTES,
@@ -9,6 +9,7 @@ import {
 } from '@minicode/core';
 import { HostError } from '@minicode/host';
 import { FilePreviewPage, type FilePreviewPageProps } from './FilePreview';
+import { NativeVideoPlayer } from './VideoFilePreview';
 
 function makePngBytes(width: number, height: number, totalBytes = 64): Uint8Array {
   const bytes = new Uint8Array(Math.max(32, totalBytes));
@@ -213,9 +214,9 @@ test('large images prompt before loading, stream to temp disk with progress/canc
     if (method === 'files.inspect') return { files: [{ path: '/tmp/big.png', name: 'big.png', size: largeSize, isDir: false }] };
     if (method === 'files.stat') return { files: [{ path: '/tmp/big.png', mtimeMs: 1 }] };
     if (method === 'files.readBytes') {
-      if (params.offset === 0) return { data: part1, offset: 45, size: 90, eof: false };
+      if (params.offset === 0) return { data: part1, offset: 45, size: largeSize, eof: false };
       await new Promise<void>(resolve => { releaseSecondPage = resolve; });
-      return { data: part2, offset: 90, size: 90, eof: true };
+      return { data: part2, offset: 90, size: largeSize, eof: false };
     }
     throw new Error(`unexpected ${method}`);
   });
@@ -369,4 +370,84 @@ test('videos without a player show honest unsupported wording and Copy path for 
   expect(call).not.toHaveBeenCalledWith('files.readBytes', expect.anything(), expect.anything());
   await fireEvent.press(screen.getByRole('button', { name: 'Copy path' }));
   expect(onCopyPath).toHaveBeenCalledWith('/tmp/recording.mp4');
+});
+
+test('NativeVideoPlayer plays verified local videos with native controls, no autoplay, background pause, codec error and close cleanup', async () => {
+  const { storage, active, removed } = createFakeStorage();
+  const mp4 = makeMp4Bytes(60);
+  const call = jest.fn(async (method: string) => {
+    if (method === 'files.inspect') return { files: [{ path: '/tmp/clip.mp4', name: 'clip.mp4', size: 60, isDir: false }] };
+    if (method === 'files.stat') return { files: [{ path: '/tmp/clip.mp4', mtimeMs: 1 }] };
+    if (method === 'files.readBytes') return { data: Buffer.from(mp4).toString('base64'), offset: 60, size: 60, eof: true };
+    throw new Error(`unexpected ${method}`);
+  });
+
+  let appStateListener: ((state: AppStateStatus) => void) | undefined;
+  const appStateSpy = jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
+    appStateListener = listener;
+    return { remove: jest.fn() };
+  });
+  try {
+    const view = await render(page(call, { name: 'clip.mp4', path: '/tmp/clip.mp4' }, {
+      mediaStorage: storage,
+      videoPlayer: NativeVideoPlayer,
+      onCopyPath: jest.fn(),
+    }));
+    expect(await screen.findByTestId('file-preview-video-confirm')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Load video' }));
+    const videoView = await screen.findByTestId('file-preview-video-view');
+    expect(videoView.props.nativeControls).toBe(true);
+    expect(videoView.props.contentFit).toBe('contain');
+    expect(videoView.props.allowsPictureInPicture).toBe(false);
+    expect(videoView.props.startsPictureInPictureAutomatically).toBe(false);
+    const player = videoView.props.player as {
+      source: { uri: string; contentType: string };
+      loop: boolean;
+      staysActiveInBackground: boolean;
+      showNowPlayingNotification: boolean;
+      play: jest.Mock;
+      pause: jest.Mock;
+      release: jest.Mock;
+      emit: (event: string, payload: unknown) => void;
+    };
+    expect(player.source.uri).toMatch(/^file:\/\/\/fake\/cache\/file-previews\/m\/\d+\.mp4$/);
+    expect(player.source.contentType).toBe('progressive');
+    expect(player.loop).toBe(false);
+    expect(player.staysActiveInBackground).toBe(false);
+    expect(player.showNowPlayingNotification).toBe(false);
+    expect(player.play).not.toHaveBeenCalled();
+    expect(active.size).toBe(1);
+
+    await act(async () => { appStateListener?.('background'); });
+    expect(player.pause).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      player.emit('statusChange', { status: 'error', error: { message: 'Unsupported codec' } });
+    });
+    expect(await screen.findByText("Couldn't play clip.mp4: Unsupported codec")).toBeOnTheScreen();
+    expect(active.size).toBe(0);
+    expect(removed).toHaveLength(1);
+    expect(player.release).toHaveBeenCalledTimes(1);
+    await view.unmount();
+  } finally {
+    appStateSpy.mockRestore();
+  }
+});
+
+test('NativeVideoPlayer refuses non-file and playlist URIs before touching native playback', async () => {
+  const onError = jest.fn();
+  const remote = await render(
+    <NativeVideoPlayer uri="https://evil.invalid/stream.mp4" mimeType="video/mp4" name="stream.mp4" size={60} autoplay={false} onError={onError} />,
+  );
+  expect(screen.queryByTestId('file-preview-video-view')).not.toBeOnTheScreen();
+  expect(onError).toHaveBeenCalledWith('Only local video files can be played.');
+  await remote.unmount();
+
+  onError.mockClear();
+  const playlist = await render(
+    <NativeVideoPlayer uri="file:///tmp/evil.m3u8" mimeType="video/mp4" name="evil.m3u8" size={60} autoplay={false} onError={onError} />,
+  );
+  expect(screen.queryByTestId('file-preview-video-view')).not.toBeOnTheScreen();
+  expect(onError).toHaveBeenCalledWith('Only local video files can be played.');
+  await playlist.unmount();
 });

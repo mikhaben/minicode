@@ -68,6 +68,7 @@ catalogs:
     "expo-splash-screen": "57.0.9"
     "expo-status-bar": "57.0.1"
     "expo-task-manager": "57.0.21"
+    "expo-video": "57.0.5"
     "jest": "29.7.0"
     "jest-expo": "57.0.5"
     "markdown-it": "14.1.0"
