@@ -205,7 +205,7 @@ function Bubble({ id, label, drag, plays, over, onOpen, faceStyle, children }: {
     <Animated.View entering={plays ? grow : undefined} exiting={plays && id !== 'agent-bubble' ? shrink : undefined}>
       <Animated.View testID={id} accessible accessibilityRole="button" accessibilityLabel={label} accessibilityActions={[{ name: 'activate' }]} onAccessibilityAction={activate}
         style={[styles.bubble, press]}>
-        <Frosted tone="toast" radius={HEIGHT / 2} style={[styles.face, faceStyle]}>{children}</Frosted>
+        <Frosted tone="toast" radius={HEIGHT / 2} style={StyleSheet.compose(styles.face, faceStyle)}>{children}</Frosted>
         {over}
       </Animated.View>
     </Animated.View>
