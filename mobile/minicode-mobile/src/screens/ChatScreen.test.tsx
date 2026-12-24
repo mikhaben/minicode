@@ -3,6 +3,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import '../app/runtime';
 import { Profiler } from 'react';
 import { ScrollView } from 'react-native';
+import { KeyboardController, KeyboardEvents } from 'react-native-keyboard-controller';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import { Gesture, type PanGesture, type TapGesture } from 'react-native-gesture-handler';
@@ -13,15 +14,19 @@ import { CONNECTING_SHOWN_AFTER_MS, harnessAccess, type SessionRow } from '@mini
 import App from '../../App';
 import { navigationRef } from '../app/AppNavigator';
 import { disposeMachineData } from '../data/sourceData';
+import { saveTranscript } from '../data/transcriptCache';
+import { hashString } from '../data/storeKit';
 import { loadPrefsSync, prefsSnapshot, updatePrefs } from '../data/prefs';
 import { DEMO } from '../testing/chat';
 import { launchChat } from '../testing/chatWorld';
+import { fakeFileSystem } from '../testing/fakeFileSystem';
 import { counted, presentSheets, settle } from '../testing/home';
 import { serveDemo } from '../testing/machines';
 import { renderCounter } from '../testing/renderCount';
 import { presentedSheets } from '@minicode/modals/testing';
 import { closeSheet } from '../sheets/sheetContext';
 import type { ComposerSheets } from '../chat/Composer';
+import { crafted } from '../chat/chat.fixture';
 
 let mockFreeze: { value: boolean };
 let mockSheets: ComposerSheets;
@@ -89,6 +94,58 @@ test('the owner can set this chat’s fallback model, turn it off, and return to
   expect(world.called('sessions.update').at(-1)?.params).toMatchObject({ sessionId: 'session-rich', fallbackModels: null });
 });
 
+test('opening a saved feed from Home reads its transcript once and its details open during live sync', async () => {
+  const world = await launchChat();
+  const cached = crafted();
+  cached.projectId = ATLAS;
+  cached.session.id = 'session-7';
+  cached.session.title = 'Saved Atlas feed';
+  saveTranscript(DEMO, { session: cached, cursor: 'saved-atlas' });
+  const file = `${fakeFileSystem.roots.cache}transcripts/${hashString(DEMO)}/${hashString(cached.session.id)}.json`;
+  const reads = () => fakeFileSystem.operations().filter(item => item.op === 'read' && item.uri === file).length;
+  const before = reads();
+  const row = screen.getByRole('button', { name: /^Review atlas-api · 7, / });
+  await fireEvent(row, 'pressIn');
+  await fireEvent.press(row);
+  await fireEvent(row, 'pressOut');
+  expect(screen.getByRole('button', { name: 'Session details' })).toHaveProp('accessibilityHint', 'Saved Atlas feed');
+  expect(reads() - before).toBe(1);
+  await fireEvent.press(screen.getByRole('button', { name: 'Session details' }));
+  await presentSheets();
+  expect(presentedSheets()).toHaveLength(1);
+  expect(navigationRef.getCurrentRoute()).toMatchObject({ name: 'Chat', params: { sessionId: 'session-7' } });
+  await act(async () => closeSheet());
+  await settle(world.scheduler);
+  expect(screen.getByTestId('transcript')).toBeOnTheScreen();
+});
+
+test('Session actions opens while its reminder loads and honours a Remind me tap during the read', async () => {
+  const world = await launchChat();
+  await world.openChat('session-rich');
+  const dueAt = world.scheduler.now() + 60_000;
+  await world.source.call('reminders.set', { sessionId: 'session-rich', dueAt });
+  const rows = await world.source.call('reminders.list', {});
+  let read!: () => void;
+  const pending = new Promise<typeof rows>(resolve => { read = () => resolve(rows); });
+  const reminders = jest.spyOn(world.source, 'call').mockImplementationOnce(() => pending);
+  try {
+    const button = screen.getByRole('button', { name: 'Session actions' });
+    const before = world.called('reminders.list').length;
+    await fireEvent.press(button);
+    await fireEvent.press(button);
+    await presentSheets();
+    expect(presentedSheets()).toHaveLength(1);
+    expect(world.called('reminders.list')).toHaveLength(before + 1);
+    await fireEvent.press(screen.getByRole('button', { name: 'Remind me' }));
+    expect(presentedSheets()).toHaveLength(1);
+    await act(async () => { read(); });
+    await presentSheets();
+    await fireEvent.press(screen.getByRole('button', { name: 'Clear reminder' }));
+    await settle(world.scheduler);
+    expect(world.called('reminders.clear').at(-1)?.params).toEqual({ sessionId: 'session-rich', expectedDueAt: dueAt });
+  } finally { reminders.mockRestore(); }
+});
+
 test.each(['ordinary', 'after-close'] as const)('a %s chat request closed before presentation releases only its own freeze', async kind => {
   const world = await launchChat();
   await world.openChat('session-2');
@@ -120,10 +177,35 @@ test.each(['ordinary', 'after-close'] as const)('a duplicate %s request cannot u
   expect(mockFreeze.value).toBe(false);
 });
 
-test('the attach flow waits for dismissal before opening the native file picker', async () => {
+test('closing a pushed sheet keeps the original frozen and leaving chat clears the stack', async () => {
+  const world = await launchChat();
+  await world.openChat('session-2');
+  await act(async () => { void openAccess(); });
+  await presentSheets();
+  const original = presentedSheets()[0];
+  const pushAttach = async () => {
+    await act(async () => { void mockSheets.open('attach', { mcp: false }, 'push'); });
+    await presentSheets();
+    expect(presentedSheets()).toHaveLength(2);
+    expect(presentedSheets()[0]).toBe(original);
+    expect(mockFreeze.value).toBe(true);
+  };
+  await pushAttach();
+  await act(async () => closeSheet());
+  expect(presentedSheets()).toEqual([original]);
+  expect(mockFreeze.value).toBe(true);
+  await pushAttach();
+  await act(async () => navigationRef.navigate('Notes'));
+  expect(presentedSheets()).toHaveLength(0);
+  expect(mockFreeze.value).toBe(false);
+});
+
+test.each(['closed', 'hiding'] as const)('the attach flow waits for dismissal before opening the native file picker with the keyboard %s', async keyboard => {
   const picker = jest.spyOn(DocumentPicker, 'getDocumentAsync').mockResolvedValue({ canceled: true, assets: null });
   const world = await launchChat();
   await world.openChat('session-2');
+  const visible = jest.mocked(KeyboardController.isVisible).mockReturnValue(keyboard === 'hiding');
+  const events = jest.mocked(KeyboardEvents.addListener).mockClear();
   await fireEvent.press(screen.getByRole('button', { name: 'Attach' }));
   await presentSheets();
   const sheet = presentedSheets()[0];
@@ -131,8 +213,15 @@ test('the attach flow waits for dismissal before opening the native file picker'
   sheet.dismiss.mockImplementation(() => {});
   await fireEvent.press(screen.getByRole('button', { name: 'Files' }));
   expect(picker).not.toHaveBeenCalled();
-  expect(mockFreeze.value).toBe(true);
+  expect(mockFreeze.value).toBe(keyboard === 'closed');
   await act(async () => finish());
+  if (keyboard === 'hiding') {
+    expect(picker).not.toHaveBeenCalled();
+    visible.mockReturnValue(false);
+    await act(async () => {
+      for (const [event, listener] of events.mock.calls) if (event === 'keyboardDidHide') listener(KeyboardController.state());
+    });
+  }
   expect(mockFreeze.value).toBe(false);
   expect(picker).toHaveBeenCalledTimes(1);
   picker.mockRestore();
@@ -497,6 +586,19 @@ test('a heavy 88-prompt 22-agent chat keeps fetched history scrollable while Rec
     await fireEvent(list, 'contentSizeChange', 375, 1700);
     await settle(scheduler);
     expect(screen.getByTestId('prompt-bubble').props.accessibilityLabel).toBe('Your messages, 88');
+    const visible = jest.mocked(KeyboardController.isVisible).mockReturnValue(true);
+    const events = jest.mocked(KeyboardEvents.addListener).mockClear();
+    await act(async () => { fireGestureHandler<TapGesture>(getByGestureTestId('prompt-bubble tap')); });
+    await presentSheets();
+    expect(presentedSheets()).toHaveLength(1);
+    expect(screen.getByRole('button', { name: /^Prompt 87:/ })).toBeOnTheScreen();
+    expect(mockFreeze.value).toBe(false);
+    await act(async () => closeSheet());
+    visible.mockReturnValue(false);
+    await act(async () => {
+      for (const [event, listener] of events.mock.calls) if (event === 'keyboardDidHide') listener(KeyboardController.state());
+    });
+    expect(mockFreeze.value).toBe(false);
 
     await fireEvent(list, 'scrollBeginDrag');
     for (let step = 0; step < 5; step++) {

@@ -43,11 +43,12 @@ import { ComposerField, useDraftInsert } from './ComposerField';
 import { AnswerField } from './AnswerField';
 import { AttachmentRow, useRowEndFit } from './attachments/AttachmentRow';
 import { ClearOverComposer } from './ClearOverComposer';
-import { readyAttachments, sentUploads, useAttach, useUploads, type OpenSheet } from './attachments/useUploads';
+import { readyAttachments, sentUploads, useAttach, useUploads } from './attachments/useUploads';
 import { heldMessages, heldPlace } from './turns';
 import { askingHold, fileSource, keepQueuedVersion, patchQueuedEdit, queuedEditDraftKey, queuedEditOf, queuedEditResult, setQueuedEdit, trackHold, useQueuedEdit, type QueuedEdit, type QueuedEditResult } from './queuedEdits';
 import { GONE_NOTICE, QueuedEditNotice } from './QueuedEditNotice';
 import { FrostedPill } from '../ui/FrostedPill';
+import type { SheetKind, SheetProps, SheetResult } from '../sheets/sheetContext';
 
 
 /** `cwd` is the folder the session works in, its worktree's when it has one. */
@@ -129,7 +130,7 @@ export type ComposerSheets = {
   effort: (props: { model: AgentModel; settings: Record<string, string>; onChange: (settings: Record<string, string>) => void }) => void;
   access: (props: AccessSheetProps) => Promise<AccessMode | undefined>;
   /** The attach flow's sheets; resolves once the sheet has closed. */
-  open: OpenSheet;
+  open: <K extends SheetKind>(kind: K, props: SheetProps<K>, stackBehavior?: 'push') => Promise<SheetResult<K> | undefined>;
   /** Attach › Objective: the objectives sheet, or a new objective while the session has none. */
   objective: () => void;
 };
@@ -718,7 +719,8 @@ export function Composer({ editing, listed = false, onEditDone, onAccepted, shee
     const edit = queuedEditOf(machineKey, sessionId);
     if (!edit || sheetOpen.current || edit.inField) return;
     sheetOpen.current = true;
-    const decided = await sheets.open('queued-edit', { machineKey, sessionId, queueId: edit.queueId, decide: result => settleEdit(edit.queueId, result) });
+    const decided = await sheets.open('queued-edit', { machineKey, sessionId, queueId: edit.queueId, decide: result => settleEdit(edit.queueId, result),
+      openAttachment: (kind, props) => sheets.open(kind, props, 'push') });
     sheetOpen.current = false;
     const left = queuedEditOf(machineKey, sessionId);
     if (decided || left?.queueId !== edit.queueId || left.saving || !stillQueued(edit.queueId)) return;

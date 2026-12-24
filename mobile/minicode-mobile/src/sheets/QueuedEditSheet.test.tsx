@@ -51,7 +51,7 @@ async function sheet(hold: EditHold = held, decide = jest.fn(async (_result: Que
   const session = openSession('session-2');
   const resolve = jest.fn();
   const view = await render(<ChatHarness sessionId="session-2">
-    <QueuedEditSheet machineKey={DEMO} sessionId="session-2" queueId="q2" decide={decide} data={undefined} resolve={resolve} />
+    <QueuedEditSheet machineKey={DEMO} sessionId="session-2" queueId="q2" decide={decide} openAttachment={openSheetUntilClosed} data={undefined} resolve={resolve} />
   </ChatHarness>);
   await settle(scheduler);
   /** Ends this sheet before the next one in the same test. */
