@@ -19,11 +19,11 @@ const sameRows = (a: readonly SessionRow[], b: readonly SessionRow[]) => a.lengt
  * previous one keeps the previous value, so the reader skips list changes outside its part, such as
  * another session streaming. `read` must be memoized: a new one reads again.
  */
-function useSessionsPart<T>(machine: MachineKey, read: (sessions: readonly SessionRow[]) => T, isEqual: (a: T, b: T) => boolean): T {
+function useSessionsPart<T>(machine: MachineKey, read: (sessions: readonly SessionRow[]) => T, isEqual: (a: T, b: T) => boolean, includeRoots = false): T {
   const index = useSessionIndex(machine);
   const last = useRef<{ sessions: readonly SessionRow[]; read: typeof read; value: T }>(undefined);
   return useSyncExternalStore(index.subscribe, () => {
-    const sessions = index.getSessions();
+    const sessions = includeRoots ? index.getSessions() : index.getAttachedSessions();
     const known = last.current;
     if (known && known.sessions === sessions && known.read === read) return known.value;
     const value = read(sessions);
@@ -80,7 +80,7 @@ export function useAgentMembers(machine: MachineKey, rootId: string, extra: read
     // `descendantsOf` returns the rows it was given.
     const agents = descendantsOf(sessions, rootId) as SessionRow[];
     return { agents, driven: sessions.filter(row => extra.includes(row.id) && row.id !== rootId && !agents.includes(row)) };
-  }, [rootId, extra]), (a, b) => sameRows(a.agents, b.agents) && sameRows(a.driven, b.driven));
+  }, [rootId, extra]), (a, b) => sameRows(a.agents, b.agents) && sameRows(a.driven, b.driven), extra.length > 0);
 }
 
 /**

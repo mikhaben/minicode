@@ -113,9 +113,9 @@ export function startTurn(summary: SessionRow, at: number): SessionRow {
  * `session` topic gets what the test delivers. `upsert` pushes a list row into its project's
  * `sessions.list`, as the daemon's flush does; a served session can be listed that way too.
  */
-export async function launchJourney(served: Record<string, HostSession> = {}) {
+export async function launchJourney(served: Record<string, HostSession> = {}, scenario: 'demo' | 'stress' = 'demo') {
   const scheduler = createManualScheduler();
-  const source = createMockHost({ scenario: 'demo', scheduler });
+  const source = createMockHost({ scenario, scheduler });
   const recorded = counted(source);
   const sessions = new Map<string, Set<SubscriptionHandlers<'session'>>>();
   const lists = new Map<string, Set<SubscriptionHandlers<'sessions.list'>>>();
@@ -169,8 +169,8 @@ export async function launchJourney(served: Record<string, HostSession> = {}) {
      * screens tall, so its window stays at the first fill as on a device instead of growing to
      * every turn (Jest fires no layout of its own).
      */
-    async openChat(sessionId: string) {
-      await act(async () => { navigationRef.navigate('Chat', { machine: DEMO, sessionId, projectId: PROJECT }); });
+    async openChat(sessionId: string, projectId = PROJECT) {
+      await act(async () => { navigationRef.navigate('Chat', { machine: DEMO, sessionId, projectId }); });
       await settle(scheduler);
       const list = screen.queryByTestId('transcript');
       if (list) {
