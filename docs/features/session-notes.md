@@ -9,7 +9,8 @@ Native blocking questions (Claude's AskUserQuestion, Codex's request_user_input 
 - `sticky-cli`: the session's own agent adds, resolves and lists its sticky notes, in every agent mode, and never reaches another session's.
 - `sticky-respond`: the user answers a question (a suggested choice, several for a `--multiSelect` question, their own words, files, or several of these), approves a decision (optionally with a reason) or changes it (with text, files or both). On desktop, files are pasted, dropped or picked in the open Other or Change field, as in a native question's; the phone's card takes none yet. The response is delivered to the session in the same transaction that closes the sticky note.
 - `sticky-dismiss`: the user closes any open sticky note without a response; the agent is told nothing, and `sticky list --all` shows it as dismissed.
-- `sticky-row`: while a question or decision is open, the session's list row says so (`openAsk`), so the desktop rail, its tab, the Dock badge and iPhone Home show it as waiting for you although its agent works on. On Minicode desktop, a background session with an open question or decision also shows a top-right in-app notice (following focused-conversation and project notification rules) unless "Suppress async question and decision notifications" is enabled in Settings > General > Alerts. It sends no OS notification or push.
+- `sticky-row`: while a question or decision is open, the session's list row says so (`openAsk`), so the desktop rail, its tab, the Dock badge and iPhone Home show it as waiting for you although its agent works on.
+- `sticky-notice`: Minicode desktop shows one top-right alert per background session for its oldest open question or decision, subject to project notification rules. **Open session** takes you to the conversation. Closing the alert leaves the question open. **Settings > General > Alerts > Suppress async question and decision notifications** is off by default. Turning it on hides these in-app alerts and keeps sidebar badges and blocking requests visible. Sticky notes send no OS notification or push.
 - `sticky-live`: clients follow one session's sticky notes and see every change, whoever made it.
 
 ## How a user gets there
@@ -44,7 +45,11 @@ Preconditions: synthetic isolated data and the fake harness; never add sticky no
 
 Automated: [backend sticky-note cases](../../backend/server/tests/it/flow/agents/sticky.rs), run with the focused filter `MINICODE_TEST=1 cargo nextest run --workspace --locked --no-tests fail -E 'test(~flow::agents::sticky)'` from `backend/`. They cover each kind, the live topic, a response that steers a running turn and one that starts an idle turn, idempotent repeats, dismissal and agent resolution, each limit, another session and MiniBot being refused, and sticky notes and delivery across a daemon restart. The [ownership probes](../../backend/server/tests/it/ownership/probes.rs) check that another app's sticky notes answer like unknown ones.
 
+From `desktop/`, run `heavy -- cargo nextest run --locked -p minicode-native --lib --no-tests fail -E 'test(async_ask) | test(notice::cards::approvals::) | test(workspace::flow::notice_tests::)'` to check the desktop alert, session navigation, dismissal, project rules and suppression preference.
+
 ## Gotchas
+
+- The session list identifies the oldest open question or decision by kind and title. If you hide its alert and the next item has the same kind and title, the alert can stay hidden until the list reports a different item or no open question or decision.
 
 - On Minicode iOS, the [notes feed](../../mobile/minicode-mobile/src/features/pins/feed.ts) checks `sessionNotes.list` if live updates end with `not_found`. An empty result or a machine without either endpoint leaves the task sheet alone when there are no saved results. A missing session or a connection failure keeps the last notes visible and offers Retry. The [feed tests](../../mobile/minicode-mobile/src/features/pins/feed.test.ts) exercise these cases with a synthetic machine.
 
