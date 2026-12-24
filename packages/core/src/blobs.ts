@@ -12,7 +12,7 @@ export async function readBlob(
     signal?: AbortSignal;
     size?: number;
     accept?: (mimeType: string) => boolean;
-    onPage?: (chunk: string, offset: number) => void;
+    onPage?: (chunk: string, offset: number, size: number) => void;
   },
 ): Promise<{ name: string; mimeType: string; size: number; chunks: string[] }> {
   let offset = 0;
@@ -38,7 +38,7 @@ export async function readBlob(
     size = page.size;
     mimeType = page.mimeType;
     if (bytes > 0) {
-      if (params.onPage) params.onPage(page.data, offset);
+      if (params.onPage) params.onPage(page.data, offset, page.size);
       else chunks.push(page.data);
     }
     offset = page.offset;

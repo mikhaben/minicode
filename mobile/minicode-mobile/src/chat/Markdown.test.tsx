@@ -380,21 +380,34 @@ test('local file URLs and reference definitions open the session preview, never 
     ].join('\n\n')} />);
     await fireEvent.press(screen.getByText('main.rs'));
     await fireEvent.press(screen.getByText('config.json'));
-    expect(open.mock.calls).toEqual([['/My Project/src/main.rs'], ['/repo/config.json']]);
+    expect(open.mock.calls).toEqual([['/My Project/src/main.rs', { line: 2 }], ['/repo/config.json', { line: 11 }]]);
     expect(web).not.toHaveBeenCalled();
     expect(screen.getAllByRole('link')).toHaveLength(2);
   } finally { web.mockRestore(); }
 });
 
-test('file references in selectable text use their file icons and open the paths without source positions', async () => {
+test('file references in selectable text use their file icons and open paths with source positions', async () => {
   const open = jest.fn();
   await render(<LinkedReply open={open} text={'[**main.rs**](src/main.rs#L4) and `ui/view.tsx:8:2` and /repo/test.py:9. See [`Cargo.toml`](crates/Cargo.toml).'} />);
   for (const type of ['rust', 'react_ts', 'python', 'toml']) {
     expect(screen.getByTestId(`file-mark-${type}`, { includeHiddenElements: true })).toBeOnTheScreen();
   }
   for (const label of ['main.rs', 'ui/view.tsx:8:2', '/repo/test.py:9', 'Cargo.toml']) await fireEvent.press(screen.getByText(label));
-  expect(open.mock.calls).toEqual([['/workspace/src/main.rs'], ['ui/view.tsx'], ['/repo/test.py'], ['/workspace/crates/Cargo.toml']]);
+  expect(open.mock.calls).toEqual([['/workspace/src/main.rs', { line: 4 }], ['ui/view.tsx', { line: 8, column: 2 }], ['/repo/test.py', { line: 9 }], ['/workspace/crates/Cargo.toml']]);
   expect(screen.getByText(/\. See /).props.accessibilityActions).toHaveLength(4);
+});
+
+test('local video and spaced paths in selectable replies route to the session file preview', async () => {
+  const open = jest.fn();
+  await render(<LinkedReply open={open} text={'Saved /Users/me/Movies/demo.mp4 and `docs/My Guide.md:5` and [clip](file:///Users/me/My%20Videos/clip.mov).'} />);
+  await fireEvent.press(screen.getByText('/Users/me/Movies/demo.mp4'));
+  await fireEvent.press(screen.getByText('docs/My Guide.md:5'));
+  await fireEvent.press(screen.getByText('clip'));
+  expect(open.mock.calls).toEqual([
+    ['/Users/me/Movies/demo.mp4'],
+    ['docs/My Guide.md', { line: 5 }],
+    ['/Users/me/My Videos/clip.mov'],
+  ]);
 });
 
 test('compact work items fit side by side and readable link text keeps its original characters', async () => {

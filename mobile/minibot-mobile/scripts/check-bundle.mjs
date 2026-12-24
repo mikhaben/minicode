@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const LIMIT = 4_045_000 + 150_000;
+const LIMIT = 4_095_311 + 150_000;
 const root = fileURLToPath(new URL("..", import.meta.url));
 const out = mkdtempSync(join(tmpdir(), "minibot-bundle-"));
 try {

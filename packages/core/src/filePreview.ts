@@ -1,42 +1,192 @@
-import { HostError, type HostDataSource } from "@minicode/host";
-import { attachmentMime } from "./attachments";
+import { HostError } from "@minicode/host";
+import { attachmentExtension, attachmentMime } from "./attachments";
 import { readBlob } from "./blobs";
-import { joinPath } from "./paths";
+import {
+  readMediaToDisk,
+  type FilePreviewProgress,
+  type ImageDimensions,
+  type PreviewHost,
+  type PreviewMediaStorage,
+} from "./filePreviewMedia";
+import { joinPath, resolveWorkspaceFileReference } from "./paths";
 
-/** A file a phone can open: an uploaded blob, or a path on the machine. */
-export type FilePreviewFile = { name: string; mimeType?: string; size?: number; blobId?: string | null; path?: string | null };
-export type FilePreviewKind = "image" | "markdown" | "text";
-export type FilePreview = { kind: "image"; uri: string } | { kind: "markdown" | "text"; text: string } | { kind: "binary" | "non-utf8"; size: number };
+export type FilePreviewLocation = { line: number; column?: number };
 
-/** The machine's upload cap (backend `blobs.rs`) and `files.readBytes`' preview limit (`files/read.rs`), so no image it holds as a preview is refused. */
+export type FilePreviewFile = {
+  name: string;
+  mimeType?: string;
+  size?: number;
+  blobId?: string | null;
+  path?: string | null;
+  line?: number;
+  column?: number;
+};
+
+export type FilePreviewKind = "image" | "video" | "markdown" | "svg" | "html" | "text" | "unsupported";
+export type SwitchablePreviewFormat = "markdown" | "svg" | "html";
+export type FilePreviewViewMode = "preview" | "source";
+
+export type FilePreview =
+  | { kind: "image"; uri: string; mimeType?: string; size?: number; dimensions?: ImageDimensions; dispose?: () => void }
+  | { kind: "image-confirm"; mimeType: string; size: number }
+  | { kind: "video"; uri: string; mimeType: string; size: number; dispose?: () => void }
+  | { kind: "video-confirm"; mimeType: string; size?: number }
+  | { kind: "markdown" | "svg" | "html" | "text"; text: string }
+  | { kind: "binary" | "non-utf8"; size: number }
+  | { kind: "unsupported"; label: string; size?: number };
+
+export type ReadFilePreviewOptions = {
+  mediaStorage?: PreviewMediaStorage;
+  allowLargeMedia?: boolean;
+  onProgress?: (progress: FilePreviewProgress) => void;
+};
+
 export const FILE_PREVIEW_IMAGE_BYTES = 20 * 1024 * 1024;
-/** The machine's `files.readText` limit (backend `files/read.rs` TEXT), so a blob and a path open alike. */
+export const FILE_PREVIEW_AUTO_LOAD_IMAGE_BYTES = 8 * 1024 * 1024;
 export const FILE_PREVIEW_TEXT_BYTES = 8 * 1024 * 1024;
+export const FILE_PREVIEW_VIDEO_BYTES = 25 * 1024 * 1024;
 
-const IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/gif", "image/webp", "image/heic", "image/heif"]);
-const MARKDOWN_NAME = /\.(md|markdown|mdx)$/i;
+const IMAGE_TYPES = new Set([
+  "image/png", "image/jpeg", "image/gif", "image/webp", "image/heic", "image/heif", "image/avif", "image/bmp", "image/x-icon",
+]);
+
+const VIDEO_MIME_BY_EXT: Readonly<Record<string, string>> = {
+  mp4: "video/mp4", m4v: "video/mp4", mov: "video/quicktime", webm: "video/webm", ogv: "video/ogg",
+  avi: "video/x-msvideo", mkv: "video/x-matroska", mpg: "video/mpeg", mpeg: "video/mpeg", "3gp": "video/3gpp", "3g2": "video/3gpp2",
+};
+
+const UNSUPPORTED_GROUPS: readonly [string, string][] = [
+  ["Disk image", "dmg iso img"],
+  ["Installer package", "pkg msi"],
+  ["Executable", "exe"],
+  ["Application", "app"],
+  ["Android package", "apk"],
+  ["iOS app archive", "ipa"],
+  ["Package archive", "deb rpm"],
+  ["Archive", "zip tar gz tgz bz2 xz rar 7z"],
+  ["PDF document", "pdf"],
+  ["Word document", "doc docx"],
+  ["Spreadsheet", "xls xlsx"],
+  ["Presentation", "ppt pptx"],
+  ["Audio file", "mp3 wav m4a aac ogg flac"],
+  ["WebAssembly binary", "wasm"],
+  ["SQLite database", "sqlite sqlite3"],
+  ["Database file", "db"],
+  ["Binary library", "dylib so dll"],
+];
+const UNSUPPORTED_BY_EXT = new Map<string, string>(
+  UNSUPPORTED_GROUPS.flatMap(([label, exts]) => exts.split(" ").map((ext): [string, string] => [ext, label])),
+);
+
+const DEFAULT_VIEW_MODE: Readonly<Record<SwitchablePreviewFormat, FilePreviewViewMode>> = {
+  markdown: "preview",
+  html: "preview",
+  svg: "source",
+};
+const sessionViewModes = new Map<SwitchablePreviewFormat, FilePreviewViewMode>();
 
 export function isSvgFile(name: string, mimeType?: string | null): boolean {
   return /\.svg$/i.test(name) || attachmentMime(name, mimeType) === "image/svg+xml";
 }
 
+function videoMimeForPath(name: string, mimeType?: string | null): string | null {
+  const fromExt = VIDEO_MIME_BY_EXT[attachmentExtension(name)];
+  if (fromExt) return fromExt;
+  return mimeType?.toLowerCase().startsWith("video/") ? mimeType.toLowerCase() : null;
+}
+
+function unsupportedFileLabel(name: string, mimeType?: string | null): string | undefined {
+  const fromExt = UNSUPPORTED_BY_EXT.get(attachmentExtension(name));
+  if (fromExt) return fromExt;
+  const norm = mimeType?.toLowerCase();
+  if (norm === "application/pdf") return "PDF document";
+  if (norm === "application/zip" || norm === "application/gzip" || norm === "application/x-tar") return "Archive";
+  return norm?.startsWith("audio/") ? "Audio file" : undefined;
+}
+
 export function filePreviewKind(name: string, mimeType?: string | null): FilePreviewKind {
   const mime = attachmentMime(name, mimeType);
-  if (isSvgFile(name, mime)) return "text";
+  if (isSvgFile(name, mime)) return "svg";
+  if (/\.(html|htm)$/i.test(name) || mime === "text/html") return "html";
+  if (/\.(md|markdown|mdx)$/i.test(name) || mime === "text/markdown") return "markdown";
+  if (videoMimeForPath(name, mime)) return "video";
   if (IMAGE_TYPES.has(mime)) return "image";
-  if (MARKDOWN_NAME.test(name)) return "markdown";
+  if (unsupportedFileLabel(name, mime)) return "unsupported";
   return "text";
 }
 
-/** The file an agent's inline `path` names, relative to the session's folder. */
-export function fileFromReference(reference: string, cwd: string): FilePreviewFile {
-  const path = reference.startsWith("/") || reference.startsWith("~") ? reference : joinPath(cwd, reference);
-  return { name: reference.split("/").pop() ?? reference, path };
+export function switchablePreviewFormat(kind: FilePreviewKind): SwitchablePreviewFormat | undefined {
+  return kind === "markdown" || kind === "svg" || kind === "html" ? kind : undefined;
 }
 
-const BASE64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-const SEXTETS = new Map([...BASE64].map((char, index) => [char, index]));
-/** UTF-8 text from base64 pages, each whole; a broken sequence reads as U+FFFD, for a file that wasn't text after all. */
+export function initialFilePreviewMode(format: SwitchablePreviewFormat, options?: { line?: number }): FilePreviewViewMode {
+  if (options?.line !== undefined && Number.isSafeInteger(options.line) && options.line > 0) return "source";
+  return sessionViewModes.get(format) ?? DEFAULT_VIEW_MODE[format];
+}
+
+export function rememberFilePreviewMode(format: SwitchablePreviewFormat, mode: FilePreviewViewMode): void {
+  sessionViewModes.set(format, mode);
+}
+
+export function resetFilePreviewSessionModes(): void {
+  sessionViewModes.clear();
+}
+
+export function parseFileReferenceLocation(reference: string): { path: string; location?: FilePreviewLocation } {
+  const trimmed = reference.trim();
+  const match = trimmed.match(/(?::(\d+)(?::(\d+))?|#L(\d+)(?:-L\d+)?)$/);
+  if (!match) return { path: trimmed };
+  const line = Number(match[1] ?? match[3]);
+  const column = match[2] ? Number(match[2]) : undefined;
+  const location = Number.isSafeInteger(line) && line > 0
+    ? { line, ...(column && Number.isSafeInteger(column) && column > 0 ? { column } : {}) }
+    : undefined;
+  return { path: trimmed.slice(0, match.index), ...(location ? { location } : {}) };
+}
+
+export function resolveFilePreviewLink(href: string, cwd?: string): { path: string; navigation?: FilePreviewLocation } | undefined {
+  const trimmed = href.trim();
+  if (/^file:\/\//i.test(trimmed)) {
+    const rest = trimmed.slice("file://".length);
+    if (!rest.startsWith("/") && !rest.toLowerCase().startsWith("localhost/")) return undefined;
+  }
+  const resolved = resolveWorkspaceFileReference(trimmed, cwd);
+  if (resolved) return resolved;
+  if (!trimmed.startsWith("~/")) return undefined;
+  const parsed = parseFileReferenceLocation(trimmed);
+  let path = parsed.path;
+  try { path = decodeURIComponent(path); } catch {}
+  path = path.replace(/\\ /g, " ");
+  if (!path.startsWith("~/") || path.includes("://") || path.includes("\0")) return undefined;
+  return { path, ...(parsed.location ? { navigation: parsed.location } : {}) };
+}
+
+export function fileFromReference(reference: string, cwd: string, explicitLocation?: FilePreviewLocation): FilePreviewFile {
+  const parsed = parseFileReferenceLocation(reference);
+  let value = parsed.path;
+  const location = explicitLocation ?? parsed.location;
+  const isFileUrl = /^file:\/\//i.test(value);
+  if (isFileUrl) {
+    value = value.slice("file://".length);
+    if (value.toLowerCase().startsWith("localhost/")) value = value.slice("localhost".length);
+  }
+  if (isFileUrl || /%[0-9a-fA-F]{2}/.test(value)) {
+    try { value = decodeURIComponent(value); } catch {}
+  }
+  value = value.replace(/\\ /g, " ");
+  const path = value.startsWith("/") || value.startsWith("~") || value.startsWith("remote://")
+    ? value
+    : cwd ? joinPath(cwd, value) : value;
+  const name = path.replace(/\/+$/, "").split("/").pop() || path;
+  return {
+    name,
+    path,
+    ...(location ? { line: location.line, ...(location.column ? { column: location.column } : {}) } : {}),
+  };
+}
+
+const SEXTETS = new Map([..."ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"].map((c, i) => [c, i]));
+
 export function textOfBase64(pages: readonly string[]): string {
   return decodedText(pages).text;
 }
@@ -46,7 +196,7 @@ function decodedText(pages: readonly string[]): { text: string; kind?: "binary" 
   let output = "", need = 0, point = 0, minimum = 0, nul = false, invalid = false;
   const flush = () => { output += String.fromCharCode(...units); units.length = 0; };
   const put = (code: number) => {
-    if (code > 0xffff) { const value = code - 0x10000; units.push(0xd800 + (value >> 10), 0xdc00 + (value & 0x3ff)); } else units.push(code);
+    if (code > 0xffff) { const v = code - 0x10000; units.push(0xd800 + (v >> 10), 0xdc00 + (v & 0x3ff)); } else units.push(code);
     if (units.length > 4096) flush();
   };
   const replacement = () => { invalid = true; put(0xfffd); };
@@ -84,32 +234,112 @@ function decodedText(pages: readonly string[]): { text: string; kind?: "binary" 
 }
 
 function checkSize(name: string, max: number, actual: number | undefined) {
-  if (actual !== undefined && actual > max) throw new Error(`This file is too large to preview. ${name}=${max}, asked for ${actual}`);
-}
-type PreviewHost = Pick<HostDataSource, "call">;
-async function imageBytes(host: PreviewHost, path: string, env: string | undefined, signal: AbortSignal | undefined): Promise<string> {
-  const pages: string[] = [];
-  for (let offset = 0; ;) {
-    const page = await host.call("files.readBytes", { path, offset, purpose: "preview" }, { env, signal });
-    checkSize("file_preview_image_bytes", FILE_PREVIEW_IMAGE_BYTES, page.size);
-    pages.push(page.data);
-    if (page.eof) return pages.join("");
-    offset = page.offset;
+  if (actual !== undefined && actual > max) {
+    throw new Error(`This file is too large to preview. ${name}=${max}, asked for ${actual}`);
   }
 }
 
-/** Reads a file for its read-only preview from machine `env`. A file over a limit or gone fails with what to tell the reader. */
-export async function readFilePreview(host: PreviewHost, file: FilePreviewFile, env: string | undefined, signal?: AbortSignal): Promise<FilePreview> {
+async function inspectPath(host: PreviewHost, path: string, env: string | undefined, signal: AbortSignal | undefined) {
+  return (await host.call("files.inspect", { paths: [path] }, { env, signal })).files[0];
+}
+
+function memoryDataUriStorage(): PreviewMediaStorage {
+  return {
+    createTempFile() {
+      const chunks: string[] = [];
+      let bytes = 0;
+      return {
+        uri: "",
+        writeBase64(chunk) {
+          const pad = chunk.endsWith("==") ? 2 : chunk.endsWith("=") ? 1 : 0;
+          bytes += (chunk.length / 4) * 3 - pad;
+          chunks.push(chunk);
+        },
+        bytesWritten: () => bytes,
+        commit: () => chunks.join(""),
+        abort() { chunks.length = 0; },
+      };
+    },
+    removeTempFile() {},
+  };
+}
+
+export async function readFilePreview(
+  host: PreviewHost,
+  file: FilePreviewFile,
+  env: string | undefined,
+  signal?: AbortSignal,
+  options?: ReadFilePreviewOptions,
+): Promise<FilePreview> {
   const kind = filePreviewKind(file.name, file.mimeType);
   if (!file.blobId && !file.path) throw new Error(`${file.name} is no longer on this machine`);
-  if (kind === "image") {
-    checkSize("file_preview_image_bytes", FILE_PREVIEW_IMAGE_BYTES, file.size);
-    if (file.blobId) {
-      const blob = await readBlob(host, { id: file.blobId, env, signal, accept: mime => mime.startsWith("image/") });
-      return { kind, uri: `data:${blob.mimeType};base64,${blob.chunks.join("")}` };
+
+  if (kind === "unsupported") {
+    const label = unsupportedFileLabel(file.name, file.mimeType) ?? "Unsupported file";
+    if (file.blobId) return { kind: "unsupported", label, ...(file.size !== undefined ? { size: file.size } : {}) };
+    try {
+      const found = await inspectPath(host, file.path!, env, signal);
+      if (found) return { kind: "unsupported", label, size: found.size };
+      if (file.size !== undefined) return { kind: "unsupported", label, size: file.size };
+      throw new Error(`${file.name} was not found on this machine`);
+    } catch (error) {
+      if (signal?.aborted || file.size === undefined) throw error;
+      return { kind: "unsupported", label, size: file.size };
     }
-    return { kind, uri: `data:${attachmentMime(file.name, file.mimeType)};base64,${await imageBytes(host, file.path!, env, signal)}` };
   }
+
+  if (kind === "video") {
+    const mimeType = videoMimeForPath(file.name, file.mimeType) ?? "video/mp4";
+    const maxBytes = file.blobId ? FILE_PREVIEW_IMAGE_BYTES : FILE_PREVIEW_VIDEO_BYTES;
+    const limitName = file.blobId ? "file_preview_blob_bytes" : "file_preview_video_bytes";
+    let size = file.size;
+    if (size === undefined && file.path && !file.blobId) {
+      const found = await inspectPath(host, file.path, env, signal);
+      if (!found) throw new Error(`${file.name} was not found on this machine`);
+      if (found.isDir) throw new Error(`${file.name} is a folder, not a video file`);
+      size = found.size;
+    }
+    checkSize(limitName, maxBytes, size);
+    if (!options?.allowLargeMedia) return { kind: "video-confirm", mimeType, ...(size !== undefined ? { size } : {}) };
+    if (!options.mediaStorage) throw new Error("Video preview requires temporary disk storage.");
+    const media = await readMediaToDisk({
+      host, environmentId: env, name: file.name, mimeType, kind: "video",
+      blobId: file.blobId, path: file.path, expectedSize: size, maxBytes, limitName,
+      storage: options.mediaStorage, signal, onProgress: options.onProgress,
+    });
+    return { kind: "video", uri: media.uri, mimeType: media.mimeType, size: media.size, dispose: media.dispose };
+  }
+
+  if (kind === "image") {
+    const mimeType = attachmentMime(file.name, file.mimeType);
+    let size = file.size;
+    if (size === undefined && file.path && !file.blobId && !options?.allowLargeMedia) {
+      try { size = (await inspectPath(host, file.path, env, signal))?.size; }
+      catch (error) { if (signal?.aborted) throw error; }
+    }
+    checkSize("file_preview_image_bytes", FILE_PREVIEW_IMAGE_BYTES, size);
+    if (size !== undefined && size > FILE_PREVIEW_AUTO_LOAD_IMAGE_BYTES && !options?.allowLargeMedia) {
+      return { kind: "image-confirm", mimeType, size };
+    }
+    if (!options?.mediaStorage && size !== undefined && size > FILE_PREVIEW_AUTO_LOAD_IMAGE_BYTES) {
+      throw new Error("Large image preview requires temporary disk storage.");
+    }
+    const maxBytes = options?.mediaStorage ? FILE_PREVIEW_IMAGE_BYTES : FILE_PREVIEW_AUTO_LOAD_IMAGE_BYTES;
+    const media = await readMediaToDisk({
+      host, environmentId: env, name: file.name, mimeType, kind: "image",
+      blobId: file.blobId, path: file.path, expectedSize: size, maxBytes, limitName: "file_preview_image_bytes",
+      storage: options?.mediaStorage ?? memoryDataUriStorage(), signal, onProgress: options?.onProgress,
+    });
+    return {
+      kind: "image",
+      uri: options?.mediaStorage ? media.uri : `data:${media.mimeType};base64,${media.uri}`,
+      mimeType: media.mimeType,
+      size: media.size,
+      ...(media.dimensions ? { dimensions: media.dimensions } : {}),
+      ...(options?.mediaStorage ? { dispose: media.dispose } : {}),
+    };
+  }
+
   checkSize("file_preview_text_bytes", FILE_PREVIEW_TEXT_BYTES, file.size);
   if (file.blobId) {
     const blob = await readBlob(host, { id: file.blobId, env, signal });
@@ -121,13 +351,12 @@ export async function readFilePreview(host: PreviewHost, file: FilePreviewFile, 
     return { kind, text: (await host.call("files.readText", { path: file.path! }, { env, signal })).content };
   } catch (error) {
     if (!(error instanceof HostError) || !["binary_file", "not_utf8"].includes(error.wire?.reason ?? "")) throw error;
-    let info;
+    let found;
     try {
-      info = await host.call("files.inspect", { paths: [file.path!] }, { env, signal });
+      found = await inspectPath(host, file.path!, env, signal);
     } catch (inspection) {
       throw new Error(`${error.message}. Couldn’t read file size: ${inspection instanceof Error ? inspection.message : String(inspection)}`);
     }
-    const found = info.files[0];
     if (!found) throw new Error(`${error.message}. File size is unavailable.`);
     return { kind: error.wire?.reason === "binary_file" ? "binary" : "non-utf8", size: found.size };
   }

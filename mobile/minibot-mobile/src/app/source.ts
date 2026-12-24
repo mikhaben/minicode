@@ -4,7 +4,7 @@ import type { Attachment, DeviceIdentity } from '@minicode/protocol';
 import type { HostDataSource } from '@minicode/host';
 import { attachmentLimitWarning, attachmentSizeError, kindFromMime, mergeAttachments, type AlertToggles, type MachineConnection, type MachineIdentityChange } from '@minicode/core';
 import { AppState } from 'react-native';
-import { createDiskCaches, createPhoneAlerts, createPush, holdTap, type DiskCaches, type NotificationsModule, type PhoneAlerts } from '@minicode/platform-native';
+import { createDiskCaches, createPhoneAlerts, createPush, holdTap, purgeMachinePreviewMedia, sweepPreviewMedia, type DiskCaches, type NotificationsModule, type PhoneAlerts } from '@minicode/platform-native';
 import { createTapRouter, sessionOnScreen } from '../live/tapRouting';
 import { createMinibotConnections } from './connections';
 import type { Preferences, SavedMachine } from './preferences';
@@ -58,7 +58,7 @@ export function createLiveRuntime(options: RuntimeOptions) {
   const launched = options.machineList.getSnapshot();
   if (launched.error === undefined) {
     const paired = launched.machines.filter(machine => machine.state === 'paired').map(machine => machine.environmentId);
-    caches.sweepMachineData(paired); ownedCache?.sweep(new Set(paired));
+    caches.sweepMachineData(paired); ownedCache?.sweep(new Set(paired)); sweepPreviewMedia();
   }
   const invalidation = frameNotify();
   const machines = withValueCache(options.machines, (method, params, read) => options.host.read(method, params, read), caches.values);
@@ -77,7 +77,7 @@ export function createLiveRuntime(options: RuntimeOptions) {
   const catalogs = new Map<string, { lease: Lease<IndexState>; stop(): void }>();
   const forgotten = new Set<string>();
   const forgetMachineData = (id: string) => {
-    caches.forget(id); ownedCache?.cache.forgetMachine(id); client.queuedSends?.forget(id);
+    caches.forget(id); ownedCache?.cache.forgetMachine(id); client.queuedSends?.forget(id); purgeMachinePreviewMedia(id);
     const held = [...drafts.keys()].filter(key => draftMachine(key) === id);
     for (const key of held) drafts.delete(key);
     if (held.length) for (const listener of listeners) listener();

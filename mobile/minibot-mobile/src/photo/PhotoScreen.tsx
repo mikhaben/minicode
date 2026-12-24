@@ -11,7 +11,9 @@ import { FloatSurface } from "../ui/FloatSurface";
 import { Icon } from "../ui/Icon";
 import { type } from "../theme/type";
 import { useReducedMotion } from "../ui/useReducedMotion";
-import { readBlob } from '@minicode/core';
+import { Directory } from "expo-file-system";
+import { readFilePreview } from '@minicode/core';
+import { createNativePreviewMediaStorage } from '@minicode/platform-native';
 import type { LiveRoutes } from '../live/runtime';
 import { useRuntime } from '../live/runtime';
 import { colors, themed } from "../theme/tokens";
@@ -43,7 +45,7 @@ function Photo({ file, width, height, onClose, onZoom }: { file: Attachment; wid
   });
   const flick = Gesture.Fling().enabled(!zoomed).direction(Directions.DOWN).onEnd((_e, success) => { if (success && scale.value === 1) scheduleOnRN(onClose); });
   const style = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }, { translateY: y.value }, { scale: scale.value }] }));
-  return <GestureDetector gesture={Gesture.Simultaneous(pinch, pan, dismiss, doubleTap, flick)}><Animated.Image accessibilityLabel={file.name} source={{ uri: file.uri }} resizeMode="contain" style={[{ width, height }, style]} /></GestureDetector>;
+  return <GestureDetector gesture={Gesture.Simultaneous(pinch, pan, dismiss, doubleTap, flick)}><Animated.Image accessibilityLabel={file.name} source={{ uri: file.uri }} resizeMode="contain" resizeMethod="resize" style={[{ width, height }, style]} /></GestureDetector>;
 }
 export function PhotoScreen({ route, navigation }: NativeStackScreenProps<Routes, "Photo">) {
   const { images, index } = route.params;
@@ -63,6 +65,8 @@ export function PhotoScreen({ route, navigation }: NativeStackScreenProps<Routes
     </View>
   </View>;
 }
+const photoMediaStorage = createNativePreviewMediaStorage();
+
 export function LivePhotoScreen({ route, navigation }: NativeStackScreenProps<LiveRoutes, 'Photo'>) {
   const runtime = useRuntime(), { environmentId, attachment } = route.params;
   const [result, setResult] = useState<{ uri: string } | { error: string }>();
@@ -70,11 +74,22 @@ export function LivePhotoScreen({ route, navigation }: NativeStackScreenProps<Li
   const inset = useSafeAreaInsets();
   useEffect(() => {
     const controller = new AbortController();
+    let dispose: (() => void) | undefined;
     if (!attachment.blobId) return;
-    void readBlob(runtime.host, { id: attachment.blobId, env: environmentId, signal: controller.signal, size: attachment.size, accept: mime => mime.startsWith('image/') }).then(blob => {
-      if (!controller.signal.aborted) setResult({ uri: `data:${blob.mimeType};base64,${blob.chunks.join('')}` });
+    void readFilePreview(runtime.host, attachment, environmentId, controller.signal, {
+      allowLargeMedia: true,
+      ...(typeof Directory === 'function' ? { mediaStorage: photoMediaStorage } : {}),
+    }).then(preview => {
+      if (preview.kind !== 'image') throw new Error(`Cannot show ${attachment.name} as a photo`);
+      if (controller.signal.aborted) { preview.dispose?.(); return; }
+      dispose = preview.dispose;
+      setResult({ uri: preview.uri });
     }, error => { if (!controller.signal.aborted) setResult({ error: String(error instanceof Error ? error.message : error) }); });
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      dispose?.();
+      dispose = undefined;
+    };
   }, [runtime, environmentId, attachment]);
   return <View style={styles.screen}>{result && 'uri' in result ? <Photo file={{ uri: result.uri, name: attachment.name, mimeType: attachment.mimeType }} width={width} height={height} onClose={() => navigation.goBack()} onZoom={() => {}} /> : <Text style={[type.body, { marginTop: inset.top + 70 }]}>{!attachment.blobId ? 'This file has no downloadable blob.' : result && 'error' in result ? result.error : 'Loading photo…'}</Text>}<Pressable accessibilityRole="button" accessibilityLabel="Close photo" style={[styles.top, { top: inset.top + 8 }]} onPress={() => navigation.goBack()}><FloatSurface radius={22} style={styles.close}><Icon name="x" color={colors.ink} /></FloatSurface></Pressable></View>;
 }

@@ -1,25 +1,38 @@
 # Explorer and file editor
 
-Minicode desktop opens machine files in tabs. Text is editable; images have a read-only viewer.
+Minicode desktop opens documents in editable tabs. MiniBot desktop and both phones open
+read-only previews from chat. Paths belong to the session's machine.
 
 ## Sub-features
 
 - `source`: UTF-8 text opens even with an unknown extension, a dotfile name or no extension.
-- `document-preview`: Markdown opens as a preview; SVG opens as XML source. Both have Source and
-  Preview controls and remember the chosen view while the app runs.
+- `document-preview`: Markdown and HTML start in Preview, SVG in Source. The header remembers the
+  choice for each format until the app quits. A desktop file can have its own choice. A line
+  reference opens Source without changing the remembered choice. Switching views in Minicode
+  keeps unsaved edits. HTML is static. Scripts, linked stylesheets and remote resources are
+  unavailable. Phones show supported HTML elements as formatted text.
+- `video`: on macOS, click a supported video link to open the player in its own window.
+  The player reads local video in ranges. Remote desktop previews use the session machine
+  and the daemon's 25 MiB preview limit. Container and codec support depend on the platform.
+  Other desktop platforms use the system player for recognised videos.
 - `images`: supported raster images open with fit and zoom controls. Scroll in either direction
   when the image is larger than the preview. Click anywhere in the preview to toggle Fit and 100%.
 - `unreadable`: binary and non-UTF-8 files show their byte count, not an empty editor. Failed size
   inspection keeps the original read error and explains why the size is unavailable.
-- `phone-preview`: both phones open SVG as source, unknown-extension UTF-8 as text and unreadable
-  files as a byte-count state. Supported photos and Markdown retain their existing renderers.
+- `phone-preview`: both phones offer Source and Preview for documents. An image above
+  8 MiB asks before loading. The phone writes media pages to temporary files, with progress
+  and cancellation, and lets you copy the path of an unsupported file.
+- `reveal`: Reveal unsupported files automatically is off by default. In Minicode desktop
+  it lives under Settings → General → Workspace. In MiniBot desktop look under Appearance →
+  Files. The setting applies to explicit opens of local binary files. It never mounts a disk
+  image, launches the file or reveals a remote path on the desktop.
 
 ## How a user gets there
 
 - Open a session, select Explorer and click a file. Clicking another file can replace a clean
   preview tab; editing pins it.
 - Go to File and file references in the conversation also open the editor. A line reference opens
-  the source view, including Markdown and SVG.
+  the source view, including Markdown, SVG and HTML.
 - Changes opens a review tab with the source and Git baseline.
 
 ## Where it lives
@@ -39,7 +52,11 @@ Minicode desktop opens machine files in tabs. Text is editable; images have a re
   enforce UTF-8 and the text size limit.
 - [Phone preview rules](../../packages/core/src/filePreview.ts) and
   [FilePreviewPage](../../packages/ui-native/src/FilePreview.tsx) own the separate read-only phone
-  surface.
+  surface. [Temporary media storage](../../packages/platform-native/src/filePreviewMedia.ts)
+  keeps the files under the app's cache directory.
+- [MiniBot desktop previews](../../desktop/apps/minibot/src/file_preview.rs) share the
+  [player](../../desktop/crates/ui/src/video_player.rs), [HTML renderer](../../desktop/crates/ui/src/html_preview.rs)
+  and [view preferences](../../desktop/crates/ui/src/preview_mode.rs) with Minicode.
 
 ## How to prove it
 
@@ -47,6 +64,12 @@ Use the isolated mock world and off-screen native tools in [test/TESTING.md](../
 
 - Click `icon.svg` in Explorer: XML is visible and highlighted. Click Preview: the drawing appears.
   Click Source: the same editable text returns.
+- Open a local MP4 from chat, seek, close and reopen it. Try a damaged clip and a remote clip.
+  Check that no video opens an empty text tab. Open a local disk image with automatic reveal
+  off and on. Only the second open should reveal it without another click.
+- Switch a Markdown, SVG and HTML file between Source and Preview. Reopen each, then follow a
+  line link. Verify the line opens in Source and the preview choice survives. Exercise a
+  document with a script or external image and check that neither runs nor loads.
 - Open `notes.unregistered`, `LICENSE` and a dotfile: the text appears without requiring a known
   language. Open `Cargo.lock`, `Makefile`, `.env`, `.mts`, `.cts`, `.nix`, `.luau` and `.zig` files:
   the editor selects the bundled grammar.
@@ -56,8 +79,8 @@ Use the isolated mock world and off-screen native tools in [test/TESTING.md](../
   preview margin of a wide image after panning to restore Fit.
 - Capture the SVG source, SVG preview, raster viewer and binary state.
 - `capture_explorer_file_kinds` uses `EXPLORER_CAPTURE_OUT` and the [off-screen capture convention](../../test/TESTING.md#native-test-clocks-and-isolation). Its driver waits for Explorer and clicks each file; a parity editor expectation alone does not open one.
-- On either phone, tap an SVG, unknown-extension text or binary attachment. The read-only File
-  page shows source, text or a byte-count state and keeps Close available; SVG must not open Photo.
+- On either phone, tap an SVG, unknown-extension text or binary attachment. Check Source,
+  Preview and Close where applicable. Cancel a large image load and reopen the same file.
 
 Automated: `files::preview::tests`, `files::editor_pane::file_kind_tests`, the `minicode-syntax` `file_kinds` integration
 target and `desktop/apps/minicode/tests/editor_pane.rs`.

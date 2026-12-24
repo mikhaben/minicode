@@ -151,6 +151,45 @@ test('a refused message leaves the transcript and comes back to the field ahead 
   expect(screen.getByText('The session is already running a turn')).toBeOnTheScreen();
 });
 
+test.each([false, true])('a refused retry of an uncertain direct steer restores both drafts once after reopening: %s', async reopen => {
+  updatePrefs({ followUp: 'steer' });
+  const world = await launchChat();
+  const sessionId = 'session-6';
+  await world.source.call('sessions.configure', { sessionId, harness: 'codex', model: 'codex:gpt-5.4', runtimeMode: 'supervised' });
+  await world.source.call('sessions.send', { sessionId, text: 'Start a reply' });
+  await flush(world, 120);
+  await world.openChat(sessionId);
+  const original = world.source.call;
+  const attempts: (string | undefined)[] = [];
+  let loseAnswer = () => {};
+  world.source.call = ((method, params, options) => {
+    if (method !== 'sessions.steer') return original(method, params, options);
+    attempts.push(options?.commandId);
+    if (attempts.length > 1) return Promise.reject(new HostError('The turn already finished'));
+    return new Promise((_, reject) => { loseAnswer = () => reject(new HostError('Acknowledgment lost', { kind: 'disconnected', uncertain: true })); });
+  }) as typeof original;
+
+  await send('  Also test the sidebar\n');
+  await fireEvent.changeText(field(), 'New draft');
+  expect(field()).toHaveDisplayValue('New draft');
+  await act(async () => { loseAnswer(); });
+  await flush(world);
+  if (reopen) {
+    await swipeBack();
+    await world.openChat(sessionId);
+  }
+  expect(field()).toHaveDisplayValue('New draft');
+  expect(attempts).toHaveLength(1);
+  await fireEvent.press(screen.getByRole('button', { name: 'Retry original command' }));
+  await flush(world);
+  expect(screen.getByText('The turn already finished')).toBeOnTheScreen();
+  expect(field().props.value).toBe('  Also test the sidebar\n\nNew draft');
+  expect(attempts).toEqual([expect.any(String), attempts[0]]);
+  await flush(world, 1000);
+  expect(field().props.value).toBe('  Also test the sidebar\n\nNew draft');
+  expect(attempts).toHaveLength(2);
+});
+
 // D109, D116. Defects: a steer or queued message gets a turn of its own before the daemon places
 // it, or a Steer the machine queues for the harness shows nowhere while it travels.
 test('a message into a running turn gets no row of its own while it travels', async () => {
@@ -309,6 +348,50 @@ describe('undo send', () => {
     expect(screen.queryByRole('button', { name: 'Undo send' })).not.toBeOnTheScreen();
     expect(userRows()).toEqual(rows);
     expect(mockMounts.filter(turn => `turn:${turn}` === rows.at(-1))).toHaveLength(1);
+  });
+
+  test.each(['sessions.send', 'sessions.queue', 'sessions.steer'] as const)('%s takes a text edit delivered before the Send tap even before the field rerenders', async method => {
+    updatePrefs({ followUp: method === 'sessions.queue' ? 'queue' : 'steer' });
+    const world = await launchChat();
+    const sessionId = method === 'sessions.steer' ? 'session-6' : 'session-3';
+    if (method === 'sessions.steer') {
+      await world.source.call('sessions.configure', { sessionId, harness: 'codex', model: 'codex:gpt-5.4', runtimeMode: 'supervised' });
+    }
+    if (method !== 'sessions.send') {
+      await world.source.call('sessions.send', { sessionId, text: 'Start a reply' });
+      await flush(world, 120);
+    }
+    await world.openChat(sessionId);
+    const original = world.source.call;
+    let release = () => {};
+    world.source.call = ((name, params, options) => name !== method ? original(name, params, options)
+      : new Promise((resolve, reject) => { release = () => { void original(name, params, options).then(resolve, reject); }; })) as typeof original;
+    const prefix = 'Draft line\n'.repeat(7);
+    const partial = `${prefix}Please finish everyt`;
+    const complete = `${prefix}Please finish everything`;
+    await fireEvent(field(), 'focus');
+    await fireEvent.changeText(field(), partial);
+    const focusedField = field();
+    const sendButton = screen.getByRole('button', { name: 'Send' });
+    await act(async () => {
+      focusedField.props.onChangeText(complete);
+      await fireEvent.press(sendButton);
+    });
+    const beforeReceipt = field().props.value;
+    await act(async () => { release(); });
+    await flush(world);
+    expect(world.called(method).map(call => call.params)).toEqual([
+      expect.objectContaining({ text: complete, undoMs: 2500 }),
+    ]);
+    expect(beforeReceipt).toBe('');
+    expect(field()).toBe(focusedField);
+    expect(field()).toHaveDisplayValue('');
+    expect(screen.getByRole('button', { name: 'Undo send' })).toBeEnabled();
+    await fireEvent.changeText(field(), 'Next draft');
+    expect(field()).toHaveDisplayValue('Next draft');
+    await fireEvent.press(screen.getByRole('button', { name: 'Undo send' }));
+    await flush(world);
+    expect(field()).toHaveDisplayValue(complete);
   });
 
   // Defect: Undo leaves the held message to be sent, or gives back wire-trimmed rather than raw input.

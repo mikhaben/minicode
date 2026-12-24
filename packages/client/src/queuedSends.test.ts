@@ -35,7 +35,9 @@ function world(saved: QueuedSend[] = [], clock = { now: 1_000 }) {
   const statusListeners = new Set<(status: HostStatus) => void>();
   let probing = false;
   const probeListeners = new Set<(probing: boolean) => void>();
-  let index: IndexState = { projects: [project], rows: [row("s")], freshProjects: new Set(), loaded: true };
+  const rows = [row("s")];
+  let index: IndexState = { projects: [project], rows, rowsByProject: new Map([[project.id, rows]]), freshProjects: new Set(), loaded: true };
+  const setRows = (rows: IndexState["rows"]) => ({ rows, rowsByProject: new Map([[project.id, rows]]) });
   const indexListeners = new Set<() => void>();
   const lease = (): Lease<IndexState> => ({ getSnapshot: () => index, subscribe(fn) { indexListeners.add(fn); return () => { indexListeners.delete(fn); }; }, release() {} });
   const delivered: { commandId: string; method: string; params: unknown; onDisk?: string }[] = [];
@@ -60,9 +62,9 @@ function world(saved: QueuedSend[] = [], clock = { now: 1_000 }) {
     failSentWrites(fail: boolean) { sentWritesFail = fail; },
     setStatus(next: HostStatus) { status = next; for (const fn of [...statusListeners]) fn(next); },
     setProbing(next: boolean) { probing = next; for (const fn of [...probeListeners]) fn(next); },
-    setIndex(change: Partial<IndexState>) { index = { ...index, ...change }; for (const fn of [...indexListeners]) fn(); },
+    setIndex(change: Partial<IndexState>) { index = { ...index, ...change, ...(change.rows && setRows(change.rows)) }; for (const fn of [...indexListeners]) fn(); },
     open(rows: HostSessionSummary[] = index.rows as HostSessionSummary[]) {
-      index = { ...index, rows, freshProjects: new Set([project.id]) };
+      index = { ...index, ...setRows(rows), freshProjects: new Set([project.id]) };
       status = OPEN;
       for (const fn of [...statusListeners]) fn(OPEN);
       for (const fn of [...indexListeners]) fn();

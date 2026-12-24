@@ -11,6 +11,11 @@ export { createNativePickers, CAMERA_DENIED } from './pickers';
 export type { Picked, PickSource } from './pickers';
 export { createUploadQueue, nativeFileSize, requiredFileSize } from './files';
 export type { UploadFile } from './files';
+export {
+  createNativePreviewMediaStorage,
+  purgeMachinePreviewMedia,
+  sweepPreviewMedia,
+} from './filePreviewMedia';
 export { createPairingScanner } from './scanner';
 export { createPhoneAlerts, createPush, holdTap, registerBackgroundPushTask } from './push';
 export type { NotificationsModule, PhoneAlerts, PhoneAlertsState, Push, PushPermission, PushSessionTarget, PushTapTarget } from './push';

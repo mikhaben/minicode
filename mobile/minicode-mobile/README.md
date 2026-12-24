@@ -8,7 +8,7 @@ The iOS client connects to every paired machine at once. Installed builds have n
 
 Uncertain commands are explicitly retried with their original ID and parameters. Disconnect revokes when possible, removes the credential and keeps the machine entry/drafts; pairing a reset machine warns before replacing an entry containing drafts or unsent commands.
 
-There is no Android or web target, terminal/editor, file mentions or live tool-output view. The phone does not keep a daemon running in the background. Camera permission covers QR pairing and attachments; it never requests a microphone. Markdown links and remote image URLs do not perform network actions.
+There is no Android or web target, terminal/editor, file mentions or live tool-output view. The phone does not keep a daemon running in the background. Camera permission covers QR pairing and attachments; it never requests a microphone. Markdown links and remote image URLs do not perform network actions. Read-only file previews support Markdown, static HTML, and SVG Source/Preview switching (with per-format in-memory session preferences and line references opening Source), reject active or external SVG/HTML content, stream large media to app-private cache files swept on launch and disconnect, and offer safe path copy for unsupported files without executing arbitrary files.
 
 Home Screen widgets depend on [the snapshot writer/background task](src/widgets/background.ts), the App Group and notification extension. A locked cold launch cannot read machine credentials and writes nothing; a force-quit app receives neither background wake path. No Lock Screen widgets or Live Activities are provided. Simulator pushes do not prove notification-service-extension or background delivery.
 
@@ -29,7 +29,7 @@ pnpm --filter @minicode/minicode-mobile prebuild:ios
 (cd mobile/minicode-mobile/ios && COCOAPODS_DISABLE_STATS=true pod install)
 ```
 
-`@bsky.app/react-native-uitextview` is patched ([patch](../../patches/@bsky.app__react-native-uitextview@2.7.2.patch)): it centres glyphs in their line height as React Native's own text does (unpatched, every selectable text gains space above), and draws inline code as a padded, rounded box per line instead of a flat background to the line's end. Changing the patch requires a native rebuild.
+The [iOS text view patch](../../patches/@bsky.app__react-native-uitextview@2.7.2.patch) applies selectable text and its frame together during Fabric mounting. Deferring either can leave a streaming paragraph drawing over the next row. It also centres glyphs within their line height and draws a padded, rounded box on each line of inline code. Changing the patch requires a native rebuild.
 
 `prebuild:ios:lean` omits widgets and notification extensions for app-code iteration; widget writes then fail visibly rather than proving widget readiness. [check-widget-snapshot.sh](scripts/check-widget-snapshot.sh) compiles the shared Swift decoder against Jest's snapshot fixture.
 

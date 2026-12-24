@@ -8,7 +8,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { host } from '@minicode/host';
 import { machineStatus } from '../app/hostRuntime';
 import { FeedLinkScope, FileOpenProvider, useFeedLinkScope } from '@minicode/ui-native';
-import { builtinRunsReader, canEditLastTurn, fileFromReference, HARNESS_TITLE, hostSessionBusy, isCompactingSession, runningTurnHarness, sentPlace, sessionDisplayTitle, SIGN_IN_NOT_ACTIVATED_READ_MS, signInNotActivated, sessionMascot, type BuiltinRun, type FilePreviewFile, type HarnessId, type SessionRow } from '@minicode/core';
+import { builtinRunsReader, canEditLastTurn, fileFromReference, HARNESS_TITLE, hostSessionBusy, isCompactingSession, runningTurnHarness, sentPlace, sessionDisplayTitle, SIGN_IN_NOT_ACTIVATED_READ_MS, signInNotActivated, sessionMascot, type BuiltinRun, type FilePreviewFile, type FilePreviewLocation, type HarnessId, type SessionRow } from '@minicode/core';
 import type { ThemeTokens } from '@minicode/theme';
 import { isKnownBlock, type Block, type HostSession, type SessionSendParams, type WatchedSession, type WatchedTombstone } from '@minicode/protocol';
 import { openAutomation } from '../app/AppNavigator';
@@ -157,9 +157,8 @@ function useSentTurns(machineKey: MachineKey, sessionId: string, all: readonly T
   const client = useClientCommands();
   const queued = useQueuedSends(machineKey, sessionId);
   const key = operationKey(machineKey, `send:${sessionId}`);
-  const snapshot = useSyncExternalStore(client.subscribe, client.getSnapshot);
-  const operation = snapshot.operations.get(key);
-  const staged = snapshot.dispatching.get(key);
+  const operation = useSyncExternalStore(client.subscribe, () => client.getSnapshot().operations.get(key));
+  const staged = useSyncExternalStore(client.subscribe, () => client.getSnapshot().dispatching.get(key));
   const session = value?.session;
   const held = useMemo(() => session ? heldMessages(session) : [], [session]);
   const machineHas = (id: string) => held.some(message => message.id === id) || all.some(turn => turn.id === `user:${id}`)
@@ -434,7 +433,7 @@ function Chat({ route, navigation, projectId, machineKey }: ChatProps & { projec
   const sessionWorktree = useSessionSelector(machineKey, sessionId, value => retained(value)?.session.worktreeCwd ?? undefined);
   const files = useMemo(() => ({
     openFile: (file: FilePreviewFile) => navigation.navigate('File', { machine: machineKey, file }),
-    openReference: (reference: string) => navigation.navigate('File', { machine: machineKey, file: fileFromReference(reference, sessionWorktree ?? sessionCwd ?? cwd) }),
+    openReference: (reference: string, location?: FilePreviewLocation) => navigation.navigate('File', { machine: machineKey, file: fileFromReference(reference, sessionWorktree ?? sessionCwd ?? cwd, location) }),
   }), [navigation, machineKey, sessionWorktree, sessionCwd, cwd]);
 
   const transcript = useRef<TranscriptHandle>(null);
