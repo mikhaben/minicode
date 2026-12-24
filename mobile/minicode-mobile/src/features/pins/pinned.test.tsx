@@ -1,7 +1,7 @@
 import { NavigationContext } from '@react-navigation/native';
 import type { ContextType } from 'react';
 import { useSharedValue } from 'react-native-reanimated';
-import { AccessibilityInfo, AppState, ScrollView, type LayoutRectangle } from 'react-native';
+import { AccessibilityInfo, AppState, DeviceEventEmitter, ScrollView, type LayoutRectangle } from 'react-native';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { HostError, type HostDataSource, type Subscription, type SubscriptionHandlers, type TopicParams } from '@minicode/host';
 import { createManualScheduler, createMockHost } from '@minicode/host/mock';
@@ -564,12 +564,10 @@ test('a working task pill stops the orbit on blur and under Reduce Motion', asyn
       return () => { callbacks.delete(listener); };
     },
   } as unknown as ContextType<typeof NavigationContext>;
-  let reduceMotionChanged: ((value: boolean) => void) | undefined;
-  jest.spyOn(AccessibilityInfo, 'addEventListener').mockImplementation((event, listener) => {
-    if (event === 'reduceMotionChanged') reduceMotionChanged = listener as (value: boolean) => void;
-    return { remove() {} };
+  const { default: nativeAccessibility } = jest.requireActual<{ default: typeof AccessibilityInfo }>('react-native/Libraries/Components/AccessibilityInfo/AccessibilityInfo');
+  await jest.mocked(AccessibilityInfo.addEventListener).withImplementation(nativeAccessibility.addEventListener, async () => {
+    await render(<ChatHarness sessionId={SESSION}><NavigationContext.Provider value={navigation}><Pill onPinned={() => {}} /></NavigationContext.Provider></ChatHarness>);
   });
-  await render(<ChatHarness sessionId={SESSION}><NavigationContext.Provider value={navigation}><Pill onPinned={() => {}} /></NavigationContext.Provider></ChatHarness>);
   await settle(scheduler);
   await fireEvent(screen.getByTestId('pinned-pill-orbit'), 'layout', { nativeEvent: { layout: { width: 100, height: 44 } } });
   expect(screen.getByTestId('pinned-pill-light')).toBeOnTheScreen();
@@ -581,7 +579,9 @@ test('a working task pill stops the orbit on blur and under Reduce Motion', asyn
   expect(screen.queryByTestId('pinned-pill-light')).toBeNull();
   await focus(true);
   expect(screen.getByTestId('pinned-pill-light')).toBeOnTheScreen();
-  await act(async () => reduceMotionChanged?.(true));
+  await act(async () => { DeviceEventEmitter.emit('reduceMotionChanged', true); });
   expect(screen.getByTestId('pinned-bubble-still')).toBeOnTheScreen();
   expect(screen.queryByTestId('pinned-pill-light')).toBeNull();
+  await act(async () => { DeviceEventEmitter.emit('reduceMotionChanged', false); });
+  expect(screen.getByTestId('pinned-pill-light')).toBeOnTheScreen();
 });
