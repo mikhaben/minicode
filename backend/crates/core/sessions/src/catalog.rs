@@ -80,6 +80,8 @@ struct Entry {
     replacement_pending: bool,
     refreshing: Option<Discovery>,
     serial: u64,
+    transient_failures: u32,
+    retry_at: Option<tokio::time::Instant>,
 }
 
 #[derive(Clone, Default)]
@@ -212,6 +214,8 @@ impl State {
                 entry.dirty = true;
                 entry.refreshing = None;
                 entry.replacement_pending = false;
+                entry.transient_failures = 0;
+                entry.retry_at = None;
             }
         }
     }
@@ -611,64 +615,50 @@ impl Catalogs {
             {
                 entry.dirty = true;
                 entry.refreshing = None;
+                entry.transient_failures = 0;
+                entry.retry_at = None;
             }
             let generation = state.generation(key);
+            let now = tokio::time::Instant::now();
             if let Some(entry) = state.entries.get(&key) {
+                let version = CatalogVersion {
+                    key,
+                    serial: entry.serial,
+                    generation,
+                };
+                let retry_due = entry
+                    .error
+                    .as_ref()
+                    .is_some_and(transient_discovery_failure)
+                    && entry.retry_at.is_some_and(|at| now >= at);
                 if let Some(value) = &entry.value
                     && !entry.dirty
                     && !force
+                    && !retry_due
                 {
                     log_served(id, "ok", "cached", started);
-                    return Some((
-                        id,
-                        Ok(value.clone()),
-                        false,
-                        CatalogVersion {
-                            key,
-                            serial: entry.serial,
-                            generation,
-                        },
-                    ));
+                    return Some((id, Ok(value.clone()), false, version));
                 }
                 if let Some(refreshing) = &entry.refreshing {
                     if let Some(value) = &entry.value {
                         log_served(id, "ok", "stale_refresh", started);
-                        return Some((
-                            id,
-                            Ok(value.clone()),
-                            false,
-                            CatalogVersion {
-                                key,
-                                serial: entry.serial,
-                                generation,
-                            },
-                        ));
+                        return Some((id, Ok(value.clone()), false, version));
                     }
-                    (
-                        refreshing.clone(),
-                        false,
-                        CatalogVersion {
-                            key,
-                            serial: entry.serial,
-                            generation,
-                        },
-                        "waited",
-                    )
+                    if let Some(error) = &entry.error
+                        && !held_by_accounts(error)
+                        && !force
+                    {
+                        log_served(id, "error", "stale_error_refresh", started);
+                        return Some((id, Err(error.clone()), false, version));
+                    }
+                    (refreshing.clone(), false, version, "waited")
                 } else {
                     if !force
                         && !entry.dirty
+                        && !retry_due
                         && let Some(error) = &entry.error
                     {
-                        return Some((
-                            id,
-                            Err(error.clone()),
-                            false,
-                            CatalogVersion {
-                                key,
-                                serial: entry.serial,
-                                generation,
-                            },
-                        ));
+                        return Some((id, Err(error.clone()), false, version));
                     }
                     self.start(
                         &mut state,
@@ -729,11 +719,15 @@ impl Catalogs {
             replacement_pending: false,
             refreshing: None,
             serial: 0,
+            transient_failures: 0,
+            retry_at: None,
         });
         let changed = entry.error.as_ref().map(|error| &error.message) != Some(&error.message);
         entry.serial = self.serial.fetch_add(1, Ordering::Relaxed);
         entry.refreshing = None;
         entry.replacement_pending = false;
+        entry.transient_failures = 0;
+        entry.retry_at = None;
         entry.dirty |= held_by_accounts(&error);
         entry.error = Some(error.clone());
         version.serial = entry.serial;
@@ -783,6 +777,10 @@ impl Catalogs {
             .entries
             .get(&key)
             .and_then(|entry| entry.error.clone());
+        let previous_failures = state
+            .entries
+            .get(&key)
+            .map_or(0, |entry| entry.transient_failures);
         let require_fresh = previous_error.as_ref().is_some_and(held_by_accounts);
         let served = if previous.is_some() {
             "stale_refresh"
@@ -799,11 +797,13 @@ impl Catalogs {
             Entry {
                 stamp: Some(stamp.clone()),
                 value: previous.clone(),
-                error: previous_error,
+                error: previous_error.clone(),
                 dirty: false,
                 replacement_pending: false,
                 refreshing: Some(refreshing.clone()),
                 serial,
+                transient_failures: previous_failures,
+                retry_at: None,
             },
         );
         let catalogs = self.clone();
@@ -849,6 +849,17 @@ impl Catalogs {
                         );
                         if let Ok(value) = &result {
                             entry.value = Some(value.clone());
+                            entry.transient_failures = 0;
+                            entry.retry_at = None;
+                        } else if let Err(error) = &result
+                            && transient_discovery_failure(error)
+                        {
+                            let delay = crate::core::sending::retry_after(entry.transient_failures);
+                            entry.transient_failures = entry.transient_failures.saturating_add(1);
+                            entry.retry_at = Some(tokio::time::Instant::now() + delay);
+                        } else {
+                            entry.transient_failures = 0;
+                            entry.retry_at = None;
                         }
                         entry.error = result.as_ref().err().cloned();
                         entry.dirty |= entry.error.as_ref().is_some_and(held_by_accounts);
@@ -886,6 +897,15 @@ impl Catalogs {
                 false,
                 version,
                 served,
+            )
+        } else if let Some(previous_error) =
+            previous_error.filter(|_| !require_fresh && !matches!(refresh, Refresh::Scheduled))
+        {
+            (
+                futures::future::ready(Err(previous_error)).boxed().shared(),
+                false,
+                version,
+                "stale_error_refresh",
             )
         } else {
             (refreshing, true, version, served)
@@ -945,6 +965,10 @@ fn held_by_accounts(error: &BackendError) -> bool {
         None => error.code != ErrorCode::Unavailable,
         Some(_) => true,
     }
+}
+
+fn transient_discovery_failure(error: &BackendError) -> bool {
+    !held_by_accounts(error) && error.retryable && error.code == ErrorCode::Unavailable
 }
 
 fn stamp(binary: &Path) -> Option<Stamp> {

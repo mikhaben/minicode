@@ -401,9 +401,20 @@ impl CatalogSource for ProcessLauncher {
                         }
                         None => list(base).await,
                     };
-                    let models = listed.map_err(|error| match error {
-                        minicode_harness::api::HarnessError::Refused(refused) => refused,
-                        other => BackendError::new(ErrorCode::Unavailable, other.to_string()),
+                    let models = listed.map_err(|error| {
+                        use minicode_harness::api::HarnessError;
+                        match error {
+                            HarnessError::Refused(refused) => refused,
+                            HarnessError::Spawn { .. }
+                            | HarnessError::StartTimedOut { .. }
+                            | HarnessError::TimedOut { .. }
+                            | HarnessError::Closed
+                            | HarnessError::Protocol { .. } => {
+                                BackendError::new(ErrorCode::Unavailable, error.to_string())
+                                    .retryable()
+                            }
+                            other => BackendError::new(ErrorCode::Unavailable, other.to_string()),
+                        }
                     })?;
                     Ok(agent_models(id, native_prefix, models))
                 }
@@ -504,7 +515,123 @@ mod tests {
             .unwrap_err();
         assert_eq!(error.code, ErrorCode::Unavailable);
         assert_eq!(error.message, SIGN_IN);
+        assert!(!error.retryable);
         launcher.close().await;
+    }
+
+    struct FailingCatalog {
+        descriptor: minicode_harness::api::HarnessDescriptor,
+        error: minicode_harness::api::HarnessError,
+    }
+
+    #[async_trait::async_trait]
+    impl Harness for FailingCatalog {
+        fn descriptor(&self) -> &minicode_harness::api::HarnessDescriptor {
+            &self.descriptor
+        }
+
+        async fn open(
+            &self,
+            _: OpenRequest,
+        ) -> Result<minicode_harness::api::OpenedSession, minicode_harness::api::HarnessError>
+        {
+            panic!("a catalog read must not open a session")
+        }
+
+        async fn catalog(
+            &self,
+            _: CatalogContext,
+        ) -> Result<minicode_harness::api::ModelCatalog, minicode_harness::api::HarnessError>
+        {
+            Err(self.error.clone())
+        }
+    }
+
+    #[tokio::test]
+    async fn discovery_errors_mark_only_proven_transient_failures_retryable() {
+        use minicode_harness::api::HarnessError;
+        let root = tempfile::tempdir().unwrap();
+        let dir = root.path();
+        let id = HarnessId::new("antigravity");
+        let descriptor = minicode_integrations::antigravity::harness()
+            .descriptor()
+            .clone();
+        let cases = [
+            (
+                HarnessError::StartTimedOut {
+                    message: "timed out".into(),
+                },
+                true,
+            ),
+            (
+                HarnessError::Spawn {
+                    message: "rpc failed".into(),
+                },
+                true,
+            ),
+            (
+                HarnessError::Protocol {
+                    message: "empty catalog".into(),
+                },
+                true,
+            ),
+            (HarnessError::Closed, true),
+            (
+                HarnessError::TimedOut {
+                    what: "catalog",
+                    after: std::time::Duration::from_secs(10),
+                },
+                true,
+            ),
+            (
+                HarnessError::NotAuthenticated {
+                    hint: SIGN_IN.into(),
+                },
+                false,
+            ),
+            (
+                HarnessError::VersionUnsupported {
+                    found: "1.0".into(),
+                    supported: "2.x".into(),
+                },
+                false,
+            ),
+            (HarnessError::Cancelled, false),
+            (
+                HarnessError::Failed {
+                    message: "refused".into(),
+                },
+                false,
+            ),
+        ];
+        for (harness_error, expected_retryable) in cases {
+            let store = minicode_platform::store::Store::open(
+                &dir.join(format!("host-{expected_retryable}.db")),
+                &[],
+            )
+            .unwrap();
+            let launcher = ProcessLauncher::new(
+                vec![Arc::new(FailingCatalog {
+                    descriptor: descriptor.clone(),
+                    error: harness_error.clone(),
+                })],
+                SettingsService::new(store, minicode_kernel::Clock::system(), Default::default()),
+                Arc::new(LoginEnvironment::inherited_only(EnvMap::default())),
+                GuardConfig {
+                    guard_exe: dir.join("unused-guard"),
+                    admission: None,
+                },
+                dir.to_owned(),
+                None,
+            );
+            let error = launcher
+                .discover(id, dir.join("unused-agy"), dir.to_owned())
+                .await
+                .unwrap_err();
+            assert_eq!(error.code, ErrorCode::Unavailable, "{harness_error:?}");
+            assert_eq!(error.retryable, expected_retryable, "{harness_error:?}");
+            launcher.close().await;
+        }
     }
 
     fn user(id: &str, text: &str) -> Block {

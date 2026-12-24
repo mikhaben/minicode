@@ -768,3 +768,6 @@ async fn aggregation_revalidates_a_completed_harness_after_another_harness_waits
     refreshed.await.unwrap();
     assert_model(&fx.list().await, "new");
 }
+
+#[path = "recovery.rs"]
+mod recovery;
