@@ -1,9 +1,8 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, CursorStyle, FontWeight, ImageSource, InteractiveElement, IntoElement, ObjectFit,
-    ParentElement, Role, SharedString, StatefulInteractiveElement, Styled, div, img, prelude::*,
-    px, relative,
+    AnyElement, CursorStyle, FontWeight, InteractiveElement, IntoElement, ObjectFit, ParentElement,
+    Role, SharedString, StatefulInteractiveElement, Styled, div, prelude::*, px, relative,
 };
 use minicode_app_client::rules::attachments::{
     AttachmentCategory, attachment_category, attachment_meta,
@@ -169,7 +168,7 @@ fn view(
     };
     match &file.photo {
         Photo::Ready(decoded) => {
-            let image = img(ImageSource::Render(decoded.image.clone()));
+            let image = super::decoded_img(decoded.image.clone());
             let image = match variant {
                 Variant::Sent => image.size_full().object_fit(ObjectFit::Cover),
                 Variant::Reply => {

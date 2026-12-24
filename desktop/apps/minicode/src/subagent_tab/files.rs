@@ -1,8 +1,30 @@
 use super::*;
+use crate::files::file_actions::check_local_html_open;
 use crate::files::reference_menu::ReferenceMenu;
+use minicode_app_client::rules::file_preview::{DocumentPreviewKind, document_preview_kind};
+use minicode_app_client::rules::paths::resolve_workspace_path;
 
 impl SubagentTab {
     pub(super) fn open_inline_file(&mut self, path: &CodePath, cx: &mut Context<Self>) {
+        let local = self.source.env.is_none();
+        let cwd = self
+            .live
+            .value()
+            .map(|host| crate::session_review::work_cwd(host).to_owned());
+        if local
+            && let Some(resolved) = resolve_workspace_path(&path.path, cwd.as_deref(), None)
+            && document_preview_kind(&resolved) == Some(DocumentPreviewKind::Html)
+        {
+            if let Err(failure) = check_local_html_open(&resolved) {
+                cx.emit(SubagentTabEvent::FileActionFailed(failure));
+                return;
+            }
+            cx.emit(SubagentTabEvent::OpenFile(CodePath {
+                path: resolved,
+                line: path.line,
+            }));
+            return;
+        }
         cx.emit(SubagentTabEvent::OpenFile(path.clone()));
     }
 

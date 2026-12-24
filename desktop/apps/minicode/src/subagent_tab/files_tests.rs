@@ -58,17 +58,61 @@ fn center(cx: &mut gpui::VisualTestContext) -> gpui::Point<gpui::Pixels> {
 }
 
 #[gpui::test]
-fn a_subagent_html_reference_opens_in_app_preview_instead_of_launching_the_browser(
-    cx: &mut gpui::TestAppContext,
-) {
+fn a_missing_subagent_html_reference_reports_failure_with_copy_path(cx: &mut gpui::TestAppContext) {
     let (_tab, seen, _runtime, cx) = reported_file(cx, None);
     let at = center(cx);
     cx.simulate_click(at, gpui::Modifiers::none());
     cx.run_until_parked();
     assert_eq!(
         *seen.borrow(),
-        [true],
-        "local HTML opens in the app's isolated preview instead of launching an external browser"
+        [false],
+        "missing local HTML keeps the tab and reports a Copy path failure"
+    );
+}
+
+#[gpui::test]
+fn an_existing_subagent_html_reference_opens_in_app_preview(cx: &mut gpui::TestAppContext) {
+    let dir = tempfile::tempdir().expect("temp html dir");
+    let file = dir.path().join("report.html");
+    std::fs::write(&file, "<h1>Report</h1>").expect("html file");
+    let mut value = host(json!([]));
+    value.session.cwd = dir.path().to_string_lossy().into_owned();
+    value.session.blocks = serde_json::from_value(json!([
+        {"role":"user", "id":"u1", "text":"Read this", "turn":{"runId":"r1", "state":"settled"}},
+        {"role":"tool", "id":"g1", "title":"Task: review", "kind":"task", "status":"completed", "detail":"`report.html`"}
+    ]))
+    .expect("reported file fixture");
+    let runtime = minicode_connection::runtime().expect("test runtime");
+    let (tab, cx) = mounted(source(None, "g1"), Some(value), &runtime, cx);
+    cx.update(|window, _| window.activate_window());
+    let opened = Rc::new(RefCell::new(Vec::new()));
+    let sink = opened.clone();
+    cx.update(|_, cx| {
+        cx.subscribe(&tab, move |_, event, _| {
+            if let SubagentTabEvent::OpenFile(path) = event {
+                sink.borrow_mut().push(path.path.clone());
+            }
+        })
+        .detach()
+    });
+    cx.simulate_a11y_activation();
+    minicode_launch::testing::render_frame(cx);
+    let chip = cx
+        .update(|window, _| minicode_ui::a11y::Tree::read(window))
+        .expect("frame")
+        .measurements()
+        .into_iter()
+        .find(|node| node.control.role == "Link" && node.control.name == "report.html")
+        .expect("existing html link");
+    let [x, y, width, height] = chip.bounds;
+    cx.simulate_click(
+        gpui::point(px((x + width / 2.) as f32), px((y + height / 2.) as f32)),
+        gpui::Modifiers::none(),
+    );
+    cx.run_until_parked();
+    assert_eq!(
+        opened.borrow().as_slice(),
+        [file.to_string_lossy().into_owned()]
     );
 }
 

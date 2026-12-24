@@ -145,6 +145,10 @@ fn reachable(path: &str) -> Result<(), String> {
         .map_err(|error| format!("{path}: {error}"))
 }
 
+pub fn check_local_html_open(path: &str) -> Result<(), Box<FileActionFailure>> {
+    reachable(path).map_err(|error| Box::new(failure(FileAction::OpenDefault, path, &error)))
+}
+
 pub fn run_file_action(
     action: FileAction,
     path: &str,

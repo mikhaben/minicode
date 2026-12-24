@@ -78,6 +78,62 @@ fn an_unavailable_inline_html_chip_keeps_its_conversation_and_offers_copy_path(
 }
 
 #[gpui::test]
+fn an_existing_inline_html_chip_opens_in_app_html_preview(cx: &mut TestAppContext) {
+    let dir = tempfile::tempdir().expect("temp html dir");
+    let file = dir.path().join("report.html");
+    let path = file.to_string_lossy().into_owned();
+    std::fs::write(&file, "<h1>Inline Report</h1><script>alert(1)</script>").expect("write html");
+
+    let (fixture, view, cx) = mounted(cx);
+    cx.update(|_, cx| cx.set_reduce_motion(true));
+    view.update(cx, |view, cx| {
+        let mut host = view.live().value().expect("loaded session").clone();
+        host.session.cwd = dir.path().to_string_lossy().into_owned();
+        host.session.worktree_cwd = None;
+        host.session.pending_question = None;
+        host.session.busy = false;
+        host.session.blocks = serde_json::from_value(serde_json::json!([
+            {"id":"w9-user", "role":"user", "text":"Show the report", "durationMs":9000,
+             "turn":{"runId":"w9-run", "state":"settled", "dispatchedAt":1}},
+            {"id":"w9-answer", "role":"assistant", "text":"`report.html`"}
+        ]))
+        .expect("inline reference fixture");
+        view.seed(host, cx);
+    });
+    let workspace = fixture.workspace().clone();
+    minicode_launch::testing::render_frame(cx);
+    let paragraph = cx
+        .debug_bounds("markdown-block-0")
+        .expect("the inline HTML chip");
+    cx.simulate_click(
+        gpui::point(paragraph.left() + px(8.), paragraph.center().y),
+        gpui::Modifiers::none(),
+    );
+    cx.run_until_parked();
+    workspace.read_with(cx, |workspace, cx| {
+        let tab = workspace
+            .decks
+            .active_file()
+            .expect("existing local HTML opens an in-app tab");
+        assert_eq!(tab.path, path);
+        let (pane, _) = workspace.editors.get(&tab.id).expect("HTML editor pane");
+        let pane = pane.read(cx);
+        assert_eq!(
+            pane.preview_kind(),
+            Some(crate::files::document_preview::PreviewKind::Html)
+        );
+        assert_eq!(
+            pane.mode(),
+            crate::files::document_preview::ViewMode::Preview
+        );
+        assert!(
+            workspace.cards.action_keys(cx).is_empty(),
+            "an existing local HTML file opens in app without an action notice"
+        );
+    });
+}
+
+#[gpui::test]
 fn a_file_anchor_menu_routes_failure_to_the_global_notice_not_the_conversation_error(
     cx: &mut TestAppContext,
 ) {
