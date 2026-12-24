@@ -1,6 +1,8 @@
+import { NavigationContext } from '@react-navigation/native';
+import type { ContextType } from 'react';
 import { useSharedValue } from 'react-native-reanimated';
 import { AccessibilityInfo, AppState, ScrollView, type LayoutRectangle } from 'react-native';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { HostError, type HostDataSource, type Subscription, type SubscriptionHandlers, type TopicParams } from '@minicode/host';
 import { createManualScheduler, createMockHost } from '@minicode/host/mock';
 import { isKnownBlock, type SessionNote, type TaskItem, type WireError } from '@minicode/protocol';
@@ -476,21 +478,110 @@ function Pill({ onPinned }: { onPinned: () => void }) {
     onAgents={() => {}} onObjectives={() => {}} onPrompts={() => {}} onPinned={onPinned} />;
 }
 
-test('the pill counts tasks and open pins, highlights a waiting ask and opens the sheet', async () => {
+test('the pill shows working and completed counts over all tasks, alongside waiting pins', async () => {
   const scheduler = createManualScheduler();
-  const world = withPins(createMockHost({ scenario: 'demo', scheduler }), [QUESTION, NOTE, DONE]);
+  const tasks: TaskItem[] = [
+    { status: 'in_progress', text: 'Apply fix' },
+    ...Array.from({ length: 3 }, (_, index): TaskItem => ({ status: 'completed', text: `Done ${index + 1}` })),
+    ...Array.from({ length: 8 }, (_, index): TaskItem => ({ status: 'pending', text: `Pending ${index + 1}` })),
+    { status: 'unknown', text: 'Unrecognized step' },
+  ];
+  const world = withPins(createMockHost({ scenario: 'demo', scheduler }), [QUESTION, NOTE, DONE], undefined, { tasks });
   serveDemo(world.source);
   const opened = jest.fn();
   await render(<ChatHarness sessionId={SESSION}><Pill onPinned={opened} /></ChatHarness>);
   await settle(scheduler);
-  const pill = screen.getByRole('button', { name: 'Tasks, 1 in progress, 1 done. Sticky notes, 2 open, 1 waiting for you' });
+  const total = within(screen.getByTestId('pinned-bubble-total'));
+  expect(total.getByText('/')).toBeOnTheScreen();
+  expect(total.getByText('12')).toBeOnTheScreen();
+  const pill = screen.getByRole('button', { name: 'Tasks, 12 total, 1 in progress, 3 done, 8 to do. Sticky notes, 2 open, 1 waiting for you' });
   expect(screen.getByTestId('pinned-bubble-working')).toBeTruthy();
   expect(screen.getByTestId('pinned-bubble-done')).toBeTruthy();
   expect(screen.queryByTestId('pinned-bubble-cancelled')).toBeNull();
-  expect(screen.getByTestId('pinned-bubble-waiting')).toBeTruthy();
+  expect(screen.getByTestId('pinned-bubble-waiting')).toHaveStyle({ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 });
+  expect(screen.getByTestId('pinned-bubble-separator')).toBeOnTheScreen();
+  const orbit = screen.getByTestId('pinned-pill-orbit');
+  await fireEvent(orbit, 'layout', { nativeEvent: { layout: { width: 140, height: 44 } } });
+  expect(within(orbit).getByTestId('pinned-pill-light')).toBeOnTheScreen();
   await act(async () => { fireEvent(pill, 'accessibilityAction', { nativeEvent: { actionName: 'activate' } }); });
   expect(opened).toHaveBeenCalledTimes(1);
   await act(async () => world.publish([NOTE]));
   await settle(scheduler);
   expect(screen.queryByTestId('pinned-bubble-waiting')).toBeNull();
+});
+
+test('live task changes replace the light, terminal counts, and zero progress on the pill', async () => {
+  const scheduler = createManualScheduler();
+  const working = { status: 'in_progress', text: 'Current step' } as const;
+  const pending = { status: 'pending', text: 'Next step' } as const;
+  const world = withPins(createMockHost({ scenario: 'demo', scheduler }), [], undefined, { tasks: [working, pending] });
+  serveDemo(world.source);
+  await render(<ChatHarness sessionId={SESSION}><Pill onPinned={() => {}} /></ChatHarness>);
+  await settle(scheduler);
+  const count = (id: string, value: string) => expect(within(screen.getByTestId(`pinned-bubble-${id}`)).getByText(value)).toBeOnTheScreen();
+  count('working', '1');
+  count('pending', '0');
+  count('total', '2');
+  expect(screen.getByTestId('pinned-pill-orbit')).toBeOnTheScreen();
+
+  await act(async () => world.publishTasks([pending]));
+  await settle(scheduler);
+  count('pending', '0');
+  count('total', '1');
+  expect(screen.queryByTestId('pinned-pill-orbit')).toBeNull();
+  expect(screen.queryByTestId('pinned-bubble-working')).toBeNull();
+
+  await act(async () => world.publishTasks([{ ...working, status: 'completed' }, { ...pending, status: 'cancelled' }]));
+  await settle(scheduler);
+  count('done', '1');
+  count('cancelled', '1');
+  count('total', '2');
+  expect(screen.queryByTestId('pinned-bubble-pending')).toBeNull();
+  expect(screen.queryByTestId('pinned-pill-orbit')).toBeNull();
+
+  await act(async () => { world.publish([NOTE, DONE]); world.publishTasks([]); });
+  await settle(scheduler);
+  expect(screen.getByRole('button', { name: 'Sticky notes, 1 open' })).toBeOnTheScreen();
+  expect(screen.queryByTestId('pinned-bubble-total')).toBeNull();
+  expect(screen.queryByTestId('pinned-bubble-separator')).toBeNull();
+  count('open', '1');
+  await act(async () => world.publish([DONE]));
+  await settle(scheduler);
+  expect(screen.getByRole('button', { name: 'Sticky notes, 1 resolved' })).toBeOnTheScreen();
+  expect(screen.queryByTestId('pinned-bubble-open')).toBeNull();
+});
+
+test('a working task pill stops the orbit on blur and under Reduce Motion', async () => {
+  const scheduler = createManualScheduler();
+  serveDemo(withPins(createMockHost({ scenario: 'demo', scheduler }), []).source);
+  const listeners = new Map<string, Set<() => void>>();
+  let focused = true;
+  const navigation = {
+    isFocused: () => focused,
+    addListener(event: string, listener: () => void) {
+      const callbacks = listeners.get(event) ?? new Set();
+      listeners.set(event, callbacks.add(listener));
+      return () => { callbacks.delete(listener); };
+    },
+  } as unknown as ContextType<typeof NavigationContext>;
+  let reduceMotionChanged: ((value: boolean) => void) | undefined;
+  jest.spyOn(AccessibilityInfo, 'addEventListener').mockImplementation((event, listener) => {
+    if (event === 'reduceMotionChanged') reduceMotionChanged = listener as (value: boolean) => void;
+    return { remove() {} };
+  });
+  await render(<ChatHarness sessionId={SESSION}><NavigationContext.Provider value={navigation}><Pill onPinned={() => {}} /></NavigationContext.Provider></ChatHarness>);
+  await settle(scheduler);
+  await fireEvent(screen.getByTestId('pinned-pill-orbit'), 'layout', { nativeEvent: { layout: { width: 100, height: 44 } } });
+  expect(screen.getByTestId('pinned-pill-light')).toBeOnTheScreen();
+  const focus = async (value: boolean) => act(async () => {
+    focused = value;
+    for (const listener of listeners.get(value ? 'focus' : 'blur') ?? []) listener();
+  });
+  await focus(false);
+  expect(screen.queryByTestId('pinned-pill-light')).toBeNull();
+  await focus(true);
+  expect(screen.getByTestId('pinned-pill-light')).toBeOnTheScreen();
+  await act(async () => reduceMotionChanged?.(true));
+  expect(screen.getByTestId('pinned-bubble-still')).toBeOnTheScreen();
+  expect(screen.queryByTestId('pinned-pill-light')).toBeNull();
 });

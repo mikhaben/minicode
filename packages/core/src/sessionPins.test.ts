@@ -58,7 +58,7 @@ describe("pinned summary", () => {
 
   it("counts tasks by state and open, waiting and resolved pins", () => {
     expect(pinnedSummary(tasks, [pin("1", "question"), pin("2", "note"), pin("3", "decision", "approved")])).toEqual({
-      tasks: { completed: 1, in_progress: 1, cancelled: 1, pending: 1 },
+      tasks: { completed: 1, in_progress: 1, cancelled: 1, pending: 1, total: 4 },
       open: 2,
       waiting: 1,
       resolved: 1,
@@ -67,9 +67,9 @@ describe("pinned summary", () => {
 
   it("reads the pill's counts for VoiceOver", () => {
     const summary = pinnedSummary(tasks, [pin("1", "question"), pin("2", "note")])!;
-    expect(pinnedPillLabel(summary)).toBe("Tasks, 1 in progress, 1 done, 1 canceled. Sticky notes, 2 open, 1 waiting for you");
+    expect(pinnedPillLabel(summary)).toBe("Tasks, 4 total, 1 in progress, 1 done, 1 canceled, 1 to do. Sticky notes, 2 open, 1 waiting for you");
     expect(pinnedPillLabel(pinnedSummary({ items: [{ text: "a", status: "pending" }] }, [pin("1", "note", "dismissed")])!))
-      .toBe("Tasks, 1 to do. Sticky notes, 1 resolved");
+      .toBe("Tasks, 1 total, 1 to do. Sticky notes, 1 resolved");
   });
 });
 
