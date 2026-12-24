@@ -15,6 +15,7 @@ mod draft_files;
 mod drafts;
 mod drive;
 mod escape_stop;
+mod file_preview;
 mod files;
 mod identity;
 mod island;

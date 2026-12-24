@@ -65,6 +65,8 @@ pub fn receipts(
     subagents: Option<&FeedSubagents>,
     selection: &minicode_ui::text_selection::Selection,
     links: Rc<minicode_ui::feed_links::ReplyLinks>,
+    cwd: Option<String>,
+    open_path: crate::file_preview::OpenPathFn,
 ) -> AnyElement {
     div()
         .w_full()
@@ -127,9 +129,13 @@ pub fn receipts(
                                         look.clone(),
                                     )
                                     .selectable(selection.clone(), format!("{key}-markdown"))
+                                    .link_root(cwd.as_deref(), None)
                                     .link_references(links.clone())
                                     .web_context_menu()
-                                    .on_link(|url, _, cx| cx.open_url(url))
+                                    .on_code_path({
+                                        let open_path = open_path.clone();
+                                        move |path, window, cx| open_path(path, window, cx)
+                                    })
                                     .on_copy(|code, _, cx| {
                                         cx.write_to_clipboard(ClipboardItem::new_string(
                                             code.to_owned(),

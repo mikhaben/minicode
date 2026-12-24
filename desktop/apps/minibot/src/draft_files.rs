@@ -135,6 +135,9 @@ pub fn chip(
             .children(remove)
             .into_any_element();
     }
+    let clickable = minicode_app_client::rules::file_preview::is_video_path(&file.name)
+        || file.mime_type.starts_with("video/");
+    let (shown, open) = (file.clone(), open.clone());
     div()
         .id(group.clone())
         .group(group)
@@ -150,6 +153,15 @@ pub fn chip(
         .pr(px(12.))
         .rounded(t.r_sm)
         .bg(t.sunk)
+        .when(clickable, |chip| {
+            chip.pressable(t)
+                .named(
+                    Role::Button,
+                    SharedString::from(format!("Play {}", file.name)),
+                )
+                .cursor_pointer()
+                .on_click(move |_, window, cx| open(&shown, window, cx))
+        })
         .child(
             div()
                 .flex_none()

@@ -661,13 +661,25 @@ impl Subagents {
             .children(steps(t, step_lines(&view.steps, row.view.work.live)))
             .children(view.result.clone().map(|result| {
                 let document = Document::new(&result);
+                let cwd = self
+                    .live
+                    .read(cx)
+                    .home
+                    .as_ref()
+                    .map(|home| home.session.cwd.clone());
+                let conversation = self.conversation.clone();
                 div().text_step(TEXT_MD).child(
                     Markdown::new(
                         SharedString::from(format!("subagent-result-{}", row.id)),
                         document.blocks().to_vec(),
                         self.markdown.clone(),
                     )
-                    .on_link(|url, _, cx| cx.open_url(url))
+                    .link_root(cwd.as_deref(), None)
+                    .on_code_path(move |path, window, cx| {
+                        conversation.update(cx, |conversation, cx| {
+                            conversation.open_file_path(path, window, cx)
+                        });
+                    })
                     .on_copy(|code, _, cx| {
                         cx.write_to_clipboard(ClipboardItem::new_string(code.to_owned()))
                     }),

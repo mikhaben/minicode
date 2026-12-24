@@ -15,10 +15,11 @@ use minicode_connection::minicode_protocol::sessions::SessionStatus;
 use minicode_ui::drop_light::{DropLight, Palette, Payload};
 use minicode_ui::field::Paste;
 use minicode_ui::locator::{Target, locator};
-use minicode_ui::modal::{self, Phase};
 use minicode_ui::popover::AnchorSlot;
 use minicode_ui::viewer::Viewing;
 use minicode_ui::{Field, FieldEvent, FieldKind, Icon, LucideIcon};
+
+mod preview;
 
 use crate::app::{card_ring, glass};
 use crate::conversation::pill_button;
@@ -493,38 +494,6 @@ impl Composer {
         }
         self.add(files, cx);
         true
-    }
-
-    fn open_photo(&mut self, file: &DraftFile, window: &mut Window, cx: &mut Context<Composer>) {
-        let Some(key) = self.shown.as_ref() else {
-            return;
-        };
-        let files = self.drafts.read(cx).drafts.files(key);
-        let Some(gallery) = minicode_ui::draft_files::gallery(files, &file.id, None) else {
-            return;
-        };
-        self._viewer_leave = None;
-        self.viewing = Some(Viewing::new(gallery, cx.background_executor().now()));
-        self.viewer_focus.focus(window, cx);
-        cx.notify();
-    }
-
-    fn close_photo(&mut self, window: &mut Window, cx: &mut Context<Composer>) {
-        let Some(viewing) = &mut self.viewing else {
-            return;
-        };
-        viewing.phase = Phase::Leaving;
-        viewing.since = cx.background_executor().now();
-        window.focus(&self.field.focus_handle(cx), cx);
-        let leave = modal::transition(viewer::look(minibot_tokens(cx)).motion, cx);
-        self._viewer_leave = Some(cx.spawn(async move |composer, cx| {
-            cx.background_executor().timer(leave).await;
-            let _gone = composer.update(cx, |composer, cx| {
-                composer.viewing = None;
-                cx.notify();
-            });
-        }));
-        cx.notify();
     }
 
     pub(crate) fn send(&mut self, cx: &mut Context<Composer>) -> bool {

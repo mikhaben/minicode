@@ -200,6 +200,7 @@ pub fn queued_message(
     attached: &[File],
     discard: Option<&Action>,
     open: &OpenPhoto,
+    open_file: &photos::OpenFile,
     live: &Entity<Live>,
 ) -> AnyElement {
     let text = copy.text.trim();
@@ -210,11 +211,12 @@ pub fn queued_message(
         .items_end()
         .gap(px(COLUMN_GAP))
         .when(!attached.is_empty(), |column| {
-            column.child(photos::files(
+            column.child(photos::files_with_open(
                 &files::look(t),
                 attached,
                 Variant::Sent,
                 open,
+                Some(open_file),
             ))
         })
         .when(!text.is_empty(), |column| {

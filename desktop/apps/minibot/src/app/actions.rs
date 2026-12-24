@@ -134,6 +134,9 @@ impl MiniApp {
             cx.observe(&local, |_, _, cx| cx.notify()).detach();
         }
         cx.set_global(ShowModelPicker(preferences.show_model_picker));
+        cx.set_global(minibot_native::settings::RevealUnsupportedFiles(
+            preferences.reveal_unsupported_files,
+        ));
         cx.set_global(DefaultModels(preferences.default_models.clone()));
         place_traffic_lights(window, TrafficLights::MINIBOT);
         let appearance = cx.observe_window_appearance(window, |app, window, cx| {
@@ -534,6 +537,9 @@ impl MiniApp {
 
     pub fn set_preferences(&mut self, preferences: DevicePreferences, cx: &mut Context<MiniApp>) {
         cx.set_global(ShowModelPicker(preferences.show_model_picker));
+        cx.set_global(minibot_native::settings::RevealUnsupportedFiles(
+            preferences.reveal_unsupported_files,
+        ));
         cx.set_global(DefaultModels(preferences.default_models.clone()));
         self.preferences = preferences;
         self.apply_feed_width(cx);

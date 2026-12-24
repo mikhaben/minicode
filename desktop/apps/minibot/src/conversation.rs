@@ -83,6 +83,7 @@ use crate::activity::{self, Folds, OutputRead, RetryRead, ShowOutput, Toggle};
 use crate::app::FEED_EDGE;
 use crate::archive_dialog::ArchiveDialog;
 use crate::cards::{CARD_KINDS, CardKind, Cards, card, expand_button};
+use crate::file_preview::{self, FilePreviewModal, OpenTarget};
 use crate::files;
 use crate::live::{
     ARCHIVE, LimitChange, Live, QUEUE_RESUME, RequestOutcome, SESSION_WORKING, STOP, Status,
@@ -96,8 +97,9 @@ use crate::viewer;
 use minibot_native::machine_choice::{MachineIdentity, machine_name, machine_rows};
 use minibot_native::pressable::Pressable;
 use minicode_ui::a11y::Named;
+use minicode_ui::code_block::CodePath;
 use minicode_ui::minibot_tokens;
-use minicode_ui::photos::{self, File, FileRef, ImageLoad, OpenPhoto, Photo, Variant};
+use minicode_ui::photos::{self, File, FileRef, ImageLoad, OpenFile, OpenPhoto, Photo, Variant};
 use minicode_ui::type_scale::{PX_12, PX_14, TextStep, TypeScaled};
 use minicode_ui::viewer::{Gallery, Viewing};
 
@@ -425,6 +427,10 @@ pub struct Conversation {
     viewer_opener: Option<FocusHandle>,
     viewer_leave: Option<Task<()>>,
     open_photo: OpenPhoto,
+    open_file: OpenFile,
+    open_path: file_preview::OpenPathFn,
+    file_preview: Option<Entity<FilePreviewModal>>,
+    preview_notice: Option<String>,
     tickers: Tickers<String, WorkStatus>,
     ticker_wake: Option<Task<()>>,
     column_width: f32,
@@ -579,6 +585,8 @@ impl Conversation {
         let folder = cx.entity().downgrade();
         let shower = cx.entity().downgrade();
         let opener = cx.entity().downgrade();
+        let file_opener = cx.entity().downgrade();
+        let path_opener = cx.entity().downgrade();
         minicode_ui::list::after_scroll(feed.state(), move |cx| {
             let _gone = reader.update(cx, |conversation, _| {
                 conversation.feed.resume_at_end();
@@ -641,6 +649,18 @@ impl Conversation {
                     conversation.open_viewer(gallery, window, cx)
                 });
             }),
+            open_file: Rc::new(move |file, window, cx| {
+                let _gone = file_opener.update(cx, |conversation, cx| {
+                    conversation.open_attachment(file, window, cx)
+                });
+            }),
+            open_path: Rc::new(move |path, window, cx| {
+                let _gone = path_opener.update(cx, |conversation, cx| {
+                    conversation.open_file_path(path, window, cx)
+                });
+            }),
+            file_preview: None,
+            preview_notice: None,
             tickers: Tickers::new(|status| status.live, minibot_tokens(cx).ease, cx),
             ticker_wake: None,
             column_width: COLUMN_WIDTH,
@@ -655,6 +675,122 @@ impl Conversation {
         };
         conversation.follow(cx);
         conversation
+    }
+
+    #[cfg(test)]
+    pub(crate) fn file_preview(&self) -> Option<&Entity<FilePreviewModal>> {
+        self.file_preview.as_ref()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn preview_notice(&self) -> Option<&str> {
+        self.preview_notice.as_deref()
+    }
+
+    fn preview_callbacks(
+        &self,
+        cx: &Context<Conversation>,
+    ) -> (file_preview::PhotoOpened, file_preview::NoticeFn) {
+        let on_photo = self.open_photo.clone();
+        let weak = cx.entity().downgrade();
+        let on_notice: file_preview::NoticeFn = Rc::new(move |message, cx| {
+            let weak = weak.clone();
+            cx.defer(move |cx| {
+                let _ = weak.update(cx, |conversation, cx| {
+                    conversation.preview_notice = Some(message);
+                    cx.notify();
+                });
+            });
+        });
+        (on_photo, on_notice)
+    }
+
+    fn open_preview_modal(
+        &mut self,
+        target: OpenTarget,
+        window: &mut Window,
+        cx: &mut Context<Conversation>,
+    ) {
+        self.preview_notice = None;
+        let opener = window.focused(cx);
+        let weak = cx.entity().downgrade();
+        let on_close: file_preview::CloseModalFn = Rc::new(move |_, cx| {
+            let _ = weak.update(cx, |conversation, cx| {
+                conversation.file_preview = None;
+                cx.notify();
+            });
+        });
+        let modal = cx.new(|cx| FilePreviewModal::new(target, opener, on_close, window, cx));
+        self.file_preview = Some(modal);
+        cx.notify();
+    }
+
+    pub(crate) fn open_file_path(
+        &mut self,
+        path: &CodePath,
+        window: &mut Window,
+        cx: &mut Context<Conversation>,
+    ) {
+        let Some((machines, machine)) = self.live.read(cx).machine() else {
+            self.preview_notice = Some("Machine is unavailable.".to_owned());
+            cx.notify();
+            return;
+        };
+        let (on_photo, on_notice) = self.preview_callbacks(cx);
+        let weak = cx.entity().downgrade();
+        file_preview::route_file_path(
+            file_preview::PreviewHost {
+                machines,
+                machine,
+                on_photo,
+                on_notice,
+            },
+            path,
+            move |target, window, cx| {
+                let weak = weak.clone();
+                window.defer(cx, move |window, cx| {
+                    let _ = weak.update(cx, |conversation, cx| {
+                        conversation.open_preview_modal(target, window, cx)
+                    });
+                });
+            },
+            window,
+            cx,
+        );
+    }
+
+    fn open_attachment(
+        &mut self,
+        file: &FileRef,
+        window: &mut Window,
+        cx: &mut Context<Conversation>,
+    ) {
+        let Some((machines, machine)) = self.live.read(cx).machine() else {
+            self.preview_notice = Some("Machine is unavailable.".to_owned());
+            cx.notify();
+            return;
+        };
+        let (on_photo, on_notice) = self.preview_callbacks(cx);
+        let weak = cx.entity().downgrade();
+        file_preview::open_attachment_file(
+            file_preview::PreviewHost {
+                machines,
+                machine,
+                on_photo,
+                on_notice,
+            },
+            file,
+            move |target, window, cx| {
+                let weak = weak.clone();
+                window.defer(cx, move |window, cx| {
+                    let _ = weak.update(cx, |conversation, cx| {
+                        conversation.open_preview_modal(target, window, cx)
+                    });
+                });
+            },
+            window,
+            cx,
+        );
     }
 
     fn open_viewer(
@@ -775,7 +911,54 @@ impl Render for Conversation {
                         .child(div().relative().child(NO_LONGER_HERE)),
                 )
             })
+            .children(self.preview_notice.clone().map(|message| {
+                let t = minibot_tokens(cx);
+                div()
+                    .id("preview-notice")
+                    .debug_selector(|| "preview-notice".to_owned())
+                    .absolute()
+                    .top(px(FEED_EDGE))
+                    .left(px(NOTE_INSET))
+                    .right(px(NOTE_INSET))
+                    .px(px(NOTE_PAD_X))
+                    .py(px(NOTE_PAD_Y))
+                    .rounded(t.r)
+                    .shadow(t.glass_ring.clone())
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .gap(px(12.))
+                    .child(crate::app::glass(t.glass_pill, t.r))
+                    .child(
+                        div()
+                            .relative()
+                            .flex_1()
+                            .min_w_0()
+                            .text_color(t.ink)
+                            .child(message),
+                    )
+                    .child(
+                        div()
+                            .id("preview-notice-dismiss")
+                            .relative()
+                            .named(gpui::Role::Button, DISMISS)
+                            .pressable(t)
+                            .px(px(10.))
+                            .py(px(4.))
+                            .rounded_full()
+                            .bg(t.sunk)
+                            .text_step(PX_12)
+                            .text_color(t.ink)
+                            .cursor_pointer()
+                            .on_click(cx.listener(|conversation, _, _, cx| {
+                                conversation.preview_notice = None;
+                                cx.notify();
+                            }))
+                            .child(DISMISS),
+                    )
+            }))
             .child(self.archive.clone())
+            .children(self.file_preview.clone())
             .children(self.viewing.as_ref().map(|viewing| {
                 let closer = cx.entity().downgrade();
                 minicode_ui::viewer::viewer(

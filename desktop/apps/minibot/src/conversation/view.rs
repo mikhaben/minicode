@@ -143,26 +143,46 @@ impl Conversation {
             },
             Some(Item::Request(_)) => return div().into_any_element(),
             Some(Item::Reply { id, .. }) => match self.documents.get(id) {
-                Some(document) => bot_message(
-                    id,
-                    document,
-                    self.markdown.clone(),
-                    &self.selection,
-                    self.links.references(),
-                ),
+                Some(document) => {
+                    let cwd = self
+                        .live
+                        .read(cx)
+                        .home
+                        .as_ref()
+                        .map(|home| home.session.cwd.clone());
+                    bot_message(
+                        id,
+                        document,
+                        self.markdown.clone(),
+                        &self.selection,
+                        self.links.references(),
+                        cwd,
+                        self.open_path.clone(),
+                    )
+                }
                 None => return div().into_any_element(),
             },
-            Some(Item::Receipts(group)) => receipts::receipts(
-                t,
-                group,
-                &self.documents,
-                self.receipt_markdown.clone(),
-                &self.folds,
-                &self.toggle,
-                self.subagents.as_deref(),
-                &self.selection,
-                self.links.references(),
-            ),
+            Some(Item::Receipts(group)) => {
+                let cwd = self
+                    .live
+                    .read(cx)
+                    .home
+                    .as_ref()
+                    .map(|home| home.session.cwd.clone());
+                receipts::receipts(
+                    t,
+                    group,
+                    &self.documents,
+                    self.receipt_markdown.clone(),
+                    &self.folds,
+                    &self.toggle,
+                    self.subagents.as_deref(),
+                    &self.selection,
+                    self.links.references(),
+                    cwd,
+                    self.open_path.clone(),
+                )
+            }
             Some(Item::Asked { id, asked }) => queue::asked(
                 t,
                 asked,
@@ -186,6 +206,7 @@ impl Conversation {
                 files,
                 discard.as_ref(),
                 &self.open_photo,
+                &self.open_file,
                 &self.live,
             ),
             Some(Item::QueuedAutomation {
@@ -193,22 +214,32 @@ impl Conversation {
                 discard,
                 ..
             }) => queue::queued_automation(t, automation, discard.as_ref(), &self.live),
-            Some(Item::QueuedReceipts { group, discard }) => queue::queued_receipts(
-                receipts::receipts(
+            Some(Item::QueuedReceipts { group, discard }) => {
+                let cwd = self
+                    .live
+                    .read(cx)
+                    .home
+                    .as_ref()
+                    .map(|home| home.session.cwd.clone());
+                queue::queued_receipts(
+                    receipts::receipts(
+                        t,
+                        group,
+                        &self.documents,
+                        self.receipt_markdown.clone(),
+                        &self.folds,
+                        &self.toggle,
+                        self.subagents.as_deref(),
+                        &self.selection,
+                        self.links.references(),
+                        cwd,
+                        self.open_path.clone(),
+                    ),
+                    discard.as_ref(),
                     t,
-                    group,
-                    &self.documents,
-                    self.receipt_markdown.clone(),
-                    &self.folds,
-                    &self.toggle,
-                    self.subagents.as_deref(),
-                    &self.selection,
-                    self.links.references(),
-                ),
-                discard.as_ref(),
-                t,
-                &self.live,
-            ),
+                    &self.live,
+                )
+            }
             Some(Item::QueuePause(resume)) => queue::pause(t, resume, &self.live),
             Some(Item::Reported(_)) => match &self.asker {
                 Some(Asker {
@@ -232,6 +263,7 @@ impl Conversation {
                     }),
                     files,
                     &self.open_photo,
+                    &self.open_file,
                     cx,
                 ),
                 _ => return div().into_any_element(),

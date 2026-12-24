@@ -19,6 +19,7 @@ pub(super) fn user_message(
     text: Option<AnyElement>,
     attached: &[File],
     open: &OpenPhoto,
+    open_file: &OpenFile,
     cx: &App,
 ) -> AnyElement {
     div()
@@ -33,11 +34,12 @@ pub(super) fn user_message(
         .items_end()
         .gap(px(SENT_GAP))
         .when(!attached.is_empty(), |column| {
-            column.child(photos::files(
+            column.child(photos::files_with_open(
                 &files::look(t),
                 attached,
                 Variant::Sent,
                 open,
+                Some(open_file),
             ))
         })
         .children(text.map(|text| {
@@ -64,6 +66,8 @@ pub(super) fn bot_message(
     look: Rc<MarkdownLook>,
     selection: &minicode_ui::text_selection::Selection,
     links: Rc<minicode_ui::feed_links::ReplyLinks>,
+    cwd: Option<String>,
+    open_path: crate::file_preview::OpenPathFn,
 ) -> AnyElement {
     div()
         .debug_selector({
@@ -79,9 +83,10 @@ pub(super) fn bot_message(
                 look,
             )
             .selectable(selection.clone(), format!("reply-{id}"))
+            .link_root(cwd.as_deref(), None)
             .link_references(links)
             .web_context_menu()
-            .on_link(|url, _, cx| cx.open_url(url))
+            .on_code_path(move |path, window, cx| open_path(path, window, cx))
             .on_copy(|code, _, cx| {
                 cx.write_to_clipboard(ClipboardItem::new_string(code.to_owned()))
             }),

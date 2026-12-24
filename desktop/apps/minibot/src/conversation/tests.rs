@@ -4,6 +4,7 @@ use minicode_connection::minicode_protocol::sessions::HostSession;
 use super::messages::request_title;
 use super::*;
 
+mod file_previews;
 mod incremental;
 pub(crate) mod keyboard;
 mod message_foot;

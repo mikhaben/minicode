@@ -1,8 +1,10 @@
 use gpui::{AnyElement, Context, IntoElement, Role, Toggled, div, prelude::*, px};
 use minicode_theme::{MiniMode, MiniTokens};
 use minicode_ui::a11y::Named;
+use minicode_ui::controls::{Toggle, ToggleLook};
 use serde::{Deserialize, Serialize};
 
+use super::cells::{cell, cell_text, end, group as cell_group};
 use super::{Settings, ui};
 use crate::pressable::Pressable;
 use minicode_ui::type_scale::{PX_14, TypeScaled};
@@ -232,6 +234,42 @@ pub(super) fn page(
             })),
         );
     }
+    let entity = cx.entity();
+    let auto_reveal = settings.preferences.reveal_unsupported_files;
+    let files_group = cell_group(
+        Some("Files".into()),
+        vec![
+            cell("reveal-unsupported-files-row", look)
+                .child(cell_text(
+                    "Reveal unsupported files automatically",
+                    Some(
+                        if cfg!(target_os = "macos") {
+                            "Automatically reveal unsupported local binary files in Finder when opened from chat."
+                        } else {
+                            "Automatically reveal unsupported local binary files in your file manager when opened from chat."
+                        }
+                        .into(),
+                    ),
+                    look,
+                ))
+                .child(
+                    end(look).child(
+                        Toggle::new(
+                            "reveal-unsupported-files",
+                            "Reveal unsupported files automatically",
+                            auto_reveal,
+                            ToggleLook::minibot(look),
+                        )
+                        .on_change(move |on, _, cx| {
+                            entity.update(cx, |this, cx| {
+                                this.save_device(|prefs| prefs.reveal_unsupported_files = on, cx);
+                            });
+                        }),
+                    ),
+                ),
+        ],
+        look,
+    );
     div()
         .flex()
         .flex_col()
@@ -240,6 +278,7 @@ pub(super) fn page(
         .child(ui::group("Theme", themes, look).gap_4())
         .child(ui::group("Feed width", widths, look).gap_4())
         .child(ui::group("Open side chats as", sides, look).gap_4())
+        .child(files_group)
         .into_any_element()
 }
 
@@ -299,4 +338,28 @@ fn choice(
                 .border(px(if checked { 2. } else { 1. }))
                 .border_color(if checked { look.accent } else { look.line }),
         )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::{DevicePreferences, DeviceStore};
+
+    #[test]
+    fn reveal_unsupported_files_defaults_off_and_round_trips_in_device_store() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let store = DeviceStore::new(dir.path());
+        let defaults = store.read().expect("default prefs");
+        assert!(!defaults.reveal_unsupported_files);
+        let updated = DevicePreferences {
+            reveal_unsupported_files: true,
+            ..defaults
+        };
+        store.write(&updated).expect("write prefs");
+        assert!(
+            store
+                .read()
+                .expect("reloaded prefs")
+                .reveal_unsupported_files
+        );
+    }
 }

@@ -116,6 +116,7 @@ pub struct DevicePreferences {
     pub side_chats: appearance::SideChats,
     pub main_share: f32,
     pub show_model_picker: bool,
+    pub reveal_unsupported_files: bool,
     pub default_models: BTreeMap<String, DefaultModel>,
     pub notifications_enabled: bool,
     pub alerts: BTreeMap<String, bool>,
@@ -131,6 +132,7 @@ impl Default for DevicePreferences {
             side_chats: appearance::SideChats::Tabs,
             main_share: crate::side_chats::DEFAULT_SHARE,
             show_model_picker: true,
+            reveal_unsupported_files: false,
             default_models: BTreeMap::new(),
             notifications_enabled: false,
             alerts: notifications::ALERTS
@@ -165,6 +167,10 @@ impl DefaultModel {
 pub struct DefaultModels(pub BTreeMap<String, DefaultModel>);
 
 impl Global for DefaultModels {}
+
+pub struct RevealUnsupportedFiles(pub bool);
+
+impl Global for RevealUnsupportedFiles {}
 
 #[derive(Clone, Debug)]
 pub struct DeviceStore {
