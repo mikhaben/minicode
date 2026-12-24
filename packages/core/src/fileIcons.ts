@@ -14,9 +14,11 @@ const NAME_ICONS: Record<string, string> = { "package.json": "nodejs", dockerfil
 const PREFIX_ICONS: [prefix: string, icon: string][] = [["readme", "readme"], ["pnpm-", "pnpm"], ["tsconfig", "tsconfig"]];
 const EXTENSION_ICONS: Record<string, string> = {
   ts: "typescript", tsx: "react_ts", js: "javascript", mjs: "javascript", jsx: "react", rs: "rust", rust: "rust",
-  py: "python", python: "python", go: "go", json: "json", md: "markdown", css: "css", html: "html", toml: "toml",
+  py: "python", python: "python", go: "go", json: "json", md: "markdown", markdown: "markdown", mdx: "markdown",
+  css: "css", html: "html", htm: "html", toml: "toml",
   yaml: "yaml", yml: "yaml", sh: "console", bash: "console", zsh: "console", swift: "swift", sql: "database",
-  png: "image", jpg: "image", jpeg: "image", heic: "image", gif: "image", svg: "svg", lock: "lock", pdf: "pdf",
+  png: "image", jpg: "image", jpeg: "image", heic: "image", heif: "image", gif: "image", webp: "image", avif: "image",
+  bmp: "image", ico: "image", svg: "svg", lock: "lock", pdf: "pdf",
   csv: "table", c: "c", h: "c", cpp: "cpp", java: "java", kt: "kotlin", rb: "ruby",
 };
 

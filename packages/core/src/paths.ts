@@ -198,7 +198,7 @@ function parseWorkspaceFileReference(href: string, cwd: string | undefined, deco
 
 // A path starts a word or follows an opening bracket or quote, so `and/or` and the paths inside
 // URLs (`file:///…`, `host.com/…`) never match.
-const PLAIN_PATH_CANDIDATE = /(^|[\s([{"'<])((?:\/|~\/)\S+)/g;
+const PLAIN_PATH_CANDIDATE = /(^|[\s([{"'<])((?:\/|~\/)(?:\\ |\S)+)/g;
 const PLAIN_PATH_TRAILER = /[.,;:!?)\]}"'>]+$/;
 const PLAIN_PATH_SHAPE = /^(?:\/[^/]+(?:\/[^/]+)+|~(?:\/[^/]+)+)$/;
 

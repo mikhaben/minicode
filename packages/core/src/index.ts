@@ -27,6 +27,8 @@ export * from "./skills";
 export * from "./uploads";
 export * from "./attachments";
 export * from "./filePreview";
+export * from "./filePreviewMedia";
+export * from "./filePreviewSafety";
 export * from "./worktrees";
 export * from "./reminders";
 export * from "./editLastTurn";

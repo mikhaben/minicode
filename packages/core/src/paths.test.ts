@@ -253,6 +253,7 @@ describe("plainTextPaths", () => {
     ["See /repo/src/main.ts:12:3, then", ["/repo/src/main.ts:12:3"]],
     ["(/repo/a.md) and /repo/b.md: done", ["/repo/a.md", "/repo/b.md"]],
     ["/repo/a.md\n~/notes/todo.md!", ["/repo/a.md", "~/notes/todo.md"]],
+    ["Saved to /Users/me/My\\ Videos/demo.mp4.", ["/Users/me/My\\ Videos/demo.mp4"]],
     ["\"/repo/a b/c.md\"", ["/repo/a"]],
   ])("finds the paths in %j", (text, expected) => {
     expect(paths(text)).toEqual(expected);
