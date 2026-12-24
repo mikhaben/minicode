@@ -29,7 +29,7 @@ pnpm --filter @minicode/minicode-mobile prebuild:ios
 (cd mobile/minicode-mobile/ios && COCOAPODS_DISABLE_STATS=true pod install)
 ```
 
-`@bsky.app/react-native-uitextview` is patched ([patch](../../patches/@bsky.app__react-native-uitextview@2.7.2.patch)): it centres glyphs in their line height as React Native's own text does (unpatched, every selectable text gains space above), and draws inline code as a padded, rounded box per line instead of a flat background to the line's end. Changing the patch requires a native rebuild.
+The [iOS text view patch](../../patches/@bsky.app__react-native-uitextview@2.7.2.patch) applies selectable text and its frame together during Fabric mounting. Deferring either can leave a streaming paragraph drawing over the next row. It also centres glyphs within their line height and draws a padded, rounded box on each line of inline code. Changing the patch requires a native rebuild.
 
 `prebuild:ios:lean` omits widgets and notification extensions for app-code iteration; widget writes then fail visibly rather than proving widget readiness. [check-widget-snapshot.sh](scripts/check-widget-snapshot.sh) compiles the shared Swift decoder against Jest's snapshot fixture.
 

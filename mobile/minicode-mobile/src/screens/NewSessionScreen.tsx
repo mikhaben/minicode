@@ -7,12 +7,12 @@ import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-n
 import { automationOutgoingText, harnessTitle, hasMachineChoice, isListedProject, mcpContextText, projectModelSettings, projectOnMachine, resolveModelAvailability, taggedMcpServers, type AccessMode, type EffectiveModel } from '@minicode/core';
 import type { ThemeTokens } from '@minicode/theme';
 import { host } from '@minicode/host';
-import type { GitBranches, HostProject } from '@minicode/protocol';
+import type { GitBranches, HostProject, SessionSendParams } from '@minicode/protocol';
 import { userBubbleWidth } from '@minicode/ui-native';
 import { useClient } from '../app/ClientContext';
 import { errorMessage, retained, type Routes } from '../app/types';
 import { AttachmentRow, useRowEndFit } from '../chat/attachments/AttachmentRow';
-import { useAttach, useUploads } from '../chat/attachments/useUploads';
+import { readyAttachments, useAttach, useUploads } from '../chat/attachments/useUploads';
 import { ComposerField, useDraftInsert } from '../chat/ComposerField';
 import { ComposerMeta, META_ROW, type SessionConfig } from '../chat/ComposerMeta';
 import { OperationView } from '../chat/OperationView';
@@ -21,7 +21,7 @@ import { sentReply, sentTurn } from '../chat/turns';
 import { ChatModelsContext } from '../chat/chatContext';
 import { TurnLine } from '../chat/TurnLine';
 import { leadingSlash, SlashSuggestions } from '../chat/SlashSuggestions';
-import { draftKey, emptyDraft, operationKey, unresolved } from '../data/commands';
+import { draftKey, emptyDraft, operationKey, unresolved, type Draft } from '../data/commands';
 import { machineState, useConnection, useMachines, useMachineState, type MachineKey, UNREACHABLE, unreachableAddText } from '../data/machines';
 import { useSavedMachines } from '../data/machineList';
 import { machineConnection } from '../app/hostRuntime';
@@ -170,7 +170,6 @@ function NewSession({ project, machineKey, prefill, onProject, onMachine, onCrea
   };
   const attach = useAttach({ draft: key, machineKey, catalog: { projectId: project.id }, mcp: config ? { cwd: project.cwd, harness: config.harness } : undefined, uploads, open: openSheetUntilClosed, insert,
     operator, onOperator, objectives: draft.objectives?.length ?? 0, onObjective: () => { void openObjective(); } });
-  const startBranch = draft.worktree?.base ?? reads.branches?.current ?? undefined;
   // A first message handed off, from this page or one left before, shows on its way until its
   // session opens or it is refused; its draft stays out of the field meanwhile. Once created, its
   // chat holds it for its Undo window (D276).
@@ -186,31 +185,33 @@ function NewSession({ project, machineKey, prefill, onProject, onMachine, onCrea
   const sendDisabled = !online || !filled || !ready || uploads.pending || creating || unresolved(snapshot.operations.get(createKey));
 
   function create() {
-    if (!config || sendDisabled) return;
-    const message = draft.text.trim();
-    const params = {
-      sessionId: '', text: mcpContextText(taggedMcpServers(message, draft.mcpTags ?? []), automationOutgoingText(message, draft.automations ?? [])), ...(uploads.ready.length ? { attachments: uploads.ready } : {}), ...(draft.noteCard ? { presentation: { noteCard: draft.noteCard } } : {}),
+    if (!config || !ready || !online) return;
+    const submitted = client.getSnapshot().drafts.get(key) ?? emptyDraft;
+    const text = submitted.text.trim();
+    const attachments = readyAttachments(submitted.attachments);
+    if (submitted.attachments.length !== attachments.length || (!text && !attachments.length && !submitted.noteCard)) return;
+    const message: SessionSendParams = {
+      sessionId: '', text: mcpContextText(taggedMcpServers(text, submitted.mcpTags ?? []), automationOutgoingText(text, submitted.automations ?? [])), ...(attachments.length ? { attachments } : {}), ...(submitted.noteCard ? { presentation: { noteCard: submitted.noteCard } } : {}),
     };
     const restored = picks[0] ?? (operator ? preferred ? {
       harness: preferred.harness, model: preferred.model ?? '', modelSettings: { ...preferred.modelSettings }, runtimeMode: preferred.runtimeMode ?? 'supervised',
     } : config : undefined);
     const staged = client.stageSend(createKey, {
-      machine: machineKey, draftKey: key, draft: { ...draft, newSession: restored ? { config: restored, operator } : undefined }, message: params,
-      dispatch: commandId => dispatchCreate(commandId, config),
+      machine: machineKey, draftKey: key, draft: { ...submitted, newSession: restored ? { config: restored, operator } : undefined }, message,
+      dispatch: commandId => dispatchCreate(commandId, config, submitted, message),
     });
     if (staged) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   }
-  async function dispatchCreate(commandId: string, selectedConfig: SessionConfig) {
+  async function dispatchCreate(commandId: string, selectedConfig: SessionConfig, submitted: Draft, message: SessionSendParams) {
     try {
+      const startBranch = submitted.worktree?.base ?? reads.branches?.current;
       const worktree = checkout === 'worktree' ? await newWorktree(client, key, { projectId: project.id, ...(startBranch ? { base: startBranch } : {}), env: machineKey }) : undefined;
       const worktreeCwd = worktree?.path ?? project.cwd;
-      const message = draft.text.trim();
       const params = createParams({
         projectId: project.id, config: selectedConfig, worktreeCwd, ...(worktree ? { autoWorktreeBranch: worktree.branch } : {}), operator,
-        objectives: draft.objectives,
-        text: mcpContextText(taggedMcpServers(message, draft.mcpTags ?? []), automationOutgoingText(message, draft.automations ?? [])), attachments: uploads.ready, ...(draft.noteCard ? { noteCard: draft.noteCard } : {}),
+        objectives: submitted.objectives, text: message.text, attachments: message.attachments ?? [], noteCard: submitted.noteCard,
       });
-      const receipt = await client.execute(createKey, 'sessions.create', params, { machine: machineKey, draftRevision: draft.revision, commandId });
+      const receipt = await client.execute(createKey, 'sessions.create', params, { machine: machineKey, draftRevision: submitted.revision, commandId });
       if (receipt) open(receipt.sessionId);
       else if (worktree && client.getSnapshot().operations.get(createKey)?.kind === 'refused') void dropWorktree(worktree.path);
     } catch (error) {

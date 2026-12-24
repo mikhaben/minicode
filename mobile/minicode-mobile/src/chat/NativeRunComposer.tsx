@@ -4,7 +4,7 @@ import { nativeControls, nativeRunActions } from '@minicode/core';
 import type { ThemeTokens } from '@minicode/theme';
 import type { NativeAgent } from '@minicode/protocol';
 import { useClient } from '../app/ClientContext';
-import { operationKey } from '../data/commands';
+import { operationKey, type Operation } from '../data/commands';
 import { useConnection, type MachineKey } from '../data/machines';
 import { font, lineHeight, radius, space } from '../theme/type';
 import { useStyles, useTheme } from '../theme/ThemeProvider';
@@ -42,16 +42,19 @@ export function NativeRunComposer({ agent, machine, sessionId, ready, harness, m
     if (operation && 'command' in operation && operation.command.commandId === observed.operationId && (observed.admission === 'accepted' || observed.admission === 'refused')) client.abandon(key);
   }, [agent.lastOperation, client, draftKey, key, operation]);
   const { live, stop: showStop, message: showMessage } = nativeRunActions(agent);
-  const awaitingObservation = operation?.kind === 'accepted' && agent.lastOperation?.operationId !== operation.command.commandId;
-  const busy = operation?.kind === 'pending' || awaitingObservation || controls.blocked !== undefined;
-  const disabled = !ready || !online || busy;
+  const busy = (current?: Operation) => current?.kind === 'pending' || (current?.kind === 'accepted' && agent.lastOperation?.operationId !== current.command.commandId);
+  const unavailable = !ready || !online || controls.blocked !== undefined;
+  const disabled = unavailable || busy(operation);
   const target = controls.steer ?? controls.start;
   const send = () => {
-    if (disabled || !target || !text.trim()) return;
-    if (operation?.kind === 'uncertain') client.abandon(key);
+    const current = client.getSnapshot();
+    const submitted = current.drafts.get(draftKey);
+    const active = current.operations.get(key);
+    if (unavailable || busy(active) || !target || !submitted?.text.trim()) return;
+    if (active?.kind === 'uncertain') client.abandon(key);
     const commandId = crypto.randomUUID();
-    sent.current = { commandId, revision: draft!.revision };
-    void client.execute(key, 'sessions.nativeAgents.message', { sessionId, agentId: agent.id, executionId: target.executionId, intent: controls.steer ? 'steer' : 'start', text }, { machine, commandId });
+    sent.current = { commandId, revision: submitted.revision };
+    void client.execute(key, 'sessions.nativeAgents.message', { sessionId, agentId: agent.id, executionId: target.executionId, intent: controls.steer ? 'steer' : 'start', text: submitted.text }, { machine, commandId });
   };
   return <>
     <OperationView operationKey={key} />

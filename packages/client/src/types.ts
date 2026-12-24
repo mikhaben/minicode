@@ -48,7 +48,7 @@ export interface SessionStore {
 export type ProjectAcquireOptions = { priority?: SubscribePriority; rank?: () => number };
 export type ListFailure = Readonly<{ list: "projects" | "sessions" | "pins"; reason: Exclude<EndReason, "unsubscribed" | "environment_offline">; message?: string }>;
 export type ProjectRows = { rows: readonly SessionRow[]; fresh: boolean; error?: ListFailure };
-export type IndexState = { projects: readonly HostProject[]; rows: readonly SessionRow[]; freshProjects: ReadonlySet<string>; loaded: boolean; error?: ListFailure };
+export type IndexState = { projects: readonly HostProject[]; rows: readonly SessionRow[]; rowsByProject: ReadonlyMap<string, readonly SessionRow[]>; freshProjects: ReadonlySet<string>; loaded: boolean; error?: ListFailure };
 export interface Client {
   forgetMachine(environmentId: string): void;
   dispose(): void;
