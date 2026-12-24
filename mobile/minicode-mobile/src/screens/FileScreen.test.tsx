@@ -1,17 +1,24 @@
 import 'expo';
 import '../app/runtime';
 import { StyleSheet } from 'react-native';
-import { render, screen } from '@testing-library/react-native';
+import * as Clipboard from 'expo-clipboard';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import * as SafeArea from 'react-native-safe-area-context';
+import { resetFilePreviewSessionModes, type FilePreviewFile } from '@minicode/core';
+import { host } from '@minicode/host';
 import { ThemeProvider } from '../theme/ThemeProvider';
 import { FileScreen } from './FileScreen';
 
-const open = () => render(<ThemeProvider>
-  <FileScreen route={{ key: 'file', name: 'File', params: { machine: 'm', file: { name: 'a-very-long-screenshot-name-from-the-desktop.png', path: '/tmp/a.png' } } } as never}
-    navigation={{ goBack: () => {} } as never} />
-</ThemeProvider>);
+const open = (file: FilePreviewFile = { name: 'a-very-long-screenshot-name-from-the-desktop.png', path: '/tmp/a.png' }) =>
+  render(<ThemeProvider>
+    <FileScreen route={{ key: 'file', name: 'File', params: { machine: 'm', file } } as never}
+      navigation={{ goBack: () => {} } as never} />
+  </ThemeProvider>);
 
-beforeEach(() => { jest.spyOn(SafeArea, 'useSafeAreaInsets').mockReturnValue({ top: 59, bottom: 34, left: 0, right: 0 }); });
+beforeEach(() => {
+  resetFilePreviewSessionModes();
+  jest.spyOn(SafeArea, 'useSafeAreaInsets').mockReturnValue({ top: 59, bottom: 34, left: 0, right: 0 });
+});
 afterEach(() => { jest.restoreAllMocks(); });
 
 test('in its page sheet the preview puts the file name top left, cut short on one line, and Close at the top', async () => {
@@ -22,4 +29,25 @@ test('in its page sheet the preview puts the file name top left, cut short on on
   let bar = name.parent;
   while (bar && StyleSheet.flatten(bar.props.style)?.position !== 'absolute') bar = bar.parent;
   expect(StyleSheet.flatten(bar!.props.style).top).toBe(8);
+});
+
+test('shows Source/Preview switcher for HTML/SVG/MD and supports safe Copy path for unsupported files', async () => {
+  const call = jest.spyOn(host, 'call').mockImplementation(async (method: string) => {
+    if (method === 'files.readText') return { content: '<h1>Status</h1><p>Ready</p>' } as never;
+    if (method === 'files.inspect') return { files: [{ path: '/tmp/App.dmg', name: 'App.dmg', size: 4096, isDir: false }] } as never;
+    throw new Error(`unexpected ${method}`);
+  });
+  const htmlView = await open({ name: 'status.html', path: '/tmp/status.html' });
+  expect(await screen.findByTestId('html-preview-static')).toBeOnTheScreen();
+  expect(screen.getByTestId('file-preview-mode-switch')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('tab', { name: 'Source' }));
+  expect(await screen.findByTestId('file-preview-text')).toBeOnTheScreen();
+  await htmlView.unmount();
+
+  const copy = jest.spyOn(Clipboard, 'setStringAsync').mockResolvedValue(true);
+  await open({ name: 'App.dmg', path: '/tmp/App.dmg' });
+  expect(await screen.findByTestId('file-preview-unsupported')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'Copy path' }));
+  expect(copy).toHaveBeenCalledWith('/tmp/App.dmg');
+  call.mockRestore();
 });

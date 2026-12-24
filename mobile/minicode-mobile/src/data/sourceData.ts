@@ -1,4 +1,5 @@
 import { forgetBackendSettings } from '@minicode/core';
+import { purgeMachinePreviewMedia, sweepPreviewMedia } from '@minicode/platform-native';
 import { machineCaches, machineDataDisposed, nativeClient } from './clientRuntime';
 import { forgetNativeAccounts } from '../app/sourceRuntime';
 import { deleteBlobFiles, disposeBlobCache } from './blobCache';
@@ -35,12 +36,14 @@ export function disposeMachineData(machine?: MachineKey) {
   clearMachineTranscripts(machine);
   deleteBlobFiles(machine);
   deleteProjectLogos(machine);
+  purgeMachinePreviewMedia(machine);
   for (const listener of [...machineDataDisposed]) listener(machine);
 }
 
 export function sweepMachineData(paired: readonly MachineKey[]) {
   machineCaches.sweepMachineData(paired);
   sweepTranscripts(paired);
+  sweepPreviewMedia();
   const kept = new Set(paired), queued = nativeClient.queuedSends;
   for (const environmentId of new Set(queued?.getSnapshot().map(send => send.environmentId))) if (!kept.has(environmentId)) queued!.forget(environmentId);
 }

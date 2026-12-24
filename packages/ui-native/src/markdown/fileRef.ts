@@ -1,22 +1,64 @@
-import { fileIconName } from '@minicode/core';
+import { fileIconName, filePreviewKind, parseFileReferenceLocation, type FilePreviewLocation } from '@minicode/core';
 
-/**
- * The names of the curated file-type icons of the approved mockup (`mockup/fileicons.js`):
- * react-material-icon-theme 1.2.0, the desktop FileTypeIcon set. Each app draws them (D16).
- */
 export const FILE_ICON_NAMES: ReadonlySet<string> = new Set([
   'c', 'console', 'cpp', 'css', 'database', 'docker', 'document', 'git', 'go', 'html', 'image', 'java', 'javascript', 'json', 'kotlin', 'lock', 'markdown',
   'nodejs', 'pdf', 'pnpm', 'python', 'react', 'react_ts', 'readme', 'ruby', 'rust', 'svg', 'swift', 'table', 'toml', 'tsconfig', 'typescript', 'yaml',
 ]);
 
-/** The icon name for a file path or name; `document` when the curated set has none for it. */
 export function fileIcon(name: string): string { return fileIconName(name, FILE_ICON_NAMES); }
 
-/** The mockup's file-reference test (app.js:26): a path-like name with a known file icon. */
-const FILE_REF = /^(?:[\w@.~/-]+\.[A-Za-z0-9]{1,6}|(?:[\w@.~/-]+\/)?(?:dockerfile|\.gitignore|readme))$/i;
-/** The file name `text` refers to when inline code reads as a file reference with its own icon. */
+const EXTRA_FILE_EXTS = new Set([
+  'txt', 'log', 'xml', 'env', 'ini', 'cfg', 'conf', 'cjs', 'mts', 'cts', 'scss', 'sass', 'less',
+  'vue', 'svelte', 'astro', 'zig', 'lua', 'nix', 'graphql', 'proto', 'rst', 'tex', 'csv', 'tsv',
+  'rtf', 'bin', 'dat', 'out', 'pem', 'crt', 'key',
+]);
+
+const SIMPLE_FILE_REF = /^(?:[\w@.~/-]+\.[A-Za-z0-9]{1,8}|(?:[\w@.~/-]+\/)?(?:dockerfile|\.gitignore|readme|makefile|license|gemfile))$/i;
+const SHELL_DISALLOWED = /[;|&><$=`"'\n\r]/;
+const SPACE_PATH_PREFIX = /^(?:\/|~\/|\.\.?\/)/;
+const EXTENSIONLESS_TAIL = /^(?:dockerfile|\.gitignore|readme|makefile|license|gemfile)$/i;
+
+function extensionOf(name: string): string {
+  const tail = name.split('/').pop() ?? name;
+  const dot = tail.lastIndexOf('.');
+  return dot > 0 && dot < tail.length - 1 ? tail.slice(dot + 1).toLowerCase() : '';
+}
+
+function isRecognizedFileName(name: string): boolean {
+  if (fileIcon(name) !== 'document') return true;
+  if (filePreviewKind(name) !== 'text') return true;
+  const ext = extensionOf(name);
+  if (ext && EXTRA_FILE_EXTS.has(ext)) return true;
+  const tail = name.split('/').pop() ?? name;
+  if (EXTENSIONLESS_TAIL.test(tail)) return true;
+  if ((name.startsWith('/') || name.startsWith('~/')) && name.split('/').filter(Boolean).length >= 2) {
+    return ext.length >= 1 && ext.length <= 8;
+  }
+  return false;
+}
+
+export function fileRefLocation(text: string): { path: string; location?: FilePreviewLocation } | undefined {
+  const trimmed = text.trim();
+  if (!trimmed || SHELL_DISALLOWED.test(trimmed)) return undefined;
+  const parsed = parseFileReferenceLocation(trimmed);
+  const unescaped = parsed.path.replace(/\\ /g, ' ');
+  if (!unescaped || unescaped.endsWith('/')) return undefined;
+  if (SIMPLE_FILE_REF.test(unescaped)) {
+    return isRecognizedFileName(unescaped) ? { path: unescaped, ...(parsed.location ? { location: parsed.location } : {}) } : undefined;
+  }
+  if (!unescaped.includes('/') || !/\s/.test(unescaped)) return undefined;
+  const segments = unescaped.split('/').filter(Boolean);
+  if (segments.length < 2) return undefined;
+  if (segments.some(segment => segment.startsWith('--') || /^-[A-Za-z]\b/.test(segment))) return undefined;
+  const hasPathPrefix = SPACE_PATH_PREFIX.test(unescaped);
+  const tail = segments[segments.length - 1]!;
+  const hasFileTail = /\.[A-Za-z0-9]{1,8}$/.test(tail) || EXTENSIONLESS_TAIL.test(tail);
+  if (!hasFileTail) return undefined;
+  if (!hasPathPrefix && !isRecognizedFileName(unescaped)) return undefined;
+  if (hasPathPrefix && !isRecognizedFileName(unescaped)) return undefined;
+  return { path: unescaped, ...(parsed.location ? { location: parsed.location } : {}) };
+}
+
 export function fileRef(text: string): string | undefined {
-  const name = text.replace(/(?::\d+(?::\d+)?|#L\d+(?:-L\d+)?)$/, '');
-  if (!FILE_REF.test(name)) return undefined;
-  return fileIcon(name) === 'document' ? undefined : name;
+  return fileRefLocation(text)?.path;
 }

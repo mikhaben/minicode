@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Attachment } from '@minicode/protocol';
-import { filePreviewKind, isSvgFile, originMark, readBlob } from '@minicode/core';
+import { FILE_PREVIEW_AUTO_LOAD_IMAGE_BYTES, filePreviewKind, isSvgFile, originMark, readBlob } from '@minicode/core';
 import { useFileOpen } from '@minicode/ui-native';
 import { Icon } from '../ui/Icon';
 import { type } from '../theme/type';
@@ -17,7 +17,7 @@ export function TranscriptAttachment({ file, environmentId, sent = false }: { fi
   const uri = result?.key === key ? result.uri : undefined, error = result?.key === key ? result.error : undefined;
   const image = file.mimeType.startsWith('image/') && !isSvgFile(file.name, file.mimeType);
   useEffect(() => {
-    if (!image || !file.blobId) return;
+    if (!image || !file.blobId || file.size > FILE_PREVIEW_AUTO_LOAD_IMAGE_BYTES) return;
     const controller = new AbortController();
     void readBlob(host, { id: file.blobId, env: environmentId, signal: controller.signal, size: file.size, accept: mime => mime.startsWith('image/') }).then(blob => {
       if (!controller.signal.aborted) setResult({ key, uri: `data:${blob.mimeType};base64,${blob.chunks.join('')}` });

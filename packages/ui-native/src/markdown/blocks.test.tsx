@@ -164,7 +164,30 @@ test('an authored feed file link resolves against the checkout and never opens a
     </FeedLinksProvider>);
     expect(screen.getByTestId('website-mark-file', { includeHiddenElements: true })).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('link', { name: 'source file' }));
-    expect(onFile).toHaveBeenCalledWith('/synthetic/checkout/src/report.md');
+    expect(onFile).toHaveBeenCalledWith('/synthetic/checkout/src/report.md', { line: 4 });
     expect(browser).not.toHaveBeenCalled();
   } finally { browser.mockRestore(); }
+});
+
+test('local video, archive, home and spaced paths in prose, inline code and links route to onFile with line locations', async () => {
+  const onFile = jest.fn();
+  const text = [
+    'Saved clip at /Users/me/Movies/demo.mp4 and /Users/me/My\\ Videos/clip.mov.',
+    'Check `docs/My Guide.md:12` and `~/Downloads/installer.dmg`, then run `pnpm test`.',
+    'Open [report](~/Notes/summary.html#L7).',
+  ].join('\n\n');
+  const segments = splitReply(text, false);
+  await render(<View>{segments.map(segment => <View key={segment.id}>{markdownBlocks(segment, { ...kit, onFile, feedLinkCwd: '/srv/app' }, { gap: 0, room: ROOM, scale: 1, bleed: 16 })}</View>)}</View>);
+  await fireEvent.press(screen.getByRole('button', { name: 'Open /Users/me/Movies/demo.mp4' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Open /Users/me/My Videos/clip.mov' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Open docs/My Guide.md' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Open ~/Downloads/installer.dmg' }));
+  await fireEvent.press(screen.getByRole('link', { name: 'report' }));
+  expect(onFile.mock.calls).toEqual([
+    ['/Users/me/Movies/demo.mp4'],
+    ['/Users/me/My Videos/clip.mov'],
+    ['docs/My Guide.md', { line: 12 }],
+    ['~/Downloads/installer.dmg'],
+    ['~/Notes/summary.html', { line: 7 }],
+  ]);
 });

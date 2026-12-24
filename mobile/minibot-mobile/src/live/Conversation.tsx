@@ -12,7 +12,7 @@ import { agentReceipts, archiveConversation, confirmDeleteArchived, conversation
 import { AgentReceipt } from './AgentReceipt';
 import { ArchivedBar } from './ArchivedBar';
 import {
-  STOP_AND_ARCHIVE, canSteer, sessionDisplayTitle, type HarnessId, type SessionRow, compactionLine, fileFromReference, type FilePreviewFile, agentSender,
+  STOP_AND_ARCHIVE, canSteer, sessionDisplayTitle, type HarnessId, type SessionRow, compactionLine, fileFromReference, type FilePreviewFile, type FilePreviewLocation, agentSender,
   composerPrimaryAction, followUpMethod, harnessTitle, isAgentSteer, isEffortSettingId, planCancel, queuedFiles, readableAutomationText, runningTurnHarness,
   turnFoot, turnsOfSession, wakeLine, type AgentEnvelope, type AgentTurnView, type Turn,
   failedFirstStart, LOGIN_PROVIDERS, modelAuthRequired, resolveModelAvailability, type LoginProvider,
@@ -437,7 +437,7 @@ export function Conversation({ target, main = false, notice, onRepair, models }:
   const sessionCwd = session?.session.worktreeCwd ?? session?.session.cwd;
   const files = useMemo(() => ({
     openFile: (file: FilePreviewFile) => navigation.navigate('File', { environmentId: target.environmentId, file }),
-    openReference: (reference: string) => navigation.navigate('File', { environmentId: target.environmentId, file: fileFromReference(reference, sessionCwd ?? '') }),
+    openReference: (reference: string, location?: FilePreviewLocation) => navigation.navigate('File', { environmentId: target.environmentId, file: fileFromReference(reference, sessionCwd ?? '', location) }),
   }), [navigation, target.environmentId, sessionCwd]);
   useEffect(() => { if (focused && feed.placed) hideSplash(); }, [focused, feed.placed]);
   const composerInput = useRef<TextInput>(null), archiving = useRef(false), deleting = useRef(false), seenUnarchived = useRef(false);

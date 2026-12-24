@@ -4,6 +4,8 @@ import { MessageAttachments } from './MessageAttachments';
 
 test.each([
   ['icon.svg', 'image/svg+xml'],
+  ['demo.mp4', 'video/mp4'],
+  ['installer.dmg', 'application/octet-stream'],
   ['notes.custom', 'application/octet-stream'],
   ['archive.bin', 'application/octet-stream'],
 ])('a sent %s opens the shared read-only file page', async (name, mimeType) => {

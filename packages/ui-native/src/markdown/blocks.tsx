@@ -1,9 +1,9 @@
 import { Fragment, type ComponentType, type ReactNode } from 'react';
 import { Pressable, Text as NativeText, View, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
-import { resolveWorkspaceFileReference } from '@minicode/core';
+import { resolveFilePreviewLink, type FilePreviewLocation } from '@minicode/core';
 import type Token from 'markdown-it/lib/token.mjs';
 import { highlightCode, type HighlightedLine, type HighlightKind } from './codeHighlight';
-import { fileRef } from './fileRef';
+import { fileRef, fileRefLocation } from './fileRef';
 import { blockGap, blockOf, segmentTokens, type Block, type MarkdownSegment } from './segments';
 import { compactReplyLink, feedLinkPress, replyLinkMark } from './feedLinks';
 import { SideScroll } from './SideScroll';
@@ -52,7 +52,7 @@ export type MarkdownKit = {
   fileIcon: (name: string, size: number) => ReactNode;
   fileLinkIcon?: (path: string) => ReactNode;
   /** Opens a file reference that has a preview; without it a reference is only its pill. */
-  onFile?: (reference: string) => void;
+  onFile?: (reference: string, location?: FilePreviewLocation) => void;
   feedLinkCwd?: string;
   feedLinkInk?: string;
   compactReplyLinks?: boolean;
@@ -129,9 +129,10 @@ function codePieces(text: string, first: number, fits: number): string[] {
  */
 function code(text: string, key: number, context: Context): ReactNode {
   const pill = context.kit.pills[context.around];
-  const file = fileRef(text);
+  const ref = fileRefLocation(text);
+  const file = ref?.path;
   const { onFile, Text: Span } = context.kit;
-  const opens = onFile && file ? () => onFile(file) : undefined;
+  const opens = onFile && ref ? () => ref.location ? onFile(ref.path, ref.location) : onFile(ref.path) : undefined;
   const linkStyle = opens && context.kit.fileLinkIcon ? context.kit.styles.link : undefined;
   if (Span) {
     const { fontFamily, fontSize, color } = pill.text;
@@ -188,8 +189,8 @@ function inline(nodes: readonly Node[], context: Context, inLink = false): React
         const href = token.attrGet('href') ?? '';
         // A long press on a link is the message's, so it never opens the link once the finger lifts.
         const { cell, feedLinkCwd, feedLinkInk, onFile, longPress } = context.kit;
-        const file = feedLinkCwd === undefined || !onFile ? undefined : resolveWorkspaceFileReference(href, feedLinkCwd);
-        const onPress = file && onFile ? () => onFile(file.path) : feedLinkPress(href);
+        const file = feedLinkCwd === undefined || !onFile ? undefined : resolveFilePreviewLink(href, feedLinkCwd);
+        const onPress = file && onFile ? () => file.navigation ? onFile(file.path, file.navigation) : onFile(file.path) : feedLinkPress(href);
         const label = linkDisplay(token, children, context.kit);
         if (!onPress && label) return <Text key={index}>{label}</Text>;
         const link = <Text accessibilityRole="link" accessibilityLabel={label ? href : undefined} style={styles.link} onPress={onPress} onLongPress={longPress}>{label ?? content}</Text>;

@@ -47,13 +47,30 @@ function drawnNode(node: XmlAST): XmlAST {
   return kept;
 }
 
-export function drawnSvg(svg: string, family?: string): { ast: JsxAST; width: number; height: number } | undefined {
+function positiveDimension(value: unknown): number | undefined {
+  if (typeof value === 'number') return Number.isFinite(value) && value > 0 ? value : undefined;
+  if (typeof value !== 'string') return undefined;
+  const match = /^\s*([0-9]+(?:\.[0-9]+)?)(?:px)?\s*$/i.exec(value);
+  if (!match) return undefined;
+  const parsed = Number(match[1]);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
+}
+
+export function drawnSafeSvg(
+  svg: string,
+  options?: { family?: string; allowDimensionsFallback?: boolean },
+): { ast: JsxAST; width: number; height: number } | undefined {
   let rooted = false;
   try {
     const ast = parse(svg, root => {
       rooted = root.tag === 'svg';
       const kept = drawnNode(root);
-      if (family && kept.props.fontFamily === undefined) kept.props.fontFamily = family;
+      if (options?.family && kept.props.fontFamily === undefined) kept.props.fontFamily = options.family;
+      if (options?.allowDimensionsFallback && !svgSize(kept.props.viewBox)) {
+        const width = positiveDimension(kept.props.width);
+        const height = positiveDimension(kept.props.height);
+        if (width && height) kept.props.viewBox = `0 0 ${width} ${height}`;
+      }
       return kept;
     });
     const natural = ast && rooted ? svgSize(ast.props.viewBox) : undefined;
@@ -61,6 +78,10 @@ export function drawnSvg(svg: string, family?: string): { ast: JsxAST; width: nu
   } catch {
     return undefined;
   }
+}
+
+export function drawnSvg(svg: string, family?: string): { ast: JsxAST; width: number; height: number } | undefined {
+  return drawnSafeSvg(svg, family ? { family } : undefined);
 }
 
 export function Drawing({ block, title, width, ink }: { block: SvgBlock; title?: string | null; width: number; ink: VisualInk }) {

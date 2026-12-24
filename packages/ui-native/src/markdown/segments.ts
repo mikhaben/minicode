@@ -1,7 +1,7 @@
 import MarkdownIt from 'markdown-it';
 import type StateCore from 'markdown-it/lib/rules_core/state_core.mjs';
 import type Token from 'markdown-it/lib/token.mjs';
-import { plainTextPaths, resolveWorkspaceFileReference } from '@minicode/core';
+import { plainTextPaths, resolveFilePreviewLink } from '@minicode/core';
 import { hashString, Lru } from './lru';
 import { highlightCode, type HighlightedLine } from './codeHighlight';
 import { fileRef } from './fileRef';
@@ -60,7 +60,7 @@ export const SEGMENT_CACHE_ENTRIES = 256;
  */
 const parser = new MarkdownIt({ html: false, linkify: true });
 const validateLink = parser.validateLink;
-parser.validateLink = href => validateLink(href) || (href.startsWith('file://') && !!resolveWorkspaceFileReference(href));
+parser.validateLink = href => validateLink(href) || (href.startsWith('file://') && !!resolveFilePreviewLink(href));
 parser.linkify.set({ fuzzyLink: false });
 parser.core.ruler.before('inline', 'task_items', taskItems);
 parser.core.ruler.after('text_join', 'prose_file_paths', proseFilePaths);
