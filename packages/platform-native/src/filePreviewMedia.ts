@@ -139,7 +139,7 @@ export function sweepPreviewMedia(options?: {
           continue;
         }
         const modified = info.modificationTime ?? 0;
-        if (modified > 0 && now - modified > maxAgeMs) {
+        if (!options || (modified > 0 && now - modified > maxAgeMs)) {
           removeSafely(item);
           continue;
         }

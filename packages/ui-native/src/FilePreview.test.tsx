@@ -428,6 +428,9 @@ test('NativeVideoPlayer plays verified local videos with native controls, no aut
     expect(active.size).toBe(0);
     expect(removed).toHaveLength(1);
     expect(player.release).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByTestId('file-preview-video-confirm')).toBeOnTheScreen();
+    expect(call.mock.calls.filter(([method]) => method === 'files.readBytes')).toHaveLength(1);
     await view.unmount();
   } finally {
     appStateSpy.mockRestore();

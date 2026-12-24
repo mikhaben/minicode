@@ -104,6 +104,9 @@ test('sweeps orphaned part files after an app kill and enforces disk budget and 
   writer.writeBase64('AAAA');
   const committed = writer.commit();
   expect(new File(committed).exists).toBe(true);
+  sweepPreviewMedia();
+  expect(oldB.exists).toBe(false);
+  expect(new File(committed).exists).toBe(true);
   purgeMachinePreviewMedia('machine-z');
   expect(new File(committed).exists).toBe(false);
 });

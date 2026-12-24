@@ -235,7 +235,7 @@ function PinnedFace({ pinned }: { pinned: PinnedSummary }) {
 
 function PinnedCount({ id, count, color, mark }: { id: string; count: number; color: string; mark?: IconName | 'ring' }) {
   const styles = useStyles(makeStyles);
-  return <View testID={`pinned-bubble-${id}`} style={styles.segment}>
+  return <View testID={`pinned-bubble-${id}`} style={[styles.segment, !mark && styles.zeroProgress]}>
     {mark === 'ring' ? <View style={[styles.taskMark, { borderColor: color }]} /> : mark && <Icon name={mark} size={13} color={color} strokeWidth={2} />}
     <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.segmentText, { color }]}>{count}</Text>
   </View>;
@@ -286,6 +286,7 @@ const makeStyles = (theme: ThemeTokens) => StyleSheet.create({
   pinnedFace: { minWidth: HEIGHT, justifyContent: 'center', paddingHorizontal: space.sm },
   segments: { flexDirection: 'row', alignItems: 'center', gap: space.xs, flexShrink: 1 },
   segment: { flexDirection: 'row', alignItems: 'center', gap: space.xs, flexShrink: 1 },
+  zeroProgress: { marginLeft: space.xs },
   segmentText: { fontSize: font.meta, fontWeight: '600', fontVariant: ['tabular-nums'], flexShrink: 1 },
   taskMark: { width: 11, height: 11, borderRadius: radius.pill, borderWidth: 1.5 },
   separator: { width: StyleSheet.hairlineWidth, height: font.meta, backgroundColor: theme.strokeControl },

@@ -128,7 +128,7 @@ function noticeForState(params: {
       testID: 'file-preview-video-confirm',
       heading: preview.size !== undefined ? `Video \u00b7 ${formatFileSize(preview.size)}` : 'Video',
       message: hasVideoPlayer
-        ? 'Load this video into temporary storage to play it. Playback never starts automatically.'
+        ? 'The full video downloads before playback. Your device may not support this format.'
         : "Video playback isn't supported in this build.",
       path: file.path,
       actions: join(
@@ -518,7 +518,10 @@ export function FilePreviewPage({
     setModeState({ key: baseKey, mode: next });
     setRenderErrorState(undefined);
   }, [switchFormat, baseKey]);
-  const retry = useCallback(() => { setRenderErrorState(undefined); setReloadNonce(v => v + 1); }, []);
+  const retry = useCallback(() => {
+    setLargeMediaAllowedFor(undefined);
+    setReloadNonce(v => v + 1);
+  }, []);
   const cancelLoad = useCallback(() => { controllerRef.current?.abort(); }, []);
   const allowLarge = useCallback(() => setLargeMediaAllowedFor(baseKey), [baseKey]);
   const copyAction: NoticeAction | undefined = file.path && onCopyPath
