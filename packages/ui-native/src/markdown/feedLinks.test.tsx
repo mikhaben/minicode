@@ -23,6 +23,7 @@ test('hostname aliases share the same bundled tile and a specific subdomain keep
   expect(tiles).toHaveLength(2);
   const atlas = tiles[0].props.source;
   expect(atlas).toBeTruthy();
+  expect(tiles[0].parent).toHaveStyle({ width: 18, height: 18 });
   expect([...tiles, docs, google].map(tile => tile.props.source)).toEqual(urls.map(() => atlas));
   expect(StyleSheet.flatten(tiles[0].props.style)).toEqual(StyleSheet.flatten(tiles[1].props.style));
   expect(StyleSheet.flatten(docs.props.style)).not.toEqual(StyleSheet.flatten(google.props.style));
@@ -38,7 +39,7 @@ test('sent metadata keeps each original destination and preserves unknown-site f
     await render(<FeedLinksProvider active call={call as never} env="machine-a" cwd="/synthetic" colors={colors}><Sent /></FeedLinksProvider>);
     expect(await screen.findByText('API reference')).toBeOnTheScreen();
     expect(screen.getByTestId('website-mark-openai', { includeHiddenElements: true })).toBeOnTheScreen();
-    expect(screen.getByTestId('website-mark-globe', { includeHiddenElements: true })).toBeOnTheScreen();
+    expect(screen.getByTestId('website-mark-globe', { includeHiddenElements: true })).toHaveStyle({ width: 24, height: 18 });
     await fireEvent.press(screen.getByRole('link', { name: openai }));
     await fireEvent.press(screen.getByRole('link', { name: unknown }));
     expect(open.mock.calls).toEqual([[openai], [unknown]]);
@@ -124,10 +125,11 @@ test('viewport visibility toggles start and stop watchers without re-rendering s
     expect(call).toHaveBeenLastCalledWith('inbox.item', { provider: 'github', ref: { cwd: '/synthetic', kind: 'pr', repo: 'acme/app', number: 88 } }, expect.objectContaining({ env: 'machine-a' }));
     await act(async () => viewport.show(['sent', 'reply']));
     await act(async () => {
-      resolveDoc({ title: 'Guide' });
+      resolveDoc({ title: 'Guide', faviconDataUrl: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGO4P9XrPwAG0wK+YHcNKAAAAABJRU5ErkJggg==' });
       resolvePull({ state: 'open', draft: false });
     });
     expect(await screen.findByText('Guide')).toBeOnTheScreen();
+    expect(screen.getByTestId('website-mark-favicon', { includeHiddenElements: true })).toHaveStyle({ width: 18, height: 18 });
     expect(screen.getAllByTestId('github-status-running', { includeHiddenElements: true })).toHaveLength(3);
     await view.rerender(<FeedLinksProvider active={false} call={call as never} env="machine-a" cwd="/synthetic" colors={colors}>
       <FeedLinkRow viewport={viewport} id="sent"><SentRow /></FeedLinkRow>

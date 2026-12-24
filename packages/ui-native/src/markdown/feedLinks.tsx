@@ -23,6 +23,7 @@ const HTTP = /^https?:\/\/([^/?#]+)/i;
 const WORK_ITEM = /^https?:\/\/github\.com\/([a-z0-9_.-]+\/[a-z0-9_.-]+)\/(pull|issues)\/(\d+)(?![a-z0-9_])/i;
 const websites = new Map<string, { name: string; left: number; top: number }>();
 const { cell: GLYPH, columns } = websiteMarks;
+export const feedLinkMarkSize = { width: websiteMarks.markWidth, height: GLYPH } as const;
 for (const [index, [aliases, name]] of (websiteMarks.marks as [string[], string][]).entries()) {
   const mark = { name, left: -(index % columns) * GLYPH, top: -Math.floor(index / columns) * GLYPH };
   for (const alias of aliases) websites.set(alias, mark);
@@ -303,7 +304,7 @@ export function feedLinkPress(url: string) {
 
 const SAFE_FAVICON = /^data:image\/(?:png|jpeg|gif|webp);base64,/i;
 const styles = StyleSheet.create({
-  mark: { width: websiteMarks.markWidth, height: GLYPH, position: 'relative' },
+  mark: { ...feedLinkMarkSize, position: 'relative' },
   shape: { width: GLYPH, height: GLYPH },
   clip: { overflow: 'hidden' },
   atlas: { width: columns * GLYPH, height: columns * GLYPH, position: 'absolute' },

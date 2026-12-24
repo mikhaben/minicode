@@ -344,7 +344,9 @@ test('emphasis inside a folder, HTML, service or unknown web link keeps the link
   expect(style(mockups)).toMatchObject({ fontWeight: 'semibold', color: theme.link, fontSize: font.body });
   for (const label of ['Project folder', 'Review', 'Reference']) expect(style(screen.getByText(label)).color).toBe(theme.link);
   expect(style(screen.getByText('Outside')).color).toBe(theme.text);
-  expect(screen.getAllByTestId('website-mark-file', { includeHiddenElements: true })).toHaveLength(2);
+  const fileMarks = screen.getAllByTestId('website-mark-file', { includeHiddenElements: true });
+  expect(fileMarks).toHaveLength(2);
+  for (const mark of fileMarks) expect(mark).toHaveStyle({ width: 24, height: 18 });
   await fireEvent.press(mockups);
   expect(open).toHaveBeenCalledWith('/mockups/index.html');
 });
@@ -390,7 +392,7 @@ test('file references in selectable text use their file icons and open the paths
   const open = jest.fn();
   await render(<LinkedReply open={open} text={'[**main.rs**](src/main.rs#L4) and `ui/view.tsx:8:2` and /repo/test.py:9. See [`Cargo.toml`](crates/Cargo.toml).'} />);
   for (const type of ['rust', 'react_ts', 'python', 'toml']) {
-    expect(screen.getByTestId(`file-mark-${type}`, { includeHiddenElements: true })).toBeOnTheScreen();
+    expect(screen.getByTestId(`file-mark-${type}`, { includeHiddenElements: true })).toHaveStyle({ width: 24, height: 18 });
   }
   for (const label of ['main.rs', 'ui/view.tsx:8:2', '/repo/test.py:9', 'Cargo.toml']) await fireEvent.press(screen.getByText(label));
   expect(open.mock.calls).toEqual([['/workspace/src/main.rs'], ['ui/view.tsx'], ['/repo/test.py'], ['/workspace/crates/Cargo.toml']]);

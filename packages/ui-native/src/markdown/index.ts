@@ -8,4 +8,4 @@ export type { MarkdownAlertKind, MarkdownAlertProps, MarkdownAround, MarkdownCod
 export { SYSTEM_FONT } from './tableWidths';
 export type { FontAdvances } from './tableWidths';
 export { textViewAccessibility } from './textViewAccessibility';
-export { createFeedLinkViewport, FeedLinkRow, FeedLinksProvider, FeedLinkScope, FeedLinkVisibility, sentLinkContent, useFeedLinkAppearance, useFeedLinkScope, useSentLinkRuns } from './feedLinks';
+export { createFeedLinkViewport, feedLinkMarkSize, FeedLinkRow, FeedLinksProvider, FeedLinkScope, FeedLinkVisibility, sentLinkContent, useFeedLinkAppearance, useFeedLinkScope, useSentLinkRuns } from './feedLinks';
