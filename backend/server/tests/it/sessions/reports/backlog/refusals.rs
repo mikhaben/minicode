@@ -258,25 +258,14 @@ async fn a_report_refused_after_the_users_stop_starts_no_turn() {
     engine.stop().await;
 }
 
-#[tokio::test]
-async fn a_report_refused_after_an_idle_stop_all_starts_no_turn() {
-    let script = vec![
-        submit(),
-        ScriptStep::Steer(Admission::rejected("the turn is over")),
-        completed(),
-        submit(),
-        Handoff::Steer.takes(),
-        completed(),
-    ];
-    let harness = Handoff::Steer.harness().then(script).then(stopped_turn());
-    let engine = paused_backlog(harness, &["finding"]).await;
+async fn stop_all_before_report_answer(engine: &Engine) -> Gate {
     let answered = engine.harness.gate_controls();
     engine.send("root", "go-on", "Go on").await.unwrap();
-    first_report_offered(&engine).await;
+    first_report_offered(engine).await;
     engine
         .until("root", "the turn ended", |value| !value.session.busy)
         .await;
-    let worker = attached(&engine, "root", 1, "create-worker").await;
+    let worker = attached(engine, "root", 1, "create-worker").await;
     engine.send(&worker, "work", "Build").await.unwrap();
     engine
         .until(&worker, "worker running", |value| value.session.busy)
@@ -289,6 +278,68 @@ async fn a_report_refused_after_an_idle_stop_all_starts_no_turn() {
         )
         .await
         .unwrap();
+    answered
+}
+
+#[tokio::test]
+async fn an_idle_stop_all_holds_the_backlog_before_a_late_answer_can_drain_it() {
+    for answer in [Admission::Accepted, Admission::rejected("turn ended")] {
+        let accepted = matches!(answer, Admission::Accepted);
+        let mut script = vec![submit(), ScriptStep::Steer(answer), completed(), submit()];
+        if !accepted {
+            script.push(Handoff::Steer.takes());
+        }
+        script.push(Handoff::Steer.takes());
+        script.push(completed());
+        let harness = Handoff::Steer.harness().then(script).then(stopped_turn());
+        let engine = paused_backlog(harness, &["finding", "outcome"]).await;
+        let answered = stop_all_before_report_answer(&engine).await;
+        let held = engine.fixture.find("root").await.unwrap();
+        assert_eq!(held.session.queue_pause, Some(QueuePause::Stopped));
+        answered.release();
+        engine
+            .until("root", "the answer settled under the hold", |value| {
+                if accepted {
+                    value.session.blocks.iter().any(|block| {
+                        matches!(&**block, Block::User(user)
+                            if user.accepted_at.is_some() && !user.agent_messages.is_empty())
+                    })
+                } else {
+                    value.session.queued_messages.len() == 2
+                }
+            })
+            .await;
+        barrier(&engine).await;
+        assert_eq!(submits(&engine.harness.calls()).len(), 2);
+        engine.send("root", "next", "Now go").await.unwrap();
+        let done = engine
+            .until("root", "the next prompt took the backlog", |value| {
+                !value.session.busy && value.session.queued_messages.is_empty()
+            })
+            .await;
+        let ids: Vec<_> = messages(&done)
+            .into_iter()
+            .filter_map(|m| m.delivery_id.as_deref())
+            .filter(|id| matches!(*id, "finding" | "outcome"))
+            .collect();
+        assert_eq!(ids, ["finding", "outcome"]);
+        engine.stop().await;
+    }
+}
+
+#[tokio::test]
+async fn a_report_refused_after_an_idle_stop_all_starts_no_turn() {
+    let script = vec![
+        submit(),
+        ScriptStep::Steer(Admission::rejected("the turn is over")),
+        completed(),
+        submit(),
+        Handoff::Steer.takes(),
+        completed(),
+    ];
+    let harness = Handoff::Steer.harness().then(script).then(stopped_turn());
+    let engine = paused_backlog(harness, &["finding"]).await;
+    let answered = stop_all_before_report_answer(&engine).await;
     answered.release();
     assert_eq!(queued_again(&engine).await, Some(QueueStatus::Paused));
     let prompts: Vec<_> = submits(&engine.harness.calls())

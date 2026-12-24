@@ -224,11 +224,25 @@ impl SessionCore {
             }
         }
         let mut changed = Vec::new();
-        for (id, paused) in held
+        for (id, mut paused) in held
             .into_iter()
             .map(|id| (id, false))
             .chain(paused_by_stop.into_iter().map(|id| (id, true)))
         {
+            if self.report_answer_due(&id)
+                && let Some(state) = self.state.sessions.get(&id)
+                && state.value.session.queue_status == Some(QueueStatus::Active)
+            {
+                let mut next = state.clone();
+                queue::pause(&mut next.value.session);
+                next.pending.fields = true;
+                match self.apply(&id, save_now(next)).await {
+                    Ok(()) => paused = true,
+                    Err(error) => {
+                        failure.get_or_insert(error);
+                    }
+                }
+            }
             let users = id == root && root_pause_users;
             self.held_reports
                 .entry(id.clone())
