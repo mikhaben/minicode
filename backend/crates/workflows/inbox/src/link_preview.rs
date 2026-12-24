@@ -19,6 +19,10 @@ use minicode_kernel::{js_space, js_trim};
 use minicode_platform::http::{HttpClient, HttpOutcome, HttpRequest, ResolveHost, SchemePolicy};
 use minicode_protocol::inbox::LinkPreview;
 
+mod sites;
+#[cfg(test)]
+mod tests;
+
 const HOP_DEADLINE: Duration = Duration::from_secs(7);
 const MAX_REDIRECTS: u64 = 5;
 const MAX_PAGE_BYTES: usize = 512 * 1024;
@@ -27,6 +31,7 @@ const PREVIEW_SLOTS: usize = 4;
 const TITLE_CHARS: usize = 240;
 const USER_AGENT: &str = "Mozilla/5.0 (compatible; Minicode-LinkPreview/1.0)";
 const PAGE_ACCEPT: &str = "text/html,application/xhtml+xml;q=0.9";
+const OEMBED_ACCEPT: &str = "application/json";
 const ICON_ACCEPT: &str = "image/*,*/*;q=0.1";
 
 #[derive(Clone)]
@@ -64,9 +69,30 @@ impl LinkPreviews {
             () = self.stop.cancelled() => return Err(stopped()),
             slot = self.slots.acquire() => slot.map_err(|_| stopped())?,
         };
-        let page = self
+        if let Some(target) = sites::parse_oembed_target(&start) {
+            return self.preview_oembed(target).await;
+        }
+        let html_rule = sites::parse_html_site(&start);
+        let page = match self
             .resource(start, PAGE_ACCEPT, MAX_PAGE_BYTES, true)
-            .await?;
+            .await
+        {
+            Ok(page) => page,
+            Err(error) => {
+                if let Some(rule) = html_rule
+                    && error.code == ErrorCode::Unavailable
+                {
+                    if self.stop.is_cancelled() {
+                        return Err(stopped());
+                    }
+                    return Ok(LinkPreview {
+                        title: Some(rule.fallback),
+                        favicon_data_url: None,
+                    });
+                }
+                return Err(error);
+            }
+        };
         let html_type = |value: &str| {
             let essence = js_trim(value.split(';').next().unwrap_or_default()).to_lowercase();
             essence == "text/html" || essence == "application/xhtml+xml"
@@ -77,7 +103,7 @@ impl LinkPreviews {
             .is_some_and(|value| !value.is_empty() && !html_type(value))
         {
             return Ok(LinkPreview {
-                title: None,
+                title: html_rule.map(|rule| rule.fallback),
                 favicon_data_url: None,
             });
         }
@@ -101,9 +127,46 @@ impl LinkPreviews {
         if self.stop.is_cancelled() {
             return Err(stopped());
         }
+        let title = match html_rule {
+            Some(rule) => Some(rule.resolve_title(&html)),
+            None => document_title(&html),
+        };
         Ok(LinkPreview {
-            title: document_title(&html),
+            title,
             favicon_data_url: favicon,
+        })
+    }
+
+    async fn preview_oembed(
+        &self,
+        target: sites::OembedTarget,
+    ) -> Result<LinkPreview, BackendError> {
+        let oembed = target.oembed_url();
+        let resource = match self
+            .resource(oembed, OEMBED_ACCEPT, MAX_PAGE_BYTES, false)
+            .await
+        {
+            Ok(resource) => resource,
+            Err(error) => {
+                if error.code == ErrorCode::Unavailable {
+                    if self.stop.is_cancelled() {
+                        return Err(stopped());
+                    }
+                    return Ok(LinkPreview {
+                        title: Some(target.fallback_title()),
+                        favicon_data_url: None,
+                    });
+                }
+                return Err(error);
+            }
+        };
+        if self.stop.is_cancelled() {
+            return Err(stopped());
+        }
+        let title = target.title_from_response(resource.content_type.as_deref(), &resource.bytes);
+        Ok(LinkPreview {
+            title: Some(title),
+            favicon_data_url: None,
         })
     }
 
@@ -492,6 +555,14 @@ fn entity_char(entity: &str) -> Option<char> {
         "quot" => Some('"'),
         "apos" => Some('\''),
         "nbsp" => Some(' '),
+        "mdash" => Some('—'),
+        "ndash" => Some('–'),
+        "hellip" => Some('…'),
+        "rsquo" => Some('’'),
+        "lsquo" => Some('‘'),
+        "rdquo" => Some('”'),
+        "ldquo" => Some('“'),
+        "bull" => Some('•'),
         _ => None,
     };
     if named.is_some() {
