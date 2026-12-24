@@ -54,7 +54,7 @@ function validate(ctx: MockContext, row: AutomationUpsert): void {
   if (row.runtimeMode === "unknown") invalid("The automation's runtime mode isn't one this daemon knows.");
   if (row.workspaceMode === "unknown") invalid("The automation's workspace mode isn't one this daemon knows.");
   if (row.missedRunGraceMinutes < 0 || row.missedRunGraceMinutes > 43200) invalid("The missed-run grace period is 0 to 43200 minutes.");
-  validateTrigger({ kind: row.triggerKind ?? "time", event: row.triggerEvent, scheduleKind: row.scheduleKind, minute: row.minute, time: row.time, dayOfWeek: row.dayOfWeek });
+  validateTrigger({ kind: row.triggerKind ?? "time", event: row.triggerEvent, scheduleKind: row.scheduleKind, cron: row.cron, minute: row.minute, time: row.time, dayOfWeek: row.dayOfWeek });
   if (row.triggers.length === 0) throw serverError("bad_request", "The automation's triggers must contain at least one trigger.", "invalid_trigger");
   checkLimit("max_automation_triggers", 20, row.triggers.length);
   row.triggers.forEach(validateTrigger);

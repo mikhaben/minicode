@@ -575,10 +575,14 @@ test('Runs offers Retry when the first read fails, and keeps its rows under the 
   expect(screen.getByTestId('empty-automation-runs')).toBeOnTheScreen();
 });
 
-test('a cron trigger reads in words above its expression, and one without exact words shows only the expression', async () => {
+test('pausing a custom schedule preserves both the readable cron and the expression-only trigger', async () => {
   const cron = (id: string, expression: string) => ({ id, kind: 'time' as const, event: 'cron', scheduleKind: 'cron' as const, cron: expression });
-  const { scheduler } = await launch('demo', source => source.call('automations.upsert', { automation: definition({ id: 'cron', name: 'Cron', cwd: MINICODE, triggers: [cron('a', '30 17 24,25 12 *'), cron('b', '*/7 * * * 1')] }) }));
+  const expression = '30 17 24,25 12 *';
+  const { scheduler } = await launch('demo', source => source.call('automations.upsert', { automation: definition({ id: 'cron', name: 'Cron', cwd: MINICODE, scheduleKind: 'cron', cron: expression, triggers: [cron('a', expression), cron('b', '*/7 * * * 1')] }) }));
   await openPage(scheduler, 'Cron');
+  await fireEvent.press(screen.getByRole('switch', { name: 'Enabled' }));
+  await settle(scheduler);
+  expect(screen.getByRole('switch', { name: 'Enabled' })).not.toBeChecked();
   expect(screen.getByText('Every year on December 24 and 25 at 17:30')).toBeOnTheScreen();
   expect(screen.getByText('30 17 24,25 12 *')).toBeOnTheScreen();
   expect(screen.getByText('Custom schedule')).toBeOnTheScreen();
