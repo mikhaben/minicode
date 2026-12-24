@@ -28,8 +28,10 @@ const PREVIEW_CHARS: usize = 84;
 const SEARCH_CANDIDATE: &str = "sessions.search.candidate";
 
 pub(crate) const SEARCHED_IN_BODY: &str = "";
+const TOOL_DETAIL_IN_BODY_PREFIX: char = '\n';
+const _: () = assert!(TOOL_DETAIL_IN_BODY_PREFIX as u32 == 10);
 
-pub(crate) fn texts(block: &Block) -> Vec<&str> {
+fn block_texts(block: &Block, include_tool_detail: bool) -> Vec<&str> {
     let fields: Vec<Option<&str>> = match block {
         Block::User(block) => vec![Some(&block.text)],
         Block::Assistant(block) => vec![Some(&block.text)],
@@ -39,7 +41,9 @@ pub(crate) fn texts(block: &Block) -> Vec<&str> {
             let preview = block.preview.as_ref();
             vec![
                 Some(&block.title),
-                block.detail.as_deref(),
+                include_tool_detail
+                    .then_some(block.detail.as_deref())
+                    .flatten(),
                 preview.and_then(|preview| preview.query.as_deref()),
                 preview.and_then(|preview| preview.path.as_deref()),
                 preview.and_then(|preview| preview.output.as_deref()),
@@ -59,9 +63,30 @@ pub(crate) fn texts(block: &Block) -> Vec<&str> {
         .collect()
 }
 
+pub(crate) fn texts(block: &Block) -> Vec<&str> {
+    block_texts(block, true)
+}
+
 pub(crate) fn search_text(block: &Block) -> Option<String> {
-    let texts = texts(block);
-    (!texts.is_empty()).then(|| texts.join("\n"))
+    let fields = block_texts(block, false);
+    if let Block::Tool(tool) = block
+        && tool
+            .detail
+            .as_deref()
+            .is_some_and(|detail| !detail.trim().is_empty())
+    {
+        let mut stored =
+            String::with_capacity(1 + fields.iter().map(|text| text.len() + 1).sum::<usize>());
+        stored.push(TOOL_DETAIL_IN_BODY_PREFIX);
+        for (index, text) in fields.iter().enumerate() {
+            if index > 0 {
+                stored.push('\n');
+            }
+            stored.push_str(text);
+        }
+        return Some(stored);
+    }
+    (!fields.is_empty()).then(|| fields.join("\n"))
 }
 
 fn role(block: &Block) -> &str {
@@ -284,30 +309,47 @@ impl Candidate {
     }
 }
 
-const PROJECT_CANDIDATES: &str = "SELECT s.id, p.cwd, s.harness, s.title, s.updated_at \
-     FROM sessions s JOIN projects p ON p.id = s.project_id \
-     WHERE s.project_id = ?3 AND s.app = ?4 AND s.has_user_message = 1 AND s.inbox_ask = 0 \
-     AND (?2 OR s.archived = 0) \
-     AND (s.title LIKE ?1 ESCAPE '\\' OR EXISTS (SELECT 1 FROM session_blocks b \
-          WHERE b.session_id = s.id AND (b.search_text LIKE ?1 ESCAPE '\\' OR (b.search_text = '' \
-               AND CASE WHEN json_valid(b.body) THEN json_extract(b.body, '$.text') END \
-                   LIKE ?1 ESCAPE '\\')))) \
-     ORDER BY s.updated_at DESC, s.id";
+macro_rules! block_matches {
+    () => {
+        "(b.search_text LIKE ?1 ESCAPE '\\' \
+         OR (b.search_text = '' \
+             AND CASE WHEN json_valid(b.body) THEN json_extract(b.body, '$.text') END \
+                 LIKE ?1 ESCAPE '\\') \
+         OR (unicode(b.search_text) = 10 \
+             AND b.body LIKE ?2 ESCAPE '\\' \
+             AND CASE WHEN json_valid(b.body) THEN json_extract(b.body, '$.detail') END \
+                 LIKE ?1 ESCAPE '\\'))"
+    };
+}
 
-const ALL_CANDIDATES: &str = "SELECT s.id, p.cwd, s.harness, s.title, s.updated_at \
+const PROJECT_CANDIDATES: &str = concat!(
+    "SELECT s.id, p.cwd, s.harness, s.title, s.updated_at \
      FROM sessions s JOIN projects p ON p.id = s.project_id \
-     WHERE s.app = ?3 AND s.has_user_message = 1 AND s.inbox_ask = 0 \
-     AND (?2 OR s.archived = 0) \
+     WHERE s.project_id = ?4 AND s.app = ?5 AND s.has_user_message = 1 AND s.inbox_ask = 0 \
+     AND (?3 OR s.archived = 0) \
      AND (s.title LIKE ?1 ESCAPE '\\' OR EXISTS (SELECT 1 FROM session_blocks b \
-          WHERE b.session_id = s.id AND (b.search_text LIKE ?1 ESCAPE '\\' OR (b.search_text = '' \
-               AND CASE WHEN json_valid(b.body) THEN json_extract(b.body, '$.text') END \
-                   LIKE ?1 ESCAPE '\\')))) \
-     ORDER BY s.updated_at DESC, s.id";
+          WHERE b.session_id = s.id AND ",
+    block_matches!(),
+    ")) ORDER BY s.updated_at DESC, s.id"
+);
 
-const CANDIDATE_BLOCKS: &str = "SELECT block_id, body FROM session_blocks \
-     WHERE session_id = ?1 AND (search_text LIKE ?2 ESCAPE '\\' OR (search_text = '' \
-          AND CASE WHEN json_valid(body) THEN json_extract(body, '$.text') END \
-              LIKE ?2 ESCAPE '\\')) ORDER BY ord";
+const ALL_CANDIDATES: &str = concat!(
+    "SELECT s.id, p.cwd, s.harness, s.title, s.updated_at \
+     FROM sessions s JOIN projects p ON p.id = s.project_id \
+     WHERE s.app = ?4 AND s.has_user_message = 1 AND s.inbox_ask = 0 \
+     AND (?3 OR s.archived = 0) \
+     AND (s.title LIKE ?1 ESCAPE '\\' OR EXISTS (SELECT 1 FROM session_blocks b \
+          WHERE b.session_id = s.id AND ",
+    block_matches!(),
+    ")) ORDER BY s.updated_at DESC, s.id"
+);
+
+const CANDIDATE_BLOCKS: &str = concat!(
+    "SELECT b.block_id, b.body FROM session_blocks b \
+     WHERE b.session_id = ?3 AND ",
+    block_matches!(),
+    " ORDER BY b.ord"
+);
 
 fn scan(
     conn: &Connection,
@@ -324,6 +366,7 @@ fn scan(
     }
     let needle = query.to_lowercase();
     let pattern = like_pattern(query);
+    let json_pattern = json_like_pattern(query);
     let mut candidates = conn.prepare(if params.project_id.is_some() {
         PROJECT_CANDIDATES
     } else {
@@ -332,11 +375,17 @@ fn scan(
     let mut rows = match &params.project_id {
         Some(project) => candidates.query(params![
             pattern,
+            json_pattern,
             params.include_archived,
             project,
             owner.as_str()
         ])?,
-        None => candidates.query(params![pattern, params.include_archived, owner.as_str()])?,
+        None => candidates.query(params![
+            pattern,
+            json_pattern,
+            params.include_archived,
+            owner.as_str()
+        ])?,
     };
     let mut blocks = conn.prepare(CANDIDATE_BLOCKS)?;
     let (mut titles, mut messages) = (Vec::new(), Vec::new());
@@ -369,7 +418,7 @@ fn scan(
             }
             continue;
         }
-        let mut found = blocks.query(params![candidate.id, pattern])?;
+        let mut found = blocks.query(params![pattern, json_pattern, candidate.id])?;
         while let Some(block) = found.next()? {
             let (block_id, body): (String, String) = (block.get(0)?, block.get(1)?);
             let block: Block = decode(&body, || {
@@ -409,9 +458,10 @@ fn harness(name: &str) -> rusqlite::Result<HarnessId> {
     })
 }
 
-fn like_pattern(query: &str) -> String {
-    let mut pattern = String::from("%");
-    for ch in query.chars().take(LIKE_PREFIX_CHARS) {
+fn escape_like(text: &str) -> String {
+    let mut pattern = String::with_capacity(text.len() + 2);
+    pattern.push('%');
+    for ch in text.chars() {
         if matches!(ch, '%' | '_' | '\\') {
             pattern.push('\\');
         }
@@ -419,6 +469,17 @@ fn like_pattern(query: &str) -> String {
     }
     pattern.push('%');
     pattern
+}
+
+fn like_pattern(query: &str) -> String {
+    let prefix: String = query.chars().take(LIKE_PREFIX_CHARS).collect();
+    escape_like(&prefix)
+}
+
+fn json_like_pattern(query: &str) -> String {
+    let prefix: String = query.chars().take(LIKE_PREFIX_CHARS).collect();
+    let encoded = serde_json::to_string(&prefix).expect("a string always encodes as JSON");
+    escape_like(&encoded[1..encoded.len() - 1])
 }
 
 fn preview(text: &str, needle: &str) -> String {
@@ -583,9 +644,12 @@ mod tests {
                 Ok(vec![
                     plan(
                         PROJECT_CANDIDATES,
-                        params!["%needle%", false, "p", "minicode"],
+                        params!["%needle%", "%needle%", false, "p", "minicode"],
                     )?,
-                    plan(ALL_CANDIDATES, params!["%needle%", false, "minicode"])?,
+                    plan(
+                        ALL_CANDIDATES,
+                        params!["%needle%", "%needle%", false, "minicode"],
+                    )?,
                 ])
             })
             .await
@@ -674,5 +738,93 @@ mod tests {
             streaming: false,
         });
         assert_eq!(search_text(&reasoning), None);
+    }
+
+    #[test]
+    fn search_text_omits_tool_detail_and_marks_non_empty_detail() {
+        let mut preview = ToolPreview::new(PreviewKind::Search);
+        preview.query = Some(" needle query ".to_owned());
+        preview.path = Some("src".to_owned());
+        let with_detail = Block::Tool(ToolBlock {
+            id: "t1".to_owned(),
+            call_id: None,
+            title: "Grep".to_owned(),
+            kind: None,
+            status: None,
+            detail: Some("very long tool detail payload".to_owned()),
+            preview: Some(preview),
+            background: false,
+            streaming: false,
+            approval: None,
+            agent_run: None,
+        });
+        assert_eq!(
+            search_text(&with_detail).as_deref(),
+            Some("\nGrep\nneedle query\nsrc")
+        );
+        let detail_only = Block::Tool(ToolBlock {
+            id: "t2".to_owned(),
+            call_id: None,
+            title: "   ".to_owned(),
+            kind: None,
+            status: None,
+            detail: Some("only detail".to_owned()),
+            preview: None,
+            background: false,
+            streaming: false,
+            approval: None,
+            agent_run: None,
+        });
+        assert_eq!(search_text(&detail_only).as_deref(), Some("\n"));
+        let blank_tool = Block::Tool(ToolBlock {
+            id: "t3".to_owned(),
+            call_id: None,
+            title: "   ".to_owned(),
+            kind: None,
+            status: None,
+            detail: Some("   ".to_owned()),
+            preview: None,
+            background: false,
+            streaming: false,
+            approval: None,
+            agent_run: None,
+        });
+        assert_eq!(search_text(&blank_tool), None);
+    }
+
+    #[test]
+    fn json_like_pattern_matches_serde_json_encoded_ascii_and_unicode() {
+        let conn = Connection::open_in_memory().unwrap();
+        let mut stmt = conn.prepare("SELECT ?1 LIKE ?2 ESCAPE '\\'").unwrap();
+        for code in 1u8..=127u8 {
+            let ch = code as char;
+            let query = format!("p{ch}s");
+            let detail = format!("before p{ch}s after");
+            let encoded = serde_json::to_string(&detail).unwrap();
+            let pattern = json_like_pattern(&query);
+            let matched: bool = stmt
+                .query_row(params![encoded, pattern], |row| row.get(0))
+                .unwrap();
+            assert!(matched, "ASCII byte {code:#04x} failed to match");
+        }
+        for (detail, query) in [
+            ("UPPER CASE DETAIL", "upper case"),
+            ("café 日本語 😀", "CAFé 日本語 😀"),
+            (
+                "100%_\\ \"quoted\"\n\t\r\x01",
+                "100%_\\ \"quoted\"\n\t\r\x01",
+            ),
+            (
+                &format!("{}tail", "é".repeat(250)),
+                &format!("{}tail", "é".repeat(250)),
+            ),
+        ] {
+            let encoded = serde_json::to_string(detail).unwrap();
+            let pattern = json_like_pattern(query);
+            let matched: bool = stmt
+                .query_row(params![encoded, pattern], |row| row.get(0))
+                .unwrap();
+            assert!(matched, "failed for query {query:?}");
+        }
     }
 }

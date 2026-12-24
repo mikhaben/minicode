@@ -33,6 +33,8 @@ mod steering;
 #[cfg(test)]
 mod streaming_tests;
 mod summaries;
+#[cfg(test)]
+mod tool_detail_tests;
 mod turns;
 mod writing;
 
