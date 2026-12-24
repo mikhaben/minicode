@@ -157,9 +157,8 @@ function useSentTurns(machineKey: MachineKey, sessionId: string, all: readonly T
   const client = useClientCommands();
   const queued = useQueuedSends(machineKey, sessionId);
   const key = operationKey(machineKey, `send:${sessionId}`);
-  const snapshot = useSyncExternalStore(client.subscribe, client.getSnapshot);
-  const operation = snapshot.operations.get(key);
-  const staged = snapshot.dispatching.get(key);
+  const operation = useSyncExternalStore(client.subscribe, () => client.getSnapshot().operations.get(key));
+  const staged = useSyncExternalStore(client.subscribe, () => client.getSnapshot().dispatching.get(key));
   const session = value?.session;
   const held = useMemo(() => session ? heldMessages(session) : [], [session]);
   const machineHas = (id: string) => held.some(message => message.id === id) || all.some(turn => turn.id === `user:${id}`)

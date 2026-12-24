@@ -1,9 +1,9 @@
 import 'expo';
 import './runtime';
-import { screen, within } from '@testing-library/react-native';
+import { fireEvent, screen, within } from '@testing-library/react-native';
 import { disposeMachineData } from '../data/sourceData';
 import { hashString } from '../data/storeKit';
-import { JOURNEYS, STEPS, type JourneyName } from '../testing/journeys';
+import { JOURNEYS, STEPS, launchJourney, longChat, streamReply, summaryOf, type JourneyName } from '../testing/journeys';
 import type { RenderReport } from '../testing/renderCount';
 
 // Render and commit ceilings for the perf journeys (`JOURNEYS` in
@@ -82,4 +82,28 @@ test('J4: Home shows three streaming rows working within its ceiling', async () 
   for (const index of [4, 5, 6]) expect(screen.getByRole('button', { name: new RegExp(`· ${index}, Working$`) })).toBeOnTheScreen();
   expect(STEPS).toBe(40);
   withinCeiling('J4', report);
+});
+
+test('editing a draft during a reply leaves the transcript and unrelated command notices untouched', async () => {
+  const value = longChat(true);
+  const journey = await launchJourney({ long: value });
+  journey.upsert(summaryOf(value));
+  await journey.openChat('long');
+  const field = () => screen.getByLabelText('Message');
+  await fireEvent(field(), 'focus');
+  const longDraft = 'A longer draft with line breaks\n'.repeat(12);
+  const drafts = ['A', 'An', 'Ano', 'Another', longDraft, `${longDraft}end`, 'An edited draft', ''];
+  await streamReply(journey, value, ['The reply is streaming.']);
+  journey.counter.reset();
+  for (const draft of drafts) {
+    await fireEvent.changeText(field(), draft);
+    await fireEvent(field(), 'selectionChange', { nativeEvent: { selection: { start: 0, end: draft.length } } });
+    expect(field()).toHaveDisplayValue(draft);
+  }
+  const report = journey.counter.read();
+  process.stdout.write(`composer ${JSON.stringify(report)}\n`);
+  expect({
+    transcript: report.components.ChatTranscript ?? 0,
+    notices: report.components.OperationView ?? 0,
+  }).toEqual({ transcript: 0, notices: 0 });
 });

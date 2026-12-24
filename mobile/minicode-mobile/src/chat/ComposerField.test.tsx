@@ -60,6 +60,27 @@ test('a pasted draft that wraps to several lines takes its height at once, and a
   } finally { flights.mockRestore(); }
 });
 
+test('a completed shrink cannot override a newer input measurement', async () => {
+  const viewport = { width: 375, height: 812, scale: 3, fontScale: 1 };
+  Dimensions.set({ window: viewport, screen: viewport });
+  const reanimated = jest.requireMock<typeof import('react-native-reanimated')>('react-native-reanimated');
+  const flights = jest.spyOn(reanimated, 'withTiming').mockImplementation(height => height);
+  try {
+    const view = await render(field('Long draft'));
+    const measure = async (text: string, height: number) => {
+      await view.rerender(field(text));
+      await act(async () => { fireEvent(screen.getByTestId('composer-measure', { includeHiddenElements: true }), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 280, height } } }); });
+    };
+    await measure('Long draft', 104);
+    await measure('', 38);
+    const finishShrink = flights.mock.calls.findLast(([height, , complete]) => height === 38 && complete)?.[2];
+    expect(finishShrink).toBeDefined();
+    await measure('A new, longer draft', 126);
+    await act(async () => { finishShrink?.(true); });
+    expect(screen.getByTestId('composer-input')).toHaveStyle({ height: 126 });
+  } finally { flights.mockRestore(); }
+});
+
 // Reanimated 4.5 can lose a settled animated style, so a height kept only there collapses on the
 // next render. Defect: the resting height left to the animated style instead of the view's own.
 test('the height at rest is in the view\'s own style', async () => {
