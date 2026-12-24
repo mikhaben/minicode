@@ -1,7 +1,7 @@
 import 'expo';
 import '../app/runtime';
 import { AppState, Keyboard, ScrollView, StyleSheet, View } from 'react-native';
-import { KeyboardController } from 'react-native-keyboard-controller';
+import { KeyboardController, KeyboardEvents } from 'react-native-keyboard-controller';
 import * as Reanimated from 'react-native-reanimated';
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import * as Clipboard from 'expo-clipboard';
@@ -140,13 +140,15 @@ test('a prompt stopped before delivery explains the missing context and Resend p
   expect(world.called('sessions.send').map(call => call.params)).toEqual([{ sessionId: 'crafted', text: 'Original request', attachments, followUp: 'steer' }]);
 });
 
-test('a pending menu reminder read is cancelled even when the same chat regains focus', async () => {
+test('a late reminder cannot open a sheet after the same chat regains focus', async () => {
   const world = await launch();
   await world.openChat('crafted');
   let read!: () => void;
   const reminders = jest.spyOn(world.source, 'call').mockImplementationOnce(() => new Promise(resolve => { read = () => resolve([]); }));
   await fireEvent.press(screen.getByRole('button', { name: 'Session actions' }));
   expect(read).toBeDefined();
+  await presentSheets();
+  await fireEvent.press(screen.getByRole('button', { name: 'Remind me' }));
   await act(async () => { navigationRef.navigate('Notes'); });
   await swipeBack();
   await act(async () => { read(); });
@@ -156,27 +158,33 @@ test('a pending menu reminder read is cancelled even when the same chat regains 
   expect(mockChatFreeze.value).toBe(false);
   reminders.mockRestore();
 });
+
+function holdKeyboard() {
+  const visible = jest.mocked(KeyboardController.isVisible).mockReturnValue(true);
+  const events = jest.mocked(KeyboardEvents.addListener).mockClear();
+  return () => {
+    visible.mockReturnValue(false);
+    for (const [event, listener] of events.mock.calls) if (event === 'keyboardDidHide') listener(KeyboardController.state());
+  };
+}
+
 test.each(['Access: Supervised', 'Attach', 'Session actions'])('a pending %s does not follow the user away from Chat', async label => {
   const world = await launch();
   await world.openChat('crafted');
-  let hidden!: () => void;
-  const dismiss = jest.spyOn(KeyboardController, 'dismiss').mockImplementationOnce(() => new Promise<void>(resolve => { hidden = resolve; }));
+  const hidden = holdKeyboard();
   const freeze = mockChatFreeze;
   await fireEvent.press(screen.getByRole('button', { name: label }));
-  await settle(world.scheduler);
   await swipeBack();
   await act(async () => { hidden(); });
   await presentSheets();
   expect(navigationRef.getCurrentRoute()?.name).toBe('Home');
   expect(presentedSheets()).toHaveLength(0);
   expect(freeze.value).toBe(false);
-  dismiss.mockRestore();
 });
 test.each(['blur', 'blur-return', 'session-change'] as const)('a pending picker belongs only to its original focus and session (%s)', async path => {
   const world = await launch();
   await world.openChat('crafted');
-  let hidden!: () => void;
-  const dismiss = jest.spyOn(KeyboardController, 'dismiss').mockImplementationOnce(() => new Promise<void>(resolve => { hidden = resolve; }));
+  const hidden = holdKeyboard();
   await fireEvent.press(screen.getByRole('button', { name: 'Access: Supervised' }));
   if (path === 'session-change') await world.openChat('session-2');
   else {
@@ -191,25 +199,39 @@ test.each(['blur', 'blur-return', 'session-change'] as const)('a pending picker 
     await fireEvent.press(screen.getByRole('button', { name: 'Access: Supervised' }));
     await presentSheets();
     expect(presentedSheets()).toHaveLength(1);
+    expect(mockChatFreeze.value).toBe(true);
     await act(async () => { closeSheet(); });
+    expect(mockChatFreeze.value).toBe(false);
   }
-  dismiss.mockRestore();
 });
-test.each(['Access: Supervised', 'Attach', 'Session actions'])('chat waits for keyboard dismissal before freezing for %s', async label => {
+test.each(['Access: Supervised', 'Attach', 'Session actions', 'Model: Claude Opus 5.5'])('chat presents %s while the keyboard is still dismissing', async label => {
+  const dismiss = jest.spyOn(Keyboard, 'dismiss');
   const world = await launch();
   await world.openChat('crafted');
-  let hidden!: () => void;
-  const dismiss = jest.spyOn(KeyboardController, 'dismiss').mockImplementationOnce(() => new Promise<void>(resolve => { hidden = resolve; }));
+  await fireEvent(screen.getByLabelText('Message'), 'focus', { nativeEvent: {} });
+  const hidden = holdKeyboard();
+  dismiss.mockClear();
   const freeze = mockChatFreeze;
-  await fireEvent.press(screen.getByRole('button', { name: label }));
+  const button = screen.getByRole('button', { name: label });
+  await fireEvent.press(button);
+  await fireEvent.press(button);
   await settle(world.scheduler);
+  await presentSheets();
+  expect(presentedSheets()).toHaveLength(1);
   expect(dismiss).toHaveBeenCalledTimes(1);
   expect(freeze.value).toBe(false);
+  if (label === 'Access: Supervised') {
+    world.deliver({ kind: 'delta', base: 1, value: { ...crafted(), revision: 2 }, blocks: [], appends: [{ blockId: 'reply-2', from: 'Para one.\n\nPara two.\n\nGrowing'.length, append: ' beneath Access' }] }, '2');
+    await settle(world.scheduler);
+    expect(screen.getByText('Growing beneath Access', { includeHiddenElements: true })).toBeOnTheScreen();
+    expect(screen.getByRole('radio', { name: 'Supervised', checked: true })).toBeOnTheScreen();
+  }
   await act(async () => { hidden(); });
-  await presentSheets();
   expect(freeze.value).toBe(true);
   await act(async () => { closeSheet(); });
   expect(freeze.value).toBe(false);
+  await fireEvent.changeText(screen.getByLabelText('Message'), 'Draft after closing');
+  expect(screen.getByLabelText('Message')).toHaveProp('value', 'Draft after closing');
   dismiss.mockRestore();
 });
 

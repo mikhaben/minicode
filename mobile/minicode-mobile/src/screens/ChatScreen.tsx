@@ -1,6 +1,6 @@
 import { Profiler, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type Ref } from 'react';
 import { AppState, StyleSheet, View, type LayoutChangeEvent, type LayoutRectangle } from 'react-native';
-import { KeyboardController, KeyboardStickyView } from 'react-native-keyboard-controller';
+import { KeyboardController, KeyboardEvents, KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSharedValue } from 'react-native-reanimated';
 import { useFocusEffect, useIsFocused } from '@react-navigation/native';
@@ -51,7 +51,7 @@ import { runSessionMenu, type MenuSession } from '../features/home/sessionMenu';
 import { removeMessageNote, saveMessageNote } from '../features/notes/saveMessageNote';
 import { useNoteSources } from '../features/notes/useNoteSources';
 import { CommandKindsContext, useCommandKindsStore } from '../chat/CommandKinds';
-import { closeSheet, openSheet, openSheetUntilClosed, type SheetKind, type SheetProps, type SheetResult } from '../sheets/sheetContext';
+import { closeSheet, openSheet, openSheetUntilClosed, sheets as sheetHost, type SheetKind, type SheetProps, type SheetResult } from '../sheets/sheetContext';
 import { space } from '../theme/type';
 import { useStyles, useTheme } from '../theme/ThemeProvider';
 import { BlurBand } from '../ui/BlurBand';
@@ -66,6 +66,12 @@ import { useAnnouncement } from '../ui/useAnnouncement';
 
 
 type Header = { title: string; needs: boolean; working: boolean; ready: boolean };
+type ChatSheetFocus = {
+  owner: object;
+  requests: Set<object>;
+  keyboardHide?: { done: Promise<void>; finish: () => void };
+  menuPending?: boolean;
+};
 function headerOf(state: LoadState<HostSession>): Header | undefined {
   const value = retained(state);
   if (!value) return undefined;
@@ -448,28 +454,42 @@ function Chat({ route, navigation, projectId, machineKey }: ChatProps & { projec
   const inputs = useMemo<ChatScrollInputs>(() => ({ composerHeight, badgeRoom, freeze, offset: keyboardOffset }), [composerHeight, badgeRoom, freeze, keyboardOffset]);
 
   const sheetOwner = useMemo(() => ({ machineKey, sessionId, projectId }), [machineKey, sessionId, projectId]);
-  const sheetFocus = useRef<{ owner: object; freezes: Set<object> } | undefined>(undefined);
+  const sheetFocus = useRef<ChatSheetFocus | undefined>(undefined);
   useFocusEffect(useCallback(() => {
-    const focus = { owner: sheetOwner, freezes: new Set<object>() };
+    const focus: ChatSheetFocus = { owner: sheetOwner, requests: new Set() };
     sheetFocus.current = focus;
-    return () => { sheetFocus.current = undefined; freeze.set(false); };
-  }, [sheetOwner, freeze]));
-  const prepareSheet = useCallback(async (focus = sheetFocus.current) => {
-    if (!focus || sheetFocus.current !== focus || focus.owner !== sheetOwner || !navigation.isFocused()) return undefined;
-    await KeyboardController.dismiss();
-    if (sheetFocus.current !== focus || !navigation.isFocused()) return undefined;
-    const request = {};
-    focus.freezes.add(request);
-    freeze.set(true);
     return () => {
-      focus.freezes.delete(request);
-      if (sheetFocus.current === focus) freeze.set(focus.freezes.size > 0);
+      sheetFocus.current = undefined;
+      focus.keyboardHide?.finish();
+      sheetHost.closeWhere(request => focus.requests.has(request.props));
+      freeze.set(false);
+    };
+  }, [sheetOwner, freeze]));
+  const holdSheet = useCallback((props: object, focus = sheetFocus.current) => {
+    if (!focus || sheetFocus.current !== focus || focus.owner !== sheetOwner || !navigation.isFocused() || focus.requests.has(props)) return undefined;
+    if (focus.requests.size === 0) {
+      if (KeyboardController.isVisible()) {
+        let settle = () => {};
+        const done = new Promise<void>(resolve => { settle = resolve; });
+        const subscription = KeyboardEvents.addListener('keyboardDidHide', () => {
+          if (focus.keyboardHide?.done !== done) return;
+          focus.keyboardHide.finish();
+          freeze.set(true);
+        });
+        focus.keyboardHide = { done, finish: () => { subscription.remove(); delete focus.keyboardHide; settle(); } };
+      } else freeze.set(true);
+    }
+    focus.requests.add(props);
+    return () => {
+      if (!focus.requests.delete(props) || focus.requests.size) return;
+      focus.keyboardHide?.finish();
+      if (sheetFocus.current === focus) freeze.set(false);
     };
   }, [sheetOwner, navigation, freeze]);
 
   /** Opens a chat sheet with the transcript frozen until it has closed (D41, D52). */
-  const present = useCallback(async <K extends SheetKind>(kind: K, props: SheetProps<K>): Promise<SheetResult<K> | undefined> => {
-    const release = await prepareSheet();
+  const present = useCallback(async <K extends SheetKind>(kind: K, props: SheetProps<K>, focus = sheetFocus.current): Promise<SheetResult<K> | undefined> => {
+    const release = holdSheet(props, focus);
     if (!release) return undefined;
     try {
       return await openSheet(kind, props, { onDismissed: release });
@@ -477,13 +497,18 @@ function Chat({ route, navigation, projectId, machineKey }: ChatProps & { projec
       release();
       throw error;
     }
-  }, [prepareSheet]);
+  }, [holdSheet]);
   /** The same, resolving once the sheet has closed, for the composer's attach flow (D04). */
-  const presentClosed = useCallback(async <K extends SheetKind>(kind: K, props: SheetProps<K>) => {
-    const release = await prepareSheet();
+  const presentClosed = useCallback(async <K extends SheetKind>(kind: K, props: SheetProps<K>, stackBehavior?: 'push') => {
+    const focus = sheetFocus.current;
+    const release = holdSheet(props, focus);
     if (!release) return undefined;
-    return openSheetUntilClosed(kind, props).finally(release);
-  }, [prepareSheet]);
+    try {
+      const result = await openSheetUntilClosed(kind, props, stackBehavior ? { stackBehavior } : undefined);
+      if (result !== undefined) await focus?.keyboardHide?.done;
+      return sheetFocus.current === focus && navigation.isFocused() ? result : undefined;
+    } finally { release(); }
+  }, [holdSheet, navigation]);
   const latest = useRef({ navigation, route });
   useLayoutEffect(() => { latest.current = { navigation, route }; });
   const chat = useMemo<ChatActions>(() => ({
@@ -550,17 +575,17 @@ function Chat({ route, navigation, projectId, machineKey }: ChatProps & { projec
   const target: SessionTarget = useMemo(() => ({ machine: machineKey }), [machineKey]);
   const openMenu = useCallback(async () => {
     const focus = sheetFocus.current;
-    if (!focus) return;
+    if (!focus || focus.menuPending || focus.owner !== sheetOwner || !navigation.isFocused()) return;
     const value = retained(sessionState(machineKey, sessionId));
     if (!value) return;
-    const reminderAt = !value.archived ? await reminderOf(machineKey, sessionId) : undefined;
-    const name = getSessionIndex(machineKey).getProjects().find(item => item.id === value.projectId)?.name;
-    const release = await prepareSheet(focus);
-    if (!release) return;
-    const done = await runSessionMenu(client, target, menuSessionOf(value, !!getSessionIndex(machineKey).getSummary(sessionId)?.pinned), { ...(name ? { projectName: name } : {}), machineName, ...(reminderAt === undefined ? {} : { reminderAt }) })
-      .finally(release);
-    if ((done === 'archive' || done === 'delete') && latest.current.navigation.isFocused()) latest.current.navigation.goBack();
-  }, [machineKey, sessionId, prepareSheet, client, target, machineName]);
+    focus.menuPending = true;
+    try {
+      const reminderAt = value.archived ? undefined : reminderOf(machineKey, sessionId);
+      const done = await runSessionMenu(client, target, menuSessionOf(value, !!getSessionIndex(machineKey).getSummary(sessionId)?.pinned),
+        { machineName, ...(reminderAt === undefined ? {} : { reminderAt }) }, (kind, props) => present(kind, props, focus));
+      if ((done === 'archive' || done === 'delete') && sheetFocus.current === focus && navigation.isFocused()) navigation.goBack();
+    } finally { focus.menuPending = false; }
+  }, [machineKey, sessionId, sheetOwner, navigation, present, client, target, machineName]);
   const showMenu = useCallback(() => { void openMenu(); }, [openMenu]);
   const unarchive = useCallback(() => {
     const value = retained(sessionState(machineKey, sessionId));

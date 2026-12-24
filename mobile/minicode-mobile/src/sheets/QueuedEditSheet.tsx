@@ -18,11 +18,12 @@ import { font, radius } from '../theme/type';
 import { useStyles, useTheme } from '../theme/ThemeProvider';
 import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
-import { openSheetUntilClosed, type SheetContentProps } from './sheetContext';
+import type { SheetContentProps } from './sheetContext';
 
 
 export type QueuedEditProps = {
   machineKey: MachineKey; sessionId: string; queueId: string;
+  openAttachment: OpenSheet;
   /** Puts a decision back on the machine and answers whether it went through; the sheet closes only then. */
   decide: (result: QueuedEditResult) => Promise<boolean>;
 };
@@ -50,7 +51,7 @@ const queueOf = (state: LoadState<HostSession>) => {
  * message after the edit began (`conflict`), nothing saves until the user keeps the newer version
  * or their edit.
  */
-export function QueuedEditSheet({ machineKey, sessionId, queueId, decide, resolve }: SheetContentProps<'queued-edit'>) {
+export function QueuedEditSheet({ machineKey, sessionId, queueId, decide, openAttachment, resolve }: SheetContentProps<'queued-edit'>) {
   const styles = useStyles(makeStyles);
   const theme = useTheme();
   const { client, snapshot } = useClient();
@@ -62,8 +63,7 @@ export function QueuedEditSheet({ machineKey, sessionId, queueId, decide, resolv
   // A skill picked through Attach lands in this field, as the composer's does in its own.
   const insert = useCallback((word: string) => patchQueuedEdit(machineKey, sessionId, queueId, current =>
     ({ ...current, text: `${current.text}${current.text && !/\s$/.test(current.text) ? ' ' : ''}${word} ` })), [machineKey, sessionId, queueId]);
-  const open: OpenSheet = (kind, props) => openSheetUntilClosed(kind, props, { stackBehavior: 'push' });
-  const attach = useAttach({ draft: key, machineKey, catalog: { sessionId }, mcp: undefined, uploads, open, insert, queuedEdit: true });
+  const attach = useAttach({ draft: key, machineKey, catalog: { sessionId }, mcp: undefined, uploads, open: openAttachment, insert, queuedEdit: true });
   const [loadedText, runningText, pausedText, idsText] = useSessionSelector(machineKey, sessionId, queueOf).split('\t');
   const ids = idsText ? idsText.split('\n') : [];
   const running = runningText === 'true';

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View, type KeyboardTypeOptions } from 'react-native';
 import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import { STOP_AND_ARCHIVE, automationsPauseLine, formatDayTime, reminderPresets as coreReminderPresets, type ClockFormat } from '@minicode/core';
@@ -16,7 +16,7 @@ import type { SheetContentProps } from './sheetContext';
 
 export type SessionMenuAction = 'pin' | 'unpin' | 'rename' | 'copy-session-id' | 'remind' | 'archive' | 'unarchive' | 'delete' | 'fallback';
 /** `reminderAt` is the reminder's due time (D20). */
-export type SessionMenuProps = { sessionId: string; title: string; pinned: boolean; archived: boolean; reminderAt?: number; fallbackValue?: string };
+export type SessionMenuProps = { sessionId: string; title: string; pinned: boolean; archived: boolean; reminderAt?: number | Promise<number | undefined>; fallbackValue?: string };
 
 /**
  * The session menu (mockup `menu`, app.js:656): Pin, Rename, Copy session ID (the Minicode and the
@@ -26,12 +26,21 @@ export function SessionMenuSheet({ title, pinned, archived, reminderAt, fallback
   const theme = useTheme();
   const clock = useClock();
   const [now] = useState(Date.now);
+  const [loadedReminder, setLoadedReminder] = useState<number>();
+  useEffect(() => {
+    if (typeof reminderAt !== 'object') return;
+    let active = true;
+    void reminderAt.then(dueAt => { if (active) setLoadedReminder(dueAt); });
+    return () => { active = false; };
+  }, [reminderAt]);
+  const dueAt = typeof reminderAt === 'object' ? loadedReminder : reminderAt;
+  const remind = async () => { await reminderAt; resolve('remind'); };
   return <View>
     <SheetHeader title={title} />
     {!archived && <SheetRow role="button" title={pinned ? 'Unpin' : 'Pin'} lead={<SheetTile icon={pinned ? 'pinOff' : 'pin'} />} onPress={() => resolve(pinned ? 'unpin' : 'pin')} />}
     <SheetRow role="button" title="Rename" lead={<SheetTile icon="pencil" />} onPress={() => resolve('rename')} />
     <SheetRow role="button" title="Copy session ID" lead={<SheetTile icon="copy" />} onPress={() => resolve('copy-session-id')} />
-    {!archived && <SheetRow role="button" title="Remind me" subtitle={reminderAt === undefined ? undefined : formatDayTime(reminderAt, now, clock)} lead={<SheetTile icon="bell" />} onPress={() => resolve('remind')} />}
+    {!archived && <SheetRow role="button" title="Remind me" subtitle={dueAt === undefined ? undefined : formatDayTime(dueAt, now, clock)} lead={<SheetTile icon="bell" />} onPress={() => { void remind(); }} />}
     {fallbackValue && <SheetRow role="button" title="Fallback model" subtitle={fallbackValue} onPress={() => resolve('fallback')} />}
     <SheetRow role="button" title={archived ? 'Unarchive' : 'Archive'} lead={<SheetTile icon="archive" />} onPress={() => resolve(archived ? 'unarchive' : 'archive')} />
     <SheetRow role="button" danger title="Delete" lead={<SheetTile icon="trash" color={theme.failed} />} onPress={() => resolve('delete')} />

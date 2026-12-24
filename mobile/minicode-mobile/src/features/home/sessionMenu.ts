@@ -13,7 +13,7 @@ export type MenuSession = Pick<SessionRow, 'id' | 'projectId' | 'harness' | 'tit
   fallback?: { disabled: boolean; models: FallbackModel[]; primary: string };
 };
 /** The session's machine, for the delete confirmation, and its pending reminder (D20). */
-export type MenuPlace = { machineName: string; reminderAt?: number };
+export type MenuPlace = { machineName: string; reminderAt?: number | Promise<number | undefined> };
 
 /**
  * The session menu and the sheet each action opens (mockup `menu`, app.js:656-667; D22, D69):
@@ -22,7 +22,7 @@ export type MenuPlace = { machineName: string; reminderAt?: number };
  * Copy session ID, Unarchive and Delete. Resolves with the action that went through, so the caller
  * can follow it (leave a chat that was archived or deleted, reload reminders).
  */
-export async function runSessionMenu(client: ClientCommands, target: SessionTarget, session: MenuSession, place: MenuPlace): Promise<SessionMenuAction | undefined> {
+export async function runSessionMenu(client: ClientCommands, target: SessionTarget, session: MenuSession, place: MenuPlace, open = openSheet): Promise<SessionMenuAction | undefined> {
   const title = rowTitle(session);
   const branch = session.branch ?? undefined;
   const archived = !!session.archived;
@@ -31,24 +31,24 @@ export async function runSessionMenu(client: ClientCommands, target: SessionTarg
   const fallbackValue = fallback && (fallback.disabled ? 'Off' : first
     ? modelLabel(first.model) + (fallback.models.length > 1 ? ` +${fallback.models.length - 1}` : '')
     : 'Machine defaults');
-  const action = await openSheet('session-menu', {
+  const action = await open('session-menu', {
     sessionId: session.id, title,
     pinned: !!session.pinned, archived, ...(place.reminderAt === undefined || archived ? {} : { reminderAt: place.reminderAt }),
     ...(fallbackValue && !archived ? { fallbackValue } : {}),
   });
   let done = false;
   if (action === 'pin' || action === 'unpin') done = await pinSession(target, session, action === 'pin');
-  else if (action === 'archive') done = await archiveSession(client, target, session);
+  else if (action === 'archive') done = await archiveSession(client, target, session, open);
   else if (action === 'unarchive') done = await unarchiveSession(client, target, session);
   else if (action === 'rename') {
-    const text = await openSheet('rename', { title });
+    const text = await open('rename', { title });
     if (text) done = await renameSession(client, target, session, text);
   } else if (action === 'fallback' && fallback) {
-    const choice = await openSheet('session-fallback', { selected: fallback.disabled ? 'off' : first ? 'model' : 'machine' });
+    const choice = await open('session-fallback', { selected: fallback.disabled ? 'off' : first ? 'model' : 'machine' });
     if (choice === 'machine' || choice === 'off') done = await setSessionFallback(client, target, session, choice === 'machine' ? null : []);
     if (choice === 'model') {
       let picked: FallbackModel | undefined;
-      await openSheet('model', {
+      await open('model', {
         machine: target.machine, projectId: session.projectId, excluded: modelKey({ harness: session.harness, id: fallback.primary }),
         ...(first ? { selected: modelKey({ harness: first.harness, id: first.model }), settings: first.modelSettings ?? {} } : {}),
         onChange: ({ model, modelSettings }) => { picked = { harness: model.harness, model: model.id, modelSettings }; },
@@ -57,11 +57,12 @@ export async function runSessionMenu(client: ClientCommands, target: SessionTarg
     }
   } else if (action === 'copy-session-id') done = await copyText(sessionIdLine(session.id, session.harness, session.providerSessionId));
   else if (action === 'remind') {
-    const choice = await openSheet('remind', place.reminderAt === undefined ? {} : { reminderAt: place.reminderAt });
-    if (choice) done = await setReminder(target, session.id, choice, place.reminderAt);
+    const reminderAt = await place.reminderAt;
+    const choice = await open('remind', reminderAt === undefined ? {} : { reminderAt });
+    if (choice) done = await setReminder(target, session.id, choice, reminderAt);
   } else if (action === 'delete') {
     const automations = await pausedWith(target, session.id);
-    if (automations && await openSheet('delete-confirm', { title, machine: place.machineName, ...(branch ? { branch } : {}), automations })) done = await deleteSession(client, target, session);
+    if (automations && await open('delete-confirm', { title, machine: place.machineName, ...(branch ? { branch } : {}), automations })) done = await deleteSession(client, target, session);
   }
   return done ? action : undefined;
 }

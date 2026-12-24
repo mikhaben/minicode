@@ -43,16 +43,16 @@ export async function pausedWith(target: SessionTarget, sessionId: string): Prom
 }
 
 /** Archives with an Undo toast that unarchives (D22; 3.5 s, mockup toast policy). */
-export async function archiveSession(client: ClientCommands, target: SessionTarget, session: Session): Promise<boolean> {
+export async function archiveSession(client: ClientCommands, target: SessionTarget, session: Session, open = openSheet): Promise<boolean> {
   const automations = await pausedWith(target, session.id);
-  if (automations === undefined || (automations.length && !await openSheet('archive-confirm', { automations }))) return false;
+  if (automations === undefined || (automations.length && !await open('archive-confirm', { automations }))) return false;
   const key = operationKey(target.machine, `update:${session.id}`);
   const params = { projectId: session.projectId, sessionId: session.id, archived: true };
   let result = await client.execute(key, 'sessions.update', params, target);
   if (result === undefined) {
     const operation = client.getSnapshot().operations.get(key);
     if (operation?.kind !== 'refused' || operation.reason !== 'session_working') { report(client, key); return false; }
-    if (!await openSheet('stop-archive', {})) return false;
+    if (!await open('stop-archive', {})) return false;
     result = await client.execute(key, 'sessions.update', { ...params, stopWorking: true }, target);
     if (result === undefined) { report(client, key); return false; }
   }

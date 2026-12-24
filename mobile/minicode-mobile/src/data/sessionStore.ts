@@ -165,7 +165,7 @@ function acquire(
   watchAppState();
   watchQueuedSends();
   let entry = open.get(key);
-  if (!transient) seed(machineKey, sessionId);
+  if (!transient && (!entry || entry.transient)) seed(machineKey, sessionId);
   if (!entry) {
     const lease = nativeClient.sessions.acquire(
       { environmentId: machineKey, sessionId },
