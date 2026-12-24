@@ -154,8 +154,7 @@ pub(super) fn parse_oembed_target(url: &Url) -> Option<OembedTarget> {
     let host = standard_domain_host(url)?;
     let segments = path_segments(url);
     match host.as_str() {
-        "x.com" | "www.x.com" | "mobile.x.com" | "m.x.com" | "twitter.com" | "www.twitter.com"
-        | "mobile.twitter.com" | "m.twitter.com" => parse_x_segments(&segments),
+        host if is_x_host(host) => parse_x_segments(&segments),
         "youtu.be" | "www.youtu.be" => match segments.as_slice() {
             [id] if is_token(id) => Some(OembedTarget::YouTube {
                 id: (*id).to_owned(),
@@ -207,7 +206,15 @@ pub(super) fn parse_oembed_target(url: &Url) -> Option<OembedTarget> {
 pub(super) fn parse_html_site(url: &Url) -> Option<HtmlSite> {
     let host = standard_domain_host(url)?;
     let segments = path_segments(url);
-    match host.as_str() {
+    let mut site = match host.as_str() {
+        host if is_x_host(host) => match segments.as_slice() {
+            [name] if is_word(name) => Some(HtmlSite {
+                fallback: format!("{host}/{name}"),
+                combine_description: false,
+                generic_titles: &["x", "twitter"],
+            }),
+            _ => None,
+        },
         "bsky.app" | "www.bsky.app" => match segments.as_slice() {
             [profile, actor, post, id]
                 if profile.eq_ignore_ascii_case("profile")
@@ -309,7 +316,11 @@ pub(super) fn parse_html_site(url: &Url) -> Option<HtmlSite> {
             _ => None,
         },
         _ => None,
+    }?;
+    if site.fallback.chars().count() > TITLE_CHARS {
+        site.fallback = truncate_ellipsis(&site.fallback, TITLE_CHARS);
     }
+    Some(site)
 }
 
 fn standard_domain_host(url: &Url) -> Option<String> {
@@ -431,11 +442,9 @@ fn is_json_content_type(content_type: Option<&str>) -> bool {
     essence.is_empty() || essence == "application/json" || essence.ends_with("+json")
 }
 
-fn x_author_handle(raw: &str) -> Option<String> {
-    let url = Url::parse(js_trim(raw)).ok()?;
-    let host = standard_domain_host(&url)?;
-    if !matches!(
-        host.as_str(),
+fn is_x_host(host: &str) -> bool {
+    matches!(
+        host,
         "x.com"
             | "www.x.com"
             | "mobile.x.com"
@@ -444,7 +453,12 @@ fn x_author_handle(raw: &str) -> Option<String> {
             | "www.twitter.com"
             | "mobile.twitter.com"
             | "m.twitter.com"
-    ) {
+    )
+}
+
+fn x_author_handle(raw: &str) -> Option<String> {
+    let url = Url::parse(js_trim(raw)).ok()?;
+    if !is_x_host(&standard_domain_host(&url)?) {
         return None;
     }
     match path_segments(&url).as_slice() {
@@ -584,7 +598,8 @@ fn clean_x_paragraph(inner: &str) -> Option<String> {
                 .chars()
                 .next()
                 .is_some_and(|c| js_space(c) || c == '>')
-            && let Some(close_rel) = lower[end + 1..].find("</a>")
+            && let Some(close_rel) = lower[end + 1..].find('<')
+            && lower[end + 1 + close_rel..].starts_with("</a>")
         {
             let body = &inner[end + 1..end + 1 + close_rel];
             let text = decode_entities(body);

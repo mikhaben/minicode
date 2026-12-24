@@ -358,6 +358,34 @@ async fn youtube_reddit_social_and_ordinary_previews_behave_as_expected() {
 }
 
 #[tokio::test]
+async fn x_profile_with_only_the_site_title_keeps_its_path() {
+    let profile = "https://x.com/jack";
+    let http = ByUrl::new(vec![(
+        profile.to_owned(),
+        ok_response("text/html", b"<title>X</title>"),
+    )]);
+    let previews = LinkPreviews::new(http, public_resolver(), CancellationToken::new());
+    assert_eq!(
+        previews.preview(profile).await.unwrap().title.as_deref(),
+        Some("x.com/jack")
+    );
+}
+
+#[tokio::test]
+async fn unavailable_social_pages_cannot_exceed_the_title_budget_with_a_long_handle() {
+    let previews = LinkPreviews::new(
+        ByUrl::new(vec![]),
+        public_resolver(),
+        CancellationToken::new(),
+    );
+    let handle = "a".repeat(super::TITLE_CHARS);
+    let raw = format!("https://www.threads.net/@{handle}/post/abc");
+    let title = previews.preview(&raw).await.unwrap().title.unwrap();
+    assert_eq!(title.chars().count(), super::TITLE_CHARS);
+    assert!(title.ends_with('…'));
+}
+
+#[tokio::test]
 async fn oembed_preserves_private_ip_refusal_cancellation_and_byte_limits() {
     let http = ByUrl::new(vec![]);
     let private_previews = LinkPreviews::new(
@@ -372,9 +400,27 @@ async fn oembed_preserves_private_ip_refusal_cancellation_and_byte_limits() {
     assert_eq!(error.code, ErrorCode::BadRequest);
     assert!(http.urls().is_empty());
 
+    struct CancelDuringFetch(CancellationToken);
+
+    #[async_trait::async_trait]
+    impl HttpClient for CancelDuringFetch {
+        async fn send(&self, req: HttpRequest) -> Result<HttpOutcome, HttpReadLimit> {
+            assert!(req.url.starts_with("https://publish.x.com/oembed?"));
+            self.0.cancel();
+            Ok(HttpOutcome::Response {
+                status: 404,
+                body: Bytes::new(),
+                headers: Vec::new(),
+            })
+        }
+    }
+
     let stop = CancellationToken::new();
-    stop.cancel();
-    let cancelled = LinkPreviews::new(http.clone(), public_resolver(), stop);
+    let cancelled = LinkPreviews::new(
+        Arc::new(CancelDuringFetch(stop.clone())),
+        public_resolver(),
+        stop,
+    );
     let error = cancelled
         .preview("https://x.com/jack/status/20")
         .await
