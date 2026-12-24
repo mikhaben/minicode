@@ -1,18 +1,23 @@
-import { memo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { compactionLine, stoppedBeforeSending, wakeLine } from '@minicode/core';
+import { Fragment, memo, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { compactionLine, stoppedBeforeSending, turnFoot, wakeLine } from '@minicode/core';
 import type { ThemeTokens } from '@minicode/theme';
+import { useClock } from '@minicode/ui-native';
 import { Caret } from '../motion/Caret';
 import { feedOrbState } from '../orb/feedOrb';
-import { font } from '../theme/type';
-import { useStyles } from '../theme/ThemeProvider';
+import { font, size } from '../theme/type';
+import { useStyles, useTheme } from '../theme/ThemeProvider';
+import { Icon } from '../ui/Icon';
 import { TurnAgents } from './AgentRows';
+import { AnsweredQuestionRow, StickyAnswersBefore } from './AnsweredQuestion';
+import { questionPlace } from './answeredQuestions';
 import { EndLine, type TurnOrb } from './EndOrb';
 import { FailedCard } from './FailedCard';
 import { FeedDivider } from './FeedDivider';
 import { Markdown } from './Markdown';
 import { NoticeCard } from './NoticeCard';
 import { ImagePart, TasksPart, VisualPart } from './ReplyParts';
+import { replyPresentation } from './replyPresentation';
 import { RequestCard } from './RequestCard';
 import { selectableMessage } from './MessageText';
 import { TurnFooter } from './TurnFooter';
@@ -33,6 +38,8 @@ function Part({ part }: { part: ReplyPart }) {
 
 export const AgentTurn = memo(function AgentTurn({ turn, noteId, inStepWith }: { turn: AgentTurnView; noteId?: string; inStepWith?: string }) {
   const styles = useStyles(makeStyles);
+  const theme = useTheme();
+  const [updatesOpen, setUpdatesOpen] = useState(false);
   const running = turn.state === 'running';
   const compaction = turn.compact && turn.user && !turn.continuation ? compactionLine(turn.user, running) : undefined;
   const notSent = stoppedBeforeSending(turn.user?.turn);
@@ -41,14 +48,30 @@ export const AgentTurn = memo(function AgentTurn({ turn, noteId, inStepWith }: {
   const ended = orb?.state === 'stopped' || orb?.state === 'interrupted' ? orb : undefined;
   const waiting = turn.request && !(turn.request.kind === 'approval' && turn.request.decided) ? turn.request : undefined;
   const request = turn.requestOpen ? undefined : waiting;
-  const parts = <View style={styles.parts}>
-    {turn.parts.map(part => <Part key={part.id} part={part} />)}
-    {turn.streaming && <Caret />}
-  </View>;
+  const { parts, earlier, copyText } = replyPresentation(turn);
+  const worked = turnFoot(turn, useClock());
+  const toggleUpdates = () => setUpdatesOpen(open => !open);
+  const updatesLabel = updatesOpen ? 'Hide earlier updates' : 'Show earlier updates';
+  const details = updatesOpen && earlier.length > 0 && selectableMessage(<View style={styles.parts}>
+    {earlier.map(part => <Part key={part.id} part={part} />)}
+  </View>);
   return <View style={styles.turn}>
     {compaction && <FeedDivider testID="compaction">{compaction}</FeedDivider>}
     {turn.wake && !turn.continuation && <Text testID="wake" numberOfLines={1} style={styles.wake}>{wakeLine(turn.wake)}</Text>}
-    {turn.parts.length > 0 && selectableMessage(parts)}
+    {!worked && earlier.length > 0 && <>
+      <Pressable accessibilityRole="button" accessibilityLabel={updatesLabel}
+        accessibilityState={{ expanded: updatesOpen }} onPress={toggleUpdates} style={styles.updates}>
+        <Icon name={updatesOpen ? 'up' : 'down'} size={16} color={theme.textTertiary} />
+        <Text style={styles.wake}>Earlier updates</Text>
+      </Pressable>
+      {details}
+    </>}
+    {parts.length > 0 && <View style={styles.parts}>
+      {parts.map(part => part.kind === 'answer'
+        ? <Fragment key={part.id}><StickyAnswersBefore anchor={questionPlace(part.id)} /><AnsweredQuestionRow answer={part.answer} /></Fragment>
+        : <Fragment key={part.id}>{selectableMessage(<Part part={part} />)}</Fragment>)}
+      {turn.streaming && <Caret />}
+    </View>}
     <TurnAgents turnId={turn.id} />
     {!turn.continues && <>
       {turn.notices && <TurnNotices notices={turn.notices} />}
@@ -56,7 +79,10 @@ export const AgentTurn = memo(function AgentTurn({ turn, noteId, inStepWith }: {
       {turn.authRequired && <NoticeCard harness={turn.harness} />}
       {turn.limit && <UsageLimitCard limit={turn.limit} harness={turn.harness} />}
       {(turn.error || notSent) && <FailedCard turn={turn} {...(orb && turn.state === 'failed' ? { orb } : {})} />}
-      {turn.state !== 'running' && <TurnFooter turn={turn} noteId={noteId} {...(orb && !ended && turn.state !== 'failed' ? { orb } : {})} />}
+      {worked && <TurnFooter turn={turn} foot={worked} copyText={copyText} noteId={noteId}
+        history={earlier.length ? { expanded: updatesOpen, label: updatesLabel, toggle: toggleUpdates } : undefined}
+        {...(orb && !ended && turn.state !== 'failed' ? { orb } : {})} />}
+      {worked && details}
       {ended && <EndLine orb={ended} word={ended.state === 'interrupted' ? 'Interrupted' : 'Stopped'} />}
     </>}
   </View>;
@@ -64,5 +90,6 @@ export const AgentTurn = memo(function AgentTurn({ turn, noteId, inStepWith }: {
 const makeStyles = (theme: ThemeTokens) => StyleSheet.create({
   turn: { gap: 10 },
   parts: { gap: 10 },
+  updates: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, minHeight: size.hit },
   wake: { color: theme.textTertiary, fontSize: font.meta },
 });

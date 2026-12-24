@@ -1,5 +1,6 @@
 import { agentEnvelope, isAgentReport, isAgentSteer } from '@minicode/core';
 import type { AgentMessage, HostSession, QueuedMessage } from '@minicode/protocol';
+import { stickyNoteId } from './stickyDelivery';
 import type { AgentTurnView, Turn, UserTurnView } from './turns';
 
 export type AgentQueueControl = { id: string; uncertain: boolean };
@@ -63,7 +64,7 @@ export function agentMessageTurns(turns: readonly Turn[], value: HostSession) {
       shown.push(turn);
       continue;
     }
-    const parts = splitAgentTurn(turn, turn.block.agentMessages.filter(fresh));
+    const parts = splitAgentTurn(turn, turn.block.agentMessages.filter(message => fresh(message) && !stickyNoteId(message)));
     changed ||= parts.length !== 1 || parts[0] !== turn;
     shown.push(...parts);
   }
@@ -79,8 +80,9 @@ export function agentMessageTurns(turns: readonly Turn[], value: HostSession) {
     if (!messages.length) continue;
     const uncertain = !!value.session.uncertainQueueIds?.includes(entry.id);
     const steer = !uncertain && isAgentSteer(entry, running);
-    const reports = messages.filter(message => !isConversation(message));
-    const packets = messages.filter(isConversation);
+    const visible = messages.filter(message => !stickyNoteId(message));
+    const reports = visible.filter(message => !isConversation(message));
+    const packets = visible.filter(isConversation);
     const discard = !value.archived && (uncertain || (!running && value.session.queueStatus === 'paused')) ? { id: entry.id, uncertain } : undefined;
     for (const [at, message] of packets.entries()) {
       addPending(message, `queue:${entry.id}:${at}`, at === 0 && !reports.length ? entry : undefined, at === packets.length - 1 ? discard : undefined);
@@ -89,7 +91,7 @@ export function agentMessageTurns(turns: readonly Turn[], value: HostSession) {
   }
   const reports: AgentMessage[] = [];
   for (const [at, message] of (value.session.pendingAgentMessages ?? []).entries()) {
-    if (!fresh(message)) continue;
+    if (!fresh(message) || stickyNoteId(message)) continue;
     if (isConversation(message)) addPending(message, `deferred:${message.deliveryId ?? at}`);
     else reports.push(message);
   }
