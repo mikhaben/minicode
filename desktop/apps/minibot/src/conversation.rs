@@ -677,6 +677,13 @@ impl Conversation {
         conversation
     }
 
+    pub(crate) fn set_preview_obstructed(&mut self, obstructed: bool, cx: &mut Context<Self>) {
+        if let Some(modal) = &self.file_preview {
+            let hidden = obstructed || self.viewing.is_some() || self.archive.read(cx).is_open();
+            modal.update(cx, |modal, cx| modal.set_obstructed(hidden, cx));
+        }
+    }
+
     #[cfg(test)]
     pub(crate) fn file_preview(&self) -> Option<&Entity<FilePreviewModal>> {
         self.file_preview.as_ref()

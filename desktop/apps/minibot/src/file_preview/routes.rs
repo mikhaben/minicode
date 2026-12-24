@@ -21,6 +21,12 @@ use minicode_ui::viewer::{Gallery, ViewerItem};
 
 use super::{NoticeFn, OpenTarget, PhotoOpened, PreviewHost, auto_reveal_enabled, file_name};
 
+fn cache_dir(cx: &App) -> Option<PathBuf> {
+    cx.try_global::<minibot_native::this_app::ThisApp>()
+        .and_then(|app| app.cache_dir())
+        .map(|dir| dir.join(video_player::clip_cache::CLIPS_FOLDER))
+}
+
 pub fn open_attachment_file(
     host: PreviewHost,
     file: &FileRef,
@@ -28,18 +34,18 @@ pub fn open_attachment_file(
     window: &mut Window,
     cx: &mut App,
 ) {
-    let PreviewHost {
-        machines,
-        machine,
-        on_photo,
-        on_notice,
-    } = host;
-    let local = machine == MachineId::local();
     if let Some(blob_id) = file.blob_id.clone() {
         if is_video_path(&file.name) || file.mime_type.starts_with("video/") {
+            let PreviewHost {
+                machines,
+                machine,
+                on_notice,
+                ..
+            } = host;
             let key = format!("minibot-blob:{}:{blob_id}", machine.0);
             let name = file.name.clone();
             let size = file.size;
+            let clips = cache_dir(cx);
             let failed: Failed = on_notice.clone();
             cx.spawn(async move |cx| {
                 let read =
@@ -63,42 +69,24 @@ pub fn open_attachment_file(
                     Err(error) => Err(format!("{} {error}", video_player::CANT_PLAY)),
                 };
                 cx.update(|cx| match video {
-                    Ok(video) => video_player::play(&key, &name, video, None, failed, cx),
+                    Ok(video) => video_player::play(&key, &name, video, clips, failed, cx),
                     Err(reason) => failed(reason, cx),
                 });
             })
             .detach();
-            return;
         }
-        on_notice(
-            format!("Previewing uploaded {} is not supported here.", file.name),
-            cx,
-        );
         return;
     }
     if file.detail.is_none() {
         return;
     }
-    let path = file.key.clone();
-    if is_video_path(&path) || file.mime_type.starts_with("video/") {
-        if local {
-            video_player::play_local_path(PathBuf::from(path), None, on_notice, cx);
-        } else {
-            video_player::play_remote_path(machines, machine, path, None, on_notice, cx);
-        }
-        return;
-    }
-    if is_image_path(&path) {
-        open_image_path(machines, machine, path, on_photo, on_notice, window, cx);
-        return;
-    }
-    preview_host(
-        OpenTarget {
-            machines,
-            machine,
-            path,
+    route_file_path(
+        host,
+        &CodePath {
+            path: file.key.clone(),
             line: None,
         },
+        preview_host,
         window,
         cx,
     );
@@ -172,10 +160,11 @@ pub fn route_file_path(
     let local = machine == MachineId::local();
     let path = code_path.path.clone();
     if is_video_path(&path) {
+        let clips = cache_dir(cx);
         if local {
-            video_player::play_local_path(PathBuf::from(path), None, on_notice, cx);
+            video_player::play_local_path(PathBuf::from(path), clips, on_notice, cx);
         } else {
-            video_player::play_remote_path(machines, machine, path, None, on_notice, cx);
+            video_player::play_remote_path(machines, machine, path, clips, on_notice, cx);
         }
         return;
     }
@@ -239,8 +228,9 @@ pub fn play_draft_video(
     if !is_video_path(&file.name) && !file.mime_type.starts_with("video/") {
         return false;
     }
+    let clips = cache_dir(cx);
     if let minicode_ui::draft_files::Bytes::Path(path) = &file.bytes {
-        video_player::play_local_path(path.clone(), None, on_notice, cx);
+        video_player::play_local_path(path.clone(), clips, on_notice, cx);
         return true;
     }
     let key = format!("minibot-draft:{}", file.id);
@@ -254,7 +244,7 @@ pub fn play_draft_video(
             })
             .await;
         cx.update(|cx| match video {
-            Ok(video) => video_player::play(&key, &name, video, None, on_notice, cx),
+            Ok(video) => video_player::play(&key, &name, video, clips, on_notice, cx),
             Err(reason) => on_notice(reason, cx),
         });
     })

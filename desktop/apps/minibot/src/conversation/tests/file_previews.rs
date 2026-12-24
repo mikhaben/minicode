@@ -193,6 +193,16 @@ fn minibot_reply_video_and_document_links_and_auto_reveal_work(cx: &mut TestAppC
         modal.read_with(cx, |m, _| (m.kind(), m.mode())),
         (Some(DocumentPreviewKind::Html), DocumentViewMode::Preview)
     );
+    assert_eq!(modal.read_with(cx, |m, cx| m.html_visible(cx)), Some(true));
+    cx.run_until_parked();
+    assert!(
+        cx.debug_bounds("minibot-file-preview-dialog").is_some(),
+        "preview modal renders inside the window-level modal layer"
+    );
+    conversation.update(cx, |c, cx| c.set_preview_obstructed(true, cx));
+    assert_eq!(modal.read_with(cx, |m, cx| m.html_visible(cx)), Some(false));
+    conversation.update(cx, |c, cx| c.set_preview_obstructed(false, cx));
+    assert_eq!(modal.read_with(cx, |m, cx| m.html_visible(cx)), Some(true));
     modal.update(cx, |m, cx| m.set_mode(DocumentViewMode::Source, cx));
     assert_eq!(
         modal.read_with(cx, |m, _| m.mode()),

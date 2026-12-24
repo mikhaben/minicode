@@ -2,10 +2,10 @@ use std::path::Path;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, AppContext, ClipboardItem, Context, Entity, FocusHandle, Focusable,
-    FontWeight, InteractiveElement, IntoElement, KeyDownEvent, MouseButton, ObjectFit,
-    ParentElement, Render, Role, StatefulInteractiveElement, Styled, StyledImage, Subscription,
-    Task, Window, div, list, prelude::FluentBuilder, px,
+    AnyElement, App, AppContext, ClipboardItem, Context, Entity, FocusHandle, FontWeight,
+    InteractiveElement, IntoElement, MouseButton, ObjectFit, ParentElement, Render, Role,
+    StatefulInteractiveElement, Styled, StyledImage, Subscription, Task, Window, div, list,
+    prelude::FluentBuilder, px,
 };
 use minicode_app_client::rules::blobs::Blob;
 use minicode_app_client::rules::file_preview::{
@@ -27,6 +27,7 @@ use minicode_ui::file_reveal::{
 };
 use minicode_ui::html_preview::HtmlPreview;
 use minicode_ui::list::{Row, RowList};
+use minicode_ui::modal::{self, Modal, ModalFocus, Motion, Phase};
 use minicode_ui::photos::{Decoded, decoded_image};
 use minicode_ui::preview_mode::{remember_view_mode, remembered_view_mode, view_mode_label};
 use minicode_ui::type_scale::{PX_11, PX_12, PX_13, PX_14, TypeScaled};
@@ -99,22 +100,17 @@ pub struct FilePreviewModal {
     target: OpenTarget,
     kind: Option<DocumentPreviewKind>,
     mode: DocumentViewMode,
+    obstructed: bool,
     load: PreviewLoad,
     source_list: RowList<usize>,
     document_list: DocumentList,
     reveal_error: Option<String>,
-    focus: FocusHandle,
+    focus: ModalFocus,
     opener: Option<FocusHandle>,
     on_close: CloseModalFn,
     _loading: Option<Task<()>>,
     _decoding: Option<Task<()>>,
     _release: Subscription,
-}
-
-impl Focusable for FilePreviewModal {
-    fn focus_handle(&self, _: &App) -> FocusHandle {
-        self.focus.clone()
-    }
 }
 
 impl FilePreviewModal {
@@ -131,8 +127,8 @@ impl FilePreviewModal {
             (Some(kind), None) => remembered_view_mode(&target.path, kind, false, cx),
             (None, _) => DocumentViewMode::Source,
         };
-        let focus = cx.focus_handle();
-        window.focus(&focus, cx);
+        let focus = ModalFocus::new(cx);
+        focus.focus(window, cx);
         let release = cx.on_release(|modal: &mut FilePreviewModal, cx| {
             if let PreviewLoad::Text {
                 svg: Some(Ok(image)),
@@ -155,6 +151,7 @@ impl FilePreviewModal {
             target,
             kind,
             mode,
+            obstructed: false,
             load: PreviewLoad::Loading,
             source_list: RowList::with_uniform_item_height(
                 px(SOURCE_OVERDRAW),
@@ -193,6 +190,25 @@ impl FilePreviewModal {
         matches!(self.load, PreviewLoad::Text { .. })
     }
 
+    #[cfg(test)]
+    pub fn html_visible(&self, cx: &App) -> Option<bool> {
+        match &self.load {
+            PreviewLoad::Text {
+                html: Some(html), ..
+            } => Some(html.read(cx).is_visible()),
+            _ => None,
+        }
+    }
+
+    pub fn set_obstructed(&mut self, obstructed: bool, cx: &mut Context<Self>) {
+        if self.obstructed == obstructed {
+            return;
+        }
+        self.obstructed = obstructed;
+        self.sync_html_visibility(cx);
+        cx.notify();
+    }
+
     pub fn set_mode(&mut self, mode: DocumentViewMode, cx: &mut Context<Self>) {
         let Some(kind) = self.kind else {
             return;
@@ -221,7 +237,7 @@ impl FilePreviewModal {
             html: Some(html), ..
         } = &self.load
         {
-            let show = self.mode == DocumentViewMode::Preview;
+            let show = !self.obstructed && self.mode == DocumentViewMode::Preview;
             html.update(cx, |html, cx| html.set_visible(show, cx));
         }
     }
@@ -311,7 +327,7 @@ impl FilePreviewModal {
             self.document_list.sync("", &[], &[]);
         }
         let html = (self.kind == Some(DocumentPreviewKind::Html)).then(|| {
-            let show = self.mode == DocumentViewMode::Preview;
+            let show = !self.obstructed && self.mode == DocumentViewMode::Preview;
             let raw = content.clone();
             cx.new(|cx| {
                 let mut preview = HtmlPreview::new(raw, cx);
@@ -640,7 +656,7 @@ impl FilePreviewModal {
 }
 
 impl Render for FilePreviewModal {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let t = minibot_tokens(cx).clone();
         let body = match &self.load {
             PreviewLoad::Loading => div()
@@ -728,47 +744,56 @@ impl Render for FilePreviewModal {
                 }
             }
         };
-        div()
+        let trap = minicode_ui::focus::trapped("minibot-file-preview-trap", window, cx);
+        let dialog = div()
             .id("minibot-file-preview-backdrop")
             .debug_selector(|| "minibot-file-preview-backdrop".to_owned())
-            .absolute()
-            .inset_0()
-            .occlude()
-            .bg(t.dialog_backdrop)
+            .size_full()
             .flex()
             .items_center()
             .justify_center()
             .p(px(32.))
-            .track_focus(&self.focus)
-            .on_mouse_down(
-                MouseButton::Left,
-                cx.listener(|modal, _, window, cx| modal.close(window, cx)),
-            )
-            .on_key_down(cx.listener(|modal, event: &KeyDownEvent, window, cx| {
-                if event.keystroke.key == "escape" && !event.keystroke.modifiers.modified() {
-                    cx.stop_propagation();
-                    modal.close(window, cx);
-                }
-            }))
             .child(
-                div()
-                    .id("minibot-file-preview-dialog")
-                    .debug_selector(|| "minibot-file-preview-dialog".to_owned())
-                    .w(px(MODAL_WIDTH))
+                trap.w(px(MODAL_WIDTH))
                     .max_w_full()
                     .h(px(MODAL_HEIGHT))
                     .max_h_full()
-                    .flex()
-                    .flex_col()
-                    .rounded(t.r_xl)
-                    .bg(t.panel)
-                    .border_1()
-                    .border_color(t.line)
-                    .shadow(t.shadow_lg.clone())
-                    .overflow_hidden()
                     .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-                    .child(self.render_header(&t, cx))
-                    .child(div().flex_1().min_h_0().w_full().child(body)),
-            )
+                    .child(
+                        div()
+                            .id("minibot-file-preview-dialog")
+                            .debug_selector(|| "minibot-file-preview-dialog".to_owned())
+                            .size_full()
+                            .flex()
+                            .flex_col()
+                            .rounded(t.r_xl)
+                            .bg(t.panel)
+                            .border_1()
+                            .border_color(t.line)
+                            .shadow(t.shadow_lg.clone())
+                            .overflow_hidden()
+                            .child(self.render_header(&t, cx))
+                            .child(div().flex_1().min_h_0().w_full().child(body)),
+                    ),
+            );
+        let this = cx.weak_entity();
+        modal::modal(
+            window,
+            cx,
+            Modal {
+                id: "file-preview".into(),
+                scrim: t.dialog_backdrop,
+                ease: t.ease,
+                motion: Motion::None,
+                blur: None,
+                phase: Phase::Entering,
+                opening: 0,
+            },
+            &self.focus,
+            dialog,
+            move |window, cx| {
+                let _gone = this.update(cx, |modal, cx| modal.close(window, cx));
+            },
+        )
     }
 }

@@ -67,6 +67,10 @@ impl ArchiveDialog {
         self.on_archived = Some(archived);
     }
 
+    pub fn is_open(&self) -> bool {
+        self.shown.is_some()
+    }
+
     pub fn open(&mut self, window: &mut Window, cx: &mut Context<ArchiveDialog>) {
         self.asked = false;
         self.show(Step::Archive, window, cx);

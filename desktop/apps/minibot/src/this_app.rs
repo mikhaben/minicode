@@ -62,6 +62,10 @@ impl ThisApp {
         &self.identity
     }
 
+    pub fn cache_dir(&self) -> Option<PathBuf> {
+        self.path.parent().map(|root| root.join("cache"))
+    }
+
     fn keep(&mut self, next: DeviceIdentity) -> Result<DeviceIdentity, String> {
         let bytes = serde_json::to_vec(&next).map_err(|error| error.to_string())?;
         let pending = self.path.with_extension("json.pending");

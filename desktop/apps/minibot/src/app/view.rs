@@ -60,7 +60,7 @@ impl Render for MiniApp {
                 .into_any_element();
         }
         let notice = self.notice(cx);
-        let t = minibot_tokens(cx);
+        let t = &minibot_tokens(cx).clone();
         let live = self.live.read(cx);
         let unconfigured = matches!(live.status, Status::Unconfigured);
         let tabbed = self.sides.tabbed(self.preferences.side_chats);
@@ -154,6 +154,39 @@ impl Render for MiniApp {
         };
         let row_width = viewport - rail_outer - GUTTER;
         let shows_main = !(tabbed && self.sides.active().is_some());
+        let overlay_open = self.settings.read(cx).is_open()
+            || self.new_chat.read(cx).is_open()
+            || self.search.read(cx).is_open()
+            || self.picker.read(cx).is_open()
+            || cx.has_active_drag();
+        let main_conversation_visible = shows_main
+            && !self.closed
+            && onboarding.is_none()
+            && preparing.is_none()
+            && home.is_none();
+        self.conversation.update(cx, |conversation, cx| {
+            conversation.set_preview_obstructed(!main_conversation_visible || overlay_open, cx);
+        });
+        for (session_id, chat) in &self.chats {
+            let side_visible = !self.closed
+                && onboarding.is_none()
+                && preparing.is_none()
+                && home.is_none()
+                && if tabbed {
+                    matches!(self.sides.active(), Some(SideView::Session(id)) if id == session_id)
+                } else {
+                    columns
+                        && !unconfigured
+                        && self
+                            .sides
+                            .expanded()
+                            .iter()
+                            .any(|view| matches!(view, SideView::Session(id) if id == session_id))
+                };
+            chat.conversation.update(cx, |conversation, cx| {
+                conversation.set_preview_obstructed(!side_visible || overlay_open, cx);
+            });
+        }
         let main = div()
             .id("main-pane")
             .when(shows_main, |main| {
