@@ -19,9 +19,12 @@ read-only previews from chat. Paths belong to the session's machine.
   when the image is larger than the preview. Click anywhere in the preview to toggle Fit and 100%.
 - `unreadable`: binary and non-UTF-8 files show their byte count, not an empty editor. Failed size
   inspection keeps the original read error and explains why the size is unavailable.
-- `phone-preview`: both phones offer Source and Preview for documents. An image above
-  8 MiB asks before loading. The phone writes media pages to temporary files, with progress
-  and cancellation, and lets you copy the path of an unsupported file.
+- `phone-preview`: both phones ask before loading a video or an image above 8 MiB.
+  The phone downloads the file in pages to temporary storage and shows progress and Cancel.
+  Tap Play after the download to start the [native player](../../packages/ui-native/src/VideoFilePreview.tsx).
+  Machine files above 25 MiB require a daemon supporting the `media` read purpose.
+  The app reserves up to 256 MiB in total for temporary previews and leaves 64 MiB free.
+  Uploaded files keep their 20 MiB limit. Unsupported files with a path offer Copy path.
 - `reveal`: Reveal unsupported files automatically is off by default. In Minicode desktop
   it lives under Settings → General → Workspace. In MiniBot desktop look under Appearance →
   Files. The setting applies to explicit opens of local binary files. It never mounts a disk
@@ -81,6 +84,9 @@ Use the isolated mock world and off-screen native tools in [test/TESTING.md](../
 - `capture_explorer_file_kinds` uses `EXPLORER_CAPTURE_OUT` and the [off-screen capture convention](../../test/TESTING.md#native-test-clocks-and-isolation). Its driver waits for Explorer and clicks each file; a parity editor expectation alone does not open one.
 - On either phone, tap an SVG, unknown-extension text or binary attachment. Check Source,
   Preview and Close where applicable. Cancel a large image load and reopen the same file.
+- Tap a video path above 25 MiB, choose Load video and wait for the controls. Confirm that
+  playback waits for Play, can seek, and pauses when the app goes to the background.
+  Cancel a second download and check that its partial file is removed.
 
 Automated: `files::preview::tests`, `files::editor_pane::file_kind_tests`, the `minicode-syntax` `file_kinds` integration
 target and `desktop/apps/minicode/tests/editor_pane.rs`.
