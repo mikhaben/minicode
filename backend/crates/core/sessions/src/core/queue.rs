@@ -731,7 +731,7 @@ impl SessionCore {
             self.drain_safe_inputs(session_id).await;
             return false;
         }
-        if self.deliveries_wait(session_id, &pending) {
+        if self.deliveries_wait(session_id, &pending) || self.report_answer_due(session_id) {
             return false;
         }
         let Some(ctx) = self.drain_context(session_id).await else {

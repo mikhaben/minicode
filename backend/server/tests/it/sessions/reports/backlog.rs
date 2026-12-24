@@ -2,6 +2,8 @@ use super::*;
 use minicode_protocol::sessions::{AutomationSender, Coordination, DeliveryPolicy, QueuedMessage};
 use minicode_transcript::continuation::CONTINUE_PROMPT;
 
+mod refusals;
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Handoff {
     Steer,

@@ -236,11 +236,14 @@ impl SessionCore {
                     .any(|message| child_report(&state.value, message))
                     || (!queue::passive_waits(&self.state, &state.value)
                         && session.queued_messages.is_empty()
-                        && !self
-                            .runtime
-                            .get(watcher)
-                            .is_some_and(|runtime| runtime.steers.refused_report())))
+                        && !self.report_refused(watcher)))
         })
+    }
+
+    fn report_refused(&self, id: &str) -> bool {
+        self.runtime
+            .get(id)
+            .is_some_and(|runtime| runtime.steers.refused_report())
     }
 
     pub(super) async fn steer_queued_reports(&mut self, id: &str) {
@@ -263,6 +266,9 @@ impl SessionCore {
         }
         let owner = state.value.app;
         for entry in session.queued_messages.clone() {
+            if self.report_refused(id) {
+                return;
+            }
             if let Err(error) = self.steer_queued_report(id, owner, entry).await {
                 tracing::warn!(
                     error_kind = %error.cause(),
