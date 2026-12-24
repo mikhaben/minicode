@@ -1,8 +1,8 @@
 import { Profiler } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import type { SubscriptionHandlers } from '@minicode/host';
+import type { HostDataSource, SubscriptionHandlers } from '@minicode/host';
 import { createManualScheduler, createMockHost } from '@minicode/host/mock';
-import { isKnownBlock, type Block, type HostSession } from '@minicode/protocol';
+import { isKnownBlock, type Block, type HostSession, type SessionsHistoryParams } from '@minicode/protocol';
 import App from '../../App';
 import { navigationRef } from '../app/AppNavigator';
 import { getSessionIndex } from '../data/sessionIndex';
@@ -113,21 +113,36 @@ export function startTurn(summary: SessionRow, at: number): SessionRow {
  * `session` topic gets what the test delivers. `upsert` pushes a list row into its project's
  * `sessions.list`, as the daemon's flush does; a served session can be listed that way too.
  */
-export async function launchJourney(served: Record<string, HostSession> = {}, scenario: 'demo' | 'stress' = 'demo') {
+export async function launchJourney(served: Record<string, HostSession | { value: HostSession; older: Block[] }> = {}, scenario: 'demo' | 'stress' = 'demo') {
   const scheduler = createManualScheduler();
   const source = createMockHost({ scenario, scheduler });
-  const recorded = counted(source);
+  const recorded = counted(source, (async (method, params, options) => {
+    if (method === 'sessions.history') {
+      const { sessionId, before, limit } = params as SessionsHistoryParams;
+      const paged = served[sessionId];
+      if (paged && 'older' in paged) {
+        const history = [...paged.older, ...paged.value.session.blocks ?? []];
+        const end = history.findIndex(block => block.id === before);
+        if (end < 0) throw new Error(`Unknown history anchor ${before}`);
+        const start = Math.max(0, end - limit);
+        return { blocks: history.slice(start, end), before: start > 0 ? history[start]!.id : null };
+      }
+    }
+    return source.call(method, params, options);
+  }) as HostDataSource['call']);
   const sessions = new Map<string, Set<SubscriptionHandlers<'session'>>>();
   const lists = new Map<string, Set<SubscriptionHandlers<'sessions.list'>>>();
   const host = Object.assign(Object.create(recorded.host) as typeof recorded.host, {
     subscribe: ((topic, params, handler, options) => {
       const sessionId = (params as { sessionId?: string }).sessionId;
-      const value = topic === 'session' && sessionId !== undefined ? served[sessionId] : undefined;
-      if (value && sessionId !== undefined) {
+      const fixture = topic === 'session' && sessionId !== undefined ? served[sessionId] : undefined;
+      if (fixture && sessionId !== undefined) {
         const own = handler as SubscriptionHandlers<'session'>;
         const set = sessions.get(sessionId) ?? new Set();
         sessions.set(sessionId, set.add(own));
-        queueMicrotask(() => { if (set.has(own)) own.snapshot({ kind: 'snapshot', value }, String(value.revision)); });
+        const value = 'older' in fixture ? fixture.value : fixture;
+        const window = 'older' in fixture ? { hasOlder: true, firstBlockId: value.session.blocks?.[0]?.id } : undefined;
+        queueMicrotask(() => { if (set.has(own)) own.snapshot({ kind: 'snapshot', value, ...(window ? { window } : {}) }, String(value.revision)); });
         return { close() { set.delete(own); }, restart() {}, input() {} };
       }
       const subscription = recorded.host.subscribe(topic, params, handler, options);

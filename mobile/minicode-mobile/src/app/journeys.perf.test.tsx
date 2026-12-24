@@ -1,13 +1,14 @@
 import 'expo';
 import './runtime';
-import { fireEvent, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { disposeMachineData } from '../data/sourceData';
 import { getSessionIndex } from '../data/sessionIndex';
+import { loadOlderSession, sessionState } from '../data/sessionStore';
 import { machineCaches } from '../data/clientRuntime';
 import { hashString } from '../data/storeKit';
 import { DEMO } from '../testing/chat';
 import { fakeFileSystem, File } from '../testing/fakeFileSystem';
-import { JOURNEYS, STEPS, launchJourney, longChat, longSession, nextSummary, streamReply, summaryOf, type JourneyName } from '../testing/journeys';
+import { JOURNEYS, STEPS, launchJourney, longChat, longSession, nextSummary, streamChunks, streamReply, summaryOf, type JourneyName } from '../testing/journeys';
 import { swipeBack } from '../testing/navigation';
 import type { RenderReport } from '../testing/renderCount';
 
@@ -178,4 +179,56 @@ test('quiet upserts keep a covered stress Home projection and the latest session
     expect(quietWork.projectReads).toBeLessThanOrEqual(474);
     expect(moves).toBe(2);
   } finally { fileSpy.mockRestore(); }
+});
+
+test.each([false, true])('streaming a chat visits historical block ids once during sync after paging: %s', async paged => {
+  const full = longSession('paged', 120, true);
+  const blocks = full.session.blocks!;
+  const older = blocks.slice(0, -78);
+  const value = { ...full, session: { ...full.session, blocks: blocks.slice(-78) } };
+  const journey = await launchJourney({ paged: { value, older } });
+  journey.upsert(summaryOf(value));
+  await journey.openChat('paged');
+
+  const read = () => {
+    const state = sessionState(DEMO, 'paged');
+    if (state.kind !== 'ready') throw new Error('Expected the live chat');
+    return state.data;
+  };
+  expect(read().session.blocks).toHaveLength(78);
+  if (paged) for (let at = 0; at < older.length; at += 100) {
+    await act(async () => { await loadOlderSession(DEMO, 'paged', 100); });
+    await journey.flush();
+  }
+  expect(journey.called('sessions.history')).toHaveLength(paged ? 5 : 0);
+  const before = read().session.blocks!;
+  expect(before).toHaveLength(paged ? blocks.length : 78);
+  const liveReply = screen.getByTestId('turn:agent:paged-ask-live');
+  let inSync = false, syncIds = 0, projectionIds = 0, projectionRoles = 0;
+  for (const block of before.slice(0, -2)) {
+    const { id, role } = block;
+    Object.defineProperties(block, {
+      id: { configurable: true, get() { if (inSync) syncIds++; else projectionIds++; return id; } },
+      role: { configurable: true, get() { if (!inSync) projectionRoles++; return role; } },
+    });
+  }
+
+  const streamed = streamChunks().slice(0, STEPS);
+  journey.counter.reset();
+  const text = await streamReply({ ...journey, deliver(...args) {
+    inSync = true;
+    try { journey.deliver(...args); } finally { inSync = false; }
+  } }, value, streamed);
+  const { commits, renders } = journey.counter.read();
+  process.stdout.write(`stream history ${JSON.stringify({ pages: journey.called('sessions.history').length, blocks: before.length, appends: streamed.length, syncIds, projectionIds, projectionRoles, commits, renders })}\n`);
+
+  const after = read();
+  expect(after.revision).toBe(value.revision + STEPS);
+  expect(after.session.blocks).toHaveLength(before.length);
+  expect(after.session.blocks?.[0]).toBe(before[0]);
+  expect(after.session.blocks?.at(-1)?.text).toBe(text);
+  expect(before.at(-1)?.text).toBe('');
+  expect(screen.getByTestId('turn:agent:paged-ask-live')).toBe(liveReply);
+  expect(within(liveReply).getByText(/^Paragraph 12\./)).toBeOnTheScreen();
+  expect(syncIds).toBeLessThanOrEqual(before.length - 2);
 });
