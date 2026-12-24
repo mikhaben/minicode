@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View, type AccessibilityActionEvent, type LayoutChangeEvent, type LayoutRectangle } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View, type AccessibilityActionEvent, type LayoutChangeEvent, type LayoutRectangle, type StyleProp, type ViewStyle } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
 import Animated, { Easing, LayoutAnimationConfig, useAnimatedProps, useAnimatedReaction, useAnimatedStyle, useSharedValue, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
@@ -15,7 +15,7 @@ import { useSessionSelector } from '../data/sessionStore';
 import { usePinsFeed } from '../features/pins/feed';
 import { useSessionTaskList } from '../features/pins/taskList';
 import { useMotion, useMotionPlays } from '../motion/MotionProvider';
-import { font, motion, radius, sheetSpring, size } from '../theme/type';
+import { font, motion, radius, sheetSpring, size, space } from '../theme/type';
 import { useStyles, useTheme } from '../theme/ThemeProvider';
 import { useTopFloatingRow } from '../ui/ConnectionBanner';
 import { Frosted } from '../ui/Frosted';
@@ -32,6 +32,7 @@ const GLYPH = 18;
 const PAD = (HEIGHT - GLYPH) / 2;
 /** The frosted edge the orbit light runs along. */
 const EDGE = 1;
+const WAITING_RING_WIDTH = 1.5;
 /** Straight pieces of the orbit's outline: about 3 pt each round a two-digit pill. */
 const ORBIT_SEGMENTS = 56;
 const ease = Easing.bezier(motion.ease[0], motion.ease[1], motion.ease[2], motion.ease[3]);
@@ -97,8 +98,12 @@ const Floating = memo(function Floating({ tone, count, objectives, prompts, pinn
   const saved = usePrefs().prefs.agentBubble;
   const plays = useMotionPlays();
   const keyboard = useReanimatedKeyboardAnimation();
-  const hasAgents = tone !== undefined, hasObjectives = objectives > 0;
-  const drawn = hasAgents || hasObjectives || prompts >= MIN_PROMPTS || pinned !== undefined;
+  const hasAgents = tone !== undefined, hasObjectives = objectives > 0, hasPrompts = prompts >= MIN_PROMPTS;
+  const drawn = hasAgents || hasObjectives || hasPrompts || pinned !== undefined;
+  const pinnedWorking = (pinned?.tasks?.in_progress ?? 0) > 0;
+  const pinnedWaiting = (pinned?.waiting ?? 0) > 0;
+  const otherPills = Number(hasAgents) + Number(hasObjectives) + Number(hasPrompts);
+  const pinnedMaxWidth = width - 2 * space.md - otherPills * (HEIGHT + BUBBLE_GAP);
   useTopFloatingRow(drawn && (saved === 'top-left' || saved === 'top-right') ? HEIGHT : undefined);
   const ink = tone === 'working' ? theme.working : tone === 'needs' ? theme.needs : theme.textSecondary;
 
@@ -153,7 +158,7 @@ const Floating = memo(function Floating({ tone, count, objectives, prompts, pinn
     <Animated.View testID="agent-bubbles" pointerEvents="box-none" style={[styles.block, rightSide(saved) && styles.fromRight, place]} onLayout={event => { blockWidth.set(event.nativeEvent.layout.width); }}>
       {hasAgents && <Bubble id="agent-bubble" label={agentsLabel} drag={drags.agents} plays={plays} onOpen={onAgents}
         over={<>
-          {tone === 'working' && <Orbit color={theme.working} />}
+          {tone === 'working' && <Orbit id="agent-pill" color={theme.working} />}
           {bubbleCount(styles, theme, 'agent-bubble-count', count, tone === 'working' ? theme.working : undefined)}
         </>}>
         <Icon name="bot" size={GLYPH} color={ink} />
@@ -162,12 +167,17 @@ const Floating = memo(function Floating({ tone, count, objectives, prompts, pinn
         over={objectives > 1 && bubbleCount(styles, theme, 'objective-bubble-count', objectives)}>
         <Icon name="target" size={GLYPH} color={theme.textTertiary} />
       </Bubble>}
-      {prompts >= MIN_PROMPTS && <Bubble id="prompt-bubble" label={`Your messages, ${prompts}`} drag={drags.prompts} plays={plays} onOpen={onPrompts}
+      {hasPrompts && <Bubble id="prompt-bubble" label={`Your messages, ${prompts}`} drag={drags.prompts} plays={plays} onOpen={onPrompts}
         over={bubbleCount(styles, theme, 'prompt-bubble-count', prompts)}>
         <Icon name="message" size={GLYPH} color={theme.textTertiary} />
       </Bubble>}
       {pinned && <Bubble id="pinned-bubble" label={pinnedPillLabel(pinned)} drag={drags.pinned} plays={plays} onOpen={onPinned}
-        over={pinned.waiting > 0 && <View testID="pinned-bubble-waiting" pointerEvents="none" style={[styles.ring, { borderColor: theme.needs }]} />}>
+        faceStyle={[styles.pinnedFace, { maxWidth: pinnedMaxWidth }]}
+        over={<>
+          {pinnedWaiting && <View testID="pinned-bubble-waiting" pointerEvents="none" style={[styles.ring, { borderWidth: WAITING_RING_WIDTH, borderColor: theme.needs }]} />}
+          {pinnedWorking && <Orbit id="pinned-pill" color={theme.working} inset={pinnedWaiting ? WAITING_RING_WIDTH : 0} />}
+          {pinnedWorking && !pinnedWaiting && !plays && <View testID="pinned-bubble-still" pointerEvents="none" style={[styles.ring, { borderColor: theme.working }]} />}
+        </>}>
         <PinnedFace pinned={pinned} />
       </Bubble>}
     </Animated.View>
@@ -179,9 +189,9 @@ const Floating = memo(function Floating({ tone, count, objectives, prompts, pinn
  * shrinks away on unmount, while its own press scale stays separate from both. `over` draws on
  * top of its face: a count badge or the orbit light.
  */
-function Bubble({ id, label, drag, plays, over, onOpen, children }: {
+function Bubble({ id, label, drag, plays, over, onOpen, faceStyle, children }: {
   id: string; label: string; drag: ReturnType<typeof Gesture.Pan>; plays: boolean; over: ReactNode;
-  onOpen: () => void; children: ReactNode;
+  onOpen: () => void; faceStyle?: StyleProp<ViewStyle>; children: ReactNode;
 }) {
   const styles = useStyles(makeStyles);
   const pressed = useSharedValue(false);
@@ -195,32 +205,39 @@ function Bubble({ id, label, drag, plays, over, onOpen, children }: {
     <Animated.View entering={plays ? grow : undefined} exiting={plays && id !== 'agent-bubble' ? shrink : undefined}>
       <Animated.View testID={id} accessible accessibilityRole="button" accessibilityLabel={label} accessibilityActions={[{ name: 'activate' }]} onAccessibilityAction={activate}
         style={[styles.bubble, press]}>
-        <Frosted tone="toast" radius={HEIGHT / 2} style={styles.face}>{children}</Frosted>
+        <Frosted tone="toast" radius={HEIGHT / 2} style={[styles.face, faceStyle]}>{children}</Frosted>
         {over}
       </Animated.View>
     </Animated.View>
   </GestureDetector>;
 }
 
-type Segment = { key: string; count: number; color: string; icon?: IconName };
-
 function PinnedFace({ pinned }: { pinned: PinnedSummary }) {
   const styles = useStyles(makeStyles);
   const theme = useTheme();
   const tasks = pinned.tasks;
-  const all: Segment[] = [
-    { key: 'working', count: tasks?.in_progress ?? 0, color: theme.working },
-    { key: 'done', count: tasks?.completed ?? 0, color: theme.done, icon: 'tick' },
-    { key: 'cancelled', count: tasks?.cancelled ?? 0, color: theme.textTertiary, icon: 'cancel' },
-    { key: 'open', count: pinned.open, color: pinned.waiting ? theme.needs : theme.textSecondary, icon: 'pin' },
-  ];
-  const segments = all.filter(segment => segment.count > 0);
-  if (!segments.length) return <Icon name={tasks ? 'listEnd' : 'pin'} size={GLYPH} color={theme.textTertiary} />;
+  if (!tasks && !pinned.open) return <Icon name="pin" size={GLYPH} color={theme.textTertiary} />;
   return <View style={styles.segments}>
-    {segments.map(segment => <View key={segment.key} testID={`pinned-bubble-${segment.key}`} style={styles.segment}>
-      {segment.icon ? <Icon name={segment.icon} size={13} color={segment.color} strokeWidth={2} /> : <View style={[styles.workingMark, { borderColor: segment.color }]} />}
-      <Text style={[styles.segmentText, { color: segment.color }]}>{segment.count}</Text>
-    </View>)}
+    {tasks && <>
+      {tasks.in_progress > 0 && <PinnedCount id="working" count={tasks.in_progress} color={theme.working} mark="ring" />}
+      {tasks.completed > 0 && <PinnedCount id="done" count={tasks.completed} color={theme.done} mark="tick" />}
+      {tasks.cancelled > 0 && <PinnedCount id="cancelled" count={tasks.cancelled} color={theme.textTertiary} mark="cancel" />}
+      {tasks.completed === 0 && tasks.cancelled === 0 && <PinnedCount id="pending" count={0} color={theme.textTertiary} mark={tasks.in_progress === 0 ? 'ring' : undefined} />}
+      <View testID="pinned-bubble-total" style={styles.segment}>
+        <Text style={[styles.segmentText, { color: theme.textTertiary }]}>/</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.segmentText, { color: theme.text }]}>{tasks.total}</Text>
+      </View>
+    </>}
+    {tasks && pinned.open > 0 && <View testID="pinned-bubble-separator" style={styles.separator} />}
+    {pinned.open > 0 && <PinnedCount id="open" count={pinned.open} color={pinned.waiting ? theme.needs : theme.textSecondary} mark="pin" />}
+  </View>;
+}
+
+function PinnedCount({ id, count, color, mark }: { id: string; count: number; color: string; mark?: IconName | 'ring' }) {
+  const styles = useStyles(makeStyles);
+  return <View testID={`pinned-bubble-${id}`} style={styles.segment}>
+    {mark === 'ring' ? <View style={[styles.taskMark, { borderColor: color }]} /> : mark && <Icon name={mark} size={13} color={color} strokeWidth={2} />}
+    <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.segmentText, { color }]}>{count}</Text>
   </View>;
 }
 
@@ -237,13 +254,13 @@ function bubbleCount(styles: ReturnType<typeof makeStyles>, theme: ThemeTokens, 
   </View>;
 }
 
-function Orbit({ color }: { color: string }) {
+function Orbit({ id, color, inset = 0 }: { id: string; color: string; inset?: number }) {
   const { time, active } = useMotion();
   const [width, setWidth] = useState(0);
-  const segments = useMemo(() => width ? orbitSegments(width, HEIGHT, EDGE / 2, ORBIT_SEGMENTS) : [], [width]);
+  const segments = useMemo(() => width ? orbitSegments(width, HEIGHT, inset + EDGE / 2, ORBIT_SEGMENTS) : [], [width, inset]);
   const measure = useCallback((event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width), []);
-  return <View testID="agent-pill-orbit" pointerEvents="none" style={StyleSheet.absoluteFill} onLayout={measure}>
-    {active && width > 0 && <Svg testID="agent-pill-light" width={width} height={HEIGHT}>
+  return <View testID={`${id}-orbit`} pointerEvents="none" style={StyleSheet.absoluteFill} onLayout={measure}>
+    {active && width > 0 && <Svg testID={`${id}-light`} width={width} height={HEIGHT}>
       {segments.map((segment, index) => <OrbitSegment key={index} d={segment.d} turn={segment.turn} time={time} color={color} />)}
     </Svg>}
   </View>;
@@ -265,9 +282,11 @@ const makeStyles = (theme: ThemeTokens) => StyleSheet.create({
   countText: { fontSize: font.badge, fontWeight: '600', fontVariant: ['tabular-nums'] },
   quiet: { backgroundColor: theme.surfaceRaise },
   quietText: { color: theme.textSecondary },
-  ring: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderRadius: HEIGHT / 2, borderWidth: 1.5 },
-  segments: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  segment: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  segmentText: { fontSize: font.meta, fontWeight: '600', fontVariant: ['tabular-nums'] },
-  workingMark: { width: 11, height: 11, borderRadius: radius.pill, borderWidth: 1.5 },
+  ring: { ...StyleSheet.absoluteFill, borderRadius: HEIGHT / 2, borderWidth: EDGE },
+  pinnedFace: { minWidth: HEIGHT, justifyContent: 'center', paddingHorizontal: space.sm },
+  segments: { flexDirection: 'row', alignItems: 'center', gap: space.xs, flexShrink: 1 },
+  segment: { flexDirection: 'row', alignItems: 'center', gap: space.xs, flexShrink: 1 },
+  segmentText: { fontSize: font.meta, fontWeight: '600', fontVariant: ['tabular-nums'], flexShrink: 1 },
+  taskMark: { width: 11, height: 11, borderRadius: radius.pill, borderWidth: 1.5 },
+  separator: { width: StyleSheet.hairlineWidth, height: font.meta, backgroundColor: theme.strokeControl },
 });

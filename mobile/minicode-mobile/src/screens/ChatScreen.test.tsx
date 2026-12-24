@@ -2,7 +2,7 @@ import 'expo';
 import * as DocumentPicker from 'expo-document-picker';
 import '../app/runtime';
 import { Profiler } from 'react';
-import { ScrollView } from 'react-native';
+import { AppState, Dimensions, ScrollView } from 'react-native';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import { Gesture, type PanGesture, type TapGesture } from 'react-native-gesture-handler';
@@ -335,6 +335,46 @@ test("a parent's chat floats its agents, whose tap opens the agents sheet and wh
   // And it is on disk.
   await act(async () => { loadPrefsSync(); });
   expect(prefsSnapshot().prefs.agentBubble).toBe('bottom-right');
+});
+
+test('a working task pill stays interactive beside the working agent and message pills', async () => {
+  const dimensions = { window: Dimensions.get('window'), screen: Dimensions.get('screen') };
+  const appState = AppState.currentState;
+  const anchor = prefsSnapshot().prefs.agentBubble;
+  try {
+    const viewport = { width: 375, height: 812, scale: 3, fontScale: 1 };
+    Dimensions.set({ window: viewport, screen: viewport });
+    AppState.currentState = 'active';
+    updatePrefs({ agentBubble: 'top-right' });
+    const parent = (): HostSession => ({
+      app: 'minicode', projectId: ATLAS, revision: 1, createdAt: 1, updatedAt: 2, status: 'idle',
+      session: { id: 'agent-parent', cwd: '/Users/demo/code/atlas', harness: 'claude', model: 'claude:opus-5-5', modelSettings: {}, runtimeMode: 'supervised', title: 'Parent', blocks: [
+        { id: 'ask', role: 'user', text: 'Fix the race' },
+        { id: 'more', role: 'user', text: 'Cover it with a regression test' },
+        { id: 'tasks', role: 'tasks', text: 'Tasks', items: [{ status: 'in_progress', text: 'Add regression test' }] },
+      ] },
+    });
+    const world = await launchChat({ 'agent-parent': parent }, { scenario: 'agents' });
+    await world.openChat('agent-parent', ATLAS);
+    expect(screen.getByRole('button', { name: 'Agents, 1 working' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Your messages, 2' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Tasks, 1 total, 1 in progress' })).toBeOnTheScreen();
+    for (const [id, width] of [['agent-pill', 44], ['pinned-pill', 100]] as const) {
+      await fireEvent(screen.getByTestId(`${id}-orbit`), 'layout', { nativeEvent: { layout: { width, height: 44 } } });
+      expect(screen.getByTestId(`${id}-light`)).toBeOnTheScreen();
+    }
+    await fireEvent(screen.getByTestId('agent-bubbles'), 'layout', { nativeEvent: { layout: { width: 204, height: 44 } } });
+    await act(async () => { fireGestureHandler<PanGesture>(getByGestureTestId('pinned-bubble drag'), [{ translationX: 0, translationY: 0 }, { translationX: -175, translationY: 650 }]); jest.runAllTicks(); });
+    expect(prefsSnapshot().prefs.agentBubble).toBe('bottom-left');
+    expect(screen.queryByTestId('pinned-tasks')).toBeNull();
+    await act(async () => { fireGestureHandler<TapGesture>(getByGestureTestId('pinned-bubble tap')); });
+    await presentSheets();
+    await settle(world.scheduler);
+    expect(within(screen.getByTestId('pinned-tasks')).getByLabelText('In progress: Add regression test')).toBeOnTheScreen();
+  } finally {
+    await act(async () => { Dimensions.set(dimensions); updatePrefs({ agentBubble: anchor }); });
+    AppState.currentState = appState;
+  }
 });
 
 // D108. Defect: every list update of an agent, though it changes nothing the bubble draws, re-renders

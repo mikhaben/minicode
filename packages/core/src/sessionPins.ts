@@ -7,7 +7,7 @@ type Host = Pick<HostDataSource, "call">;
 export type PinAction = "answer" | "approve" | "change";
 export type PinResponse = { noteId: string; action: PinAction; text?: string; choices?: string[] };
 export type PinGroups = { open: SessionNote[]; resolved: SessionNote[] };
-export type PinnedSummary = { tasks?: TaskListCounts; open: number; waiting: number; resolved: number };
+export type PinnedSummary = { tasks?: TaskListCounts & { total: number }; open: number; waiting: number; resolved: number };
 
 export function listSessionPins(
   host: Host,
@@ -50,7 +50,7 @@ export function pinnedSummary(tasks: TaskList | undefined, notes: readonly Sessi
   if (!hasTasks && notes.length === 0) return undefined;
   const open = notes.filter((note) => note.state === "open");
   return {
-    ...(hasTasks ? { tasks: taskListCounts(tasks.items) } : {}),
+    ...(hasTasks ? { tasks: { ...taskListCounts(tasks.items), total: tasks.items.length } } : {}),
     open: open.length,
     waiting: open.filter(pinWaitsOnUser).length,
     resolved: notes.length - open.length,
@@ -60,13 +60,15 @@ export function pinnedSummary(tasks: TaskList | undefined, notes: readonly Sessi
 export function pinnedPillLabel(summary: PinnedSummary): string {
   const parts: string[] = [];
   if (summary.tasks) {
-    const { in_progress, completed, cancelled, pending } = summary.tasks;
+    const { in_progress, completed, cancelled, pending, total } = summary.tasks;
     const counted = [
+      `${total} total`,
       in_progress ? `${in_progress} in progress` : "",
       completed ? `${completed} done` : "",
       cancelled ? `${cancelled} canceled` : "",
+      pending ? `${pending} to do` : "",
     ].filter(Boolean);
-    parts.push(`Tasks, ${counted.length ? counted.join(", ") : `${pending} to do`}`);
+    parts.push(`Tasks, ${counted.join(", ")}`);
   }
   if (summary.open) {
     parts.push(`Sticky notes, ${summary.open} open${summary.waiting ? `, ${summary.waiting} waiting for you` : ""}`);
