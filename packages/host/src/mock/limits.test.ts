@@ -78,6 +78,7 @@ const cases: Case[] = [
   { site: "files.writeText", name: "max_text_file_bytes", max: 8388608, actual: 8388609, run: f => f.host.call("files.writeText", { path: `${cwd}/README.md`, content: "x".repeat(8388609) }) },
   { site: "files.readBytes preview", name: "max_preview_bytes", max: 26214400, actual: 26214401, run: f => f.host.call("files.readBytes", { path: sparse(f, 26214401), purpose: "preview" }) },
   { site: "files.readBytes attach", name: "max_attachment_embed_bytes", max: 20971520, actual: 20971521, run: f => f.host.call("files.readBytes", { path: sparse(f, 20971521), purpose: "attach" }) },
+  { site: "files.readBytes media", name: "max_media_bytes", max: 268435456, actual: 268435457, run: f => f.host.call("files.readBytes", { path: sparse(f, 268435457), purpose: "media" }) },
   { site: "git.history", name: "git_history_commits", max: 500, actual: 501, run: f => f.host.call("git.history", { cwd, limit: 501 }) },
   { site: "git.stageContents", name: "max_text_file_bytes", max: 8388608, actual: 8388609, run: f => f.host.call("git.stageContents", { cwd, relative: "README.md", contents: "x".repeat(8388609) }) },
   { site: "sessions.search", name: "search_hits", max: 80, actual: 81, run: f => f.host.call("sessions.search", { query: "edit", limit: 81 }) },
@@ -176,4 +177,22 @@ it.each(cases)("$site reports $name without a reason", async ({ run, name, max, 
   expect(error.wire).toMatchObject({ code: "limit_exceeded", limit: { name, max, actual } });
   expect(error.wire.reason).toBeUndefined();
   expect(error.wire.message).toMatch(new RegExp(`${name}=${max}, asked for ${actual}$`));
+});
+
+it("reads a sparse file at the exact 256 MiB media ceiling with aligned chunks and EOF", async () => {
+  const f = fixture();
+  const max = 268435456;
+  const path = sparse(f, max);
+  const head = await f.host.call("files.readBytes", { path, purpose: "media" });
+  expect(head).toMatchObject({ offset: 524286, size: max, eof: false });
+  expect(head.offset % 3).toBe(0);
+  expect(Buffer.from(head.data, "base64").length).toBe(524286);
+  const tail = await f.host.call("files.readBytes", { path, purpose: "media", offset: max - 524288 });
+  expect(tail).toMatchObject({ offset: max, size: max, eof: true });
+  expect(Buffer.from(tail.data, "base64").length).toBe(524288);
+  const atEof = await f.host.call("files.readBytes", { path, purpose: "media", offset: max });
+  expect(atEof).toEqual({ data: "", offset: max, size: max, eof: true });
+  await expect(f.host.call("files.readBytes", { path, purpose: "media", offset: max + 1 })).rejects.toMatchObject({
+    wire: { code: "bad_request", reason: "offset_past_end" },
+  });
 });

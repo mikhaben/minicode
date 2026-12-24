@@ -35,6 +35,12 @@ pub(super) const ATTACH: SizeLimit = SizeLimit {
     used_for: "attach inline",
 };
 
+pub(super) const MEDIA: SizeLimit = SizeLimit {
+    name: "max_media_bytes",
+    max: 256 * 1024 * 1024,
+    used_for: "preview",
+};
+
 const CHUNK_BYTES: u64 = 512 * 1024;
 
 const MAX_STAT_FILES: usize = 64;
