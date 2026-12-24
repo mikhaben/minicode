@@ -605,6 +605,7 @@ test('a long prompt mounts only its start until Show more; a short one shows who
   await fireEvent.press(screen.getByRole('button', { name: DEMO }));
   await settle(scheduler);
   expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull();
+  expect(screen.getByTestId('automation-instructions-text').parent).toHaveStyle({ overflow: 'hidden' });
   await fireEvent(screen.getByTestId('automation-instructions-text'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 400 } } });
   expect(screen.getByRole('button', { name: 'Show more' })).toBeOnTheScreen();
 });

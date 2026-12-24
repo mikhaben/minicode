@@ -28,9 +28,10 @@ export function Instructions({ text, expanded, onToggle }: { text: string; expan
   const preview = PREVIEW_LINES * lineHeight.markdown * fontScale;
   const long = text.length > PREVIEW_CHARS || height > preview + size.hit;
   const cut = long && !expanded;
+  const clip = cut || (!expanded && height === 0);
   return <View style={styles.card}>
     <Text accessibilityRole="header" style={styles.label}>Instructions</Text>
-    <View accessible={cut} pointerEvents={cut ? 'none' : 'auto'} style={cut && { maxHeight: preview, overflow: 'hidden' }}>
+    <View accessible={cut} pointerEvents={cut ? 'none' : 'auto'} style={clip && { maxHeight: preview, overflow: 'hidden' }}>
       <View testID="automation-instructions-text" onLayout={event => setHeight(event.nativeEvent.layout.height)}>
         <Markdown text={expanded ? text : previewOf(text)} bleed={INSET} />
       </View>
