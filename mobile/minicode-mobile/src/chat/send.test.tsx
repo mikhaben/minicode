@@ -151,6 +151,45 @@ test('a refused message leaves the transcript and comes back to the field ahead 
   expect(screen.getByText('The session is already running a turn')).toBeOnTheScreen();
 });
 
+test.each([false, true])('a refused retry of an uncertain direct steer restores both drafts once after reopening: %s', async reopen => {
+  updatePrefs({ followUp: 'steer' });
+  const world = await launchChat();
+  const sessionId = 'session-6';
+  await world.source.call('sessions.configure', { sessionId, harness: 'codex', model: 'codex:gpt-5.4', runtimeMode: 'supervised' });
+  await world.source.call('sessions.send', { sessionId, text: 'Start a reply' });
+  await flush(world, 120);
+  await world.openChat(sessionId);
+  const original = world.source.call;
+  const attempts: (string | undefined)[] = [];
+  let loseAnswer = () => {};
+  world.source.call = ((method, params, options) => {
+    if (method !== 'sessions.steer') return original(method, params, options);
+    attempts.push(options?.commandId);
+    if (attempts.length > 1) return Promise.reject(new HostError('The turn already finished'));
+    return new Promise((_, reject) => { loseAnswer = () => reject(new HostError('Acknowledgment lost', { kind: 'disconnected', uncertain: true })); });
+  }) as typeof original;
+
+  await send('  Also test the sidebar\n');
+  await fireEvent.changeText(field(), 'New draft');
+  expect(field()).toHaveDisplayValue('New draft');
+  await act(async () => { loseAnswer(); });
+  await flush(world);
+  if (reopen) {
+    await swipeBack();
+    await world.openChat(sessionId);
+  }
+  expect(field()).toHaveDisplayValue('New draft');
+  expect(attempts).toHaveLength(1);
+  await fireEvent.press(screen.getByRole('button', { name: 'Retry original command' }));
+  await flush(world);
+  expect(screen.getByText('The turn already finished')).toBeOnTheScreen();
+  expect(field().props.value).toBe('  Also test the sidebar\n\nNew draft');
+  expect(attempts).toEqual([expect.any(String), attempts[0]]);
+  await flush(world, 1000);
+  expect(field().props.value).toBe('  Also test the sidebar\n\nNew draft');
+  expect(attempts).toHaveLength(2);
+});
+
 // D109, D116. Defects: a steer or queued message gets a turn of its own before the daemon places
 // it, or a Steer the machine queues for the harness shows nowhere while it travels.
 test('a message into a running turn gets no row of its own while it travels', async () => {
