@@ -283,16 +283,19 @@ function ChatTranscript({ machineKey, sessionId, target, inputs, transcript, onO
   const [placeRuns] = useState(() => chained(runsByTurn));
   const runs = useMemo(() => placeRuns(all, runsOf(value)), [placeRuns, runsOf, all, value]);
   const children = useChildStarts(machineKey, sessionId);
-  const [rowedOf] = useState(() => chained<[boolean, readonly { id: string }[], ReadonlyMap<string, WatchedTombstone>], ReadonlySet<string> | undefined>((
-    hasWindows,
+  const historyStart = !windows.turnStarts.length ? Infinity : hasOlder ? windows.turnStarts[0]! : -Infinity;
+  const historyEnd = value && state.kind !== 'ready' ? value.updatedAt + 1 : Infinity;
+  const [rowedOf] = useState(() => chained<[number, number, readonly { id: string; createdAt: number }[], ReadonlyMap<string, WatchedTombstone>], ReadonlySet<string> | undefined>((
+    start,
+    end,
     list,
     deleted,
     previous,
   ) => {
-    if (!hasWindows) return undefined;
+    if (start >= end) return undefined;
     const next = new Set<string>();
-    for (const row of list) next.add(row.id);
-    for (const id of deleted.keys()) next.add(id);
+    for (const row of list) if (row.createdAt >= start && row.createdAt < end && !deleted.has(row.id)) next.add(row.id);
+    for (const [id, row] of deleted) if (row.createdAt != null && row.createdAt >= start && row.createdAt < end) next.add(id);
     if (previous && previous.size === next.size) {
       let same = true;
       for (const id of next) if (!previous.has(id)) { same = false; break; }
@@ -300,9 +303,9 @@ function ChatTranscript({ machineKey, sessionId, target, inputs, transcript, onO
     }
     return next;
   }));
-  const rowed = useMemo(() => rowedOf(windows.turnStarts.length > 0, children, tombstones), [rowedOf, windows.turnStarts.length, children, tombstones]);
-  const placement = useMemo<AgentPlacement>(() => ({ machineKey, parentId: sessionId, ...windows, hasOlder, ...(order ? { order } : {}), open: onOpenAgent, openSender: onOpenSender, runs, openRun: onOpenRun, rowed, tombstones }),
-    [machineKey, sessionId, windows, hasOlder, order, onOpenAgent, onOpenSender, runs, onOpenRun, rowed, tombstones]);
+  const rowed = useMemo(() => rowedOf(historyStart, historyEnd, children, tombstones), [rowedOf, historyStart, historyEnd, children, tombstones]);
+  const placement = useMemo<AgentPlacement>(() => ({ machineKey, parentId: sessionId, ...windows, historyStart, historyEnd, ...(order ? { order } : {}), open: onOpenAgent, openSender: onOpenSender, runs, openRun: onOpenRun, rowed, tombstones }),
+    [machineKey, sessionId, windows, historyStart, historyEnd, order, onOpenAgent, onOpenSender, runs, onOpenRun, rowed, tombstones]);
   const reportPlacement = useMemo<AgentReportPlacement>(() => ({ rowed, tombstones, openSender: onOpenSender }), [rowed, tombstones, onOpenSender]);
   const loadingOlder = state.history?.loadingOlder ?? false;
   const onLoadOlder = useCallback(() => { void loadOlderSession(machineKey, sessionId); }, [machineKey, sessionId]);

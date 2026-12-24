@@ -9,6 +9,7 @@ import App from '../../App';
 import { navigationRef } from '../app/AppNavigator';
 import { loadPrefsSync } from '../data/prefs';
 import { disposeMachineData } from '../data/sourceData';
+import { readTranscript, saveTranscript } from '../data/transcriptCache';
 import { DEMO } from '../testing/chat';
 import { launchChat } from '../testing/chatWorld';
 import { settle, showWholeTranscript } from '../testing/home';
@@ -127,9 +128,44 @@ test('a settled snapshot shows the final prose and keeps earlier live updates in
   }) } });
 });
 
+test('a saved turn excludes newer agents until the live snapshot places them', async () => {
+  const first = 1791460501000;
+  const older = [prompt('first', 'Start.', first), reply('first-reply', 'Started.')];
+  const saved = { ...session(older, { id: 'agent-parent' }), updatedAt: first + 1000, projectId: 'project-atlas' };
+  const scheduler = createManualScheduler();
+  const source = createMockHost({ scenario: 'agents', scheduler });
+  let parent: SubscriptionHandlers<'session'> | undefined;
+  serveDemo(Object.assign(Object.create(source) as HostDataSource, {
+    subscribe: ((topic, params, handlers, options) => {
+      if (topic !== 'session' || (params as { sessionId?: string }).sessionId !== 'agent-parent') return source.subscribe(topic, params, handlers, options);
+      parent = handlers as SubscriptionHandlers<'session'>;
+      return { close() { parent = undefined; }, restart() {}, input() {} };
+    }) as HostDataSource['subscribe'],
+  }));
+  saveTranscript(DEMO, { session: saved }, Date.now());
+  expect(readTranscript(DEMO, 'agent-parent')?.session.updatedAt).toBe(saved.updatedAt);
+  await render(<App />);
+  await settle(scheduler);
+  await act(async () => navigationRef.navigate('Chat', { machine: DEMO, sessionId: 'agent-parent', projectId: 'project-atlas' }));
+  await settle(scheduler);
+  await showWholeTranscript();
+  const firstTurn = within(screen.getByTestId('turn:agent:first'));
+  expect(firstTurn.getByRole('button', { name: /Token fixer/ })).toBeOnTheScreen();
+  expect(firstTurn.queryAllByRole('button', { name: /Docs updater|Test writer/ })).toHaveLength(0);
+  const blocks = [...older, prompt('next', 'Update docs.', first + 2000), reply('next-reply', 'Updated.')];
+  await act(async () => parent?.snapshot({ kind: 'snapshot', value: { ...saved, revision: 2, updatedAt: first + 31000,
+    session: { ...saved.session, blocks } } }, 'current'));
+  await settle(scheduler);
+  await showWholeTranscript();
+  expect(within(screen.getByTestId('turn:agent:next')).getByRole('button', { name: /Docs updater/ })).toBeOnTheScreen();
+});
+
 test('opening a partial history window places children only under loaded turns that could have started them', async () => {
   const first = 1791460530000;
-  const recent = [prompt('agent-parent-test', 'Check the regression.', first), reply('last-reply', 'The regression is covered.')];
+  const report: AgentMessage = { version: 1, kind: 'outcome', status: 'settled', from: 'agent-token-fixer', to: 'agent-parent', body: 'Fixed the retry.' };
+  const recent: Block[] = [prompt('agent-parent-test', 'Check the regression.', first), reply('last-reply', 'The regression is covered.'),
+    { id: 'late', role: 'user', text: 'raw', startedAt: first + 3000, turn: { runId: 'late-run', state: 'settled' }, agentMessages: [report] },
+    reply('thanks', 'Received.')];
   const older = [prompt('agent-parent-ask', 'Start the review.', first - 29000), reply('older', 'Started the review.')];
   const value = { ...session(recent, { id: 'agent-parent' }), projectId: 'project-atlas' };
   const scheduler = createManualScheduler();
@@ -152,6 +188,7 @@ test('opening a partial history window places children only under loaded turns t
   const latest = () => within(screen.getByTestId('turn:agent:agent-parent-test'));
   expect(latest().getByRole('button', { name: /Test writer/ })).toBeOnTheScreen();
   expect(latest().queryByRole('button', { name: /Token fixer|Docs updater/ })).toBeNull();
+  expect(screen.getByRole('button', { name: /Report from Token fixer/ })).toBeOnTheScreen();
   await act(async () => parent?.snapshot({ kind: 'snapshot', value: { ...value, revision: 2,
     session: { ...value.session, blocks: [...older, ...recent] } }, window: { hasOlder: false, firstBlockId: 'agent-parent-ask' } }, 'complete'));
   await settle(scheduler);
@@ -159,5 +196,6 @@ test('opening a partial history window places children only under loaded turns t
   const previous = within(screen.getByTestId('turn:agent:agent-parent-ask'));
   expect(previous.getByRole('button', { name: /Token fixer/ })).toBeOnTheScreen();
   expect(previous.getByRole('button', { name: /Docs updater/ })).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: /Report from Token fixer/ })).toBeNull();
   expect(latest().getByRole('button', { name: /Test writer/ })).toBeOnTheScreen();
 });
