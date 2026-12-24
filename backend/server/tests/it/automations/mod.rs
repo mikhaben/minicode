@@ -11,6 +11,7 @@ mod folders;
 mod forges;
 mod options;
 mod reminders;
+mod routing;
 mod run_turns;
 mod shutdown;
 mod status;

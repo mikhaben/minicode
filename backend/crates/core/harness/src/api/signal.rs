@@ -128,9 +128,20 @@ impl TurnOutcome {
                 cause: HarnessError::Unavailable { reason, .. },
                 ..
             } => Some(*reason),
+            _ if self.unanswered() => Some(FallbackReason::Unreachable),
             _ if self.auth_required() => Some(FallbackReason::SignIn),
             _ => None,
         }
+    }
+
+    pub fn unanswered(&self) -> bool {
+        matches!(
+            self,
+            Self::FailedBy {
+                cause: HarnessError::Unanswered { .. },
+                ..
+            }
+        )
     }
 
     pub fn start_timed_out(&self) -> bool {

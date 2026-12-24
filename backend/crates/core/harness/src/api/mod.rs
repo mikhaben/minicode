@@ -509,6 +509,8 @@ pub enum HarnessError {
         message: String,
         reason: FallbackReason,
     },
+    #[error("{message}")]
+    Unanswered { message: String },
     #[error(transparent)]
     Refused(BackendError),
 }

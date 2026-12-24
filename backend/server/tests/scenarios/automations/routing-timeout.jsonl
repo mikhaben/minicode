@@ -1,0 +1,15 @@
+{"expect_args_contain": ["app-server"]}
+{"expect_stdin": {"method": "initialize"}}
+{"respond": {"id": "$id", "result": {}}}
+{"expect_stdin": {"method": "initialized"}}
+{"expect_stdin": {"method": "thread/start", "params": {}}}
+{"respond": {"id": "$id", "result": {"thread": {"id": "thr_1"}, "model": "gpt-5.6-sol"}}}
+{"expect_stdin": {"method": "turn/start", "params": {"threadId": "thr_1", "input": [{"type": "text", "text": "Say hello"}]}}}
+{"respond": {"id": "$id", "result": {"turn": {"id": "turn_1", "status": "inProgress"}}}}
+{"emit": {"method": "turn/started", "params": {"threadId": "thr_1", "turn": {"id": "turn_1", "status": "inProgress"}}}}
+{"emit": {"method": "item/started", "params": {"threadId": "thr_1", "turnId": "turn_1", "item": {"id": "user_turn_1", "type": "userMessage", "content": [{"type": "text", "text": "Say hello"}]}}}}
+{"emit": {"method": "item/completed", "params": {"threadId": "thr_1", "turnId": "turn_1", "item": {"id": "user_turn_1", "type": "userMessage", "content": [{"type": "text", "text": "Say hello"}]}}}}
+{"emit": {"method": "error", "params": {"threadId": "thr_1", "turnId": "turn_1", "willRetry": true, "error": {"message": "Reconnecting... 5/5", "codexErrorInfo": {"responseStreamDisconnected": {"httpStatusCode": null}}, "additionalDetails": "workspace routing discovery timed out"}}}}
+{"emit": {"method": "warning", "params": {"threadId": "thr_1", "message": "Falling back from WebSockets to HTTPS transport. workspace routing discovery timed out"}}}
+{"emit": {"method": "error", "params": {"threadId": "thr_1", "turnId": "turn_1", "willRetry": false, "error": {"message": "workspace routing discovery timed out", "codexErrorInfo": "other", "additionalDetails": null}}}}
+{"emit": {"method": "turn/completed", "params": {"threadId": "thr_1", "turn": {"id": "turn_1", "status": "failed", "error": {"message": "workspace routing discovery timed out", "codexErrorInfo": "other", "additionalDetails": null}}}}}

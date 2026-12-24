@@ -958,4 +958,6 @@ use asking::*;
 
 mod usage;
 
+mod routing;
+
 mod agents;

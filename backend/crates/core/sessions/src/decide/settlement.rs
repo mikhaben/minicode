@@ -119,6 +119,7 @@ pub(crate) fn settle(
     }
     let error = failed.or(run_failure).cloned();
     let unavailable = run.unavailable.or_else(|| outcome.unavailable());
+    let unanswered = outcome.unanswered();
     let outcome = LatestTurn {
         ended_at: Some(now),
         ..ended_turn(
@@ -136,9 +137,13 @@ pub(crate) fn settle(
     if status == SessionStatus::Idle
         && !cancelled
         && let Some(reason) = unavailable
-        && let Some(fell_back) = fallback::fall_back(state, current, &mut next, &run.id, reason)
+        && let Some(continued) = if unanswered {
+            fallback::continue_unanswered(state, current, &mut next, &run.id, reason)
+        } else {
+            fallback::fall_back(state, current, &mut next, &run.id, reason)
+        }
     {
-        changed.merge(fell_back);
+        changed.merge(continued);
     }
     let stopped_by_agent =
         recorded_turn_block(&next.value.session.blocks, &run.id).is_some_and(|index| {

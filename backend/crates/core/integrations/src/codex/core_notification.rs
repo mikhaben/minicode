@@ -30,6 +30,9 @@ impl Core {
             }
             return;
         }
+        if let Some(turn) = self.turn.as_mut() {
+            turn.note_progress(method, params);
+        }
         if let Some(text) = mapped.retry {
             if let Some(turn) = self.turn.as_mut() {
                 turn.retrying = true;

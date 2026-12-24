@@ -52,6 +52,22 @@ fn a_run_on_a_fallback_names_the_model_it_ran_on_and_why_the_first_could_not() {
         run_fallback_line(&fell_back).as_deref(),
         Some("Ran on GPT-5 · Opus out of usage")
     );
+    let from = |harness: &str| {
+        run(json!({ "fallbacks": [{
+            "reason": "unreachable",
+            "from": { "harness": harness, "id": "gpt", "name": "GPT-5" },
+            "to": { "harness": "codex", "id": "gpt", "name": "GPT-5" },
+            "continuedAs": "b1"
+        }] }))
+    };
+    assert_eq!(
+        run_fallback_line(&from("codex")).as_deref(),
+        Some("Retried on GPT-5 after a connection timeout")
+    );
+    assert_eq!(
+        run_fallback_line(&from("pi")).as_deref(),
+        Some("Ran on GPT-5 · GPT-5 unreachable")
+    );
 }
 
 #[test]
