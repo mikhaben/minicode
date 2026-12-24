@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { HostSession, TurnState } from "@minicode/protocol";
-import { approvalRequest, planCancel } from "./sessionRequests";
+import { activeRun, approvalRequest, planCancel, runningTurnHarness } from "./sessionRequests";
 
 function session(status: HostSession["status"], turn?: TurnState, backgroundTasks?: string[]): HostSession {
   return {
@@ -20,6 +20,22 @@ it("shows the literal approval command rather than its inferred label or bare to
   expect(approvalRequest({ ...block, preview: { kind: "shell", command: command.repeat(100) } }, "r", "/work")?.command).toBe(command.repeat(100));
   expect(approvalRequest({ ...block, title: "Edit", preview: { kind: "write", path: "/work/src/x.ts" } }, "r", "/work")).toMatchObject({ title: "Edit src/x.ts" });
   expect(approvalRequest({ ...block, title: "Read", preview: { kind: "read", path: "/work/src/x.ts" } }, "r", "/work")?.command).toBeUndefined();
+});
+
+it("finds the last matching run behind a steer without visiting older turns", () => {
+  let olderReads = 0;
+  const value = session("running", "running");
+  const user = { ...value.session.blocks![0], turnModel: { harness: "codex", id: "codex:model", name: "Codex" } };
+  const history = Array.from({ length: 400 }, (_, index) => ({
+    id: `older-${index}`, get role() { olderReads++; return "assistant" as const; }, text: "Earlier output",
+  }));
+  value.session.blocks = [...history, user, { id: "steer", role: "user", text: "Keep going" }];
+  expect(activeRun(value)).toBe("r1");
+  expect(runningTurnHarness(value)).toBe("codex");
+  expect(olderReads).toBe(0);
+  value.session.blocks.push(session("running", "settled").session.blocks![0]!);
+  expect(activeRun(value)).toBeUndefined();
+  expect(runningTurnHarness(value)).toBeUndefined();
 });
 
 // Plan 2026-10-26-minibot-polish, task 2.2. Defects: Stop cancels a settled run id (the raw

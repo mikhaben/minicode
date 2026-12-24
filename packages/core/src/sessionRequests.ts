@@ -1,7 +1,7 @@
 import { composeToolTitle, editVerb, isExecuteTool, isWeakToolTitle } from './toolCalls';
 import { displayPath } from './paths';
 import { isKnownBlock, type Block, type HostSession, type SessionCancelParams, type ToolPreview } from '@minicode/protocol';
-import type { TurnRequest } from './sessionTurns';
+import type { TurnRequest, UserMessageBlock } from './sessionTurns';
 import { stopAllWork, type StopAllWork } from './agents';
 
 export type ComposerStopScope = { kind: 'foreground' } | { kind: 'idle-all'; work: StopAllWork } | { kind: 'none' };
@@ -42,10 +42,16 @@ export function approvalRequest(block: Block, runId: string | undefined, cwd: st
   return { kind: 'approval', requestId: block.approval.requestId, ...run, title, ...(command !== undefined ? { command } : {}), ...(block.approval.decided ? { decided: block.approval.decided } : {}) };
 }
 
-export function activeRun(value: HostSession): string | undefined {
+function activeRunUser(value: HostSession): UserMessageBlock | undefined {
   if (value.status !== 'running' || !value.runId) return;
-  const user = (value.session.blocks ?? []).filter(isKnownBlock).slice().reverse().find(block => block.role === 'user' && block.turn?.runId === value.runId);
-  return user?.role === 'user' && (user.turn?.state === 'submitted' || user.turn?.state === 'running') ? value.runId : undefined;
+  const user = value.session.blocks?.findLast((block): block is UserMessageBlock =>
+    isKnownBlock(block) && block.role === 'user' && block.turn?.runId === value.runId);
+  const state = user?.turn?.state;
+  return state === 'submitted' || state === 'running' ? user : undefined;
+}
+
+export function activeRun(value: HostSession): string | undefined {
+  return activeRunUser(value)?.turn?.runId;
 }
 /**
  * What a Stop sends: with `all`, Stop all, the session's work and its agents' (backend D283); else
@@ -62,10 +68,7 @@ export function planCancel(session: HostSession, all: boolean): SessionCancelPar
 }
 /** The harness the running turn started on; a switch since then waits for it (D243). */
 export function runningTurnHarness(value: HostSession): string | undefined {
-  const runId = activeRun(value);
-  if (!runId) return;
-  const user = (value.session.blocks ?? []).filter(isKnownBlock).slice().reverse().find(block => block.role === 'user' && block.turn?.runId === runId);
-  return user?.role === 'user' ? user.turnModel?.harness : undefined;
+  return activeRunUser(value)?.turnModel?.harness;
 }
 export function approvals(value: HostSession): Approval[] {
   let runId: string | undefined;

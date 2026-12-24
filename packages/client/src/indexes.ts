@@ -1,11 +1,13 @@
 import type { Subscription } from "@minicode/host";
 import type { HostProject } from "@minicode/protocol";
+import type { SessionRow } from "@minicode/core";
 import { saveProjects } from "./caches";
 import type { Client, ClientOptions, IndexState, Lease, ListFailure, Managed, ProjectRows } from "./types";
 
 type Project = { lease: Lease<ProjectRows>; stop: () => void };
+type RowSlices = { byProject: IndexState["rowsByProject"]; flat?: readonly SessionRow[] };
 type Entry = {
-  environmentId: string; state: IndexState; projects: Map<string, Project>; listeners: Set<() => void>;
+  environmentId: string; state: IndexState; slices: RowSlices; projects: Map<string, Project>; listeners: Set<() => void>;
   projectsDigest?: string;
   catalogError?: ListFailure;
   refs: number; subscription?: Subscription; stop?: () => void; cancel?: () => void; generation: number;
@@ -14,15 +16,27 @@ export function createIndexes(options: ClientOptions, projects: Client["projects
   const entries = new Map<string, Entry>();
   let disposed = false;
   const current = (entry: Entry) => !disposed && entries.get(entry.environmentId) === entry;
-  const publish = (entry: Entry, changes: Partial<IndexState> = {}) => {
-    const rows = [...entry.projects.values()].flatMap(project => [...project.lease.getSnapshot().rows]);
-    const sameRows = rows.length === entry.state.rows.length && rows.every((row, index) => row === entry.state.rows[index]);
-    const fresh = [...entry.projects].filter(([, project]) => project.lease.getSnapshot().fresh).map(([id]) => id);
-    const freshProjects = fresh.length === entry.state.freshProjects.size && fresh.every(id => entry.state.freshProjects.has(id)) ? entry.state.freshProjects : new Set(fresh);
-    const error = entry.catalogError ?? [...entry.projects.values()].map(project => project.lease.getSnapshot().error).find(Boolean);
-    const next = { ...entry.state, rows: sameRows ? entry.state.rows : rows, freshProjects, error, ...changes };
-    if (next.projects === entry.state.projects && next.rows === entry.state.rows && next.freshProjects === entry.state.freshProjects && next.loaded === entry.state.loaded && next.error === entry.state.error) return;
-    entry.state = next;
+  const publish = (entry: Entry, changes: Partial<Pick<IndexState, "projects" | "loaded">> = {}) => {
+    const groups = new Map<string, readonly SessionRow[]>();
+    const fresh = new Set<string>();
+    let error = entry.catalogError;
+    for (const [id, project] of entry.projects) {
+      const state = project.lease.getSnapshot();
+      if (state.rows.length) groups.set(id, state.rows);
+      if (state.fresh) fresh.add(id);
+      error ??= state.error;
+    }
+    const previous = entry.state;
+    const sameRows = groups.size === previous.rowsByProject.size && [...groups].every(([id, rows]) => previous.rowsByProject.get(id) === rows);
+    const freshProjects = fresh.size === previous.freshProjects.size && [...fresh].every(id => previous.freshProjects.has(id)) ? previous.freshProjects : fresh;
+    const projects = changes.projects ?? previous.projects, loaded = changes.loaded ?? previous.loaded;
+    if (projects === previous.projects && sameRows && freshProjects === previous.freshProjects && loaded === previous.loaded && error === previous.error) return;
+    if (!sameRows) entry.slices = { byProject: groups };
+    const slices = entry.slices;
+    entry.state = {
+      projects, loaded, error, freshProjects, rowsByProject: slices.byProject,
+      get rows() { return slices.flat ??= [...slices.byProject.values()].flat(); },
+    };
     entry.cancel?.();
     entry.cancel = options.notify(() => { for (const listener of [...entry.listeners]) listener(); });
   };
@@ -114,9 +128,12 @@ export function createIndexes(options: ClientOptions, projects: Client["projects
       if (!entry) {
         const savedLists = options.listCache?.read(environmentId);
         const saved = savedLists?.projects ?? [];
+        const rowsByProject = new Map<string, readonly SessionRow[]>();
+        const rows: readonly SessionRow[] = [];
         entry = {
           environmentId,
-          state: { projects: saved, rows: [], freshProjects: new Set(), loaded: false },
+          state: { projects: saved, rows, rowsByProject, freshProjects: new Set(), loaded: false },
+          slices: { byProject: rowsByProject, flat: rows },
           projects: new Map(),
           listeners: new Set(),
           ...(savedLists?.projectsDigest === undefined ? {} : { projectsDigest: savedLists.projectsDigest }),

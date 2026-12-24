@@ -142,6 +142,27 @@ test('a running session keeps its row while upserts change only its revision, ti
   expect(w.index.getRowItems(false).find(item => item.session.id === 'a')?.session).toMatchObject({ status: 'idle', updatedAt: 7 });
 });
 
+test('the attached session list stays stable for root updates and carries current attached rows across projects', () => {
+  const w = resumableLists();
+  const foreign = w.lists.get('b')!.handlers;
+  const agent = { ...w.summary('b'), parentSessionId: 'a', status: 'running' as const, revision: 2 };
+  foreign.event({ kind: 'upsert', session: agent }, 'attached'); frame();
+  const attached = w.index.getAttachedSessions();
+  expect(attached).toEqual([agent]);
+  w.lists.get('a')!.handlers.event({ kind: 'upsert', session: { ...w.summary('a'), revision: 2, title: 'Updated root' } }, 'root'); frame();
+  expect(w.index.getAttachedSessions()).toBe(attached);
+  expect(w.index.getSummary('a')?.title).toBe('Updated root');
+
+  const streamed = { ...agent, revision: 3, context: { used: 40, window: 100 } };
+  foreign.event({ kind: 'upsert', session: streamed }, 'context'); frame();
+  expect(w.index.getAttachedSessions()).toEqual([streamed]);
+  foreign.event({ kind: 'upsert', session: { ...streamed, revision: 4, parentSessionId: null } }, 'detached'); frame();
+  expect(w.index.getAttachedSessions()).toEqual([]);
+  foreign.event({ kind: 'upsert', session: { ...agent, revision: 5 } }, 'reattached'); frame();
+  foreign.event({ kind: 'remove', sessionId: 'b' }, 'removed'); frame();
+  expect(w.index.getAttachedSessions()).toEqual([]);
+});
+
 function homeRow(w: { index: SessionIndex }, id: string) { return w.index.getRowItems(false).find(item => item.session.id === id)!; }
 function shown(w: { index: SessionIndex }, id = 'a') { const row = homeRow(w, id); return [homeRowStatus(row), placeStatus(row)]; }
 function workedThenEnded(state: 'settled' | 'failed' | 'stopped', patch: Partial<HostSessionSummary> = {}) {

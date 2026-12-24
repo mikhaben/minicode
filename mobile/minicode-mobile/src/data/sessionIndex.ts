@@ -62,6 +62,7 @@ export interface SessionIndex {
   getSummary(sessionId: string): SessionRow | undefined;
   /** Every session of every project, archived ones too; the same array while nothing changed. */
   getSessions(): readonly SessionRow[];
+  getAttachedSessions(): readonly SessionRow[];
   /**
    * The sessions an Operator session drives, the ones `agents.watching` lists it as having started
    * or watching, while its row is an Operator's (D237); the same array while they hold.
@@ -89,7 +90,7 @@ export interface SessionIndex {
   retry(): void;
 }
 
-type ProjectState = { project: HostProject; rows: Map<string, SessionRow>; lastRows?: readonly SessionRow[]; fresh: boolean; error?: ListFailure; pendingProject?: HostProject; lease?: Lease<ProjectRows>; stop?: () => void };
+type ProjectState = { project: HostProject; rows: Map<string, SessionRow>; attached: Map<string, SessionRow>; lastRows?: readonly SessionRow[]; fresh: boolean; error?: ListFailure; pendingProject?: HostProject; lease?: Lease<ProjectRows>; stop?: () => void };
 type Watch = { release: () => void; ids: readonly string[] };
 const NO_IDS: readonly string[] = [];
 const NO_SESSION_ROWS: readonly SessionRow[] = [];
@@ -119,7 +120,17 @@ class Index implements SessionIndex {
   private states = new Map<string, ProjectState>();
   private listeners = new Set<() => void>();
   private version = 0;
-  private batch = frameBatch(() => { this.version++; if (this.workHolds.size) this.getRowItems(false); for (const listener of [...this.listeners]) listener(); });
+  private rowVersion = 0;
+  private rowsChanged = false;
+  private batch = frameBatch(() => {
+    this.version++;
+    if (this.rowsChanged) {
+      this.rowsChanged = false;
+      this.rowVersion++;
+      if (this.workHolds.size) this.getRowItems(false);
+    }
+    for (const listener of [...this.listeners]) listener();
+  });
   private disposed = false;
   private loaded = false;
   private loadError?: ListFailure;
@@ -138,6 +149,7 @@ class Index implements SessionIndex {
   private parentItems = new WeakMap<HomeRow, HomeRow>();
   private rowLists?: { version: number; home?: readonly HomeRow[]; archived?: readonly HomeRow[]; flat?: readonly HomeRow[]; previous?: { home?: readonly HomeRow[]; archived?: readonly HomeRow[]; flat?: readonly HomeRow[] } };
   private sessions?: { version: number; rows: readonly SessionRow[] };
+  private attachedSessions?: readonly SessionRow[];
   private heldItems = new WeakMap<HomeRow, HomeRow>();
   private workHolds: WorkHolds = new Map();
   private workHoldTimer?: ReturnType<typeof setTimeout>;
@@ -167,6 +179,9 @@ class Index implements SessionIndex {
     if (this.sessions?.version !== this.version) this.sessions = { version: this.version, rows: [...this.states.values()].flatMap(state => [...state.rows.values()]) };
     return this.sessions.rows;
   }
+  getAttachedSessions() {
+    return this.attachedSessions ??= [...this.states.values()].flatMap(state => [...state.attached.values()]);
+  }
   /** The same object while nothing in it changed, so a render can read it through `useIndexValue`. */
   getStatus(): IndexStatus {
     const error = this.loadError ?? [...this.states.values()].find(state => state.error)?.error;
@@ -177,7 +192,11 @@ class Index implements SessionIndex {
   isLive() { return this.loaded && this.projectsFresh && liveCatalogs.has(this.machineKey) && [...this.states.values()].every(state => state.fresh); }
   getSearch = () => this.search;
 
-  private changed() { if (!this.disposed) this.batch.schedule(); }
+  private changed(rowsChanged = true) {
+    if (this.disposed) return;
+    this.rowsChanged ||= rowsChanged;
+    this.batch.schedule();
+  }
 
   private receiveIndex() {
     if (this.disposed) return;
@@ -187,58 +206,68 @@ class Index implements SessionIndex {
     const wasFresh = this.projectsFresh && [...this.states.values()].every(state => state.fresh);
     const oldProjects = this.projects;
     const ids = new Set(snapshot.projects.map(project => project.id));
+    let rowsChanged = false;
     for (const [id, state] of this.states) if (!ids.has(id) && !state.lease) {
+      rowsChanged ||= state.rows.size > 0;
+      if (state.attached.size) this.attachedSessions = undefined;
       this.states.delete(id); pruneTranscripts(this.machineKey, id, () => false);
-    }
-    const rowsByProject = new Map<string, SessionRow[]>();
-    for (const row of snapshot.rows) {
-      const list = rowsByProject.get(row.projectId);
-      if (list) list.push(row);
-      else rowsByProject.set(row.projectId, [row]);
     }
     for (const project of snapshot.projects) {
       let state = this.states.get(project.id);
-      if (!state) { state = { project, rows: new Map(), fresh: false }; this.states.set(project.id, state); }
+      if (!state) { state = { project, rows: new Map(), attached: new Map(), fresh: false }; this.states.set(project.id, state); }
       state.stop?.(); state.lease?.release(); state.stop = undefined; state.lease = undefined;
       const offered = state.pendingProject ?? project;
       state.project = jsonEqual(state.project, offered) ? state.project : offered;
-      const rows = rowsByProject.get(project.id) ?? NO_SESSION_ROWS;
+      const rows = snapshot.rowsByProject.get(project.id) ?? NO_SESSION_ROWS;
       const fresh = snapshot.freshProjects.has(project.id);
-      const sameSlice = state.lastRows !== undefined && state.lastRows.length === rows.length && state.lastRows.every((row, index) => row === rows[index]);
+      const sameSlice = state.lastRows === rows;
       const freshChanged = state.fresh !== fresh;
       if ((fresh || rows.length > 0) && (!sameSlice || freshChanged)) {
-        this.projectRows(state, rows, fresh);
+        const projectChanged = this.projectRows(state, rows, fresh);
+        rowsChanged ||= projectChanged;
         state.lastRows = rows;
       }
+      rowsChanged ||= freshChanged;
       state.fresh = fresh;
     }
     const projects = [...snapshot.projects.map(project => this.states.get(project.id)!.project), ...[...this.states.values()].filter(state => state.lease && !ids.has(state.project.id)).map(state => state.project)];
     this.projects = projects.length === oldProjects.length && projects.every((project, index) => project === oldProjects[index]) ? oldProjects : projects;
     this.loaded = snapshot.loaded;
     this.projectsFresh = liveCatalogs.has(this.machineKey);
-    this.syncWatches();
-    this.changed();
+    if (rowsChanged) this.syncWatches();
+    this.changed(rowsChanged || this.projects !== oldProjects);
     if (snapshot.loaded && (!wasFresh || this.projects !== oldProjects)) retryFailedProjectLogos(this.machineKey);
   }
 
-  private projectRows(state: ProjectState, rows: readonly SessionRow[], live: boolean) {
+  private projectRows(state: ProjectState, rows: readonly SessionRow[], live: boolean): boolean {
     const next = new Map<string, SessionRow>();
-    for (const row of rows) {
+    let changed = state.fresh !== live || state.rows.size !== rows.length;
+    for (const [position, row] of rows.entries()) {
       const known = state.rows.get(row.id);
       // A pin is the organization's, not the session's, so pinning leaves the revision unchanged.
       const nextRow = known?.revision === row.revision && known.pinned === row.pinned
         && known.scheduledResumeAt === row.scheduledResumeAt
         && known.openAsk?.kind === row.openAsk?.kind && known.openAsk?.title === row.openAsk?.title ? known : row;
-      const shown = known && this.rowItems.get(known);
-      if (shown && unshownChange(known, nextRow)) this.rowItems.set(nextRow, shown);
+      const quiet = known !== undefined && known !== nextRow && unshownChange(known, nextRow);
+      const shown = quiet && this.rowItems.get(known);
+      if (shown) this.rowItems.set(nextRow, shown);
+      changed ||= (known !== nextRow && !quiet) || state.lastRows?.[position]?.id !== row.id;
       next.set(row.id, nextRow);
+      if (known !== nextRow) {
+        if (nextRow.parentSessionId) {
+          state.attached.set(row.id, nextRow);
+          this.attachedSessions = undefined;
+        } else if (state.attached.delete(row.id)) this.attachedSessions = undefined;
+      }
     }
+    for (const id of state.attached.keys()) if (!next.has(id)) { state.attached.delete(id); this.attachedSessions = undefined; }
     const previous = state.rows;
     state.rows = next;
-    if (!live) return;
+    if (!live) return changed;
     for (const id of previous.keys()) if (!next.has(id)) forgetTranscript(this.machineKey, id);
     noteLiveSessions(this.machineKey, rows);
     pruneTranscripts(this.machineKey, state.project.id, id => next.has(id));
+    return changed;
   }
 
   confirmCatalog() {
@@ -249,6 +278,7 @@ class Index implements SessionIndex {
     for (const [id, state] of this.states) {
       if (state.pendingProject) { state.pendingProject = undefined; changed = true; }
       if (state.lease && !ids.has(id)) {
+        if (state.attached.size) this.attachedSessions = undefined;
         state.stop?.(); state.lease.release(); this.states.delete(id);
         pruneTranscripts(this.machineKey, id, () => false); changed = true;
       }
@@ -265,15 +295,16 @@ class Index implements SessionIndex {
 
   private open(project: HostProject): ProjectState {
     const lease = nativeClient.projects.acquire(this.machineKey, project.id);
-    const state: ProjectState = { project, rows: new Map(), fresh: false, lease };
+    const state: ProjectState = { project, rows: new Map(), attached: new Map(), fresh: false, lease };
     this.states.set(project.id, state);
     const receive = () => {
       if (this.disposed || this.states.get(project.id) !== state || state.lease !== lease) return;
       const snapshot = lease.getSnapshot();
-      this.projectRows(state, snapshot.rows, snapshot.fresh);
+      const rowsChanged = this.projectRows(state, snapshot.rows, snapshot.fresh);
       state.lastRows = snapshot.rows;
       state.fresh = snapshot.fresh; state.error = snapshot.error;
-      this.syncWatches(); this.changed();
+      if (rowsChanged) this.syncWatches();
+      this.changed(rowsChanged);
     };
     state.stop = lease.subscribe(receive);
     receive();
@@ -364,9 +395,9 @@ class Index implements SessionIndex {
   }
 
   getRowItems(archived: boolean): readonly HomeRow[] {
-    if (this.rowLists?.version !== this.version) {
+    if (this.rowLists?.version !== this.rowVersion) {
       const { home, archived: stored, flat } = this.rowLists ?? {};
-      this.rowLists = { version: this.version, previous: { ...(home ? { home } : {}), ...(stored ? { archived: stored } : {}), ...(flat ? { flat } : {}) } };
+      this.rowLists = { version: this.rowVersion, previous: { ...(home ? { home } : {}), ...(stored ? { archived: stored } : {}), ...(flat ? { flat } : {}) } };
     }
     const name = archived ? 'archived' : 'home';
     const known = this.rowLists[name];
@@ -399,7 +430,7 @@ class Index implements SessionIndex {
   }
 
   private items(archived: boolean, view: HomeView, collapsed: ReadonlySet<string>, query: string, projectId: string | undefined, include: ReadonlySet<string> = NO_KEYS): readonly HomeItem[] {
-    const args = [this.version, view, collapsed, query, projectId, include];
+    const args = [this.rowVersion, view, collapsed, query, projectId, include];
     const name = `${archived ? 'archived' : 'home'}|${view}|${projectId ?? ''}`;
     const memo = this.memo.get(name);
     if (memo && memo.args.every((value, index) => value === args[index])) return memo.items;

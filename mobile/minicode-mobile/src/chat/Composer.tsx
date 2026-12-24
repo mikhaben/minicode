@@ -43,7 +43,7 @@ import { ComposerField, useDraftInsert } from './ComposerField';
 import { AnswerField } from './AnswerField';
 import { AttachmentRow, useRowEndFit } from './attachments/AttachmentRow';
 import { ClearOverComposer } from './ClearOverComposer';
-import { sentUploads, useAttach, useUploads, type OpenSheet } from './attachments/useUploads';
+import { readyAttachments, sentUploads, useAttach, useUploads, type OpenSheet } from './attachments/useUploads';
 import { heldMessages, heldPlace } from './turns';
 import { askingHold, fileSource, keepQueuedVersion, patchQueuedEdit, queuedEditDraftKey, queuedEditOf, queuedEditResult, setQueuedEdit, trackHold, useQueuedEdit, type QueuedEdit, type QueuedEditResult } from './queuedEdits';
 import { GONE_NOTICE, QueuedEditNotice } from './QueuedEditNotice';
@@ -206,7 +206,8 @@ export function Composer({ editing, listed = false, onEditDone, onAccepted, shee
   const available = online && live.ready;
   const text = draft.text;
   const configSettled = !pending || (!!live.config && !differs(pending, live.config));
-  const queueReady = queueable && (known || resyncing) && !editing && !isCompactCommand(text) && configSettled;
+  const canQueueDraft = queueable && (known || resyncing) && !editing && configSettled;
+  const queueReady = canQueueDraft && !isCompactCommand(text);
   const behindWaiting = waitingAhead && !isCompactCommand(text);
   const needsVerifiedLink = editing || !configSettled;
   const sendAvailable = !modelFailure && ((available && !behindWaiting && (!needsVerifiedLink || !connection?.checking)) || queueReady);
@@ -286,7 +287,7 @@ export function Composer({ editing, listed = false, onEditDone, onAccepted, shee
   const steerWaits = !!harness && (live.compacting || switchingHarness || steerQueues(harness));
   const travels = sent?.kind === 'pending' && (sent.command.method === 'sessions.send' || sent.command.method === 'sessions.queue'
     || (sent.command.method === 'sessions.steer' && steerWaits));
-  const away = (locked || travels) && sent?.kind === 'pending' && sent.draft?.revision === draft.revision;
+  const away = sent?.kind === 'pending' && (locked || travels || sent.command.method === 'sessions.steer') && sent.draft?.revision === draft.revision;
   const shownText = away ? '' : text;
   const shownItems = away ? [] : uploads.items;
   const shownNote = away ? undefined : draft.noteCard;
@@ -384,9 +385,14 @@ export function Composer({ editing, listed = false, onEditDone, onAccepted, shee
       return;
     }
     if (mode !== 'send' || modelFailure) return;
-    const draftRevision = draft.revision;
+    const submitted = client.getSnapshot().drafts.get(key) ?? emptyDraft;
+    const draftRevision = submitted.revision;
+    const submittedText = submitted.text.trim();
+    const attachments = readyAttachments(submitted.attachments);
+    if (submitted.attachments.length !== attachments.length || (!submittedText && !attachments.length && !submitted.noteCard)) return;
+    const compact = isCompactCommand(submitted.text);
     // `/compact` alone compacts, as the desktop's composer does; the daemon marks only that a compaction.
-    if (!editing && isCompactCommand(text) && !uploads.items.length && !draft.noteCard) {
+    if (!editing && compact && !attachments.length && !submitted.noteCard) {
       void client.execute(compactKey, 'sessions.compact', { sessionId }, options).then(receipt => {
         if (receipt && client.getSnapshot().drafts.get(key)?.revision === draftRevision) client.edit(key, '');
         const answer = client.getSnapshot().operations.get(compactKey);
@@ -396,23 +402,22 @@ export function Composer({ editing, listed = false, onEditDone, onAccepted, shee
       });
       return;
     }
-    const message = text.trim();
     const params = {
-      sessionId, text: mcpContextText(taggedMcpServers(message, draft.mcpTags ?? []), automationOutgoingText(message, draft.automations ?? [])), ...(uploads.ready.length ? { attachments: uploads.ready } : {}), ...(draft.noteCard ? { presentation: { noteCard: draft.noteCard } } : {}),
+      sessionId, text: mcpContextText(taggedMcpServers(submittedText, submitted.mcpTags ?? []), automationOutgoingText(submittedText, submitted.automations ?? [])), ...(attachments.length ? { attachments } : {}), ...(submitted.noteCard ? { presentation: { noteCard: submitted.noteCard } } : {}),
     };
     const waitForMachine = client.queuedSends?.holds({ environmentId: machineKey, sessionId });
     if (waitForMachine && needsVerifiedLink) {
       toast({ text: 'Waiting for the machine. Your draft is saved.' });
       return;
     }
-    if (!available || behindWaiting || waitForMachine) {
-      if (!queueReady && !(available && !editing && configSettled)) return;
+    if (!available || (waitingAhead && !compact) || waitForMachine) {
+      if (!(canQueueDraft && !compact) && !(available && !editing && configSettled)) return;
       const queued = client.queueSend(key, { environmentId: machineKey, sessionId, behavior, resyncing, observed: retained(sessionState(machineKey, sessionId)), params: method => ({ ...params, ...(method === 'sessions.steer' ? {} : { followUp: behavior }) }) }, draftRevision);
       if (queued) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       return;
     }
     const staged = client.stageSend(sendKey, {
-      machine: machineKey, draftKey: key, draft: { ...draft, composer: { config: pending, editing } }, message: params,
+      machine: machineKey, draftKey: key, draft: { ...submitted, composer: { config: pending, editing } }, message: params,
       dispatch: async (commandId, signal) => {
         const current = liveOf(sessionState(machineKey, sessionId));
         const value = retained(sessionState(machineKey, sessionId));
@@ -423,7 +428,7 @@ export function Composer({ editing, listed = false, onEditDone, onAccepted, shee
           if (!configured) return;
         }
         setPending(undefined);
-        if (method === 'sessions.send') travelling.current = { text, revision: draftRevision };
+        if (method !== 'sessions.editLastTurn') travelling.current = { text: submitted.text, revision: draftRevision };
         const receipt = await client.execute(sendKey, method, { ...params, ...(method === 'sessions.send' || method === 'sessions.queue' ? { followUp: behavior } : {}) }, { ...options, draftRevision, commandId, signal });
         if (receipt) onAccepted();
       },

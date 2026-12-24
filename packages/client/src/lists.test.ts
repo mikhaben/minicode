@@ -34,8 +34,12 @@ it("shares project streams with an index, keeps unrelated row identity and close
   expect(f.opened.filter(entry => entry.topic === "sessions.list")).toHaveLength(1);
   const stream = f.opened.find(entry => entry.topic === "sessions.list")!;
   stream.handlers.snapshot([row("one"), row("two")], "c1");
-  const two = index.getSnapshot().rows[1];
+  const first = index.getSnapshot();
+  const two = first.rowsByProject.get("p")?.[1];
+  expect(first.rowsByProject.get("p")).toBe(direct.getSnapshot().rows);
   stream.handlers.event({ kind: "upsert", session: { ...row("one", 2), title: "Renamed" } }, "c2");
+  expect(first.rows[0].title).toBe("one");
+  expect(index.getSnapshot().rowsByProject.get("p")).toBe(direct.getSnapshot().rows);
   expect(index.getSnapshot().rows[1]).toBe(two);
   expect(index.getSnapshot().rows[0].title).toBe("Renamed");
   direct.release(); expect(stream.close).not.toHaveBeenCalled();

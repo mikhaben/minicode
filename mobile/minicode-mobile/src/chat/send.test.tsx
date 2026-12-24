@@ -311,6 +311,50 @@ describe('undo send', () => {
     expect(mockMounts.filter(turn => `turn:${turn}` === rows.at(-1))).toHaveLength(1);
   });
 
+  test.each(['sessions.send', 'sessions.queue', 'sessions.steer'] as const)('%s takes a text edit delivered before the Send tap even before the field rerenders', async method => {
+    updatePrefs({ followUp: method === 'sessions.queue' ? 'queue' : 'steer' });
+    const world = await launchChat();
+    const sessionId = method === 'sessions.steer' ? 'session-6' : 'session-3';
+    if (method === 'sessions.steer') {
+      await world.source.call('sessions.configure', { sessionId, harness: 'codex', model: 'codex:gpt-5.4', runtimeMode: 'supervised' });
+    }
+    if (method !== 'sessions.send') {
+      await world.source.call('sessions.send', { sessionId, text: 'Start a reply' });
+      await flush(world, 120);
+    }
+    await world.openChat(sessionId);
+    const original = world.source.call;
+    let release = () => {};
+    world.source.call = ((name, params, options) => name !== method ? original(name, params, options)
+      : new Promise((resolve, reject) => { release = () => { void original(name, params, options).then(resolve, reject); }; })) as typeof original;
+    const prefix = 'Draft line\n'.repeat(7);
+    const partial = `${prefix}Please finish everyt`;
+    const complete = `${prefix}Please finish everything`;
+    await fireEvent(field(), 'focus');
+    await fireEvent.changeText(field(), partial);
+    const focusedField = field();
+    const sendButton = screen.getByRole('button', { name: 'Send' });
+    await act(async () => {
+      focusedField.props.onChangeText(complete);
+      await fireEvent.press(sendButton);
+    });
+    const beforeReceipt = field().props.value;
+    await act(async () => { release(); });
+    await flush(world);
+    expect(world.called(method).map(call => call.params)).toEqual([
+      expect.objectContaining({ text: complete, undoMs: 2500 }),
+    ]);
+    expect(beforeReceipt).toBe('');
+    expect(field()).toBe(focusedField);
+    expect(field()).toHaveDisplayValue('');
+    expect(screen.getByRole('button', { name: 'Undo send' })).toBeEnabled();
+    await fireEvent.changeText(field(), 'Next draft');
+    expect(field()).toHaveDisplayValue('Next draft');
+    await fireEvent.press(screen.getByRole('button', { name: 'Undo send' }));
+    await flush(world);
+    expect(field()).toHaveDisplayValue(complete);
+  });
+
   // Defect: Undo leaves the held message to be sent, or gives back wire-trimmed rather than raw input.
   test('Undo takes the held message back and returns its raw text, and nothing is sent later', async () => {
     const world = await openChat();

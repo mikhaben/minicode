@@ -65,6 +65,54 @@ it("keeps the base order when the wire omits blockIds", () => {
   expect(result).toMatchObject({ kind: "apply", next: { session: { blocks: [known.session.blocks?.[0], { id: "reply", text: "Done" }] } } });
 });
 
+it("keeps block identity when only session metadata changes", () => {
+  const result = applySessionSync(known, { kind: "delta", base: 4, value: { ...known, revision: 5 }, blocks: [] });
+  expect(result.kind === "apply" && result.next.session.blocks).toBe(known.session.blocks);
+});
+
+it("an append burst stops re-reading older block ids after the first delta", () => {
+  let olderIdReads = 0;
+  const history = Array.from({ length: 400 }, (_, index) => ({
+    get id() { olderIdReads++; return `older-${index}`; }, role: "assistant" as const, text: "Earlier output",
+  }));
+  let value: HostSession = { ...known, session: { ...known.session, blocks: [...history, ...known.session.blocks ?? []] } };
+  for (let step = 0; step < 40; step++) {
+    const result = applySessionSync(value, {
+      kind: "delta", base: value.revision, value: { ...value, revision: value.revision + 1 },
+      blocks: [], appends: [{ blockId: "reply", from: 4 + step, append: "." }],
+    });
+    if (result.kind !== "apply") throw new Error("expected applied sync");
+    value = result.next;
+  }
+  expect(value.session.blocks?.[0]).toBe(history[0]);
+  expect(value.session.blocks?.at(-1)?.text).toBe(`Work${".".repeat(40)}`);
+  expect(olderIdReads).toBeLessThanOrEqual(history.length);
+});
+
+it("updates the right positions after a reorder and clears an explicit empty order", () => {
+  const apply = (value: HostSession, changes: Omit<Extract<Parameters<typeof applySessionSync>[1], { kind: "delta" }>, "kind" | "base" | "value">) => {
+    const result = applySessionSync(value, { kind: "delta", base: value.revision, value: { ...value, revision: value.revision + 1 }, ...changes });
+    if (result.kind !== "apply") throw new Error("expected applied sync");
+    return result.next;
+  };
+  const initial = apply(known, { blocks: [], appends: [{ blockId: "reply", from: 4, append: "." }] });
+  const reordered = apply(initial, { blockIds: ["reply", "user"], blocks: [] });
+  const appended = apply(reordered, { blocks: [], appends: [{ blockId: "reply", from: 5, append: "!" }] });
+  expect(appended.session.blocks?.map(block => [block.id, block.text])).toEqual([["reply", "Work.!"], ["user", "Do it"]]);
+  expect(initial.session.blocks?.map(block => block.id)).toEqual(["user", "reply"]);
+  const emptied = apply(appended, { blockIds: [], blocks: [] });
+  expect(emptied.session.blocks).toEqual([]);
+  expect(apply(emptied, { blocks: [] }).session.blocks).toBe(emptied.session.blocks);
+});
+
+it("keeps last-occurrence resolution for a snapshot with duplicate ids", () => {
+  const blocks = [...known.session.blocks!, { id: "reply", role: "assistant" as const, text: "Latest" }];
+  const baseline = { ...known, session: { ...known.session, blocks } };
+  const result = applySessionSync(baseline, { kind: "delta", base: 4, value: { ...baseline, revision: 5 }, blocks: [],
+    appends: [{ blockId: "reply", from: 6, append: " text" }] });
+  expect(result.kind === "apply" && result.next.session.blocks?.map(block => block.text)).toEqual(["Do it", "Latest text", "Latest text"]);
+});
+
 it("unchanged retains the exact known state and a snapshot supplies a fresh baseline", () => {
   expect(applySessionSync(known, { kind: "unchanged", revision: 4 })).toEqual({ kind: "apply", next: known });
   const fresh = { ...known, revision: 8 };

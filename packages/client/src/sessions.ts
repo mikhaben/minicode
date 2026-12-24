@@ -204,11 +204,7 @@ export function createSessionStore(options: ClientOptions): Managed<SessionStore
       } else {
         record.olderCount = adjusted.olderCount;
       }
-      let next = sync.kind === "snapshot" ? share(record.known, result.next) : result.next;
-      const before = record.known?.session.blocks, blocks = next.session.blocks;
-      if (blocks && before && blocks !== before && blocks.length === before.length && blocks.every((block, index) => block === before[index]))
-        next = { ...next, session: { ...next.session, blocks: before } };
-      record.known = next;
+      record.known = sync.kind === "snapshot" ? share(record.known, result.next) : result.next;
       record.cursor = cursor;
       record.waiting = false;
       record.synced = true;

@@ -2,7 +2,7 @@ import { useMemo, useSyncExternalStore } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { QueuedSendView } from '@minicode/client';
 import type { SessionSendParams } from '@minicode/protocol';
-import { useClient, useClientCommands } from '../app/ClientContext';
+import { useClientCommands } from '../app/ClientContext';
 import { useConnection, type MachineKey } from '../data/machines';
 import { sentUploads } from './attachments/useUploads';
 import { Button } from '../ui/Button';
@@ -30,8 +30,8 @@ const labels: Record<WriteMethod, string> = {
  */
 export function OperationView({ operationKey, onAccepted, pending = true }: { operationKey: string; onAccepted?: (accepted: Accepted) => void; pending?: boolean }) {
   const styles = useStyles(makeStyles);
-  const { client, snapshot } = useClient();
-  const operation = snapshot.operations.get(operationKey);
+  const client = useClientCommands();
+  const operation = useSyncExternalStore(client.subscribe, () => client.getSnapshot().operations.get(operationKey));
   useAnnouncement(operation?.kind === 'refused' ? operation.message : operation?.kind === 'uncertain' ? `${labels[operation.command.method]} delivery not confirmed. ${operation.message ?? ''}` : undefined);
   if (!operation || operation.kind === 'accepted' || (operation.kind === 'pending' && !pending)) return null;
   return <View style={styles.box}>
