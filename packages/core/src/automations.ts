@@ -166,6 +166,9 @@ export function automationRunFallbackLine(run: Pick<AutomationRun, "fallbacks">)
   const fallbacks = run.fallbacks ?? [];
   const last = fallbacks[fallbacks.length - 1];
   if (!last) return undefined;
+  if (last.from.harness === last.to.harness && last.from.id === last.to.id) {
+    return `Retried on ${last.to.name} after a connection timeout`;
+  }
   return `Ran on ${last.to.name} · ${last.from.name} ${fallbackReasonText(last.reason)}`;
 }
 

@@ -91,8 +91,8 @@ fn only_a_kept_prompt_nothing_answered_reads_as_unanswered() {
         assert_eq!(outcome.unanswered(), unanswered, "{what}: {outcome:?}");
         assert_eq!(
             outcome.unavailable(),
-            Some(FallbackReason::Unreachable),
-            "{what} still falls back to a chosen model"
+            unanswered.then_some(FallbackReason::Unreachable),
+            "{what} names a fallback reason only with the proof"
         );
     }
 }
@@ -128,6 +128,52 @@ fn other_failures_and_a_stopped_turn_are_not_unanswered() {
     assert!(signals(fx).iter().all(
         |signal| !matches!(signal, HarnessSignal::TurnSettled { outcome } if outcome.unanswered())
     ));
+}
+
+#[test]
+fn an_error_notification_gives_no_reason_and_the_failed_end_decides() {
+    let error = |message: &str| json!({"message": message, "codexErrorInfo": "other"});
+    let ended = |error: Value| json!({"threadId": THREAD, "turn": {"id": "turn_1", "status": "failed", "error": error}});
+    for (end, kept, unanswered) in [
+        (error(TIMED_OUT), true, true),
+        (error(TIMED_OUT), false, false),
+        (error("something else"), true, false),
+        (Value::Null, true, false),
+    ] {
+        let mut core = running();
+        if kept {
+            notify(
+                &mut core,
+                "item/completed",
+                item("", "turn_1", "userMessage").1,
+            );
+        }
+        let told = notify(
+            &mut core,
+            "error",
+            json!({"threadId": THREAD, "turnId": "turn_1", "willRetry": false,
+                "error": error(TIMED_OUT)}),
+        );
+        assert_eq!(
+            told,
+            [HarnessEvent::Error {
+                message: TIMED_OUT.into(),
+                continues: false,
+                auth_required: false,
+                unavailable: None,
+            }]
+        );
+        let outcome = outcome(&mut core, &[], ended(end.clone()));
+        assert_eq!(
+            outcome.unanswered(),
+            unanswered,
+            "{end} {kept}: {outcome:?}"
+        );
+        assert_eq!(
+            outcome.unavailable(),
+            unanswered.then_some(FallbackReason::Unreachable)
+        );
+    }
 }
 
 #[test]

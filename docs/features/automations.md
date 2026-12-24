@@ -37,9 +37,11 @@ full page; MiniBot calls them routines; agents manage them with `minicode-cli au
   its end when the message is gone. Rows whose session was deleted don't open. A run that falls
   out of history takes its run session with it; a new chat stays.
 - `routing-retry`: when Codex times out finding its workspace route before it answers anything, the
-  run continues once on the same model, also with no fallback models. The run stays running, its
-  history shows the switch from the model to itself, and a second timeout fails it. The prompt is
-  not sent again. Every Codex session does the same, not only automations.
+  run continues on its next fallback model, or once on the same model when it has none. The run
+  stays running, its history says "Retried on {model} after a connection timeout" for the same
+  model, and a second timeout there fails it. A timeout after Codex started answering fails the
+  run at once. The prompt is not sent again. Every Codex session does the same, not only
+  automations.
 - `banners` and `cards`: the page shows a banner for a lost target, a pause after failures and a
   failure, with Fix, Ask agent to fix, Unarchive and resume, Open run, Pause or Resume. Fix shows
   the Settings tab and lights the Delivery row. A live target shows one card per undismissed

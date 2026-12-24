@@ -213,6 +213,10 @@ describe("automation run display", () => {
       .toBe("Ran on Claude Haiku 5.5 · Claude Sonnet 5 overloaded");
     expect(automationRunFallbackLine({ fallbacks: [fallback(sonnet, haiku, "overloaded"), fallback(haiku, gpt, "usageLimit")] }))
       .toBe("Ran on GPT-5 · Claude Haiku 5.5 out of usage");
+    expect(automationRunFallbackLine({ fallbacks: [fallback(gpt, gpt, "unreachable")] }))
+      .toBe("Retried on GPT-5 after a connection timeout");
+    expect(automationRunFallbackLine({ fallbacks: [fallback({ ...gpt, harness: "pi" }, gpt, "unreachable")] }))
+      .toBe("Ran on GPT-5 · GPT-5 unreachable");
   });
 });
 

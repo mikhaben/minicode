@@ -137,13 +137,11 @@ pub(crate) fn settle(
     if status == SessionStatus::Idle
         && !cancelled
         && let Some(reason) = unavailable
-        && let Some(continued) =
-            match fallback::fall_back(state, current, &mut next, &run.id, reason) {
-                None if unanswered => {
-                    fallback::retry_unanswered(state, current, &mut next, &run.id, reason)
-                }
-                fell_back => fell_back,
-            }
+        && let Some(continued) = if unanswered {
+            fallback::continue_unanswered(state, current, &mut next, &run.id, reason)
+        } else {
+            fallback::fall_back(state, current, &mut next, &run.id, reason)
+        }
     {
         changed.merge(continued);
     }

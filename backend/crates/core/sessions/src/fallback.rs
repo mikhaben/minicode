@@ -11,7 +11,7 @@ use minicode_kernel::error::{BackendError, ErrorCode};
 use minicode_protocol::HarnessId;
 use minicode_protocol::sessions::{
     Actor, Block, FallbackReason, QueueStatus, QueuedMessage, Session, TurnFallback, TurnModel,
-    Wake, WakeReason,
+    UserBlock, Wake, WakeReason,
 };
 use minicode_protocol::settings::FallbackModel;
 use minicode_transcript::apply::ChangedBlocks;
@@ -127,34 +127,49 @@ pub(crate) fn fall_back(
     ))
 }
 
-pub(crate) fn retry_unanswered(
+fn continues_earlier(user: &UserBlock) -> bool {
+    let earlier_exchange = user
+        .turn
+        .as_ref()
+        .and_then(|turn| turn.provenance.as_deref())
+        .is_some_and(|provenance| provenance.exchange_id != user.id);
+    (earlier_exchange && user.agent_messages.is_empty()) || user.text == CONTINUE_PROMPT
+}
+
+pub(crate) fn continue_unanswered(
     state: &CoreState,
     current: &SessionState,
     next: &mut SessionState,
     run_id: &str,
     reason: FallbackReason,
 ) -> Option<ChangedBlocks> {
-    let session = &next.value.session;
-    if session.queue_status == Some(QueueStatus::Paused)
-        || session.usage_limit.is_some()
-        || current.background_work() > 0
-    {
+    let failed = recorded_turn_block(&next.value.session.blocks, run_id)?;
+    let only_notices = next.value.session.blocks[failed + 1..]
+        .iter()
+        .all(|block| matches!(&**block, Block::System(_)));
+    if !only_notices {
         return None;
     }
-    let failed = recorded_turn_block(&session.blocks, run_id)?;
+    if let Some(fell_back) = fall_back(state, current, next, run_id, reason) {
+        return Some(fell_back);
+    }
+    let session = &next.value.session;
     let Block::User(user) = &*session.blocks[failed] else {
         return None;
     };
-    let only_notices = session.blocks[failed + 1..]
-        .iter()
-        .all(|block| matches!(&**block, Block::System(_)));
-    if user.text == CONTINUE_PROMPT || !only_notices {
+    let model = user.turn_model.clone()?;
+    if session.queue_status == Some(QueueStatus::Paused)
+        || session.usage_limit.is_some()
+        || current.background_work() > 0
+        || continues_earlier(user)
+        || model.harness != session.harness
+        || model.id != session.model
+    {
         return None;
     }
-    let from = user.turn_model.clone()?;
-    let to = turn_model(&state.models, session);
+    let to = model.clone();
     Some(continue_turn(
-        current, next, run_id, failed, reason, from, to,
+        current, next, run_id, failed, reason, model, to,
     ))
 }
 
@@ -224,7 +239,7 @@ mod tests {
 
     use minicode_harness::api::{HarnessError, HarnessEvent, HarnessSignal, TurnOutcome};
     use minicode_integrations::{claude, codex, pi};
-    use minicode_protocol::sessions::{LatestTurn, UsageLimit, UserBlock};
+    use minicode_protocol::sessions::{LatestTurn, TurnProvenance, UsageLimit};
 
     use super::*;
     use crate::core::fixtures::{descriptor, every_capability, running};
@@ -555,7 +570,7 @@ mod tests {
     #[test]
     fn an_unanswered_turn_is_left_failed_when_a_retry_could_repeat_or_interfere() {
         type Edit = fn(&mut SessionState);
-        let cases: [(&str, TurnOutcome, Edit); 9] = [
+        let cases: [(&str, TurnOutcome, Edit); 11] = [
             (
                 "a plain unreachable failure",
                 failed(Some(FallbackReason::Unreachable)),
@@ -577,6 +592,25 @@ mod tests {
             ("a steered turn", unanswered(), |state| {
                 let steer = crate::core::fixtures::user_block("steer", "Also this");
                 state.value.session.blocks.push(Arc::new(steer));
+            }),
+            (
+                "a turn that continues an earlier exchange",
+                unanswered(),
+                |state| {
+                    for block in &mut state.value.session.blocks {
+                        if let Block::User(user) = Arc::make_mut(block) {
+                            let turn = user.turn.as_mut().expect("a turn");
+                            turn.provenance = Some(Box::new(TurnProvenance {
+                                initiated_by: Actor::daemon(),
+                                exchange_id: "earlier".into(),
+                                task: None,
+                            }));
+                        }
+                    }
+                },
+            ),
+            ("a model changed meanwhile", unanswered(), |state| {
+                state.value.session.model = "claude:haiku-5-5".into();
             }),
             ("a paused queue", unanswered(), |state| {
                 let session = &mut state.value.session;
@@ -608,6 +642,23 @@ mod tests {
                     .all(|message| message.wake.is_none()),
                 "{what}"
             );
+        }
+    }
+
+    #[test]
+    fn an_unanswered_turn_that_was_steered_or_stopped_takes_no_chosen_fallback() {
+        let edits: [fn(&mut SessionState); 2] = [
+            |state| {
+                let steer = crate::core::fixtures::user_block("steer", "Also this");
+                state.value.session.blocks.push(Arc::new(steer));
+            },
+            |state| state.run.as_mut().expect("a run").cancelled = true,
+        ];
+        for edit in edits {
+            let chain = vec![entry(codex::ID, "codex:gpt")];
+            let (next, _, run) = settle_after(chain, Vec::new(), unanswered(), edit);
+            assert_eq!(turn_of(&next, &run).fallback, None);
+            assert_eq!(next.value.session.model, "claude:sonnet-5");
         }
     }
 

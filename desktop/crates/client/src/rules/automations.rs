@@ -242,6 +242,12 @@ pub fn fallback_reason_text(reason: FallbackReason) -> &'static str {
 
 pub fn run_fallback_line(run: &AutomationRun) -> Option<String> {
     let last = run.fallbacks.last()?;
+    if last.from.harness == last.to.harness && last.from.id == last.to.id {
+        return Some(format!(
+            "Retried on {} after a connection timeout",
+            last.to.name
+        ));
+    }
     Some(format!(
         "Ran on {} · {} {}",
         last.to.name,

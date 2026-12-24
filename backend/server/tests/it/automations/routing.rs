@@ -10,14 +10,20 @@ use crate::support::daemon::TestClient;
 use crate::support::fake::{Fake, stdin};
 
 const MODEL: &str = "codex:gpt-5.6-sol";
+const BACKUP: &str = "codex:gpt-6-astra";
 const TIMED_OUT: &str = "automations/routing-timeout.jsonl";
 const CONTINUED: &str = "automations/routing-timeout-continued.jsonl";
 const TIMED_OUT_AGAIN: &str = "automations/routing-timeout-again.jsonl";
 const TIMED_OUT_AFTER_WORK: &str = "automations/routing-timeout-after-work.jsonl";
+const TIMED_OUT_UNKEPT: &str = "automations/routing-timeout-unkept.jsonl";
 
-async fn codex(scenarios: &[&str], env: &[(&str, &str)]) -> (Flow, TestClient, String) {
+fn backup() -> Value {
+    json!([{ "harness": "codex", "model": BACKUP }])
+}
+
+async fn codex(scenarios: &[&str], fallbacks: Value) -> (Flow, TestClient, String) {
     let fake = Fake::new("codex", scenarios).with_catalog("codex/23-catalog.jsonl");
-    let flow = Flow::with_forge(fake, env);
+    let flow = Flow::with_forge(fake, &[]);
     let client = flow.daemon.connect_desktop(None).await;
     let project = flow.open_project(&client).await;
     let params = json!({ "projectId": project.id, "harness": "codex", "model": MODEL,
@@ -29,7 +35,7 @@ async fn codex(scenarios: &[&str], env: &[(&str, &str)]) -> (Flow, TestClient, S
     let mut automation = definition("daily", "Daily", "Say hello", &project.cwd, &target);
     automation["harness"] = json!("codex");
     automation["model"] = json!(MODEL);
-    automation["fallbackModels"] = json!([]);
+    automation["fallbackModels"] = fallbacks;
     upsert(&client, automation).await.unwrap();
     (flow, client, target)
 }
@@ -54,7 +60,7 @@ async fn ran_in(client: &TestClient, session: &str, ends: &[TurnState]) -> HostS
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_new_chat_run_continues_once_after_a_routing_timeout_without_fallbacks() {
-    let (flow, client, _) = codex(&[TIMED_OUT, CONTINUED], &[]).await;
+    let (flow, client, _) = codex(&[TIMED_OUT, CONTINUED], json!([])).await;
     let project = flow.open_project(&client).await;
     let mut automation = definition("nightly", "Nightly", "Say hello", &project.cwd, "");
     automation
@@ -92,8 +98,11 @@ async fn a_new_chat_run_continues_once_after_a_routing_timeout_without_fallbacks
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_run_session_reports_the_retrys_reply_to_its_target_once() {
-    let (flow, client, target) =
-        codex(&[TIMED_OUT, CONTINUED, "codex/01-plain-turn.jsonl"], &[]).await;
+    let (flow, client, target) = codex(
+        &[TIMED_OUT, CONTINUED, "codex/01-plain-turn.jsonl"],
+        json!([]),
+    )
+    .await;
     run_now(&client, "run-1", "daily").await.unwrap();
     let (_, run) = settled(&client, "daily", AutomationRunStatus::Succeeded).await;
     assert_eq!(run.path, Some(AutomationRunPath::RunSession));
@@ -114,7 +123,7 @@ async fn a_run_session_reports_the_retrys_reply_to_its_target_once() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_second_routing_timeout_ends_the_run_as_failed() {
-    let (flow, client, _) = codex(&[TIMED_OUT, TIMED_OUT_AGAIN, CONTINUED], &[]).await;
+    let (flow, client, _) = codex(&[TIMED_OUT, TIMED_OUT_AGAIN, CONTINUED], json!([])).await;
     let session = run_now(&client, "run-1", "daily")
         .await
         .unwrap()
@@ -133,16 +142,45 @@ async fn a_second_routing_timeout_ends_the_run_as_failed() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_routing_timeout_after_codex_answered_is_not_retried() {
-    let (flow, client, _) = codex(&[TIMED_OUT_AFTER_WORK, CONTINUED], &[]).await;
+async fn a_routing_timeout_without_proof_continues_on_no_model() {
+    for scenario in [TIMED_OUT_AFTER_WORK, TIMED_OUT_UNKEPT] {
+        for fallbacks in [json!([]), backup()] {
+            let (flow, client, _) = codex(&[scenario, CONTINUED], fallbacks.clone()).await;
+            let session = run_now(&client, "run-1", "daily")
+                .await
+                .unwrap()
+                .session_id
+                .expect("the run's session");
+            let value = ran_in(&client, &session, &[TurnState::Failed]).await;
+            assert_eq!(value.session.model, MODEL, "{scenario} {fallbacks}");
+            assert!(value.session.queued_messages.is_empty());
+            let (_, run) = settled(&client, "daily", AutomationRunStatus::Failed).await;
+            assert!(run.fallbacks.is_empty(), "{scenario} {fallbacks}: {run:?}");
+            assert_eq!(sent(&flow), ["Say hello"]);
+        }
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_clean_routing_timeout_takes_the_configured_fallback() {
+    let (flow, client, _) = codex(&[TIMED_OUT, CONTINUED], backup()).await;
     let session = run_now(&client, "run-1", "daily")
         .await
         .unwrap()
         .session_id
         .expect("the run's session");
-    let value = ran_in(&client, &session, &[TurnState::Failed]).await;
-    assert!(value.session.queued_messages.is_empty());
-    let (_, run) = settled(&client, "daily", AutomationRunStatus::Failed).await;
-    assert!(run.fallbacks.is_empty(), "{run:?}");
-    assert_eq!(sent(&flow), ["Say hello"]);
+    let value = ran_in(&client, &session, &[TurnState::Failed, TurnState::Settled]).await;
+    assert_eq!(value.session.model, BACKUP);
+    let (_, run) = settled(&client, "daily", AutomationRunStatus::Succeeded).await;
+    let [fallback] = run.fallbacks.as_slice() else {
+        panic!("one fallback: {run:?}");
+    };
+    assert_eq!(
+        (fallback.from.id.as_str(), fallback.to.id.as_str()),
+        (MODEL, BACKUP)
+    );
+    assert_eq!(
+        sent(&flow),
+        ["Say hello", "Continue from where you left off."]
+    );
 }

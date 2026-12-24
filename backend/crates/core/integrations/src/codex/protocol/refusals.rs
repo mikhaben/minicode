@@ -36,9 +36,6 @@ pub(crate) fn routing_timed_out(error: &Value) -> bool {
 }
 
 pub(crate) fn unavailable(error: &Value) -> Option<FallbackReason> {
-    if routing_timed_out(error) {
-        return Some(FallbackReason::Unreachable);
-    }
     let (variant, status) = match error.get("codexErrorInfo")? {
         Value::String(info) => (info.as_str(), None),
         Value::Object(info) => {
