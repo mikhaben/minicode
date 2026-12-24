@@ -7,7 +7,7 @@ import { loadPrefsSync } from '../data/prefs';
 import { disposeMachineData } from '../data/sourceData';
 import { DEMO } from '../testing/chat';
 import { launchChat, type ChatWorld } from '../testing/chatWorld';
-import { settle } from '../testing/home';
+import { presentSheets, settle } from '../testing/home';
 
 beforeEach(() => { jest.useFakeTimers(); loadPrefsSync(); });
 afterEach(() => { disposeMachineData(); jest.runOnlyPendingTimers(); jest.useRealTimers(); });
@@ -114,7 +114,21 @@ test('an automation reads under the banner without its switch or Delete while it
   await offline(world);
   expect(banner()).toBeOnTheScreen();
   expect(screen.getByRole('switch', { name: 'Enabled' })).toBeDisabled();
-  expect(button('Delete')).toBeDisabled();
+  await fireEvent.press(button('More actions'));
+  await presentSheets();
+  expect(button('Delete automation')).toBeDisabled();
+});
+
+test("Runs says why it is empty when opened offline, lists the history once back, and keeps it through the next drop", async () => {
+  const world = await launchChat();
+  await offline(world);
+  await open(world, 'AutomationRuns', { machine: DEMO, id: 'daily-review' });
+  expect(screen.getByTestId('empty-unreachable')).toBeOnTheScreen();
+  await back(world);
+  expect(button(/Scheduled · 1m$/)).toBeEnabled();
+  await offline(world);
+  expect(banner()).toBeOnTheScreen();
+  expect(button(/Scheduled · 1m$/)).toBeOnTheScreen();
 });
 
 // Chat's rule (offline.test.tsx) on a new session. Defects: a blip locks the draft and says

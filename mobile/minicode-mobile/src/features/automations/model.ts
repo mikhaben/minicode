@@ -1,9 +1,10 @@
 import {
-  AUTOMATION_EVENTS, AUTOMATION_WEEKDAYS, applyTriggers, automationRunFallbackLine, formatAutomationRunDuration, formatClockText, projectForCwd,
+  AUTOMATION_EVENTS, AUTOMATION_WEEKDAYS, applyTriggers, automationCheckoutLabel, automationRunFallbackLine, automationRunPlace, formatAutomationRunDuration, formatClockText, projectForCwd,
   type Automation, type AutomationDraft, type AutomationMention, type AutomationRun, type AutomationRunStatus, type AutomationScheduleKind, type AutomationTrigger, type ClockFormat,
   automationTriggerLabel,
 } from '@minicode/core';
 import type { AutomationTriggerKind, AutomationUpsert, HostProject } from '@minicode/protocol';
+import { describeCron } from './cronText';
 
 
 export const SCHEDULES: readonly { kind: AutomationScheduleKind; label: string }[] = [
@@ -21,6 +22,20 @@ export function triggerText(trigger: AutomationTrigger, clock: ClockFormat, shor
   if (trigger.scheduleKind === 'weekly') return `${AUTOMATION_WEEKDAYS[trigger.dayOfWeek] ?? 'Monday'}s at ${time}`;
   const label = short && trigger.scheduleKind === 'daily' ? 'Daily' : SCHEDULES.find(item => item.kind === trigger.scheduleKind)?.label ?? 'Every day';
   return `${label} at ${time}`;
+}
+export const cronOf = (trigger: AutomationTrigger) => isTimeTrigger(trigger) && trigger.scheduleKind === 'cron' ? trigger.cron?.trim() || undefined : undefined;
+export function triggerWords(trigger: AutomationTrigger, clock: ClockFormat): string {
+  const cron = cronOf(trigger);
+  return cron === undefined ? triggerText(trigger, clock) : describeCron(cron, clock) ?? 'Custom schedule';
+}
+
+export function missedRunText(graceMinutes: number): string {
+  if (graceMinutes <= 0) return 'Skip it';
+  const [count, unit] = graceMinutes % 1440 === 0 ? [graceMinutes / 1440, 'day'] : graceMinutes % 60 === 0 ? [graceMinutes / 60, 'hour'] : [graceMinutes, 'minute'];
+  return `Run within ${count} ${unit}${count === 1 ? '' : 's'}`;
+}
+export function workingCopyText(automation: Pick<Automation, 'workspaceMode' | 'worktreeCwd'>): string {
+  return automation.workspaceMode === 'current' ? 'Project folder' : automation.workspaceMode === 'worktree' ? 'Fresh worktree' : automationCheckoutLabel(automation);
 }
 
 /** The daemon's next scheduled instant, none while off or waiting only for events. */
@@ -56,10 +71,15 @@ export function runDetail(run: AutomationRun, now: number): string {
     if (run.error) return run.missed.count > 1 ? `Skipped ${count} times: ${run.error}` : run.error;
     return `Missed ${count} run${run.missed.count === 1 ? '' : 's'}`;
   }
-  if (run.error) return run.status === 'cancelled' ? `Cancelled · ${run.error}` : run.error;
-  const ended = run.status === 'cancelled' || run.status === 'interrupted' ? ` · ${run.status}` : '';
+  if (run.error) return run.status === 'cancelled' || run.status === 'failed' ? `${runStatus(run.status).label} · ${run.error}` : run.error;
+  const ended = run.status === 'cancelled' || run.status === 'interrupted' || run.status === 'failed' ? ` · ${run.status}` : '';
   const switched = automationRunFallbackLine(run);
   return `${how}${ended}${switched ? ` · ${switched}` : ''} · ${formatAutomationRunDuration(run, now)}`;
+}
+
+export function runSessionOf(run: AutomationRun, machine: string): string | undefined {
+  if (!run.sessionId || (run.environmentId != null && run.environmentId !== machine)) return undefined;
+  return run.session && !automationRunPlace(run).opens ? undefined : run.sessionId;
 }
 
 /** Where an automation's project is: its own machine (`env` absent) or one of that machine's SSH machines, `remote://<env>/<path>`. */

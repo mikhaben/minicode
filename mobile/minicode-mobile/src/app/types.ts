@@ -57,4 +57,5 @@ export type Routes = {
   Pair: { mode: 'add' } | { mode: 'connect'; machine: string };
   Automations: undefined;
   Automation: { machine: string; id: string };
+  AutomationRuns: { machine: string; id: string };
 };

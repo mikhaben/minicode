@@ -29,6 +29,7 @@ import { ObjectiveScreen } from '../screens/ObjectiveScreen';
 import { RunScreen } from '../screens/RunScreen';
 import { AutomationsScreen } from '../screens/AutomationsScreen';
 import { AutomationScreen } from '../screens/AutomationScreen';
+import { AutomationRunsScreen } from '../screens/AutomationRunsScreen';
 import { savedMachines, type SavedMachine } from '../data/machineList';
 import { routePushTaps } from '../data/phoneAlerts';
 import { routeWidgetLinks, type WidgetLink } from './links';
@@ -137,6 +138,7 @@ export function AppNavigator({ hosts }: { hosts: HostControls }) {
       <Stack.Screen name="Pair">{props => <PairRoute {...props} hosts={hosts} />}</Stack.Screen>
       <Stack.Screen name="Automations">{props => <AutomationsScreen navigation={props.navigation} />}</Stack.Screen>
       <Stack.Screen name="Automation">{props => <AutomationScreen key={`${props.route.params.machine}\n${props.route.params.id}`} machine={props.route.params.machine} id={props.route.params.id} navigation={props.navigation} />}</Stack.Screen>
+      <Stack.Screen name="AutomationRuns">{props => <AutomationRunsScreen key={`${props.route.params.machine}\n${props.route.params.id}`} machine={props.route.params.machine} id={props.route.params.id} navigation={props.navigation} />}</Stack.Screen>
     </Stack.Navigator>
   </NavigationContainer></MachineWarningsProvider>;
 }

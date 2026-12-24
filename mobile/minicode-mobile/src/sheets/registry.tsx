@@ -22,7 +22,7 @@ import { ObjectivesSheet, type ObjectivePick, type ObjectivesSheetProps } from '
 import { PromptsSheet, type PromptsSheetProps } from './PromptsSheet';
 import { PinnedSheet, type PinnedSheetProps } from './PinnedSheet';
 import { ContextSheet, type ContextSheetProps } from './ContextSheet';
-import { AutomationDeleteSheet, type AutomationDeleteProps } from './AutomationSheets';
+import { AutomationDeleteSheet, AutomationMoreSheet, type AutomationDeleteProps, type AutomationMoreAction, type AutomationMoreProps } from './AutomationSheets';
 import { MachineIconSheet, type MachineIconProps } from './MachineIconSheet';
 import { MachinePickSheet, type MachinePickProps } from './MachinePickSheet';
 import { MachineInfoSheet } from './MachineInfoSheet';
@@ -83,6 +83,7 @@ export type SheetDefs = {
   objectives: { props: ObjectivesSheetProps; result: ObjectivePick; data: undefined };
   prompts: { props: PromptsSheetProps; result: string; data: undefined };
   pinned: { props: PinnedSheetProps; result: undefined; data: undefined };
+  'auto-more': { props: AutomationMoreProps; result: AutomationMoreAction; data: undefined };
   'auto-delete': { props: AutomationDeleteProps; result: true; data: undefined };
   'note-delete': { props: NoteDeleteProps; result: true; data: undefined };
   'note-discard': { props: Record<string, never>; result: true; data: undefined };
@@ -147,6 +148,7 @@ export const SHEETS: { [K in keyof SheetDefs]: Entry<K> } = {
   objectives: { component: ObjectivesSheet, config: { sizing: 'scroll' } },
   prompts: { component: PromptsSheet, config: { sizing: 'scroll' } },
   pinned: { component: PinnedSheet, config: { sizing: 'dynamic-scroll' } },
+  'auto-more': { component: AutomationMoreSheet },
   'auto-delete': { component: AutomationDeleteSheet },
   'note-delete': { component: NoteDeleteSheet },
   'note-discard': { component: NoteDiscardSheet },

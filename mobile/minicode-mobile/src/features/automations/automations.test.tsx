@@ -5,7 +5,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react-n
 import { type HostDataSource, type Subscription } from '@minicode/host';
 import { createManualScheduler, createMockHost } from '@minicode/host/mock';
 import { formatDayTime } from '@minicode/core';
-import type { AutomationUpsert, SessionCreateParams } from '@minicode/protocol';
+import type { AutomationRun, AutomationUpsert, SessionCreateParams } from '@minicode/protocol';
 import { serveDemo } from '../../testing/machines';
 import App from '../../../App';
 import { inRelative, NEW_AUTOMATION_REQUEST, runDetail } from './model';
@@ -71,6 +71,23 @@ async function tap(name: string | RegExp, role: 'button' | 'radio' = 'button') {
   await presentSheets();
 }
 const route = () => navigationRef.getCurrentRoute();
+async function openPage(scheduler: ReturnType<typeof createManualScheduler>, name = DEMO) {
+  await openAutomations(scheduler);
+  await fireEvent.press(screen.getByRole('button', { name }));
+  await settle(scheduler);
+}
+async function openRuns(scheduler: ReturnType<typeof createManualScheduler>) {
+  await fireEvent.press(screen.getByRole('button', { name: 'Runs' }));
+  await settle(scheduler);
+}
+function finishedRun(index: number, patch: Partial<AutomationRun> = {}): AutomationRun {
+  const at = 1791374400000 - index * 3600000;
+  return { id: `run-${index}`, automationId: 'daily-review', trigger: 'manual', status: 'succeeded', createdAt: at, scheduledFor: at, startedAt: at, completedAt: at + (index + 1) * 60000, sessionId: `session-${index}`, ...patch };
+}
+function serveRuns(source: ReturnType<typeof createMockHost>, answer: () => Promise<AutomationRun[]>) {
+  const original = source.call.bind(source);
+  jest.spyOn(source, 'call').mockImplementation(((method, params, options) => method === 'automations.runs.list' ? answer() : original(method, params, options)) as HostDataSource['call']);
+}
 
 let mockCalendars: { uses24hourClock: boolean | null }[] = [];
 jest.mock('expo-localization', () => ({ useCalendars: () => mockCalendars, getCalendars: () => mockCalendars }));
@@ -252,7 +269,7 @@ test('the page shows model, access, fallback models and checkout as text; no acc
   expect(screen.getByText('Full access')).toBeOnTheScreen();
   expect(screen.getByText('Runs unattended with full access')).toBeOnTheScreen();
   expect(screen.getByText(/gpt-5\.4/i)).toBeOnTheScreen();
-  expect(screen.getByText('Current checkout')).toBeOnTheScreen();
+  expect(screen.getByText('Project folder')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Access' })).not.toBeOnTheScreen();
   expect(screen.queryByRole('switch', { name: 'Use fallback models' })).not.toBeOnTheScreen();
   expect(screen.getAllByRole('switch').map(item => item.props.accessibilityLabel)).toEqual(['Enabled']);
@@ -330,20 +347,13 @@ test('the page shows where runs go and copies the automation ID', async () => {
   const { scheduler } = await launch('demo', async source => {
     const project = (await source.call('projects.list', {})).find(item => item.cwd === MINICODE)!;
     const { sessionId } = await source.call('sessions.create', { projectId: project.id, harness: 'claude', model: 'claude:opus-5-5', runtimeMode: 'supervised', presentation: { title: 'Release chat' } }, { commandId: 'target' });
-    const { sessionId: gone } = await source.call('sessions.create', { projectId: project.id, harness: 'claude', model: 'claude:opus-5-5', runtimeMode: 'supervised' }, { commandId: 'gone' });
     await source.call('automations.upsert', { automation: definition({ id: 'targeted', name: 'Targeted', cwd: MINICODE, targetSessionId: sessionId }) });
-    await source.call('automations.upsert', { automation: definition({ id: 'orphan', name: 'Orphan', cwd: MINICODE, targetSessionId: gone }) });
-    await source.call('sessions.delete', { projectId: project.id, sessionId: gone }, { commandId: 'delete' });
   });
   await openAutomations(scheduler);
-  await fireEvent.press(screen.getByRole('button', { name: 'Orphan, off' }));
-  await settle(scheduler);
-  expect(screen.getByText('Deleted session')).toBeOnTheScreen();
-  await swipeBack();
-  await settle(scheduler);
   await fireEvent.press(screen.getByRole('button', { name: 'Targeted' }));
   await settle(scheduler);
   expect(screen.getByText('Release chat')).toBeOnTheScreen();
+  await tap('More actions');
   await fireEvent.press(screen.getByRole('button', { name: 'Copy automation ID' }));
   await settle(scheduler);
   expect(Clipboard.setStringAsync).toHaveBeenCalledWith('targeted');
@@ -394,6 +404,7 @@ test("run history opens the run's session on the automation's machine, in the au
   await openAutomations(scheduler);
   await fireEvent.press(screen.getByRole('button', { name: DEMO }));
   await settle(scheduler);
+  await openRuns(scheduler);
   expect(screen.getByText('Run now · 1m')).toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: /Run now · 1m$/ }));
   await settle(scheduler);
@@ -411,6 +422,7 @@ test("a run on one of the machine's SSH machines has no chat to open", async () 
   await openAutomations(scheduler);
   await fireEvent.press(screen.getByRole('button', { name: DEMO }));
   await settle(scheduler);
+  await openRuns(scheduler);
   expect(screen.getByText('Run now · 1m')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: /Run now · 1m$/ })).not.toBeOnTheScreen();
   call.mockRestore();
@@ -434,7 +446,8 @@ test('Delete asks first, then removes the automation and returns to the list', a
   await openAutomations(scheduler);
   await fireEvent.press(screen.getByRole('button', { name: DEMO }));
   await settle(scheduler);
-  await tap('Delete');
+  await tap('More actions');
+  await tap('Delete automation');
   expect(screen.getByText(`“${DEMO}” and its run history are deleted from Demo. Sessions it started stay.`)).toBeOnTheScreen();
   expect(called('automations.delete')).toHaveLength(0);
   await fireEvent.press(screen.getAllByRole('button', { name: 'Delete' }).at(-1)!);
@@ -470,9 +483,10 @@ test('offline the Enabled switch and Delete are disabled until the daemon return
   await act(async () => { source.simulateReconnect(); });
   await fireEvent.press(screen.getByRole('button', { name: DEMO }));
   expect(screen.getByRole('switch', { name: 'Enabled' })).toBeDisabled();
-  expect(screen.getByRole('button', { name: 'Delete' })).toBeDisabled();
+  await tap('More actions');
+  expect(screen.getByRole('button', { name: 'Delete automation' })).toBeDisabled();
   await settle(scheduler);
-  expect(screen.getByRole('button', { name: 'Delete' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Delete automation' })).toBeEnabled();
 });
 
 // Carry-over from 7.2, D113. Defects: the automation page shows the prompt's Markdown source as
@@ -488,5 +502,127 @@ test('the automation page renders its prompt as Markdown', async () => {
   expect(screen.getByRole('header', { name: 'Sweep' })).toBeOnTheScreen();
   expect(screen.getByText('Check every file.')).toBeOnTheScreen();
   expect(screen.queryByText(/\*\*|##/)).not.toBeOnTheScreen();
-  expect(screen.getByTestId('table-scroll')).toHaveStyle({ marginHorizontal: -16 });
+  expect(screen.getByTestId('table-scroll')).toHaveStyle({ marginHorizontal: -14 });
+});
+
+test('the page never shows a failed run or reads the history; Runs lists the failure and opens its chat', async () => {
+  const reason = 'Codex timed out finding its workspace route.';
+  const { scheduler, source, called } = await launch('demo', async source => {
+    await source.call('automations.upsert', { automation: definition({ id: 'lost', name: 'Lost project', cwd: '/Users/demo/gone' }) });
+    await source.call('automations.runNow', { id: 'lost' });
+  });
+  serveRuns(source, async () => [finishedRun(0, { automationId: 'lost', status: 'failed', error: reason }), finishedRun(1, { automationId: 'lost', status: 'failed', error: 'No session could start.', sessionId: undefined })]);
+  await openPage(scheduler, 'Lost project');
+  expect(screen.queryByText(/failed/i)).toBeNull();
+  expect(called('automations.runs.list')).toEqual([]);
+  await openRuns(scheduler);
+  expect(route()).toMatchObject({ name: 'AutomationRuns', params: { machine: 'mock-local', id: 'lost' } });
+  expect(screen.getByText('Failed · No session could start.')).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: /No session could start/ })).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: new RegExp(`${reason}$`) }));
+  await settle(scheduler);
+  expect(route()).toMatchObject({ name: 'Chat', params: { machine: 'mock-local', sessionId: 'session-0' } });
+  await swipeBack();
+  expect(route()?.name).toBe('AutomationRuns');
+});
+
+test('Runs shows 25 per page, keeps the page across a chat, and falls back to the last page left when the history shrinks', async () => {
+  let count = 60;
+  const { scheduler, source } = await launch();
+  serveRuns(source, async () => Array.from({ length: count }, (_, index) => finishedRun(index)));
+  await openPage(scheduler);
+  await openRuns(scheduler);
+  const minutes = () => screen.getAllByText(/^Run now · /).map(row => row.props.children as string);
+  expect(minutes()).toHaveLength(25);
+  expect(screen.getByRole('button', { name: 'Previous page' })).toBeDisabled();
+  await fireEvent.press(screen.getByRole('button', { name: 'Next page' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Next page' }));
+  expect(screen.getByLabelText('Page')).toHaveTextContent('3/3');
+  expect(minutes()).toHaveLength(10);
+  expect(minutes()[0]).toBe('Run now · 51m');
+  expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled();
+  await fireEvent.press(screen.getByRole('button', { name: /Run now · 51m$/ }));
+  await settle(scheduler);
+  await swipeBack();
+  expect(screen.getByLabelText('Page')).toHaveTextContent('3/3');
+  count = 30;
+  await act(async () => { source.simulateReconnect(); });
+  await settle(scheduler);
+  expect(screen.getByLabelText('Page')).toHaveTextContent('2/2');
+  expect(minutes()).toHaveLength(5);
+});
+
+test('Runs offers Retry when the first read fails, and keeps its rows under the error when a later one does', async () => {
+  let answer: () => Promise<AutomationRun[]> = () => Promise.reject(new Error('The history is busy'));
+  const { scheduler, source } = await launch();
+  serveRuns(source, () => answer());
+  await openPage(scheduler);
+  await openRuns(scheduler);
+  expect(within(screen.getByTestId('error-automations')).getByText('The history is busy')).toBeOnTheScreen();
+  answer = async () => [finishedRun(0)];
+  await fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
+  await settle(scheduler);
+  expect(screen.getByText('Run now · 1m')).toBeOnTheScreen();
+  answer = () => Promise.reject(new Error('The history is busy'));
+  await act(async () => { source.simulateReconnect(); });
+  await settle(scheduler);
+  expect(screen.getByText('The history is busy')).toBeOnTheScreen();
+  expect(screen.getByText('Run now · 1m')).toBeOnTheScreen();
+  answer = async () => [];
+  await fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
+  await settle(scheduler);
+  expect(screen.getByTestId('empty-automation-runs')).toBeOnTheScreen();
+});
+
+test('a cron trigger reads in words above its expression, and one without exact words shows only the expression', async () => {
+  const cron = (id: string, expression: string) => ({ id, kind: 'time' as const, event: 'cron', scheduleKind: 'cron' as const, cron: expression });
+  const { scheduler } = await launch('demo', source => source.call('automations.upsert', { automation: definition({ id: 'cron', name: 'Cron', cwd: MINICODE, triggers: [cron('a', '30 17 24,25 12 *'), cron('b', '*/7 * * * 1')] }) }));
+  await openPage(scheduler, 'Cron');
+  expect(screen.getByText('Every year on December 24 and 25 at 17:30')).toBeOnTheScreen();
+  expect(screen.getByText('30 17 24,25 12 *')).toBeOnTheScreen();
+  expect(screen.getByText('Custom schedule')).toBeOnTheScreen();
+  expect(screen.getByText('*/7 * * * 1')).toBeOnTheScreen();
+});
+
+test('a long prompt mounts only its start until Show more; a short one shows whole with no button', async () => {
+  const end = 'Report every blocker.';
+  const { scheduler } = await launch('demo', async source => {
+    await source.call('automations.upsert', { automation: definition({ id: 'long', name: 'Long', cwd: MINICODE, prompt: `${'Read the **guide** first.\n\n'.repeat(80)}${end}` }) });
+  });
+  await openPage(scheduler, 'Long');
+  expect(screen.queryByText(end)).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Show more', expanded: false }));
+  expect(screen.getByText(end)).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: 'Show less', expanded: true }));
+  expect(screen.queryByText(end)).toBeNull();
+  await swipeBack();
+  await settle(scheduler);
+  await fireEvent.press(screen.getByRole('button', { name: DEMO }));
+  await settle(scheduler);
+  expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull();
+  await fireEvent(screen.getByTestId('automation-instructions-text'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 400 } } });
+  expect(screen.getByRole('button', { name: 'Show more' })).toBeOnTheScreen();
+});
+
+test('Delivery opens a live chat; a lost one says why runs stopped and a deleted one opens nothing', async () => {
+  let live = '', gone = '';
+  const { scheduler } = await launch('demo', async source => {
+    const project = (await source.call('projects.list', {})).find(item => item.cwd === MINICODE)!;
+    const create = async (title: string) => (await source.call('sessions.create', { projectId: project.id, harness: 'claude', model: 'claude:opus-5-5', runtimeMode: 'supervised', presentation: { title } }, { commandId: title })).sessionId;
+    live = await create('Release chat'); gone = await create('Old chat');
+    await source.call('automations.upsert', { automation: definition({ id: 'live', name: 'Live', cwd: MINICODE, targetSessionId: live }) });
+    await source.call('automations.upsert', { automation: definition({ id: 'orphan', name: 'Orphan', cwd: MINICODE, targetSessionId: gone }) });
+    await source.call('sessions.delete', { projectId: project.id, sessionId: gone }, { commandId: 'delete' });
+  });
+  await openPage(scheduler, 'Orphan, off');
+  expect(screen.getByText('Old chat was deleted')).toBeOnTheScreen();
+  expect(screen.getByText('Old chat')).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Delivery, Old chat' })).toBeNull();
+  await swipeBack();
+  await settle(scheduler);
+  await fireEvent.press(screen.getByRole('button', { name: 'Live' }));
+  await settle(scheduler);
+  await fireEvent.press(screen.getByRole('button', { name: 'Delivery, Release chat' }));
+  await settle(scheduler);
+  expect(route()).toMatchObject({ name: 'Chat', params: { machine: 'mock-local', sessionId: live, projectId: 'project-minicode' } });
 });

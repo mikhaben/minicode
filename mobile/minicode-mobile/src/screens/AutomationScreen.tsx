@@ -1,39 +1,38 @@
-import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useRef, useState, type ReactNode } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { automationCheckoutLabel, automationDestinationLabel, automationFilterLabels, automationRunPlace, automationStatusFacts, automationStatusLook, clockTimesIn, effortLevelLabel, formatDayTime, projectName, RUNTIME_MODE_LABEL, UNATTENDED_FULL_ACCESS, type Automation, type AutomationRun } from '@minicode/core';
+import { automationDestinationLabel, automationFilterLabels, automationStatusFacts, automationStatusLook, effortLevelLabel, formatDayTime, projectName, RUNTIME_MODE_LABEL, UNATTENDED_FULL_ACCESS, type Automation } from '@minicode/core';
 import type { ThemeTokens } from '@minicode/theme';
-import { useCopy } from '../chat/copy';
+import { copyText } from '../chat/copy';
 import { retained, type Routes } from '../app/types';
 import { useClock } from '@minicode/ui-native';
 import { useConnection, useMachineState, type MachineKey } from '../data/machines';
 import { useModelCatalog } from '../data/modelCatalog';
-import { getSessionIndex } from '../data/sessionIndex';
+import { useIndexValue, useSessionIndex } from '../data/sessionIndex';
 import { deleteAutomation, setAutomationEnabled } from '../features/automations/actions';
-import { RunDot, useMinute } from '../features/automations/AutomationRow';
-import { automationChangeRequest, nextRunOf, placeOf, projectOf, runDetail, triggerText } from '../features/automations/model';
+import { useMinute } from '../features/automations/AutomationRow';
+import { Instructions } from '../features/automations/Instructions';
+import { MissingAutomation } from '../features/automations/MissingAutomation';
+import { automationChangeRequest, cronOf, isTimeTrigger, missedRunText, nextRunOf, placeOf, projectOf, triggerWords, workingCopyText } from '../features/automations/model';
 import { useProjectsOn } from '../features/automations/scope';
-import { retryAutomations, useAutomationDestination, useAutomationRuns, useAutomations } from '../features/automations/store';
+import { retryAutomations, useAutomationDestination, useAutomations } from '../features/automations/store';
 import { effortLabel, effortSetting, modelLabel } from '../features/sessionOptions';
 import { openSheet } from '../sheets/sheetContext';
-import { font, radius, size } from '../theme/type';
+import { font, fontFamily, lineHeight, radius, size, space } from '../theme/type';
 import { useStyles, useTheme } from '../theme/ThemeProvider';
+import { Button } from '../ui/Button';
 import { useConnectionBanner } from '../ui/ConnectionBanner';
 import { ControlRow } from '../ui/ControlRow';
-import { ErrorState } from '../ui/ErrorState';
+import { FrostedPill } from '../ui/FrostedPill';
 import { Group } from '../ui/Group';
 import { HarnessLogo } from '../ui/HarnessLogo';
 import { Icon } from '../ui/Icon';
-import { LoadingState } from '../ui/LoadingState';
-import { Unreachable, useUnreachable } from '../ui/MachineGate';
-import { PageHeader, useScreenInsets } from '../ui/PageHeader';
+import { HeaderButton, PageHeader, useScreenInsets } from '../ui/PageHeader';
 import { Row } from '../ui/Row';
 import { ScopeLabel } from '../ui/ScopeLabel';
 import { StateView } from '../ui/StateView';
 import { Switch } from '../ui/Switch';
-import { TextButton } from '../ui/TextButton';
 import { toast } from '../ui/Toast';
-import { Markdown } from '../chat/Markdown';
 
 
 type Props = { machine: MachineKey; id: string; navigation: NativeStackNavigationProp<Routes> };
@@ -43,24 +42,10 @@ type Props = { machine: MachineKey; id: string; navigation: NativeStackNavigatio
  * cannot take a change, the automation it last listed reads under its banner.
  */
 export function AutomationScreen(props: Props) {
-  const { rows, loaded, error } = useAutomations(props.machine);
-  const unreachable = useUnreachable(props.machine);
-  const automation = rows.find(row => row.id === props.id);
-  if (automation) return <AutomationView {...props} automation={automation} error={error} />;
-  return <Missing machine={props.machine} unreachable={unreachable} message={error ?? (loaded ? 'This automation was deleted' : 'Loading automation')} loading={!loaded && !error} retry={error ? () => retryAutomations(props.machine) : undefined} />;
-}
-/** Without the automation: why its machine cannot answer, else loading or the error. */
-function Missing({ machine, unreachable, message, loading, retry }: {
-  machine: MachineKey; unreachable: ReturnType<typeof useUnreachable>; message: string; loading: boolean; retry?: () => void;
-}) {
-  const { top } = useScreenInsets();
-  return <View style={plain.page}>
-    <View style={[plain.page, { paddingTop: top }]}>
-      {unreachable ? <Unreachable machineKey={machine} machineName={unreachable.name} state={unreachable.state} />
-        : loading ? <LoadingState label={message} /> : <ErrorState context="automations" error={message} onRetry={retry} />}
-    </View>
-    <PageHeader title="Automation" />
-  </View>;
+  const automations = useAutomations(props.machine);
+  const automation = automations.rows.find(row => row.id === props.id);
+  if (automation) return <AutomationView {...props} automation={automation} error={automations.error} />;
+  return <MissingAutomation machine={props.machine} title="Automation" state={automations} />;
 }
 
 function AutomationView({ machine, automation, navigation, error }: Props & { automation: Automation; error?: string }) {
@@ -73,8 +58,6 @@ function AutomationView({ machine, automation, navigation, error }: Props & { au
   const place = placeOf(automation.cwd);
   const project = projectOf(retained(useProjectsOn(machine)) ?? [], automation.cwd);
   const catalog = retained(useModelCatalog(machine).state);
-  const runs = useAutomationRuns(machine, automation.id, `${automation.lastRunAt ?? ''}:${automation.lastRunStatus ?? ''}:${automation.updatedAt}`);
-  const listed = retained(runs.state);
   // The switch shows its new value until the saved list changes `enabled` or the save fails.
   const [pending, setPending] = useState<{ value: boolean; base: boolean }>();
   const switching = pending !== undefined && pending.base === automation.enabled;
@@ -84,18 +67,37 @@ function AutomationView({ machine, automation, navigation, error }: Props & { au
   const triggers = automation.triggers;
   const next = nextRunOf({ enabled, triggers, nextRunAt: automation.nextRunAt });
   const look = automationStatusLook(automationStatusFacts(automation), now, clock);
-  const { copied, copy } = useCopy();
+  const pause = !enabled && (look.broken || automation.pauseCause) ? look.line : undefined;
   const setting = effortSetting(catalog?.models[automation.harness]?.find(model => model.id === automation.model));
   const values = automation.modelSettings ?? {};
   const effort = values.reasoningEffort && setting?.id === 'reasoningEffort' ? effortLabel(setting, values)
     : values.reasoningEffort ? effortLevelLabel('reasoningEffort', values.reasoningEffort) : values.effort;
   const fallbacks = automation.fallbackModels ?? [];
-  const destination = useAutomationDestination(machine, automation.targetSessionId);
   const access = automation.runtimeMode;
+
+  const scroll = useRef<ScrollView>(null);
+  const viewport = useRef({ offset: 0, height: 0 });
+  const card = useRef({ y: 0, height: 0 });
+  const [expanded, setExpanded] = useState(false);
+  const [reading, setReading] = useState(false);
+  function placePill() {
+    const end = viewport.current.offset + viewport.current.height - bottom;
+    setReading(card.current.y + size.hit * 2 < end && card.current.y + card.current.height > end);
+  }
+  function toggleInstructions() {
+    setExpanded(!expanded);
+    const start = card.current.y - top;
+    if (expanded && viewport.current.offset > start) scroll.current?.scrollTo({ y: start, animated: false });
+  }
 
   function toggle(value: boolean) {
     setPending({ value, base: automation.enabled });
     void setAutomationEnabled(machine, automation, value).then(result => { if (!result.ok) toast({ text: result.message }); setPending(undefined); });
+  }
+  async function more() {
+    const action = await openSheet('auto-more', { id: automation.id, machine });
+    if (action === 'copy') await copyText(automation.id);
+    if (action === 'delete') await remove();
   }
   async function remove() {
     if (!await openSheet('auto-delete', { name: automation.name, machine: machineName })) return;
@@ -107,84 +109,99 @@ function AutomationView({ machine, automation, navigation, error }: Props & { au
   function askToChange() {
     navigation.push('NewSession', { machine, ...(project ? { projectId: project.id } : {}), prefill: automationChangeRequest(automation) });
   }
-  /** The run's session on this machine; a run launched on one of its SSH machines has none the phone can open (root D21). */
-  function target(run: AutomationRun): Routes['Chat'] | undefined {
-    if (!run.sessionId || (run.environmentId != null && run.environmentId !== machine)) return undefined;
-    if (run.session && !automationRunPlace(run).opens) return undefined;
-    const projectId = getSessionIndex(machine).getSummary(run.sessionId)?.projectId ?? project?.id;
-    return { machine, sessionId: run.sessionId, ...(projectId === undefined ? {} : { projectId }) };
-  }
 
   return <View style={plain.page}>
-    <ScrollView contentContainerStyle={[styles.content, { paddingTop: top, paddingBottom: bottom }]}>
+    <ScrollView ref={scroll} contentContainerStyle={[styles.content, { paddingTop: top, paddingBottom: bottom }]} scrollEventThrottle={16}
+      onLayout={event => { viewport.current.height = event.nativeEvent.layout.height; placePill(); }}
+      onScroll={event => { viewport.current.offset = event.nativeEvent.contentOffset.y; placePill(); }}>
       {error && <StateView message={error} onRetry={() => retryAutomations(machine)} />}
-      <View style={styles.prompt}>
-        <Markdown text={automation.prompt} bleed={PROMPT_INSET} />
-      </View>
-      <View style={styles.gap}>
-        <Group>
-          <ControlRow title="Enabled" icon="automation" subtitle={next === undefined ? undefined : `Next: ${formatDayTime(next, now, clock)}`}><Switch label="Enabled" value={enabled} disabled={!online || switching} onChange={toggle} /></ControlRow>
-          {look.row === 'A8' || look.row === 'A9' ? null : <Row title="Status" value={look.line} />}
-          {triggers.map(trigger => <View key={trigger.id} accessible style={styles.trigger}>
-            <View style={styles.icon}><Icon name={trigger.kind === 'time' ? 'clock' : trigger.kind === 'gitlab' ? 'gitlab' : 'github'} size={size.rowIcon} color={theme.textTertiary} /></View>
-            <View style={styles.middle}>
-              <Text numberOfLines={1} style={styles.triggerText}>{triggerText(trigger, clock)}</Text>
-              {automationFilterLabels(trigger).map(line => <Text key={line} numberOfLines={1} style={styles.filterText}>{line}</Text>)}
-            </View>
-          </View>)}
-        </Group>
-      </View>
-      <View style={styles.gap}>
-        <Group>
-          <Row title="Model" lead={<HarnessLogo harness={automation.harness} size={size.rowIcon} />}
-            value={[modelLabel(automation.model, automation.harness, catalog), effort].filter(Boolean).join(' · ')} />
-          <Row title="Access" value={RUNTIME_MODE_LABEL[access]} subtitle={access === 'full-access' ? UNATTENDED_FULL_ACCESS : undefined} />
-          {automation.targetSessionId ? null : <Row title="Fallback models" wrap
-            subtitle={fallbacks.length ? fallbacks.map(fallback => modelLabel(fallback.model, fallback.harness, catalog)).join(', ') : 'None'} />}
-          <Row title="Runs in" value={automationDestinationLabel(destination)} />
-          <Row title="Checkout" icon={automation.workspaceMode === 'current' ? 'folder' : 'branch'} value={automationCheckoutLabel(automation)} />
-          <Row title="ID" value={automation.id} accessibilityLabel="Copy automation ID" onPress={() => copy(automation.id)}
-            trailing={<Icon name={copied ? 'tick' : 'copy'} size={size.rowIcon} color={theme.textTertiary} />} />
-        </Group>
-      </View>
-      <View style={styles.gap}>
-        <Group>
-          <Row title="Ask agent to change" icon="bot" chevron onPress={askToChange} />
-        </Group>
-      </View>
-      <Group label="Runs">
-        {runs.state.kind === 'error' && (listed
-          ? <StateView message={runs.state.message} onRetry={runs.reload} />
-          : <ErrorState inline context="automations" error={runs.state.message} onRetry={runs.reload} />)}
-        {!listed ? (runs.state.kind === 'loading' ? <StateView message="Loading runs" loading /> : null)
-          : listed.length === 0 ? <Row title="No runs yet" />
-          : listed.map(run => {
-            const chat = target(run);
-            const label = formatDayTime(run.scheduledFor, now, clock);
-            const hint = run.session ? automationRunPlace(run).hint : null;
-            const detail = clockTimesIn([runDetail(run, now), hint].filter(Boolean).join(' · '), clock);
-            return <Row key={run.id} title={label} subtitle={detail} lead={<RunDot status={run.status} />} chevron={!!chat}
-              accessibilityLabel={`${label}, ${detail}`} onPress={chat ? () => navigation.push('Chat', chat) : undefined} />;
-          })}
+      <Group>
+        <ControlRow title="Enabled" subtitle={pause ?? (next === undefined ? undefined : `Next: ${formatDayTime(next, now, clock)}`)} subtitleColor={pause && look.broken ? theme.needs : undefined}>
+          <Switch label="Enabled" value={enabled} disabled={!online || switching} onChange={toggle} />
+        </ControlRow>
+        <Row title="Runs" chevron onPress={() => navigation.push('AutomationRuns', { machine, id: automation.id })} />
       </Group>
+      <Group>
+        {triggers.map((trigger, index) => {
+          const cron = cronOf(trigger);
+          return <Fact key={trigger.id} label={index ? 'Or' : 'When'} text={triggerWords(trigger, clock)}
+            icon={<Icon name={trigger.kind === 'time' ? 'clock' : trigger.kind === 'gitlab' ? 'gitlab' : 'github'} size={size.rowIcon} color={theme.textTertiary} />}>
+            {cron && <View style={styles.cron}><Text style={styles.cronText}>{cron}</Text></View>}
+            {automationFilterLabels(trigger).map(line => <Text key={line} style={styles.label}>{line}</Text>)}
+          </Fact>;
+        })}
+        <Delivery machine={machine} automation={automation} onOpen={chat => navigation.push('Chat', chat)} fallbackProject={project?.id} />
+      </Group>
+      <View onLayout={event => { card.current = event.nativeEvent.layout; placePill(); }}>
+        <Instructions text={automation.prompt} expanded={expanded} onToggle={toggleInstructions} />
+      </View>
+      <Group>
+        <Row title="Model" value={[modelLabel(automation.model, automation.harness, catalog), effort].filter(Boolean).join(' · ')}
+          lead={<HarnessLogo harness={automation.harness} size={size.rowIcon} />} />
+        <Row title="Access" value={RUNTIME_MODE_LABEL[access]} subtitle={access === 'full-access' ? UNATTENDED_FULL_ACCESS : undefined} />
+        <Row title="Runs in" value={workingCopyText(automation)} />
+        <Row title="Fallback models" wrap {...(fallbacks.length
+          ? { subtitle: fallbacks.map(fallback => modelLabel(fallback.model, fallback.harness, catalog)).join(', ') } : { value: 'None' })} />
+        {triggers.some(isTimeTrigger) && <Row title="If a run is missed" value={missedRunText(automation.missedRunGraceMinutes)} />}
+      </Group>
+      <Button label="Ask agent to change" icon="bot" onPress={askToChange} />
     </ScrollView>
+    {expanded && reading && <View pointerEvents="box-none" style={[styles.pill, { bottom: bottom + space.sm }]}>
+      <FrostedPill icon="up" label="Show less" accessibilityLabel="Show less" onPress={toggleInstructions} />
+    </View>}
     <PageHeader title={automation.name}
       subtitle={<ScopeLabel tone="subtitle" {...(project ? { project } : {})} name={project?.name ?? projectName(place.path)}
         machineKey={machine} machineName={machineName} />}
-      trailing={<TextButton label="Delete" tone="danger" disabled={!online} onPress={() => { void remove(); }} />} />
+      trailing={<HeaderButton icon="more" label="More actions" onPress={() => { void more(); }} />} />
   </View>;
 }
 
-/** The prompt card's side padding, out to which a wide table in the prompt scrolls. */
-const PROMPT_INSET = 16;
+function Delivery({ machine, automation, fallbackProject, onOpen }: {
+  machine: MachineKey; automation: Automation; fallbackProject?: string; onOpen: (chat: Routes['Chat']) => void;
+}) {
+  const theme = useTheme();
+  const target = automation.targetSessionId;
+  const destination = useAutomationDestination(machine, target);
+  const summary = useIndexValue(useSessionIndex(machine), index => target ? index.getSummary(target) : undefined);
+  if (!target) return <Fact label="Delivery" text={automation.reuseSession ? 'The last run’s chat' : 'A new chat each run'}
+    icon={<Icon name="message" size={size.rowIcon} color={theme.textTertiary} />} />;
+  const state = destination.kind === 'deleted' ? 'deleted' : automation.targetSession?.state;
+  const title = destination.kind === 'session' ? destination.title : automation.targetSession?.title?.trim() || automationDestinationLabel(destination);
+  const projectId = summary?.projectId ?? fallbackProject;
+  return <Fact label="Delivery" text={title} lost={state === 'deleted' || state === 'archived'}
+    icon={summary ? <HarnessLogo harness={summary.harness} size={size.rowIcon} /> : <Icon name="message" size={size.rowIcon} color={theme.textTertiary} />}
+    onPress={state === 'deleted' ? undefined : () => onOpen({ machine, sessionId: target, ...(projectId === undefined ? {} : { projectId }) })} />;
+}
+
+function Fact({ icon, label, text, lost = false, onPress, children }: { icon: ReactNode; label: string; text: string; lost?: boolean; onPress?: () => void; children?: ReactNode }) {
+  const styles = useStyles(makeStyles);
+  const theme = useTheme();
+  const body = <>
+    <View style={styles.icon}>{icon}</View>
+    <View style={styles.middle}>
+      <Text style={styles.label}>{label}</Text>
+      <Text style={[styles.text, lost && styles.lost]}>{text}</Text>
+      {children}
+    </View>
+    {onPress && <View style={styles.chevron}><Icon name="right" size={14} color={theme.textFaint} /></View>}
+  </>;
+  return onPress
+    ? <Pressable accessibilityRole="button" accessibilityLabel={`${label}, ${text}`} onPress={onPress} style={({ pressed }) => [styles.fact, pressed && styles.pressed]}>{body}</Pressable>
+    : <View accessible style={styles.fact}>{body}</View>;
+}
+
 const plain = StyleSheet.create({ page: { flex: 1 } });
 const makeStyles = (theme: ThemeTokens) => StyleSheet.create({
-  content: { paddingHorizontal: 14 },
-  prompt: { borderRadius: radius.lg, backgroundColor: theme.fillSubtle, paddingVertical: 14, paddingHorizontal: PROMPT_INSET },
-  gap: { marginTop: 14 },
-  trigger: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: size.groupRow, paddingVertical: 10, paddingHorizontal: 14 },
-  icon: { width: 22, height: 22, alignItems: 'center', justifyContent: 'center' },
+  content: { paddingHorizontal: 14, gap: 14 },
+  fact: { flexDirection: 'row', gap: 12, minHeight: size.groupRow, paddingVertical: 10, paddingHorizontal: 14 },
+  pressed: { backgroundColor: theme.fillSubtle },
+  icon: { width: 22, height: 22, marginTop: lineHeight.meta, alignItems: 'center', justifyContent: 'center' },
   middle: { flex: 1, minWidth: 0, gap: 2 },
-  triggerText: { color: theme.text, fontSize: font.body, fontWeight: '500' },
-  filterText: { color: theme.textTertiary, fontSize: font.meta },
+  label: { color: theme.textTertiary, fontSize: font.meta, lineHeight: lineHeight.meta },
+  text: { color: theme.text, fontSize: font.body, fontWeight: '500' },
+  lost: { color: theme.needs, textDecorationLine: 'line-through' },
+  cron: { alignSelf: 'flex-start', marginTop: 4, paddingVertical: 3, paddingHorizontal: 7, borderRadius: radius.xs, backgroundColor: theme.fillControl },
+  cronText: { color: theme.textSecondary, fontFamily: fontFamily.mono, fontSize: font.code },
+  chevron: { alignSelf: 'center' },
+  pill: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
 });
