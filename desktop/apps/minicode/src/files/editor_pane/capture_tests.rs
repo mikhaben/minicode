@@ -66,6 +66,11 @@ fn capture_explorer_file_kinds() {
         expected: None,
     });
     control.call::<FilesWriteText>(WriteTextParams {
+        path: format!("{root}/report.html"),
+        content: "<!doctype html><html><body><h1>Build Report</h1><p>All checks passed.</p><script>alert(1)</script></body></html>\n".into(),
+        expected: None,
+    });
+    control.call::<FilesWriteText>(WriteTextParams {
         path: format!("{root}/assets/checker.bmp"),
         content: bitmap(),
         expected: None,
@@ -178,6 +183,24 @@ fn capture_explorer_file_kinds() {
     );
     capture.settle("SVG preview");
     capture.save_png(&out.join("svg-preview.png"));
+    replay(
+        &mut capture,
+        "HTML preview",
+        json!([
+            { "click_id": format!("file-row-{root}/report.html") },
+            { "wait_id": "file-editor" }
+        ]),
+    );
+    capture.settle("HTML preview");
+    capture.save_png(&out.join("html-preview.png"));
+    capture.save_locators(&out.join("html-preview.json"));
+    replay(
+        &mut capture,
+        "HTML source",
+        json!([{ "click_label": "Source" }, { "wait_id": "file-editor" }]),
+    );
+    capture.settle("HTML source");
+    capture.save_png(&out.join("html-source.png"));
     replay(
         &mut capture,
         "raster image",

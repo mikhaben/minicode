@@ -466,3 +466,40 @@ fn clipped_offscreen_links_build_no_overlays_while_visible_and_focused_links_sta
         opened.borrow()
     );
 }
+
+#[gpui::test]
+fn escaped_space_and_spaced_local_paths_resolve_to_file_references(cx: &mut TestAppContext) {
+    let paths = Rc::new(RefCell::new(Vec::new()));
+    let captured = paths.clone();
+    let (_, cx) = cx.add_window_view(|window, cx| {
+        window.activate_window();
+        let focus = cx.focus_handle();
+        window.focus(&focus, cx);
+        Host(
+            captured,
+            focus,
+            Menus::default(),
+            "Watch /Users/synthetic/My\\ Videos/demo.mp4 and `/Users/synthetic/My Videos/clip.mov`.",
+        )
+    });
+    cx.simulate_a11y_activation();
+    for node in frame(cx)
+        .measurements()
+        .into_iter()
+        .filter(|node| node.control.role == "Link")
+    {
+        let [x, y, width, height] = node.bounds;
+        cx.simulate_click(
+            gpui::point(px((x + width / 2.) as f32), px((y + height / 2.) as f32)),
+            gpui::Modifiers::none(),
+        );
+    }
+    let opened: Vec<String> = paths.borrow().iter().map(|p| p.path.clone()).collect();
+    assert_eq!(
+        opened,
+        [
+            "/Users/synthetic/My Videos/demo.mp4",
+            "/Users/synthetic/My Videos/clip.mov",
+        ]
+    );
+}

@@ -49,6 +49,12 @@ pub(super) const ROWS: &[(&str, &str, Option<&str>, &str)] = &[
     ),
     (
         "general",
+        "Reveal unsupported files automatically",
+        Some("reveal-unsupported-files"),
+        "reveal finder folder unsupported binary dmg archive open file preview",
+    ),
+    (
+        "general",
         "Quick composer",
         Some("quick-composer"),
         "spotlight global shortcut hotkey floating prompt anywhere",

@@ -161,25 +161,19 @@ impl Workspace {
                 }
                 PalettePicked::Picked(Picked::File { path, line, column }) => {
                     crate::palette::remember_file(&memory_key, path, cx);
-                    let path = scope.path(path);
+                    let resolved = scope.path(path);
                     let cwd = scope.path(&cwd);
-                    let file = minicode_app_client::rules::workspace_tabs::new_file_tab(
-                        super::decks::new_id(),
-                        &path,
-                        &cwd,
-                        false,
-                        None,
-                        None,
+                    workspace.open_explicit_file(
+                        super::filesystem::ExplicitFile {
+                            resolved,
+                            cwd,
+                            line: *line,
+                            column: *column,
+                            pin: false,
+                        },
+                        window,
+                        cx,
                     );
-                    workspace.decks.open_file(file, false);
-                    workspace.show_active(window, cx);
-                    if let Some(line) = line
-                        && let Some(file) = workspace.decks.active_file()
-                        && let Some((pane, _)) = workspace.editors.get(&file.id)
-                    {
-                        let column = column.unwrap_or(1) as usize;
-                        pane.update(cx, |pane, cx| pane.navigate(*line as usize, column, cx));
-                    }
                 }
             }
         })

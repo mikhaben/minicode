@@ -1,19 +1,9 @@
 use super::*;
-use crate::files::{
-    file_actions::{FileAction, run_file_action},
-    reference_menu::ReferenceMenu,
-};
+use crate::files::reference_menu::ReferenceMenu;
 
 impl SessionView {
     pub(super) fn open_inline_file(&mut self, path: &CodePath, cx: &mut Context<Self>) {
-        let local = crate::scope::unscoped(&self.row_id).0.is_none();
-        if crate::files::file_actions::inline_opens_default(&path.path, local) {
-            if let Err(failure) = run_file_action(FileAction::OpenDefault, &path.path, None, cx) {
-                cx.emit(SessionEvent::FileActionFailed(failure));
-            }
-        } else {
-            cx.emit(SessionEvent::OpenFile(path.clone()));
-        }
+        cx.emit(SessionEvent::OpenFile(path.clone()));
     }
 
     pub(super) fn render_file_menu(&self, cx: &mut Context<Self>) -> Option<gpui::AnyElement> {

@@ -375,26 +375,33 @@ impl Workspace {
                 pin,
             } => {
                 let cwd = self.tree_root(cx).unwrap_or_else(|| "~".to_owned());
-                let path = self.scoped(path, cx);
-                let file = new_file_tab(decks::new_id(), &path, &cwd, false, None, None);
-                crate::palette::remember_opened(&file, cx);
-                self.decks.open_file(file, *pin);
-                self.show_active(window, cx);
-                if let Some(file) = self.decks.active_file()
-                    && let Some((pane, _)) = self.editors.get(&file.id)
-                {
-                    pane.update(cx, |pane, cx| {
-                        pane.navigate(*line as usize, *column as usize, cx)
-                    });
-                }
+                let resolved = self.scoped(path, cx);
+                self.open_explicit_file(
+                    ExplicitFile {
+                        resolved,
+                        cwd,
+                        line: Some(*line),
+                        column: Some(*column),
+                        pin: *pin,
+                    },
+                    window,
+                    cx,
+                );
             }
             TreeEvent::Open { path, pin } => {
                 let cwd = self.tree_root(cx).unwrap_or_else(|| "~".to_owned());
-                let path = self.scoped(path, cx);
-                let file = new_file_tab(decks::new_id(), &path, &cwd, false, None, None);
-                crate::palette::remember_opened(&file, cx);
-                self.decks.open_file(file, *pin);
-                self.show_active(window, cx);
+                let resolved = self.scoped(path, cx);
+                self.open_explicit_file(
+                    ExplicitFile {
+                        resolved,
+                        cwd,
+                        line: None,
+                        column: None,
+                        pin: *pin,
+                    },
+                    window,
+                    cx,
+                );
             }
             TreeEvent::Moved { from, to } => {
                 let (from, to) = (self.scoped(from, cx), self.scoped(to, cx));
@@ -436,6 +443,106 @@ impl Workspace {
         self.sync_preview(window, cx);
     }
 
+    pub(super) fn open_explicit_file(
+        &mut self,
+        target: ExplicitFile,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let (env, host_file) = host_path(&target.resolved);
+        let local = env.is_none();
+        if minicode_app_client::rules::file_preview::is_video_path(&host_file) {
+            let workspace = cx.weak_entity();
+            let failed: crate::video::Failed = Rc::new(move |reason, cx| {
+                let _ = workspace.update(cx, |workspace, cx| {
+                    workspace.report(reason);
+                    cx.notify();
+                });
+            });
+            if local {
+                crate::video::play_local_path(std::path::PathBuf::from(&host_file), failed, cx);
+            } else if let Some(machine) = self.machine_of(env.as_deref()) {
+                crate::video::play_remote_path(&machine, host_file, failed, cx);
+            } else {
+                self.report(format!(
+                    "Can't open {}: machine is unavailable.",
+                    target.resolved
+                ));
+                cx.notify();
+            }
+            return;
+        }
+        let auto_reveal = local
+            && target.line.is_none()
+            && !is_image_path(&host_file)
+            && minicode_app_client::rules::file_preview::document_preview_kind(&host_file)
+                .is_none()
+            && cx
+                .try_global::<crate::settings::remaining::local::Local>()
+                .is_some_and(|local| local.reveal_unsupported_files);
+        if auto_reveal {
+            let probe_target = std::path::PathBuf::from(&host_file);
+            cx.spawn_in(window, async move |workspace, cx| {
+                let probed = cx
+                    .background_spawn(async move {
+                        minicode_ui::file_reveal::probe_local_unsupported_binary(&probe_target)
+                    })
+                    .await;
+                let _ = workspace.update_in(cx, |workspace, window, cx| {
+                    if matches!(
+                        probed,
+                        minicode_ui::file_reveal::LocalBinaryProbe::UnsupportedBinary { .. }
+                    ) {
+                        if let Err(error) = minicode_ui::file_reveal::reveal_local_path(
+                            std::path::Path::new(&host_file),
+                            cx,
+                        ) {
+                            workspace.show_file_action_failure(
+                                crate::files::file_actions::failure(
+                                    crate::files::file_actions::FileAction::Reveal,
+                                    &host_file,
+                                    &error,
+                                ),
+                                cx,
+                            );
+                        }
+                        return;
+                    }
+                    workspace.open_file_tab_direct(target, window, cx);
+                });
+            })
+            .detach();
+            return;
+        }
+        self.open_file_tab_direct(target, window, cx);
+    }
+
+    fn open_file_tab_direct(
+        &mut self,
+        target: ExplicitFile,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let file = new_file_tab(
+            decks::new_id(),
+            &target.resolved,
+            &target.cwd,
+            false,
+            None,
+            None,
+        );
+        crate::palette::remember_opened(&file, cx);
+        self.decks.open_file(file, target.pin);
+        self.show_active(window, cx);
+        if let Some(line) = target.line
+            && let Some(file) = self.decks.active_file()
+            && let Some((pane, _)) = self.editors.get(&file.id)
+        {
+            let col = target.column.unwrap_or(1) as usize;
+            pane.update(cx, |pane, cx| pane.navigate(line as usize, col, cx));
+        }
+    }
+
     pub(super) fn open_code_path(
         &mut self,
         path: &CodePath,
@@ -448,15 +555,24 @@ impl Workspace {
             cx.notify();
             return;
         };
-        let file = new_file_tab(decks::new_id(), &resolved, &cwd, false, None, None);
-        crate::palette::remember_opened(&file, cx);
-        self.decks.open_file(file, false);
-        self.show_active(window, cx);
-        if let Some(line) = path.line
-            && let Some(file) = self.decks.active_file()
-            && let Some((pane, _)) = self.editors.get(&file.id)
-        {
-            pane.update(cx, |pane, cx| pane.navigate(line as usize, 1, cx));
-        }
+        self.open_explicit_file(
+            ExplicitFile {
+                resolved,
+                cwd,
+                line: path.line.map(u64::from),
+                column: None,
+                pin: false,
+            },
+            window,
+            cx,
+        );
     }
+}
+
+pub(super) struct ExplicitFile {
+    pub(super) resolved: String,
+    pub(super) cwd: String,
+    pub(super) line: Option<u64>,
+    pub(super) column: Option<u64>,
+    pub(super) pin: bool,
 }

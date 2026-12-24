@@ -183,6 +183,7 @@ fn every_composer_press_preserves_placeholder_geometry_at_wrapping_and_fractiona
             diff_viewer: "editor".into(),
             follow_up: "queue".into(),
             undo_send: false,
+            reveal_unsupported_files: false,
         });
         minicode_connection::model_catalogs::ModelCatalogs::shared(cx).update(
             cx,

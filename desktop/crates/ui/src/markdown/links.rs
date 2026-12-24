@@ -45,7 +45,7 @@ fn infer_prose(inlines: &[Inline], paths: bool) -> Cow<'_, [Inline]> {
                 linked.push(piece(&inline.text[at..span.start], None));
             }
             let text = &inline.text[span.clone()];
-            linked.push(piece(text, Some(text.to_owned())));
+            linked.push(piece(text, Some(unescape_spaces(text).into_owned())));
             at = span.end;
         }
         if at < inline.text.len() {
@@ -117,9 +117,12 @@ fn prose_spans(text: &str, previous: Option<char>, paths: bool) -> Vec<Range<usi
             at += 1;
             continue;
         }
-        let length = rest
-            .find(|ch: char| ch.is_whitespace() || ch == '<')
-            .unwrap_or(rest.len());
+        let length = if scheme.is_some() {
+            rest.find(|ch: char| ch.is_whitespace() || ch == '<')
+                .unwrap_or(rest.len())
+        } else {
+            prose_path_length(rest)
+        };
         let candidate = trim_prose_end(&rest[..length], scheme.is_none());
         let valid = match scheme {
             Some(scheme) => candidate
@@ -218,8 +221,9 @@ impl Handlers {
                 let (handler, root) = (handler.clone(), root.clone());
                 Rc::new(
                     move |link: &str, position, window: &mut gpui::Window, cx: &mut App| {
+                        let decoded = unescape_spaces(link);
                         if let Some(file) = resolve_workspace_file_reference(
-                            link,
+                            &decoded,
                             root.cwd.as_deref(),
                             root.home.as_deref(),
                         ) {
@@ -253,9 +257,13 @@ impl Handlers {
 
     pub(super) fn inline_file(&self, text: &str) -> Option<CodePath> {
         self.inline_code_path.as_ref()?;
-        inline_file_name(text)?;
+        let candidate = if inline_file_name(text).is_some() {
+            Cow::Borrowed(text)
+        } else {
+            spaced_inline_path(text)?
+        };
         let file = resolve_workspace_file_reference(
-            text,
+            &candidate,
             self.file_root.cwd.as_deref(),
             self.file_root.home.as_deref(),
         )?;
@@ -268,15 +276,76 @@ impl Handlers {
     }
 }
 
+fn prose_path_length(rest: &str) -> usize {
+    let bytes = rest.as_bytes();
+    let mut index = 0;
+    while index < bytes.len() {
+        if bytes[index] == b'\\' && bytes.get(index + 1) == Some(&b' ') {
+            index += 2;
+            continue;
+        }
+        let ch = rest[index..].chars().next().unwrap_or(' ');
+        if ch.is_whitespace() || ch == '<' {
+            break;
+        }
+        index += ch.len_utf8();
+    }
+    index
+}
+
+fn unescape_spaces(text: &str) -> Cow<'_, str> {
+    if text.contains("\\ ") {
+        Cow::Owned(text.replace("\\ ", " "))
+    } else {
+        Cow::Borrowed(text)
+    }
+}
+
+fn spaced_inline_path(value: &str) -> Option<Cow<'_, str>> {
+    let text = value.trim();
+    if text.is_empty() || text.encode_utf16().count() > 240 || !text.contains('/') {
+        return None;
+    }
+    let explicit = text.starts_with('/')
+        || text.starts_with("~/")
+        || text.starts_with("./")
+        || text.starts_with("../")
+        || text.starts_with("file://")
+        || text.contains("\\ ");
+    if !explicit
+        || text.chars().any(|c| {
+            matches!(
+                c,
+                ';' | '|' | '&' | '>' | '<' | '$' | '=' | '`' | '\n' | '\r' | '"' | '\''
+            )
+        })
+    {
+        return None;
+    }
+    let decoded = unescape_spaces(text);
+    let base = decoded.split([':', '#']).next().unwrap_or(decoded.as_ref());
+    let leaf = base.rsplit('/').next().filter(|leaf| !leaf.is_empty())?;
+    let (_, ext) = leaf.rsplit_once('.')?;
+    let mut chars = ext.chars();
+    let valid = chars.next().is_some_and(|c| c.is_ascii_alphabetic())
+        && ext.len() <= 12
+        && chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-'));
+    valid.then_some(decoded)
+}
+
 fn write_copy(text: &str, _: &mut gpui::Window, cx: &mut App) {
     cx.write_to_clipboard(ClipboardItem::new_string(text.to_owned()));
 }
 
 fn follow_link(root: LinkRoot, code_path: Option<PathHandler>) -> LinkHandler {
     Rc::new(move |link, window, cx| {
+        let decoded = unescape_spaces(link);
         if let Some(open) = &code_path
-            && let Some(file) =
-                resolve_workspace_file_reference(link, root.cwd.as_deref(), root.home.as_deref())
+            && let Some(file) = resolve_workspace_file_reference(
+                &decoded,
+                root.cwd.as_deref(),
+                root.home.as_deref(),
+            )
         {
             let line = file
                 .navigation

@@ -3,6 +3,7 @@ use minicode_ui::type_scale::TypeScaled;
 
 impl Render for Workspace {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.sync_editor_preview_obstruction(cx);
         self.sync_machine_presentation(cx);
         self.sync_window_title(window, cx);
         if let Some(surface) = &self.capture_surface {

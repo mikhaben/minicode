@@ -2,15 +2,16 @@ use std::path::Path;
 
 #[cfg(all(test, target_os = "macos"))]
 mod capture_tests;
+mod chrome;
 #[cfg(test)]
 mod control_tests;
 #[cfg(test)]
 mod file_kind_tests;
 
 use gpui::{
-    AppContext, Context, Entity, EventEmitter, Focusable, FontWeight, InteractiveElement,
-    IntoElement, ParentElement, Pixels, Point, Render, StatefulInteractiveElement, Styled,
-    Subscription, Task, Window, div, prelude::FluentBuilder, px,
+    AppContext, Context, Entity, EventEmitter, Focusable, InteractiveElement, IntoElement,
+    ParentElement, Pixels, Point, Render, StatefulInteractiveElement, Styled, Subscription, Task,
+    Window, div, prelude::FluentBuilder, px,
 };
 use minicode_app_client::rules::file_names::format_editor_selection_reference;
 use minicode_app_client::rules::line_endings::{
@@ -20,6 +21,7 @@ use minicode_app_client::rules::settings::app_settings;
 use minicode_app_client::rules::unified_line::UnifiedLine;
 use minicode_app_client::rules::workspace_tabs::ChangeKind;
 use minicode_connection::link::CommandError;
+use minicode_connection::machines::MachineId;
 use minicode_connection::minicode_protocol::backend::{ClientDocumentGet, ClientDocumentKey};
 use minicode_connection::minicode_protocol::git::{GitFileDiffMethod, GitFileDiffParams};
 use minicode_connection::minicode_protocol::workspace::{FileParams, FilesReadText};
@@ -28,15 +30,15 @@ use minicode_display::paths::display_path;
 use minicode_editor::diff_mode::DiffKind;
 use minicode_editor::{Editor, EditorLook};
 use minicode_syntax::editor::language_for_path;
-use minicode_theme::{RADIUS_DESKTOP, Theme};
+use minicode_theme::Theme;
 use minicode_ui::code_block::CodePath;
-use minicode_ui::icon::{HugeIcon, Icon};
+use minicode_ui::file_reveal::{LocalBinaryProbe, probe_local_unsupported_binary};
 use minicode_ui::popover::Anchor;
 use minicode_ui::theme::theme;
 
 use crate::files::document_preview::{
-    DocumentPreview, FIND_BAR_HEIGHT, PreviewEvent, PreviewKind, ViewMode, mode_key, preview_kind,
-    remember_mode, remembered_mode,
+    DocumentPreview, PreviewEvent, PreviewKind, ViewMode, preview_kind, remember_mode,
+    remembered_mode,
 };
 use crate::files::saver::{SaveSettings, SaveStatus, Saver, SaverEvent};
 use crate::machine::Machine;
@@ -47,7 +49,7 @@ use crate::source_control::problem;
 use minicode_ui::a11y::Named;
 use minicode_ui::focus::{Reachable, minicode_outline};
 use minicode_ui::font::mono_family;
-use minicode_ui::type_scale::{PX_10_5, PX_11, PX_12, PX_13, TextStep, TypeScaled};
+use minicode_ui::type_scale::{PX_10_5, PX_12, TextStep, TypeScaled};
 
 pub const APP_SETTINGS_DOCUMENT: &str = "settings";
 pub const EDITOR_CONTEXT: &str = "Editor";
@@ -59,7 +61,12 @@ const FOOTER_HEIGHT: f32 = 24.;
 const FOOTER_TEXT: TextStep = PX_10_5;
 const STATUS_MAX: f32 = 256.;
 const NOTICE_TEXT: TextStep = PX_12;
-const MODE_TEXT: TextStep = PX_11;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum FailureKind {
+    UnsupportedBinary,
+    Other,
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum EditorPaneEvent {
@@ -79,7 +86,10 @@ pub struct GitBase {
 
 enum Load {
     Loading,
-    Failed(String),
+    Failed {
+        message: String,
+        kind: FailureKind,
+    },
     Ready {
         editor: Entity<Editor>,
         saver: Entity<Saver>,
@@ -88,6 +98,7 @@ enum Load {
 
 pub struct EditorPane {
     machine: Machine,
+    local: bool,
     path: String,
     cwd: String,
     review: Option<ChangeKind>,
@@ -102,7 +113,9 @@ pub struct EditorPane {
     mode: ViewMode,
     preview: Option<(Entity<DocumentPreview>, Subscription)>,
     active: bool,
+    preview_unobstructed: bool,
     focus_on_ready: bool,
+    reveal_error: Option<String>,
 }
 
 impl EventEmitter<EditorPaneEvent> for EditorPane {}
@@ -131,8 +144,10 @@ impl EditorPane {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
+        let local = machine.id == MachineId::local();
         let mut pane = Self {
             machine,
+            local,
             path,
             cwd,
             review,
@@ -147,10 +162,14 @@ impl EditorPane {
             mode: ViewMode::Source,
             preview: None,
             active: false,
+            preview_unobstructed: true,
             focus_on_ready: false,
+            reveal_error: None,
         };
         pane.kind = preview_kind(&pane.path);
-        pane.mode = remembered_mode(&pane.mode_key(), pane.review.is_some(), cx);
+        if let Some(kind) = pane.kind {
+            pane.mode = remembered_mode(&pane.path, kind, pane.review.is_some(), cx);
+        }
         pane.open(window, cx);
         pane
     }
@@ -175,9 +194,19 @@ impl EditorPane {
 
     pub fn failure(&self) -> Option<&str> {
         match &self.load {
-            Load::Failed(message) => Some(message),
+            Load::Failed { message, .. } => Some(message),
             _ => None,
         }
+    }
+
+    pub fn is_unsupported_binary(&self) -> bool {
+        matches!(
+            self.load,
+            Load::Failed {
+                kind: FailureKind::UnsupportedBinary,
+                ..
+            }
+        )
     }
 
     pub fn preview_kind(&self) -> Option<PreviewKind> {
@@ -192,21 +221,32 @@ impl EditorPane {
         self.preview.as_ref().map(|(preview, _)| preview)
     }
 
-    fn mode_key(&self) -> String {
-        mode_key(&self.path, self.review.is_some())
+    fn sync_preview_visibility(&self, cx: &mut Context<Self>) {
+        let visible = self.active && self.preview_unobstructed && self.mode == ViewMode::Preview;
+        if let Some(preview) = self.preview().cloned() {
+            preview.update(cx, |preview, cx| preview.set_visible(visible, cx));
+        }
     }
 
     pub fn set_mode(&mut self, mode: ViewMode, cx: &mut Context<Self>) {
+        let Some(kind) = self.kind else {
+            return;
+        };
+        remember_mode(&self.path, kind, self.review.is_some(), mode, cx);
+        self.apply_mode(mode, cx);
+    }
+
+    fn apply_mode(&mut self, mode: ViewMode, cx: &mut Context<Self>) {
         if self.kind.is_none() {
             return;
         }
-        remember_mode(self.mode_key(), mode, cx);
         self.mode = mode;
         if mode == ViewMode::Source
             && let Some(preview) = self.preview().cloned()
         {
             preview.update(cx, |preview, cx| preview.hide_find(cx));
         }
+        self.sync_preview_visibility(cx);
         cx.notify();
     }
 
@@ -214,13 +254,22 @@ impl EditorPane {
         let activated = active && !self.active;
         self.active = active;
         self.focus_on_ready = active && (activated || self.focus_on_ready);
+        self.sync_preview_visibility(cx);
         if activated && matches!(self.load, Load::Ready { .. }) {
             self.focus_on_ready = false;
             self.focus_mode(window, cx);
         }
     }
 
-    fn focus_mode(&self, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn set_preview_unobstructed(&mut self, unobstructed: bool, cx: &mut Context<Self>) {
+        if self.preview_unobstructed == unobstructed {
+            return;
+        }
+        self.preview_unobstructed = unobstructed;
+        self.sync_preview_visibility(cx);
+    }
+
+    pub(super) fn focus_mode(&self, window: &mut Window, cx: &mut Context<Self>) {
         let focus = match (self.mode, self.preview(), self.editor()) {
             (ViewMode::Preview, Some(preview), _) => preview.focus_handle(cx),
             (_, _, Some(editor)) => editor.focus_handle(cx),
@@ -241,7 +290,7 @@ impl EditorPane {
         display_path(&self.path, Some(&self.cwd)).to_owned()
     }
 
-    fn name(&self) -> String {
+    pub(super) fn name(&self) -> String {
         Path::new(&self.path).file_name().map_or_else(
             || self.path.clone(),
             |name| name.to_string_lossy().into_owned(),
@@ -250,7 +299,11 @@ impl EditorPane {
 
     pub fn open(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.load = Load::Loading;
+        self.reveal_error = None;
         self._subscriptions.clear();
+        let local = self.local;
+        let probe_path = self.path.clone();
+        let should_probe = local && self.kind.is_none();
         let read = self.machine.request::<FilesReadText>(
             FileParams {
                 path: self.path.clone(),
@@ -265,19 +318,38 @@ impl EditorPane {
             cx,
         );
         self._loading = Some(cx.spawn_in(window, async move |pane, cx| {
+            if should_probe {
+                let probed = cx
+                    .background_spawn(async move {
+                        probe_local_unsupported_binary(Path::new(&probe_path))
+                    })
+                    .await;
+                if let LocalBinaryProbe::UnsupportedBinary { size } = probed {
+                    let _ = pane.update_in(cx, |pane, _, cx| {
+                        pane.load = Load::Failed {
+                            message: format!("Binary file, {size} bytes"),
+                            kind: FailureKind::UnsupportedBinary,
+                        };
+                        cx.notify();
+                    });
+                    return;
+                }
+            }
             let read = match read.await {
                 Ok(file) => Ok(file.content),
                 Err(error) => {
-                    let kind = match &error {
+                    let (label, failure_kind) = match &error {
                         CommandError::Server(wire) => match wire.reason.as_deref() {
-                            Some("binary_file") => Some("Binary file"),
-                            Some("not_utf8") => Some("Non-UTF-8 file"),
-                            _ => None,
+                            Some("binary_file") => {
+                                (Some("Binary file"), FailureKind::UnsupportedBinary)
+                            }
+                            Some("not_utf8") => (Some("Non-UTF-8 file"), FailureKind::Other),
+                            _ => (None, FailureKind::Other),
                         },
-                        _ => None,
+                        _ => (None, FailureKind::Other),
                     };
                     let mut message = problem(error);
-                    if let Some(kind) = kind {
+                    if let Some(label) = label {
                         let Ok(inspect) = pane.update(cx, |pane, cx| {
                             pane.machine.request::<FilesInspect>(
                                 InspectParams {
@@ -290,7 +362,7 @@ impl EditorPane {
                         };
                         message = match inspect.await {
                             Ok(info) => match info.files.first() {
-                                Some(file) => format!("{kind}, {} bytes", file.size),
+                                Some(file) => format!("{label}, {} bytes", file.size),
                                 None => format!("{message} File size is unavailable."),
                             },
                             Err(error) => {
@@ -298,7 +370,7 @@ impl EditorPane {
                             }
                         };
                     }
-                    Err(message)
+                    Err((message, failure_kind))
                 }
             };
             let settings = settings
@@ -316,7 +388,7 @@ impl EditorPane {
                         window,
                         cx,
                     ),
-                    Err(message) => pane.load = Load::Failed(message),
+                    Err((message, kind)) => pane.load = Load::Failed { message, kind },
                 }
                 cx.notify();
             });
@@ -389,6 +461,7 @@ impl EditorPane {
         }
         self.preview = self.document_preview(&editor, cx);
         self.load = Load::Ready { editor, saver };
+        self.sync_preview_visibility(cx);
         self.load_git(cx);
         if std::mem::take(&mut self.focus_on_ready) {
             self.focus_mode(window, cx);
@@ -440,7 +513,10 @@ impl EditorPane {
         let kind = preview_kind(&self.path);
         if kind != self.kind {
             self.kind = kind;
-            self.mode = remembered_mode(&self.mode_key(), self.review.is_some(), cx);
+            self.mode = match kind {
+                Some(kind) => remembered_mode(&self.path, kind, self.review.is_some(), cx),
+                None => ViewMode::Source,
+            };
         }
         let Load::Ready { editor, saver } = &self.load else {
             self.open(window, cx);
@@ -454,6 +530,7 @@ impl EditorPane {
             saver.retarget(self.path.clone(), window, cx)
         });
         self.preview = self.document_preview(&editor, cx);
+        self.sync_preview_visibility(cx);
         self.load_git(cx);
         cx.notify();
     }
@@ -592,7 +669,7 @@ impl EditorPane {
     }
 
     pub fn navigate(&mut self, line: usize, column: usize, cx: &mut Context<Self>) {
-        self.set_mode(ViewMode::Source, cx);
+        self.apply_mode(ViewMode::Source, cx);
         match self.editor().cloned() {
             Some(editor) => editor.update(cx, |editor, cx| editor.navigate(line, column, cx)),
             None => self.navigation = Some((line, column)),
@@ -652,70 +729,6 @@ impl EditorPane {
             })
     }
 
-    fn render_modes(&self, theme: &Theme, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        let tab = |id: &'static str, label: &'static str, mode: ViewMode| {
-            let selected = self.mode == mode;
-            div()
-                .id(id)
-                .relative()
-                .children(minicode_ui::locator::locator(
-                    cx,
-                    minicode_ui::locator::Target::Press,
-                    Some(id.into()),
-                    label.into(),
-                ))
-                .named(gpui::Role::Tab, label)
-                .aria_selected(selected)
-                .reachable(minicode_outline(theme))
-                .rounded(RADIUS_DESKTOP.xs)
-                .px(px(8.))
-                .py(px(2.))
-                .text_step(MODE_TEXT)
-                .when(selected, |tab| {
-                    tab.bg(theme.fill_selected).text_color(theme.text)
-                })
-                .when(!selected, |tab| {
-                    tab.text_color(theme.text_tertiary)
-                        .hover(|tab| tab.text_color(theme.text_secondary))
-                })
-                .on_click(cx.listener(move |pane, _, window, cx| {
-                    pane.set_mode(mode, cx);
-                    pane.focus_mode(window, cx);
-                }))
-                .child(label)
-        };
-        let below_find = match self.mode {
-            ViewMode::Preview => self
-                .preview()
-                .is_some_and(|preview| preview.read(cx).find_open()),
-            ViewMode::Source => self
-                .editor()
-                .is_some_and(|editor| editor.read(cx).search_panel_open()),
-        };
-        let top = 8. + if below_find { FIND_BAR_HEIGHT } else { 0. };
-        div()
-            .id("markdown-mode")
-            .named(
-                gpui::Role::TabList,
-                if self.kind == Some(PreviewKind::Svg) {
-                    "SVG view"
-                } else {
-                    "Markdown view"
-                },
-            )
-            .absolute()
-            .top(px(top))
-            .right(px(8.))
-            .flex()
-            .rounded(RADIUS_DESKTOP.sm)
-            .border_1()
-            .border_color(theme.stroke_control)
-            .bg(theme.fill_control)
-            .p(px(2.))
-            .child(tab("markdown-mode-preview", "Preview", ViewMode::Preview))
-            .child(tab("markdown-mode-source", "Source", ViewMode::Source))
-    }
-
     fn invoke(&mut self, invoke: &Invoke, window: &mut Window, cx: &mut Context<Self>) {
         let Some(editor) = self.editor().cloned() else {
             cx.propagate();
@@ -747,59 +760,11 @@ impl Render for EditorPane {
                 .justify_center()
                 .text_step(NOTICE_TEXT)
                 .text_color(theme.text_tertiary)
-                .child(format!("Opening {}…", self.name())),
-            Load::Failed(message) => root.items_center().justify_center().p(px(24.)).child(
-                div()
-                    .children(minicode_ui::locator::surface(
-                        cx,
-                        "file-unreadable",
-                        message,
-                    ))
-                    .flex()
-                    .flex_col()
-                    .items_center()
-                    .max_w(px(448.))
-                    .child(div().mb(px(12.)).child(Icon::new(
-                        HugeIcon::AlertCircle,
-                        px(20.),
-                        theme.failed,
-                    )))
-                    .child(
-                        div()
-                            .text_step(PX_13)
-                            .text_color(theme.text)
-                            .child(format!("Couldn’t open {}", self.name())),
-                    )
-                    .child(
-                        div()
-                            .mt(px(4.))
-                            .text_step(PX_12)
-                            .line_height(px(20.))
-                            .text_color(theme.text_tertiary)
-                            .child(message.clone()),
-                    )
-                    .child(
-                        div()
-                            .id("editor-retry")
-                            .named(gpui::Role::Button, "Retry")
-                            .reachable(minicode_outline(&theme))
-                            .mt(px(16.))
-                            .flex()
-                            .h(px(28.))
-                            .items_center()
-                            .gap(px(6.))
-                            .rounded(RADIUS_DESKTOP.sm)
-                            .bg(theme.fill_control)
-                            .px(px(10.))
-                            .text_step(PX_12)
-                            .font_weight(FontWeight::NORMAL)
-                            .text_color(theme.text)
-                            .hover(|button| button.bg(theme.fill_strong))
-                            .on_click(cx.listener(|pane, _, window, cx| pane.open(window, cx)))
-                            .child(Icon::new(HugeIcon::RotateCcw, px(12.), theme.text))
-                            .child("Retry"),
-                    ),
-            ),
+                .child(format!("Opening {}…", self.name()))
+                .into_any_element(),
+            Load::Failed { message, kind } => self
+                .render_failed(message, *kind, &theme, cx)
+                .into_any_element(),
             Load::Ready { editor, saver } => {
                 let notice = self.git.as_ref().filter(|base| base.eol_only).map(|base| {
                     div()
@@ -826,7 +791,9 @@ impl Render for EditorPane {
                     (Some((preview, _)), ViewMode::Preview) => preview.clone().into_any_element(),
                     _ => editor.into_any_element(),
                 };
-                let modes = self.kind.map(|_| self.render_modes(&theme, cx));
+                let header = self
+                    .kind
+                    .map(|kind| self.render_preview_header(kind, &theme, cx));
                 root.relative()
                     .key_context(EDITOR_CONTEXT)
                     .on_action(cx.listener(Self::invoke))
@@ -835,17 +802,12 @@ impl Render for EditorPane {
                         "file-editor",
                         "File editor",
                     ))
+                    .children(header)
                     .children(notice)
-                    .child(
-                        div()
-                            .relative()
-                            .flex_1()
-                            .min_h_0()
-                            .child(body)
-                            .children(modes),
-                    )
+                    .child(div().relative().flex_1().min_h_0().child(body))
                     .child(footer)
                     .children(comment)
+                    .into_any_element()
             }
         }
     }

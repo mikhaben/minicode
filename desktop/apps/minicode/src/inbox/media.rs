@@ -53,10 +53,9 @@ pub fn sorted(blob: Blob) -> Result<Blob, MediaLoad> {
             mime_type: mime.to_owned(),
             ..blob
         }),
-        Some(MediaKind::Video(mime)) => Err(MediaLoad::Video(Video {
-            bytes: Arc::from(blob.bytes),
-            mime,
-        })),
+        Some(MediaKind::Video(mime)) => {
+            Err(MediaLoad::Video(Video::memory(Arc::from(blob.bytes), mime)))
+        }
         None => Err(MediaLoad::Failed(UNSUPPORTED_MEDIA.to_owned())),
     }
 }
@@ -332,7 +331,7 @@ fn video_card(
     theme: &Theme,
 ) -> AnyElement {
     let name = video_name(alt);
-    let size = format_file_size(video.bytes.len() as u64);
+    let size = format_file_size(video.len());
     let (url, alt) = (url.to_owned(), alt.to_owned());
     div()
         .id(id)
@@ -554,10 +553,7 @@ mod tests {
             let size = bytes.len() as u64;
             cache.remember(
                 format!("https://raw.githubusercontent.com/{index}.mp4"),
-                MediaLoad::Video(Video {
-                    bytes: Arc::from(bytes),
-                    mime: "video/mp4",
-                }),
+                MediaLoad::Video(Video::memory(Arc::from(bytes), "video/mp4")),
                 size,
             );
         }
@@ -778,7 +774,10 @@ mod tests {
             panic!("an mp4 is a video");
         };
         assert_eq!(video.mime, "video/mp4");
-        assert_eq!(&video.bytes[..], &mp4[..]);
+        let crate::video::VideoSource::Memory(bytes) = &video.source else {
+            panic!("memory video");
+        };
+        assert_eq!(&bytes[..], &mp4[..]);
         let Err(MediaLoad::Video(video)) = sorted(blob(b"\0\0\0\x14ftypqt  \0\0")) else {
             panic!("a QuickTime movie is a video");
         };
@@ -824,10 +823,7 @@ mod tests {
     fn a_video_shows_a_card_to_play_and_a_failure_keeps_the_link_with_its_reason(
         cx: &mut TestAppContext,
     ) {
-        let video = MediaLoad::Video(Video {
-            bytes: Arc::from(vec![0; 2048]),
-            mime: "video/mp4",
-        });
+        let video = MediaLoad::Video(Video::memory(Arc::from(vec![0; 2048]), "video/mp4"));
         assert_eq!(block_drawn(video, cx), [true, false, false]);
         assert_eq!(
             block_drawn(MediaLoad::Failed(CANT_PLAY.to_owned()), cx),

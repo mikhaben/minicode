@@ -600,11 +600,18 @@ fn a_markdown_file_opens_as_its_preview_follows_edits_and_remembers_source(
         ViewMode::Source,
         "navigating to a line shows the source"
     );
+    let (after_line, after_line_cx) = ready_pane(cx, &world, &path, None);
+    assert_eq!(
+        after_line.read_with(&after_line_cx, |pane, _| pane.mode()),
+        ViewMode::Preview,
+        "line navigation does not overwrite the remembered view preference"
+    );
+    pane.update(&mut vcx, |pane, cx| pane.set_mode(ViewMode::Source, cx));
     let (again, again_cx) = ready_pane(cx, &world, &path, None);
     assert_eq!(
         again.read_with(&again_cx, |pane, _| pane.mode()),
         ViewMode::Source,
-        "the file reopens in the mode it was left in"
+        "an explicit mode switch is remembered for that file and kind"
     );
     let (review, review_cx) = ready_pane(cx, &world, &path, Some(ChangeKind::Unstaged));
     assert_eq!(

@@ -71,17 +71,6 @@ pub fn file_actions(local: bool) -> Vec<Option<FileAction>> {
 
 pub type PickFileAction = Rc<dyn Fn(FileAction, &mut Window, &mut App)>;
 
-pub fn inline_opens_default(path: &str, local: bool) -> bool {
-    local
-        && crate::scope::host_path(path).0.is_none()
-        && Path::new(path)
-            .extension()
-            .and_then(|extension| extension.to_str())
-            .is_some_and(|extension| {
-                extension.eq_ignore_ascii_case("html") || extension.eq_ignore_ascii_case("htm")
-            })
-}
-
 pub fn file_menu_entries(local: bool, pick: PickFileAction) -> Vec<MenuEntry> {
     file_actions(local)
         .into_iter()

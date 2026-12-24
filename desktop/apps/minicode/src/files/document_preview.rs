@@ -1,15 +1,16 @@
-use std::collections::HashMap;
-use std::path::Path;
 use std::rc::Rc;
 use std::sync::Arc;
 
 use gpui::{
     AnyElement, App, AppContext, Context, Entity, EventEmitter, FocusHandle, Focusable, FontWeight,
-    Global, InteractiveElement, IntoElement, KeyBinding, MouseButton, ObjectFit, ParentElement,
-    Render, StatefulInteractiveElement, Styled, StyledImage, Subscription, Task, Window, actions,
-    div, list, prelude::FluentBuilder, px,
+    InteractiveElement, IntoElement, KeyBinding, MouseButton, ObjectFit, ParentElement, Render,
+    StatefulInteractiveElement, Styled, StyledImage, Subscription, Task, Window, actions, div,
+    list, prelude::FluentBuilder, px,
 };
 use minicode_app_client::rules::blobs::Blob;
+use minicode_app_client::rules::file_preview::{
+    DocumentPreviewKind, DocumentViewMode, document_preview_kind,
+};
 use minicode_app_client::rules::markdown_frontmatter::split_markdown_frontmatter;
 use minicode_editor::search::{MATCH_CAP, SearchQuery, find_all};
 use minicode_editor::{Editor, EditorEvent};
@@ -18,9 +19,11 @@ use minicode_theme::{RADIUS_DESKTOP, Theme};
 use minicode_ui::code_block::CodePath;
 use minicode_ui::document::DocumentList;
 use minicode_ui::field::{self, Field, FieldEvent, FieldKind};
+use minicode_ui::html_preview::HtmlPreview;
 use minicode_ui::icon::{HugeIcon, Icon};
 use minicode_ui::markdown::{FindMarks, FindMatcher, MarkdownLook, marked_texts};
 use minicode_ui::photos::{Decoded, decoded_image};
+use minicode_ui::preview_mode::{remember_view_mode, remembered_view_mode, view_mode_label};
 use minicode_ui::theme::theme;
 use minicode_ui::tooltip::tooltip;
 
@@ -48,7 +51,6 @@ pub const FIND_CONTEXT: &str = "FilePreviewFind";
 const PREVIEW_KEYS: &str = "FilePreview Editor";
 pub const FIND_BAR_HEIGHT: f32 = 35.;
 const SVG_MIME: &str = "image/svg+xml";
-const MARKDOWN_EXTENSIONS: [&str; 3] = [".md", ".mdx", ".markdown"];
 const PAD_X: f32 = 24.;
 const PAD_Y: f32 = 32.;
 const INVALID_BORDER: f32 = 0.55;
@@ -153,57 +155,23 @@ struct PreviewFind {
     current: usize,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum PreviewKind {
-    Markdown,
-    Svg,
-}
+pub type PreviewKind = DocumentPreviewKind;
+pub type ViewMode = DocumentViewMode;
 
 pub fn preview_kind(path: &str) -> Option<PreviewKind> {
-    let name = Path::new(path)
-        .file_name()?
-        .to_string_lossy()
-        .to_lowercase();
-    if name.ends_with(".svg") {
-        return Some(PreviewKind::Svg);
-    }
-    let extension = &name[name.rfind('.')?..];
-    MARKDOWN_EXTENSIONS
-        .contains(&extension)
-        .then_some(PreviewKind::Markdown)
+    document_preview_kind(path)
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ViewMode {
-    Preview,
-    Source,
+pub fn remembered_mode(path: &str, kind: PreviewKind, review: bool, cx: &App) -> ViewMode {
+    remembered_view_mode(path, kind, review, cx)
 }
 
-#[derive(Default)]
-struct RememberedModes(HashMap<String, ViewMode>);
-
-impl Global for RememberedModes {}
-
-pub fn mode_key(path: &str, review: bool) -> String {
-    if review {
-        format!("review:{path}")
-    } else {
-        path.to_owned()
-    }
+pub fn remember_mode(path: &str, kind: PreviewKind, review: bool, mode: ViewMode, cx: &mut App) {
+    remember_view_mode(path, kind, review, mode, cx);
 }
 
-pub fn remembered_mode(key: &str, review: bool, cx: &App) -> ViewMode {
-    cx.try_global::<RememberedModes>()
-        .and_then(|modes| modes.0.get(key).copied())
-        .unwrap_or(if review || preview_kind(key) == Some(PreviewKind::Svg) {
-            ViewMode::Source
-        } else {
-            ViewMode::Preview
-        })
-}
-
-pub fn remember_mode(key: String, mode: ViewMode, cx: &mut App) {
-    cx.default_global::<RememberedModes>().0.insert(key, mode);
+pub fn mode_label(kind: PreviewKind) -> &'static str {
+    view_mode_label(kind)
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -217,6 +185,7 @@ enum Content {
         blocks: Vec<Arc<TopBlock>>,
     },
     Svg(Option<Result<Decoded, String>>),
+    Html(Entity<HtmlPreview>),
 }
 
 pub struct DocumentPreview {
@@ -283,6 +252,7 @@ impl DocumentPreview {
                 image.release_from_atlas(cx);
             }
         });
+        let initial_text = editor.read(cx).model().text();
         let mut preview = Self {
             content: match kind {
                 PreviewKind::Markdown => Content::Markdown {
@@ -290,6 +260,10 @@ impl DocumentPreview {
                     blocks: Vec::new(),
                 },
                 PreviewKind::Svg => Content::Svg(None),
+                PreviewKind::Html => {
+                    let html = cx.new(|cx| HtmlPreview::new(initial_text.clone(), cx));
+                    Content::Html(html)
+                }
             },
             properties_open: false,
             images: None,
@@ -307,29 +281,41 @@ impl DocumentPreview {
             _release: release,
             _decoding: None,
         };
-        let text = editor.read(cx).model().text();
-        preview.rebuild(&text, cx);
+        preview.rebuild(&initial_text, cx);
         preview
+    }
+
+    pub fn set_visible(&mut self, visible: bool, cx: &mut Context<Self>) {
+        if let Content::Html(html) = &self.content {
+            html.update(cx, |html, cx| html.set_visible(visible, cx));
+        }
+    }
+
+    pub fn html_preview(&self) -> Option<&Entity<HtmlPreview>> {
+        match &self.content {
+            Content::Html(html) => Some(html),
+            _ => None,
+        }
     }
 
     pub fn metadata(&self) -> Option<&str> {
         match &self.content {
             Content::Markdown { metadata, .. } => metadata.as_deref(),
-            Content::Svg(_) => None,
+            Content::Svg(_) | Content::Html(_) => None,
         }
     }
 
     pub fn blocks(&self) -> &[Arc<TopBlock>] {
         match &self.content {
             Content::Markdown { blocks, .. } => blocks,
-            Content::Svg(_) => &[],
+            Content::Svg(_) | Content::Html(_) => &[],
         }
     }
 
     pub fn image(&self) -> Option<&Result<Decoded, String>> {
         match &self.content {
             Content::Svg(image) => image.as_ref(),
-            Content::Markdown { .. } => None,
+            Content::Markdown { .. } | Content::Html(_) => None,
         }
     }
 
@@ -373,6 +359,11 @@ impl DocumentPreview {
                         cx.notify();
                     });
                 }));
+            }
+            Content::Html(html) => {
+                let text = text.to_owned();
+                html.update(cx, |html, cx| html.set_html(text, cx));
+                cx.notify();
             }
         }
         self.sync_images(cx);
@@ -803,6 +794,11 @@ impl Render for DocumentPreview {
                     .children(picture)
                     .into_any_element()
             }
+            Content::Html(html) => div()
+                .id("html-preview-pane")
+                .size_full()
+                .child(html.clone())
+                .into_any_element(),
         }
     }
 }

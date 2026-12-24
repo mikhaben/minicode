@@ -1,18 +1,9 @@
 use super::*;
-use crate::files::{
-    file_actions::{FileAction, inline_opens_default, run_file_action},
-    reference_menu::ReferenceMenu,
-};
+use crate::files::reference_menu::ReferenceMenu;
 
 impl SubagentTab {
     pub(super) fn open_inline_file(&mut self, path: &CodePath, cx: &mut Context<Self>) {
-        if inline_opens_default(&path.path, self.source.env.is_none()) {
-            if let Err(failed) = run_file_action(FileAction::OpenDefault, &path.path, None, cx) {
-                cx.emit(SubagentTabEvent::FileActionFailed(failed));
-            }
-        } else {
-            cx.emit(SubagentTabEvent::OpenFile(path.clone()));
-        }
+        cx.emit(SubagentTabEvent::OpenFile(path.clone()));
     }
 
     pub(super) fn render_file_menu(&self, cx: &mut Context<Self>) -> Option<AnyElement> {

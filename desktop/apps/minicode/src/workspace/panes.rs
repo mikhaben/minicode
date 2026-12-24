@@ -55,9 +55,32 @@ impl Workspace {
 
     fn sync_editor_activity(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let active = self.decks.active_file().map(|file| file.id.clone());
+        let unobstructed = self.editor_preview_unobstructed(cx);
         for (id, (pane, _)) in &self.editors {
             let shown = active.as_deref() == Some(id.as_str());
-            pane.update(cx, |pane, cx| pane.set_active(shown, window, cx));
+            pane.update(cx, |pane, cx| {
+                pane.set_preview_unobstructed(unobstructed, cx);
+                pane.set_active(shown, window, cx);
+            });
+        }
+    }
+
+    pub(super) fn editor_preview_unobstructed(&self, cx: &gpui::App) -> bool {
+        self.settings_view.is_none()
+            && self.overlays.read(cx).top().is_none()
+            && self.menu.is_none()
+            && self.tab_menu.is_none()
+            && self.inbox().is_none()
+            && self.automations_view().is_none()
+            && !self.notes.open
+    }
+
+    pub(super) fn sync_editor_preview_obstruction(&self, cx: &mut Context<Self>) {
+        let unobstructed = self.editor_preview_unobstructed(cx);
+        for (pane, _) in self.editors.values() {
+            pane.update(cx, |pane, cx| {
+                pane.set_preview_unobstructed(unobstructed, cx)
+            });
         }
     }
 

@@ -241,6 +241,7 @@ fn the_collapsed_rail_leaves_out_notes_while_notes_are_off(cx: &mut TestAppConte
             diff_viewer: String::new(),
             follow_up: String::new(),
             undo_send: true,
+            reveal_unsupported_files: false,
         })
     });
     assert!(

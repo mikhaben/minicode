@@ -1,4 +1,4 @@
-use crate::type_scale::{TextStep, TypeScaled};
+use crate::type_scale::TextStep;
 use futures::AsyncReadExt;
 use image::AnimationDecoder;
 use std::collections::HashMap;
@@ -6,26 +6,23 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use gpui::{
-    AnyElement, App, Asset, BoxShadow, CursorStyle, FontWeight, Hsla, Image, ImageFormat,
-    ImageSource, InteractiveElement, IntoElement, ObjectFit, ParentElement, Pixels, RenderImage,
-    Resource, Role, SMOOTH_SVG_SCALE_FACTOR, SharedString, Size, Styled, StyledImage, SvgRenderer,
-    Window, div, img, point, prelude::*, px, relative,
+    App, Asset, Hsla, Image, ImageFormat, ImageSource, Pixels, RenderImage, Resource,
+    SMOOTH_SVG_SCALE_FACTOR, SharedString, Size, SvgRenderer, Window, img,
 };
 use minicode_app_client::rules::attachments::{
-    AttachmentCategory, MAX_ATTACHMENT_BYTES, attachment_category, attachment_meta,
-    format_file_size,
+    AttachmentCategory, MAX_ATTACHMENT_BYTES, attachment_category,
 };
 use minicode_app_client::rules::blobs::Blob;
 use minicode_protocol::auth::DeviceKind;
 use minicode_protocol::sessions::{Attachment, ImageRef};
 
-use crate::a11y::Named;
-use crate::viewer::{Gallery, ViewerItem};
-use crate::{Icon, LucideIcon};
+use crate::viewer::Gallery;
 
 mod decoded;
 mod embedded;
+mod files_view;
 mod preview;
+pub mod svg_guard;
 
 pub use decoded::{
     Decoded, decoded_image_with_source, decoded_thumbnail, decoded_thumbnail_with_source,
@@ -36,6 +33,7 @@ pub use embedded::embedded_image_bytes;
 pub use embedded::{
     EMBEDDED_IMAGE_BYTES, begin_embedded_images, embedded_image, release_embedded_images, sized_img,
 };
+pub use files_view::files_with_open;
 pub use preview::decoded_preview_with_source;
 
 const SVG_DISPLAY_LONG_EDGE: f32 = 512.;
@@ -77,22 +75,25 @@ pub fn decoded_image(blob: Blob, svg: SvgRenderer) -> Result<Decoded, String> {
 }
 
 fn decoded_svg(blob: &Blob, svg: SvgRenderer) -> Result<Decoded, String> {
+    let sanitized = svg_guard::sanitize_svg(&blob.bytes)?;
     let parsed = svg
-        .parse_svg_without_images(&blob.bytes)
+        .parse_svg_without_images(&sanitized)
         .map_err(|error| error.to_string())?;
-    let intrinsic = svg
-        .render_parsed(&parsed, 1.)
-        .map_err(|error| error.to_string())?;
-    let pixels = intrinsic.size(0);
-    let width = pixels.width.0 as f32 / SMOOTH_SVG_SCALE_FACTOR;
-    let height = pixels.height.0 as f32 / SMOOTH_SVG_SCALE_FACTOR;
-    let scale = (SVG_DISPLAY_LONG_EDGE / width.max(height)).max(1.);
-    let image = if scale > 1. {
-        svg.render_parsed(&parsed, scale)
-            .map_err(|error| error.to_string())?
+    let (width, height) = parsed.size();
+    if !width.is_finite() || !height.is_finite() || width <= 0. || height <= 0. {
+        return Err("SVG has no visible size".into());
+    }
+    let long_edge = width.max(height);
+    let scale = if long_edge < SVG_DISPLAY_LONG_EDGE {
+        SVG_DISPLAY_LONG_EDGE / long_edge
+    } else if long_edge > svg_guard::MAX_SVG_RASTER_EDGE {
+        svg_guard::MAX_SVG_RASTER_EDGE / long_edge
     } else {
-        intrinsic
+        1.
     };
+    let image = svg
+        .render_parsed(&parsed, scale)
+        .map_err(|error| error.to_string())?;
     Ok(Decoded::new(image, width * scale, height * scale))
 }
 
@@ -102,8 +103,9 @@ pub fn drawn_svg(
     fit_box: Option<(f32, f32)>,
     device_scale: f32,
 ) -> Result<Decoded, String> {
+    let sanitized = svg_guard::sanitize_svg(bytes)?;
     let parsed = svg
-        .parse_svg_without_images(bytes)
+        .parse_svg_without_images(&sanitized)
         .map_err(|error| error.to_string())?;
     let device_scale = if device_scale.is_finite() {
         device_scale.max(1.)
@@ -230,6 +232,7 @@ pub fn resource_img(source: impl Into<Resource>) -> gpui::Img {
 }
 
 pub type OpenPhoto = Rc<dyn Fn(Gallery, &mut Window, &mut App)>;
+pub type OpenFile = Rc<dyn Fn(&FileRef, &mut Window, &mut App)>;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Variant {
@@ -400,249 +403,8 @@ impl FilesLook {
     }
 }
 
-fn glyph(category: AttachmentCategory) -> LucideIcon {
-    match category {
-        AttachmentCategory::Image => LucideIcon::FileImage,
-        AttachmentCategory::Video => LucideIcon::FileVideo,
-        AttachmentCategory::Audio => LucideIcon::FileAudio,
-        AttachmentCategory::Archive => LucideIcon::FileArchive,
-        AttachmentCategory::File => LucideIcon::FileText,
-    }
-}
-
-fn framed(frame: gpui::Div, look: &FilesLook) -> gpui::Div {
-    match look.frame {
-        Frame::Ring(color) => frame.shadow(vec![BoxShadow {
-            color,
-            offset: point(px(0.), px(0.)),
-            blur_radius: px(0.),
-            spread_radius: px(1.),
-            inset: false,
-        }]),
-        Frame::Border { line, fill } => frame.border_1().border_color(line).bg(fill),
-    }
-}
-
-fn text_state(texts: &PhotoTexts, key: &str, failed: bool) -> AnyElement {
-    let selector = format!("photo-text-{key}");
-    div()
-        .id(SharedString::from(selector.clone()))
-        .debug_selector(move || selector.clone())
-        .role(if failed { Role::Alert } else { Role::Status })
-        .text_step(texts.size)
-        .text_color(texts.ink)
-        .child(if failed {
-            texts.failed.clone()
-        } else {
-            texts.loading.clone()
-        })
-        .into_any_element()
-}
-
-fn captioned(photo: AnyElement, caption: &Caption, file: &FileRef) -> AnyElement {
-    let selector = format!("caption-{}", file.key);
-    div()
-        .flex()
-        .flex_col()
-        .min_w_0()
-        .max_w_full()
-        .child(photo)
-        .child(
-            div()
-                .debug_selector(move || selector.clone())
-                .mt(caption.top)
-                .flex()
-                .min_w_0()
-                .items_center()
-                .gap(caption.gap)
-                .text_step(caption.size)
-                .text_color(caption.ink)
-                .child(div().min_w_0().truncate().child(file.name.clone()))
-                .child(div().flex_none().child(format_file_size(file.size))),
-        )
-        .into_any_element()
-}
-
 pub fn files(look: &FilesLook, files: &[File], variant: Variant, open: &OpenPhoto) -> gpui::Div {
-    let ready: Rc<[ViewerItem]> = files
-        .iter()
-        .filter_map(|file| match &file.photo {
-            Photo::Ready(image) => Some(ViewerItem::image(image.clone(), file.file.alt.clone())),
-            _ => None,
-        })
-        .collect();
-    let mut position = 0;
-    div()
-        .flex()
-        .flex_wrap()
-        .when(variant == Variant::Reply, |row| row.items_start())
-        .gap(look.gap)
-        .when(variant == Variant::Sent, |row| {
-            row.justify_end().max_w(relative(look.sent_share))
-        })
-        .children(files.iter().map(|file| {
-            let gallery = matches!(file.photo, Photo::Ready(_))
-                .then(|| {
-                    position += 1;
-                    Gallery::new(ready.clone(), position - 1)
-                })
-                .flatten();
-            div()
-                .flex()
-                .min_w_0()
-                .max_w_full()
-                .items_center()
-                .gap(look.mark_gap)
-                .child(view(look, file, variant, open, gallery))
-                .when(file.file.from_phone, |view| {
-                    view.child(
-                        div()
-                            .id(SharedString::from(format!("phone-{}", file.file.key)))
-                            .named(Role::Image, "From a phone")
-                            .flex()
-                            .flex_none()
-                            .child(Icon::new(
-                                LucideIcon::Smartphone,
-                                look.small_icon,
-                                look.ink3,
-                            )),
-                    )
-                })
-        }))
-}
-
-fn view(
-    look: &FilesLook,
-    file: &File,
-    variant: Variant,
-    open: &OpenPhoto,
-    gallery: Option<Gallery>,
-) -> AnyElement {
-    if let (Some(texts), Photo::Loading | Photo::Failed(_)) = (&look.texts, &file.photo) {
-        let failed = matches!(file.photo, Photo::Failed(_));
-        return text_state(texts, &file.file.key, failed);
-    }
-    let selector = format!("photo-{}", file.file.key);
-    let frame = framed(
-        div()
-            .debug_selector(move || selector.clone())
-            .flex_none()
-            .max_w_full()
-            .rounded(look.radius)
-            .overflow_hidden(),
-        look,
-    );
-    let frame = match variant {
-        Variant::Sent => frame
-            .w(look.sent.width)
-            .h(look.sent.height)
-            .flex()
-            .items_center()
-            .justify_center(),
-        Variant::Reply => frame,
-    };
-    match &file.photo {
-        Photo::Ready(decoded) => {
-            let image = img(ImageSource::Render(decoded.image.clone()));
-            let image = match variant {
-                Variant::Sent => image.size_full().object_fit(ObjectFit::Cover),
-                Variant::Reply => {
-                    let (width, height) = look.reply_size(decoded.width, decoded.height);
-                    image
-                        .w(px(width))
-                        .h(px(height))
-                        .max_w_full()
-                        .object_fit(ObjectFit::Contain)
-                }
-            };
-            let image = div()
-                .id(SharedString::from(format!("image-{}", file.file.key)))
-                .named(Role::Image, file.file.alt.clone())
-                .flex()
-                .max_w_full()
-                .when(variant == Variant::Sent, |image| image.size_full())
-                .child(image);
-            let open = open.clone();
-            let photo = frame
-                .id(SharedString::from(format!("open-{}", file.file.key)))
-                .named(Role::Button, format!("Open {} full screen", file.file.name))
-                .cursor(CursorStyle::PointingHand)
-                .when_some(gallery, |photo, gallery| {
-                    photo.on_click(move |_, window, cx| open(gallery.clone(), window, cx))
-                })
-                .child(image)
-                .into_any_element();
-            match &look.caption {
-                Some(caption) => captioned(photo, caption, &file.file),
-                None => photo,
-            }
-        }
-        Photo::Loading => frame
-            .id(SharedString::from(format!("loading-{}", file.file.key)))
-            .named(Role::Image, format!("Loading {}", file.file.name))
-            .bg(look.fill)
-            .child(Icon::new(LucideIcon::FileImage, look.icon, look.ink3))
-            .into_any_element(),
-        Photo::Chip => chip(look, &file.file, None),
-        Photo::Failed(error) => chip(look, &file.file, Some(error)),
-    }
-}
-
-fn chip(look: &FilesLook, file: &FileRef, failure: Option<&String>) -> AnyElement {
-    let selector = format!("file-{}", file.key);
-    let second = failure
-        .cloned()
-        .or_else(|| file.detail.clone())
-        .unwrap_or_else(|| attachment_meta(&file.name, file.size));
-    div()
-        .debug_selector(move || selector.clone())
-        .flex()
-        .flex_none()
-        .items_center()
-        .gap(look.chip_gap)
-        .h(look.chip.height)
-        .max_w(look.chip.width)
-        .pl((look.chip.height - look.chip_tile) / 2.)
-        .pr(look.chip_pad_right)
-        .rounded(look.radius)
-        .bg(look.fill)
-        .child(
-            div()
-                .flex()
-                .flex_none()
-                .items_center()
-                .justify_center()
-                .size(look.chip_tile)
-                .rounded(look.tile_radius)
-                .bg(look.tile_fill)
-                .child(Icon::new(
-                    glyph(attachment_category(&file.name, &file.mime_type)),
-                    look.icon,
-                    look.ink2,
-                )),
-        )
-        .child(
-            div()
-                .flex()
-                .flex_col()
-                .min_w_0()
-                .line_height(relative(look.chip_line))
-                .child(
-                    div()
-                        .truncate()
-                        .text_step(look.name_size)
-                        .font_weight(FontWeight::MEDIUM)
-                        .text_color(look.ink)
-                        .child(file.name.clone()),
-                )
-                .child(
-                    div()
-                        .text_step(look.meta_size)
-                        .text_color(look.ink3)
-                        .child(second),
-                ),
-        )
-        .into_any_element()
+    files_with_open(look, files, variant, open, None)
 }
 
 #[cfg(test)]
@@ -650,7 +412,7 @@ mod tests {
     use super::*;
     use crate::a11y::{Control, Tree};
     use crate::type_scale::{PX_11, PX_12};
-    use gpui::{Context, Render, TestAppContext, size};
+    use gpui::{Context, IntoElement, Render, TestAppContext, px, size};
     use std::cell::RefCell;
 
     #[gpui::test]

@@ -58,7 +58,7 @@ fn center(cx: &mut gpui::VisualTestContext) -> gpui::Point<gpui::Pixels> {
 }
 
 #[gpui::test]
-fn a_subagent_html_reference_reports_default_open_failure_without_opening_an_editor(
+fn a_subagent_html_reference_opens_in_app_preview_instead_of_launching_the_browser(
     cx: &mut gpui::TestAppContext,
 ) {
     let (_tab, seen, _runtime, cx) = reported_file(cx, None);
@@ -67,8 +67,8 @@ fn a_subagent_html_reference_reports_default_open_failure_without_opening_an_edi
     cx.run_until_parked();
     assert_eq!(
         *seen.borrow(),
-        [false],
-        "the parent receives a file-action failure, not editor navigation"
+        [true],
+        "local HTML opens in the app's isolated preview instead of launching an external browser"
     );
 }
 

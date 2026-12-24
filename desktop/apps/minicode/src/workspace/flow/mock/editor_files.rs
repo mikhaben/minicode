@@ -409,3 +409,161 @@ fn the_clock_preference_reaches_the_open_history_card(cx: &mut TestAppContext) {
         "the open card kept the 24-hour time after the 12-hour preference"
     );
 }
+
+#[gpui::test]
+fn opening_a_local_video_link_does_not_create_a_stray_text_error_tab(cx: &mut TestAppContext) {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    let Some((mut flow, root, _served)) = project(cx) else {
+        return;
+    };
+    let played = Rc::new(RefCell::new(Vec::<(String, &'static str, bool)>::new()));
+    let seen = played.clone();
+    flow.cx.update(|_, cx| {
+        cx.set_global(minicode_ui::video_player::VideoPlayerOverride(Rc::new(
+            move |_key, name, video, _| {
+                let local_file = matches!(
+                    video.source,
+                    minicode_ui::video_player::VideoSource::LocalFile { .. }
+                );
+                seen.borrow_mut()
+                    .push((name.to_owned(), video.mime, local_file));
+            },
+        )));
+    });
+    let dir = tempfile::tempdir().expect("temp video dir");
+    let video = dir.path().join("demo clip.mp4");
+    std::fs::write(&video, b"\0\0\0\x18ftypisom\0\0\x02\0isomiso2").expect("synthetic mp4");
+    let path = minicode_ui::code_block::CodePath {
+        path: video.to_string_lossy().into_owned(),
+        line: None,
+    };
+    flow.workspace.update_in(flow.cx, |workspace, window, cx| {
+        workspace.open_code_path(&path, root.clone(), window, cx)
+    });
+    flow.until("video link launches local file playback", |_, _| {
+        (played.borrow().len() == 1).then_some(())
+    });
+    assert_eq!(
+        played.borrow().as_slice(),
+        [("demo clip.mp4".to_owned(), "video/mp4", true)]
+    );
+    let tabs = flow.workspace.read_with(flow.cx, |workspace, _| {
+        files_in_workspace_tabs(workspace.decks.tabs())
+            .into_iter()
+            .map(|file| file.path.clone())
+            .collect::<Vec<_>>()
+    });
+    assert!(
+        tabs.is_empty(),
+        "opening a video must not create a stray text error tab: {tabs:?}"
+    );
+    flow.workspace.update_in(flow.cx, |workspace, window, cx| {
+        workspace.tree_event(
+            &TreeEvent::Open {
+                path: video.to_string_lossy().into_owned(),
+                pin: false,
+            },
+            window,
+            cx,
+        )
+    });
+    flow.until(
+        "Explorer click also launches local video playback",
+        |_, _| (played.borrow().len() == 2).then_some(()),
+    );
+    assert!(flow.workspace.read_with(flow.cx, |workspace, _| {
+        files_in_workspace_tabs(workspace.decks.tabs()).is_empty()
+    }));
+}
+
+#[gpui::test]
+fn auto_reveal_preference_reveals_local_dmg_only_on_explicit_open_and_never_on_restore(
+    cx: &mut TestAppContext,
+) {
+    use std::sync::Mutex;
+
+    let Some((mut flow, root, _served)) = project(cx) else {
+        return;
+    };
+    let revealed = Arc::new(Mutex::new(Vec::<std::path::PathBuf>::new()));
+    let sink = revealed.clone();
+    flow.cx.update(|_, cx| {
+        cx.set_global(minicode_ui::file_reveal::FileRevealOverride(Arc::new(
+            move |path| {
+                sink.lock().expect("revealed").push(path.to_path_buf());
+                Ok(())
+            },
+        )));
+    });
+    let dir = tempfile::tempdir().expect("temp binary dir");
+    let dmg = dir.path().join("installer.dmg");
+    let dmg_file = std::fs::File::create(&dmg).expect("create dmg");
+    dmg_file.set_len(9 * 1024 * 1024).expect("9 MiB sparse dmg");
+    let dmg_str = dmg.to_string_lossy().into_owned();
+
+    flow.workspace.update_in(flow.cx, |workspace, window, cx| {
+        workspace.tree_event(
+            &TreeEvent::Open {
+                path: dmg_str.clone(),
+                pin: false,
+            },
+            window,
+            cx,
+        )
+    });
+    let pane = flow.until(
+        "dmg opens unsupported binary state when setting is off",
+        |workspace, cx| {
+            let file = workspace.decks.active_file()?;
+            let (pane, _) = workspace.editors.get(&file.id)?;
+            pane.read(cx).is_unsupported_binary().then(|| pane.clone())
+        },
+    );
+    assert!(revealed.lock().expect("revealed").is_empty());
+    assert!(pane.read_with(flow.cx, |pane, _| pane.is_unsupported_binary()));
+
+    flow.cx.update(|_, cx| {
+        let mut local = cx
+            .try_global::<crate::settings::remaining::local::Local>()
+            .cloned()
+            .unwrap_or(crate::settings::remaining::local::Local {
+                notes: true,
+                sounds: false,
+                suppress_async_ask_notices: false,
+                reveal_unsupported_files: false,
+                quick_composer: false,
+                diff_viewer: "editor".into(),
+                follow_up: "queue".into(),
+                undo_send: false,
+            });
+        local.reveal_unsupported_files = true;
+        cx.set_global(local);
+    });
+    flow.workspace.update_in(flow.cx, |workspace, window, cx| {
+        workspace.sync_preview(window, cx);
+    });
+    flow.cx.run_until_parked();
+    assert!(
+        revealed.lock().expect("revealed").is_empty(),
+        "sync_preview/restore must never auto-reveal an already-open tab"
+    );
+
+    flow.workspace.update_in(flow.cx, |workspace, window, cx| {
+        workspace.open_code_path(
+            &minicode_ui::code_block::CodePath {
+                path: dmg_str.clone(),
+                line: None,
+            },
+            root.clone(),
+            window,
+            cx,
+        )
+    });
+    flow.until(
+        "explicit open reveals local dmg when setting is on",
+        |_, _| (revealed.lock().expect("revealed").len() == 1).then_some(()),
+    );
+    assert_eq!(revealed.lock().expect("revealed").as_slice(), [dmg]);
+}

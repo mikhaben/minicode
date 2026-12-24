@@ -242,6 +242,7 @@ fn turning_notes_off_keeps_the_first_rail_rows_measured_height_true(cx: &mut Tes
             diff_viewer: "editor".into(),
             follow_up: "steer".into(),
             undo_send: true,
+            reveal_unsupported_files: false,
         });
     });
     workspace.update(cx, |_, cx| cx.notify());

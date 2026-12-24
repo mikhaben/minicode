@@ -221,6 +221,7 @@ impl Render for General {
                 ))
             .child(SettingsGroup::new(super::look(cx)).title("Workspace").description("Project navigation and quick access.")
                 .row(super::toggle(&self.reveal,"notes", "Notes", prefs.notes, false, cx, |page, on, cx| page.flag(local::NOTES, on, cx)).description("A global markdown notebook on the project rail. Save a finished turn from the transcript, then mention it later with @note or add it to chat."))
+                .row(super::toggle(&self.reveal,"reveal-unsupported-files", "Reveal unsupported files automatically", prefs.reveal_unsupported_files, false, cx, |page, on, cx| page.flag(local::REVEAL_UNSUPPORTED_FILES, on, cx)).description(if cfg!(target_os = "macos") { "Automatically reveal unsupported local binary files in Finder when opened from chat or Explorer." } else { "Automatically reveal unsupported local binary files in your file manager when opened from chat or Explorer." }))
                 .when(cfg!(target_os = "macos"), |group| group.row(super::toggle(&self.reveal,"quick-composer", "Quick composer", prefs.quick_composer, false, cx, |page, on, cx| page.flag(local::QUICK_COMPOSER, on, cx)).description(format!("Press {shortcut} in any app to float a prompt over it and start a session without switching to Minicode. Change the shortcut in Keybindings. Return starts it in the background; ⌘Return starts it and brings the session forward.")))))
             .children(errors.into_iter().map(|error| super::error(error, cx)))
             .when(!data.failures.is_empty(), |body| body.child(minicode_ui::Button::secondary("retry-general", "Retry").disabled(!super::online(&data.machine,cx)).on_click(cx.listener(|page,_,_,cx|page.data.update(cx,|data,cx|data.watch(cx))))))
@@ -325,6 +326,38 @@ mod tests {
         assert_eq!(
             store.borrow().get(local::SUPPRESS_ASYNC_ASK_NOTICES),
             Some("0")
+        );
+    }
+
+    #[gpui::test]
+    fn reveal_unsupported_files_defaults_off_persists_and_is_searchable(cx: &mut TestAppContext) {
+        let fixture = Fixture::new(cx);
+        let store = cx.read(|cx| cx.global::<SettingsRuntime>().store.clone());
+        let (page, cx) =
+            cx.add_window_view(|_, cx| General::new(fixture.machine.clone(), store.clone(), cx));
+        until(cx, "app settings arrive", |cx| {
+            page.read(cx).data.read(cx).app_loaded
+        });
+        cx.run_until_parked();
+        assert!(!Local::load(&store).reveal_unsupported_files);
+        assert!(!cx.read(|cx| cx.global::<Local>().reveal_unsupported_files));
+        let toggle = cx
+            .debug_bounds("reveal-unsupported-files")
+            .expect("auto-reveal switch is rendered");
+        cx.simulate_click(toggle.center(), Modifiers::none());
+        cx.run_until_parked();
+        assert!(Local::load(&store).reveal_unsupported_files);
+        assert!(cx.read(|cx| cx.global::<Local>().reveal_unsupported_files));
+        assert_eq!(
+            store.borrow().get(local::REVEAL_UNSUPPORTED_FILES),
+            Some("1")
+        );
+        let results = crate::settings::search::search("dmg");
+        assert!(
+            results.iter().any(|result| {
+                result.page == "general" && result.setting == Some("reveal-unsupported-files")
+            }),
+            "dmg search must find reveal-unsupported-files: {results:?}"
         );
     }
 }
