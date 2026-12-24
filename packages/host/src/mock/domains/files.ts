@@ -135,7 +135,7 @@ export const filesDomain = {
       const limit = params.purpose === "preview" || params.purpose === "attach" || params.purpose === "media"
         ? READ_LIMITS[params.purpose]
         : undefined;
-      if (!limit) ctx.fail("bad_request", "purpose_unknown", `Unknown read purpose: ${params.purpose}`);
+      if (!limit) return ctx.fail("bad_request", "purpose_unknown", `Unknown read purpose: ${params.purpose}`);
       const total = size(found);
       checkLimit(limit.name, limit.max, total);
       const offset = params.offset ?? 0;
