@@ -36,7 +36,7 @@ export function Instructions({ text, expanded, onToggle }: { text: string; expan
       </View>
       {cut && <View style={styles.fade}>
         <LinearGradient colors={[`${hexColor(theme.bg)}00`, theme.bg]} style={StyleSheet.absoluteFill} />
-        <LinearGradient colors={['transparent', theme.fillSubtle]} style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={[`${hexColor(theme.fillSubtle)}00`, theme.fillSubtle]} style={StyleSheet.absoluteFill} />
       </View>}
     </View>
     {long && <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={onToggle} style={({ pressed }) => [styles.toggle, pressed && styles.pressed]}>

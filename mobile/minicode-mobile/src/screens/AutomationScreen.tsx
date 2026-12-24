@@ -142,8 +142,10 @@ function AutomationView({ machine, automation, navigation, error }: Props & { au
         <Instructions text={automation.prompt} expanded={expanded} onToggle={toggleInstructions} />
       </View>
       <Group>
-        <Row title="Model" value={[modelLabel(automation.model, automation.harness, catalog), effort].filter(Boolean).join(' · ')}
-          lead={<HarnessLogo harness={automation.harness} size={size.rowIcon} />} />
+        <Row title="Model" trailing={<View style={styles.model}>
+          <HarnessLogo harness={automation.harness} size={15} />
+          <Text numberOfLines={1} style={styles.modelName}>{[modelLabel(automation.model, automation.harness, catalog), effort].filter(Boolean).join(' · ')}</Text>
+        </View>} />
         <Row title="Access" value={RUNTIME_MODE_LABEL[access]} subtitle={access === 'full-access' ? UNATTENDED_FULL_ACCESS : undefined} />
         <Row title="Runs in" value={workingCopyText(automation)} />
         <Row title="Fallback models" wrap {...(fallbacks.length
@@ -209,5 +211,7 @@ const makeStyles = (theme: ThemeTokens) => StyleSheet.create({
   cron: { alignSelf: 'flex-start', marginTop: 4, paddingVertical: 3, paddingHorizontal: 7, borderRadius: radius.xs, backgroundColor: theme.fillControl },
   cronText: { color: theme.textSecondary, fontFamily: fontFamily.mono, fontSize: font.code },
   chevron: { alignSelf: 'center' },
+  model: { flexShrink: 1, maxWidth: '60%', flexDirection: 'row', alignItems: 'center', gap: 6 },
+  modelName: { flexShrink: 1, color: theme.textTertiary, fontSize: font.meta },
   pill: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
 });
