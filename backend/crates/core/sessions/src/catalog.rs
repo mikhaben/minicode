@@ -645,7 +645,7 @@ impl Catalogs {
                         return Some((id, Ok(value.clone()), false, version));
                     }
                     if let Some(error) = &entry.error
-                        && !held_by_accounts(error)
+                        && retry_due
                         && !force
                     {
                         log_served(id, "error", "stale_error_refresh", started);
@@ -781,6 +781,11 @@ impl Catalogs {
             .entries
             .get(&key)
             .map_or(0, |entry| entry.transient_failures);
+        let retry_at = state
+            .entries
+            .get(&key)
+            .filter(|entry| !entry.dirty && matches!(refresh, Refresh::Requested))
+            .and_then(|entry| entry.retry_at);
         let require_fresh = previous_error.as_ref().is_some_and(held_by_accounts);
         let served = if previous.is_some() {
             "stale_refresh"
@@ -803,7 +808,7 @@ impl Catalogs {
                 refreshing: Some(refreshing.clone()),
                 serial,
                 transient_failures: previous_failures,
-                retry_at: None,
+                retry_at,
             },
         );
         let catalogs = self.clone();
@@ -898,9 +903,7 @@ impl Catalogs {
                 version,
                 served,
             )
-        } else if let Some(previous_error) =
-            previous_error.filter(|_| !require_fresh && !matches!(refresh, Refresh::Scheduled))
-        {
+        } else if let Some(previous_error) = previous_error.filter(|_| retry_at.is_some()) {
             (
                 futures::future::ready(Err(previous_error)).boxed().shared(),
                 false,

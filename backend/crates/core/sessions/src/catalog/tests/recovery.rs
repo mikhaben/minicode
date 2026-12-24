@@ -8,6 +8,28 @@ fn transient(message: &str) -> BackendError {
 }
 
 #[tokio::test(start_paused = true)]
+async fn account_change_makes_cold_readers_wait_for_the_new_catalog_instead_of_an_old_error() {
+    for error in [
+        BackendError::new(ErrorCode::Unavailable, "not signed in"),
+        transient("timed out"),
+    ] {
+        let fx = Fixture::new();
+        fx.source.answer().send(Err(error)).unwrap();
+        assert!(fx.list().await.catalog.errors.contains_key(&HARNESS));
+        fx.accounts.publish(HARNESS);
+        let recovery = fx.source.answer();
+        let mut first = std::pin::pin!(fx.list());
+        let mut second = std::pin::pin!(fx.list());
+        assert!(poll!(&mut first).is_pending());
+        assert!(poll!(&mut second).is_pending());
+        assert_eq!(fx.calls(), 2);
+        recovery.send(Ok(found("signed-in"))).unwrap();
+        assert_model(&first.await, "signed-in");
+        assert_model(&second.await, "signed-in");
+    }
+}
+
+#[tokio::test(start_paused = true)]
 async fn transient_discovery_failure_reprobes_after_backoff_without_blocking_healthy_providers() {
     let failed = Fixture::new();
     let healthy = Fixture::new();

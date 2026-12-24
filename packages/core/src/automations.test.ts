@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { configureHost } from "@minicode/host";
+import type { TurnFallback } from "@minicode/protocol";
 import { createMockHost, createManualScheduler } from "@minicode/host/mock";
 import { createWireValidator } from "@minicode/host/testing";
 import {
@@ -203,7 +204,7 @@ describe("automation run display", () => {
   // Model-fallback plan D398. Defects: run history naming the automation's model for a run another model finished, or a line on a run that never switched.
   it("names the model that finished a run that fell back, and why", () => {
     const model = (id: string, name: string) => ({ harness: "claude", id, name });
-    const fallback = (from: ReturnType<typeof model>, to: ReturnType<typeof model>, reason: "overloaded" | "usageLimit") =>
+    const fallback = (from: ReturnType<typeof model>, to: ReturnType<typeof model>, reason: TurnFallback["reason"]) =>
       ({ reason, from, to, continuedAs: "block" });
     const sonnet = model("claude:sonnet-5", "Claude Sonnet 5");
     const haiku = model("claude:haiku-5-5", "Claude Haiku 5.5");

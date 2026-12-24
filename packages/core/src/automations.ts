@@ -158,10 +158,6 @@ export type AutomationRun = {
   messageId?: WireRun["messageId"];
 };
 
-/**
- * What a run's fallbacks say (model-fallback plan D398): the model that finished it and why the
- * model before it couldn't, or `undefined` when it ran on its own model.
- */
 export function automationRunFallbackLine(run: Pick<AutomationRun, "fallbacks">): string | undefined {
   const fallbacks = run.fallbacks ?? [];
   const last = fallbacks[fallbacks.length - 1];
