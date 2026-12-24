@@ -5690,10 +5690,10 @@ export type ReadBytesParams = {
 };
 
 /**
- * Which size limit a read is held to. A purpose a newer client names decodes as `unknown` and
- * fails `bad_request` with reason `purpose_unknown`.
+ * Which size limit a read is held to (`preview`, `attach` or `media`). A purpose a newer
+ * client names decodes as `unknown` and fails `bad_request` with reason `purpose_unknown`.
  */
-export type ReadPurpose = ("preview" | "attach" | "unknown");
+export type ReadPurpose = ("preview" | "attach" | "media" | "unknown");
 
 export type ReasoningBlock = {
   "id": string;

@@ -103,12 +103,16 @@ pub struct FileText {
     pub content: String,
 }
 
-/// `files.readBytes`: a range of a file's bytes, for a preview or an inline attachment. The
-/// file's size is checked against the purpose's limit first: 25 MiB for `preview`
-/// (`max_preview_bytes`), 20 MiB for `attach` (`max_attachment_embed_bytes`). A chunk holds at
-/// most 512 KiB; every chunk but the last is a multiple of 3 bytes, so the base64 of the chunks
-/// joins into the file's. Fails `bad_request` with reason `not_a_file`, `offset_past_end` when
-/// `offset` is past the file's size, or `outside_folder` when the file isn't inside `within`.
+/// `files.readBytes`: a range of a file's bytes, for a preview, an inline attachment or an
+/// explicit large media preview. The file's size is checked against the purpose's limit first:
+/// 25 MiB for `preview` (`max_preview_bytes`), 20 MiB for `attach`
+/// (`max_attachment_embed_bytes`), or 256 MiB for `media` (`max_media_bytes`, a bounded size
+/// class matching the phone temporary media cache budget; it enforces the same permissions and
+/// `within` checks and does not assert file type). A chunk holds at most 512 KiB; every chunk
+/// but the last is a multiple of 3 bytes, so the base64 of the chunks joins into the file's.
+/// Fails `bad_request` with reason `not_a_file`, `offset_past_end` when `offset` is past the
+/// file's size, `purpose_unknown` for an unknown purpose, or `outside_folder` when the file
+/// isn't inside `within`.
 pub struct FilesReadBytes;
 
 impl Method for FilesReadBytes {
@@ -133,13 +137,14 @@ pub struct ReadBytesParams {
     pub within: Option<String>,
 }
 
-/// Which size limit a read is held to. A purpose a newer client names decodes as `unknown` and
-/// fails `bad_request` with reason `purpose_unknown`.
+/// Which size limit a read is held to (`preview`, `attach` or `media`). A purpose a newer
+/// client names decodes as `unknown` and fails `bad_request` with reason `purpose_unknown`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum ReadPurpose {
     Preview,
     Attach,
+    Media,
     #[serde(other)]
     Unknown,
 }

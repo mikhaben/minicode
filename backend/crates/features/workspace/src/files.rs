@@ -189,10 +189,11 @@ impl FilesService {
         let limit = match purpose {
             ReadPurpose::Preview => &read::PREVIEW,
             ReadPurpose::Attach => &read::ATTACH,
+            ReadPurpose::Media => &read::MEDIA,
             ReadPurpose::Unknown => {
                 return Err(FilesError::refused(
                     "purpose_unknown",
-                    "purpose must be preview or attach",
+                    "purpose must be preview, attach or media",
                 ));
             }
         };
