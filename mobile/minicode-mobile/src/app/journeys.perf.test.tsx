@@ -226,8 +226,8 @@ test.each([false, true])('streaming a chat visits historical block ids once duri
   expect(after.revision).toBe(value.revision + STEPS);
   expect(after.session.blocks).toHaveLength(before.length);
   expect(after.session.blocks?.[0]).toBe(before[0]);
-  expect(after.session.blocks?.at(-1)?.text).toBe(text);
-  expect(before.at(-1)?.text).toBe('');
+  expect(after.session.blocks?.at(-1)).toMatchObject({ role: 'assistant', text });
+  expect(before.at(-1)).toMatchObject({ role: 'assistant', text: '' });
   expect(screen.getByTestId('turn:agent:paged-ask-live')).toBe(liveReply);
   expect(within(liveReply).getByText(/^Paragraph 12\./)).toBeOnTheScreen();
   expect(syncIds).toBeLessThanOrEqual(before.length - 2);

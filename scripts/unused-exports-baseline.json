@@ -56,9 +56,7 @@
     "skipped"
   ],
   "mobile/minicode-mobile/src/testing/fakeFileSystem.ts": [
-    "Directory",
     "EncodingType",
-    "File",
     "Paths"
   ],
   "scripts/eslint-standards.cjs": [
@@ -97,14 +95,7 @@
     "FLUSH_MS",
     "PROJECT",
     "STREAM_TEXT",
-    "launchJourney",
-    "longChat",
-    "longSession",
-    "nextSummary",
-    "startTurn",
-    "streamChunks",
-    "streamReply",
-    "summaryOf"
+    "startTurn"
   ],
   "mobile/minicode-mobile/src/chat/agentBubbleModel.ts": [
     "dockTop",
