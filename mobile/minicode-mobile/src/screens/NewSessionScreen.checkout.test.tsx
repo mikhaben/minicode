@@ -237,7 +237,7 @@ test('an uncertain sessions.create locks Run in to its submitted checkout and Re
   expect(creates(world)[0]?.autoWorktreeBranch).toBe(worktreeCreates(world)[0]!.branch);
 });
 
-test('switching from New worktree to Project folder after an uncertain worktrees.create sends cleanly into Project folder without stale worktree removal on Undo', async () => {
+test('switching from New worktree to Project folder after an uncertain worktrees.create warns once naming the branch without deleting it and sends cleanly into Project folder', async () => {
   updatePrefs({ undoSend: true });
   let loseWorktree = true;
   const world = await launch({
@@ -253,10 +253,24 @@ test('switching from New worktree to Project folder after an uncertain worktrees
   await openNew(world);
   await chooseProject(world, 'minicode');
   await chooseRunIn(world, 'New worktree');
+  await chooseRunIn(world, 'Project folder');
+  expect(screen.queryByText(/may still be on Demo/)).not.toBeOnTheScreen();
+
+  await chooseRunIn(world, 'New worktree');
   await send(world, 'Fallback to folder');
   expect(worktreeCreates(world)).toHaveLength(1);
+  const branch = worktreeCreates(world)[0]!.branch;
 
   await chooseRunIn(world, 'Project folder');
+  expect(screen.getByText(`Worktree ${branch} may still be on Demo.`)).toBeOnTheScreen();
+  expect(worktreeRemovals(world)).toEqual([]);
+
+  await act(async () => { jest.advanceTimersByTime(2000); });
+  expect(screen.queryByText(`Worktree ${branch} may still be on Demo.`)).not.toBeOnTheScreen();
+  await chooseRunIn(world, 'New worktree');
+  await chooseRunIn(world, 'Project folder');
+  expect(screen.queryByText(`Worktree ${branch} may still be on Demo.`)).not.toBeOnTheScreen();
+
   await fireEvent.press(screen.getByRole('button', { name: 'Send' }));
   await settle(world.scheduler);
   expect(worktreeCreates(world)).toHaveLength(1);
@@ -279,9 +293,18 @@ test('open keyboard lifts the content frame above the keyboard and long selector
     const world = await launch({ gateway: true, machineName: longMachine });
     await openNew(world);
     const area = screen.getByTestId('new-session-area');
-    expect(StyleSheet.flatten(area.props.style).bottom).toBeGreaterThan(250);
+    const baseBottom = StyleSheet.flatten(area.props.style).bottom as number;
+    expect(baseBottom).toBeGreaterThan(250);
+    await fireEvent(screen.getByLabelText('Message'), 'focus', { nativeEvent: {} });
+    await fireEvent.changeText(screen.getByLabelText('Message'), 'Typed draft');
+    expect(StyleSheet.flatten(screen.getByTestId('new-session-area').props.style).bottom).toBe(baseBottom + 42);
+    await fireEvent(screen.getByLabelText('Message'), 'blur', { nativeEvent: {} });
+    expect(StyleSheet.flatten(screen.getByTestId('new-session-area').props.style).bottom).toBe(baseBottom);
+    const titleText = screen.getByText('Machine');
+    expect(StyleSheet.flatten(titleText.props.style).flexShrink).toBe(0);
     const valueText = screen.getByText(longMachine);
     expect(valueText.props.numberOfLines).toBe(1);
+    expect(StyleSheet.flatten(valueText.props.style)).toMatchObject({ flex: 1, minWidth: 0, textAlign: 'right' });
   } finally {
     spy.mockRestore();
   }

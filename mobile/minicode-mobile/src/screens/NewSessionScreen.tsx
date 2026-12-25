@@ -6,7 +6,7 @@ import { KeyboardStickyView, useKeyboardState, useReanimatedKeyboardAnimation } 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
 import { automationOutgoingText, harnessTitle, hasMachineChoice, isListedProject, mcpContextText, projectModelSettings, projectOnMachine, resolveModelAvailability, taggedMcpServers, type AccessMode, type EffectiveModel } from '@minicode/core';
-import type { ThemeTokens } from '@minicode/theme';
+import { OPACITY, type ThemeTokens } from '@minicode/theme';
 import { host } from '@minicode/host';
 import type { GitBranches, HostProject, SessionSendParams } from '@minicode/protocol';
 import { userBubbleWidth } from '@minicode/ui-native';
@@ -47,7 +47,6 @@ import { MachineIcon } from '../ui/MachineIcon';
 import { useConnectionBanner, useConnectionBannerHeight } from '../ui/ConnectionBanner';
 import { ProjectMark } from '../ui/ProjectMark';
 import { PageHeader, useScreenInsets } from '../ui/PageHeader';
-import { Row } from '../ui/Row';
 import { StateView } from '../ui/StateView';
 import { toast } from '../ui/Toast';
 import { composerContextStyles } from '../ui/composerContextStyles';
@@ -119,7 +118,7 @@ const CHECKOUT_CHOICES = [
 ] as const;
 
 const HERO_MARK = 40;
-const FLOATING_PILL_CLEARANCE = 50;
+const FLOATING_PILL_CLEARANCE = 42;
 
 function checkoutLabel(checkout: DraftCheckout): string {
   return checkout === 'worktree' ? 'New worktree' : 'Project folder';
@@ -199,6 +198,7 @@ function NewSession({ project, machineKey, prefill, onProject, onMachine, onCrea
   const checkoutOverride = draft.newSession?.checkout;
   const checkout: DraftCheckout = repo === false ? 'current' : (lockedCheckout ?? checkoutOverride ?? saved.checkout);
   const checkoutDisabled = creating || unresolvedCreate;
+  const warnedWorktreeBranch = useRef<string | undefined>(undefined);
   const live = useRef(true);
   useEffect(() => {
     live.current = true;
@@ -294,6 +294,11 @@ function NewSession({ project, machineKey, prefill, onProject, onMachine, onCrea
     if (!live.current || (picked !== 'current' && picked !== 'worktree')) return;
     const current = client.getSnapshot();
     if (current.dispatching.has(createKey) || unresolved(current.operations.get(createKey))) return;
+    const uncertainBranch = current.drafts.get(key)?.worktree?.branch;
+    if (checkout === 'worktree' && picked === 'current' && uncertainBranch && warnedWorktreeBranch.current !== uncertainBranch) {
+      warnedWorktreeBranch.current = uncertainBranch;
+      toast({ text: `Worktree ${uncertainBranch} may still be on ${machineName}.` });
+    }
     client.setNewSessionCheckout(key, picked);
   }
   function choose(next: EffectiveModel) {
@@ -344,14 +349,20 @@ function NewSession({ project, machineKey, prefill, onProject, onMachine, onCrea
   const keyboardOffset = floatBottom(insets) - space.bottom;
   const keyboard = useReanimatedKeyboardAnimation();
   const keyboardVisible = useKeyboardState(state => state.isVisible);
+  const floatingOffset = !first && floatingAboveDock ? FLOATING_PILL_CLEARANCE : 0;
   const areaBottom = useAnimatedStyle(() => ({
-    bottom: dock + Math.max(0, -keyboard.height.value - keyboard.progress.value * keyboardOffset),
-  }), [dock, keyboardOffset, keyboard]);
+    bottom: dock + floatingOffset + Math.max(0, -keyboard.height.value - keyboard.progress.value * keyboardOffset),
+  }), [dock, floatingOffset, keyboardOffset, keyboard]);
   const scrollRef = useRef<ScrollView>(null);
-  useEffect(() => {
+  const alignBottom = useCallback(() => {
     if (!keyboardVisible || first) return;
     scrollRef.current?.scrollToEnd({ animated: false });
-  }, [keyboardVisible, dock, floatingAboveDock, first]);
+  }, [keyboardVisible, first]);
+  useEffect(() => {
+    if (first) return;
+    if (keyboardVisible) scrollRef.current?.scrollToEnd({ animated: false });
+    else scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, [keyboardVisible, dock, floatingOffset, first]);
   useConnectionBanner([machineKey]);
   return <CommandKindsContext.Provider value={commandKinds}><View style={styles.screen}>
     {/* Free space: a tap here puts the keyboard away (owner, 2026-10-13); the buttons inside keep their taps. */}
@@ -360,7 +371,8 @@ function NewSession({ project, machineKey, prefill, onProject, onMachine, onCrea
         <View testID="first-bubble" style={[styles.firstBubble, { maxWidth: userBubbleWidth(first.block.text) }]}><UserBubble machineKey={machineKey} block={first.block} /></View>
         {config && <ChatModelsContext.Provider value={catalog}><TurnLine turn={sentReply(first, config.harness, config.model)} /></ChatModelsContext.Provider>}
       </View> : <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" showsVerticalScrollIndicator={false}
-        style={styles.scroll} contentContainerStyle={[styles.scrollContent, { paddingTop: space.header + bannerClearance, paddingBottom: floatingAboveDock ? FLOATING_PILL_CLEARANCE : space.md }]}>
+        onLayout={alignBottom} onContentSizeChange={alignBottom}
+        style={styles.scroll} contentContainerStyle={[styles.scrollContent, { paddingTop: space.header + bannerClearance, paddingBottom: space.md }]}>
         <Pressable testID="new-session-space" accessible={false} onPress={() => Keyboard.dismiss()} style={styles.body}>
           <View style={styles.hero}>
             <ProjectMark project={{ cwd: project.cwd, machine: machineKey }} size={HERO_MARK} />
@@ -374,15 +386,17 @@ function NewSession({ project, machineKey, prefill, onProject, onMachine, onCrea
           </View>
           <View testID="new-session-selectors" style={styles.selectors}>
             <SelectorGroup>
-              {hasMachineChoice(environments) ? <Row title="Machine" value={machineName}
+              {hasMachineChoice(environments) ? <SelectorRow title="Machine" value={machineName}
                 lead={<MachineIcon machineKey={machineKey} size={size.rowIcon} color={theme.textTertiary} />}
-                chevron disabled={creating} accessibilityLabel={`Machine: ${machineName}`}
+                disabled={creating} accessibilityLabel={`Machine: ${machineName}`}
                 onPress={() => { void pickMachine(); }} /> : null}
-              <Row title="Project" value={project.name} icon="folder" chevron disabled={creating}
-                accessibilityLabel={`Project: ${project.name}`}
+              <SelectorRow title="Project" value={project.name}
+                lead={<Icon name="folder" size={size.rowIcon} color={theme.textTertiary} />}
+                disabled={creating} accessibilityLabel={`Project: ${project.name}`}
                 onPress={() => { void pickProject(); }} />
-              {repo === true ? <Row title="Run in" value={checkoutLabel(checkout)} icon="branch" chevron disabled={checkoutDisabled}
-                accessibilityLabel={`Run in: ${checkoutLabel(checkout)}`}
+              {repo === true ? <SelectorRow title="Run in" value={checkoutLabel(checkout)}
+                lead={<Icon name="branch" size={size.rowIcon} color={theme.textTertiary} />}
+                disabled={checkoutDisabled} accessibilityLabel={`Run in: ${checkoutLabel(checkout)}`}
                 onPress={() => { void pickCheckout(); }} /> : null}
             </SelectorGroup>
           </View>
@@ -426,6 +440,20 @@ function SelectorGroup({ children }: { children: ReactNode }) {
   </View>;
 }
 
+function SelectorRow({ lead, title, value, accessibilityLabel, disabled = false, onPress }: {
+  lead: ReactNode; title: string; value: string; accessibilityLabel: string; disabled?: boolean; onPress: () => void;
+}) {
+  const styles = useStyles(makeStyles);
+  const theme = useTheme();
+  return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
+    style={({ pressed }) => [styles.selectorRow, pressed && styles.selectorPressed, disabled && styles.selectorDisabled]}>
+    <View style={styles.selectorIcon}>{lead}</View>
+    <Text numberOfLines={1} style={styles.selectorTitle}>{title}</Text>
+    <Text numberOfLines={1} style={styles.selectorValue}>{value}</Text>
+    <Icon name="right" size={14} color={theme.textFaint} />
+  </Pressable>;
+}
+
 function CtxButton({ lead, label, accessibilityLabel, disabled = false, onPress }: { lead: ReactNode; label: string; accessibilityLabel: string; disabled?: boolean; onPress: () => void }) {
   const styles = useStyles(makeStyles);
   return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={styles.ctxButton}>
@@ -452,7 +480,13 @@ const makeStyles = (theme: ThemeTokens) => StyleSheet.create({
   status: { alignSelf: 'stretch', marginHorizontal: -space.page },
   selectors: { paddingHorizontal: space.md },
   group: { borderRadius: radius.lg, backgroundColor: theme.fillSubtle, overflow: 'hidden' },
-  divider: { height: StyleSheet.hairlineWidth, marginLeft: 48, marginRight: 14, backgroundColor: theme.strokeSeparator },
+  divider: { height: 1, marginLeft: 48, marginRight: 14, backgroundColor: theme.strokeSeparator },
+  selectorRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: size.groupRow, paddingVertical: 10, paddingHorizontal: 14 },
+  selectorPressed: { backgroundColor: theme.fillHover },
+  selectorDisabled: { opacity: OPACITY.disabled },
+  selectorIcon: { width: 22, height: 22, alignItems: 'center', justifyContent: 'center' },
+  selectorTitle: { flexShrink: 0, color: theme.text, fontSize: font.body, fontWeight: '500' },
+  selectorValue: { flex: 1, minWidth: 0, textAlign: 'right', color: theme.textTertiary, fontSize: font.meta },
   dock: { position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 10 },
   dockContent: { paddingHorizontal: 12, zIndex: 9 },
   ctxPressed: { color: theme.text },
