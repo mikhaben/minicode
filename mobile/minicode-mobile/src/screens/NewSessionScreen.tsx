@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Keyboard, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Children, Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Keyboard, Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { KeyboardStickyView } from 'react-native-keyboard-controller';
+import Animated, { useAnimatedStyle } from 'react-native-reanimated';
+import { KeyboardStickyView, useKeyboardState, useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
 import { automationOutgoingText, harnessTitle, hasMachineChoice, isListedProject, mcpContextText, projectModelSettings, projectOnMachine, resolveModelAvailability, taggedMcpServers, type AccessMode, type EffectiveModel } from '@minicode/core';
@@ -21,7 +22,7 @@ import { sentReply, sentTurn } from '../chat/turns';
 import { ChatModelsContext } from '../chat/chatContext';
 import { TurnLine } from '../chat/TurnLine';
 import { leadingSlash, SlashSuggestions } from '../chat/SlashSuggestions';
-import { draftKey, emptyDraft, operationKey, unresolved, type Draft } from '../data/commands';
+import { draftKey, emptyDraft, operationKey, unresolved, type Draft, type DraftCheckout } from '../data/commands';
 import { machineState, useConnection, useMachines, useMachineState, type MachineKey, UNREACHABLE, unreachableAddText } from '../data/machines';
 import { useSavedMachines } from '../data/machineList';
 import { machineConnection } from '../app/hostRuntime';
@@ -34,7 +35,7 @@ import { createParams, isRepository, modelKey, newSessionReads, newWorktree } fr
 import { CommandKindsContext, useCommandKindsStore } from '../chat/CommandKinds';
 import { openSheet, openSheetUntilClosed } from '../sheets/sheetContext';
 import { font, radius, size, space } from '../theme/type';
-import { useStyles } from '../theme/ThemeProvider';
+import { useStyles, useTheme } from '../theme/ThemeProvider';
 import { BlurBand } from '../ui/BlurBand';
 import { EmptyState } from '../ui/EmptyState';
 import { floatBottom } from '../ui/Fab';
@@ -43,9 +44,10 @@ import { Icon } from '../ui/Icon';
 import { LegacyPage } from '../ui/LegacyPage';
 import { LoadingState } from '../ui/LoadingState';
 import { MachineIcon } from '../ui/MachineIcon';
-import { useConnectionBanner } from '../ui/ConnectionBanner';
+import { useConnectionBanner, useConnectionBannerHeight } from '../ui/ConnectionBanner';
 import { ProjectMark } from '../ui/ProjectMark';
 import { PageHeader, useScreenInsets } from '../ui/PageHeader';
+import { Row } from '../ui/Row';
 import { StateView } from '../ui/StateView';
 import { toast } from '../ui/Toast';
 import { composerContextStyles } from '../ui/composerContextStyles';
@@ -111,11 +113,24 @@ function useReads(machineKey: MachineKey, project: HostProject, online: boolean)
   return { ...reads, models, repo: reads.branches && isRepository(reads.branches), retryBranches: () => setRound(value => value + 1) };
 }
 
+const CHECKOUT_CHOICES = [
+  { value: 'current', label: 'Project folder' },
+  { value: 'worktree', label: 'New worktree' },
+] as const;
+
+const HERO_MARK = 40;
+const FLOATING_PILL_CLEARANCE = 50;
+
+function checkoutLabel(checkout: DraftCheckout): string {
+  return checkout === 'worktree' ? 'New worktree' : 'Project folder';
+}
+
 function NewSession({ project, machineKey, prefill, onProject, onMachine, onCreated, navigation }: {
   project: HostProject; machineKey: MachineKey; prefill: Routes['NewSession']['prefill']; onProject: (projectId: string) => void; onMachine: (machine: MachineKey) => void; onCreated: (sessionId: string, project: HostProject) => void;
   navigation: NativeStackNavigationProp<Routes>;
 }) {
   const styles = useStyles(makeStyles);
+  const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { client, snapshot } = useClient();
   const connection = useConnection(machineKey);
@@ -151,7 +166,7 @@ function NewSession({ project, machineKey, prefill, onProject, onMachine, onCrea
   const catalog = retained(reads.models.state);
   const remember = useLastUsedPick(machineKey);
   const rememberAccess = useLastAccessPick(machineKey);
-  const [picks, setPicks] = useState<EffectiveModel[]>(() => draft.newSession ? [{ ...draft.newSession.config, runtimeMode: draft.newSession.config.runtimeMode as AccessMode }] : []);
+  const [picks, setPicks] = useState<EffectiveModel[]>(() => draft.newSession?.config ? [{ ...draft.newSession.config, runtimeMode: draft.newSession.config.runtimeMode as AccessMode }] : []);
   const { decision: resolved, preferred } = useNewChat(machineKey, reads.models.facts, picks);
   const effective = resolved.kind === 'chosen' ? resolved.effective : undefined;
   const substitute = !!preferred && resolved.kind === 'chosen' && resolved.source !== 'preferred';
@@ -161,7 +176,6 @@ function NewSession({ project, machineKey, prefill, onProject, onMachine, onCrea
   const config = effective && tuned && optionModel ? { ...effective, modelSettings: projectModelSettings(optionModel.settings ?? [], tuned) } : effective;
   const access = useHarnessAccess(machineKey, config?.harness, config?.runtimeMode ?? 'supervised');
   const { repo } = reads;
-  const checkout = repo === false ? 'current' : saved.checkout;
   // Operator before the first message, so the machine creates the chat in it (D249): turning it
   // on or off asks first, as in a started chat (D107).
   const [operator, setOperator] = useState(() => draft.newSession?.operator ?? false);
@@ -177,12 +191,32 @@ function NewSession({ project, machineKey, prefill, onProject, onMachine, onCrea
   const creating = !!handedOff;
   const away = creating;
   const first = handedOff && sentTurn(handedOff.commandId, handedOff.message);
+  const operation = snapshot.operations.get(createKey);
+  const unresolvedCreate = unresolved(operation);
+  const lockedCheckout: DraftCheckout | undefined = unresolvedCreate && operation && 'command' in operation && operation.command.method === 'sessions.create'
+    ? (operation.command.params.autoWorktreeBranch ? 'worktree' : 'current')
+    : handedOff?.draft.newSession?.checkout;
+  const checkoutOverride = draft.newSession?.checkout;
+  const checkout: DraftCheckout = repo === false ? 'current' : (lockedCheckout ?? checkoutOverride ?? saved.checkout);
+  const checkoutDisabled = creating || unresolvedCreate;
   const live = useRef(true);
-  useEffect(() => () => { live.current = false; }, []);
+  useEffect(() => {
+    live.current = true;
+    return () => {
+      live.current = false;
+      const current = client.getSnapshot();
+      const latest = current.drafts.get(key);
+      if (!latest?.newSession?.checkout) return;
+      const hasDraft = latest.text.length > 0 || latest.attachments.length > 0 || latest.noteCard !== undefined || !!latest.objectives?.length;
+      if (!hasDraft && !latest.worktree && !current.dispatching.has(createKey) && !unresolved(current.operations.get(createKey))) {
+        client.setNewSessionCheckout(key, undefined);
+      }
+    };
+  }, [client, key, createKey]);
 
   const filled = !!draft.text.trim() || uploads.items.length > 0 || !!draft.noteCard;
   const ready = !!config && reads.models.state.kind === 'ready' && repo !== undefined && !reads.branchError;
-  const sendDisabled = !online || !filled || !ready || uploads.pending || creating || unresolved(snapshot.operations.get(createKey));
+  const sendDisabled = !online || !filled || !ready || uploads.pending || creating || unresolvedCreate;
 
   function create() {
     if (!config || !ready || !online) return;
@@ -196,16 +230,21 @@ function NewSession({ project, machineKey, prefill, onProject, onMachine, onCrea
     const restored = picks[0] ?? (operator ? preferred ? {
       harness: preferred.harness, model: preferred.model ?? '', modelSettings: { ...preferred.modelSettings }, runtimeMode: preferred.runtimeMode ?? 'supervised',
     } : config : undefined);
+    const selectedCheckout = checkout;
+    const preservedCheckout = submitted.newSession?.checkout;
+    const nextNewSession = restored || operator || preservedCheckout !== undefined
+      ? { ...(restored ? { config: restored } : {}), operator, ...(preservedCheckout !== undefined ? { checkout: preservedCheckout } : {}) }
+      : undefined;
     const staged = client.stageSend(createKey, {
-      machine: machineKey, draftKey: key, draft: { ...submitted, newSession: restored ? { config: restored, operator } : undefined }, message,
-      dispatch: commandId => dispatchCreate(commandId, config, submitted, message),
+      machine: machineKey, draftKey: key, draft: { ...submitted, ...(nextNewSession ? { newSession: nextNewSession } : {}) }, message,
+      dispatch: commandId => dispatchCreate(commandId, config, submitted, message, selectedCheckout),
     });
     if (staged) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   }
-  async function dispatchCreate(commandId: string, selectedConfig: SessionConfig, submitted: Draft, message: SessionSendParams) {
+  async function dispatchCreate(commandId: string, selectedConfig: SessionConfig, submitted: Draft, message: SessionSendParams, selectedCheckout: DraftCheckout) {
     try {
       const startBranch = submitted.worktree?.base ?? reads.branches?.current;
-      const worktree = checkout === 'worktree' ? await newWorktree(client, key, { projectId: project.id, ...(startBranch ? { base: startBranch } : {}), env: machineKey }) : undefined;
+      const worktree = selectedCheckout === 'worktree' ? await newWorktree(client, key, { projectId: project.id, ...(startBranch ? { base: startBranch } : {}), env: machineKey }) : undefined;
       const worktreeCwd = worktree?.path ?? project.cwd;
       const params = createParams({
         projectId: project.id, config: selectedConfig, worktreeCwd, ...(worktree ? { autoWorktreeBranch: worktree.branch } : {}), operator,
@@ -249,6 +288,14 @@ function NewSession({ project, machineKey, prefill, onProject, onMachine, onCrea
     const choice = await openSheet('machine-pick', { selected: machineKey, connected: true });
     if (choice && choice !== machineKey) onMachine(choice);
   }
+  async function pickCheckout() {
+    if (repo !== true || checkoutDisabled) return;
+    const picked = await openSheet('worktree-choice', { title: 'Run in', choices: CHECKOUT_CHOICES, selected: checkout });
+    if (!live.current || (picked !== 'current' && picked !== 'worktree')) return;
+    const current = client.getSnapshot();
+    if (current.dispatching.has(createKey) || unresolved(current.operations.get(createKey))) return;
+    client.setNewSessionCheckout(key, picked);
+  }
   function choose(next: EffectiveModel) {
     const same = (pick: Omit<SessionConfig, 'runtimeMode'>) => pick.harness === next.harness && pick.model === next.model;
     setSettings(previousSettings => ({ ...previousSettings, [modelKey({ harness: next.harness, id: next.model })]: next.modelSettings }));
@@ -289,29 +336,61 @@ function NewSession({ project, machineKey, prefill, onProject, onMachine, onCrea
   const typing = !away && focused;
   const slashing = typing && leadingSlash(draft.text, draft.selection);
   const clearing = typing && !slashing && draft.text !== '';
+  const floatingAboveDock = slashing || (clearing && !clearFit.fits);
   const onDock = useCallback((event: LayoutChangeEvent) => setDock(event.nativeEvent.layout.height), []);
-  const { top } = useScreenInsets();
+  const { header } = useScreenInsets();
+  const bannerHeight = useConnectionBannerHeight();
+  const bannerClearance = bannerHeight > 0 ? bannerHeight + space.sm : 0;
+  const keyboardOffset = floatBottom(insets) - space.bottom;
+  const keyboard = useReanimatedKeyboardAnimation();
+  const keyboardVisible = useKeyboardState(state => state.isVisible);
+  const areaBottom = useAnimatedStyle(() => ({
+    bottom: dock + Math.max(0, -keyboard.height.value - keyboard.progress.value * keyboardOffset),
+  }), [dock, keyboardOffset, keyboard]);
+  const scrollRef = useRef<ScrollView>(null);
+  useEffect(() => {
+    if (!keyboardVisible || first) return;
+    scrollRef.current?.scrollToEnd({ animated: false });
+  }, [keyboardVisible, dock, floatingAboveDock, first]);
   useConnectionBanner([machineKey]);
   return <CommandKindsContext.Provider value={commandKinds}><View style={styles.screen}>
     {/* Free space: a tap here puts the keyboard away (owner, 2026-10-13); the buttons inside keep their taps. */}
-    <View style={[styles.area, { top, bottom: dock }]}>
+    <Animated.View testID="new-session-area" style={[styles.area, { top: header }, areaBottom]}>
       {first ? <View testID={`turn:${first.id}`} style={styles.firstMessage}>
         <View testID="first-bubble" style={[styles.firstBubble, { maxWidth: userBubbleWidth(first.block.text) }]}><UserBubble machineKey={machineKey} block={first.block} /></View>
         {config && <ChatModelsContext.Provider value={catalog}><TurnLine turn={sentReply(first, config.harness, config.model)} /></ChatModelsContext.Provider>}
-      </View> : <Pressable testID="new-session-space" accessible={false} onPress={() => Keyboard.dismiss()} style={styles.hero}>
-        <ProjectMark project={{ cwd: project.cwd, machine: machineKey }} size={44} />
-        <Text accessibilityRole="header" style={styles.prompt}>What should we work on in {project.name}?</Text>
-        {unreachable ? <EmptyState inline testID="machine-offline" icon="wifiOff" title={`${machineName} is offline`} /> : <>
-          {resolved.kind === 'readFailed' ? <StateView message={resolved.message} onRetry={() => reads.models.reload()} />
-            : resolved.kind === 'blocked' ? <StateView message={`${harnessTitle(resolved.failure.harness)}: ${resolved.failure.message}`} onRetry={() => reads.models.reload()} />
-              : resolved.kind === 'empty' && <StateView message={['No models available', ...resolved.failures.map(({ harness, message }) => `${harnessTitle(harness)}: ${message}`)].join('\n')} onRetry={() => reads.models.reload()} />}
-          {reads.branchError && <StateView message={reads.branchError} onRetry={reads.retryBranches} />}
-        </>}
-      </Pressable>}
-    </View>
-    <PageHeader title={project.name} titleIcon={<ProjectMark project={{ cwd: project.cwd, machine: machineKey }} size={20} animated={!!first} />} titleChevron
-      onTitle={creating ? undefined : () => { void pickProject(); }} titleLabel={`Project: ${project.name}`} titleHint="Choose a project or machine" />
-    <KeyboardStickyView style={styles.dock} offset={{ closed: 0, opened: floatBottom(insets) - space.bottom }}>
+      </View> : <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" showsVerticalScrollIndicator={false}
+        style={styles.scroll} contentContainerStyle={[styles.scrollContent, { paddingTop: space.header + bannerClearance, paddingBottom: floatingAboveDock ? FLOATING_PILL_CLEARANCE : space.md }]}>
+        <Pressable testID="new-session-space" accessible={false} onPress={() => Keyboard.dismiss()} style={styles.body}>
+          <View style={styles.hero}>
+            <ProjectMark project={{ cwd: project.cwd, machine: machineKey }} size={HERO_MARK} />
+            <Text accessibilityRole="header" style={styles.prompt}>What are we building?</Text>
+            {unreachable ? <View style={styles.status}><EmptyState inline testID="machine-offline" icon="wifiOff" title={`${machineName} is offline`} /></View> : <>
+              {resolved.kind === 'readFailed' ? <View style={styles.status}><StateView message={resolved.message} onRetry={() => reads.models.reload()} /></View>
+                : resolved.kind === 'blocked' ? <View style={styles.status}><StateView message={`${harnessTitle(resolved.failure.harness)}: ${resolved.failure.message}`} onRetry={() => reads.models.reload()} /></View>
+                  : resolved.kind === 'empty' && <View style={styles.status}><StateView message={['No models available', ...resolved.failures.map(({ harness, message }) => `${harnessTitle(harness)}: ${message}`)].join('\n')} onRetry={() => reads.models.reload()} /></View>}
+              {reads.branchError && <View style={styles.status}><StateView message={reads.branchError} onRetry={reads.retryBranches} /></View>}
+            </>}
+          </View>
+          <View testID="new-session-selectors" style={styles.selectors}>
+            <SelectorGroup>
+              {hasMachineChoice(environments) ? <Row title="Machine" value={machineName}
+                lead={<MachineIcon machineKey={machineKey} size={size.rowIcon} color={theme.textTertiary} />}
+                chevron disabled={creating} accessibilityLabel={`Machine: ${machineName}`}
+                onPress={() => { void pickMachine(); }} /> : null}
+              <Row title="Project" value={project.name} icon="folder" chevron disabled={creating}
+                accessibilityLabel={`Project: ${project.name}`}
+                onPress={() => { void pickProject(); }} />
+              {repo === true ? <Row title="Run in" value={checkoutLabel(checkout)} icon="branch" chevron disabled={checkoutDisabled}
+                accessibilityLabel={`Run in: ${checkoutLabel(checkout)}`}
+                onPress={() => { void pickCheckout(); }} /> : null}
+            </SelectorGroup>
+          </View>
+        </Pressable>
+      </ScrollView>}
+    </Animated.View>
+    <PageHeader title="New session" />
+    <KeyboardStickyView style={styles.dock} offset={{ closed: 0, opened: keyboardOffset }}>
       {dock > 0 && <BlurBand position="bottom" height={dock} />}
       <View onLayout={onDock} style={[styles.dockContent, { paddingBottom: floatBottom(insets) }]}>
         <OperationView operationKey={createKey} onAccepted={accepted => { if (accepted.method === 'sessions.create') open(accepted.result.sessionId); }} />
@@ -323,9 +402,6 @@ function NewSession({ project, machineKey, prefill, onProject, onMachine, onCrea
         </Pressable>}
         <AttachmentRow items={away ? [] : uploads.items} noteCard={away ? undefined : draft.noteCard} onRemove={uploads.remove} onRetry={uploads.retry} onRemoveNote={() => client.setNoteCard(key, undefined)}
           end={clearing && clearFit.fits && <ClearInput onClear={() => client.edit(key, '')} />} onRoom={clearFit.onRoom} />
-        {hasMachineChoice(environments) && <View style={styles.ctx}>
-          <CtxButton lead={<MachineIcon machineKey={machineKey} size={font.meta} />} label={machineName} accessibilityLabel={`Machine: ${machineName}`} disabled={creating} onPress={() => { void pickMachine(); }} />
-        </View>}
         <ComposerField text={away ? '' : draft.text} attached={!away && (uploads.items.length > 0 || !!draft.noteCard)} placeholder={online || returning ? 'Ask, build, / for commands' : 'Offline. Your draft stays here.'} editable={(online || returning) && !away}
           mode={!away && filled ? 'send' : 'idle'} selection={away ? { start: 0, end: 0 } : draft.selection} sendDisabled={sendDisabled} attachDisabled={!online || away} operator={operator} operatorToggled
           onChangeText={value => client.edit(key, value)} onSelectionChange={onSelectionChange} onAttach={() => { void attach(); }} onSend={() => { void create(); }} onFocusChange={setFocused} />
@@ -340,6 +416,14 @@ function NewSession({ project, machineKey, prefill, onProject, onMachine, onCrea
       </View>}
     </KeyboardStickyView>
   </View></CommandKindsContext.Provider>;
+}
+
+function SelectorGroup({ children }: { children: ReactNode }) {
+  const styles = useStyles(makeStyles);
+  const rows = Children.toArray(children);
+  return <View style={styles.group}>
+    {rows.map((row, index) => <Fragment key={index}>{index > 0 && <View style={styles.divider} />}{row}</Fragment>)}
+  </View>;
 }
 
 function CtxButton({ lead, label, accessibilityLabel, disabled = false, onPress }: { lead: ReactNode; label: string; accessibilityLabel: string; disabled?: boolean; onPress: () => void }) {
@@ -360,11 +444,17 @@ const makeStyles = (theme: ThemeTokens) => StyleSheet.create({
   area: { position: 'absolute', left: 0, right: 0 },
   firstMessage: { flex: 1, marginHorizontal: 24, justifyContent: 'flex-end', paddingBottom: space.md, gap: 24 },
   firstBubble: { alignSelf: 'flex-end', alignItems: 'flex-end', gap: 6 },
-  hero: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, paddingHorizontal: 32 },
-  prompt: { color: theme.text, fontSize: 21, fontWeight: '600', letterSpacing: -0.3, lineHeight: 27, textAlign: 'center' },
+  scroll: { flex: 1 },
+  scrollContent: { flexGrow: 1 },
+  body: { flexGrow: 1, justifyContent: 'space-between', gap: space.lg },
+  hero: { flexGrow: 1, alignItems: 'flex-start', justifyContent: 'center', gap: space.md, paddingHorizontal: space.page, paddingTop: space.md, paddingBottom: space.lg },
+  prompt: { color: theme.text, fontSize: 32, fontWeight: '700', letterSpacing: -0.8, lineHeight: 38, maxWidth: 280 },
+  status: { alignSelf: 'stretch', marginHorizontal: -space.page },
+  selectors: { paddingHorizontal: space.md },
+  group: { borderRadius: radius.lg, backgroundColor: theme.fillSubtle, overflow: 'hidden' },
+  divider: { height: StyleSheet.hairlineWidth, marginLeft: 48, marginRight: 14, backgroundColor: theme.strokeSeparator },
   dock: { position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 10 },
   dockContent: { paddingHorizontal: 12, zIndex: 9 },
-  ctx: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 6, paddingBottom: 10 },
   ctxPressed: { color: theme.text },
   ctxDisabled: { color: theme.textFaint },
   objectives: { flexDirection: 'row', alignItems: 'center', gap: space.xs, alignSelf: 'flex-start', minHeight: size.hit, paddingHorizontal: space.sm, marginBottom: space.sm, borderRadius: radius.md, backgroundColor: theme.fillSubtle },

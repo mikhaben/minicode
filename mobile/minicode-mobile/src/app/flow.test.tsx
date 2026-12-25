@@ -21,7 +21,7 @@ test('host-catalog create → send → allow → answer → settled, then Stop k
   await pump(scheduler);
   await fireEvent.press(screen.getByRole('button', { name: 'New session' }));
   await pump(scheduler);
-  expect(await screen.findByRole('header', { name: /^What should we work on in / })).toBeOnTheScreen();
+  expect(await screen.findByRole('header', { name: 'What are we building?' })).toBeOnTheScreen();
   await fireEvent.changeText(screen.getByLabelText('Message'), 'question about the change');
   await fireEvent.press(screen.getByRole('button', { name: 'Send' }));
   await pump(scheduler, 360);

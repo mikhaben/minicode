@@ -2,7 +2,7 @@ import { host, HostError, type OutboxEntry } from '@minicode/host';
 import { createCommandRunner, type CommandRunner, type DraftCache, type QueuedSendRequest, type QueuedSends, type SavedDraft } from '@minicode/client';
 import { automationComposerText, normalizeObjective, objectivesLimitError, UNDO_SEND_DELAY_MS, withAgentRequest, type AutomationMention, type McpTag } from '@minicode/core';
 import { machineConnection, machineStatus, machineSubscribe, onMachineStatus } from '../app/hostRuntime';
-import { prefsSnapshot } from './prefs';
+import { prefsSnapshot, type NewSessionDefaults } from './prefs';
 import { machineDataDisposed } from './clientRuntime';
 import type { HostSession, Methods, NoteComposerCard, SendingMessage, SessionSendParams } from '@minicode/protocol';
 import { followSession, sessionState, subscribeSession } from './sessionStore';
@@ -49,12 +49,13 @@ export type UploadItem = {
  */
 export type DraftWorktree = { branch: string; base: string; path?: string };
 export type DraftConfig = { harness: string; model: string; modelSettings: Record<string, string>; runtimeMode: string };
+export type DraftCheckout = NewSessionDefaults['checkout'];
 /** `mcpTags` are the MCP servers picked into the text; a send names those whose tag the text still holds (core `taggedMcpServers`). */
 export type Draft = {
   text: string; attachments: UploadItem[]; noteCard?: NoteComposerCard; mcpTags?: McpTag[]; automations?: AutomationMention[]; worktree?: DraftWorktree; objectives?: string[]; revision: number;
   selection?: { start: number; end: number };
   composer?: { config?: DraftConfig; editing: boolean };
-  newSession?: { config: DraftConfig; operator: boolean };
+  newSession?: { config?: DraftConfig; operator: boolean; checkout?: DraftCheckout };
 };
 export type StagedSend = {
   machine: MachineKey; draftKey: string; draft: Draft; commandId: string; message: SessionSendParams;
@@ -484,6 +485,19 @@ export class ClientCommands {
     const { worktree: _gone, ...draft } = this.snapshot.drafts.get(key) ?? emptyDraft;
     this.publish({ ...this.snapshot, drafts: new Map(this.snapshot.drafts).set(key, worktree ? { ...draft, worktree } : draft) });
   }
+  setNewSessionCheckout(key: string, checkout: DraftCheckout | undefined) {
+    const current = this.snapshot.drafts.get(key) ?? emptyDraft;
+    if (current.newSession?.checkout === checkout) return;
+    const existing = current.newSession;
+    const nextNewSession = checkout === undefined
+      ? existing && (existing.config || existing.operator)
+        ? { ...(existing.config ? { config: existing.config } : {}), operator: existing.operator }
+        : undefined
+      : { ...(existing?.config ? { config: existing.config } : {}), operator: existing?.operator ?? false, checkout };
+    const { newSession: _gone, ...rest } = current;
+    const next = nextNewSession ? { ...rest, newSession: nextNewSession } : rest;
+    this.publish({ ...this.snapshot, drafts: new Map(this.snapshot.drafts).set(key, next) });
+  }
   /** Adds an upload that is already running; `abort` stops it if the draft is discarded first. */
   addUpload(key: string, item: UploadItem, abort: () => void) {
     this.uploads.set(item.id, abort);
@@ -580,7 +594,8 @@ export class ClientCommands {
         // The draft as staged at the tap, with the model, checkout and access it was sent with, and
         // the worktree its dispatch made, which a refusal keeps for the next send.
         const staged = [...this.snapshot.dispatching.values()].find(entry => entry.commandId === command.commandId)?.draft;
-        const kept = cleared && staged ? { ...staged, ...(cleared.worktree ? { worktree: cleared.worktree } : {}) } : cleared;
+        const keepWorktree = command.method === 'sessions.create' && !!command.params.autoWorktreeBranch;
+        const kept = cleared && staged ? { ...staged, ...(keepWorktree && cleared.worktree ? { worktree: cleared.worktree } : {}) } : cleared;
         const hold: HeldSend = { commandId: command.commandId, machine: command.machine, sessionId, revision, heldAt: Date.now(), undoMs, opKey: key, ...(kept && draft ? { draftKey: draft.key, draft: kept } : {}) };
         this.publish({ ...this.snapshot, holds: new Map(this.snapshot.holds).set(command.commandId, hold) });
         this.track(hold);

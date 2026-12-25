@@ -24,7 +24,7 @@ async function openCreation() {
   const sessions = screen.getAllByRole('button', { name: /, (Needs you|Idle)$/ }).map(row => row.props.accessibilityLabel);
   await fireEvent.press(screen.getByRole('button', { name: 'New session' }));
   await pump(scheduler);
-  expect(await screen.findByRole('header', { name: /^What should we work on in / })).toBeOnTheScreen();
+  expect(await screen.findByRole('header', { name: 'What are we building?' })).toBeOnTheScreen();
   return { scheduler, source, sessions };
 }
 /** Starts the new session with its first message. */

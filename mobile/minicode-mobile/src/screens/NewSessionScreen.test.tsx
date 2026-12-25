@@ -135,11 +135,11 @@ test('the FAB reuses the warmed default project models and asks only for branche
   await openNew(world);
   const reads = world.routes.slice(before).filter(entry => ['models.list', 'worktrees.list', 'git.branches'].includes(entry.method));
   expect(reads).toEqual([{ method: 'git.branches', route: 'Home' }]);
+  expect(screen.getByRole('header', { name: 'New session' })).toBeOnTheScreen();
+  expect(screen.getByRole('header', { name: 'What are we building?' })).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'Project: atlas-api' })).toBeOnTheScreen();
-  expect(screen.getByRole('header', { name: 'What should we work on in atlas-api?' })).toBeOnTheScreen();
-  expect(screen.queryByRole('button', { name: /^Checkout: / })).not.toBeOnTheScreen();
-  expect(screen.queryByRole('button', { name: /^Branch: / })).not.toBeOnTheScreen();
-  expect(screen.queryByText('Demo')).not.toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Run in: Project folder' })).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: /^Branch: / })).not.toBeOnTheScreen(); expect(screen.queryByText('Demo')).not.toBeOnTheScreen();
 });
 
 test('the worktree default starts the session in a worktree made from the current branch, with the first message and its file, and lands in the chat', async () => {
@@ -243,10 +243,10 @@ test('a project without Git shows no error and no checkout or branch, and starts
   expect(screen.queryByRole('radio', { name: 'All projects' })).not.toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'Add a project' })).toBeOnTheScreen();
   await pick(world, 'radio', 'field-notes');
-  expect(screen.getByRole('header', { name: 'What should we work on in field-notes?' })).toBeOnTheScreen();
+  expect(screen.getByRole('header', { name: 'What are we building?' })).toBeOnTheScreen();
   expect(screen.queryByText(/not a git repository/)).not.toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeOnTheScreen();
-  expect(screen.queryByRole('button', { name: /^Checkout: / })).not.toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: /^Run in: / })).not.toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: /^Branch: / })).not.toBeOnTheScreen();
   await send(world, '\n  Outline the chapter\n\n');
   expect(worktreeCreates(world)).toHaveLength(0);
@@ -697,7 +697,7 @@ test('a signed-out Antigravity catalog neither appears on a Claude draft nor sto
     return result;
   } });
   await openNew(world);
-  expect(screen.getByText('What should we work on in atlas-api?')).toBeOnTheScreen();
+  expect(screen.getByText('What are we building?')).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'Model: Fable 5.2' })).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'Reasoning: High' })).toBeOnTheScreen();
   const foreignErrorVisible = screen.queryByText(refusal) !== null;

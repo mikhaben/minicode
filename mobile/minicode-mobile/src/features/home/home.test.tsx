@@ -366,7 +366,7 @@ test('the FAB opens New session for the chosen project; Notes and Settings open 
   expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
   expect(Haptics.impactAsync).toHaveBeenCalledWith(Haptics.ImpactFeedbackStyle.Light);
   expect(navigationRef.getCurrentRoute()).toMatchObject({ name: 'NewSession', params: {} });
-  expect(screen.getByRole('header', { name: /^What should we work on in / })).toBeOnTheScreen();
+  expect(screen.getByRole('header', { name: 'What are we building?' })).toBeOnTheScreen();
   await swipeBack();
   await fireEvent.press(screen.getByRole('button', { name: 'Notes' }));
   expect(navigationRef.getCurrentRoute()?.name).toBe('Notes');
