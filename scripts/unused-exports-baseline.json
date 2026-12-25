@@ -101,9 +101,6 @@
     "dockTop",
     "isWorking"
   ],
-  "mobile/minicode-mobile/src/data/sessionStore.ts": [
-    "saveSessionsNow"
-  ],
   "mobile/minicode-mobile/src/chat/turns.ts": [
     "turnNoteBlockId"
   ],
