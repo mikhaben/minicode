@@ -133,7 +133,7 @@ pub struct EditorPane {
     active: bool,
     focus_on_ready: bool,
     reveal_error: Option<String>,
-    menu: Option<Point<Pixels>>,
+    menu: Option<(Point<Pixels>, Option<gpui::FocusHandle>)>,
 }
 
 impl EventEmitter<EditorPaneEvent> for EditorPane {}
@@ -793,7 +793,10 @@ impl Render for EditorPane {
                     .comment
                     .as_ref()
                     .map(|(comment, at, _)| DiffComment::popover(comment, Anchor::Point(*at)));
-                let context_menu = self.menu.map(|at| self.render_context_menu(at, cx));
+                let context_menu = self
+                    .menu
+                    .clone()
+                    .map(|(at, focus)| self.render_context_menu(at, focus, cx));
                 let (body, pill_top, pill_right, compact_pill) = match (&self.preview, self.mode) {
                     (Some((preview, _)), ViewMode::Preview) => {
                         let preview_read = preview.read(cx);
@@ -836,13 +839,18 @@ impl Render for EditorPane {
                             .relative()
                             .flex_1()
                             .min_h_0()
-                            .on_mouse_down(
-                                MouseButton::Right,
-                                cx.listener(|pane, event: &MouseDownEvent, _, cx| {
-                                    cx.stop_propagation();
-                                    pane.menu = Some(event.position);
-                                    cx.notify();
-                                }),
+                            .when(
+                                self.local && super::file_actions::is_html_file(&self.path),
+                                |body| {
+                                    body.on_mouse_down(
+                                        MouseButton::Right,
+                                        cx.listener(|pane, event: &MouseDownEvent, window, cx| {
+                                            cx.stop_propagation();
+                                            pane.menu = Some((event.position, window.focused(cx)));
+                                            cx.notify();
+                                        }),
+                                    )
+                                },
                             )
                             .child(body)
                             .children(pill),

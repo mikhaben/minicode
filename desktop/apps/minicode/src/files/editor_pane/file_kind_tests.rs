@@ -290,6 +290,16 @@ fn floating_pill_clears_find_bars_scrollbar_rail_and_works_in_narrow_splits(
         pill_below_search.top() >= search_bar.bottom(),
         "floating pill must drop below editor search panel: pill={pill_below_search:?} search={search_bar:?}"
     );
+    editor.update_in(cx, |editor, window, cx| {
+        editor.open_search(true, window, cx)
+    });
+    cx.update(|window, _| window.refresh());
+    cx.run_until_parked();
+    let replace = cx
+        .debug_bounds("editor-search-panel")
+        .expect("replace panel");
+    assert!(replace.bottom() > search_bar.bottom());
+    assert!(cx.debug_bounds("preview-mode-pill").expect("pill").top() >= replace.bottom());
     editor.update_in(cx, |editor, window, cx| editor.close_search(window, cx));
 
     cx.simulate_resize(gpui::size(px(210.), px(500.)));
@@ -358,6 +368,10 @@ fn right_clicking_local_html_editor_opens_default_browser_with_encoded_url(
     );
     assert_eq!(pane.read_with(cx, |pane, _| pane.preview_kind()), None);
 
+    pane.update_in(cx, |pane, window, cx| pane.focus_mode(window, cx));
+    let focus = cx
+        .update(|window, cx| window.focused(cx))
+        .expect("editor focus");
     cx.simulate_mouse_down(
         gpui::point(px(120.), px(120.)),
         gpui::MouseButton::Right,
@@ -384,6 +398,22 @@ fn right_clicking_local_html_editor_opens_default_browser_with_encoded_url(
     assert_eq!(
         opened.lock().expect("opened").as_slice(),
         [minicode_app_client::rules::file_preview::local_file_url(&html).expect("encoded url")]
+    );
+    assert!(
+        cx.update(|window, _| focus.is_focused(window)),
+        "menu selection returns focus"
+    );
+    cx.simulate_mouse_down(
+        gpui::point(px(120.), px(120.)),
+        gpui::MouseButton::Right,
+        gpui::Modifiers::none(),
+    );
+    cx.run_until_parked();
+    cx.simulate_keystrokes("escape");
+    cx.run_until_parked();
+    assert!(
+        cx.update(|window, _| focus.is_focused(window)),
+        "Escape restores editor focus"
     );
 }
 

@@ -41,13 +41,12 @@ impl ReferenceMenu {
             .into(),
         ];
         let local = self.local && crate::scope::host_path(&self.path.path).0.is_none();
-        let resolved = if local {
+        let browser_path = if local && super::file_actions::is_html_file(&self.path.path) {
             resolve_workspace_path(&self.path.path, self.cwd.as_deref(), None)
-                .unwrap_or_else(|| self.path.path.clone())
         } else {
-            self.path.path.clone()
+            None
         };
-        let (path, cwd, focus) = (resolved, self.cwd, self.focus.clone());
+        let (path, cwd, focus) = (self.path.path, self.cwd, self.focus.clone());
         let actions = file_actions_for(local, &path);
         let pick: PickFileAction = Rc::new(move |action, window, cx| {
             if let Some(focus) = &focus {
@@ -56,7 +55,11 @@ impl ReferenceMenu {
             let reported = Rc::new(std::cell::Cell::new(false));
             let done_fail = done.clone();
             let reported_fail = reported.clone();
-            dispatch_file_action(action, &path, cwd.as_deref(), cx, move |failed, cx| {
+            let target = match action {
+                FileAction::OpenDefaultBrowser => browser_path.as_deref().unwrap_or(&path),
+                _ => &path,
+            };
+            dispatch_file_action(action, target, cwd.as_deref(), cx, move |failed, cx| {
                 reported_fail.set(true);
                 done_fail(Some(failed), cx);
             });

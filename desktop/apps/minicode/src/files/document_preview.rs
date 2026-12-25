@@ -888,6 +888,15 @@ mod tests {
         (preview, cx)
     }
 
+    #[gpui::test]
+    fn leading_image_clears_the_switcher_even_with_short_alt_text(cx: &mut TestAppContext) {
+        let (pane, cx) = preview(cx);
+        pane.update(cx, |pane, cx| {
+            pane.rebuild("![Logo](logo.png)", cx);
+            assert!(pane.first_row_collides_with_pill());
+        });
+    }
+
     fn label(preview: &Entity<DocumentPreview>, cx: &mut VisualTestContext) -> String {
         cx.run_until_parked();
         preview.read_with(cx, |preview, _| preview.find_label())

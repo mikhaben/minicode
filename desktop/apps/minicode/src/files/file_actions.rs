@@ -265,9 +265,11 @@ pub fn run_file_action(
 ) -> Result<(), Box<FileActionFailure>> {
     let copied = match action {
         FileAction::OpenDefaultBrowser => {
-            validate_browser_open(path)?;
-            dispatch_file_action(action, path, cwd, cx, |_, _| {});
-            return Ok(());
+            return Err(Box::new(failure(
+                action,
+                path,
+                "Browser actions require asynchronous dispatch",
+            )));
         }
         FileAction::OpenDefault | FileAction::Reveal => {
             reachable(path).map_err(|error| Box::new(failure(action, path, &error)))?;

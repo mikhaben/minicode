@@ -180,6 +180,7 @@ mod tests {
 
     #[cfg(target_os = "macos")]
     #[test]
+    #[ignore = "Checks the Mac's configured HTTPS handler without launching a browser"]
     fn macos_resolves_the_default_https_browser_bundle_without_launching() {
         let browser = default_browser_app().expect("macOS has a default https browser");
         assert!(

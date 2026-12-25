@@ -30,6 +30,8 @@ const ICON_SIZE: f32 = 14.;
 const ICON_STROKE: f32 = 1.75;
 const BUTTON: f32 = 24.;
 const QUERY_HEIGHT: f32 = 26.;
+const PANEL_INSET_Y: f32 = 4.;
+const PANEL_ROW_GAP: f32 = 4.;
 const FIELD_SIZE: TextStep = PX_12;
 const COUNT_SIZE: TextStep = PX_11;
 const COUNT_COLUMNS: f32 = 13.;
@@ -110,9 +112,9 @@ pub struct SearchPanel {
 
 impl SearchPanel {
     pub(super) fn height(&self) -> f32 {
-        let base = QUERY_HEIGHT + 9.;
+        let base = QUERY_HEIGHT + 2. * PANEL_INSET_Y + 1.;
         if self.replace_visible {
-            base + QUERY_HEIGHT + 4.
+            base + QUERY_HEIGHT + PANEL_ROW_GAP
         } else {
             base
         }
@@ -526,7 +528,7 @@ impl Editor {
                 .gap(px(4.))
                 .w_full()
                 .px(px(8.))
-                .py(px(4.))
+                .py(px(PANEL_INSET_Y))
                 .border_b_1()
                 .border_color(look.panel_border)
                 .text_color(look.text)
@@ -589,7 +591,7 @@ impl Editor {
                         .flex()
                         .flex_col()
                         .flex_1()
-                        .gap(px(4.))
+                        .gap(px(PANEL_ROW_GAP))
                         .min_w_0()
                         .child(search_row)
                         .children(replace_row),

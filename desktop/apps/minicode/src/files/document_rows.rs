@@ -53,6 +53,13 @@ impl DocumentPreview {
             _ => return true,
         };
         let max_chars = (available / char_px).floor().max(0.) as usize;
+        if inlines
+            .iter()
+            .take(max_chars + 1)
+            .any(|inline| inline.image.is_some())
+        {
+            return true;
+        }
         inlines
             .iter()
             .flat_map(|inline| inline.text.chars())

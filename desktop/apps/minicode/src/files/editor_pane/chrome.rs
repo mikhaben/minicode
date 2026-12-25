@@ -119,15 +119,20 @@ impl EditorPane {
     pub(super) fn render_context_menu(
         &self,
         at: Point<Pixels>,
+        focus: Option<gpui::FocusHandle>,
         cx: &mut Context<Self>,
     ) -> ActionMenu {
         let pane = cx.entity().downgrade();
         let close = pane.clone();
+        let previous = focus.clone();
         let (path, cwd) = (self.path.clone(), self.cwd.clone());
         let entries = file_menu_entries_for(
             self.local,
             &self.path,
-            Rc::new(move |action, _, cx| {
+            Rc::new(move |action, window, cx| {
+                if let Some(focus) = &previous {
+                    window.focus(focus, cx);
+                }
                 let _ = pane.update(cx, |pane, cx| {
                     pane.menu = None;
                     cx.notify();
@@ -145,7 +150,12 @@ impl EditorPane {
             "editor-file-menu",
             Anchor::Point(at),
             "File actions",
-            move |_: Dismiss, _, cx| {
+            move |reason: Dismiss, window, cx| {
+                if matches!(reason, Dismiss::Escape)
+                    && let Some(focus) = &focus
+                {
+                    window.focus(focus, cx);
+                }
                 let _ = close.update(cx, |pane, cx| {
                     pane.menu = None;
                     cx.notify();
