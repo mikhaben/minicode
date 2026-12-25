@@ -707,6 +707,13 @@ impl AutomationsView {
         self.error = Some(error);
         cx.notify();
     }
+
+    #[cfg(test)]
+    pub(crate) fn set_test_runs(&mut self, runs: Vec<AutomationRun>, cx: &mut Context<Self>) {
+        self._runs = None;
+        self.runs = runs;
+        cx.notify();
+    }
 }
 
 #[cfg(test)]

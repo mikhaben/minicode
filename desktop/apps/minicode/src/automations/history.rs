@@ -30,7 +30,7 @@ const CELL_GAP: f32 = 6.;
 const EMPTY_Y: f32 = 24.;
 
 impl AutomationsView {
-    fn stop_run(&mut self, session_id: String, cx: &mut Context<Self>) {
+    pub(super) fn stop_run(&mut self, session_id: String, cx: &mut Context<Self>) {
         let request = self.machine.request::<SessionsCancel>(
             SessionCancelParams {
                 session_id,

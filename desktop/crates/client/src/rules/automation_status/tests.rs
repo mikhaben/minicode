@@ -220,3 +220,87 @@ fn a_fix_request_for_several_archived_automations_names_each_and_the_session() {
         "each row names its automation by mention; the fixture rows share one id"
     );
 }
+
+#[test]
+fn state_banner_covers_running_succeeded_stopped_and_never_guesses_when_empty() {
+    let never = automation(json!({ "status": "ok", "nextRunAt": 60_000 }));
+    assert_eq!(
+        automation_state_banner(&never, &look_of(&never), None),
+        None
+    );
+
+    let live = automation(json!({ "status": "running", "runInProgress": true }));
+    let live_without_run =
+        automation_state_banner(&live, &look_of(&live), None).expect("running banner");
+    assert_eq!(live_without_run.tone, AutomationTone::Live);
+    assert_eq!(live_without_run.icon, BannerIcon::Pulse);
+    assert_eq!(live_without_run.title, "Running now");
+    assert_eq!(live_without_run.meta, None);
+    assert!(live_without_run.actions.is_empty());
+
+    let active_run = run(json!({
+        "status": "running",
+        "startedAt": 1_000,
+        "path": "runSession",
+        "sessionId": "rs-1",
+        "session": { "sessionId": "rs-1", "title": "Nightly triage", "state": "live" }
+    }));
+    let live_with_run =
+        automation_state_banner(&live, &look_of(&live), Some(&active_run)).expect("running banner");
+    assert_eq!(live_with_run.meta, Some(StateBannerMeta::Started(1_000)));
+    assert_eq!(
+        live_with_run.actions,
+        [
+            StateBannerAction::OpenRun(RunOpen {
+                session_id: "rs-1".into(),
+                message_id: None
+            }),
+            StateBannerAction::StopRun("rs-1".into())
+        ]
+    );
+
+    let ok_run = run(json!({
+        "status": "succeeded",
+        "startedAt": 1_000,
+        "completedAt": 131_000,
+        "path": "direct",
+        "messageId": "m-9",
+        "session": { "sessionId": "t-1", "title": "Release prep", "state": "live" }
+    }));
+    let succeeded =
+        automation_state_banner(&never, &look_of(&never), Some(&ok_run)).expect("ok banner");
+    assert_eq!(succeeded.tone, AutomationTone::Success);
+    assert_eq!(succeeded.icon, BannerIcon::Check);
+    assert_eq!(succeeded.title, "Last run succeeded");
+    assert_eq!(
+        succeeded.meta,
+        Some(StateBannerMeta::Finished {
+            at: 131_000,
+            duration_ms: Some(130_000)
+        })
+    );
+    assert_eq!(
+        succeeded.actions,
+        [StateBannerAction::OpenRun(RunOpen {
+            session_id: "t-1".into(),
+            message_id: Some("m-9".into())
+        })]
+    );
+
+    let stopped_run = run(json!({
+        "status": "cancelled",
+        "startedAt": 1_000,
+        "completedAt": 61_000,
+        "path": "runSession",
+        "session": { "sessionId": "gone", "title": "Nightly triage", "state": "deleted" }
+    }));
+    let stopped =
+        automation_state_banner(&never, &look_of(&never), Some(&stopped_run)).expect("stopped");
+    assert_eq!(stopped.tone, AutomationTone::Neutral);
+    assert_eq!(stopped.icon, BannerIcon::Stop);
+    assert_eq!(stopped.title, "Last run was stopped");
+    assert!(
+        stopped.actions.is_empty(),
+        "a deleted run session never shows Open run"
+    );
+}

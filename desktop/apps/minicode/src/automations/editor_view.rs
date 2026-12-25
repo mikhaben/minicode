@@ -13,10 +13,12 @@ use minicode_ui::focus::{self, TracksButton};
 use minicode_ui::icon::HugeIcon;
 use minicode_ui::locator::{Target, locator};
 use minicode_ui::type_scale::{LEADING_TIGHT, PX_11, PX_12, PX_13, PX_20, TextStep, TypeScaled};
-use minicode_ui::{Button, IconButton};
+use minicode_ui::{Button, ButtonSize, IconButton};
 
 use super::AutomationsView;
-use super::editor::{Editor, EditorTab, needs_chat};
+use super::editor::{
+    Editor, EditorTab, PROMPT_PREVIEW_LINES, needs_chat, prompt_is_long, prompt_preview,
+};
 
 pub const SETTINGS_TAB: &str = "Settings";
 pub const HISTORY_TAB: &str = "Run history";
@@ -33,6 +35,10 @@ pub const FULL_ACCESS_HINT: &str =
 pub const NO_FALLBACKS: &str = "No fallback models";
 const FALLBACK_MODELS: &str = "Fallback models";
 pub const MISSED_RUN: &str = "If a run is missed";
+pub const SHOW_MORE: &str = "Show more";
+pub const SHOW_LESS: &str = "Show less";
+const PROMPT_COLLAPSED_HEIGHT: f32 = 100.;
+const PROMPT_PREVIEW_LINE: f32 = 1.5;
 const PAGE_MAX: f32 = 1024.;
 const PAGE_X: f32 = 32.;
 const PAGE_TOP: f32 = 20.;
@@ -301,21 +307,70 @@ impl AutomationsView {
                 picker.render_model_card(theme, window, cx),
             )
         });
+        let long = prompt_is_long(&editor.draft.prompt);
+        let collapsed = long && !editor.prompt_expanded;
+        let prompt_body: AnyElement = if collapsed {
+            let preview_text = prompt_preview(&editor.draft.prompt);
+            div()
+                .id("automation-prompt-preview")
+                .debug_selector(|| "automation-prompt-preview".to_owned())
+                .named(Role::Button, "Edit instructions")
+                .cursor_text()
+                .w_full()
+                .p(px(PROMPT_PAD))
+                .on_click(cx.listener(|view, _, window, cx| view.edit_prompt(window, cx)))
+                .child(
+                    div()
+                        .w_full()
+                        .max_h(px(PROMPT_COLLAPSED_HEIGHT))
+                        .overflow_hidden()
+                        .text_step(PX_13)
+                        .line_height(gpui::relative(PROMPT_PREVIEW_LINE))
+                        .text_color(theme.text_secondary)
+                        .line_clamp(PROMPT_PREVIEW_LINES)
+                        .text_ellipsis()
+                        .child(preview_text),
+                )
+                .into_any_element()
+        } else {
+            div()
+                .p(px(PROMPT_PAD))
+                .text_step(PX_13)
+                .child(editor.prompt.clone())
+                .into_any_element()
+        };
+        let toggle = long.then(|| {
+            let expanded = editor.prompt_expanded;
+            Button::quiet(
+                "automation-prompt-toggle",
+                if expanded { SHOW_LESS } else { SHOW_MORE },
+            )
+            .size(ButtonSize::Compact)
+            .icon(if expanded {
+                HugeIcon::ChevronUp
+            } else {
+                HugeIcon::ChevronDown
+            })
+            .on_click(cx.listener(move |view, _, _, cx| view.set_prompt_expanded(!expanded, cx)))
+        });
         div()
-            .child(section_title("Instructions", theme))
             .child(
                 div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .child(section_title("Instructions", theme))
+                    .children(toggle),
+            )
+            .child(
+                div()
+                    .debug_selector(|| "automation-prompt-box".to_owned())
                     .mt(px(BOX_TOP))
                     .rounded(RADIUS_DESKTOP.sm)
                     .border_1()
                     .border_color(theme.stroke_control)
                     .bg(theme.fill_subtle)
-                    .child(
-                        div()
-                            .p(px(PROMPT_PAD))
-                            .text_step(PX_13)
-                            .child(editor.prompt.clone()),
-                    )
+                    .child(prompt_body)
                     .child(
                         div()
                             .flex()

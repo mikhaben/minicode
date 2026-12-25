@@ -1,6 +1,7 @@
 use gpui::{
     AnyElement, Context, KeyDownEvent, MouseButton, Role, SharedString, Window, div, prelude::*, px,
 };
+use minicode_app_client::rules::automation_cron::describe_cron;
 use minicode_app_client::rules::automation_drafts::{
     MAX_AUTOMATION_TRIGGERS, MINUTE_OPTIONS, editable_trigger, gmt_offset_label, next_run_at,
     next_run_preview, time_options, trigger_events,
@@ -20,7 +21,7 @@ use minicode_ui::icon::{HugeIcon, Icon};
 use minicode_ui::locator::{Target, locator};
 use minicode_ui::menu::{ActionMenu, MenuEntry, MenuItem};
 use minicode_ui::popover::{Align, Anchor};
-use minicode_ui::type_scale::{PX_11, PX_13, TypeScaled};
+use minicode_ui::type_scale::{PX_11, PX_12, PX_13, TypeScaled};
 
 use super::AutomationsView;
 use super::editor::Editor;
@@ -45,6 +46,8 @@ const SEARCH_HEIGHT: f32 = 44.;
 const PILL_WIDTH: f32 = 160.;
 const PILL_LIST: f32 = 180.;
 const SECTION_TOP: f32 = 12.;
+const CRON_CHIP_HEIGHT: f32 = 22.;
+const CRON_CHIP_X: f32 = 7.;
 
 fn pill_look(theme: &Theme) -> SelectLook {
     SelectLook {
@@ -225,8 +228,52 @@ impl AutomationsView {
         ]
     }
 
-    fn custom_sentence(&self, trigger: &AutomationTrigger, theme: &Theme) -> Vec<AnyElement> {
+    fn custom_sentence(
+        &self,
+        trigger: &AutomationTrigger,
+        theme: &Theme,
+        cx: &Context<Self>,
+    ) -> Vec<AnyElement> {
         let clock = &self.clock;
+        if trigger.kind == AutomationTriggerKind::Time
+            && trigger.schedule_kind == AutomationScheduleKind::Cron
+            && let Some(raw) = trigger
+                .cron
+                .as_deref()
+                .map(str::trim)
+                .filter(|raw| !raw.is_empty())
+        {
+            let described = describe_cron(raw, clock.format, clock.text.as_ref());
+            let label = described.unwrap_or_else(|| CUSTOM_SCHEDULE.to_owned());
+            return vec![
+                div()
+                    .flex_none()
+                    .debug_selector({
+                        let id = format!("trigger-custom-{}", trigger.id);
+                        move || id
+                    })
+                    .text_color(theme.text)
+                    .child(label)
+                    .into_any_element(),
+                div()
+                    .flex_none()
+                    .debug_selector({
+                        let id = format!("trigger-cron-raw-{}", trigger.id);
+                        move || id
+                    })
+                    .flex()
+                    .items_center()
+                    .h(px(CRON_CHIP_HEIGHT))
+                    .px(px(CRON_CHIP_X))
+                    .rounded(RADIUS_DESKTOP.xs)
+                    .bg(theme.fill_control)
+                    .font_family(minicode_ui::font::mono_family(cx))
+                    .text_step(PX_12)
+                    .text_color(theme.text_tertiary)
+                    .child(raw.to_owned())
+                    .into_any_element(),
+            ];
+        }
         vec![
             div()
                 .flex_none()
@@ -303,7 +350,7 @@ impl AutomationsView {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let words = if !editable_trigger(trigger) {
-            self.custom_sentence(trigger, theme)
+            self.custom_sentence(trigger, theme, cx)
         } else if trigger.kind == AutomationTriggerKind::Time {
             self.time_sentence(trigger, theme, cx)
         } else {

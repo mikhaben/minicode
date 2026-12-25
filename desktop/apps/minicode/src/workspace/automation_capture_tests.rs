@@ -70,7 +70,8 @@ impl Shots {
         let workspace = self.workspace.clone();
         self.capture.app().update(|cx| {
             workspace.update(cx, |workspace, cx| {
-                workspace.cards = Workspace::new_notice_cards(None, cx)
+                workspace.cards = Workspace::new_notice_cards(None, cx);
+                cx.notify();
             })
         });
         self.frames();
@@ -312,6 +313,197 @@ fn capture_no_automations_states() {
     shots.with(|workspace, window, cx| workspace.open_automations(None, window, cx));
     shots.save("40-no-automations-list");
     search(&mut shots, "41-no-automations-search", "re", None);
+    assert!(
+        shots.failed.is_empty(),
+        "states not produced: {:#?}",
+        shots.failed
+    );
+}
+
+#[test]
+#[ignore = "off-screen captures of automation details polish (cron wording, long prompt fold/expand, Mock 01 banners); AUTOMATION_CAPTURE_OUT names the output directory"]
+fn capture_automation_details_polish() {
+    use minicode_connection::minicode_protocol::automations::{
+        AutomationRun, AutomationRunStatus, AutomationStatus, AutomationTrigger,
+    };
+    use serde_json::json;
+
+    let out = PathBuf::from(std::env::var("AUTOMATION_CAPTURE_OUT").expect("capture output"));
+    std::fs::create_dir_all(&out).expect("the capture directory");
+    let mut shots = open(&out, "agents");
+    shots.with(|workspace, _, cx| {
+        workspace.cards = Workspace::new_notice_cards(None, cx);
+        cx.notify();
+    });
+
+    fn with_view(
+        shots: &mut Shots,
+        act: impl FnOnce(
+            &mut crate::automations::AutomationsView,
+            &mut Context<crate::automations::AutomationsView>,
+        ),
+    ) {
+        let view = shots.capture.app().update(|cx| {
+            shots
+                .workspace
+                .read(cx)
+                .automations_view()
+                .expect("automations view open")
+        });
+        shots
+            .capture
+            .app()
+            .update(|cx| view.update(cx, |view, cx| act(view, cx)));
+        shots.frames();
+    }
+
+    automation(&mut shots, "nightly-triage");
+    with_view(&mut shots, |view, cx| {
+        let mut rows = view.rows().expect("rows").to_vec();
+        if let Some(triage) = rows
+            .iter_mut()
+            .find(|row| row.definition.id == "nightly-triage")
+        {
+            let triggers: Vec<AutomationTrigger> = serde_json::from_value(json!([
+                {
+                    "id": "holiday-cron",
+                    "kind": "time",
+                    "event": "cron",
+                    "scheduleKind": "cron",
+                    "cron": "30 17 24,25 12 *"
+                },
+                {
+                    "id": "fallback-cron",
+                    "kind": "time",
+                    "event": "cron",
+                    "scheduleKind": "cron",
+                    "cron": "*/7 * * * *"
+                }
+            ]))
+            .expect("synthetic cron triggers");
+            minicode_app_client::rules::automations::apply_triggers(
+                &mut triage.definition,
+                triggers,
+            );
+            triage.definition.prompt = [
+                "Review every overnight build and test failure across the repository.",
+                "",
+                "1. Check CI runs from the last 12 hours and group failures by root cause.",
+                "2. Compare flaky tests against the previous week's history before flagging them.",
+                "3. Inspect dependency bump pull requests for lockfile drift or breaking changelogs.",
+                "4. Summarize any regressions that block the release branch with file paths and logs.",
+                "5. Open no pull requests automatically; leave actionable suggestions for the team.",
+                "6. If everything passed cleanly, report a short one-line green confirmation.",
+                "7. Highlight any jobs that timed out or ran near the machine memory ceiling.",
+                "8. Note any skipped migrations or schema checks that still need manual review.",
+            ]
+            .join("\n");
+        }
+        view.set_rows(rows, cx);
+    });
+    shots.with(|workspace, _, cx| {
+        workspace.cards = Workspace::new_notice_cards(None, cx);
+        cx.notify();
+    });
+    shots.save("01-error-banner-cron-folded");
+
+    if shots.act("expand", r#"[{"click_id":"automation-prompt-toggle"}]"#) {
+        shots.save("02-long-instructions-expanded");
+    }
+
+    automation(&mut shots, "changelog");
+    shots.save("03-warning-banner-target-archived");
+
+    automation(&mut shots, "flaky-tests");
+    shots.save("04-paused-after-failures-banner");
+
+    automation(&mut shots, "morning-brief");
+    let now = crate::automations::now_ms();
+    with_view(&mut shots, move |view, cx| {
+        let mut rows = view.rows().expect("rows").to_vec();
+        if let Some(brief) = rows
+            .iter_mut()
+            .find(|row| row.definition.id == "morning-brief")
+        {
+            brief.status = AutomationStatus::Running;
+            brief.run_in_progress = true;
+        }
+        view.set_rows(rows, cx);
+        let live_run: AutomationRun = serde_json::from_value(json!({
+            "id": "brief-live",
+            "automationId": "morning-brief",
+            "trigger": "manual",
+            "scheduledFor": now - 120_000,
+            "createdAt": now - 120_000,
+            "startedAt": now - 120_000,
+            "status": "running",
+            "path": "runSession",
+            "sessionId": "auto-run-deploy",
+            "session": { "sessionId": "auto-run-deploy", "title": "Morning brief", "state": "live" }
+        }))
+        .expect("live run");
+        view.set_test_runs(vec![live_run], cx);
+    });
+    shots.save("05-running-banner");
+
+    with_view(&mut shots, move |view, cx| {
+        let mut rows = view.rows().expect("rows").to_vec();
+        if let Some(brief) = rows
+            .iter_mut()
+            .find(|row| row.definition.id == "morning-brief")
+        {
+            brief.status = AutomationStatus::Ok;
+            brief.run_in_progress = false;
+            brief.last_run_status = Some(AutomationRunStatus::Succeeded);
+        }
+        view.set_rows(rows, cx);
+        let ok_run: AutomationRun = serde_json::from_value(json!({
+            "id": "brief-ok",
+            "automationId": "morning-brief",
+            "trigger": "scheduled",
+            "scheduledFor": now - 300_000,
+            "createdAt": now - 300_000,
+            "startedAt": now - 300_000,
+            "completedAt": now - 170_000,
+            "status": "succeeded",
+            "path": "runSession",
+            "sessionId": "auto-run-triage",
+            "session": { "sessionId": "auto-run-triage", "title": "Morning brief", "state": "live" }
+        }))
+        .expect("ok run");
+        view.set_test_runs(vec![ok_run], cx);
+    });
+    shots.save("06-succeeded-banner-short-prompt");
+
+    with_view(&mut shots, move |view, cx| {
+        let mut rows = view.rows().expect("rows").to_vec();
+        if let Some(brief) = rows
+            .iter_mut()
+            .find(|row| row.definition.id == "morning-brief")
+        {
+            brief.status = AutomationStatus::Ok;
+            brief.run_in_progress = false;
+            brief.last_run_status = Some(AutomationRunStatus::Cancelled);
+        }
+        view.set_rows(rows, cx);
+        let stopped_run: AutomationRun = serde_json::from_value(json!({
+            "id": "brief-stopped",
+            "automationId": "morning-brief",
+            "trigger": "manual",
+            "scheduledFor": now - 400_000,
+            "createdAt": now - 400_000,
+            "startedAt": now - 400_000,
+            "completedAt": now - 335_000,
+            "status": "cancelled",
+            "path": "runSession",
+            "sessionId": "auto-run-triage",
+            "session": { "sessionId": "auto-run-triage", "title": "Morning brief", "state": "live" }
+        }))
+        .expect("stopped run");
+        view.set_test_runs(vec![stopped_run], cx);
+    });
+    shots.save("07-stopped-banner");
+
     assert!(
         shots.failed.is_empty(),
         "states not produced: {:#?}",

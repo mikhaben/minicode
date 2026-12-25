@@ -40,6 +40,44 @@ const FALLBACK_HARNESS: HarnessId = HarnessId::new("claude");
 const HOME: &str = "~";
 const PROMPT_MIN_HEIGHT: f32 = 96.;
 const PROMPT_MAX_HEIGHT: f32 = 320.;
+const PROMPT_EXPANDED_MIN_HEIGHT: f32 = 220.;
+const PROMPT_EXPANDED_MAX_HEIGHT: f32 = 380.;
+pub(super) const PROMPT_PREVIEW_LINES: usize = 5;
+const PROMPT_PREVIEW_COLS: usize = 96;
+const PROMPT_PREVIEW_CHARS: usize = 1000;
+
+pub fn prompt_is_long(text: &str) -> bool {
+    let mut visual_lines = 0usize;
+    for line in text.split('\n') {
+        visual_lines += line.chars().count().max(1).div_ceil(PROMPT_PREVIEW_COLS);
+        if visual_lines > PROMPT_PREVIEW_LINES {
+            return true;
+        }
+    }
+    false
+}
+
+pub(super) fn prompt_preview(text: &str) -> String {
+    let mut out = String::new();
+    let mut chars = 0usize;
+    for (index, line) in text.split('\n').take(PROMPT_PREVIEW_LINES + 2).enumerate() {
+        if index > 0 {
+            if chars >= PROMPT_PREVIEW_CHARS {
+                break;
+            }
+            out.push('\n');
+            chars += 1;
+        }
+        for ch in line.chars() {
+            if chars >= PROMPT_PREVIEW_CHARS {
+                return out;
+            }
+            out.push(ch);
+            chars += 1;
+        }
+    }
+    out
+}
 
 pub type ProjectList = Rc<dyn Fn(&App) -> Vec<PickerProject>>;
 pub type CurrentProject = Rc<dyn Fn(&App) -> Option<String>>;
@@ -94,6 +132,7 @@ pub struct Editor {
     pub draft: AutomationUpsert,
     pub dirty: bool,
     pub tab: EditorTab,
+    pub prompt_expanded: bool,
     pub name: Entity<Field>,
     pub prompt: Entity<Field>,
     pub models: Entity<ModelPicker>,
@@ -228,6 +267,12 @@ impl AutomationsView {
             &draft.name,
             cx,
         );
+        let prompt_expanded = original.is_none();
+        let (prompt_min, prompt_max) = if prompt_expanded && prompt_is_long(&draft.prompt) {
+            (PROMPT_EXPANDED_MIN_HEIGHT, PROMPT_EXPANDED_MAX_HEIGHT)
+        } else {
+            (PROMPT_MIN_HEIGHT, PROMPT_MAX_HEIGHT)
+        };
         let prompt = field(
             FieldKind::MultiLine,
             "Instructions",
@@ -236,7 +281,7 @@ impl AutomationsView {
             cx,
         );
         prompt.update(cx, |field, cx| {
-            field.set_height_range(gpui::px(PROMPT_MIN_HEIGHT), gpui::px(PROMPT_MAX_HEIGHT), cx)
+            field.set_height_range(gpui::px(prompt_min), gpui::px(prompt_max), cx)
         });
         let trigger_query = field(
             FieldKind::SingleLine,
@@ -272,7 +317,34 @@ impl AutomationsView {
         };
         let fields = [
             typed(&name, |draft, text| draft.name = text, cx),
-            typed(&prompt, |draft, text| draft.prompt = text, cx),
+            cx.subscribe(&prompt, |view, field, event: &FieldEvent, cx| {
+                if *event == FieldEvent::Changed {
+                    let text = field.read(cx).text().to_owned();
+                    let long = prompt_is_long(&text);
+                    if let Some(editor) = view.editor.as_mut() {
+                        if long && !editor.prompt_expanded {
+                            editor.prompt_expanded = true;
+                            field.update(cx, |field, cx| {
+                                field.set_height_range(
+                                    gpui::px(PROMPT_EXPANDED_MIN_HEIGHT),
+                                    gpui::px(PROMPT_EXPANDED_MAX_HEIGHT),
+                                    cx,
+                                )
+                            });
+                        } else if !long && editor.prompt_expanded && !editor.is_new() {
+                            editor.prompt_expanded = false;
+                            field.update(cx, |field, cx| {
+                                field.set_height_range(
+                                    gpui::px(PROMPT_MIN_HEIGHT),
+                                    gpui::px(PROMPT_MAX_HEIGHT),
+                                    cx,
+                                )
+                            });
+                        }
+                    }
+                    view.edit(|draft| draft.prompt = text, cx);
+                }
+            }),
             cx.subscribe(&trigger_query, |_, _, _: &FieldEvent, cx| cx.notify()),
             cx.subscribe(
                 &access,
@@ -298,6 +370,7 @@ impl AutomationsView {
             draft,
             dirty: false,
             tab: EditorTab::default(),
+            prompt_expanded,
             name,
             prompt,
             models,
@@ -329,17 +402,29 @@ impl AutomationsView {
             _ => false,
         };
         if !kept {
-            let tab = self
+            let preserved = self
                 .editor
                 .as_ref()
                 .filter(|editor| {
                     editor.original.as_ref().map(|row| &row.id)
                         == current.as_ref().map(|row| &row.id)
                 })
-                .map(|editor| editor.tab);
+                .map(|editor| (editor.tab, editor.prompt_expanded));
             self.editor = current.map(|definition| {
                 let mut editor = self.editor_for(Some(definition.clone()), definition, cx);
-                editor.tab = tab.unwrap_or_default();
+                if let Some((tab, prompt_expanded)) = preserved {
+                    editor.tab = tab;
+                    if prompt_expanded && prompt_is_long(&editor.draft.prompt) {
+                        editor.prompt_expanded = true;
+                        editor.prompt.update(cx, |field, cx| {
+                            field.set_height_range(
+                                gpui::px(PROMPT_EXPANDED_MIN_HEIGHT),
+                                gpui::px(PROMPT_EXPANDED_MAX_HEIGHT),
+                                cx,
+                            )
+                        });
+                    }
+                }
                 editor
             });
             if self.editor.is_some() {
@@ -666,6 +751,33 @@ impl AutomationsView {
         if let Some(editor) = self.editor.as_mut() {
             editor.tab = tab;
             cx.notify();
+        }
+    }
+
+    pub fn set_prompt_expanded(&mut self, expanded: bool, cx: &mut Context<Self>) {
+        let Some(editor) = self.editor.as_mut() else {
+            return;
+        };
+        if editor.prompt_expanded == expanded {
+            return;
+        }
+        editor.prompt_expanded = expanded;
+        let (min, max) = if expanded {
+            (PROMPT_EXPANDED_MIN_HEIGHT, PROMPT_EXPANDED_MAX_HEIGHT)
+        } else {
+            (PROMPT_MIN_HEIGHT, PROMPT_MAX_HEIGHT)
+        };
+        editor.prompt.update(cx, |field, cx| {
+            field.set_height_range(gpui::px(min), gpui::px(max), cx)
+        });
+        cx.notify();
+    }
+
+    pub fn edit_prompt(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.set_prompt_expanded(true, cx);
+        if let Some(editor) = self.editor.as_ref() {
+            let focus = editor.prompt.read(cx).focus_handle(cx);
+            window.focus(&focus, cx);
         }
     }
 
