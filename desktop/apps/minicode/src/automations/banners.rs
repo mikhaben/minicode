@@ -6,12 +6,12 @@ pub use minicode_app_client::rules::automation_status::{
     ASK_AGENT_TO_FIX, FIX, OPEN_RUN, UNARCHIVE_AND_RESUME,
 };
 use minicode_app_client::rules::automation_status::{
-    AutomationTone, BannerAction, BannerIcon, StateBannerAction, StatusFacts,
+    AutomationTone, BannerAction, BannerIcon, StateBannerAction, StatusFacts, StatusRow,
     automation_state_banner, automation_status_look, state_banner_meta_line,
 };
 use minicode_app_client::rules::time::clock_times_in;
 pub use minicode_app_client::rules::time::spoken_time;
-use minicode_connection::minicode_protocol::automations::Automation;
+use minicode_connection::minicode_protocol::automations::{Automation, AutomationRunStatus};
 use minicode_theme::{RADIUS_DESKTOP, Theme};
 use minicode_ui::a11y::Named;
 use minicode_ui::icon::{HugeIcon, Icon};
@@ -151,10 +151,14 @@ impl AutomationsView {
     ) -> Option<AnyElement> {
         let now = self.now();
         let look = automation_status_look(&StatusFacts::of(automation), &now);
-        let latest_run = self
-            .runs
-            .iter()
-            .find(|run| run.automation_id == automation.definition.id);
+        let latest_run = self.runs.iter().find(|run| {
+            run.automation_id == automation.definition.id
+                && (look.row != StatusRow::Running
+                    || matches!(
+                        run.status,
+                        AutomationRunStatus::Running | AutomationRunStatus::Pending
+                    ))
+        });
         let banner = automation_state_banner(automation, &look, latest_run)?;
         let meta = banner.meta.map(|meta| state_banner_meta_line(meta, &now));
         let fill = match banner.tone {
@@ -248,7 +252,8 @@ impl AutomationsView {
                     card.child(
                         div()
                             .flex()
-                            .flex_none()
+                            .min_w_0()
+                            .max_w_full()
                             .flex_wrap()
                             .items_center()
                             .gap(px(HEAD_GAP))

@@ -166,7 +166,7 @@ an archived target; `empty` has no automations.
 
 The capture command, then the focused suites:
 
-- Captures: `(cd desktop && AUTOMATION_CAPTURE_OUT=/tmp/automation-captures heavy -- cargo nextest run --locked -p minicode-native --run-ignored only -E 'test(capture_automation_delivery_states) | test(capture_no_automations_states)')`,
+- Captures: `(cd desktop && AUTOMATION_CAPTURE_OUT=/tmp/automation-captures heavy -- cargo nextest run --locked -p minicode-native --run-ignored only -E 'test(capture_automation_delivery_states) | test(capture_no_automations_states) | test(capture_automation_details_polish)')`,
   then look at each PNG against the spec's mock.
 - Daemon: `(cd backend && MINICODE_TEST=1 heavy -- cargo nextest run --workspace --locked -E 'binary_id(minicode-host::it) & (test(~automations::) | test(~flow::automation_cli) | test(~sessions::discard))')`
   runs delivery, status, pauses, history trimming, silent removals, worktrees, access,

@@ -627,6 +627,30 @@ fn short_instructions_stay_editable_and_compact_without_show_more(cx: &mut TestA
 }
 
 #[gpui::test]
+fn archived_target_actions_fit_a_narrow_details_pane(cx: &mut TestAppContext) {
+    let (view, cx, _fixture) = mounted(cx);
+    let mut row = view.read_with(cx, |view, _| view.rows().expect("rows")[0].clone());
+    click(cx, &format!("Open {}", row.definition.name));
+    row.status =
+        minicode_connection::minicode_protocol::automations::AutomationStatus::BrokenArchived;
+    view.update(cx, |view, cx| view.set_rows(vec![row], cx));
+    cx.simulate_resize(gpui::size(gpui::px(630.), gpui::px(850.)));
+    minicode_launch::testing::render_frame(cx);
+    let nodes = cx
+        .update(|window, _| minicode_ui::a11y::Tree::read(window))
+        .expect("tree")
+        .measurements();
+    for action in [UNARCHIVE_AND_RESUME, FIX, ASK_AGENT_TO_FIX] {
+        let item = nodes
+            .iter()
+            .find(|node| node.control.name == action)
+            .expect(action);
+        let [x, _, width, _] = item.bounds;
+        assert!(x + width <= 630., "{action} at {x} with width {width}");
+    }
+}
+
+#[gpui::test]
 fn state_banners_cover_running_succeeded_and_stopped_states_from_real_runs(
     cx: &mut TestAppContext,
 ) {
@@ -655,7 +679,12 @@ fn state_banners_cover_running_succeeded_and_stopped_states_from_real_runs(
     view.update(cx, |view, cx| {
         view.set_rows(vec![running], cx);
         view._runs = None;
-        view.runs = vec![active_run];
+        let mut queued = active_run.clone();
+        queued.status = AutomationRunStatus::Waiting;
+        queued.id = "queued".into();
+        queued.session = None;
+        queued.session_id = None;
+        view.runs = vec![queued, active_run];
         cx.notify();
     });
     minicode_launch::testing::render_frame(cx);
