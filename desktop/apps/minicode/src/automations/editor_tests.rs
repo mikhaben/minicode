@@ -450,3 +450,376 @@ fn automations_shared_picker_recovers_a_failed_provider_and_updates_fallbacks(
         },
     );
 }
+
+fn upsert_synthetic(
+    view: &Entity<AutomationsView>,
+    cx: &mut VisualTestContext,
+    fixture: &Fixture,
+    automation: AutomationUpsert,
+) {
+    let id = automation.id.clone();
+    fixture
+        .faults()
+        .call::<AutomationsUpsert>(AutomationsUpsertParams {
+            automation,
+            must_exist: false,
+            app: None,
+        });
+    until(cx, "synthetic automation listed", |cx| {
+        view.read(cx)
+            .rows()
+            .is_some_and(|rows| rows.iter().any(|row| row.definition.id == id))
+    });
+}
+
+#[gpui::test]
+fn cron_triggers_show_plain_language_alongside_the_raw_expression(cx: &mut TestAppContext) {
+    let (view, cx, fixture) = mounted(cx);
+    let mut job = view.read_with(cx, |view, _| {
+        view.rows().expect("rows")[0].definition.clone()
+    });
+    job.id = "holiday-cron".into();
+    job.name = "Holiday check".into();
+    let triggers: Vec<AutomationTrigger> = serde_json::from_value(json!([
+        {"id": "xmas", "kind": "time", "event": "cron", "scheduleKind": "cron", "cron": "30 17 24,25 12 *"},
+        {"id": "raw-only", "kind": "time", "event": "cron", "scheduleKind": "cron", "cron": "*/7 * * * *"}
+    ]))
+    .expect("synthetic cron triggers");
+    minicode_app_client::rules::automations::apply_triggers(&mut job, triggers);
+    upsert_synthetic(&view, cx, &fixture, job);
+    click(cx, "Open Holiday check");
+    minicode_launch::testing::render_frame(cx);
+    assert!(
+        cx.debug_bounds("trigger-cron-raw-xmas").is_some(),
+        "described cron trigger displays its raw expression chip alongside the words"
+    );
+    assert!(
+        cx.debug_bounds("trigger-cron-raw-raw-only").is_some(),
+        "undescribed cron trigger displays its raw expression chip alongside Custom schedule"
+    );
+}
+
+#[gpui::test]
+fn long_instructions_fold_non_scrolling_and_expand_preserving_draft_and_cursor(
+    cx: &mut TestAppContext,
+) {
+    let (view, cx, fixture) = mounted(cx);
+    cx.simulate_resize(gpui::size(gpui::px(1240.), gpui::px(520.)));
+    let mut job = view.read_with(cx, |view, _| {
+        view.rows().expect("rows")[0].definition.clone()
+    });
+    let long_prompt = (1..=18)
+        .map(|n| format!("Step {n}: inspect overnight build logs and summarise regressions."))
+        .collect::<Vec<_>>()
+        .join("\n");
+    job.id = "long-prompt-job".into();
+    job.name = "Long prompt job".into();
+    job.prompt = long_prompt.clone();
+    upsert_synthetic(&view, cx, &fixture, job);
+    click(cx, "Open Long prompt job");
+    minicode_launch::testing::render_frame(cx);
+
+    let shown = names(cx);
+    assert!(
+        shown.iter().any(|name| name == "Show more"),
+        "long prompt starts collapsed with Show more: {shown:?}"
+    );
+    let preview = cx
+        .debug_bounds("automation-prompt-preview")
+        .expect("collapsed preview box");
+    cx.simulate_event(gpui::ScrollWheelEvent {
+        position: preview.center(),
+        delta: gpui::ScrollDelta::Pixels(gpui::point(gpui::px(0.), gpui::px(-220.))),
+        ..Default::default()
+    });
+    minicode_launch::testing::render_frame(cx);
+    assert!(
+        view.read_with(cx, |view, _| view.detail_scroll.offset().y) < gpui::px(0.),
+        "wheel scrolling over collapsed instructions reaches the outer page"
+    );
+
+    view.update(cx, |view, cx| {
+        view.detail_scroll
+            .set_offset(gpui::point(gpui::px(0.), gpui::px(0.)));
+        cx.notify();
+    });
+    minicode_launch::testing::render_frame(cx);
+    let collapsed_height = cx
+        .debug_bounds("automation-prompt-box")
+        .expect("instructions container")
+        .size
+        .height;
+
+    click(cx, "Show more");
+    minicode_launch::testing::render_frame(cx);
+    let expanded_names = names(cx);
+    assert!(
+        expanded_names.iter().any(|name| name == "Show less"),
+        "expanded prompt offers Show less: {expanded_names:?}"
+    );
+    let expanded_height = cx
+        .debug_bounds("automation-prompt-box")
+        .expect("expanded instructions container")
+        .size
+        .height;
+    assert!(
+        expanded_height > collapsed_height + gpui::px(60.),
+        "Show more opens a noticeably larger editor ({expanded_height:?} vs {collapsed_height:?})"
+    );
+
+    click(cx, "Instructions");
+    cx.simulate_keystrokes("cmd-right");
+    cx.simulate_input(" EXTRA");
+    cx.run_until_parked();
+    let edited = draft(&view, cx).prompt;
+    let cursor_before = view.read_with(cx, |view, cx| {
+        view.editor()
+            .expect("editor")
+            .prompt
+            .read(cx)
+            .selection()
+            .clone()
+    });
+    assert!(edited.contains("EXTRA"));
+    assert!(view.read_with(cx, |view, _| view.editor().expect("editor").dirty));
+
+    click(cx, "Show less");
+    minicode_launch::testing::render_frame(cx);
+    assert_eq!(draft(&view, cx).prompt, edited);
+    assert!(view.read_with(cx, |view, _| view.editor().expect("editor").dirty));
+
+    click(cx, "Show more");
+    minicode_launch::testing::render_frame(cx);
+    let cursor_after = view.read_with(cx, |view, cx| {
+        view.editor()
+            .expect("editor")
+            .prompt
+            .read(cx)
+            .selection()
+            .clone()
+    });
+    assert_eq!(
+        cursor_after, cursor_before,
+        "collapsing and reopening preserves cursor selection"
+    );
+    assert_eq!(draft(&view, cx).prompt, edited);
+}
+
+#[gpui::test]
+fn short_instructions_stay_editable_and_compact_without_show_more(cx: &mut TestAppContext) {
+    let (view, cx, _fixture) = mounted(cx);
+    let name = view.read_with(cx, |view, _| {
+        view.rows().expect("rows")[0].definition.name.clone()
+    });
+    click(cx, &format!("Open {name}"));
+    minicode_launch::testing::render_frame(cx);
+    let shown = names(cx);
+    assert!(
+        !shown
+            .iter()
+            .any(|name| name == "Show more" || name == "Show less"),
+        "short prompt omits Show more/less: {shown:?}"
+    );
+    assert!(
+        shown.iter().any(|name| name == "Instructions"),
+        "short prompt stays directly editable"
+    );
+}
+
+#[gpui::test]
+fn state_banners_cover_running_succeeded_and_stopped_states_from_real_runs(
+    cx: &mut TestAppContext,
+) {
+    let (view, cx, _fixture) = mounted(cx);
+    let base = view.read_with(cx, |view, _| view.rows().expect("rows")[0].clone());
+    let id = base.definition.id.clone();
+    let name = base.definition.name.clone();
+    click(cx, &format!("Open {name}"));
+
+    let mut running = base.clone();
+    running.status = minicode_connection::minicode_protocol::automations::AutomationStatus::Running;
+    running.run_in_progress = true;
+    let active_run: AutomationRun = serde_json::from_value(json!({
+        "id": "run-live",
+        "automationId": id,
+        "trigger": "manual",
+        "scheduledFor": 0,
+        "createdAt": 1_760_000_000_000_i64,
+        "startedAt": 1_760_000_000_000_i64,
+        "status": "running",
+        "path": "runSession",
+        "sessionId": "live-session",
+        "session": { "sessionId": "live-session", "title": name, "state": "live" }
+    }))
+    .expect("live run");
+    view.update(cx, |view, cx| {
+        view.set_rows(vec![running], cx);
+        view._runs = None;
+        view.runs = vec![active_run];
+        cx.notify();
+    });
+    minicode_launch::testing::render_frame(cx);
+    assert!(
+        cx.debug_bounds("automation-banner-A6").is_some(),
+        "running state shows its banner"
+    );
+    let shown = names(cx);
+    assert!(shown.iter().any(|n| n == "Open run"), "{shown:?}");
+    assert!(shown.iter().any(|n| n == "Stop"), "{shown:?}");
+
+    let mut ok = base.clone();
+    ok.status = minicode_connection::minicode_protocol::automations::AutomationStatus::Ok;
+    ok.last_run_status = Some(AutomationRunStatus::Succeeded);
+    let ok_run: AutomationRun = serde_json::from_value(json!({
+        "id": "run-ok",
+        "automationId": id,
+        "trigger": "scheduled",
+        "scheduledFor": 0,
+        "createdAt": 1_760_000_000_000_i64,
+        "startedAt": 1_760_000_000_000_i64,
+        "completedAt": 1_760_000_130_000_i64,
+        "status": "succeeded",
+        "path": "newSession",
+        "sessionId": "ok-session",
+        "session": { "sessionId": "ok-session", "title": name, "state": "live" }
+    }))
+    .expect("succeeded run");
+    view.update(cx, |view, cx| {
+        view.set_rows(vec![ok], cx);
+        view._runs = None;
+        view.runs = vec![ok_run];
+        cx.notify();
+    });
+    minicode_launch::testing::render_frame(cx);
+    assert!(
+        cx.debug_bounds("automation-banner-A8").is_some()
+            || cx.debug_bounds("automation-banner-A9").is_some(),
+        "succeeded state shows its banner"
+    );
+    let shown = names(cx);
+    assert!(shown.iter().any(|n| n == "Open run"), "{shown:?}");
+    assert!(!shown.iter().any(|n| n == "Stop"), "{shown:?}");
+
+    let opened = Rc::new(std::cell::RefCell::new(Vec::new()));
+    let sink = opened.clone();
+    let _sub = cx.update(|_, cx| {
+        cx.subscribe(&view, move |_, event: &AutomationsEvent, _| {
+            sink.borrow_mut().push(event.clone());
+        })
+    });
+    click(cx, "Open run");
+    assert!(
+        opened.borrow().iter().any(|event| matches!(
+            event,
+            AutomationsEvent::Action(AutomationAction::OpenRun { session_id, .. })
+                if session_id == "ok-session"
+        )),
+        "Open run on the succeeded banner routes to the run session"
+    );
+
+    let mut stopped = base.clone();
+    stopped.status = minicode_connection::minicode_protocol::automations::AutomationStatus::Ok;
+    stopped.last_run_status = Some(AutomationRunStatus::Cancelled);
+    let stopped_run: AutomationRun = serde_json::from_value(json!({
+        "id": "run-stop",
+        "automationId": id,
+        "trigger": "manual",
+        "scheduledFor": 0,
+        "createdAt": 1_760_000_000_000_i64,
+        "startedAt": 1_760_000_000_000_i64,
+        "completedAt": 1_760_000_060_000_i64,
+        "status": "cancelled",
+        "path": "runSession",
+        "sessionId": "stop-session",
+        "session": { "sessionId": "stop-session", "title": name, "state": "live" }
+    }))
+    .expect("stopped run");
+    view.update(cx, |view, cx| {
+        view.set_rows(vec![stopped], cx);
+        view._runs = None;
+        view.runs = vec![stopped_run];
+        cx.notify();
+    });
+    minicode_launch::testing::render_frame(cx);
+    assert!(
+        cx.debug_bounds("automation-banner-A8").is_some()
+            || cx.debug_bounds("automation-banner-A9").is_some(),
+        "stopped state shows its banner"
+    );
+    let stale_run: AutomationRun = serde_json::from_value(json!({
+        "id": "other-run",
+        "automationId": "different-automation-id",
+        "trigger": "manual",
+        "scheduledFor": 0,
+        "createdAt": 1_760_000_000_000_i64,
+        "status": "succeeded",
+        "path": "newSession",
+        "sessionId": "other-session",
+        "session": { "sessionId": "other-session", "title": "Other", "state": "live" }
+    }))
+    .expect("stale run");
+    let mut never = base;
+    never.status = minicode_connection::minicode_protocol::automations::AutomationStatus::Ok;
+    never.last_run_status = None;
+    never.last_run_at = None;
+    view.update(cx, |view, cx| {
+        view.set_rows(vec![never], cx);
+        view._runs = None;
+        view.runs = vec![stale_run];
+        cx.notify();
+    });
+    minicode_launch::testing::render_frame(cx);
+    assert!(
+        cx.debug_bounds("automation-banner-A8").is_none()
+            && cx.debug_bounds("automation-banner-A9").is_none(),
+        "stale runs from another automation never leak into the current automation's banner"
+    );
+}
+
+#[gpui::test]
+fn typing_past_the_long_threshold_keeps_focus_and_clicking_preview_opens_editor(
+    cx: &mut TestAppContext,
+) {
+    let (view, cx, fixture) = mounted(cx);
+    let name = view.read_with(cx, |view, _| {
+        view.rows().expect("rows")[0].definition.name.clone()
+    });
+    click(cx, &format!("Open {name}"));
+    click(cx, "Instructions");
+    let long = (1..=8)
+        .map(|n| format!("Line {n}: check status"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    cx.simulate_keystrokes("cmd-a backspace");
+    cx.simulate_input(&long);
+    cx.run_until_parked();
+    minicode_launch::testing::render_frame(cx);
+    assert!(
+        view.read_with(cx, |view, _| view.editor().expect("editor").prompt_expanded),
+        "typing past the threshold keeps the editor expanded instead of collapsing under the cursor"
+    );
+    assert!(
+        names(cx).iter().any(|name| name == "Show less"),
+        "typing a long prompt reveals Show less"
+    );
+    click(cx, "Show less");
+    minicode_launch::testing::render_frame(cx);
+    assert!(
+        cx.debug_bounds("automation-prompt-preview").is_some(),
+        "Show less folds back to the preview"
+    );
+    click(cx, "Edit instructions");
+    minicode_launch::testing::render_frame(cx);
+    assert!(
+        view.read_with(cx, |view, _| view.editor().expect("editor").prompt_expanded),
+        "clicking the collapsed preview expands the editor"
+    );
+    assert!(
+        view.read_with(cx, |view, cx| {
+            let prompt = &view.editor().expect("editor").prompt;
+            prompt.read(cx).text().contains("Line 8")
+        }),
+        "draft text survives fold and click-to-edit"
+    );
+    let _ = fixture;
+}

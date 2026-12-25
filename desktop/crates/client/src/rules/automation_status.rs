@@ -7,7 +7,9 @@ use minicode_protocol::automations::{
 use minicode_protocol::sessions::Attributes;
 
 use super::agent_rows::archived_label;
-use super::time::{ClockFormat, DateText, format_day_time, format_next_run, spoken_time};
+use super::time::{
+    ClockFormat, DateText, format_day_time, format_elapsed, format_next_run, spoken_time,
+};
 
 const EVENT_WORDS: [(&str, &str); 6] = [
     ("review_requested", "On review request"),
@@ -335,6 +337,187 @@ pub fn automation_banner(automation: &Automation, look: &StatusLook) -> Option<S
         }),
         StatusRow::Paused | StatusRow::Running | StatusRow::Scheduled | StatusRow::OnEvent => None,
     }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BannerIcon {
+    Alert,
+    Pause,
+    Pulse,
+    Check,
+    Stop,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum StateBannerAction {
+    Banner(BannerAction),
+    OpenRun(RunOpen),
+    StopRun(String),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum StateBannerMeta {
+    Banner(BannerMeta),
+    Started(i64),
+    Finished { at: i64, duration_ms: Option<i64> },
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct StateBanner {
+    pub tone: AutomationTone,
+    pub icon: BannerIcon,
+    pub title: String,
+    pub meta: Option<StateBannerMeta>,
+    pub body: String,
+    pub actions: Vec<StateBannerAction>,
+}
+
+pub fn state_banner_meta_line(meta: StateBannerMeta, now: &Now) -> String {
+    match meta {
+        StateBannerMeta::Banner(meta) => banner_meta_line(meta, now),
+        StateBannerMeta::Started(at) => format!(
+            "Started {}",
+            spoken_time(
+                &format_day_time(at, now.at_ms, now.clock, now.tz, now.text),
+                true,
+            )
+        ),
+        StateBannerMeta::Finished { at, duration_ms } => {
+            let when = spoken_time(
+                &format_day_time(at, now.at_ms, now.clock, now.tz, now.text),
+                false,
+            );
+            match duration_ms.and_then(|ms| format_elapsed(Some(ms))) {
+                Some(duration) if !when.is_empty() => format!("{when}, took {duration}"),
+                Some(duration) => format!("Took {duration}"),
+                None => when,
+            }
+        }
+    }
+}
+
+pub fn automation_state_banner(
+    automation: &Automation,
+    look: &StatusLook,
+    latest_run: Option<&AutomationRun>,
+) -> Option<StateBanner> {
+    if let Some(banner) = automation_banner(automation, look) {
+        return Some(StateBanner {
+            tone: banner.tone,
+            icon: if banner.alert {
+                BannerIcon::Alert
+            } else {
+                BannerIcon::Pause
+            },
+            title: banner.title,
+            meta: banner.meta.map(StateBannerMeta::Banner),
+            body: banner.body,
+            actions: banner
+                .actions
+                .into_iter()
+                .map(StateBannerAction::Banner)
+                .collect(),
+        });
+    }
+    if look.row == StatusRow::Running {
+        let active = latest_run.filter(|run| {
+            matches!(
+                run.status,
+                AutomationRunStatus::Pending | AutomationRunStatus::Running
+            )
+        });
+        let started = active
+            .and_then(|run| run.started_at.or(Some(run.created_at)))
+            .filter(|at| *at > 0);
+        let mut actions = Vec::new();
+        if let Some(open) = active.and_then(|run| run_place(run).opens) {
+            actions.push(StateBannerAction::OpenRun(open));
+        }
+        if let Some(session_id) = active.and_then(|run| {
+            run.session
+                .as_ref()
+                .map(|session| session.session_id.clone())
+                .or_else(|| run.session_id.clone())
+        }) {
+            actions.push(StateBannerAction::StopRun(session_id));
+        }
+        return Some(StateBanner {
+            tone: AutomationTone::Live,
+            icon: BannerIcon::Pulse,
+            title: "Running now".to_owned(),
+            meta: started.map(StateBannerMeta::Started),
+            body: String::new(),
+            actions,
+        });
+    }
+    if let Some(run) = latest_run {
+        let (tone, icon, title) = match run.status {
+            AutomationRunStatus::Succeeded => (
+                AutomationTone::Success,
+                BannerIcon::Check,
+                "Last run succeeded",
+            ),
+            AutomationRunStatus::Cancelled => (
+                AutomationTone::Neutral,
+                BannerIcon::Stop,
+                "Last run was stopped",
+            ),
+            _ => return None,
+        };
+        let at = run
+            .completed_at
+            .or(run.started_at)
+            .or(Some(run.created_at))
+            .filter(|at| *at > 0);
+        let start = run
+            .started_at
+            .or((run.status != AutomationRunStatus::Pending).then_some(run.created_at))
+            .filter(|at| *at > 0);
+        let duration_ms = start
+            .zip(run.completed_at)
+            .filter(|(start, end)| end >= start)
+            .map(|(start, end)| end - start);
+        let actions = run_place(run)
+            .opens
+            .map(StateBannerAction::OpenRun)
+            .into_iter()
+            .collect();
+        return Some(StateBanner {
+            tone,
+            icon,
+            title: title.to_owned(),
+            meta: at.map(|at| StateBannerMeta::Finished { at, duration_ms }),
+            body: String::new(),
+            actions,
+        });
+    }
+    let (tone, icon, title) = match automation.last_run_status? {
+        AutomationRunStatus::Succeeded => (
+            AutomationTone::Success,
+            BannerIcon::Check,
+            "Last run succeeded",
+        ),
+        AutomationRunStatus::Cancelled => (
+            AutomationTone::Neutral,
+            BannerIcon::Stop,
+            "Last run was stopped",
+        ),
+        _ => return None,
+    };
+    Some(StateBanner {
+        tone,
+        icon,
+        title: title.to_owned(),
+        meta: automation
+            .last_run_at
+            .filter(|at| *at > 0)
+            .map(|at| StateBannerMeta::Finished {
+                at,
+                duration_ms: None,
+            }),
+        body: String::new(),
+        actions: Vec::new(),
+    })
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

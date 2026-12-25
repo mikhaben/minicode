@@ -50,10 +50,8 @@ const LINE_HEIGHT: f32 = 16.;
 const ICON: f32 = 14.;
 const MENU_WIDTH: f32 = 180.;
 const BANNER_MARGIN: f32 = 16.;
-const BANNER_X: f32 = 12.;
-const BANNER_Y: f32 = 8.;
-const BANNER_BORDER: f32 = 0.2;
-const BANNER_FILL: f32 = 0.08;
+const BANNER_X: f32 = 16.;
+const BANNER_Y: f32 = 10.;
 const NAME: TextStep = PX_13;
 const LINE: TextStep = PX_11_5;
 
@@ -374,16 +372,14 @@ impl Render for AutomationsView {
                 .m(px(BANNER_MARGIN))
                 .flex()
                 .flex_none()
-                .items_start()
+                .items_center()
                 .gap(px(FIELD_GAP))
                 .rounded(RADIUS_DESKTOP.md)
-                .border_1()
-                .border_color(theme.failed.opacity(BANNER_BORDER))
-                .bg(theme.failed.opacity(BANNER_FILL))
+                .bg(theme.failed_soft)
                 .px(px(BANNER_X))
                 .py(px(BANNER_Y))
-                .text_step(PX_12)
-                .text_color(theme.failed)
+                .text_step(PX_13)
+                .text_color(theme.text_secondary)
                 .child(Icon::new(HugeIcon::AlertCircle, px(ICON), theme.failed))
                 .child(error.to_owned())
         });

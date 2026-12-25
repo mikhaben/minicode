@@ -42,19 +42,25 @@ full page; MiniBot calls them routines; agents manage them with `minicode-cli au
   model, and a second timeout there fails it. A timeout after Codex started answering fails the
   run at once. The prompt is not sent again. Every Codex session does the same, not only
   automations.
-- `banners` and `cards`: the page shows a banner for a lost target, a pause after failures and a
-  failure, with Fix, Ask agent to fix, Unarchive and resume, Open run, Pause or Resume. Fix shows
-  the Settings tab and lights the Delivery row. A live target shows one card per undismissed
-  failure (Pause or Resume, Fix, close to dismiss); an archived target shows one card naming the
-  automations it paused. An archived session's title carries the archive icon.
+- `banners` and `cards`: the page shows a status banner for a lost target, a pause after failures,
+  a failure, a paused automation whose target returned, a running run, or a succeeded or stopped
+  latest run (when real run data exists), with Fix, Ask agent to fix, Unarchive and resume,
+  Open run, Stop or Resume. Fix shows the Settings tab and lights the Delivery row. A live target
+  shows one card per undismissed failure (Pause or Resume, Fix, close to dismiss); an archived
+  target shows one card naming the automations it paused. An archived session's title carries the
+  archive icon.
 - `rail-dot`: the rail's Automations icon carries the newest unseen issue's dot, red for a failure
   and yellow for a lost target. Opening that automation's page, or having it open, marks it seen
   for every window and device (`automations.markIssueSeen`); resolving it clears it anywhere.
 - `editor`: name, prompt, model, access, triggers with "If a run is missed", fallback models (the
   app's fallback control; the list is exact, at most 5, empty means none, a new one copies the
   machine's list), and the Run group: Delivery, the session folder and conversation options of a
-  new chat, and "Runs in". A trigger the editor can't express reads "Custom schedule" and saves
-  unchanged. The picker offers template tabs and "Start from scratch".
+  new chat, and "Runs in". Cron triggers read in plain language beside the raw expression (respecting
+  the clock setting and falling back to "Custom schedule" with the raw expression when undescribed),
+  and any non-editable trigger saves unchanged. Long instructions fold to a compact non-scrolling
+  preview with Show more opening the larger scrollable editor and Show less folding it back while
+  keeping draft and cursor state; short instructions stay compact and directly editable. The picker
+  offers template tabs and "Start from scratch".
 - `access`: every automation has an access setting, Full access by default. A new chat and a run
   session work with it; direct delivery keeps the target's own. An automation an agent saves is
   never wider than that agent's session. Below Full access a run waits on approvals like any

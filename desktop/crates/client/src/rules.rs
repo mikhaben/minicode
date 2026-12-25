@@ -10,6 +10,7 @@ pub mod appearance;
 pub use appearance::{BADGE_NAMESPACE, BADGES_SHOWN, SessionBadge, SessionBadges, session_badges};
 pub mod appearance_prefs;
 pub mod attachments;
+pub mod automation_cron;
 pub mod automation_drafts;
 pub mod automation_mentions;
 pub mod automation_status;
