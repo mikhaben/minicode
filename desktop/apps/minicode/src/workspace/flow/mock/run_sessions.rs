@@ -179,6 +179,17 @@ fn a_toolbar_plugin_cannot_paste_into_the_hidden_composer_of_a_run_session(
 }
 
 fn open_run(flow: &mut Flow, message: &str) -> Entity<crate::session_view::SessionView> {
+    flow.until(
+        "the workspace lists the run target after restore",
+        |workspace, _| {
+            (workspace.restore == crate::workspace::Restore::Applied
+                && workspace
+                    .sessions
+                    .rows()
+                    .any(|row| row.id == "auto-release"))
+            .then_some(())
+        },
+    );
     let action = crate::automations::AutomationAction::OpenRun {
         session_id: "auto-release".to_owned(),
         message_id: Some(message.to_owned()),
