@@ -1,34 +1,42 @@
 use std::path::Path;
+use std::rc::Rc;
 
 use gpui::{
-    ClipboardItem, Context, FontWeight, InteractiveElement, IntoElement, ParentElement,
-    StatefulInteractiveElement, Styled, div, prelude::FluentBuilder, px,
+    ClipboardItem, Context, FontWeight, InteractiveElement, IntoElement, MouseButton,
+    ParentElement, Pixels, Point, StatefulInteractiveElement, Styled, div, prelude::FluentBuilder,
+    px,
 };
 use minicode_theme::{RADIUS_DESKTOP, Theme};
 use minicode_ui::a11y::Named;
 use minicode_ui::file_reveal::reveal_local_path;
 use minicode_ui::focus::{Reachable, minicode_outline};
+use minicode_ui::glass_pill::{glass_pill, glass_pill_button};
 use minicode_ui::icon::{HugeIcon, Icon};
+use minicode_ui::menu::ActionMenu;
+use minicode_ui::popover::{Anchor, Dismiss};
 use minicode_ui::type_scale::{PX_11, PX_12, PX_13, TextStep, TypeScaled};
 
-use super::{EditorPane, FailureKind};
+use super::{EditorPane, EditorPaneEvent, FailureKind};
 use crate::files::document_preview::{PreviewKind, ViewMode, mode_label};
-use crate::files::file_actions::{REVEAL_ICON, REVEAL_LABEL};
+use crate::files::file_actions::{
+    REVEAL_ICON, REVEAL_LABEL, dispatch_file_action, file_menu_entries_for,
+};
 
-const HEADER_HEIGHT: f32 = 32.;
 const MODE_TEXT: TextStep = PX_11;
 
 impl EditorPane {
-    pub(super) fn render_preview_header(
+    pub(super) fn render_preview_pill(
         &self,
         kind: PreviewKind,
+        top: f32,
+        right: f32,
+        compact: bool,
         theme: &Theme,
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
         let tab = |id: &'static str, label: &'static str, mode: ViewMode| {
             let selected = self.mode == mode;
-            div()
-                .id(id)
+            glass_pill_button(id, true, cx)
                 .relative()
                 .children(minicode_ui::locator::locator(
                     cx,
@@ -36,20 +44,20 @@ impl EditorPane {
                     Some(id.into()),
                     label.into(),
                 ))
+                .debug_selector(move || id.to_owned())
                 .named(gpui::Role::Tab, label)
                 .aria_selected(selected)
-                .reachable(minicode_outline(theme))
-                .rounded(RADIUS_DESKTOP.xs)
                 .px(px(8.))
-                .py(px(2.))
                 .text_step(MODE_TEXT)
+                .font_weight(if selected {
+                    FontWeight::MEDIUM
+                } else {
+                    FontWeight::NORMAL
+                })
                 .when(selected, |tab| {
                     tab.bg(theme.fill_selected).text_color(theme.text)
                 })
-                .when(!selected, |tab| {
-                    tab.text_color(theme.text_tertiary)
-                        .hover(|tab| tab.text_color(theme.text_secondary))
-                })
+                .when(!selected, |tab| tab.text_color(theme.text_tertiary))
                 .on_click(cx.listener(move |pane, _, window, cx| {
                     pane.set_mode(mode, cx);
                     pane.focus_mode(window, cx);
@@ -59,55 +67,92 @@ impl EditorPane {
         let kind_name = match kind {
             PreviewKind::Markdown => "Markdown",
             PreviewKind::Svg => "SVG",
-            PreviewKind::Html => "HTML",
         };
-        div()
-            .id("preview-header")
-            .debug_selector(|| "preview-header".to_owned())
+        let content = div()
             .flex()
-            .flex_shrink_0()
-            .h(px(HEADER_HEIGHT))
+            .min_w_0()
             .items_center()
-            .justify_between()
-            .gap(px(8.))
-            .border_b_1()
-            .border_color(theme.stroke_separator)
-            .px(px(10.))
-            .child(
-                div()
-                    .flex()
-                    .min_w_0()
-                    .items_center()
-                    .gap(px(6.))
-                    .text_step(PX_11)
-                    .child(
-                        div()
-                            .min_w_0()
-                            .truncate()
-                            .text_color(theme.text_secondary)
-                            .child(self.name()),
-                    )
-                    .child(
-                        div()
-                            .flex_shrink_0()
-                            .text_color(theme.text_faint)
-                            .child(kind_name),
-                    ),
-            )
+            .gap(px(2.))
+            .h_full()
+            .when(!compact, |row| {
+                row.child(
+                    div()
+                        .min_w_0()
+                        .truncate()
+                        .pl(px(8.))
+                        .pr(px(6.))
+                        .text_step(MODE_TEXT)
+                        .font_weight(FontWeight::MEDIUM)
+                        .text_color(theme.text_tertiary)
+                        .whitespace_nowrap()
+                        .child(kind_name),
+                )
+            })
             .child(
                 div()
                     .id("markdown-mode")
                     .named(gpui::Role::TabList, mode_label(kind))
                     .flex()
-                    .flex_shrink_0()
-                    .rounded(RADIUS_DESKTOP.sm)
-                    .border_1()
-                    .border_color(theme.stroke_control)
-                    .bg(theme.fill_control)
-                    .p(px(2.))
+                    .flex_none()
+                    .items_center()
+                    .gap(px(2.))
+                    .h_full()
                     .child(tab("markdown-mode-preview", "Preview", ViewMode::Preview))
                     .child(tab("markdown-mode-source", "Source", ViewMode::Source)),
+            );
+        div()
+            .absolute()
+            .top(px(top))
+            .left(px(8.))
+            .right(px(right))
+            .flex()
+            .justify_end()
+            .child(
+                glass_pill("preview-mode-pill", false, content, cx)
+                    .debug_selector(|| "preview-mode-pill".to_owned())
+                    .max_w_full()
+                    .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                    .on_mouse_down(MouseButton::Right, |_, _, cx| cx.stop_propagation()),
             )
+    }
+
+    pub(super) fn render_context_menu(
+        &self,
+        at: Point<Pixels>,
+        cx: &mut Context<Self>,
+    ) -> ActionMenu {
+        let pane = cx.entity().downgrade();
+        let close = pane.clone();
+        let (path, cwd) = (self.path.clone(), self.cwd.clone());
+        let entries = file_menu_entries_for(
+            self.local,
+            &self.path,
+            Rc::new(move |action, _, cx| {
+                let _ = pane.update(cx, |pane, cx| {
+                    pane.menu = None;
+                    cx.notify();
+                });
+                let fail_pane = pane.clone();
+                dispatch_file_action(action, &path, Some(&cwd), cx, move |failure, cx| {
+                    let _ = fail_pane.update(cx, |_, cx| {
+                        cx.emit(EditorPaneEvent::FileActionFailed(failure));
+                        cx.notify();
+                    });
+                });
+            }),
+        );
+        ActionMenu::new(
+            "editor-file-menu",
+            Anchor::Point(at),
+            "File actions",
+            move |_: Dismiss, _, cx| {
+                let _ = close.update(cx, |pane, cx| {
+                    pane.menu = None;
+                    cx.notify();
+                });
+            },
+        )
+        .entries(entries)
     }
 
     pub(super) fn render_failed(

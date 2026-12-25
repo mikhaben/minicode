@@ -419,6 +419,10 @@ impl Workspace {
                 let path = self.scoped(path, cx);
                 self.open_terminal(Some(&path), window, cx)
             }
+            TreeEvent::FileActionFailed(failure) => {
+                self.show_file_action_failure((**failure).clone(), cx);
+                cx.notify();
+            }
             TreeEvent::Search => self.find_in_files(window, cx),
         }
     }

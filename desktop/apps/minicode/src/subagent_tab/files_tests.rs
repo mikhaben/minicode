@@ -128,6 +128,7 @@ fn a_subagent_file_reference_has_the_same_copy_and_default_app_menu(cx: &mut gpu
         .controls();
     for name in [
         "Open in Minicode",
+        crate::files::file_actions::OPEN_IN_BROWSER_LABEL,
         "Open in Default App",
         "Copy Path",
         "Copy Relative Path",
@@ -167,6 +168,7 @@ fn a_remote_subagent_html_reference_uses_the_editor_and_never_offers_local_os_ac
             .any(|control| control.role == "MenuItem" && control.name == "Copy Path")
     );
     for name in [
+        crate::files::file_actions::OPEN_IN_BROWSER_LABEL,
         "Open in Default App",
         crate::files::file_actions::REVEAL_LABEL,
     ] {

@@ -78,11 +78,25 @@ fn an_unavailable_inline_html_chip_keeps_its_conversation_and_offers_copy_path(
 }
 
 #[gpui::test]
-fn an_existing_inline_html_chip_opens_in_app_html_preview(cx: &mut TestAppContext) {
+fn an_existing_inline_html_chip_opens_in_source_editor_and_menu_opens_default_browser(
+    cx: &mut TestAppContext,
+) {
+    use std::sync::{Arc, Mutex};
+
     let dir = tempfile::tempdir().expect("temp html dir");
     let file = dir.path().join("report.html");
     let path = file.to_string_lossy().into_owned();
     std::fs::write(&file, "<h1>Inline Report</h1><script>alert(1)</script>").expect("write html");
+    let opened = Arc::new(Mutex::new(Vec::<String>::new()));
+    let sink = opened.clone();
+    cx.update(|cx| {
+        cx.set_global(crate::files::file_actions::DefaultBrowserOverride(
+            Arc::new(move |url| {
+                sink.lock().expect("opened").push(url.to_owned());
+                Ok(())
+            }),
+        ));
+    });
 
     let (fixture, view, cx) = mounted(cx);
     cx.update(|_, cx| cx.set_reduce_motion(true));
@@ -105,6 +119,17 @@ fn an_existing_inline_html_chip_opens_in_app_html_preview(cx: &mut TestAppContex
     let paragraph = cx
         .debug_bounds("markdown-block-0")
         .expect("the inline HTML chip");
+    cx.simulate_mouse_down(
+        gpui::point(paragraph.left() + px(8.), paragraph.center().y),
+        gpui::MouseButton::Right,
+        gpui::Modifiers::none(),
+    );
+    click(cx, crate::files::file_actions::OPEN_IN_BROWSER_LABEL);
+    assert_eq!(
+        opened.lock().expect("opened").as_slice(),
+        [minicode_app_client::rules::file_preview::local_file_url(&file).expect("encoded url")]
+    );
+
     cx.simulate_click(
         gpui::point(paragraph.left() + px(8.), paragraph.center().y),
         gpui::Modifiers::none(),
@@ -114,23 +139,26 @@ fn an_existing_inline_html_chip_opens_in_app_html_preview(cx: &mut TestAppContex
         let tab = workspace
             .decks
             .active_file()
-            .expect("existing local HTML opens an in-app tab");
+            .expect("existing local HTML opens an in-app source tab");
         assert_eq!(tab.path, path);
         let (pane, _) = workspace.editors.get(&tab.id).expect("HTML editor pane");
         let pane = pane.read(cx);
-        assert_eq!(
-            pane.preview_kind(),
-            Some(crate::files::document_preview::PreviewKind::Html)
-        );
+        assert_eq!(pane.preview_kind(), None);
         assert_eq!(
             pane.mode(),
-            crate::files::document_preview::ViewMode::Preview
+            crate::files::document_preview::ViewMode::Source
         );
+        assert!(pane.preview().is_none());
         assert!(
             workspace.cards.action_keys(cx).is_empty(),
-            "an existing local HTML file opens in app without an action notice"
+            "an existing local HTML file opens in source editor without an action notice"
         );
     });
+    assert_eq!(
+        opened.lock().expect("opened").len(),
+        1,
+        "left-clicking an HTML chip opens the editor without launching the browser"
+    );
 }
 
 #[gpui::test]

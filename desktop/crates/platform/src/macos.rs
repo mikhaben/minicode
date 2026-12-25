@@ -526,6 +526,27 @@ pub(crate) fn reduce_motion() -> bool {
 
 #[allow(
     unsafe_code,
+    reason = "NSWorkspace's URLForApplicationToOpenURL: resolves the default web browser registered for https URLs"
+)]
+pub(crate) fn default_browser_app() -> Option<std::path::PathBuf> {
+    use objc2_foundation::NSURL;
+
+    let workspace = objc2::runtime::AnyClass::get(c"NSWorkspace")?;
+    let shared: *mut AnyObject = unsafe { objc2::msg_send![workspace, sharedWorkspace] };
+    if shared.is_null() {
+        return None;
+    }
+    let probe = NSURL::URLWithString(&NSString::from_str("https://example.com"))?;
+    let app_url: Option<Retained<NSURL>> =
+        unsafe { objc2::msg_send![shared, URLForApplicationToOpenURL: &*probe] };
+    let app_url = app_url?;
+    let path = app_url.path()?;
+    let path = std::path::PathBuf::from(path.to_string());
+    path.is_dir().then_some(path)
+}
+
+#[allow(
+    unsafe_code,
     reason = "objc2-app-kit's NSApplication bindings are not enabled; About is one AppKit message as Tauri's .about() sends"
 )]
 pub(crate) fn show_about_panel() {

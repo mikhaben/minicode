@@ -19,7 +19,6 @@ use minicode_theme::{RADIUS_DESKTOP, Theme};
 use minicode_ui::code_block::CodePath;
 use minicode_ui::document::DocumentList;
 use minicode_ui::field::{self, Field, FieldEvent, FieldKind};
-use minicode_ui::html_preview::HtmlPreview;
 use minicode_ui::icon::{HugeIcon, Icon};
 use minicode_ui::markdown::{FindMarks, FindMatcher, MarkdownLook, marked_texts};
 use minicode_ui::photos::{Decoded, decoded_image};
@@ -52,7 +51,8 @@ const PREVIEW_KEYS: &str = "FilePreview Editor";
 pub const FIND_BAR_HEIGHT: f32 = 35.;
 const SVG_MIME: &str = "image/svg+xml";
 const PAD_X: f32 = 24.;
-const PAD_Y: f32 = 32.;
+const PAD_Y: f32 = 20.;
+const COLLISION_TOP_PAD_Y: f32 = 48.;
 const INVALID_BORDER: f32 = 0.55;
 const BAR_PAD_X: f32 = 8.;
 const BAR_PAD_Y: f32 = 4.;
@@ -155,23 +155,41 @@ struct PreviewFind {
     current: usize,
 }
 
-pub type PreviewKind = DocumentPreviewKind;
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum PreviewKind {
+    Markdown,
+    Svg,
+}
+
+impl PreviewKind {
+    fn document_kind(self) -> DocumentPreviewKind {
+        match self {
+            PreviewKind::Markdown => DocumentPreviewKind::Markdown,
+            PreviewKind::Svg => DocumentPreviewKind::Svg,
+        }
+    }
+}
+
 pub type ViewMode = DocumentViewMode;
 
 pub fn preview_kind(path: &str) -> Option<PreviewKind> {
-    document_preview_kind(path)
+    match document_preview_kind(path)? {
+        DocumentPreviewKind::Markdown => Some(PreviewKind::Markdown),
+        DocumentPreviewKind::Svg => Some(PreviewKind::Svg),
+        DocumentPreviewKind::Html => None,
+    }
 }
 
 pub fn remembered_mode(path: &str, kind: PreviewKind, review: bool, cx: &App) -> ViewMode {
-    remembered_view_mode(path, kind, review, cx)
+    remembered_view_mode(path, kind.document_kind(), review, cx)
 }
 
 pub fn remember_mode(path: &str, kind: PreviewKind, review: bool, mode: ViewMode, cx: &mut App) {
-    remember_view_mode(path, kind, review, mode, cx);
+    remember_view_mode(path, kind.document_kind(), review, mode, cx);
 }
 
 pub fn mode_label(kind: PreviewKind) -> &'static str {
-    view_mode_label(kind)
+    view_mode_label(kind.document_kind())
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -185,7 +203,6 @@ enum Content {
         blocks: Vec<Arc<TopBlock>>,
     },
     Svg(Option<Result<Decoded, String>>),
-    Html(Entity<HtmlPreview>),
 }
 
 pub struct DocumentPreview {
@@ -195,6 +212,7 @@ pub struct DocumentPreview {
     find: PreviewFind,
     focus: FocusHandle,
     document: DocumentList,
+    top_collision: bool,
     _changed: Subscription,
     _find: Subscription,
     _release: Subscription,
@@ -260,10 +278,6 @@ impl DocumentPreview {
                     blocks: Vec::new(),
                 },
                 PreviewKind::Svg => Content::Svg(None),
-                PreviewKind::Html => {
-                    let html = cx.new(|cx| HtmlPreview::new(initial_text.clone(), cx));
-                    Content::Html(html)
-                }
             },
             properties_open: false,
             images: None,
@@ -276,6 +290,7 @@ impl DocumentPreview {
             },
             focus: cx.focus_handle(),
             document: DocumentList::default(),
+            top_collision: false,
             _changed: changed,
             _find: find,
             _release: release,
@@ -285,37 +300,24 @@ impl DocumentPreview {
         preview
     }
 
-    pub fn set_visible(&mut self, visible: bool, cx: &mut Context<Self>) {
-        if let Content::Html(html) = &self.content {
-            html.update(cx, |html, cx| html.set_visible(visible, cx));
-        }
-    }
-
-    pub fn html_preview(&self) -> Option<&Entity<HtmlPreview>> {
-        match &self.content {
-            Content::Html(html) => Some(html),
-            _ => None,
-        }
-    }
-
     pub fn metadata(&self) -> Option<&str> {
         match &self.content {
             Content::Markdown { metadata, .. } => metadata.as_deref(),
-            Content::Svg(_) | Content::Html(_) => None,
+            Content::Svg(_) => None,
         }
     }
 
     pub fn blocks(&self) -> &[Arc<TopBlock>] {
         match &self.content {
             Content::Markdown { blocks, .. } => blocks,
-            Content::Svg(_) | Content::Html(_) => &[],
+            Content::Svg(_) => &[],
         }
     }
 
     pub fn image(&self) -> Option<&Result<Decoded, String>> {
         match &self.content {
             Content::Svg(image) => image.as_ref(),
-            Content::Markdown { .. } | Content::Html(_) => None,
+            Content::Markdown { .. } => None,
         }
     }
 
@@ -360,11 +362,6 @@ impl DocumentPreview {
                     });
                 }));
             }
-            Content::Html(html) => {
-                let text = text.to_owned();
-                html.update(cx, |html, cx| html.set_html(text, cx));
-                cx.notify();
-            }
         }
         self.sync_images(cx);
         self.recount(cx);
@@ -374,12 +371,8 @@ impl DocumentPreview {
         self.find.open
     }
 
-    #[cfg(test)]
-    pub fn html_visible(&self, cx: &App) -> Option<bool> {
-        match &self.content {
-            Content::Html(html) => Some(html.read(cx).is_visible()),
-            _ => None,
-        }
+    pub fn viewport_width(&self) -> f32 {
+        f32::from(self.document.state().viewport_bounds().size.width)
     }
 
     pub fn find_label(&self) -> String {
@@ -737,6 +730,13 @@ impl Render for DocumentPreview {
         let theme = *theme(cx);
         match &self.content {
             Content::Markdown { .. } => {
+                let collided = self.first_row_collides_with_pill();
+                if self.top_collision != collided {
+                    self.top_collision = collided;
+                    if self.document.state().item_count() > 0 {
+                        self.document.state().remeasure_items(0..1);
+                    }
+                }
                 let find = self.find.open.then(|| self.render_find_bar(&theme, cx));
                 div()
                     .key_context(PREVIEW_KEYS)
@@ -802,11 +802,6 @@ impl Render for DocumentPreview {
                     .children(picture)
                     .into_any_element()
             }
-            Content::Html(html) => div()
-                .id("html-preview-pane")
-                .size_full()
-                .child(html.clone())
-                .into_any_element(),
         }
     }
 }

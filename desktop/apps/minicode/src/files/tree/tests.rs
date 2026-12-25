@@ -635,6 +635,119 @@ fn open_in_terminal_opens_the_folder_when_the_machine_is_connected(cx: &mut Test
 }
 
 #[gpui::test]
+fn explorer_context_menu_offers_open_in_default_browser_only_for_local_html_files(
+    cx: &mut TestAppContext,
+) {
+    use minicode_ui::locator::{Find, Target as Locate};
+    use std::sync::{Arc, Mutex};
+
+    let dir = tempfile::tempdir().expect("temp html dir");
+    let html = dir.path().join("my report.html");
+    std::fs::write(&html, "<h1>Report</h1>").expect("write html");
+    let html_str = html.to_string_lossy().into_owned();
+    let opened = Arc::new(Mutex::new(Vec::<String>::new()));
+    let sink = opened.clone();
+    cx.update(|cx| {
+        cx.set_global(crate::files::file_actions::DefaultBrowserOverride(
+            Arc::new(move |url| {
+                sink.lock().expect("opened").push(url.to_owned());
+                Ok(())
+            }),
+        ));
+    });
+
+    let (tree, cx) = tree(cx);
+    cx.simulate_resize(gpui::size(px(340.), px(600.)));
+    cx.update(|_, cx| minicode_ui::locator::start_locating(cx));
+    let label = Find::Label(crate::files::file_actions::OPEN_IN_BROWSER_LABEL.into());
+
+    tree.update(cx, |tree, cx| {
+        tree.open_menu(
+            Target {
+                path: format!("{ROOT}/src/main.rs"),
+                is_dir: false,
+                root: false,
+            },
+            gpui::point(px(40.), px(40.)),
+            cx,
+        )
+    });
+    assert!(
+        minicode_launch::testing::locate(cx, &label, Some(Locate::Press)).is_none(),
+        "non-HTML files do not offer Open in Default Browser"
+    );
+
+    tree.update(cx, |tree, cx| {
+        tree.open_menu(
+            Target {
+                path: html_str.clone(),
+                is_dir: false,
+                root: false,
+            },
+            gpui::point(px(40.), px(40.)),
+            cx,
+        )
+    });
+    let item = minicode_launch::testing::locate(cx, &label, Some(Locate::Press))
+        .expect("local HTML files offer Open in Default Browser");
+    cx.simulate_click(item.bounds.center(), gpui::Modifiers::none());
+    cx.run_until_parked();
+    assert_eq!(
+        opened.lock().expect("opened").as_slice(),
+        [minicode_app_client::rules::file_preview::local_file_url(&html).expect("encoded url")]
+    );
+
+    let events = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let failed = events.clone();
+    let _sub = cx.update(|_, cx| {
+        cx.subscribe(&tree, move |_, event: &TreeEvent, _| {
+            failed.borrow_mut().push(event.clone());
+        })
+    });
+    let missing = dir.path().join("gone.html").to_string_lossy().into_owned();
+    tree.update(cx, |tree, cx| {
+        tree.open_menu(
+            Target {
+                path: missing,
+                is_dir: false,
+                root: false,
+            },
+            gpui::point(px(40.), px(40.)),
+            cx,
+        )
+    });
+    let item = minicode_launch::testing::locate(cx, &label, Some(Locate::Press))
+        .expect("missing local HTML offers Open in Default Browser");
+    cx.simulate_click(item.bounds.center(), gpui::Modifiers::none());
+    cx.run_until_parked();
+    assert!(
+        matches!(
+            events.borrow().as_slice(),
+            [TreeEvent::FileActionFailed(failure)] if failure.reason == "Not found" && failure.offers_copy_path
+        ),
+        "missing local HTML reports failure with Copy path: {:?}",
+        events.borrow()
+    );
+
+    tree.update(cx, |tree, cx| {
+        tree.local = false;
+        tree.open_menu(
+            Target {
+                path: html_str,
+                is_dir: false,
+                root: false,
+            },
+            gpui::point(px(40.), px(40.)),
+            cx,
+        )
+    });
+    assert!(
+        minicode_launch::testing::locate(cx, &label, Some(Locate::Press)).is_none(),
+        "remote Explorer trees never offer Open in Default Browser"
+    );
+}
+
+#[gpui::test]
 fn the_explorer_header_root_and_rows_work_from_the_keyboard(cx: &mut TestAppContext) {
     use crate::files::keyboard::{key, press, tab_to};
     let (tree, cx, _server) = served(cx);

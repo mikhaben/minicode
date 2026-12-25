@@ -612,10 +612,9 @@ impl Editor {
             return (Vec::new(), 0.);
         };
         let lh = f32::from(self.look.line_height);
-        let total = super::CONTENT_PADDING_TOP
-            + self.total_rows() as f32 * lh
-            + super::CONTENT_PADDING_BOTTOM;
-        let top_of = |line: usize| super::CONTENT_PADDING_TOP + self.rows_before(line) as f32 * lh;
+        let padding_top = self.content_padding_top();
+        let total = padding_top + self.total_rows() as f32 * lh + super::CONTENT_PADDING_BOTTOM;
+        let top_of = |line: usize| padding_top + self.rows_before(line) as f32 * lh;
         let bottom_of = |line: usize| {
             let (above, below) = self.deleted_rows_at(line);
             let text = 1 + self.wrap_extra.borrow().get(&line).copied().unwrap_or(0);

@@ -6,11 +6,16 @@ read-only previews from chat. Paths belong to the session's machine.
 ## Sub-features
 
 - `source`: UTF-8 text opens even with an unknown extension, a dotfile name or no extension.
-- `document-preview`: Markdown and HTML start in Preview, SVG in Source. The header remembers the
-  choice for each format until the app quits. A desktop file can have its own choice. A line
-  reference opens Source without changing the remembered choice. Switching views in Minicode
-  keeps unsaved edits. HTML is static. Scripts, linked stylesheets and remote resources are
-  unavailable. Phones show supported HTML elements as formatted text.
+- `document-preview`: In Minicode desktop, Markdown starts in Preview and SVG starts in Source,
+  using the full tab with a compact floating top-right Preview/Source pill that matches the feed's
+  floating controls and remembers the choice for each format until the app quits. A desktop file
+  can have its own choice. A line reference opens Source without changing the remembered choice.
+  Switching views in Minicode keeps unsaved edits. HTML files (`.html`, `.htm`) open in Minicode's
+  normal source editor with no embedded preview; local HTML files offer `Open in Default Browser`
+  on right-click (file links, Explorer tree, tab, and editor context menus), passing an encoded
+  `file://` URL directly to the system default browser without launching on open, restore, or
+  remote paths. MiniBot desktop keeps static HTML previews (scripts, linked stylesheets and remote
+  resources unavailable), and phones show supported HTML elements as formatted text.
 - `video`: on macOS, click a supported video link to open the player in its own window.
   The player reads local video in ranges. Remote desktop previews use the session machine
   and the daemon's 25 MiB preview limit. Container and codec support depend on the platform.
@@ -35,7 +40,8 @@ read-only previews from chat. Paths belong to the session's machine.
 - Open a session, select Explorer and click a file. Clicking another file can replace a clean
   preview tab; editing pins it.
 - Go to File and file references in the conversation also open the editor. A line reference opens
-  the source view, including Markdown, SVG and HTML.
+  the source view, including Markdown and SVG. Right-clicking a local HTML file in chat links,
+  subagent tabs, Explorer, the tab strip, or the editor offers `Open in Default Browser`.
 - Changes opens a review tab with the source and Git baseline.
 
 ## Where it lives
@@ -44,9 +50,14 @@ read-only previews from chat. Paths belong to the session's machine.
   Explorer events into tabs; [sync_preview](../../desktop/apps/minicode/src/workspace/panes.rs#L5)
   selects the image viewer or editor.
 - [EditorPane](../../desktop/apps/minicode/src/files/editor_pane.rs) reads, edits, saves and reports
-  unreadable files; [DocumentPreview](../../desktop/apps/minicode/src/files/document_preview.rs)
+  unreadable files, draws the floating top-right Preview/Source pill in
+  [chrome.rs](../../desktop/apps/minicode/src/files/editor_pane/chrome.rs) and serves the editor
+  context menu; [DocumentPreview](../../desktop/apps/minicode/src/files/document_preview.rs)
   draws Markdown and SVG, its Markdown as rows of the shared
   [DocumentList](../../desktop/crates/ui/src/document.rs), which the artifact pane also uses.
+- [file_actions](../../desktop/apps/minicode/src/files/file_actions.rs) and
+  [default_browser](../../desktop/crates/platform/src/default_browser.rs) handle explicit local
+  `Open in Default Browser` launches with encoded `file://` URLs via `local_file_url`.
 - [ImageFile](../../desktop/apps/minicode/src/files/preview.rs) draws raster images;
   [file preview rules](../../desktop/crates/client/src/rules/file_preview.rs) classify their paths
   and sniff their bytes.
@@ -70,9 +81,12 @@ Use the isolated mock world and off-screen native tools in [test/TESTING.md](../
 - Open a local MP4 from chat, seek, close and reopen it. Try a damaged clip and a remote clip.
   Check that no video opens an empty text tab. Open a local disk image with automatic reveal
   off and on. Only the second open should reveal it without another click.
-- Switch a Markdown, SVG and HTML file between Source and Preview. Reopen each, then follow a
-  line link. Verify the line opens in Source and the preview choice survives. Exercise a
-  document with a script or external image and check that neither runs nor loads.
+- Switch a Markdown and SVG file between Source and Preview using the floating top-right pill.
+  Reopen each, then follow a line link. Verify the line opens in Source and the preview choice
+  survives. Open a local HTML file and verify it opens in the source editor with no embedded
+  preview or browser launch; right-click it in Explorer, the tab strip, a chat link, or the editor
+  to verify `Open in Default Browser` targets the default browser with an encoded `file://` URL,
+  and verify missing local HTML links still offer Copy path.
 - Open `notes.unregistered`, `LICENSE` and a dotfile: the text appears without requiring a known
   language. Open `Cargo.lock`, `Makefile`, `.env`, `.mts`, `.cts`, `.nix`, `.luau` and `.zig` files:
   the editor selects the bundled grammar.
@@ -80,7 +94,8 @@ Use the isolated mock world and off-screen native tools in [test/TESTING.md](../
   reports `Binary file, 4 bytes` without a text buffer or save action.
 - With a large raster open at 100%, scroll to each edge and back, including left. Click the
   preview margin of a wide image after panning to restore Fit.
-- Capture the SVG source, SVG preview, raster viewer and binary state.
+- Capture Markdown preview/source (short and long top lines), SVG source/preview, HTML source and
+  Explorer menu, raster viewer and binary state.
 - `capture_explorer_file_kinds` uses `EXPLORER_CAPTURE_OUT` and the [off-screen capture convention](../../test/TESTING.md#native-test-clocks-and-isolation). Its driver waits for Explorer and clicks each file; a parity editor expectation alone does not open one.
 - On either phone, tap an SVG, unknown-extension text or binary attachment. Check Source,
   Preview and Close where applicable. Cancel a large image load and reopen the same file.

@@ -1,6 +1,7 @@
 use std::rc::Rc;
 
 use gpui::{AnyElement, App, FocusHandle, IntoElement, Pixels, Point, Window};
+use minicode_app_client::rules::paths::resolve_workspace_path;
 use minicode_ui::{
     code_block::CodePath,
     menu::{ActionMenu, MenuEntry, MenuItem},
@@ -8,7 +9,7 @@ use minicode_ui::{
 };
 
 use super::file_actions::{
-    FileAction, FileActionDone, PickFileAction, file_actions, run_file_action,
+    FileAction, FileActionDone, PickFileAction, dispatch_file_action, file_actions_for,
 };
 
 pub struct ReferenceMenu {
@@ -40,16 +41,31 @@ impl ReferenceMenu {
             .into(),
         ];
         let local = self.local && crate::scope::host_path(&self.path.path).0.is_none();
-        let (path, cwd, focus) = (self.path.path, self.cwd, self.focus.clone());
+        let resolved = if local {
+            resolve_workspace_path(&self.path.path, self.cwd.as_deref(), None)
+                .unwrap_or_else(|| self.path.path.clone())
+        } else {
+            self.path.path.clone()
+        };
+        let (path, cwd, focus) = (resolved, self.cwd, self.focus.clone());
+        let actions = file_actions_for(local, &path);
         let pick: PickFileAction = Rc::new(move |action, window, cx| {
-            let failed = run_file_action(action, &path, cwd.as_deref(), cx).err();
             if let Some(focus) = &focus {
                 window.focus(focus, cx);
             }
-            done(failed, window, cx);
+            let reported = Rc::new(std::cell::Cell::new(false));
+            let done_fail = done.clone();
+            let reported_fail = reported.clone();
+            dispatch_file_action(action, &path, cwd.as_deref(), cx, move |failed, cx| {
+                reported_fail.set(true);
+                done_fail(Some(failed), cx);
+            });
+            if !reported.get() {
+                done(None, cx);
+            }
         });
         entries.extend(
-            file_actions(local)
+            actions
                 .into_iter()
                 .filter(|action| *action != Some(FileAction::CopyName))
                 .map(|action| match action {

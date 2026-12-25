@@ -61,13 +61,23 @@ fn capture_explorer_file_kinds() {
     let control = support::mock_fault::FaultControl::open(runtime.handle(), &server);
     let root = "/Users/demo/code/minicode";
     control.call::<FilesWriteText>(WriteTextParams {
+        path: format!("{root}/README.md"),
+        content: "# Release Notes\n\nSetup, installation and release procedures across macOS and Linux desktops with a long top paragraph that reaches the right edge cleanly.\n\n## Highlights\n\n- Compact floating Preview/Source pill\n- Full-tab Markdown and SVG previews\n- Source-only HTML editing with explicit Open in Default Browser\n\n```sh\npnpm install --frozen-lockfile\n```\n".into(),
+        expected: None,
+    });
+    control.call::<FilesWriteText>(WriteTextParams {
+        path: format!("{root}/long-top.md"),
+        content: "Setup, installation and release procedures across macOS and Linux desktops with a very long first line that extends across the full width of the editor right up to the floating pill.\n\n## Details\n\n- Top-right text remains readable and selectable when line 1 reaches the pill.\n".into(),
+        expected: None,
+    });
+    control.call::<FilesWriteText>(WriteTextParams {
         path: format!("{root}/icon.svg"),
         content: "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"240\" height=\"160\">\n  <rect width=\"240\" height=\"160\" rx=\"24\" fill=\"goldenrod\"/>\n  <circle cx=\"120\" cy=\"80\" r=\"48\" fill=\"white\"/>\n</svg>\n".into(),
         expected: None,
     });
     control.call::<FilesWriteText>(WriteTextParams {
         path: format!("{root}/report.html"),
-        content: "<!doctype html><html><body><h1>Build Report</h1><p>All checks passed.</p><script>alert(1)</script></body></html>\n".into(),
+        content: "<!doctype html>\n<html>\n  <head>\n    <title>Build Report</title>\n  </head>\n  <body>\n    <h1>Build Report</h1>\n    <p>All checks passed.</p>\n    <script>alert(1)</script>\n  </body>\n</html>\n".into(),
         expected: None,
     });
     control.call::<FilesWriteText>(WriteTextParams {
@@ -123,10 +133,13 @@ fn capture_explorer_file_kinds() {
     replay(
         &mut capture,
         "dismiss fixture updates",
-        json!([{ "click_id": "harness-updates-dismiss" }]),
+        json!([
+            { "click_id": "harness-updates-dismiss" },
+            { "click_id": "approval-toast-[\"mock-remote\",\"session-rich\"]:question:question-demo-dismiss" }
+        ]),
     );
     capture.save_png(&out.join("stage.png"));
-    let row = format!("file-row-{root}/assets");
+    let row = format!("file-row-{root}/report.html");
     let window = capture.app().update(|cx| cx.windows()[0]);
     capture
         .app()
@@ -138,7 +151,7 @@ fn capture_explorer_file_kinds() {
                 .iter()
                 .find(|located| located.id.as_deref() == Some(row.as_str()))
                 .map(|located| located.bounds.center())
-                .expect("the assets folder row is drawn");
+                .expect("the report.html row is drawn");
             for input in [
                 gpui::PlatformInput::MouseDown(gpui::MouseDownEvent {
                     button: gpui::MouseButton::Right,
@@ -167,6 +180,43 @@ fn capture_explorer_file_kinds() {
     );
     replay(
         &mut capture,
+        "Markdown preview",
+        json!([
+            { "click_id": format!("file-row-{root}/README.md") },
+            { "wait_id": "file-editor" },
+            { "click_id": "approval-toast-session-rich:question:question-demo-dismiss" }
+        ]),
+    );
+    capture.settle("Markdown preview");
+    capture.save_png(&out.join("md-preview.png"));
+    capture.save_locators(&out.join("md-preview.json"));
+    replay(
+        &mut capture,
+        "Markdown source",
+        json!([{ "click_label": "Source" }, { "wait_id": "file-editor" }]),
+    );
+    capture.settle("Markdown source");
+    capture.save_png(&out.join("md-source.png"));
+    capture.save_locators(&out.join("md-source.json"));
+    replay(
+        &mut capture,
+        "Markdown long first line",
+        json!([
+            { "click_id": format!("file-row-{root}/long-top.md") },
+            { "wait_id": "file-editor" }
+        ]),
+    );
+    capture.settle("Markdown long first line");
+    capture.save_png(&out.join("md-long-source.png"));
+    replay(
+        &mut capture,
+        "Markdown preview restore",
+        json!([{ "click_label": "Preview" }, { "wait_id": "file-editor" }]),
+    );
+    capture.settle("Markdown long preview");
+    capture.save_png(&out.join("md-long-preview.png"));
+    replay(
+        &mut capture,
         "SVG source",
         json!([
             { "click_id": format!("file-row-{root}/icon.svg") },
@@ -185,22 +235,15 @@ fn capture_explorer_file_kinds() {
     capture.save_png(&out.join("svg-preview.png"));
     replay(
         &mut capture,
-        "HTML preview",
+        "HTML source",
         json!([
             { "click_id": format!("file-row-{root}/report.html") },
             { "wait_id": "file-editor" }
         ]),
     );
-    capture.settle("HTML preview");
-    capture.save_png(&out.join("html-preview.png"));
-    capture.save_locators(&out.join("html-preview.json"));
-    replay(
-        &mut capture,
-        "HTML source",
-        json!([{ "click_label": "Source" }, { "wait_id": "file-editor" }]),
-    );
     capture.settle("HTML source");
     capture.save_png(&out.join("html-source.png"));
+    capture.save_locators(&out.join("html-source.json"));
     replay(
         &mut capture,
         "raster image",

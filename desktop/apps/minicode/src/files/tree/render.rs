@@ -87,6 +87,16 @@ impl FileTree {
             .into(),
         ];
         if self.local {
+            if !target.is_dir && is_html_file(&target.path) {
+                entries.push(
+                    item(
+                        "open-browser",
+                        OPEN_IN_BROWSER_LABEL,
+                        HugeIcon::Globe.into(),
+                    )
+                    .into(),
+                );
+            }
             entries.push(item("reveal", REVEAL_LABEL, REVEAL_ICON.into()).into());
         }
         let close = {

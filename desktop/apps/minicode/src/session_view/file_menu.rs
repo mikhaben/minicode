@@ -37,7 +37,7 @@ impl SessionView {
             .value()
             .map(|host| crate::session_review::work_cwd(host).to_owned());
         let local = crate::scope::unscoped(&self.row_id).0.is_none();
-        let done = Rc::new(move |failure, _: &mut Window, cx: &mut App| {
+        let done = Rc::new(move |failure, cx: &mut App| {
             let _ = view.update(cx, |view, cx| {
                 view.file_menu = None;
                 if let Some(failure) = failure {

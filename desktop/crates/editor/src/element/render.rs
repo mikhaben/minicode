@@ -234,19 +234,26 @@ impl Render for Editor {
         let hover = self.render_hover();
         self.frame.borrow_mut().lines.clear();
         let entity = cx.entity();
+        let padding_top = self.content_padding_top();
+        self.top_pill_collided
+            .set(padding_top > CONTENT_PADDING_TOP);
         let lines = list(self.list.clone(), {
             let entity = entity.clone();
             move |ix, _, _| LineElement::new(entity.clone(), ix).into_any_element()
         })
         .size_full()
-        .pt(px(CONTENT_PADDING_TOP))
+        .pt(px(padding_top))
         .pb(px(CONTENT_PADDING_BOTTOM));
         let overlay = canvas(
             {
                 let entity = entity.clone();
                 move |bounds, window, cx| {
-                    entity.update(cx, |editor, _| {
+                    entity.update(cx, |editor, cx| {
                         editor.frame.borrow_mut().viewport = bounds;
+                        let collided = editor.top_lines_collide_with_pill();
+                        if editor.top_pill_collided.replace(collided) != collided {
+                            cx.notify();
+                        }
                         editor.apply_scroll(window);
                     });
                 }

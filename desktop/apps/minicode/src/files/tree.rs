@@ -32,7 +32,10 @@ use minicode_ui::theme::theme;
 
 #[cfg(test)]
 use super::watch::POLL_INTERVAL;
-use crate::files::file_actions::{REVEAL_ICON, REVEAL_LABEL};
+use crate::files::file_actions::{
+    FileAction, FileActionFailure, OPEN_IN_BROWSER_LABEL, REVEAL_ICON, REVEAL_LABEL,
+    dispatch_file_action, is_html_file,
+};
 use crate::files::git_status::{StatusMap, status_maps};
 use crate::files::row_drag::{DraggedFile, FileDragPreview};
 use crate::machine::Machine;
@@ -141,6 +144,7 @@ pub enum TreeEvent {
     },
     Deleted(String),
     OpenTerminal(String),
+    FileActionFailed(Box<FileActionFailure>),
     Search,
 }
 

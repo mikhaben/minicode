@@ -54,7 +54,7 @@ impl SubagentTab {
                         cx.notify();
                     });
                 },
-                Rc::new(move |failure, _, cx| {
+                Rc::new(move |failure, cx| {
                     let _ = failed.update(cx, |tab, cx| {
                         tab.file_menu = None;
                         if let Some(failure) = failure {

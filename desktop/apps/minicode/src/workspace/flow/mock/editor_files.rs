@@ -569,10 +569,31 @@ fn auto_reveal_preference_reveals_local_dmg_only_on_explicit_open_and_never_on_r
 }
 
 #[gpui::test]
-fn html_preview_hides_behind_notices_and_workspace_menus(cx: &mut TestAppContext) {
+fn html_opens_in_source_editor_without_launching_browser_and_tab_menu_opens_default_browser(
+    cx: &mut TestAppContext,
+) {
+    use crate::workspace::flow::mock::journeys::until_drawn;
+    use gpui::{Modifiers, MouseButton};
+    use std::sync::{Arc, Mutex};
+
     let Some((mut flow, root, _served)) = project(cx) else {
         return;
     };
+    let dir = tempfile::tempdir().expect("temp html dir");
+    let local_html = dir.path().join("built report.html");
+    std::fs::write(&local_html, "<h1>Local Build</h1>").expect("write local html");
+    let local_html_str = local_html.to_string_lossy().into_owned();
+    let opened = Arc::new(Mutex::new(Vec::<String>::new()));
+    let sink = opened.clone();
+    flow.cx.update(|_, cx| {
+        cx.set_global(crate::files::file_actions::DefaultBrowserOverride(
+            Arc::new(move |url| {
+                sink.lock().expect("opened").push(url.to_owned());
+                Ok(())
+            }),
+        ));
+    });
+
     let html_path = format!("{root}/overlay-check.html");
     write(&mut flow, &html_path, "<h1>Overlay Check</h1>");
     flow.workspace.update_in(flow.cx, |workspace, window, cx| {
@@ -585,44 +606,65 @@ fn html_preview_hides_behind_notices_and_workspace_menus(cx: &mut TestAppContext
             cx,
         )
     });
-    let pane = flow.until("html preview opens ready", |workspace, cx| {
+    let pane = flow.until("html opens ready in source editor", |workspace, cx| {
         let file = workspace.decks.active_file()?;
         let (pane, _) = workspace.editors.get(&file.id)?;
-        let preview = pane.read(cx).preview()?;
-        preview
-            .read(cx)
-            .html_visible(cx)
-            .is_some()
-            .then(|| pane.clone())
+        pane.read(cx).editor().map(|_| pane.clone())
     });
-    let html_visible = |flow: &Flow| {
-        pane.read_with(flow.cx, |pane, cx| {
-            pane.preview().and_then(|p| p.read(cx).html_visible(cx))
-        })
-    };
-
-    flow.workspace.update(flow.cx, |workspace, cx| {
-        workspace.show_file_action_failure(
-            crate::files::file_actions::failure(
-                crate::files::file_actions::FileAction::Reveal,
-                &html_path,
-                "Not found",
-            ),
-            cx,
+    pane.read_with(flow.cx, |pane, _| {
+        assert_eq!(pane.preview_kind(), None);
+        assert_eq!(
+            pane.mode(),
+            crate::files::document_preview::ViewMode::Source
         );
+        assert!(pane.preview().is_none());
     });
-    flow.cx.run_until_parked();
-    assert!(flow.workspace.read_with(flow.cx, |workspace, cx| {
-        !workspace.editor_preview_unobstructed(cx)
-    }));
-    assert_eq!(html_visible(&flow), Some(false));
+    assert!(
+        opened.lock().expect("opened").is_empty(),
+        "opening HTML in Explorer never launches the browser"
+    );
 
-    flow.workspace.update(flow.cx, |workspace, cx| {
-        workspace.open_inbox_menu(gpui::point(gpui::px(40.), gpui::px(40.)), cx);
+    flow.workspace.update_in(flow.cx, |workspace, window, cx| {
+        workspace.tree_event(
+            &TreeEvent::Open {
+                path: local_html_str.clone(),
+                pin: true,
+            },
+            window,
+            cx,
+        )
     });
+    let tab_id = flow.until("local html tab is active", |workspace, _| {
+        let file = workspace.decks.active_file()?;
+        (file.path == local_html_str)
+            .then(|| workspace.decks.active_id().map(str::to_owned))
+            .flatten()
+    });
+    let index = flow
+        .workspace
+        .read_with(flow.cx, |workspace, _| {
+            workspace
+                .strip_tabs()
+                .iter()
+                .position(|tab| tab.id == tab_id)
+        })
+        .expect("local html tab in title strip");
+    let tab = until_drawn(&mut flow, &format!("title-tabs-tab-{index}"));
+    flow.cx
+        .simulate_mouse_down(tab.center(), MouseButton::Right, Modifiers::none());
+    flow.cx
+        .simulate_mouse_up(tab.center(), MouseButton::Right, Modifiers::none());
+    flow.until("tab context menu opens", |workspace, _| {
+        (workspace.tab_menu.as_ref()?.0 == tab_id).then_some(())
+    });
+    let item = until_drawn(&mut flow, "title-tab-menu-item-0");
+    flow.cx.simulate_click(item.center(), Modifiers::none());
     flow.cx.run_until_parked();
-    assert!(flow.workspace.read_with(flow.cx, |workspace, cx| {
-        !workspace.editor_preview_unobstructed(cx)
-    }));
-    assert_eq!(html_visible(&flow), Some(false));
+    assert_eq!(
+        opened.lock().expect("opened").as_slice(),
+        [
+            minicode_app_client::rules::file_preview::local_file_url(&local_html)
+                .expect("encoded url")
+        ]
+    );
 }

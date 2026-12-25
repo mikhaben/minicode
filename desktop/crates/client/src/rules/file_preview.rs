@@ -93,6 +93,12 @@ pub fn default_document_view_mode(kind: DocumentPreviewKind) -> DocumentViewMode
     }
 }
 
+pub fn local_file_url(path: &std::path::Path) -> Result<String, String> {
+    url::Url::from_file_path(path)
+        .map(String::from)
+        .map_err(|()| format!("{}: Path must be absolute", path.display()))
+}
+
 pub fn is_known_unsupported_binary_path(path: &str) -> bool {
     extension(path)
         .as_deref()
@@ -219,6 +225,19 @@ mod tests {
             default_document_view_mode(DocumentPreviewKind::Html),
             DocumentViewMode::Preview
         );
+    }
+
+    #[test]
+    fn local_file_url_encodes_reserved_and_unicode_characters_and_rejects_relative_paths() {
+        let encoded = local_file_url(std::path::Path::new(
+            "/Users/demo/my folder/a #1 %20 ? café.html",
+        ))
+        .expect("encoded file url");
+        assert_eq!(
+            encoded,
+            "file:///Users/demo/my%20folder/a%20%231%20%2520%20%3F%20caf%C3%A9.html"
+        );
+        assert!(local_file_url(std::path::Path::new("relative/index.html")).is_err());
     }
 
     #[test]

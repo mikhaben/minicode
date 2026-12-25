@@ -3,7 +3,6 @@ use minicode_ui::type_scale::TypeScaled;
 
 impl Render for Workspace {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        self.sync_editor_preview_obstruction(cx);
         self.sync_machine_presentation(cx);
         self.sync_window_title(window, cx);
         if let Some(surface) = &self.capture_surface {
@@ -118,23 +117,6 @@ impl Render for Workspace {
         let link_dialog = self.link_dialog().cloned();
         let automation_confirm = self.automation_confirm_dialog(cx);
         let prompts = crate::settings::runtime::prompts(cx);
-        let unobstructed = self.editor_preview_unobstructed(cx)
-            && menu.is_none()
-            && tab_menu.is_none()
-            && narrow_menu.is_none()
-            && menu_bar_menu.is_none()
-            && project_rail_menu.is_none()
-            && project_mute_popover.is_none()
-            && session_menu.is_none()
-            && inbox_menu.is_none()
-            && inbox_mute_popover.is_none()
-            && link_dialog.is_none()
-            && automation_confirm.is_none()
-            && notices.is_empty()
-            && !prompts
-                .as_ref()
-                .is_some_and(|prompts| prompts.read(cx).has_prompt());
-        self.set_editor_preview_unobstructed(unobstructed, cx);
         let shell = div()
             .relative()
             .children(minicode_ui::locator::surface(cx, "workspace", "Workspace"))

@@ -125,45 +125,50 @@ fn an_unsupported_text_encoding_is_not_mislabeled_as_binary(cx: &mut TestAppCont
 }
 
 #[gpui::test]
-fn html_opens_in_preview_by_default_and_line_navigation_preserves_kind_preference(
+fn html_opens_in_source_editor_without_preview_and_markdown_uses_floating_pill(
     cx: &mut TestAppContext,
 ) {
     let fixture = Fixture::new(cx);
     let (html_pane, cx) = open(cx, &fixture, "report.html", Some("<h1>Report</h1>"));
     assert_eq!(
         html_pane.read_with(cx, |pane, _| pane.preview_kind()),
-        Some(PreviewKind::Html),
-        "HTML files must be recognized as previewable"
+        None,
+        "HTML files must not have an embedded document preview"
     );
     assert_eq!(
         html_pane.read_with(cx, |pane, _| pane.mode()),
-        ViewMode::Preview,
-        "HTML files must default to Preview"
+        ViewMode::Source,
+        "HTML files must open in the normal source editor"
     );
-    html_pane.update(cx, |pane, cx| pane.set_mode(ViewMode::Source, cx));
-    let editor = html_pane.read_with(cx, |pane, _| pane.editor().cloned().expect("html editor"));
-    editor.update(cx, |editor, cx| {
-        editor.update_model(cx, |model| {
-            let end = model.len();
-            model.edit(
-                vec![(end..end, "<p>Dirty</p>".into())],
-                minicode_editor::Selection::new(end, end),
-                minicode_editor::EditKind::Input,
-            )
-        })
-    });
-    html_pane.update(cx, |pane, cx| pane.set_mode(ViewMode::Preview, cx));
     assert!(
-        html_pane.read_with(cx, |pane, cx| pane.is_dirty(cx)),
-        "toggling to Preview must preserve dirty source state"
+        html_pane.read_with(cx, |pane, _| pane.preview().is_none()),
+        "HTML files must not instantiate DocumentPreview"
     );
-    html_pane.update(cx, |pane, cx| pane.set_mode(ViewMode::Source, cx));
+    let editor = html_pane.read_with(cx, |pane, _| pane.editor().cloned().expect("html editor"));
     assert_eq!(
-        editor.read_with(cx, |editor, _| editor.model().text()),
-        "<h1>Report</h1><p>Dirty</p>"
+        editor.read_with(cx, |editor, _| editor.language()),
+        Some(EditorLanguage::Html)
+    );
+    cx.run_until_parked();
+    assert!(
+        cx.debug_bounds("preview-mode-pill").is_none(),
+        "HTML files must not show a Preview/Source pill"
+    );
+    assert!(
+        cx.debug_bounds("preview-header").is_none(),
+        "HTML files must not show a preview header"
     );
 
     let (md_first, cx) = open(cx, &fixture, "first.md", Some("# First\nline 2\n"));
+    cx.run_until_parked();
+    assert!(
+        cx.debug_bounds("preview-mode-pill").is_some(),
+        "Markdown files must show the floating Preview/Source pill"
+    );
+    assert!(
+        cx.debug_bounds("preview-header").is_none(),
+        "Markdown files must not render the full-width preview header bar"
+    );
     md_first.update(cx, |pane, cx| pane.navigate(2, 1, cx));
     assert_eq!(
         md_first.read_with(cx, |pane, _| pane.mode()),
@@ -174,6 +179,211 @@ fn html_opens_in_preview_by_default_and_line_navigation_preserves_kind_preferenc
         md_second.read_with(cx, |pane, _| pane.mode()),
         ViewMode::Preview,
         "line navigation must not overwrite remembered Markdown preview preference"
+    );
+}
+
+#[gpui::test]
+fn floating_pill_clears_find_bars_scrollbar_rail_and_works_in_narrow_splits(
+    cx: &mut TestAppContext,
+) {
+    let fixture = Fixture::new(cx);
+    cx.update(|cx| {
+        minicode_editor::element::bind_keys(cx);
+        crate::files::document_preview::bind_keys(cx);
+    });
+    let long_md = format!(
+        "# {}\n\n{}\n",
+        "Heading ".repeat(20),
+        (1..=40)
+            .map(|i| format!("Line {i} with trailing content to reach the right edge"))
+            .collect::<Vec<_>>()
+            .join("\n")
+    );
+    let (short_pane, short_cx) = open(
+        cx,
+        &fixture,
+        "short.md",
+        Some("# Short Title\n\nA much longer line on line 3 that sits below the floating pill.\n"),
+    );
+    short_cx.simulate_resize(gpui::size(px(800.), px(500.)));
+    short_pane.update(short_cx, |pane, cx| pane.set_mode(ViewMode::Source, cx));
+    short_cx.update(|window, _| window.refresh());
+    short_cx.run_until_parked();
+    let short_editor =
+        short_pane.read_with(short_cx, |pane, _| pane.editor().cloned().expect("editor"));
+    assert_eq!(
+        short_editor.read_with(short_cx, |editor, _| editor.content_padding_top()),
+        minicode_editor::element::CONTENT_PADDING_TOP,
+        "short first line must sit beside the floating pill with normal top padding"
+    );
+    short_pane.update(short_cx, |pane, cx| pane.set_mode(ViewMode::Preview, cx));
+    short_cx.run_until_parked();
+
+    let (pane, cx) = open(cx, &fixture, "long2.md", Some(&long_md));
+    cx.simulate_resize(gpui::size(px(800.), px(500.)));
+    cx.update(|window, _| window.refresh());
+    cx.run_until_parked();
+
+    let pill = cx
+        .debug_bounds("preview-mode-pill")
+        .expect("floating pill in preview");
+    let preview = pane.read_with(cx, |pane, _| pane.preview().cloned().expect("preview"));
+    preview.update_in(cx, |preview, window, cx| preview.open_find(window, cx));
+    cx.update(|window, _| window.refresh());
+    cx.run_until_parked();
+    let find_bar = cx.debug_bounds("preview-find").expect("preview find bar");
+    let pill_below_find = cx
+        .debug_bounds("preview-mode-pill")
+        .expect("floating pill below preview find bar");
+    assert!(
+        pill_below_find.top() >= find_bar.bottom(),
+        "floating pill must drop below the preview find bar: pill={pill_below_find:?} find={find_bar:?}"
+    );
+    assert!(pill_below_find.top() > pill.top());
+
+    let source_tab = cx
+        .debug_bounds("markdown-mode-source")
+        .expect("Source button");
+    cx.simulate_click(source_tab.center(), gpui::Modifiers::none());
+    cx.update(|window, _| window.refresh());
+    cx.run_until_parked();
+    assert_eq!(pane.read_with(cx, |pane, _| pane.mode()), ViewMode::Source);
+
+    let editor = pane.read_with(cx, |pane, _| pane.editor().cloned().expect("editor"));
+    assert!(
+        editor.read_with(cx, |editor, _| editor.content_padding_top())
+            > minicode_editor::element::CONTENT_PADDING_TOP,
+        "long first line colliding with pill must receive top clearance"
+    );
+    editor.update(cx, |editor, cx| {
+        editor.update_model(cx, |model| {
+            let end = model.len();
+            model.edit(
+                vec![(end..end, "\nDraft edit\n".into())],
+                minicode_editor::Selection::new(end, end),
+                minicode_editor::EditKind::Input,
+            )
+        })
+    });
+    assert!(pane.read_with(cx, |pane, cx| pane.is_dirty(cx)));
+
+    let source_pill = cx
+        .debug_bounds("preview-mode-pill")
+        .expect("floating pill in source");
+    assert!(
+        source_pill.right() <= px(800. - minicode_editor::rail::RAIL_WIDTH),
+        "floating pill in Source mode must stay clear of the scrollbar rail: {source_pill:?}"
+    );
+
+    editor.update_in(cx, |editor, window, cx| {
+        editor.open_search(false, window, cx)
+    });
+    cx.update(|window, _| window.refresh());
+    cx.run_until_parked();
+    let search_bar = cx
+        .debug_bounds("editor-search-panel")
+        .expect("editor search panel");
+    let pill_below_search = cx
+        .debug_bounds("preview-mode-pill")
+        .expect("floating pill below editor search panel");
+    assert!(
+        pill_below_search.top() >= search_bar.bottom(),
+        "floating pill must drop below editor search panel: pill={pill_below_search:?} search={search_bar:?}"
+    );
+    editor.update_in(cx, |editor, window, cx| editor.close_search(window, cx));
+
+    cx.simulate_resize(gpui::size(px(210.), px(500.)));
+    cx.update(|window, _| window.refresh());
+    cx.run_until_parked();
+    let narrow_preview = cx
+        .debug_bounds("markdown-mode-preview")
+        .expect("Preview tab in narrow split");
+    let narrow_source = cx
+        .debug_bounds("markdown-mode-source")
+        .expect("Source tab in narrow split");
+    assert!(
+        narrow_preview.left() >= px(0.) && narrow_source.right() <= px(210.),
+        "switcher buttons must remain inside a narrow split: preview={narrow_preview:?} source={narrow_source:?}"
+    );
+    cx.simulate_click(narrow_preview.center(), gpui::Modifiers::none());
+    cx.run_until_parked();
+    assert_eq!(pane.read_with(cx, |pane, _| pane.mode()), ViewMode::Preview);
+    assert!(
+        pane.read_with(cx, |pane, cx| pane.is_dirty(cx)),
+        "toggling back to Preview preserves dirty state"
+    );
+}
+
+#[gpui::test]
+fn right_clicking_local_html_editor_opens_default_browser_with_encoded_url(
+    cx: &mut TestAppContext,
+) {
+    use std::sync::{Arc, Mutex};
+
+    let fixture = Fixture::new(cx);
+    let dir = tempfile::tempdir().expect("temp html dir");
+    let html = dir.path().join("my page #2.html");
+    std::fs::write(&html, "<h1>Local HTML</h1>").expect("write html");
+    let html_str = html.to_string_lossy().into_owned();
+    let opened = Arc::new(Mutex::new(Vec::<String>::new()));
+    let sink = opened.clone();
+    cx.update(|cx| {
+        cx.set_global(crate::files::file_actions::DefaultBrowserOverride(
+            Arc::new(move |url| {
+                sink.lock().expect("opened").push(url.to_owned());
+                Ok(())
+            }),
+        ));
+    });
+    let (pane, cx) = cx.add_window_view(|window, cx| {
+        window.activate_window();
+        let mut pane = EditorPane::new(
+            fixture.machine.clone(),
+            html_str.clone(),
+            dir.path().to_string_lossy().into_owned(),
+            None,
+            window,
+            cx,
+        );
+        pane.show_text("<h1>Local HTML</h1>", window, cx);
+        pane
+    });
+    cx.simulate_resize(gpui::size(px(640.), px(400.)));
+    cx.simulate_a11y_activation();
+    cx.update(|window, _| window.refresh());
+    cx.run_until_parked();
+    assert!(
+        opened.lock().expect("opened").is_empty(),
+        "opening HTML in editor must never launch the browser automatically"
+    );
+    assert_eq!(pane.read_with(cx, |pane, _| pane.preview_kind()), None);
+
+    cx.simulate_mouse_down(
+        gpui::point(px(120.), px(120.)),
+        gpui::MouseButton::Right,
+        gpui::Modifiers::none(),
+    );
+    cx.update(|window, _| window.refresh());
+    cx.run_until_parked();
+    let item = cx
+        .update(|window, _| minicode_ui::a11y::Tree::read(window))
+        .expect("context menu tree")
+        .measurements()
+        .into_iter()
+        .find(|node| {
+            node.control.role == "MenuItem"
+                && node.control.name == crate::files::file_actions::OPEN_IN_BROWSER_LABEL
+        })
+        .expect("Open in Default Browser in editor context menu");
+    let [x, y, w, h] = item.bounds;
+    cx.simulate_click(
+        gpui::point(px((x + w / 2.) as f32), px((y + h / 2.) as f32)),
+        gpui::Modifiers::none(),
+    );
+    cx.run_until_parked();
+    assert_eq!(
+        opened.lock().expect("opened").as_slice(),
+        [minicode_app_client::rules::file_preview::local_file_url(&html).expect("encoded url")]
     );
 }
 

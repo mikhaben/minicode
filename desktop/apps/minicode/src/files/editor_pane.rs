@@ -10,8 +10,8 @@ mod file_kind_tests;
 
 use gpui::{
     AppContext, Context, Entity, EventEmitter, Focusable, InteractiveElement, IntoElement,
-    ParentElement, Pixels, Point, Render, StatefulInteractiveElement, Styled, Subscription, Task,
-    Window, div, prelude::FluentBuilder, px,
+    MouseButton, MouseDownEvent, ParentElement, Pixels, Point, Render, StatefulInteractiveElement,
+    Styled, Subscription, Task, Window, div, prelude::FluentBuilder, px,
 };
 use minicode_app_client::rules::file_names::format_editor_selection_reference;
 use minicode_app_client::rules::line_endings::{
@@ -37,11 +37,13 @@ use minicode_ui::popover::Anchor;
 use minicode_ui::theme::theme;
 
 use crate::files::document_preview::{
-    DocumentPreview, PreviewEvent, PreviewKind, ViewMode, preview_kind, remember_mode,
-    remembered_mode,
+    DocumentPreview, FIND_BAR_HEIGHT, PreviewEvent, PreviewKind, ViewMode, preview_kind,
+    remember_mode, remembered_mode,
 };
+use crate::files::file_actions::FileActionFailure;
 use crate::files::saver::{SaveSettings, SaveStatus, Saver, SaverEvent};
 use crate::machine::Machine;
+use crate::overview::{CONTROLS_RIGHT, CONTROLS_TOP};
 use crate::settings::remaining::data::Data;
 use crate::shortcuts::Invoke;
 use crate::source_control::diff_view::{CommentEvent, DiffComment};
@@ -61,6 +63,21 @@ const FOOTER_HEIGHT: f32 = 24.;
 const FOOTER_TEXT: TextStep = PX_10_5;
 const STATUS_MAX: f32 = 256.;
 const NOTICE_TEXT: TextStep = PX_12;
+const FLOATING_PILL_CLEARANCE: f32 = 36.;
+const MARKDOWN_PILL_RESERVE: f32 = 220.;
+const SVG_PILL_RESERVE: f32 = 188.;
+const COMPACT_PANE_WIDTH: f32 = 320.;
+const SOURCE_PILL_RIGHT: f32 = minicode_editor::rail::RAIL_WIDTH + 8.;
+
+fn pill_reserve(kind: Option<PreviewKind>) -> Option<(f32, f32)> {
+    kind.map(|kind| {
+        let width = match kind {
+            PreviewKind::Markdown => MARKDOWN_PILL_RESERVE,
+            PreviewKind::Svg => SVG_PILL_RESERVE,
+        };
+        (width, FLOATING_PILL_CLEARANCE)
+    })
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum FailureKind {
@@ -75,6 +92,7 @@ pub enum EditorPaneEvent {
     ToChat(String),
     OpenFile(CodePath),
     Problem(String),
+    FileActionFailed(Box<FileActionFailure>),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -113,9 +131,9 @@ pub struct EditorPane {
     mode: ViewMode,
     preview: Option<(Entity<DocumentPreview>, Subscription)>,
     active: bool,
-    preview_unobstructed: bool,
     focus_on_ready: bool,
     reveal_error: Option<String>,
+    menu: Option<Point<Pixels>>,
 }
 
 impl EventEmitter<EditorPaneEvent> for EditorPane {}
@@ -162,9 +180,9 @@ impl EditorPane {
             mode: ViewMode::Source,
             preview: None,
             active: false,
-            preview_unobstructed: true,
             focus_on_ready: false,
             reveal_error: None,
+            menu: None,
         };
         pane.kind = preview_kind(&pane.path);
         if let Some(kind) = pane.kind {
@@ -221,13 +239,6 @@ impl EditorPane {
         self.preview.as_ref().map(|(preview, _)| preview)
     }
 
-    fn sync_preview_visibility(&self, cx: &mut Context<Self>) {
-        let visible = self.active && self.preview_unobstructed && self.mode == ViewMode::Preview;
-        if let Some(preview) = self.preview().cloned() {
-            preview.update(cx, |preview, cx| preview.set_visible(visible, cx));
-        }
-    }
-
     pub fn set_mode(&mut self, mode: ViewMode, cx: &mut Context<Self>) {
         let Some(kind) = self.kind else {
             return;
@@ -246,7 +257,6 @@ impl EditorPane {
         {
             preview.update(cx, |preview, cx| preview.hide_find(cx));
         }
-        self.sync_preview_visibility(cx);
         cx.notify();
     }
 
@@ -254,19 +264,10 @@ impl EditorPane {
         let activated = active && !self.active;
         self.active = active;
         self.focus_on_ready = active && (activated || self.focus_on_ready);
-        self.sync_preview_visibility(cx);
         if activated && matches!(self.load, Load::Ready { .. }) {
             self.focus_on_ready = false;
             self.focus_mode(window, cx);
         }
-    }
-
-    pub fn set_preview_unobstructed(&mut self, unobstructed: bool, cx: &mut Context<Self>) {
-        if self.preview_unobstructed == unobstructed {
-            return;
-        }
-        self.preview_unobstructed = unobstructed;
-        self.sync_preview_visibility(cx);
     }
 
     pub(super) fn focus_mode(&self, window: &mut Window, cx: &mut Context<Self>) {
@@ -407,7 +408,12 @@ impl EditorPane {
         let look = EditorLook::minicode(&theme, mono_family(cx), window.text_style().font_family);
         let text = normalize_line_breaks(raw);
         let language = language_for_path(&self.path);
-        let editor = cx.new(|cx| Editor::new(&text, language, look, cx));
+        let pill = pill_reserve(self.kind);
+        let editor = cx.new(|cx| {
+            let mut editor = Editor::new(&text, language, look, cx);
+            editor.set_top_right_pill(pill, cx);
+            editor
+        });
         let machine = self.machine.clone();
         let path = self.path.clone();
         let saver = cx.new(|cx| Saver::new(machine, path, raw, editor.clone(), settings, cx));
@@ -461,7 +467,6 @@ impl EditorPane {
         }
         self.preview = self.document_preview(&editor, cx);
         self.load = Load::Ready { editor, saver };
-        self.sync_preview_visibility(cx);
         self.load_git(cx);
         if std::mem::take(&mut self.focus_on_ready) {
             self.focus_mode(window, cx);
@@ -523,14 +528,15 @@ impl EditorPane {
             return;
         };
         let (editor, saver) = (editor.clone(), saver.clone());
+        let pill = pill_reserve(self.kind);
         editor.update(cx, |editor, cx| {
-            editor.set_language(language_for_path(&self.path), cx)
+            editor.set_language(language_for_path(&self.path), cx);
+            editor.set_top_right_pill(pill, cx);
         });
         saver.update(cx, |saver, cx| {
             saver.retarget(self.path.clone(), window, cx)
         });
         self.preview = self.document_preview(&editor, cx);
-        self.sync_preview_visibility(cx);
         self.load_git(cx);
         cx.notify();
     }
@@ -787,13 +793,35 @@ impl Render for EditorPane {
                     .comment
                     .as_ref()
                     .map(|(comment, at, _)| DiffComment::popover(comment, Anchor::Point(*at)));
-                let body = match (&self.preview, self.mode) {
-                    (Some((preview, _)), ViewMode::Preview) => preview.clone().into_any_element(),
-                    _ => editor.into_any_element(),
+                let context_menu = self.menu.map(|at| self.render_context_menu(at, cx));
+                let (body, pill_top, pill_right, compact_pill) = match (&self.preview, self.mode) {
+                    (Some((preview, _)), ViewMode::Preview) => {
+                        let preview_read = preview.read(cx);
+                        let top = if preview_read.find_open() {
+                            FIND_BAR_HEIGHT + CONTROLS_TOP
+                        } else {
+                            CONTROLS_TOP
+                        };
+                        let width = preview_read.viewport_width();
+                        let compact = width > 0. && width < COMPACT_PANE_WIDTH;
+                        (
+                            preview.clone().into_any_element(),
+                            top,
+                            CONTROLS_RIGHT,
+                            compact,
+                        )
+                    }
+                    _ => {
+                        let editor_read = editor.read(cx);
+                        let top = editor_read.top_chrome_height() + CONTROLS_TOP;
+                        let width = editor_read.viewport_width();
+                        let compact = width > 0. && width < COMPACT_PANE_WIDTH;
+                        (editor.into_any_element(), top, SOURCE_PILL_RIGHT, compact)
+                    }
                 };
-                let header = self
-                    .kind
-                    .map(|kind| self.render_preview_header(kind, &theme, cx));
+                let pill = self.kind.map(|kind| {
+                    self.render_preview_pill(kind, pill_top, pill_right, compact_pill, &theme, cx)
+                });
                 root.relative()
                     .key_context(EDITOR_CONTEXT)
                     .on_action(cx.listener(Self::invoke))
@@ -802,11 +830,26 @@ impl Render for EditorPane {
                         "file-editor",
                         "File editor",
                     ))
-                    .children(header)
                     .children(notice)
-                    .child(div().relative().flex_1().min_h_0().child(body))
+                    .child(
+                        div()
+                            .relative()
+                            .flex_1()
+                            .min_h_0()
+                            .on_mouse_down(
+                                MouseButton::Right,
+                                cx.listener(|pane, event: &MouseDownEvent, _, cx| {
+                                    cx.stop_propagation();
+                                    pane.menu = Some(event.position);
+                                    cx.notify();
+                                }),
+                            )
+                            .child(body)
+                            .children(pill),
+                    )
                     .child(footer)
                     .children(comment)
+                    .children(context_menu)
                     .into_any_element()
             }
         }

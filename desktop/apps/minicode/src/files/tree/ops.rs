@@ -275,6 +275,23 @@ impl FileTree {
             )),
             "rename" => self.start_rename(target.path, window, cx),
             "delete" => self.delete(target.path, window, cx),
+            "open-browser" => {
+                let tree = cx.entity().downgrade();
+                let cwd = self.cwd.clone();
+                dispatch_file_action(
+                    FileAction::OpenDefaultBrowser,
+                    &target.path,
+                    Some(&cwd),
+                    cx,
+                    move |failure, cx| {
+                        cx.defer(move |cx| {
+                            let _ = tree.update(cx, |_, cx| {
+                                cx.emit(TreeEvent::FileActionFailed(failure));
+                            });
+                        });
+                    },
+                );
+            }
             "reveal" => cx.reveal_path(Path::new(&target.path)),
             "open-terminal" => {
                 let cwd = if target.is_dir {

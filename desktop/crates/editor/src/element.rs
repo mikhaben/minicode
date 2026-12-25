@@ -503,6 +503,8 @@ pub struct Editor {
     hover_task: Option<Task<()>>,
     last_clip: Option<Clip>,
     menu_dismissed: bool,
+    top_right_pill: Option<(f32, f32)>,
+    top_pill_collided: Cell<bool>,
     on_selection_to_chat: Option<Handler<FileRange>>,
     on_error_count: Option<Handler<usize>>,
     on_save: Option<Handler<()>>,
@@ -582,6 +584,8 @@ impl Editor {
             hover_task: None,
             last_clip: None,
             menu_dismissed: false,
+            top_right_pill: None,
+            top_pill_collided: Cell::new(false),
             on_selection_to_chat: None,
             on_error_count: None,
             on_save: None,
@@ -609,6 +613,86 @@ impl Editor {
     pub fn set_read_only(&mut self, read_only: bool, cx: &mut Context<Self>) {
         self.read_only = read_only;
         cx.notify();
+    }
+
+    pub fn set_top_right_pill(&mut self, pill: Option<(f32, f32)>, cx: &mut Context<Self>) {
+        if self.top_right_pill == pill {
+            return;
+        }
+        self.top_right_pill = pill;
+        self.top_pill_collided
+            .set(self.top_lines_collide_with_pill());
+        cx.notify();
+    }
+
+    pub fn viewport_width(&self) -> f32 {
+        f32::from(self.frame.borrow().viewport.size.width)
+    }
+
+    pub(super) fn top_lines_collide_with_pill(&self) -> bool {
+        let Some((pill_width, _)) = self.top_right_pill else {
+            return false;
+        };
+        let width = self.viewport_width();
+        if width <= 0. {
+            return false;
+        }
+        let effective_pill = if width < 320. {
+            pill_width.min(136.)
+        } else {
+            pill_width
+        };
+        let safe_right = width - RAIL_WIDTH - effective_pill;
+        let left = self.gutter.width + LINE_PADDING_LEFT;
+        if safe_right <= left {
+            return true;
+        }
+        let char_w = f32::from(self.char_width);
+        if char_w <= 0. {
+            return false;
+        }
+        let max_fitting_chars = ((safe_right - left) / char_w).floor().max(0.) as usize;
+        let doc = self.model.doc();
+        let rows_in_band = 2usize.min(doc.line_count());
+        (0..rows_in_band).any(|line| {
+            let byte_len = doc.line_range(line).len();
+            if byte_len <= max_fitting_chars {
+                return false;
+            }
+            if byte_len > max_fitting_chars.saturating_mul(4) {
+                return true;
+            }
+            doc.line_text(line)
+                .trim_end_matches(['\r', '\n'])
+                .chars()
+                .take(max_fitting_chars + 1)
+                .count()
+                > max_fitting_chars
+        })
+    }
+
+    pub fn content_padding_top(&self) -> f32 {
+        let Some((_, clearance)) = self.top_right_pill else {
+            return CONTENT_PADDING_TOP;
+        };
+        if self.top_lines_collide_with_pill() {
+            CONTENT_PADDING_TOP + clearance
+        } else {
+            CONTENT_PADDING_TOP
+        }
+    }
+
+    pub fn top_chrome_height(&self) -> f32 {
+        let nav = if self.diff.is_some() {
+            git::NAV_HEIGHT
+        } else {
+            0.
+        };
+        let search = self
+            .panel
+            .as_ref()
+            .map_or(0., search_panel::SearchPanel::height);
+        nav + search
     }
 
     pub fn set_look(&mut self, look: EditorLook, cx: &mut Context<Self>) {

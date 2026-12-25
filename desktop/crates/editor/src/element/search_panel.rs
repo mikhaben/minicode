@@ -108,6 +108,17 @@ pub struct SearchPanel {
     _subscriptions: Vec<Subscription>,
 }
 
+impl SearchPanel {
+    pub(super) fn height(&self) -> f32 {
+        let base = QUERY_HEIGHT + 9.;
+        if self.replace_visible {
+            base + QUERY_HEIGHT + 4.
+        } else {
+            base
+        }
+    }
+}
+
 #[derive(Clone, Copy)]
 enum Flag {
     Case,

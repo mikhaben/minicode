@@ -1,5 +1,6 @@
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 pub mod date;
+pub mod default_browser;
 pub mod external_editor;
 pub mod glass;
 pub mod hotkey;

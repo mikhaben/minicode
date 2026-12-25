@@ -630,6 +630,8 @@ fn an_svg_file_previews_its_image_and_other_files_have_no_toggle(cx: &mut TestAp
             "/p/b.markdown",
             "/p/c.svg",
             "/p/d.txt",
+            "/p/e.html",
+            "/p/f.htm",
             "/p/md"
         ]
         .map(preview_kind),
@@ -638,6 +640,8 @@ fn an_svg_file_previews_its_image_and_other_files_have_no_toggle(cx: &mut TestAp
             Some(PreviewKind::Markdown),
             Some(PreviewKind::Markdown),
             Some(PreviewKind::Svg),
+            None,
+            None,
             None,
             None
         ]

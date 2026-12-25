@@ -1,11 +1,16 @@
 use std::path::Path;
 use std::rc::Rc;
+use std::sync::Arc;
 
-use gpui::{App, ClipboardItem, Window};
+use gpui::{App, ClipboardItem, Global, Window};
+use minicode_app_client::rules::file_preview::{
+    DocumentPreviewKind, document_preview_kind, local_file_url,
+};
 use minicode_display::paths::display_path;
 use minicode_ui::HugeIcon;
 use minicode_ui::menu::{MenuEntry, MenuItem};
 
+pub const OPEN_IN_BROWSER_LABEL: &str = "Open in Default Browser";
 pub const REVEAL_LABEL: &str = if cfg!(target_os = "macos") {
     "Reveal in Finder"
 } else {
@@ -18,8 +23,20 @@ pub const REVEAL_ICON: HugeIcon = if cfg!(target_os = "macos") {
 };
 pub const COPY_PATH: &str = "Copy path";
 
+pub type BrowserOpenHook = Arc<dyn Fn(&str) -> Result<(), String> + Send + Sync>;
+
+#[derive(Clone)]
+pub struct DefaultBrowserOverride(pub BrowserOpenHook);
+
+impl Global for DefaultBrowserOverride {}
+
+pub fn is_html_file(path: &str) -> bool {
+    document_preview_kind(path) == Some(DocumentPreviewKind::Html)
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FileAction {
+    OpenDefaultBrowser,
     OpenDefault,
     Reveal,
     CopyPath,
@@ -30,6 +47,7 @@ pub enum FileAction {
 impl FileAction {
     pub fn label(self) -> &'static str {
         match self {
+            FileAction::OpenDefaultBrowser => OPEN_IN_BROWSER_LABEL,
             FileAction::OpenDefault => "Open in Default App",
             FileAction::Reveal => REVEAL_LABEL,
             FileAction::CopyPath => "Copy Path",
@@ -40,6 +58,7 @@ impl FileAction {
 
     pub fn icon(self) -> HugeIcon {
         match self {
+            FileAction::OpenDefaultBrowser => HugeIcon::Globe,
             FileAction::OpenDefault => HugeIcon::ExternalLink,
             FileAction::Reveal => REVEAL_ICON,
             FileAction::CopyPath => HugeIcon::Link,
@@ -49,7 +68,10 @@ impl FileAction {
     }
 
     fn copies(self) -> bool {
-        !matches!(self, FileAction::OpenDefault | FileAction::Reveal)
+        !matches!(
+            self,
+            FileAction::OpenDefaultBrowser | FileAction::OpenDefault | FileAction::Reveal
+        )
     }
 }
 
@@ -69,10 +91,26 @@ pub fn file_actions(local: bool) -> Vec<Option<FileAction>> {
     actions
 }
 
+pub fn file_actions_for(local: bool, path: &str) -> Vec<Option<FileAction>> {
+    let mut actions = file_actions(local);
+    if local && is_html_file(path) {
+        actions.insert(0, Some(FileAction::OpenDefaultBrowser));
+    }
+    actions
+}
+
 pub type PickFileAction = Rc<dyn Fn(FileAction, &mut Window, &mut App)>;
 
 pub fn file_menu_entries(local: bool, pick: PickFileAction) -> Vec<MenuEntry> {
-    file_actions(local)
+    menu_entries(file_actions(local), pick)
+}
+
+pub fn file_menu_entries_for(local: bool, path: &str, pick: PickFileAction) -> Vec<MenuEntry> {
+    menu_entries(file_actions_for(local, path), pick)
+}
+
+fn menu_entries(actions: Vec<Option<FileAction>>, pick: PickFileAction) -> Vec<MenuEntry> {
+    actions
         .into_iter()
         .map(|action| match action {
             None => MenuEntry::Separator,
@@ -125,7 +163,7 @@ pub fn file_action_reason(path: &str, error: &str) -> String {
 pub fn failure(action: FileAction, path: &str, error: &str) -> FileActionFailure {
     let name = base_name(path).to_owned();
     let title = match action {
-        FileAction::OpenDefault => format!("Couldn’t open {name}"),
+        FileAction::OpenDefaultBrowser | FileAction::OpenDefault => format!("Couldn’t open {name}"),
         FileAction::Reveal => format!("Couldn’t reveal {name}"),
         _ => "Couldn’t copy to the clipboard".to_owned(),
     };
@@ -149,6 +187,76 @@ pub fn check_local_html_open(path: &str) -> Result<(), Box<FileActionFailure>> {
     reachable(path).map_err(|error| Box::new(failure(FileAction::OpenDefault, path, &error)))
 }
 
+fn validate_browser_open(path: &str) -> Result<String, Box<FileActionFailure>> {
+    let action = FileAction::OpenDefaultBrowser;
+    if !is_html_file(path) {
+        return Err(Box::new(failure(
+            action,
+            path,
+            "Only HTML files can open in the default browser",
+        )));
+    }
+    let metadata = std::fs::metadata(path)
+        .map_err(|error| Box::new(failure(action, path, &format!("{path}: {error}"))))?;
+    if !metadata.is_file() {
+        return Err(Box::new(failure(action, path, "Not a file")));
+    }
+    local_file_url(Path::new(path)).map_err(|error| Box::new(failure(action, path, &error)))
+}
+
+pub fn dispatch_file_action(
+    action: FileAction,
+    path: &str,
+    cwd: Option<&str>,
+    cx: &mut App,
+    on_failure: impl FnOnce(Box<FileActionFailure>, &mut App) + 'static,
+) {
+    if action != FileAction::OpenDefaultBrowser {
+        if let Err(failed) = run_file_action(action, path, cwd, cx) {
+            on_failure(failed, cx);
+        }
+        return;
+    }
+    let url = match validate_browser_open(path) {
+        Ok(url) => url,
+        Err(failed) => {
+            on_failure(failed, cx);
+            return;
+        }
+    };
+    if let Some(override_hook) = cx.try_global::<DefaultBrowserOverride>().cloned() {
+        if let Err(error) = (override_hook.0)(&url) {
+            on_failure(Box::new(failure(action, path, &error)), cx);
+        }
+        return;
+    }
+    #[cfg(test)]
+    {
+        let _ = url;
+        on_failure(
+            Box::new(failure(action, path, "Browser launch disabled in tests")),
+            cx,
+        );
+    }
+    #[cfg(not(test))]
+    {
+        use gpui::AppContext;
+        let path_owned = path.to_owned();
+        let launch_path = std::path::PathBuf::from(&path_owned);
+        let launched = cx.background_spawn(async move {
+            minicode_platform::default_browser::open_in_default_browser(&launch_path)
+        });
+        cx.spawn(async move |cx| {
+            if let Err(error) = launched.await {
+                cx.update(|cx| {
+                    on_failure(Box::new(failure(action, &path_owned, &error)), cx);
+                });
+            }
+        })
+        .detach();
+    }
+}
+
 pub fn run_file_action(
     action: FileAction,
     path: &str,
@@ -156,6 +264,11 @@ pub fn run_file_action(
     cx: &mut App,
 ) -> Result<(), Box<FileActionFailure>> {
     let copied = match action {
+        FileAction::OpenDefaultBrowser => {
+            validate_browser_open(path)?;
+            dispatch_file_action(action, path, cwd, cx, |_, _| {});
+            return Ok(());
+        }
         FileAction::OpenDefault | FileAction::Reveal => {
             reachable(path).map_err(|error| Box::new(failure(action, path, &error)))?;
             if action == FileAction::OpenDefault {
@@ -173,16 +286,31 @@ pub fn run_file_action(
     Ok(())
 }
 
-pub type FileActionDone = Rc<dyn Fn(Option<Box<FileActionFailure>>, &mut Window, &mut App)>;
+pub type FileActionDone = Rc<dyn Fn(Option<Box<FileActionFailure>>, &mut App)>;
 
 pub fn file_tab_entries(path: &str, cwd: &str, done: FileActionDone) -> Vec<MenuEntry> {
     let local = crate::scope::host_path(path).0.is_none();
-    let (path, cwd) = (path.to_owned(), cwd.to_owned());
-    let mut entries = file_menu_entries(
+    let (path_owned, cwd_owned) = (path.to_owned(), cwd.to_owned());
+    let mut entries = file_menu_entries_for(
         local,
-        Rc::new(move |action, window, cx| {
-            let failure = run_file_action(action, &path, Some(&cwd), cx).err();
-            done(failure, window, cx);
+        path,
+        Rc::new(move |action, _, cx| {
+            let reported = Rc::new(std::cell::Cell::new(false));
+            let done_fail = done.clone();
+            let reported_fail = reported.clone();
+            dispatch_file_action(
+                action,
+                &path_owned,
+                Some(&cwd_owned),
+                cx,
+                move |failed, cx| {
+                    reported_fail.set(true);
+                    done_fail(Some(failed), cx);
+                },
+            );
+            if !reported.get() {
+                done(None, cx);
+            }
         }),
     );
     entries.push(MenuEntry::Separator);
@@ -213,6 +341,99 @@ mod tests {
             file_actions(false),
             [Some(CopyPath), Some(CopyRelativePath), Some(CopyName)]
         );
+        assert_eq!(
+            file_actions_for(true, "/work/p/report.html"),
+            [
+                Some(OpenDefaultBrowser),
+                Some(OpenDefault),
+                Some(Reveal),
+                None,
+                Some(CopyPath),
+                Some(CopyRelativePath),
+                Some(CopyName),
+            ]
+        );
+        assert_eq!(
+            file_actions_for(true, "/work/p/index.HTM"),
+            file_actions_for(true, "/work/p/report.html")
+        );
+        assert_eq!(
+            file_actions_for(true, "/work/p/notes.md"),
+            file_actions(true)
+        );
+        assert_eq!(
+            file_actions_for(false, "remote://atlas/work/p/report.html"),
+            file_actions(false)
+        );
+    }
+
+    #[gpui::test]
+    fn opening_a_local_html_file_in_the_default_browser_passes_the_encoded_file_url(
+        cx: &mut TestAppContext,
+    ) {
+        use std::sync::{Arc, Mutex};
+
+        let dir = tempfile::tempdir().expect("temp dir");
+        let html = dir.path().join("my report #1.html");
+        std::fs::write(&html, "<h1>Report</h1>").expect("write html");
+        let html_str = html.to_string_lossy().into_owned();
+        let opened = Arc::new(Mutex::new(Vec::<String>::new()));
+        let sink = opened.clone();
+        cx.update(|cx| {
+            cx.set_global(DefaultBrowserOverride(Arc::new(move |url| {
+                sink.lock().expect("opened").push(url.to_owned());
+                Ok(())
+            })));
+        });
+
+        let dispatch = |target: &str, cx: &mut TestAppContext| {
+            let failed = Rc::new(std::cell::RefCell::new(None));
+            let sink = failed.clone();
+            cx.update(|cx| {
+                dispatch_file_action(
+                    FileAction::OpenDefaultBrowser,
+                    target,
+                    None,
+                    cx,
+                    move |error, _| {
+                        *sink.borrow_mut() = Some(error);
+                    },
+                );
+            });
+            failed.borrow_mut().take()
+        };
+
+        assert!(
+            dispatch(&html_str, cx).is_none(),
+            "existing local html opens in default browser"
+        );
+        assert_eq!(
+            opened.lock().expect("opened").as_slice(),
+            [local_file_url(&html).expect("encoded url")]
+        );
+        assert!(
+            opened.lock().expect("opened")[0].ends_with("/my%20report%20%231.html"),
+            "file URL encodes spaces and #"
+        );
+
+        let missing = dir
+            .path()
+            .join("missing.html")
+            .to_string_lossy()
+            .into_owned();
+        let failed = dispatch(&missing, cx).expect("missing html fails");
+        assert_eq!(failed.title, "Couldn’t open missing.html");
+        assert_eq!(failed.reason, "Not found");
+        assert!(failed.offers_copy_path);
+
+        let rs = dir.path().join("main.rs");
+        std::fs::write(&rs, "fn main() {}").expect("write rs");
+        let rs_str = rs.to_string_lossy().into_owned();
+        assert!(
+            dispatch(&rs_str, cx).is_some(),
+            "non-html files are refused"
+        );
+        assert_eq!(opened.lock().expect("opened").len(), 1);
     }
 
     #[test]
@@ -293,14 +514,14 @@ mod tests {
         let seen = done.clone();
         let path = "remote://atlas/work/p/a.rs";
         let done_with: FileActionDone =
-            Rc::new(move |failure, _, _| seen.borrow_mut().push(failure.is_none()));
+            Rc::new(move |failure, _| seen.borrow_mut().push(failure.is_none()));
         let entries = move || file_tab_entries(path, "remote://atlas/work/p", done_with.clone());
         assert_eq!(
             entries().len(),
             4,
             "three copies and the separator before Close Tab"
         );
-        let local = file_tab_entries("/work/p/a.rs", "/work/p", Rc::new(|_, _, _| {}));
+        let local = file_tab_entries("/work/p/a.rs", "/work/p", Rc::new(|_, _| {}));
         assert_eq!(
             local.len(),
             7,
