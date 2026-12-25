@@ -4,7 +4,7 @@ import type { SessionSearchHit, SessionSearchResult } from "@minicode/protocol";
 export const SESSION_SEARCH_DEBOUNCE_MS = 200;
 
 /** Backend crates/core/sessions/src/history.rs SEARCH_HITS / SEARCH_MESSAGE_HITS (389fe227). */
-export const SESSION_MESSAGE_SEARCH_LIMIT_NOTE = "Server search limits: 80 total / 40 message hits per word and machine. Local title matches are not limited.";
+export const SESSION_MESSAGE_SEARCH_LIMIT_NOTE = "Server search limits: 80 total / 40 message hits per machine. Local title matches are not limited.";
 
 export function normalizeSessionSearch(text: string): string {
   return text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim().replace(/\s+/g, " ");

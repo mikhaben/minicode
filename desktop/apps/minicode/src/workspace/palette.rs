@@ -18,11 +18,14 @@ impl Workspace {
         if open.is_empty() {
             return;
         }
-        let rows: Vec<_> = self.sessions.rows().cloned().collect();
-        gpui::frame_stats::add("palette summaries copied", rows.len() as u32);
         for model in open {
+            if model.read(cx).sessions.iter().eq(self.sessions.rows()) {
+                continue;
+            }
+            let rows: Vec<_> = self.sessions.rows().cloned().collect();
+            gpui::frame_stats::add("palette summaries copied", rows.len() as u32);
             model.update(cx, |model, cx| {
-                model.set_sessions(rows.clone(), cx);
+                model.set_sessions(rows, cx);
             });
         }
     }
@@ -132,22 +135,35 @@ impl Workspace {
                 PalettePicked::Picked(Picked::Session { session_id, .. }) => {
                     if let Some(row) = workspace.summary_of(session_id) {
                         workspace.open_clicked(&row, window.modifiers(), window, cx);
-                    } else {
+                    } else if workspace.views.contains_key(session_id) {
                         workspace.decks.open_clicked_session(session_id);
                         workspace.show_active(window, cx);
+                    } else {
+                        workspace
+                            .problems
+                            .push("Session is no longer available on this machine".into());
+                        cx.notify();
                     }
                 }
                 PalettePicked::Picked(Picked::Message {
                     session_id,
                     block_id,
                 }) => {
-                    if let Some(row) = workspace.summary_of(session_id) {
+                    let opened = if let Some(row) = workspace.summary_of(session_id) {
                         workspace.open_clicked(&row, window.modifiers(), window, cx);
-                    } else {
+                        true
+                    } else if workspace.views.contains_key(session_id) {
                         workspace.decks.open_clicked_session(session_id);
                         workspace.show_active(window, cx);
-                    }
-                    if let Some(view) = workspace.open.clone() {
+                        true
+                    } else {
+                        workspace
+                            .problems
+                            .push("Session is no longer available on this machine".into());
+                        cx.notify();
+                        false
+                    };
+                    if opened && let Some(view) = workspace.open.clone() {
                         view.update(cx, |view, cx| view.reveal_block(block_id, cx));
                     }
                 }

@@ -69,8 +69,6 @@ CREATE INDEX sessions_search ON sessions (app, updated_at DESC, id)
 CREATE INDEX sessions_linked ON sessions (app, updated_at DESC, id)
     WHERE linked_work_item IS NOT NULL;
 
--- Full-text search indexes keyed by stable INTEGER PRIMARY KEY doc_ids so VACUUM INTO never
--- invalidates FTS rowids. Contentless-delete FTS5 stores postings only without duplicating text.
 CREATE TABLE search_session_docs (
     doc_id     INTEGER PRIMARY KEY,
     session_id TEXT NOT NULL UNIQUE REFERENCES sessions (id) ON DELETE CASCADE
@@ -99,7 +97,6 @@ CREATE INDEX search_block_docs_session ON search_block_docs (session_id, role_ra
 CREATE VIRTUAL TABLE session_blocks_fts USING fts5(
     user_text,
     assistant_text,
-    tool_text,
     content='',
     contentless_delete=1,
     tokenize='unicode61 remove_diacritics 2',
@@ -140,7 +137,9 @@ BEGIN
 END;
 
 CREATE TRIGGER session_blocks_search_insert AFTER INSERT ON session_blocks
-WHEN NEW.search_text IS NOT NULL AND NEW.search_text != ''
+WHEN NEW.search_text IS NOT NULL
+ AND NEW.search_text != ''
+ AND NOT (json_valid(NEW.body) AND json_extract(NEW.body, '$.role') = 'tool')
 BEGIN
     INSERT INTO search_block_docs (session_id, block_id, role_rank)
     VALUES (
@@ -148,26 +147,28 @@ BEGIN
         NEW.block_id,
         CASE
             WHEN json_valid(NEW.body) AND json_extract(NEW.body, '$.role') = 'user' THEN 0
-            WHEN json_valid(NEW.body) AND json_extract(NEW.body, '$.role') = 'tool' THEN 2
             ELSE 1
         END
     );
-    INSERT INTO session_blocks_fts (rowid, user_text, assistant_text, tool_text)
+    INSERT INTO session_blocks_fts (rowid, user_text, assistant_text)
     VALUES (
         last_insert_rowid(),
         CASE WHEN json_valid(NEW.body) AND json_extract(NEW.body, '$.role') = 'user' THEN NEW.search_text ELSE '' END,
-        CASE WHEN NOT (json_valid(NEW.body) AND json_extract(NEW.body, '$.role') IN ('user', 'tool')) THEN NEW.search_text ELSE '' END,
-        CASE WHEN json_valid(NEW.body) AND json_extract(NEW.body, '$.role') = 'tool' THEN
-            CASE WHEN unicode(NEW.search_text) = 10 THEN
-                NEW.search_text || char(10) || substr(COALESCE(json_extract(NEW.body, '$.detail'), ''), 1, 65536)
-            ELSE NEW.search_text END
-        ELSE '' END
+        CASE WHEN NOT (json_valid(NEW.body) AND json_extract(NEW.body, '$.role') = 'user') THEN NEW.search_text ELSE '' END
     );
 END;
 
 CREATE TRIGGER session_blocks_search_update AFTER UPDATE OF search_text, body ON session_blocks
-WHEN (OLD.search_text IS NOT NULL AND OLD.search_text != '')
-  OR (NEW.search_text IS NOT NULL AND NEW.search_text != '')
+WHEN (
+        OLD.search_text IS NOT NULL
+        AND OLD.search_text != ''
+        AND NOT (json_valid(OLD.body) AND json_extract(OLD.body, '$.role') = 'tool')
+    )
+  OR (
+        NEW.search_text IS NOT NULL
+        AND NEW.search_text != ''
+        AND NOT (json_valid(NEW.body) AND json_extract(NEW.body, '$.role') = 'tool')
+    )
 BEGIN
     DELETE FROM session_blocks_fts WHERE rowid IN (
         SELECT doc_id FROM search_block_docs
@@ -181,23 +182,21 @@ BEGIN
         NEW.block_id,
         CASE
             WHEN json_valid(NEW.body) AND json_extract(NEW.body, '$.role') = 'user' THEN 0
-            WHEN json_valid(NEW.body) AND json_extract(NEW.body, '$.role') = 'tool' THEN 2
             ELSE 1
         END
-    WHERE NEW.search_text IS NOT NULL AND NEW.search_text != '';
-    INSERT INTO session_blocks_fts (rowid, user_text, assistant_text, tool_text)
+    WHERE NEW.search_text IS NOT NULL
+      AND NEW.search_text != ''
+      AND NOT (json_valid(NEW.body) AND json_extract(NEW.body, '$.role') = 'tool');
+    INSERT INTO session_blocks_fts (rowid, user_text, assistant_text)
     SELECT
         doc_id,
         CASE WHEN json_valid(NEW.body) AND json_extract(NEW.body, '$.role') = 'user' THEN NEW.search_text ELSE '' END,
-        CASE WHEN NOT (json_valid(NEW.body) AND json_extract(NEW.body, '$.role') IN ('user', 'tool')) THEN NEW.search_text ELSE '' END,
-        CASE WHEN json_valid(NEW.body) AND json_extract(NEW.body, '$.role') = 'tool' THEN
-            CASE WHEN unicode(NEW.search_text) = 10 THEN
-                NEW.search_text || char(10) || substr(COALESCE(json_extract(NEW.body, '$.detail'), ''), 1, 65536)
-            ELSE NEW.search_text END
-        ELSE '' END
+        CASE WHEN NOT (json_valid(NEW.body) AND json_extract(NEW.body, '$.role') = 'user') THEN NEW.search_text ELSE '' END
     FROM search_block_docs
     WHERE session_id = NEW.session_id AND block_id = NEW.block_id
-      AND NEW.search_text IS NOT NULL AND NEW.search_text != '';
+      AND NEW.search_text IS NOT NULL
+      AND NEW.search_text != ''
+      AND NOT (json_valid(NEW.body) AND json_extract(NEW.body, '$.role') = 'tool');
 END;
 
 CREATE TRIGGER session_blocks_search_delete BEFORE DELETE ON session_blocks

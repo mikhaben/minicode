@@ -266,8 +266,9 @@ impl PaletteView {
         }
         if self.applied_generation != self.rank_generation {
             let (commands, query) = self.normalized_query();
-            let same_query = self.is_same_query(commands, &query);
-            let preserved = same_query
+            let preserve_selection =
+                self.is_same_query(commands, &query) && self.palette.read(cx).has_user_navigation();
+            let preserved = preserve_selection
                 .then(|| {
                     let (row_gen, index) = Self::parse_row_key(key?)?;
                     (row_gen == self.applied_generation)
@@ -407,8 +408,9 @@ impl PaletteView {
                 Vec::new()
             }
         };
-        let preserved_target = self
-            .is_same_query(commands, query)
+        let preserve_selection =
+            self.is_same_query(commands, query) && self.palette.read(cx).has_user_navigation();
+        let preserved_target = preserve_selection
             .then(|| {
                 let active = self.palette.read(cx).active();
                 self.rows.get(active).map(|row| row.target.clone())
@@ -531,6 +533,8 @@ impl PaletteView {
             return;
         }
         self.include_archived = include;
+        self.palette
+            .update(cx, |palette, _| palette.reset_user_navigation());
         if let Some(runtime) = cx
             .try_global::<crate::settings::runtime::SettingsRuntime>()
             .cloned()
@@ -562,6 +566,10 @@ impl PaletteView {
             self.mode = Mode::All;
         }
         self.scope = scope;
+        if changed {
+            self.palette
+                .update(cx, |palette, _| palette.reset_user_navigation());
+        }
         if let Some(runtime) = cx
             .try_global::<crate::settings::runtime::SettingsRuntime>()
             .cloned()

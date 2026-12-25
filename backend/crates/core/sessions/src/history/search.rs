@@ -12,7 +12,7 @@ use minicode_protocol::{AppId, HarnessId};
 
 use super::super::errors::SessionError;
 use super::super::store::{SessionStore, decode};
-use super::legacy::{scan_legacy_fts, scan_like};
+use super::legacy::scan_like;
 use super::{role, texts};
 
 pub(super) const SEARCH_CANDIDATES: usize = 400;
@@ -60,8 +60,6 @@ const FTS_TITLE_QUERY: &str = "
         SELECT rowid AS doc_id
         FROM sessions_title_fts
         WHERE sessions_title_fts MATCH ?1
-        ORDER BY rowid DESC
-        LIMIT 2000
     )
     SELECT
         s.id,
@@ -93,70 +91,24 @@ const FTS_TITLE_QUERY: &str = "
 ";
 
 const FTS_MESSAGE_PER_SESSION_QUERY: &str = "
-    WITH matched AS MATERIALIZED (
-        SELECT rowid AS doc_id
-        FROM session_blocks_fts
-        WHERE session_blocks_fts MATCH ?1
-        ORDER BY rowid DESC
-        LIMIT 2000
-    ),
-    ranked AS (
+    WITH per_session AS (
         SELECT
-            s.id,
-            p.cwd,
-            s.harness,
-            s.title,
-            s.updated_at,
-            s.archived,
-            CASE
-                WHEN s.archived = 1
-                    AND COALESCE(
-                        CASE WHEN json_valid(s.body) THEN json_extract(s.body, '$.archivedBy.kind') END,
-                        ''
-                    ) != 'daemon'
-                THEN 1
-                ELSE 0
-            END AS manual_archived,
+            d.session_id,
             d.block_id,
             d.role_rank,
-            b.ord,
-            ROW_NUMBER() OVER (PARTITION BY s.id ORDER BY d.role_rank ASC, b.ord DESC) AS rn
-        FROM matched m
-        CROSS JOIN search_block_docs d ON d.doc_id = m.doc_id
-        CROSS JOIN sessions s ON s.id = d.session_id
-        CROSS JOIN projects p ON p.id = s.project_id
-        CROSS JOIN session_blocks b ON b.session_id = d.session_id AND b.block_id = d.block_id
-        WHERE s.app = ?2
-          AND s.has_user_message = 1
-          AND s.inbox_ask = 0
-          AND d.role_rank < 2
-          AND (?3 OR s.archived = 0)
-          AND (?4 IS NULL OR s.project_id = ?4)
-    )
-    SELECT id, cwd, harness, title, updated_at, archived, manual_archived, block_id, role_rank
-    FROM ranked
-    WHERE rn = 1
-    ORDER BY manual_archived ASC,
-             updated_at DESC,
-             role_rank ASC,
-             id ASC
-    LIMIT ?5
-";
-
-const TOKEN_SESSIONS_QUERY: &str = "
-    WITH ids AS (
-        SELECT d.session_id
-        FROM sessions_title_fts f
-        CROSS JOIN search_session_docs d ON d.doc_id = f.rowid
-        WHERE sessions_title_fts MATCH ?1
-        UNION
-        SELECT d.session_id
+            MIN((d.role_rank * 281474976710656) - d.doc_id) AS best_key
         FROM session_blocks_fts f
         CROSS JOIN search_block_docs d ON d.doc_id = f.rowid
-        WHERE session_blocks_fts MATCH ?2
-          AND d.role_rank < 2
+        WHERE session_blocks_fts MATCH ?1
+        GROUP BY d.session_id
     )
-    SELECT s.id, p.cwd, s.harness, s.title, s.updated_at, s.archived,
+    SELECT
+        s.id,
+        p.cwd,
+        s.harness,
+        s.title,
+        s.updated_at,
+        s.archived,
         CASE
             WHEN s.archived = 1
                 AND COALESCE(
@@ -165,36 +117,115 @@ const TOKEN_SESSIONS_QUERY: &str = "
                 ) != 'daemon'
             THEN 1
             ELSE 0
-        END AS manual_archived
-    FROM ids i
-    CROSS JOIN sessions s ON s.id = i.session_id
+        END AS manual_archived,
+        ps.block_id,
+        ps.role_rank
+    FROM per_session ps
+    CROSS JOIN sessions s ON s.id = ps.session_id
     CROSS JOIN projects p ON p.id = s.project_id
-    WHERE s.app = ?3
+    WHERE s.app = ?2
       AND s.has_user_message = 1
       AND s.inbox_ask = 0
-      AND (?4 OR s.archived = 0)
-      AND (?5 IS NULL OR s.project_id = ?5)
-    ORDER BY manual_archived ASC, s.updated_at DESC, s.id ASC
-    LIMIT ?6
+      AND (?3 OR s.archived = 0)
+      AND (?4 IS NULL OR s.project_id = ?4)
+    ORDER BY manual_archived ASC,
+             s.updated_at DESC,
+             ps.role_rank ASC,
+             s.id ASC
+    LIMIT ?5
 ";
 
-const BEST_BLOCK_FOR_SESSION_TOKEN_QUERY: &str = "
-    SELECT d.block_id, d.role_rank, b.body
-    FROM session_blocks_fts f
-    CROSS JOIN search_block_docs d ON d.doc_id = f.rowid
-    CROSS JOIN session_blocks b ON b.session_id = d.session_id AND b.block_id = d.block_id
-    WHERE session_blocks_fts MATCH ?1
-      AND d.session_id = ?2
-      AND d.role_rank < 2
-    ORDER BY d.role_rank ASC, b.ord DESC
-    LIMIT 1
+const TOKEN_SESSIONS_QUERY: &str = "
+    WITH block_per_session AS (
+        SELECT
+            d.session_id,
+            d.block_id,
+            d.role_rank,
+            d.doc_id,
+            MIN((d.role_rank * 281474976710656) - d.doc_id) AS best_key
+        FROM session_blocks_fts f
+        CROSS JOIN search_block_docs d ON d.doc_id = f.rowid
+        WHERE session_blocks_fts MATCH ?1
+        GROUP BY d.session_id
+    ),
+    title_hits AS (
+        SELECT
+            d.session_id,
+            NULL AS block_id,
+            9 AS role_rank,
+            -1 AS doc_id,
+            2533274790395904 AS best_key
+        FROM sessions_title_fts f
+        CROSS JOIN search_session_docs d ON d.doc_id = f.rowid
+        WHERE sessions_title_fts MATCH ?1
+    ),
+    per_session AS (
+        SELECT
+            session_id,
+            block_id,
+            role_rank,
+            doc_id,
+            MIN(best_key) AS final_key
+        FROM (
+            SELECT session_id, block_id, role_rank, doc_id, best_key FROM block_per_session
+            UNION ALL
+            SELECT session_id, block_id, role_rank, doc_id, best_key FROM title_hits
+        )
+        GROUP BY session_id
+    )
+    SELECT
+        s.id,
+        p.cwd,
+        s.harness,
+        s.title,
+        s.updated_at,
+        s.archived,
+        CASE
+            WHEN s.archived = 1
+                AND COALESCE(
+                    CASE WHEN json_valid(s.body) THEN json_extract(s.body, '$.archivedBy.kind') END,
+                    ''
+                ) != 'daemon'
+            THEN 1
+            ELSE 0
+        END AS manual_archived,
+        ps.block_id,
+        ps.role_rank,
+        ps.doc_id
+    FROM per_session ps
+    CROSS JOIN sessions s ON s.id = ps.session_id
+    CROSS JOIN projects p ON p.id = s.project_id
+    WHERE s.app = ?2
+      AND s.has_user_message = 1
+      AND s.inbox_ask = 0
+      AND (?3 OR s.archived = 0)
+      AND (?4 IS NULL OR s.project_id = ?4)
+    ORDER BY manual_archived ASC, s.updated_at DESC, s.id ASC
+    LIMIT ?5
 ";
 
 const STREAMING_BLOCKS_QUERY: &str = "
-    SELECT s.id, p.cwd, s.harness, s.title, s.updated_at, s.archived, b.block_id, b.body
+    SELECT
+        s.id,
+        p.cwd,
+        s.harness,
+        s.title,
+        s.updated_at,
+        s.archived,
+        CASE
+            WHEN s.archived = 1
+                AND COALESCE(
+                    CASE WHEN json_valid(s.body) THEN json_extract(s.body, '$.archivedBy.kind') END,
+                    ''
+                ) != 'daemon'
+            THEN 1
+            ELSE 0
+        END AS manual_archived,
+        b.block_id,
+        b.body
     FROM session_blocks b
-    JOIN sessions s ON s.id = b.session_id
-    JOIN projects p ON p.id = s.project_id
+    CROSS JOIN sessions s ON s.id = b.session_id
+    CROSS JOIN projects p ON p.id = s.project_id
     WHERE b.search_text = ''
       AND s.app = ?1
       AND s.has_user_message = 1
@@ -217,21 +248,14 @@ pub(super) fn scan(
     if let Some(project_id) = &params.project_id {
         SessionStore::project(conn, project_id)?;
     }
+    if !params.per_session {
+        return scan_like(conn, owner, params, cancel, false);
+    }
     let tokens = extract_tokens(query);
-    if params.per_session {
-        if tokens.is_empty() {
-            return scan_like(conn, owner, params, cancel, true);
-        }
-        return scan_ranked_fts(conn, owner, params, &tokens, cancel);
-    }
     if tokens.is_empty() {
-        return scan_like(conn, owner, params, cancel, false);
+        return scan_like(conn, owner, params, cancel, true);
     }
-    let fts = scan_legacy_fts(conn, owner, params, &tokens, cancel)?;
-    if fts.hits.is_empty() && !fts.truncated {
-        return scan_like(conn, owner, params, cancel, false);
-    }
-    Ok(fts)
+    scan_ranked_fts(conn, owner, params, &tokens, cancel)
 }
 
 fn extract_tokens(query: &str) -> Vec<String> {
@@ -305,16 +329,28 @@ fn and_expr(tokens: &[String], prefix_last: bool) -> String {
         .join(" AND ")
 }
 
-pub(super) fn all_prefix_expr(tokens: &[String]) -> String {
-    dedup_tokens(tokens)
-        .into_iter()
-        .map(|token| format!("{}*", fts_quote(token)))
-        .collect::<Vec<_>>()
-        .join(" AND ")
+struct RankedTitle {
+    tier: u8,
+    manual_archived: i64,
+    updated_at: i64,
+    hit: SessionSearchHit,
 }
 
-fn conversation_expr(expr: &str) -> String {
-    format!("{{user_text assistant_text}} : ({expr})")
+struct RankedMessage {
+    tier: u8,
+    manual_archived: i64,
+    updated_at: i64,
+    role_rank: i64,
+    hit: SessionSearchHit,
+}
+
+struct RankedEntry {
+    tier: u8,
+    manual_archived: i64,
+    updated_at: i64,
+    kind_rank: u8,
+    role_rank: i64,
+    hit: SessionSearchHit,
 }
 
 fn scan_ranked_fts(
@@ -329,7 +365,7 @@ fn scan_ranked_fts(
     }
     let query = params.query.trim();
     let needle = query.to_lowercase();
-    let mut titles = Vec::new();
+    let mut titles: Vec<RankedTitle> = Vec::new();
     let mut title_seen = HashSet::new();
     let mut truncated = false;
 
@@ -339,7 +375,7 @@ fn scan_ranked_fts(
         if tokens.len() > 1 || tokens[0].chars().count() >= 2 {
             let prefix_pass = and_expr(tokens, true);
             if prefix_pass != passes[0].1 {
-                passes.push((2u8, prefix_pass));
+                passes.push((3u8, prefix_pass));
             }
         }
         passes
@@ -373,6 +409,7 @@ fn scan_ranked_fts(
                 truncated = true;
                 break;
             }
+            let manual_archived: i64 = row.get(6)?;
             let candidate = Candidate {
                 id,
                 cwd: row.get(1)?,
@@ -381,24 +418,29 @@ fn scan_ranked_fts(
                 updated_at: row.get(4)?,
                 archived: row.get::<_, i64>(5)? != 0,
             };
-            titles.push(candidate.hit(SearchHitKind::Conversation, Some(tier)));
+            let updated_at = candidate.updated_at;
+            titles.push(RankedTitle {
+                tier,
+                manual_archived,
+                updated_at,
+                hit: candidate.hit(SearchHitKind::Conversation, Some(tier)),
+            });
         }
     }
 
-    let mut messages = Vec::new();
-    let mut msg_seen = HashSet::new();
+    let mut msg_by_session: HashMap<String, RankedMessage> = HashMap::new();
     let mut msg_stmt = conn.prepare_cached(FTS_MESSAGE_PER_SESSION_QUERY)?;
     let mut body_stmt = conn.prepare_cached(
         "SELECT body FROM session_blocks WHERE session_id = ?1 AND block_id = ?2",
     )?;
 
     let message_passes: Vec<(u8, String)> = {
-        let mut passes = vec![(1u8, conversation_expr(&phrase_expr(tokens)))];
+        let mut passes = vec![(1u8, phrase_expr(tokens))];
         if tokens.len() > 1 {
-            passes.push((2u8, conversation_expr(&near_expr(tokens, NEAR_DISTANCE))));
+            passes.push((2u8, near_expr(tokens, NEAR_DISTANCE)));
         }
         if tokens.len() > 1 || tokens[0].chars().count() >= 2 {
-            let and_pass = conversation_expr(&and_expr(tokens, true));
+            let and_pass = and_expr(tokens, true);
             if !passes.iter().any(|(_, expr)| expr == &and_pass) {
                 passes.push((3u8, and_pass));
             }
@@ -410,10 +452,11 @@ fn scan_ranked_fts(
         if cancel.is_cancelled() {
             return Err(SessionError::Cancelled);
         }
-        if messages.len() >= SEARCH_MESSAGE_HITS {
+        if msg_by_session.len() >= SEARCH_MESSAGE_HITS {
             break;
         }
-        let fetch_limit = i64::try_from(SEARCH_MESSAGE_HITS + msg_seen.len() + 1).unwrap_or(100);
+        let fetch_limit =
+            i64::try_from(SEARCH_MESSAGE_HITS + msg_by_session.len() + 1).unwrap_or(100);
         let mut rows = msg_stmt.query(params![
             expr,
             owner.as_str(),
@@ -427,14 +470,16 @@ fn scan_ranked_fts(
                 return Err(SessionError::Cancelled);
             }
             let id: String = row.get(0)?;
-            if !msg_seen.insert(id.clone()) {
+            if msg_by_session.contains_key(&id) {
                 continue;
             }
-            if messages.len() >= SEARCH_MESSAGE_HITS {
+            if msg_by_session.len() >= SEARCH_MESSAGE_HITS {
                 truncated = true;
                 break;
             }
             let block_id: String = row.get(7)?;
+            let role_rank: i64 = row.get(8)?;
+            let manual_archived: i64 = row.get(6)?;
             let Some(body): Option<String> = body_stmt
                 .query_row(params![id.as_str(), block_id.as_str()], |row| row.get(0))
                 .optional()?
@@ -447,23 +492,44 @@ fn scan_ranked_fts(
                 continue;
             };
             let candidate = Candidate {
-                id,
+                id: id.clone(),
                 cwd: row.get(1)?,
                 harness: harness(&row.get::<_, String>(2)?)?,
                 title: row.get(3)?,
                 updated_at: row.get(4)?,
                 archived: row.get::<_, i64>(5)? != 0,
             };
-            messages.push(SessionSearchHit {
+            let updated_at = candidate.updated_at;
+            let hit = SessionSearchHit {
                 block_id: Some(block_id),
                 role: Some(role(&block).to_owned()),
                 preview: smart_preview(text, &needle, tokens, RANKED_PREVIEW_RADIUS),
                 ..candidate.hit(SearchHitKind::Message, Some(tier))
-            });
+            };
+            msg_by_session.insert(
+                id,
+                RankedMessage {
+                    tier,
+                    manual_archived,
+                    updated_at,
+                    role_rank,
+                    hit,
+                },
+            );
         }
     }
 
-    if messages.len() < SEARCH_MESSAGE_HITS
+    add_streaming_ranked_hits(
+        conn,
+        owner,
+        params,
+        tokens,
+        &needle,
+        &mut msg_by_session,
+        cancel,
+    )?;
+
+    if msg_by_session.len() < SEARCH_MESSAGE_HITS
         && tokens.len() > 1
         && tokens.len() <= CROSS_BLOCK_MAX_TOKENS
     {
@@ -473,33 +539,65 @@ fn scan_ranked_fts(
             params,
             tokens,
             &needle,
-            &mut msg_seen,
-            &mut messages,
+            &mut msg_by_session,
             &mut truncated,
             cancel,
         )?;
     }
 
-    if messages.len() < SEARCH_MESSAGE_HITS {
-        add_streaming_ranked_hits(
-            conn,
-            owner,
-            params,
-            tokens,
-            &needle,
-            &mut msg_seen,
-            &mut messages,
-            cancel,
-        )?;
+    let mut ranked_messages: Vec<RankedMessage> = msg_by_session.into_values().collect();
+    ranked_messages.sort_by(|a, b| {
+        a.tier
+            .cmp(&b.tier)
+            .then_with(|| a.manual_archived.cmp(&b.manual_archived))
+            .then_with(|| b.updated_at.cmp(&a.updated_at))
+            .then_with(|| a.role_rank.cmp(&b.role_rank))
+            .then_with(|| a.hit.session_id.cmp(&b.hit.session_id))
+    });
+    if ranked_messages.len() > SEARCH_MESSAGE_HITS {
+        truncated = true;
+        ranked_messages.truncate(SEARCH_MESSAGE_HITS);
     }
 
-    let titles_full = titles.len() >= SEARCH_TITLE_HITS;
-    let mut hits = titles;
-    hits.extend(messages);
+    let mut combined: Vec<RankedEntry> = titles
+        .into_iter()
+        .map(|entry| RankedEntry {
+            tier: entry.tier,
+            manual_archived: entry.manual_archived,
+            updated_at: entry.updated_at,
+            kind_rank: 0,
+            role_rank: 0,
+            hit: entry.hit,
+        })
+        .chain(ranked_messages.into_iter().map(|entry| RankedEntry {
+            tier: entry.tier,
+            manual_archived: entry.manual_archived,
+            updated_at: entry.updated_at,
+            kind_rank: 1,
+            role_rank: entry.role_rank,
+            hit: entry.hit,
+        }))
+        .collect();
+    combined.sort_by(|a, b| {
+        a.tier
+            .cmp(&b.tier)
+            .then_with(|| a.manual_archived.cmp(&b.manual_archived))
+            .then_with(|| b.updated_at.cmp(&a.updated_at))
+            .then_with(|| a.kind_rank.cmp(&b.kind_rank))
+            .then_with(|| a.role_rank.cmp(&b.role_rank))
+            .then_with(|| a.hit.session_id.cmp(&b.hit.session_id))
+    });
+    let mut hits: Vec<SessionSearchHit> = combined.into_iter().map(|entry| entry.hit).collect();
     let limit = params.limit as usize;
-    truncated = truncated || titles_full || hits.len() > limit;
+    truncated = truncated || hits.len() > limit;
     hits.truncate(limit);
     Ok(SessionSearchResult { hits, truncated })
+}
+
+struct CrossCandidate {
+    candidate: Candidate,
+    manual_archived: i64,
+    best_block: Option<(i64, i64, String)>,
 }
 
 #[allow(
@@ -512,8 +610,7 @@ fn add_cross_block_hits(
     params: &SessionSearchParams,
     tokens: &[String],
     needle: &str,
-    msg_seen: &mut HashSet<String>,
-    messages: &mut Vec<SessionSearchHit>,
+    msg_by_session: &mut HashMap<String, RankedMessage>,
     truncated: &mut bool,
     cancel: &CancellationToken,
 ) -> Result<(), SessionError> {
@@ -523,7 +620,7 @@ fn add_cross_block_hits(
     }
     let mut token_stmt = conn.prepare_cached(TOKEN_SESSIONS_QUERY)?;
     let last_idx = unique.len() - 1;
-    let mut common: Option<HashMap<String, (Candidate, i64)>> = None;
+    let mut common: Option<HashMap<String, CrossCandidate>> = None;
 
     for (index, token) in unique.iter().enumerate() {
         if cancel.is_cancelled() {
@@ -534,10 +631,8 @@ fn add_cross_block_hits(
         } else {
             fts_quote(token)
         };
-        let block_expr = conversation_expr(&expr);
         let mut rows = token_stmt.query(params![
             expr,
-            block_expr,
             owner.as_str(),
             params.include_archived,
             params.project_id.as_deref(),
@@ -546,14 +641,18 @@ fn add_cross_block_hits(
         let mut found = HashMap::new();
         while let Some(row) = rows.next()? {
             let id: String = row.get(0)?;
-            if msg_seen.contains(&id) {
+            if msg_by_session.contains_key(&id) {
                 continue;
             }
             let manual_archived: i64 = row.get(6)?;
+            let block_id: Option<String> = row.get(7)?;
+            let role_rank: i64 = row.get(8)?;
+            let ord: i64 = row.get(9)?;
+            let best_block = block_id.map(|bid| (role_rank, ord, bid));
             found.insert(
                 id.clone(),
-                (
-                    Candidate {
+                CrossCandidate {
+                    candidate: Candidate {
                         id,
                         cwd: row.get(1)?,
                         harness: harness(&row.get::<_, String>(2)?)?,
@@ -562,13 +661,32 @@ fn add_cross_block_hits(
                         archived: row.get::<_, i64>(5)? != 0,
                     },
                     manual_archived,
-                ),
+                    best_block,
+                },
             );
         }
         common = match common {
             None => Some(found),
             Some(mut existing) => {
-                existing.retain(|id, _| found.contains_key(id));
+                existing.retain(|id, entry| {
+                    let Some(other) = found.get(id) else {
+                        return false;
+                    };
+                    if let Some(candidate_block) = &other.best_block {
+                        let replace = match &entry.best_block {
+                            None => true,
+                            Some((cur_role, cur_ord, _)) => {
+                                candidate_block.0 < *cur_role
+                                    || (candidate_block.0 == *cur_role
+                                        && candidate_block.1 > *cur_ord)
+                            }
+                        };
+                        if replace {
+                            entry.best_block = Some(candidate_block.clone());
+                        }
+                    }
+                    true
+                });
                 Some(existing)
             }
         };
@@ -580,60 +698,62 @@ fn add_cross_block_hits(
     let Some(common) = common else {
         return Ok(());
     };
-    let mut ordered: Vec<(Candidate, i64)> = common.into_values().collect();
-    ordered.sort_by(|(a, a_manual), (b, b_manual)| {
-        a_manual
-            .cmp(b_manual)
-            .then_with(|| b.updated_at.cmp(&a.updated_at))
-            .then_with(|| a.id.cmp(&b.id))
+    let mut ordered: Vec<CrossCandidate> = common.into_values().collect();
+    ordered.sort_by(|a, b| {
+        a.manual_archived
+            .cmp(&b.manual_archived)
+            .then_with(|| b.candidate.updated_at.cmp(&a.candidate.updated_at))
+            .then_with(|| a.candidate.id.cmp(&b.candidate.id))
     });
 
-    let or_expr = conversation_expr(
-        &unique
-            .iter()
-            .enumerate()
-            .map(|(index, token)| {
-                if index == last_idx && token.chars().count() >= 2 {
-                    format!("{}*", fts_quote(token))
-                } else {
-                    fts_quote(token)
-                }
-            })
-            .collect::<Vec<_>>()
-            .join(" OR "),
-    );
-    let mut block_stmt = conn.prepare_cached(BEST_BLOCK_FOR_SESSION_TOKEN_QUERY)?;
-
-    for (candidate, _) in ordered {
+    let mut body_stmt = conn.prepare_cached(
+        "SELECT body FROM session_blocks WHERE session_id = ?1 AND block_id = ?2",
+    )?;
+    for entry in ordered {
         if cancel.is_cancelled() {
             return Err(SessionError::Cancelled);
         }
-        if messages.len() >= SEARCH_MESSAGE_HITS {
+        if msg_by_session.len() >= SEARCH_MESSAGE_HITS {
             *truncated = true;
             break;
         }
-        let Some((block_id, body)): Option<(String, String)> = block_stmt
-            .query_row(params![or_expr.as_str(), candidate.id.as_str()], |row| {
-                Ok((row.get(0)?, row.get(2)?))
-            })
+        let Some((role_rank, _, block_id)) = entry.best_block else {
+            continue;
+        };
+        let Some(body): Option<String> = body_stmt
+            .query_row(
+                params![entry.candidate.id.as_str(), block_id.as_str()],
+                |row| row.get(0),
+            )
             .optional()?
         else {
             continue;
         };
         let block: Block = decode(&body, || {
-            format!("block {block_id} of session {}", candidate.id)
+            format!("block {block_id} of session {}", entry.candidate.id)
         })?;
         let block_texts = texts(&block);
         let Some(text) = best_matching_text(&block_texts, needle, tokens) else {
             continue;
         };
-        msg_seen.insert(candidate.id.clone());
-        messages.push(SessionSearchHit {
+        let session_id = entry.candidate.id.clone();
+        let updated_at = entry.candidate.updated_at;
+        let hit = SessionSearchHit {
             block_id: Some(block_id),
             role: Some(role(&block).to_owned()),
             preview: smart_preview(text, needle, tokens, RANKED_PREVIEW_RADIUS),
-            ..candidate.hit(SearchHitKind::Message, Some(4))
-        });
+            ..entry.candidate.hit(SearchHitKind::Message, Some(4))
+        };
+        msg_by_session.insert(
+            session_id,
+            RankedMessage {
+                tier: 4,
+                manual_archived: entry.manual_archived,
+                updated_at,
+                role_rank,
+                hit,
+            },
+        );
     }
     Ok(())
 }
@@ -648,8 +768,7 @@ fn add_streaming_ranked_hits(
     params: &SessionSearchParams,
     tokens: &[String],
     needle: &str,
-    msg_seen: &mut HashSet<String>,
-    messages: &mut Vec<SessionSearchHit>,
+    msg_by_session: &mut HashMap<String, RankedMessage>,
     cancel: &CancellationToken,
 ) -> Result<(), SessionError> {
     let has_streaming: bool = conn
@@ -674,15 +793,10 @@ fn add_streaming_ranked_hits(
         if cancel.is_cancelled() {
             return Err(SessionError::Cancelled);
         }
-        if messages.len() >= SEARCH_MESSAGE_HITS {
-            break;
-        }
         let id: String = row.get(0)?;
-        if msg_seen.contains(&id) {
-            continue;
-        }
-        let block_id: String = row.get(6)?;
-        let body: String = row.get(7)?;
+        let manual_archived: i64 = row.get(6)?;
+        let block_id: String = row.get(7)?;
+        let body: String = row.get(8)?;
         let block: Block = decode(&body, || format!("block {block_id} of session {id}"))?;
         let block_texts = texts(&block);
         let matched = block_texts.iter().find_map(|text| {
@@ -698,21 +812,37 @@ fn add_streaming_ranked_hits(
         let Some((text, tier)) = matched else {
             continue;
         };
-        msg_seen.insert(id.clone());
+        if msg_by_session
+            .get(&id)
+            .is_some_and(|existing| existing.tier <= tier)
+        {
+            continue;
+        }
         let candidate = Candidate {
-            id,
+            id: id.clone(),
             cwd: row.get(1)?,
             harness: harness(&row.get::<_, String>(2)?)?,
             title: row.get(3)?,
             updated_at: row.get(4)?,
             archived: row.get::<_, i64>(5)? != 0,
         };
-        messages.push(SessionSearchHit {
+        let updated_at = candidate.updated_at;
+        let hit = SessionSearchHit {
             block_id: Some(block_id),
             role: Some(role(&block).to_owned()),
             preview: smart_preview(text, needle, tokens, RANKED_PREVIEW_RADIUS),
             ..candidate.hit(SearchHitKind::Message, Some(tier))
-        });
+        };
+        msg_by_session.insert(
+            id,
+            RankedMessage {
+                tier,
+                manual_archived,
+                updated_at,
+                role_rank: 1,
+                hit,
+            },
+        );
     }
     Ok(())
 }
@@ -724,6 +854,12 @@ pub(super) fn harness(name: &str) -> rusqlite::Result<HarnessId> {
 }
 
 fn best_matching_text<'a>(texts: &[&'a str], needle: &str, tokens: &[String]) -> Option<&'a str> {
+    if texts.is_empty() {
+        return None;
+    }
+    if texts.len() == 1 {
+        return Some(texts[0]);
+    }
     if let Some(exact) = texts
         .iter()
         .find(|text| text.to_lowercase().contains(needle))
@@ -744,10 +880,7 @@ fn best_matching_text<'a>(texts: &[&'a str], needle: &str, tokens: &[String]) ->
                 .filter(|token| lower.contains(token.as_str()))
                 .count()
         })
-        .filter(|text| {
-            let lower = text.to_lowercase();
-            lowered.iter().any(|token| lower.contains(token.as_str()))
-        })
+        .or_else(|| texts.first().copied())
 }
 
 fn smart_preview(text: &str, needle: &str, tokens: &[String], radius: usize) -> String {

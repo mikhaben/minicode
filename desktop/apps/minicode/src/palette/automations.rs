@@ -31,8 +31,9 @@ impl PaletteView {
             )
         });
         let observer = cx.observe(&leases, |view, leases, cx| {
-            view.take_automations(&leases, cx);
-            view.refresh(cx);
+            if !view.take_automations(&leases, cx) {
+                view.refresh(cx);
+            }
         });
         self.take_automations(&leases, cx);
         AutomationFeed {
@@ -45,7 +46,7 @@ impl PaletteView {
         &mut self,
         leases: &Entity<Leases<AutomationsTopic>>,
         cx: &mut Context<Self>,
-    ) {
+    ) -> bool {
         let machine = self.model.read(cx).machine.id.clone();
         let entries: Vec<AutomationEntry> = leases
             .read(cx)
@@ -59,13 +60,7 @@ impl PaletteView {
                 status: crate::automations::status_look(automation, cx).line,
             })
             .collect();
-        if entries.is_empty() && self.scope == search::SearchScope::Automations {
-            self.scope = search::SearchScope::All;
-            self.header.update(cx, |header, cx| {
-                header.scope = search::SearchScope::All;
-                cx.notify();
-            });
-        }
+        let fallback_to_all = entries.is_empty() && self.scope == search::SearchScope::Automations;
         let has = !entries.is_empty();
         self.header.update(cx, |header, cx| {
             if header.automations != has {
@@ -76,5 +71,9 @@ impl PaletteView {
         self.model.update(cx, |model, _| {
             model.automations = std::sync::Arc::from(entries)
         });
+        if fallback_to_all {
+            self.set_scope(search::SearchScope::All, cx);
+        }
+        fallback_to_all
     }
 }

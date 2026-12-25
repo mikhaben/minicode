@@ -177,6 +177,7 @@ pub struct Palette {
     header: Option<AnyView>,
     groups: Vec<StoredGroup>,
     active: usize,
+    user_navigated: bool,
     activity: PickerActivity,
     look: PaletteLook,
     trap: FocusHandle,
@@ -215,6 +216,7 @@ impl Palette {
             |palette: &mut Palette, field, event, cx| match event {
                 FieldEvent::Changed => {
                     palette.active = 0;
+                    palette.user_navigated = false;
                     let query = field.read(cx).text().to_owned();
                     cx.emit(PaletteEvent::Query(query));
                     cx.notify();
@@ -228,6 +230,7 @@ impl Palette {
             header: None,
             groups: Vec::new(),
             active: 0,
+            user_navigated: false,
             activity: PickerActivity::default(),
             look,
             trap: cx.focus_handle(),
@@ -298,6 +301,14 @@ impl Palette {
         self.active
     }
 
+    pub fn has_user_navigation(&self) -> bool {
+        self.user_navigated
+    }
+
+    pub fn reset_user_navigation(&mut self) {
+        self.user_navigated = false;
+    }
+
     fn count(&self) -> usize {
         self.groups.iter().map(|group| group.rows.len()).sum()
     }
@@ -323,6 +334,9 @@ impl Palette {
 
     pub fn step(&mut self, delta: isize, cx: &mut Context<Self>) {
         self.activity.navigation();
+        if self.count() > 0 {
+            self.user_navigated = true;
+        }
         self.active = step_active(self.active, self.count(), delta);
         cx.notify();
     }
@@ -437,6 +451,9 @@ impl Palette {
             })
             .on_mouse_move(cx.listener(move |palette, _, _, cx| {
                 if palette.activity.pointer() || palette.active != index {
+                    if palette.active != index {
+                        palette.user_navigated = true;
+                    }
                     palette.active = index;
                     cx.notify();
                 }

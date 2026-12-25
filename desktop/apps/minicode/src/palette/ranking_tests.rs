@@ -270,3 +270,282 @@ fn archived_toggle_persists_and_conversations_scope_skips_file_content_search(
         "toggling Archived off hides archived sessions immediately"
     );
 }
+
+#[gpui::test]
+fn partial_word_titles_do_not_outrank_exact_message_and_manual_archive_loses_to_auto_archive(
+    cx: &mut TestAppContext,
+) {
+    let runtime = minicode_connection::runtime().expect("boundary ranking runtime");
+    let machines = cx.new(|_| {
+        minicode_connection::machines::Machines::new(
+            runtime.handle().clone(),
+            crate::app::client_options(),
+        )
+    });
+    let machine = Machine {
+        machines,
+        id: minicode_connection::machines::MachineId::local(),
+    };
+    let day = 24 * 60 * 60 * 1_000_i64;
+    let now = 1_800_000_000_000_i64;
+    let sessions = vec![
+        session(
+            "old-midword",
+            "prefix authorization cleanup",
+            now - 30 * day,
+            false,
+            false,
+        ),
+        session(
+            "old-prefix",
+            "Fix authorization header",
+            now - 30 * day,
+            false,
+            false,
+        ),
+        session(
+            "old-boundary",
+            "Please fix auth now",
+            now - 30 * day,
+            false,
+            false,
+        ),
+        session("auto-arch", "Auto archived chat", now - day, true, true),
+        session(
+            "manual-arch",
+            "Manually archived chat",
+            now - day / 2,
+            true,
+            false,
+        ),
+    ];
+    let model = cx.new(|cx| {
+        let mut model = PaletteSearch::new(machine, String::new(), sessions, Vec::new(), cx);
+        Arc::make_mut(&mut model.messages).hits = vec![
+            SessionSearchHit {
+                kind: SearchHitKind::Message,
+                session_id: "recent-msg".into(),
+                cwd: "/synthetic/repo".into(),
+                harness: HarnessId::new("claude"),
+                title: "Two days ago".into(),
+                updated_at: now - 2 * day,
+                block_id: Some("b1".into()),
+                role: Some("user".into()),
+                preview: "we need to fix auth soon".into(),
+                archived: false,
+                match_tier: Some(1),
+            },
+            SessionSearchHit {
+                kind: SearchHitKind::Message,
+                session_id: "auto-arch".into(),
+                cwd: "/synthetic/repo".into(),
+                harness: HarnessId::new("claude"),
+                title: "Auto archived chat".into(),
+                updated_at: now - day,
+                block_id: Some("b2".into()),
+                role: Some("user".into()),
+                preview: "fix auth in background".into(),
+                archived: true,
+                match_tier: Some(1),
+            },
+            SessionSearchHit {
+                kind: SearchHitKind::Message,
+                session_id: "manual-arch".into(),
+                cwd: "/synthetic/repo".into(),
+                harness: HarnessId::new("claude"),
+                title: "Manually archived chat".into(),
+                updated_at: now - day / 2,
+                block_id: Some("b3".into()),
+                role: Some("user".into()),
+                preview: "fix auth experiment".into(),
+                archived: true,
+                match_tier: Some(1),
+            },
+        ];
+        model
+    });
+
+    let rows = model.update(cx, |model, _| {
+        let mut snap = model.snapshot(
+            "fix auth",
+            search::SearchScope::Conversations,
+            Mode::All,
+            true,
+        );
+        snap.now_ms = now;
+        index::rank_snapshot(&snap).expect("ranked")
+    });
+    let ids: Vec<String> = rows
+        .iter()
+        .map(|entry| match &entry.row.target {
+            Picked::Session { session_id, .. } => format!("s:{session_id}"),
+            Picked::Message { session_id, .. } => format!("m:{session_id}"),
+            other => format!("{other:?}"),
+        })
+        .collect();
+    assert_eq!(
+        ids,
+        vec![
+            "s:old-boundary",
+            "m:auto-arch",
+            "m:recent-msg",
+            "m:manual-arch",
+            "s:old-prefix",
+            "s:old-midword",
+        ],
+        "word-bounded title > recent/auto-archived exact messages > manual-archived message > prefix title > midword title"
+    );
+}
+
+#[gpui::test]
+fn enter_opens_newly_arrived_top_message_without_navigation_but_preserves_explicit_navigation(
+    cx: &mut TestAppContext,
+) {
+    let runtime = minicode_connection::runtime().expect("selection runtime");
+    cx.update(|cx| {
+        crate::settings::appearance::Preferences::default().apply(cx);
+        minicode_ui::field::bind_keys(cx);
+    });
+    let machines = cx.new(|_| {
+        minicode_connection::machines::Machines::new(
+            runtime.handle().clone(),
+            crate::app::client_options(),
+        )
+    });
+    let machine = Machine {
+        machines,
+        id: minicode_connection::machines::MachineId::local(),
+    };
+    let day = 24 * 60 * 60 * 1_000_i64;
+    let now = jiff::Timestamp::now().as_millisecond();
+    let sessions = vec![
+        session(
+            "loose-title-1",
+            "Fix authorization header",
+            now - 30 * day,
+            false,
+            false,
+        ),
+        session(
+            "loose-title-2",
+            "prefix authorization note",
+            now - 40 * day,
+            false,
+            false,
+        ),
+    ];
+    let model = cx.new(|cx| PaletteSearch::new(machine, String::new(), sessions, Vec::new(), cx));
+    let built_model = model.clone();
+    let (view, cx) = cx.add_window_view(|window, cx| {
+        let view = PaletteView::new(built_model, Mode::All, cx);
+        window.focus(&view.focus_handle(cx), cx);
+        view
+    });
+    let picks = std::rc::Rc::new(std::cell::RefCell::new(Vec::<Picked>::new()));
+    let log = picks.clone();
+    cx.update(|_, cx| {
+        cx.subscribe(&view, move |_, event: &PalettePicked, _| {
+            if let PalettePicked::Picked(picked) = event {
+                log.borrow_mut().push(picked.clone());
+            }
+        })
+        .detach();
+    });
+    cx.run_until_parked();
+
+    view.update(cx, |view, cx| {
+        view.set_scope(search::SearchScope::Conversations, cx);
+    });
+    cx.simulate_input("fix auth");
+    cx.run_until_parked();
+    assert_eq!(
+        view.read_with(cx, |view, _| view.rows[0].target.clone()),
+        Picked::Session {
+            project_id: "p".into(),
+            session_id: "loose-title-1".into(),
+        }
+    );
+
+    model.update(cx, |model, cx| {
+        Arc::make_mut(&mut model.messages).hits = vec![SessionSearchHit {
+            kind: SearchHitKind::Message,
+            session_id: "exact-msg".into(),
+            cwd: "/synthetic/repo".into(),
+            harness: HarnessId::new("claude"),
+            title: "Recent chat".into(),
+            updated_at: now - day,
+            block_id: Some("b1".into()),
+            role: Some("user".into()),
+            preview: "please fix auth flow".into(),
+            archived: false,
+            match_tier: Some(1),
+        }];
+        cx.notify();
+    });
+    cx.run_until_parked();
+
+    assert_eq!(
+        view.read_with(cx, |view, cx| view.palette.read(cx).active()),
+        0,
+        "without explicit navigation, active stays at row 0 when a better RPC message arrives"
+    );
+    cx.simulate_keystrokes("enter");
+    cx.run_until_parked();
+    assert_eq!(
+        picks.borrow().last(),
+        Some(&Picked::Message {
+            session_id: "exact-msg".into(),
+            block_id: "b1".into(),
+        }),
+        "Enter opens the newly arrived top exact message instead of the old loose title"
+    );
+
+    picks.borrow_mut().clear();
+    cx.simulate_keystrokes("down");
+    cx.run_until_parked();
+    assert_eq!(
+        view.read_with(cx, |view, cx| view.palette.read(cx).active()),
+        1
+    );
+    model.update(cx, |model, cx| {
+        Arc::make_mut(&mut model.messages).hits.insert(
+            0,
+            SessionSearchHit {
+                kind: SearchHitKind::Message,
+                session_id: "newer-msg".into(),
+                cwd: "/synthetic/repo".into(),
+                harness: HarnessId::new("claude"),
+                title: "Newest chat".into(),
+                updated_at: now,
+                block_id: Some("b2".into()),
+                role: Some("user".into()),
+                preview: "fix auth right now".into(),
+                archived: false,
+                match_tier: Some(1),
+            },
+        );
+        cx.notify();
+    });
+    cx.run_until_parked();
+    cx.simulate_keystrokes("enter");
+    cx.run_until_parked();
+    assert_eq!(
+        picks.borrow().last(),
+        Some(&Picked::Session {
+            project_id: "p".into(),
+            session_id: "loose-title-1".into(),
+        }),
+        "after explicit Down navigation, Enter preserves the user-selected row even when a newer message inserts above"
+    );
+}
+
+#[test]
+fn recency_decay_halves_every_fourteen_days() {
+    let day = 24 * 60 * 60 * 1_000_i64;
+    let now = 1_800_000_000_000_i64;
+    assert_eq!(recency_decay(0, now), 0);
+    assert_eq!(recency_decay(now, now), 50_000);
+    assert_eq!(recency_decay(now - 14 * day, now), 25_000);
+    assert_eq!(recency_decay(now - 28 * day, now), 12_500);
+    assert!(recency_decay(now - 2 * day, now) > recency_decay(now - 60 * day, now));
+}

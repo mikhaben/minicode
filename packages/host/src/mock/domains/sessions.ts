@@ -177,10 +177,11 @@ export const sessionsDomain = {
         const titlePhrase = titleLower.includes(needle);
         const titleAllWords = perSession && words.length > 0 && words.every((word) => titleLower.includes(word));
         if (titlePhrase || titleAllWords) {
-          if (titles.length < 40) titles.push({ ...base, kind: "conversation", preview: "", ...(perSession ? { matchTier: titlePhrase ? 0 : 2 } : {}) });
-          else truncated = true;
+          titles.push({ ...base, kind: "conversation", preview: "", ...(perSession ? { matchTier: titlePhrase ? 0 : 3 } : {}) });
         }
         let bestSessionHit: { tier: number; roleRank: number; hit: SessionSearchHit } | undefined;
+        let crossBlockHit: { roleRank: number; hit: SessionSearchHit } | undefined;
+        const sessionWords = new Set<string>(words.filter((word) => titleLower.includes(word)));
         for (const block of (value.session.blocks ?? []).filter(isKnownBlock)) {
           if (!["user", "assistant", "tool", "tasks", "image"].includes(block.role)) continue;
           const text = ("text" in block ? block.text : block.role === "tool" ? block.title : "").replace(/\s+/g, " ").trim();
@@ -192,27 +193,37 @@ export const sessionsDomain = {
             messages.push({ ...base, kind: "message", blockId: block.id, role: block.role, preview: slicePreview(text, exactIdx, needle.length) });
             continue;
           }
-          if (perSession && block.role === "tool") continue;
+          if (block.role === "tool") continue;
+          const roleRank = block.role === "user" ? 0 : 1;
+          for (const word of words) if (lower.includes(word)) sessionWords.add(word);
           const matchedAll = words.length > 0 && words.every((word) => lower.includes(word));
-          if (exactIdx < 0 && !matchedAll) continue;
-          const tier = exactIdx >= 0 ? 1 : 3;
-          const roleRank = block.role === "user" ? 0 : block.role === "tool" ? 2 : 1;
-          const anchorWord = exactIdx >= 0 ? needle : [...words].sort((a, b) => b.length - a.length).find((word) => lower.includes(word)) ?? needle;
-          const anchorIdx = exactIdx >= 0 ? exactIdx : Math.max(0, lower.indexOf(anchorWord));
-          const candidate: SessionSearchHit = { ...base, kind: "message", blockId: block.id, role: block.role, preview: slicePreview(text, anchorIdx, anchorWord.length), matchTier: tier };
-          if (!bestSessionHit || tier < bestSessionHit.tier || (tier === bestSessionHit.tier && roleRank <= bestSessionHit.roleRank)) {
-            bestSessionHit = { tier, roleRank, hit: candidate };
+          if (exactIdx >= 0 || matchedAll) {
+            const tier = exactIdx >= 0 ? 1 : 3;
+            const anchorWord = exactIdx >= 0 ? needle : [...words].sort((a, b) => b.length - a.length).find((word) => lower.includes(word)) ?? needle;
+            const anchorIdx = exactIdx >= 0 ? exactIdx : Math.max(0, lower.indexOf(anchorWord));
+            const candidate: SessionSearchHit = { ...base, kind: "message", blockId: block.id, role: block.role, preview: slicePreview(text, anchorIdx, anchorWord.length), matchTier: tier };
+            if (!bestSessionHit || tier < bestSessionHit.tier || (tier === bestSessionHit.tier && roleRank <= bestSessionHit.roleRank)) {
+              bestSessionHit = { tier, roleRank, hit: candidate };
+            }
+          } else if (words.length > 1) {
+            const anchorWord = [...words].sort((a, b) => b.length - a.length).find((word) => lower.includes(word));
+            if (anchorWord) {
+              const candidate: SessionSearchHit = { ...base, kind: "message", blockId: block.id, role: block.role, preview: slicePreview(text, lower.indexOf(anchorWord), anchorWord.length), matchTier: 4 };
+              if (!crossBlockHit || roleRank <= crossBlockHit.roleRank) crossBlockHit = { roleRank, hit: candidate };
+            }
           }
         }
-        if (perSession && bestSessionHit) {
-          if (messages.length < 40) messages.push(bestSessionHit.hit);
-          else truncated = true;
+        if (perSession) {
+          if (bestSessionHit) messages.push(bestSessionHit.hit);
+          else if (crossBlockHit && words.length > 1 && words.every((word) => sessionWords.has(word))) messages.push(crossBlockHit.hit);
         }
       }
       if (perSession) {
         titles.sort((a, b) => (a.matchTier ?? 9) - (b.matchTier ?? 9) || b.updatedAt - a.updatedAt);
         messages.sort((a, b) => (a.matchTier ?? 9) - (b.matchTier ?? 9) || b.updatedAt - a.updatedAt);
       }
+      if (titles.length > 40) { truncated = true; titles.length = 40; }
+      if (messages.length > 40) { truncated = true; messages.length = 40; }
       const hits = [...titles, ...messages]; return { hits: hits.slice(0, limit), truncated: truncated || hits.length > limit };
     },
     "sessions.archive": (ctx, { offset = 0, limit }) => {

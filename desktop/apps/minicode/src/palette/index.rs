@@ -50,12 +50,14 @@ pub struct IndexedSession {
 #[derive(Default)]
 pub struct SessionTitleIndex {
     entries: Vec<IndexedSession>,
+    by_id: HashMap<String, usize>,
 }
 
 impl SessionTitleIndex {
     pub fn from_summaries(sessions: &[HostSessionSummary]) -> Self {
         let mut entries = Vec::with_capacity(sessions.len());
-        for session in sessions {
+        let mut by_id = HashMap::with_capacity(sessions.len());
+        for (idx, session) in sessions.iter().enumerate() {
             let display = minicode_app_client::rules::labels::session_display_title(
                 &session.title,
                 &session.harness,
@@ -66,6 +68,7 @@ impl SessionTitleIndex {
                     .archived_by
                     .as_ref()
                     .is_none_or(|actor| actor.kind != ActorKind::Daemon);
+            by_id.insert(session.id.clone(), idx);
             entries.push(IndexedSession {
                 id: session.id.clone(),
                 project_id: session.project_id.clone(),
@@ -80,7 +83,68 @@ impl SessionTitleIndex {
                 manual_archived,
             });
         }
-        Self { entries }
+        Self { entries, by_id }
+    }
+
+    pub fn updated_from(&self, sessions: &[HostSessionSummary]) -> Self {
+        let mut entries = Vec::with_capacity(sessions.len());
+        let mut by_id = HashMap::with_capacity(sessions.len());
+        for (idx, session) in sessions.iter().enumerate() {
+            let manual_archived = session.archived
+                && session
+                    .archived_by
+                    .as_ref()
+                    .is_none_or(|actor| actor.kind != ActorKind::Daemon);
+            let entry = if let Some(prev) = self
+                .by_id
+                .get(&session.id)
+                .and_then(|old_idx| self.entries.get(*old_idx))
+                .filter(|prev| prev.raw_title == session.title && prev.harness == session.harness)
+            {
+                IndexedSession {
+                    id: prev.id.clone(),
+                    project_id: session.project_id.clone(),
+                    cwd: session.cwd.clone(),
+                    harness: prev.harness,
+                    raw_title: prev.raw_title.clone(),
+                    display_title: prev.display_title.clone(),
+                    normalized_title: prev.normalized_title.clone(),
+                    words: prev.words.clone(),
+                    updated_at: session.updated_at,
+                    archived: session.archived,
+                    manual_archived,
+                }
+            } else {
+                let display = minicode_app_client::rules::labels::session_display_title(
+                    &session.title,
+                    &session.harness,
+                );
+                let parsed = SearchTitle::new(display);
+                IndexedSession {
+                    id: session.id.clone(),
+                    project_id: session.project_id.clone(),
+                    cwd: session.cwd.clone(),
+                    harness: session.harness,
+                    raw_title: session.title.clone(),
+                    display_title: display.to_owned(),
+                    normalized_title: parsed.title,
+                    words: parsed.words,
+                    updated_at: session.updated_at,
+                    archived: session.archived,
+                    manual_archived,
+                }
+            };
+            by_id.insert(session.id.clone(), idx);
+            entries.push(entry);
+        }
+        Self { entries, by_id }
+    }
+
+    pub fn is_manual_archived(&self, session_id: &str) -> Option<bool> {
+        self.by_id
+            .get(session_id)
+            .and_then(|idx| self.entries.get(*idx))
+            .map(|entry| entry.manual_archived)
     }
 
     pub fn is_empty(&self) -> bool {
@@ -147,6 +211,34 @@ fn tier_band(tier: u8) -> i64 {
     (5 - i64::from(tier.min(5))) * TIER_BAND
 }
 
+fn word_bounded_phrase_match(haystack: &str, needle: &str) -> Option<bool> {
+    let mut offset = 0;
+    let mut matched = false;
+    while let Some(rel) = haystack[offset..].find(needle) {
+        let pos = offset + rel;
+        let end = pos + needle.len();
+        let left_ok = pos == 0
+            || !haystack[..pos]
+                .chars()
+                .next_back()
+                .is_some_and(char::is_alphanumeric);
+        let right_ok = end == haystack.len()
+            || !haystack[end..]
+                .chars()
+                .next()
+                .is_some_and(char::is_alphanumeric);
+        if left_ok && right_ok {
+            if pos == 0 {
+                return Some(true);
+            }
+            matched = true;
+        }
+        let step = haystack[pos..].chars().next().map_or(1, char::len_utf8);
+        offset = pos + step;
+    }
+    matched.then_some(false)
+}
+
 fn title_match_tier_and_bonus(
     normalized_title: &str,
     title_words: &[String],
@@ -159,16 +251,8 @@ fn title_match_tier_and_bonus(
     if normalized_title == needle {
         return Some((0, 20_000));
     }
-    if normalized_title.starts_with(needle) {
-        return Some((0, 12_000));
-    }
-    if let Some(pos) = normalized_title.find(needle) {
-        let on_boundary = pos == 0
-            || !normalized_title[..pos]
-                .chars()
-                .next_back()
-                .is_some_and(char::is_alphanumeric);
-        return Some((0, if on_boundary { 8_000 } else { 4_000 }));
+    if let Some(at_start) = word_bounded_phrase_match(normalized_title, needle) {
+        return Some((0, if at_start { 12_000 } else { 8_000 }));
     }
     if query_words
         .iter()
@@ -288,7 +372,15 @@ pub(super) fn rank_snapshot(snapshot: &SearchSnapshot) -> Result<Vec<RankedRow>,
                 minicode_app_client::rules::labels::session_display_title(&hit.title, &hit.harness)
                     .to_owned();
             let cwd = machine_scope.path(&hit.cwd);
-            let archive_penalty = if hit.archived {
+            let manual_archived = hit.archived
+                && snapshot
+                    .sessions
+                    .as_ref()
+                    .and_then(|sessions| sessions.is_manual_archived(&session_id))
+                    .unwrap_or(false);
+            let archive_penalty = if manual_archived {
+                MANUAL_ARCHIVE_PENALTY
+            } else if hit.archived {
                 ARCHIVED_TIEBREAK_PENALTY
             } else {
                 0

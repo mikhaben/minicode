@@ -7,7 +7,7 @@ use unicode_normalization::UnicodeNormalization;
 use minicode_kernel::{js_space, js_trim};
 
 pub const SESSION_SEARCH_DEBOUNCE_MS: u64 = 200;
-pub const SESSION_MESSAGE_SEARCH_LIMIT_NOTE: &str = "Server search limits: 80 total / 40 message hits per word and machine. Local title matches are not limited.";
+pub const SESSION_MESSAGE_SEARCH_LIMIT_NOTE: &str = "Server search limits: 80 total / 40 message hits per machine. Local title matches are not limited.";
 
 fn is_mark(c: char) -> bool {
     matches!(

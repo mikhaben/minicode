@@ -214,7 +214,7 @@ impl PaletteSearch {
         let searchable_changed = !self.sessions_index.matches_iter(sessions.iter());
         self.sessions = Arc::from(sessions);
         if searchable_changed {
-            self.sessions_index = Arc::new(SessionTitleIndex::from_summaries(&self.sessions));
+            self.sessions_index = Arc::new(self.sessions_index.updated_from(&self.sessions));
             cx.notify();
         }
     }
