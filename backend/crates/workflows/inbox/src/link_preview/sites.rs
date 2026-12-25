@@ -2,7 +2,9 @@ use minicode_kernel::{js_space, js_trim};
 use serde_json::Value;
 use url::{Host, Url};
 
-use super::{TITLE_CHARS, attr, decode_entities, document_title, tag_end, tags};
+use super::{attr, decode_entities, document_title, tag_end, tags};
+
+const TITLE_CHARS: usize = 72;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum OembedTarget {
@@ -146,6 +148,7 @@ impl HtmlSite {
         }
         document_title(html)
             .filter(|title| !is_generic(title))
+            .map(|title| truncate_ellipsis(&title, TITLE_CHARS))
             .unwrap_or_else(|| self.fallback.clone())
     }
 }
@@ -513,16 +516,15 @@ fn truncate_ellipsis(text: &str, max_chars: usize) -> String {
         .nth(keep)
         .map_or(text.len(), |(index, _)| index);
     let mut slice = &text[..cut];
-    if text[cut..]
-        .chars()
-        .next()
-        .is_some_and(|next| !next.is_whitespace())
-        && let Some(space) = slice.rfind(' ')
+    if text[cut..].chars().next().is_some_and(|next| {
+        !next.is_whitespace() && !matches!(next, '.' | '!' | '?' | ',' | '。' | '！' | '？')
+    }) && let Some(space) = slice.rfind(' ')
         && space >= slice.len() / 2
     {
         slice = &slice[..space];
     }
-    let trimmed = slice.trim_end_matches(|c: char| c.is_whitespace() || c == '…');
+    let trimmed =
+        slice.trim_end_matches(|c: char| c.is_whitespace() || matches!(c, '…' | '.' | ','));
     if trimmed.is_empty() {
         format!("{}…", text.chars().take(keep).collect::<String>())
     } else {
@@ -708,6 +710,41 @@ mod tests {
         assert!(title.starts_with("@jack · rustacean"));
         assert!(title.ends_with('…'));
         assert!(title.chars().count() <= TITLE_CHARS);
+    }
+
+    #[test]
+    fn a_short_opener_does_not_hide_the_claim_or_expand_into_a_paragraph() {
+        let target = OembedTarget::X {
+            id: "20".to_owned(),
+            url_handle: Some("example_user".to_owned()),
+        };
+        let payload = br#"{"html":"<blockquote><p>It's official. KV-cache is O(1) at 27 MB on a 35B model. Now everyone can run advanced AI locally, forever.</p></blockquote>"}"#;
+        assert_eq!(
+            target.title_from_response(Some("application/json"), payload),
+            "@example_user · It's official. KV-cache is O(1) at 27 MB on a 35B model…"
+        );
+    }
+
+    #[test]
+    fn social_titles_count_characters_and_reserve_space_for_the_ellipsis() {
+        let video =
+            parse_oembed_target(&Url::parse("https://youtu.be/dQw4w9WgXcQ").unwrap()).unwrap();
+        let post = parse_html_site(&Url::parse("https://www.instagram.com/nasa/p/C123/").unwrap())
+            .unwrap();
+        for (text, expected) in [
+            ("界".repeat(72), "界".repeat(72)),
+            ("界".repeat(73), format!("{}…", "界".repeat(71))),
+        ] {
+            let payload = serde_json::json!({ "title": text }).to_string();
+            assert_eq!(
+                video.title_from_response(Some("application/json"), payload.as_bytes()),
+                expected
+            );
+            assert_eq!(
+                post.resolve_title(&format!("<title>{text}</title>")),
+                expected
+            );
+        }
     }
 
     #[test]

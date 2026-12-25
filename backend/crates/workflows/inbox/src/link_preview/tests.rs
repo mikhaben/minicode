@@ -381,7 +381,7 @@ async fn unavailable_social_pages_cannot_exceed_the_title_budget_with_a_long_han
     let handle = "a".repeat(super::TITLE_CHARS);
     let raw = format!("https://www.threads.net/@{handle}/post/abc");
     let title = previews.preview(&raw).await.unwrap().title.unwrap();
-    assert_eq!(title.chars().count(), super::TITLE_CHARS);
+    assert_eq!(title.chars().count(), 72);
     assert!(title.ends_with('…'));
 }
 
