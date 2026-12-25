@@ -760,7 +760,7 @@ fn smart_preview(text: &str, needle: &str, tokens: &[String], radius: usize) -> 
         .into_iter()
         .map(str::to_lowercase)
         .collect();
-    by_len.sort_by(|a, b| b.len().cmp(&a.len()));
+    by_len.sort_by_key(|a| std::cmp::Reverse(a.len()));
     for token in &by_len {
         if let Some(at) = compact_lower.find(token.as_str()) {
             return slice_preview(&compact, at, token.len(), radius);
