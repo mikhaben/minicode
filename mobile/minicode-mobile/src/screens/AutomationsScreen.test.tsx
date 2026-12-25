@@ -25,15 +25,17 @@ async function pickFromTitle(label: string) {
 
 // Root D19, D21 (C-I-SETTINGS). Defects: a machine choice offered with one machine, the page opening
 // on another machine than the most recent session's, or a picked machine the list does not follow.
-test('Automations hides the picker with one machine and follows the picked machine', async () => {
+test('Automations has no project picker, hides the machine picker with one machine, and switches machines with several', async () => {
   const scheduler = createManualScheduler();
   serveDemo(createMockHost({ scenario: 'demo', scheduler }));
   await render(<App />);
   await settle(scheduler);
   await open(scheduler);
-  await pickFromTitle('All projects, Demo');
-  expect(screen.queryByRole('header', { name: 'Machine' })).not.toBeOnTheScreen();
-  expect(screen.queryByRole('radio', { name: 'Demo' })).not.toBeOnTheScreen();
+  expect(screen.getByRole('header', { name: 'Automations' })).toBeOnTheScreen();
+  expect(screen.queryByText('All projects')).not.toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: /^All projects/ })).not.toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: /^Automations, machine/ })).not.toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Review recent changes' })).toBeOnTheScreen();
   await screen.unmount();
   disposeMachineData();
 
@@ -43,10 +45,14 @@ test('Automations hides the picker with one machine and follows the picked machi
   await render(<App />);
   await settle(several);
   await open(several);
-  expect(screen.getByRole('button', { name: 'All projects, Gateway' })).toBeOnTheScreen();
-  await pickFromTitle('All projects, Gateway');
+  expect(screen.getByRole('button', { name: 'Automations, machine Gateway' })).toBeOnTheScreen();
+  expect(screen.queryByText('All projects')).not.toBeOnTheScreen();
+  expect(screen.getByTestId('empty-automations')).toBeOnTheScreen();
+  await pickFromTitle('Automations, machine Gateway');
   expect(screen.getByRole('header', { name: 'Machine' })).toBeOnTheScreen();
+  expect(screen.queryByText('All projects')).not.toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('radio', { name: 'Demo' }));
   await settle(several);
-  expect(screen.getByRole('button', { name: 'All projects, Demo' })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Automations, machine Demo' })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Review recent changes' })).toBeOnTheScreen();
 });

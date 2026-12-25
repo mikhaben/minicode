@@ -33,7 +33,7 @@ import type { SheetContentProps } from './sheetContext';
  * automation stays on its machine. Picking only a machine is `MachinePickSheet`.
  */
 export type ProjectsSheetProps = {
-  mode: 'home' | 'archived' | 'new' | 'autos' | 'auto' | 'notes' | 'note'; machineKey: MachineKey; selected?: string; machines: boolean;
+  mode: 'home' | 'archived' | 'new' | 'auto' | 'notes' | 'note'; machineKey: MachineKey; selected?: string; machines: boolean;
   /** Home's machine filter; absent, Home shows every machine. */
   scope?: MachineKey;
   /** Machines that cannot be picked now: offline or unreachable. */
@@ -142,7 +142,7 @@ function MachineRows({ machineKey, offline = [], resolve }: Pick<SheetContentPro
 
 /** The caller-listed modes, automations and notes: never the session index, which belongs to Home's machine (D42). */
 function ListedProjects({ mode, machineKey, selected, machines, projects = [], counts = {}, total, resolve }: SheetContentProps<'projects'>) {
-  const counted = mode === 'autos' || mode === 'notes';
+  const counted = mode === 'notes';
   const all = total ?? Object.values(counts).reduce((sum, count) => sum + count, 0);
   return <View>
     <SheetHeader title="Projects" />

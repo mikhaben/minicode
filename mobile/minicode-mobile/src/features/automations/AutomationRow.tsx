@@ -47,8 +47,8 @@ export const AUTOMATION_ROW_PADDING = 10;
  * and age, or Off when it is turned off, then its first trigger with the time to the next run
  * and, across projects, the project. It turns on and off on its own page.
  */
-export const AutomationRow = memo(function AutomationRow({ automation, project, machine, showProject, onOpen }: {
-  automation: Automation; project?: HostProject; machine: MachineKey; showProject: boolean; onOpen: (id: string) => void;
+export const AutomationRow = memo(function AutomationRow({ automation, project, machine, onOpen }: {
+  automation: Automation; project?: HostProject; machine: MachineKey; onOpen: (id: string) => void;
 }) {
   const styles = useStyles(makeStyles);
   const theme = useTheme();
@@ -80,11 +80,9 @@ export const AutomationRow = memo(function AutomationRow({ automation, project, 
     <View style={[styles.line, styles.second, !enabled && styles.off]}>
       <Icon name={first && first.kind !== 'time' ? (first.kind === 'gitlab' ? 'gitlab' : 'github') : 'clock'} size={font.meta} color={theme.textTertiary} />
       <Clocked format={summary} style={styles.summary} />
-      {showProject && <>
-        <Text style={styles.meta}>·</Text>
-        <ProjectMark project={{ cwd: project?.cwd ?? automation.cwd, machine }} size={size.metaMascot} />
-        <Text numberOfLines={1} style={styles.project}>{project?.name ?? automation.cwd}</Text>
-      </>}
+      <Text style={styles.meta}>·</Text>
+      <ProjectMark project={{ cwd: project?.cwd ?? automation.cwd, machine }} size={size.metaMascot} />
+      <Text numberOfLines={1} style={styles.project}>{project?.name ?? automation.cwd}</Text>
     </View>
   </Pressable>;
 });

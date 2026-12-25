@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { automationDestinationLabel, automationFilterLabels, automationStatusFacts, automationStatusLook, effortLevelLabel, formatDayTime, projectName, RUNTIME_MODE_LABEL, UNATTENDED_FULL_ACCESS, type Automation } from '@minicode/core';
+import { automationDestinationLabel, automationFilterLabels, automationStatusFacts, automationStatusLook, effortLevelLabel, formatDayTime, projectName, RUNTIME_MODE_LABEL, type Automation } from '@minicode/core';
 import type { ThemeTokens } from '@minicode/theme';
 import { copyText } from '../chat/copy';
 import { retained, type Routes } from '../app/types';
@@ -146,7 +146,7 @@ function AutomationView({ machine, automation, navigation, error }: Props & { au
           <HarnessLogo harness={automation.harness} size={15} />
           <Text numberOfLines={1} style={styles.modelName}>{[modelLabel(automation.model, automation.harness, catalog), effort].filter(Boolean).join(' · ')}</Text>
         </View>} />
-        <Row title="Access" value={RUNTIME_MODE_LABEL[access]} subtitle={access === 'full-access' ? UNATTENDED_FULL_ACCESS : undefined} />
+        <Row title="Access" value={RUNTIME_MODE_LABEL[access]} />
         <Row title="Runs in" value={workingCopyText(automation)} />
         <Row title="Fallback models" wrap {...(fallbacks.length
           ? { subtitle: fallbacks.map(fallback => modelLabel(fallback.model, fallback.harness, catalog)).join(', ') } : { value: 'None' })} />

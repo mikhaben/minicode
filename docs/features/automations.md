@@ -66,7 +66,7 @@ full page; MiniBot calls them routines; agents manage them with `minicode-cli au
   never wider than that agent's session. Below Full access a run waits on approvals like any
   session; a run session's request is raised to its target ([approval](approval.md)). Minicode
   desktop shows the access control and "Runs unattended with full access" while Full access is
-  chosen; the iPhone shows the access as text with that line. A routine made on the MiniBot
+  chosen; the iPhone shows the access value as text without that hint. A routine made on the MiniBot
   desktop page runs with Full access, and either MiniBot app shows that line on a routine with
   Full access; an edit there keeps the access the routine already has. MiniBot has no access
   control.
@@ -118,7 +118,7 @@ full page; MiniBot calls them routines; agents manage them with `minicode-cli au
   ("Ask Mini to change" on MiniBot) opens a new session in the automation's project (iPhone) or
   Mini's home chat with a drafted request naming the automation, sending nothing. A push about an
   automation opens its page (iPhone) or its routine (MiniBot mobile).
-- `iphone-page`: the page has the Enabled switch, Runs, the triggers and Delivery, the
+- `iphone-page`: the Automations list shows every automation on the selected machine (with a machine picker in the header only when two or more machines are paired, and no project filter). The automation page has the Enabled switch, Runs, the triggers and Delivery, the
   instructions and the settings. It never shows a failed run; the switch's line says the next run,
   or why the daemon paused the automation. A cron trigger reads in words above its expression
   ("Every year on December 24 and 25 at 17:30"); an expression the words can't state exactly reads

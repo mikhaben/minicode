@@ -201,17 +201,14 @@ test('home header has Automations, Notes and Settings, with a red dot once an au
 
 // D81 list. Defects: another project's automation in a filtered list, a switch that saves more than one upsert or the wrong value, or a
 // turned-off automation the list does not mark.
-test('the list filters by project; the page switch saves one upsert with enabled flipped and the list marks it Off', async () => {
+test('the list shows all automations on the machine without a project picker; the page switch saves one upsert with enabled flipped and the list marks it Off', async () => {
   const { scheduler, called } = await launch('demo', source => source.call('automations.upsert', { automation: definition({ id: 'atlas', name: 'Atlas sweep', cwd: ATLAS }) }));
   await openAutomations(scheduler);
+  expect(screen.queryByRole('button', { name: /^All projects/ })).not.toBeOnTheScreen();
   expect(screen.getByRole('button', { name: DEMO })).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'Atlas sweep' })).toBeOnTheScreen();
-  await tap('All projects, Demo');
-  await tap('atlas-api', 'radio');
-  await settle(scheduler);
-  expect(screen.getByRole('button', { name: 'atlas-api, Demo' })).toBeOnTheScreen();
-  expect(screen.queryByRole('button', { name: DEMO })).not.toBeOnTheScreen();
-  expect(screen.getByRole('button', { name: 'Atlas sweep' })).toBeOnTheScreen();
+  expect(screen.getByText('minicode')).toBeOnTheScreen();
+  expect(screen.getByText('atlas-api')).toBeOnTheScreen();
 
   expect(screen.queryByRole('switch')).not.toBeOnTheScreen();
   await fireEvent.press(screen.getByRole('button', { name: 'Atlas sweep' }));
@@ -267,7 +264,7 @@ test('the page shows model, access, fallback models and checkout as text; no acc
   await settle(scheduler);
   expect(screen.getByText(/· high$/)).toBeOnTheScreen();
   expect(screen.getByText('Full access')).toBeOnTheScreen();
-  expect(screen.getByText('Runs unattended with full access')).toBeOnTheScreen();
+  expect(screen.queryByText('Runs unattended with full access')).not.toBeOnTheScreen();
   expect(screen.getByText(/gpt-5\.4/i)).toBeOnTheScreen();
   expect(screen.getByText('Project folder')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Access' })).not.toBeOnTheScreen();
