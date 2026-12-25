@@ -156,6 +156,10 @@ pub struct SessionSearchParams {
     pub project_id: Option<String>,
     #[serde(default, skip_serializing_if = "is_false")]
     pub include_archived: bool,
+    /// When true, returns at most one best message hit per session, ranked by match tier
+    /// (exact phrase, nearby words, all words) and recency.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub per_session: bool,
     /// The most hits returned; 80 when absent.
     #[serde(default = "default_search_limit")]
     #[schemars(range(min = 1, max = 80))]
@@ -200,6 +204,13 @@ pub struct SessionSearchHit {
     /// For a message hit, the matching text with whitespace collapsed: about 42 bytes either side
     /// of the first match, `…` marking a cut. Empty for a title hit.
     pub preview: String,
+    /// True when the matching session is archived.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub archived: bool,
+    /// Match quality tier when `perSession` search ran (0 = title phrase, 1 = message phrase,
+    /// 2 = nearby words in a message, 3 = all words in one block/title, 4 = all words in session).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub match_tier: Option<u8>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]

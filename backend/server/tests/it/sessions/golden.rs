@@ -290,6 +290,7 @@ fn search_for(query: &str) -> SessionSearchParams {
         query: query.to_owned(),
         project_id: None,
         include_archived: false,
+        per_session: false,
         limit: 80,
     }
 }

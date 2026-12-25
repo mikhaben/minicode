@@ -138,6 +138,7 @@ async fn message_hits(store: &Store, query: &str) -> Vec<String> {
         query: query.to_owned(),
         project_id: None,
         include_archived: false,
+        per_session: false,
         limit: 80,
     };
     search(store, AppId::MINICODE, params, CancellationToken::new())

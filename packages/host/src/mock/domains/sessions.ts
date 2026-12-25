@@ -144,41 +144,74 @@ export const sessionsDomain = {
   methods: {
     ...turnMethods,
     ...nativeMethods,
-    "sessions.search": (ctx, { query, projectId, includeArchived, limit = 80 }) => {
+    "sessions.search": (ctx, { query, projectId, includeArchived, perSession = false, limit = 80 }) => {
       if (projectId && !ctx.slice("projects").some((project) => project.id === projectId)) ctx.fail("not_found", "project_not_found", `Unknown project ${projectId}`);
       if (limit < 1) ctx.fail("bad_request", "invalid_params", "Search limit must be at least 1");
       if (limit > 80) throw limitError("search_hits", 80, limit, "Too many hits;");
       const needle = query.trim().toLowerCase();
       if (!needle) return { hits: [], truncated: false };
+      const words = needle.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
       const sessions = [...ctx.slice("sessions").values()].filter((value) => (!projectId || value.projectId === projectId) && (!value.archived || includeArchived) && !value.session.inboxAsk && (value.session.blocks ?? []).filter(isKnownBlock).some((block) => block.role === "user" && block.text.trim())).sort((a, b) => b.updatedAt - a.updatedAt || a.session.id.localeCompare(b.session.id));
-      // BE history.rs: at most 400 candidate sessions, 40 title and 40 message hits.
       const titles: SessionSearchHit[] = [], messages: SessionSearchHit[] = [];
       let truncated = sessions.length > 400;
+      const slicePreview = (text: string, at: number, len: number) => {
+        const encoder = new TextEncoder();
+        let start = at, end = at + len, bytes = 0;
+        for (const character of Array.from(text.slice(0, at)).reverse()) {
+          bytes += encoder.encode(character).length;
+          if (bytes > 42) break;
+          start -= character.length;
+        }
+        bytes = 0;
+        for (const character of text.slice(end)) {
+          bytes += encoder.encode(character).length;
+          if (bytes > 42) break;
+          end += character.length;
+        }
+        return `${start ? "…" : ""}${text.slice(start, end)}${end < text.length ? "…" : ""}`;
+      };
       for (const value of sessions.slice(0, 400)) {
         const project = ctx.slice("projects").find((item) => item.id === value.projectId)!;
-        const base = { sessionId: value.session.id, cwd: project.cwd, harness: value.session.harness, title: value.session.title, updatedAt: value.updatedAt };
-        if (value.session.title.toLowerCase().includes(needle)) { if (titles.length < 40) titles.push({ ...base, kind: "conversation", preview: "" }); else truncated = true; }
+        const base = { sessionId: value.session.id, cwd: project.cwd, harness: value.session.harness, title: value.session.title, updatedAt: value.updatedAt, ...(value.archived ? { archived: true } : {}) };
+        const titleLower = value.session.title.toLowerCase();
+        const titlePhrase = titleLower.includes(needle);
+        const titleAllWords = perSession && words.length > 0 && words.every((word) => titleLower.includes(word));
+        if (titlePhrase || titleAllWords) {
+          if (titles.length < 40) titles.push({ ...base, kind: "conversation", preview: "", ...(perSession ? { matchTier: titlePhrase ? 0 : 2 } : {}) });
+          else truncated = true;
+        }
+        let bestSessionHit: { tier: number; roleRank: number; hit: SessionSearchHit } | undefined;
         for (const block of (value.session.blocks ?? []).filter(isKnownBlock)) {
           if (!["user", "assistant", "tool", "tasks", "image"].includes(block.role)) continue;
-          const text = ("text" in block ? block.text : block.role === "tool" ? block.title : "").replace(/\s+/g, " ").trim(), index = text.toLowerCase().indexOf(needle);
-          if (index < 0) continue;
-          if (messages.length >= 40) { truncated = true; continue; }
-          // history.rs: about 42 UTF-8 bytes around the match, without splitting a character.
-          const encoder = new TextEncoder();
-          let start = index, end = index + needle.length, bytes = 0;
-          for (const character of Array.from(text.slice(0, index)).reverse()) {
-            bytes += encoder.encode(character).length;
-            if (bytes > 42) break;
-            start -= character.length;
+          const text = ("text" in block ? block.text : block.role === "tool" ? block.title : "").replace(/\s+/g, " ").trim();
+          const lower = text.toLowerCase();
+          const exactIdx = lower.indexOf(needle);
+          if (!perSession) {
+            if (exactIdx < 0) continue;
+            if (messages.length >= 40) { truncated = true; continue; }
+            messages.push({ ...base, kind: "message", blockId: block.id, role: block.role, preview: slicePreview(text, exactIdx, needle.length) });
+            continue;
           }
-          bytes = 0;
-          for (const character of text.slice(end)) {
-            bytes += encoder.encode(character).length;
-            if (bytes > 42) break;
-            end += character.length;
+          if (perSession && block.role === "tool") continue;
+          const matchedAll = words.length > 0 && words.every((word) => lower.includes(word));
+          if (exactIdx < 0 && !matchedAll) continue;
+          const tier = exactIdx >= 0 ? 1 : 3;
+          const roleRank = block.role === "user" ? 0 : block.role === "tool" ? 2 : 1;
+          const anchorWord = exactIdx >= 0 ? needle : [...words].sort((a, b) => b.length - a.length).find((word) => lower.includes(word)) ?? needle;
+          const anchorIdx = exactIdx >= 0 ? exactIdx : Math.max(0, lower.indexOf(anchorWord));
+          const candidate: SessionSearchHit = { ...base, kind: "message", blockId: block.id, role: block.role, preview: slicePreview(text, anchorIdx, anchorWord.length), matchTier: tier };
+          if (!bestSessionHit || tier < bestSessionHit.tier || (tier === bestSessionHit.tier && roleRank <= bestSessionHit.roleRank)) {
+            bestSessionHit = { tier, roleRank, hit: candidate };
           }
-          messages.push({ ...base, kind: "message", blockId: block.id, role: block.role, preview: `${start ? "…" : ""}${text.slice(start, end)}${end < text.length ? "…" : ""}` });
         }
+        if (perSession && bestSessionHit) {
+          if (messages.length < 40) messages.push(bestSessionHit.hit);
+          else truncated = true;
+        }
+      }
+      if (perSession) {
+        titles.sort((a, b) => (a.matchTier ?? 9) - (b.matchTier ?? 9) || b.updatedAt - a.updatedAt);
+        messages.sort((a, b) => (a.matchTier ?? 9) - (b.matchTier ?? 9) || b.updatedAt - a.updatedAt);
       }
       const hits = [...titles, ...messages]; return { hits: hits.slice(0, limit), truncated: truncated || hits.length > limit };
     },

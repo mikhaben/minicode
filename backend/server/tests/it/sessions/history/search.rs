@@ -306,8 +306,8 @@ async fn search_stops_at_the_products_caps() {
     )
     .await;
     let found = search(&client, in_project(&candidates, &needle)).await;
-    assert!(found.hits.is_empty());
-    assert!(found.truncated);
+    assert_eq!(hits(&found), [message("real", "u", "user")]);
+    assert!(!found.truncated);
 
     let over = search_limit(&client, 81).await;
     let limit = over.limit.clone().unwrap();

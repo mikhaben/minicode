@@ -1,31 +1,24 @@
-use rusqlite::{Connection, ErrorCode as SqliteCode, InterruptHandle, OptionalExtension, params};
+use rusqlite::{ErrorCode as SqliteCode, InterruptHandle, OptionalExtension, params};
 use tokio::sync::oneshot;
 use tokio_util::sync::CancellationToken;
 
+mod legacy;
+mod search;
+
 use super::errors::SessionError;
 use super::ports::Agents;
-use super::store::{SessionStore, decode, decode_block, on_one_snapshot, with_open_asks};
+use super::store::{SessionStore, decode_block, on_one_snapshot, with_open_asks};
 use super::sync::in_view;
-use minicode_kernel::{LimitExceeded, testing};
+use minicode_kernel::LimitExceeded;
 use minicode_platform::store::{Store, StoreError};
+use minicode_protocol::AppId;
 use minicode_protocol::history::{
-    SESSION_HISTORY_BLOCKS, SearchHitKind, SessionSearchHit, SessionSearchParams,
-    SessionSearchResult, SessionsHistoryParams, SessionsHistoryResult,
+    SESSION_HISTORY_BLOCKS, SessionSearchParams, SessionSearchResult, SessionsHistoryParams,
+    SessionsHistoryResult,
 };
 use minicode_protocol::sessions::{
     AttributeFilter, Block, HostSessionSummary, LinkedWorkItem, WorkItemKind,
 };
-use minicode_protocol::{AppId, HarnessId};
-
-const SEARCH_CANDIDATES: usize = 400;
-const SEARCH_TITLE_HITS: usize = 40;
-const SEARCH_MESSAGE_HITS: usize = 40;
-const SEARCH_HITS: u64 = 80;
-const LIKE_PREFIX_CHARS: usize = 200;
-const PREVIEW_RADIUS: usize = 42;
-const PREVIEW_CHARS: usize = 84;
-
-const SEARCH_CANDIDATE: &str = "sessions.search.candidate";
 
 pub(crate) const SEARCHED_IN_BODY: &str = "";
 const TOOL_DETAIL_IN_BODY_PREFIX: char = '\n';
@@ -245,12 +238,12 @@ pub(crate) async fn search(
             "a search returns at least one hit; limit is 0".to_owned(),
         ));
     }
-    if u64::from(params.limit) > SEARCH_HITS {
+    if u64::from(params.limit) > search::SEARCH_HITS {
         return Err(SessionError::Limit {
             sentence: "A search returns at most 80 hits.".to_owned(),
             limit: LimitExceeded {
                 name: "search_hits",
-                limit: SEARCH_HITS,
+                limit: search::SEARCH_HITS,
                 actual: params.limit.into(),
             },
         });
@@ -269,7 +262,7 @@ pub(crate) async fn search(
             conn.execute_batch("PRAGMA query_only=ON")?;
             let _ = handle_tx.send(conn.get_interrupt_handle());
             Ok(on_one_snapshot(conn, |conn| {
-                scan(conn, owner, &params, &scanning)
+                search::scan(conn, owner, &params, &scanning)
             }))
         })
         .await;
@@ -285,244 +278,19 @@ pub(crate) async fn search(
     })
 }
 
-struct Candidate {
-    id: String,
-    cwd: String,
-    harness: HarnessId,
-    title: String,
-    updated_at: i64,
-}
-
-impl Candidate {
-    fn hit(&self, kind: SearchHitKind) -> SessionSearchHit {
-        SessionSearchHit {
-            kind,
-            session_id: self.id.clone(),
-            cwd: self.cwd.clone(),
-            harness: self.harness,
-            title: self.title.clone(),
-            updated_at: self.updated_at,
-            block_id: None,
-            role: None,
-            preview: String::new(),
-        }
-    }
-}
-
-macro_rules! block_matches {
-    () => {
-        "((b.search_text LIKE ?1 ESCAPE '\\' \
-           AND (instr(?1, char(10)) = 0 OR unicode(b.search_text) <> 10 OR EXISTS ( \
-               SELECT 1 FROM json_each(CASE WHEN json_valid(b.body) THEN \
-                   json_extract(b.body, '$.title', '$.preview.query', '$.preview.path', \
-                                '$.preview.output', '$.preview.title') END) \
-               WHERE value LIKE ?1 ESCAPE '\\'))) \
-         OR (b.search_text = '' \
-             AND CASE WHEN json_valid(b.body) THEN json_extract(b.body, '$.text') END \
-                 LIKE ?1 ESCAPE '\\') \
-         OR (unicode(b.search_text) = 10 \
-             AND b.body LIKE ?2 ESCAPE '\\' \
-             AND CASE WHEN json_valid(b.body) THEN json_extract(b.body, '$.detail') END \
-                 LIKE ?1 ESCAPE '\\'))"
-    };
-}
-
-const PROJECT_CANDIDATES: &str = concat!(
-    "SELECT s.id, p.cwd, s.harness, s.title, s.updated_at \
-     FROM sessions s JOIN projects p ON p.id = s.project_id \
-     WHERE s.project_id = ?4 AND s.app = ?5 AND s.has_user_message = 1 AND s.inbox_ask = 0 \
-     AND (?3 OR s.archived = 0) \
-     AND (s.title LIKE ?1 ESCAPE '\\' OR EXISTS (SELECT 1 FROM session_blocks b \
-          WHERE b.session_id = s.id AND ",
-    block_matches!(),
-    ")) ORDER BY s.updated_at DESC, s.id"
-);
-
-const ALL_CANDIDATES: &str = concat!(
-    "SELECT s.id, p.cwd, s.harness, s.title, s.updated_at \
-     FROM sessions s JOIN projects p ON p.id = s.project_id \
-     WHERE s.app = ?4 AND s.has_user_message = 1 AND s.inbox_ask = 0 \
-     AND (?3 OR s.archived = 0) \
-     AND (s.title LIKE ?1 ESCAPE '\\' OR EXISTS (SELECT 1 FROM session_blocks b \
-          WHERE b.session_id = s.id AND ",
-    block_matches!(),
-    ")) ORDER BY s.updated_at DESC, s.id"
-);
-
-const CANDIDATE_BLOCKS: &str = concat!(
-    "SELECT b.block_id, b.body FROM session_blocks b \
-     WHERE b.session_id = ?3 AND ",
-    block_matches!(),
-    " ORDER BY b.ord"
-);
-
-fn scan(
-    conn: &Connection,
-    owner: AppId,
-    params: &SessionSearchParams,
-    cancel: &CancellationToken,
-) -> Result<SessionSearchResult, SessionError> {
-    let query = params.query.trim();
-    if query.is_empty() {
-        return Ok(SessionSearchResult::default());
-    }
-    if let Some(project_id) = &params.project_id {
-        SessionStore::project(conn, project_id)?;
-    }
-    let needle = query.to_lowercase();
-    let pattern = like_pattern(query);
-    let json_pattern = json_like_pattern(query);
-    let mut candidates = conn.prepare(if params.project_id.is_some() {
-        PROJECT_CANDIDATES
-    } else {
-        ALL_CANDIDATES
-    })?;
-    let mut rows = match &params.project_id {
-        Some(project) => candidates.query(params![
-            pattern,
-            json_pattern,
-            params.include_archived,
-            project,
-            owner.as_str()
-        ])?,
-        None => candidates.query(params![
-            pattern,
-            json_pattern,
-            params.include_archived,
-            owner.as_str()
-        ])?,
-    };
-    let mut blocks = conn.prepare(CANDIDATE_BLOCKS)?;
-    let (mut titles, mut messages) = (Vec::new(), Vec::new());
-    let (mut tested, mut truncated) = (0, false);
-    while let Some(row) = rows.next()? {
-        testing::pause(SEARCH_CANDIDATE);
-        if cancel.is_cancelled() {
-            return Err(SessionError::Cancelled);
-        }
-        tested += 1;
-        if tested > SEARCH_CANDIDATES {
-            truncated = true;
-            break;
-        }
-        let candidate = Candidate {
-            id: row.get(0)?,
-            cwd: row.get(1)?,
-            harness: harness(&row.get::<_, String>(2)?)?,
-            title: row.get(3)?,
-            updated_at: row.get(4)?,
-        };
-        let title_hit = candidate.title.to_lowercase().contains(&needle);
-        if title_hit && titles.len() < SEARCH_TITLE_HITS {
-            titles.push(candidate.hit(SearchHitKind::Conversation));
-        }
-        if messages.len() >= SEARCH_MESSAGE_HITS {
-            if !title_hit && titles.len() >= SEARCH_TITLE_HITS {
-                truncated = true;
-                break;
-            }
-            continue;
-        }
-        let mut found = blocks.query(params![pattern, json_pattern, candidate.id])?;
-        while let Some(block) = found.next()? {
-            let (block_id, body): (String, String) = (block.get(0)?, block.get(1)?);
-            let block: Block = decode(&body, || {
-                format!("block {block_id} of session {}", candidate.id)
-            })?;
-            let texts = texts(&block);
-            let Some(text) = texts
-                .iter()
-                .find(|text| text.to_lowercase().contains(&needle))
-            else {
-                continue;
-            };
-            messages.push(SessionSearchHit {
-                block_id: Some(block_id),
-                role: Some(role(&block).to_owned()),
-                preview: preview(text, &needle),
-                ..candidate.hit(SearchHitKind::Message)
-            });
-            if messages.len() >= SEARCH_MESSAGE_HITS {
-                truncated = true;
-                break;
-            }
-        }
-    }
-    let titles_full = titles.len() >= SEARCH_TITLE_HITS;
-    let mut hits = titles;
-    hits.extend(messages);
-    let limit = params.limit as usize;
-    truncated = truncated || titles_full || hits.len() > limit;
-    hits.truncate(limit);
-    Ok(SessionSearchResult { hits, truncated })
-}
-
-fn harness(name: &str) -> rusqlite::Result<HarnessId> {
-    name.parse().map_err(|error| {
-        rusqlite::Error::FromSqlConversionFailure(2, rusqlite::types::Type::Text, Box::new(error))
-    })
-}
-
-fn escape_like(text: &str) -> String {
-    let mut pattern = String::with_capacity(text.len() + 2);
-    pattern.push('%');
-    for ch in text.chars() {
-        if matches!(ch, '%' | '_' | '\\') {
-            pattern.push('\\');
-        }
-        pattern.push(ch);
-    }
-    pattern.push('%');
-    pattern
-}
-
-fn like_pattern(query: &str) -> String {
-    let prefix: String = query.chars().take(LIKE_PREFIX_CHARS).collect();
-    escape_like(&prefix)
-}
-
-fn json_like_pattern(query: &str) -> String {
-    let prefix: String = query.chars().take(LIKE_PREFIX_CHARS).collect();
-    let encoded = serde_json::to_string(&prefix).expect("a string always encodes as JSON");
-    escape_like(&encoded[1..encoded.len() - 1])
-}
-
-fn preview(text: &str, needle: &str) -> String {
-    let compact = text.split_whitespace().collect::<Vec<_>>().join(" ");
-    let Some(at) = compact.to_lowercase().find(needle) else {
-        let mut chars = compact.chars();
-        let head: String = chars.by_ref().take(PREVIEW_CHARS).collect();
-        return if chars.next().is_some() {
-            format!("{head}…")
-        } else {
-            head
-        };
-    };
-    let len = compact.len();
-    let mut start = at.saturating_sub(PREVIEW_RADIUS).min(len);
-    let mut end = (at + needle.len() + PREVIEW_RADIUS).min(len);
-    while !compact.is_char_boundary(start) {
-        start -= 1;
-    }
-    while !compact.is_char_boundary(end) {
-        end += 1;
-    }
-    format!(
-        "{}{}{}",
-        if start > 0 { "…" } else { "" },
-        compact[start..end].trim(),
-        if end < len { "…" } else { "" }
-    )
-}
-
 #[cfg(test)]
 mod tests {
+    use super::legacy::{ALL_CANDIDATES, PROJECT_CANDIDATES, json_like_pattern, like_pattern};
+    use super::search::{preview, scan};
     use super::*;
     use crate::SCHEMA;
+    use minicode_protocol::history::SearchHitKind;
     use minicode_protocol::sessions::{
-        ImageBlock, ImageRef, PreviewKind, ReasoningBlock, ToolBlock, ToolPreview,
+        AssistantBlock, ImageBlock, ImageRef, PreviewKind, ReasoningBlock, ToolBlock, ToolPreview,
+        UserBlock,
     };
     use minicode_runtime::backend::SCHEMA as BACKEND_SCHEMA;
+    use rusqlite::Connection;
 
     async fn titled_needle() -> (tempfile::TempDir, Store) {
         let dir = tempfile::tempdir().unwrap();
@@ -565,6 +333,7 @@ mod tests {
             query: "needle".to_owned(),
             project_id: None,
             include_archived: false,
+            per_session: false,
             limit: 80,
         }
     }
@@ -831,5 +600,398 @@ mod tests {
                 .unwrap();
             assert!(matched, "failed for query {query:?}");
         }
+    }
+
+    #[tokio::test]
+    async fn ranked_search_prefers_recent_exact_phrase_over_older_and_looser_sessions() {
+        let (_dir, store) = titled_needle().await;
+        let day = 24 * 60 * 60 * 1_000_i64;
+        let now = 1_800_000_000_000_i64;
+        store
+            .write(move |tx| {
+                let insert_session = |id: &str, title: &str, updated_at: i64, archived: i64, body: &str| -> rusqlite::Result<()> {
+                    tx.execute(
+                        "INSERT INTO sessions (id, project_id, app, status, revision, created_at, \
+                         updated_at, title, harness, archived, has_user_message, needs_input, body) \
+                         VALUES (?1, 'p', 'minicode', 'idle', 1, ?3, ?3, ?2, 'claude', ?4, 1, 0, ?5)",
+                        params![id, title, updated_at, archived, body],
+                    )?;
+                    Ok(())
+                };
+                let insert_block = |session_id: &str, ord: i64, block: &Block| -> rusqlite::Result<()> {
+                    let body = serde_json::to_string(block).unwrap();
+                    let st = search_text(block);
+                    tx.execute(
+                        "INSERT INTO session_blocks (session_id, block_id, ord, revision, body, search_text) \
+                         VALUES (?1, ?2, ?3, 1, ?4, ?5)",
+                        params![session_id, block.id(), ord, body, st],
+                    )?;
+                    Ok(())
+                };
+                let user = |id: &str, text: &str| {
+                    Block::User(UserBlock {
+                        id: id.to_owned(),
+                        text: text.to_owned(),
+                        ..UserBlock::default()
+                    })
+                };
+                let assistant = |id: &str, text: &str| {
+                    Block::Assistant(AssistantBlock {
+                        id: id.to_owned(),
+                        text: text.to_owned(),
+                        streaming: false,
+                    })
+                };
+                let tool = |id: &str, title: &str, detail: &str| {
+                    Block::Tool(ToolBlock {
+                        id: id.to_owned(),
+                        call_id: None,
+                        title: title.to_owned(),
+                        kind: None,
+                        status: Some("completed".to_owned()),
+                        detail: Some(detail.to_owned()),
+                        preview: None,
+                        background: false,
+                        streaming: false,
+                        approval: None,
+                        agent_run: None,
+                    })
+                };
+
+                insert_session("old-phrase", "Legacy refactor", now - 60 * day, 0, "{}")?;
+                for n in 0..5 {
+                    insert_block(
+                        "old-phrase",
+                        n,
+                        &user(&format!("u{n}"), "please fix auth refresh token flow"),
+                    )?;
+                }
+                insert_session("recent-phrase", "Work item", now - 2 * day, 0, "{}")?;
+                insert_block("recent-phrase", 0, &tool("t0", "grep", "fix auth refresh token"))?;
+                insert_block("recent-phrase", 1, &assistant("a1", "working on fix auth refresh token"))?;
+                insert_block("recent-phrase", 2, &user("u2", "we need to fix auth refresh token now"))?;
+
+                insert_session(
+                    "recent-auto-archived",
+                    "Auto archived chat",
+                    now - day,
+                    1,
+                    r#"{"archivedBy":{"kind":"daemon"}}"#,
+                )?;
+                insert_block(
+                    "recent-auto-archived",
+                    0,
+                    &user("u0", "fix auth refresh token before release"),
+                )?;
+
+                insert_session(
+                    "recent-manual-archived",
+                    "Manually shelved",
+                    now - day / 2,
+                    1,
+                    r#"{"archivedBy":{"kind":"user"}}"#,
+                )?;
+                insert_block(
+                    "recent-manual-archived",
+                    0,
+                    &user("u0", "fix auth refresh token experiment"),
+                )?;
+
+                insert_session("recent-tool-only", "Log grep", now, 0, "{}")?;
+                insert_block("recent-tool-only", 0, &user("u0", "run grep"))?;
+                insert_block("recent-tool-only", 1, &tool("t1", "Grep", "fix auth refresh token"))?;
+
+                insert_session("recent-near", "Token work", now, 0, "{}")?;
+                insert_block(
+                    "recent-near",
+                    0,
+                    &user("u0", "fix the broken auth session token refresh quickly"),
+                )?;
+
+                insert_session("recent-cross", "Fix login flow", now, 0, "{}")?;
+                insert_block("recent-cross", 0, &user("u0", "auth refresh token expired"))?;
+
+                insert_session("old-unrelated", "Unrelated old chat", now - 30 * day, 0, "{}")?;
+                insert_block("old-unrelated", 0, &user("u0", "only mentions auth here"))?;
+                Ok(())
+            })
+            .await
+            .unwrap();
+
+        let ranked = search(
+            &store,
+            AppId::MINICODE,
+            SessionSearchParams {
+                app: None,
+                query: "fix auth refresh token".to_owned(),
+                project_id: None,
+                include_archived: true,
+                per_session: true,
+                limit: 80,
+            },
+            CancellationToken::new(),
+        )
+        .await
+        .unwrap();
+
+        let messages: Vec<(&str, Option<u8>, bool, Option<&str>)> = ranked
+            .hits
+            .iter()
+            .filter(|hit| hit.kind == SearchHitKind::Message)
+            .map(|hit| {
+                (
+                    hit.session_id.as_str(),
+                    hit.match_tier,
+                    hit.archived,
+                    hit.role.as_deref(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            messages,
+            vec![
+                ("recent-auto-archived", Some(1), true, Some("user")),
+                ("recent-phrase", Some(1), false, Some("user")),
+                ("old-phrase", Some(1), false, Some("user")),
+                ("recent-manual-archived", Some(1), true, Some("user")),
+                ("recent-near", Some(2), false, Some("user")),
+                ("recent-cross", Some(4), false, Some("user")),
+            ]
+        );
+
+        let live_only = search(
+            &store,
+            AppId::MINICODE,
+            SessionSearchParams {
+                app: None,
+                query: "fix auth refresh token".to_owned(),
+                project_id: None,
+                include_archived: false,
+                per_session: true,
+                limit: 80,
+            },
+            CancellationToken::new(),
+        )
+        .await
+        .unwrap();
+        assert!(live_only.hits.iter().all(|hit| !hit.archived));
+        assert_eq!(
+            live_only
+                .hits
+                .iter()
+                .filter(|hit| hit.kind == SearchHitKind::Message)
+                .map(|hit| hit.session_id.as_str())
+                .collect::<Vec<_>>(),
+            vec!["recent-phrase", "old-phrase", "recent-near", "recent-cross",]
+        );
+    }
+
+    #[tokio::test]
+    async fn fts_index_survives_vacuum_into_updates_and_deletes() {
+        let (dir, store) = titled_needle().await;
+        store
+            .write(|tx| {
+                for n in 1..=4 {
+                    tx.execute(
+                        "INSERT INTO sessions (id, project_id, app, status, revision, created_at, \
+                         updated_at, title, harness, archived, has_user_message, needs_input, body) \
+                         VALUES (?1, 'p', 'minicode', 'idle', 1, ?2, ?2, ?3, 'claude', 0, 1, 0, '{}')",
+                        params![format!("s{n}"), n as i64 * 100, format!("Session {n} alpha")],
+                    )?;
+                    let block = Block::User(UserBlock {
+                        id: "u1".to_owned(),
+                        text: format!("body token number_{n}"),
+                        ..UserBlock::default()
+                    });
+                    tx.execute(
+                        "INSERT INTO session_blocks (session_id, block_id, ord, revision, body, search_text) \
+                         VALUES (?1, 'u1', 0, 1, ?2, ?3)",
+                        params![
+                            format!("s{n}"),
+                            serde_json::to_string(&block).unwrap(),
+                            search_text(&block)
+                        ],
+                    )?;
+                }
+                tx.execute("DELETE FROM sessions WHERE id IN ('s1', 's2')", [])?;
+                tx.execute("UPDATE sessions SET title = 'Renamed zebra title' WHERE id = 's3'", [])?;
+                let updated = Block::User(UserBlock {
+                    id: "u1".to_owned(),
+                    text: "updated quartz phrase".to_owned(),
+                    ..UserBlock::default()
+                });
+                tx.execute(
+                    "UPDATE session_blocks SET body = ?1, search_text = ?2 WHERE session_id = 's4' AND block_id = 'u1'",
+                    params![serde_json::to_string(&updated).unwrap(), search_text(&updated)],
+                )?;
+                Ok(())
+            })
+            .await
+            .unwrap();
+
+        let backup = dir.path().join("vacuumed.db");
+        store.close().await.unwrap();
+        Connection::open(dir.path().join("host.db"))
+            .unwrap()
+            .execute("VACUUM INTO ?1", [backup.to_str().unwrap()])
+            .unwrap();
+
+        let conn = Connection::open(&backup).unwrap();
+        let query_backup = |q: &str| {
+            scan(
+                &conn,
+                AppId::MINICODE,
+                &SessionSearchParams {
+                    app: None,
+                    query: q.to_owned(),
+                    project_id: None,
+                    include_archived: true,
+                    per_session: true,
+                    limit: 80,
+                },
+                &CancellationToken::new(),
+            )
+            .unwrap()
+        };
+        assert!(query_backup("number_1").hits.is_empty());
+        assert!(query_backup("number_4").hits.is_empty());
+        assert_eq!(
+            query_backup("Renamed zebra")
+                .hits
+                .iter()
+                .map(|h| h.session_id.as_str())
+                .collect::<Vec<_>>(),
+            vec!["s3"]
+        );
+        assert_eq!(
+            query_backup("updated quartz phrase")
+                .hits
+                .iter()
+                .map(|h| h.session_id.as_str())
+                .collect::<Vec<_>>(),
+            vec!["s4"]
+        );
+    }
+
+    #[tokio::test]
+    #[ignore = "manual release benchmark comparing FTS5 search against full LIKE scan"]
+    async fn fts_search_benchmark_500_sessions_10k_blocks() {
+        let (_dir, store) = titled_needle().await;
+        let now = 1_800_000_000_000_i64;
+        store
+            .write(move |tx| {
+                let mut sess_stmt = tx.prepare(
+                    "INSERT INTO sessions (id, project_id, app, status, revision, created_at, \
+                     updated_at, title, harness, archived, has_user_message, needs_input, body) \
+                     VALUES (?1, 'p', 'minicode', 'idle', 1, ?2, ?2, ?3, 'claude', 0, 1, 0, '{}')",
+                )?;
+                let mut block_stmt = tx.prepare(
+                    "INSERT INTO session_blocks (session_id, block_id, ord, revision, body, search_text) \
+                     VALUES (?1, ?2, ?3, 1, ?4, ?5)",
+                )?;
+                for s in 0..500usize {
+                    let sid = format!("bench-{s:04}");
+                    let ts = now - (s as i64) * 3_600_000;
+                    sess_stmt.execute(params![sid, ts, format!("Session {s:04} module_{:02}", s % 40)])?;
+                    for b in 0..20usize {
+                        let text = if s == 250 && b == 10 {
+                            "we should optimize minicode search latency significantly today".to_owned()
+                        } else {
+                            format!(
+                                "ordinary conversation message {s} block {b} discussing build pipeline \
+                                 and workspace state with padding {}",
+                                "alpha beta gamma delta ".repeat(20)
+                            )
+                        };
+                        let block = Block::User(UserBlock {
+                            id: format!("b{b:02}"),
+                            text: text.clone(),
+                            ..UserBlock::default()
+                        });
+                        let body = serde_json::to_string(&block).unwrap();
+                        block_stmt.execute(params![sid, format!("b{b:02}"), b as i64, body, text])?;
+                    }
+                }
+                Ok(())
+            })
+            .await
+            .unwrap();
+
+        let params = SessionSearchParams {
+            app: None,
+            query: "optimize minicode search latency".to_owned(),
+            project_id: None,
+            include_archived: true,
+            per_session: true,
+            limit: 80,
+        };
+        let mut fts_us = Vec::new();
+        for _ in 0..15 {
+            let start = std::time::Instant::now();
+            let res = search(
+                &store,
+                AppId::MINICODE,
+                params.clone(),
+                CancellationToken::new(),
+            )
+            .await
+            .unwrap();
+            assert_eq!(res.hits.len(), 1);
+            assert_eq!(res.hits[0].session_id, "bench-0250");
+            fts_us.push(start.elapsed().as_micros());
+        }
+        fts_us.sort();
+        let (like_us, single_fts_us, plans) = store
+            .read(|conn| {
+                let mut single = Vec::new();
+                for _ in 0..15 {
+                    let start = std::time::Instant::now();
+                    let count: i64 = conn.query_row(
+                        "SELECT count(*) FROM session_blocks_fts WHERE session_blocks_fts MATCH '\"optimize minicode search latency\"'",
+                        [],
+                        |row| row.get(0),
+                    )?;
+                    assert_eq!(count, 1);
+                    single.push(start.elapsed().as_micros());
+                }
+                single.sort();
+                let mut plan_stmt = conn.prepare(
+                    "EXPLAIN QUERY PLAN WITH matched AS MATERIALIZED (
+                        SELECT rowid AS doc_id FROM session_blocks_fts WHERE session_blocks_fts MATCH '\"optimize minicode search latency\"'
+                    ) SELECT d.session_id FROM matched m JOIN search_block_docs d ON d.doc_id = m.doc_id",
+                )?;
+                let plans: Vec<String> = plan_stmt
+                    .query_map([], |row| row.get(3))?
+                    .collect::<Result<_, _>>()?;
+                let mut times = Vec::new();
+                for _ in 0..5 {
+                    let start = std::time::Instant::now();
+                    let mut stmt = conn.prepare(ALL_CANDIDATES)?;
+                    let rows: Vec<String> = stmt
+                        .query_map(
+                            params![
+                                "%optimize minicode search latency%",
+                                "%optimize minicode search latency%",
+                                true,
+                                "minicode"
+                            ],
+                            |row| row.get(0),
+                        )?
+                        .collect::<Result<_, _>>()?;
+                    assert_eq!(rows, vec!["bench-0250"]);
+                    times.push(start.elapsed().as_micros());
+                }
+                Ok((times, single, plans))
+            })
+            .await
+            .unwrap();
+        let mut like_sorted = like_us;
+        like_sorted.sort();
+        eprintln!(
+            "BENCH backend_10k_blocks: fts_full_ms={:.3} single_fts_ms={:.3} like_median_ms={:.3} plans={plans:?}",
+            fts_us[fts_us.len() / 2] as f64 / 1000.0,
+            single_fts_us[single_fts_us.len() / 2] as f64 / 1000.0,
+            like_sorted[like_sorted.len() / 2] as f64 / 1000.0,
+        );
     }
 }

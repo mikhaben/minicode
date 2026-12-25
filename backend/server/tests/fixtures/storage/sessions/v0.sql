@@ -58,6 +58,8 @@ CREATE TABLE session_blocks (
 -- The block order without reading block bodies, and a delta's blocks without reading the rest.
 CREATE INDEX session_blocks_order ON session_blocks (session_id, ord, block_id);
 CREATE INDEX session_blocks_revision ON session_blocks (session_id, revision);
+CREATE INDEX session_blocks_streaming ON session_blocks (session_id, ord, block_id)
+    WHERE search_text = '';
 
 -- Search walks one app's candidates of one project in `sessions_app` order, and of every project
 -- in this one, so it stops at its caps without testing the rest.
@@ -66,6 +68,147 @@ CREATE INDEX sessions_search ON sessions (app, updated_at DESC, id)
 
 CREATE INDEX sessions_linked ON sessions (app, updated_at DESC, id)
     WHERE linked_work_item IS NOT NULL;
+
+-- Full-text search indexes keyed by stable INTEGER PRIMARY KEY doc_ids so VACUUM INTO never
+-- invalidates FTS rowids. Contentless-delete FTS5 stores postings only without duplicating text.
+CREATE TABLE search_session_docs (
+    doc_id     INTEGER PRIMARY KEY,
+    session_id TEXT NOT NULL UNIQUE REFERENCES sessions (id) ON DELETE CASCADE
+) STRICT;
+
+CREATE VIRTUAL TABLE sessions_title_fts USING fts5(
+    title,
+    content='',
+    contentless_delete=1,
+    tokenize='unicode61 remove_diacritics 2',
+    prefix='1 2 3'
+);
+
+CREATE TABLE search_block_docs (
+    doc_id     INTEGER PRIMARY KEY,
+    session_id TEXT NOT NULL,
+    block_id   TEXT NOT NULL,
+    role_rank  INTEGER NOT NULL,
+    UNIQUE (session_id, block_id),
+    FOREIGN KEY (session_id, block_id)
+        REFERENCES session_blocks (session_id, block_id) ON DELETE CASCADE
+) STRICT;
+
+CREATE INDEX search_block_docs_session ON search_block_docs (session_id, role_rank, doc_id);
+
+CREATE VIRTUAL TABLE session_blocks_fts USING fts5(
+    user_text,
+    assistant_text,
+    tool_text,
+    content='',
+    contentless_delete=1,
+    tokenize='unicode61 remove_diacritics 2',
+    prefix='2 3'
+);
+
+CREATE TRIGGER sessions_search_insert AFTER INSERT ON sessions
+WHEN trim(NEW.title) != ''
+BEGIN
+    INSERT INTO search_session_docs (session_id) VALUES (NEW.id);
+    INSERT INTO sessions_title_fts (rowid, title) VALUES (last_insert_rowid(), NEW.title);
+END;
+
+CREATE TRIGGER sessions_search_update AFTER UPDATE OF title ON sessions
+WHEN OLD.title != NEW.title
+BEGIN
+    DELETE FROM sessions_title_fts WHERE rowid IN (
+        SELECT doc_id FROM search_session_docs WHERE session_id = OLD.id
+    );
+    DELETE FROM search_session_docs WHERE session_id = OLD.id;
+    INSERT INTO search_session_docs (session_id)
+    SELECT NEW.id WHERE trim(NEW.title) != '';
+    INSERT INTO sessions_title_fts (rowid, title)
+    SELECT doc_id, NEW.title FROM search_session_docs
+    WHERE session_id = NEW.id AND trim(NEW.title) != '';
+END;
+
+CREATE TRIGGER sessions_search_delete BEFORE DELETE ON sessions
+BEGIN
+    DELETE FROM sessions_title_fts WHERE rowid IN (
+        SELECT doc_id FROM search_session_docs WHERE session_id = OLD.id
+    );
+    DELETE FROM search_session_docs WHERE session_id = OLD.id;
+    DELETE FROM session_blocks_fts WHERE rowid IN (
+        SELECT doc_id FROM search_block_docs WHERE session_id = OLD.id
+    );
+    DELETE FROM search_block_docs WHERE session_id = OLD.id;
+END;
+
+CREATE TRIGGER session_blocks_search_insert AFTER INSERT ON session_blocks
+WHEN NEW.search_text IS NOT NULL AND NEW.search_text != ''
+BEGIN
+    INSERT INTO search_block_docs (session_id, block_id, role_rank)
+    VALUES (
+        NEW.session_id,
+        NEW.block_id,
+        CASE
+            WHEN json_valid(NEW.body) AND json_extract(NEW.body, '$.role') = 'user' THEN 0
+            WHEN json_valid(NEW.body) AND json_extract(NEW.body, '$.role') = 'tool' THEN 2
+            ELSE 1
+        END
+    );
+    INSERT INTO session_blocks_fts (rowid, user_text, assistant_text, tool_text)
+    VALUES (
+        last_insert_rowid(),
+        CASE WHEN json_valid(NEW.body) AND json_extract(NEW.body, '$.role') = 'user' THEN NEW.search_text ELSE '' END,
+        CASE WHEN NOT (json_valid(NEW.body) AND json_extract(NEW.body, '$.role') IN ('user', 'tool')) THEN NEW.search_text ELSE '' END,
+        CASE WHEN json_valid(NEW.body) AND json_extract(NEW.body, '$.role') = 'tool' THEN
+            CASE WHEN unicode(NEW.search_text) = 10 THEN
+                NEW.search_text || char(10) || substr(COALESCE(json_extract(NEW.body, '$.detail'), ''), 1, 65536)
+            ELSE NEW.search_text END
+        ELSE '' END
+    );
+END;
+
+CREATE TRIGGER session_blocks_search_update AFTER UPDATE OF search_text, body ON session_blocks
+WHEN (OLD.search_text IS NOT NULL AND OLD.search_text != '')
+  OR (NEW.search_text IS NOT NULL AND NEW.search_text != '')
+BEGIN
+    DELETE FROM session_blocks_fts WHERE rowid IN (
+        SELECT doc_id FROM search_block_docs
+        WHERE session_id = OLD.session_id AND block_id = OLD.block_id
+    );
+    DELETE FROM search_block_docs
+    WHERE session_id = OLD.session_id AND block_id = OLD.block_id;
+    INSERT INTO search_block_docs (session_id, block_id, role_rank)
+    SELECT
+        NEW.session_id,
+        NEW.block_id,
+        CASE
+            WHEN json_valid(NEW.body) AND json_extract(NEW.body, '$.role') = 'user' THEN 0
+            WHEN json_valid(NEW.body) AND json_extract(NEW.body, '$.role') = 'tool' THEN 2
+            ELSE 1
+        END
+    WHERE NEW.search_text IS NOT NULL AND NEW.search_text != '';
+    INSERT INTO session_blocks_fts (rowid, user_text, assistant_text, tool_text)
+    SELECT
+        doc_id,
+        CASE WHEN json_valid(NEW.body) AND json_extract(NEW.body, '$.role') = 'user' THEN NEW.search_text ELSE '' END,
+        CASE WHEN NOT (json_valid(NEW.body) AND json_extract(NEW.body, '$.role') IN ('user', 'tool')) THEN NEW.search_text ELSE '' END,
+        CASE WHEN json_valid(NEW.body) AND json_extract(NEW.body, '$.role') = 'tool' THEN
+            CASE WHEN unicode(NEW.search_text) = 10 THEN
+                NEW.search_text || char(10) || substr(COALESCE(json_extract(NEW.body, '$.detail'), ''), 1, 65536)
+            ELSE NEW.search_text END
+        ELSE '' END
+    FROM search_block_docs
+    WHERE session_id = NEW.session_id AND block_id = NEW.block_id
+      AND NEW.search_text IS NOT NULL AND NEW.search_text != '';
+END;
+
+CREATE TRIGGER session_blocks_search_delete BEFORE DELETE ON session_blocks
+BEGIN
+    DELETE FROM session_blocks_fts WHERE rowid IN (
+        SELECT doc_id FROM search_block_docs
+        WHERE session_id = OLD.session_id AND block_id = OLD.block_id
+    );
+    DELETE FROM search_block_docs
+    WHERE session_id = OLD.session_id AND block_id = OLD.block_id;
+END;
 
 -- A worktree removal's journal (D128, `MC/host/modules/workspace/worktrees.ts:18-24`): what
 -- moving each session out of the worktree changed, written in the transaction that moved them and

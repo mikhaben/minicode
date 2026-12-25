@@ -79,6 +79,7 @@ fn query(text: &str) -> SessionSearchParams {
         query: text.to_owned(),
         project_id: None,
         include_archived: false,
+        per_session: false,
         limit: 80,
     }
 }

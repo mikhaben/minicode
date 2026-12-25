@@ -226,6 +226,7 @@ async fn lists_and_search_answer_only_the_callers_app() {
                 query: "needle".to_owned(),
                 project_id: None,
                 include_archived: false,
+                per_session: false,
                 limit: 80,
             })
             .await

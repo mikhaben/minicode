@@ -6933,6 +6933,10 @@ export type SessionResetParams = {
  */
 export type SessionSearchHit = {
   /**
+   * True when the matching session is archived.
+   */
+  "archived"?: boolean;
+  /**
    * The block of a message hit.
    */
   "blockId"?: (string | null);
@@ -6942,6 +6946,11 @@ export type SessionSearchHit = {
   "cwd": string;
   "harness": string;
   "kind": SearchHitKind;
+  /**
+   * Match quality tier when `perSession` search ran (0 = title phrase, 1 = message phrase,
+   * 2 = nearby words in a message, 3 = all words in one block/title, 4 = all words in session).
+   */
+  "matchTier"?: (number | null);
   /**
    * For a message hit, the matching text with whitespace collapsed: about 42 bytes either side
    * of the first match, `…` marking a cut. Empty for a title hit.
@@ -6969,6 +6978,11 @@ export type SessionSearchParams = {
    * The most hits returned; 80 when absent.
    */
   "limit"?: number;
+  /**
+   * When true, returns at most one best message hit per session, ranked by match tier
+   * (exact phrase, nearby words, all words) and recency.
+   */
+  "perSession"?: boolean;
   "projectId"?: (string | null);
   "query": string;
 };

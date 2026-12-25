@@ -16223,6 +16223,10 @@
     "SessionSearchHit": {
       "description": "One place the query was found: a session's title, or a block of its transcript.",
       "properties": {
+        "archived": {
+          "description": "True when the matching session is archived.",
+          "type": "boolean"
+        },
         "blockId": {
           "description": "The block of a message hit.",
           "type": [
@@ -16242,6 +16246,16 @@
         },
         "kind": {
           "$ref": "#/$defs/SearchHitKind"
+        },
+        "matchTier": {
+          "description": "Match quality tier when `perSession` search ran (0 = title phrase, 1 = message phrase,\n2 = nearby words in a message, 3 = all words in one block/title, 4 = all words in session).",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
         },
         "preview": {
           "description": "For a message hit, the matching text with whitespace collapsed: about 42 bytes either side\nof the first match, `…` marking a cut. Empty for a title hit.",
@@ -16299,6 +16313,10 @@
           "maximum": 80,
           "minimum": 1,
           "type": "integer"
+        },
+        "perSession": {
+          "description": "When true, returns at most one best message hit per session, ranked by match tier\n(exact phrase, nearby words, all words) and recency.",
+          "type": "boolean"
         },
         "projectId": {
           "type": [
