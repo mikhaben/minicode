@@ -10,6 +10,7 @@ import { Icon } from '../ui/Icon';
 import { MachineIcon } from '../ui/MachineIcon';
 import { Mascot } from '../ui/Mascot';
 import { ProjectMark } from '../ui/ProjectMark';
+import { SyncSpinner } from '../ui/SyncSpinner';
 
 
 /** The mockup's tile: the project's mark on its color at 16% (app.js:119). */
@@ -22,9 +23,9 @@ const TILE = 40;
  * the session that runs it (`parent`) instead (D237). Tapping it opens the session sheet; the trailing ••• opens the
  * session menu. It selects primitives only, so streaming never re-renders it (PC-7).
  */
-export const ChatHeader = memo(function ChatHeader({ title, projectName, project, machineKey, machineName, parent, agentMascot, needs, working, onDetails, onMenu, menuDisabled }: {
+export const ChatHeader = memo(function ChatHeader({ title, projectName, project, machineKey, machineName, parent, agentMascot, needs, working, syncing = false, onDetails, onMenu, menuDisabled }: {
   title: string; projectName: string; project: { cwd: string; machine: MachineKey }; machineKey: MachineKey; machineName: string;
-  parent?: string; agentMascot?: string | null; needs: boolean; working: boolean;
+  parent?: string; agentMascot?: string | null; needs: boolean; working: boolean; syncing?: boolean;
   onDetails: () => void; onMenu: () => void; menuDisabled: boolean;
 }) {
   const styles = useStyles(makeStyles);
@@ -42,9 +43,11 @@ export const ChatHeader = memo(function ChatHeader({ title, projectName, project
       <View style={styles.titles}>
         <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>{title}</Text>
         {parent !== undefined ? <View style={styles.subtitle}>
+          {syncing && <SyncSpinner size={font.meta} color={theme.textTertiary} testID="chat-sync-spinner" />}
           <Icon name="parent" size={font.meta} color={theme.textTertiary} />
           <Text numberOfLines={1} style={styles.subtitleText}>{parent}</Text>
         </View> : <View style={styles.subtitle}>
+          {syncing && <SyncSpinner size={font.meta} color={theme.textTertiary} testID="chat-sync-spinner" />}
           <Text numberOfLines={1} style={styles.subtitleText}>{projectName}</Text>
           <Text style={styles.separator}>·</Text>
           <MachineIcon machineKey={machineKey} size={font.meta} color={theme.textTertiary} />

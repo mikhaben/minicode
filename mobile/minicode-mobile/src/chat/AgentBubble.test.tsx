@@ -13,7 +13,7 @@ import { settle } from '../testing/home';
 import { serveDemo } from '../testing/machines';
 import { CONNECTING_SHOWN_AFTER_MS } from '@minicode/core';
 import { updatePrefs } from '../data/prefs';
-import { space } from '../theme/type';
+import { lineHeight, size, space } from '../theme/type';
 import { ConnectionBannerOverlay, useStatusBanner } from '../ui/ConnectionBanner';
 import { AgentBubble } from './AgentBubble';
 import { BUBBLE_HEIGHT } from './agentBubbleModel';
@@ -131,35 +131,50 @@ test('Reduce Motion leaves the working pill without the light', async () => {
   expect(ink()).toHaveStyle({ color: theme.working });
 });
 
-async function pillTop(publish?: () => void) {
-  if (publish) await act(async () => publish());
+const BASE_OVERLAY_TOP = size.headerRow + space.sm;
+const PILL_HEIGHT = lineHeight.meta + space.md;
+function bubbleY() {
+  const [, , { translateY }] = StyleSheet.flatten(screen.getByTestId('agent-bubbles').props.style).transform as [unknown, unknown, { translateY: number }];
+  return translateY;
+}
+async function waitBanner() {
   await act(async () => { jest.advanceTimersByTime(CONNECTING_SHOWN_AFTER_MS); });
-  return StyleSheet.flatten(screen.getByTestId('banner-pill').props.style).marginTop;
+  return StyleSheet.flatten(screen.getByTestId('banner-overlay').props.style).top as number;
 }
 
-test('top-anchored bubbles push the status pill one bubble row down so it does not cover their count badges', async () => {
+test('top-anchored bubbles move below the measured banner overlay while the banner stays at its fixed top Y', async () => {
   updatePrefs({ agentBubble: 'top-left' });
   await show(1, 0, true);
   expect(screen.getByTestId('agent-bubble')).toBeOnTheScreen();
-  expect(await pillTop()).toBe(BUBBLE_HEIGHT + space.sm);
+  expect(bubbleY()).toBe(BASE_OVERLAY_TOP);
+  expect(await waitBanner()).toBe(BASE_OVERLAY_TOP);
+  expect(bubbleY()).toBe(BASE_OVERLAY_TOP + PILL_HEIGHT + space.sm);
+  await fireEvent(screen.getByTestId('banner-overlay'), 'layout', { nativeEvent: { layout: { x: 0, y: BASE_OVERLAY_TOP, width: 374, height: 104 } } });
+  expect(StyleSheet.flatten(screen.getByTestId('banner-overlay').props.style).top).toBe(BASE_OVERLAY_TOP);
+  expect(bubbleY()).toBe(BASE_OVERLAY_TOP + 104 + space.sm);
 });
 
-test('bottom-anchored bubbles leave the status pill at the top, where nothing of theirs sits', async () => {
+test('bottom-anchored bubbles stay above the composer while the banner stays at its fixed top Y', async () => {
   updatePrefs({ agentBubble: 'bottom-right' });
   await show(1, 0, true);
   expect(screen.getByTestId('agent-bubble')).toBeOnTheScreen();
-  expect(await pillTop()).toBeUndefined();
+  const resting = bubbleY();
+  expect(await waitBanner()).toBe(BASE_OVERLAY_TOP);
+  expect(bubbleY()).toBe(resting);
 });
 
-test('the pill follows the anchor a drag settles on, and returns to the top once the bubbles move down', async () => {
+test('moving bubbles between top and bottom never shifts the banner overlay', async () => {
   updatePrefs({ agentBubble: 'top-right' });
   await show(1, 0, true);
-  expect(await pillTop()).toBe(BUBBLE_HEIGHT + space.sm);
+  expect(await waitBanner()).toBe(BASE_OVERLAY_TOP);
+  expect(bubbleY()).toBe(BASE_OVERLAY_TOP + PILL_HEIGHT + space.sm);
   await act(async () => { updatePrefs({ agentBubble: 'bottom-left' }); });
-  expect(StyleSheet.flatten(screen.getByTestId('banner-pill').props.style).marginTop).toBeUndefined();
+  expect(StyleSheet.flatten(screen.getByTestId('banner-overlay').props.style).top).toBe(BASE_OVERLAY_TOP);
+  await act(async () => { updatePrefs({ agentBubble: 'top-left' }); });
+  expect(StyleSheet.flatten(screen.getByTestId('banner-overlay').props.style).top).toBe(BASE_OVERLAY_TOP);
 });
 
-test('a chat that draws no bubbles leaves the status pill at the top instead of leaving a gap for a missing row', async () => {
+test('a chat without bubbles keeps the banner overlay at the same fixed top Y', async () => {
   updatePrefs({ agentBubble: 'top-left' });
   const scheduler = createManualScheduler();
   serveDemo(createMockHost({ scenario: 'agents', scheduler }));
@@ -171,7 +186,7 @@ test('a chat that draws no bubbles leaves the status pill at the top instead of 
   await render(<ChatHarness sessionId="no-such-session" projectId="project-atlas"><NavigationContext.Provider value={CHAT_SCREEN}><Bare /><Resyncing /></NavigationContext.Provider><ConnectionBannerOverlay /></ChatHarness>);
   await settle(scheduler);
   for (const id of ['agent-bubble', 'objective-bubble', 'prompt-bubble']) expect(screen.queryByTestId(id)).toBeNull();
-  expect(await pillTop()).toBeUndefined();
+  expect(await waitBanner()).toBe(BASE_OVERLAY_TOP);
 });
 
 test('the drawn bubbles publish their resting row over the composer band for Clear to keep out from under', async () => {

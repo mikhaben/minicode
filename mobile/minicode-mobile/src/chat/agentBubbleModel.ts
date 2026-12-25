@@ -95,7 +95,7 @@ export const BUBBLE_HEIGHT = size.hit;
 export const BUBBLE_GAP = space.sm;
 
 export type ChatLines = {
-  width: number; height: number; header: number;
+  width: number; height: number; header: number; bannerClearance?: number;
   keyboardHeight: number; keyboardProgress: number; keyboardOffset: number; composerHeight: number;
 };
 
@@ -108,7 +108,7 @@ export function bubbleFrame(lines: ChatLines, bubbleWidth: number): BubbleFrame 
   'worklet';
   const dock = dockTop(lines);
   return {
-    width: lines.width, top: lines.header + space.sm, bottom: dock - size.fade - space.sm,
+    width: lines.width, top: lines.header + space.sm + (lines.bannerClearance ?? 0), bottom: dock - size.fade - space.sm,
     margin: space.md, bubbleWidth, bubbleHeight: BUBBLE_HEIGHT,
   };
 }

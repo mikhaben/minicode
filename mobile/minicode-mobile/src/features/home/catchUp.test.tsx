@@ -1,6 +1,6 @@
 import 'expo';
 import '../../app/runtime';
-import { AppState } from 'react-native';
+import { AccessibilityInfo, AppState } from 'react-native';
 import { act, render, screen, within } from '@testing-library/react-native';
 import type { HostDataSource } from '@minicode/host';
 import { createManualScheduler, createMockHost } from '@minicode/host/mock';
@@ -111,7 +111,10 @@ test('the header sync spinner shows during quiet catch-up and hides once live or
   const { scheduler, source, pings } = await launch();
   await settle(scheduler, 5_000);
   expect(row('Review atlas-api · 7')).toBeOnTheScreen();
-  expect(screen.getByTestId('scope-sync-spinner')).toBeOnTheScreen();
+  const homeSpinner = screen.getByTestId('scope-sync-spinner');
+  expect(homeSpinner).toBeOnTheScreen();
+  expect(homeSpinner.queryAll(node => node.type === 'ActivityIndicator')).toHaveLength(1);
+  expect(homeSpinner.queryAll(node => node.type === 'RNSVGSvgView')).toHaveLength(0);
   expect(screen.getByLabelText('Updating')).toBeOnTheScreen();
   await answer(pings);
   expect(screen.queryByTestId('scope-sync-spinner')).not.toBeOnTheScreen();
@@ -135,4 +138,15 @@ test('the header sync spinner shows during quiet catch-up and hides once live or
   await answer(pings);
   expect(screen.queryByTestId('banner-pill')).not.toBeOnTheScreen();
   expect(screen.queryByTestId('scope-sync-spinner')).not.toBeOnTheScreen();
+});
+
+test('the Home header flower loader stays visible and stops animating under Reduce Motion', async () => {
+  jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+  const { scheduler } = await launch();
+  await settle(scheduler, 5_000);
+  const spinner = screen.getByTestId('scope-sync-spinner');
+  const [indicator] = spinner.queryAll(node => node.type === 'ActivityIndicator');
+  expect(indicator).toBeDefined();
+  expect(indicator!.props.animating).toBe(false);
+  expect(indicator!.props.hidesWhenStopped).toBe(false);
 });

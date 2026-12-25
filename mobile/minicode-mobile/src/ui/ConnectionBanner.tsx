@@ -1,5 +1,5 @@
-import { useContext, useLayoutEffect, useMemo, useSyncExternalStore } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useContext, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { Easing, Keyframe } from 'react-native-reanimated';
 import { NavigationContext } from '@react-navigation/native';
 import { storageDismissKey, storageNotice, type BannerAction, type BannerInfo, type ConnectionState, type MachineBanner } from '@minicode/core';
@@ -20,17 +20,15 @@ import { useScreenInsets } from './PageHeader';
 
 type ListBanner = { machine: MachineKey; info: BannerInfo };
 type DiskBanner = { machine: MachineKey; info: BannerInfo; dismissKey?: string };
-type Declared = { machines: readonly MachineKey[]; savedAt?: number; notices: readonly BannerInfo[]; failures: readonly ListBanner[]; disks: readonly DiskBanner[]; topRow?: number };
-type Declaration = { machines: readonly MachineKey[]; savedAt?: number; notice?: BannerInfo; failure?: ListBanner; topRow?: number };
+type Declared = { machines: readonly MachineKey[]; savedAt?: number; notices: readonly BannerInfo[]; failures: readonly ListBanner[]; disks: readonly DiskBanner[] };
+type Declaration = { machines: readonly MachineKey[]; savedAt?: number; notice?: BannerInfo; failure?: ListBanner };
 const declarations = createScreenDeclarations<Declaration>();
 function declaredOf(screen: readonly Declaration[]): Omit<Declared, 'disks'> | undefined {
   if (!screen.length) return undefined;
   const savedAt = screen.find(declaration => declaration.savedAt !== undefined)?.savedAt;
-  const topRow = screen.find(declaration => declaration.topRow !== undefined)?.topRow;
   return {
     machines: [...new Set(screen.flatMap(declaration => declaration.machines))],
     ...(savedAt === undefined ? {} : { savedAt }),
-    ...(topRow === undefined ? {} : { topRow }),
     notices: screen.flatMap(declaration => declaration.notice ? [declaration.notice] : []),
     failures: screen.flatMap(declaration => declaration.failure ? [declaration.failure] : []),
   };
@@ -51,10 +49,6 @@ export function useStatusBanner(notice: BannerInfo | undefined) {
 
 export function useListFailureBanner(failure: ListBanner | undefined) {
   useDeclaration(failure ? { machines: [], failure } : undefined);
-}
-
-export function useTopFloatingRow(height: number | undefined) {
-  useDeclaration(height === undefined ? undefined : { machines: [], topRow: height });
 }
 
 const dismissedDisks = new Set<string>();
@@ -90,29 +84,43 @@ function unconnectedKey(): string {
     return !entry || shownMachineState(entry, machineConnection(machine)).kind !== 'connected';
   });
   const disks = diskBanners(shown.machines);
-  return machines.length || shown.notices.length || shown.failures.length || disks.length ? JSON.stringify({ machines, savedAt: shown.savedAt, notices: shown.notices, failures: shown.failures, disks, topRow: shown.topRow }) : '';
+  return machines.length || shown.notices.length || shown.failures.length || disks.length ? JSON.stringify({ machines, savedAt: shown.savedAt, notices: shown.notices, failures: shown.failures, disks }) : '';
 }
 
 let bannerVisible = false;
+let bannerHeight = 0;
 const visibilityListeners = new Set<() => void>();
+const heightListeners = new Set<() => void>();
 function setBannerVisible(next: boolean) {
   if (bannerVisible === next) return;
   bannerVisible = next;
   for (const listener of [...visibilityListeners]) listener();
 }
+function setBannerHeight(next: number) {
+  if (bannerHeight === next) return;
+  bannerHeight = next;
+  for (const listener of [...heightListeners]) listener();
+}
 function subscribeBannerVisibility(listener: () => void) {
   visibilityListeners.add(listener);
   return () => { visibilityListeners.delete(listener); };
 }
+function subscribeBannerHeight(listener: () => void) {
+  heightListeners.add(listener);
+  return () => { heightListeners.delete(listener); };
+}
 export function useConnectionBannerVisible(): boolean {
   return useSyncExternalStore(subscribeBannerVisibility, () => bannerVisible);
+}
+export function useConnectionBannerHeight(): number {
+  return useSyncExternalStore(subscribeBannerHeight, () => bannerHeight);
 }
 
 export function ConnectionBannerOverlay() {
   const key = useSyncExternalStore(subscribeUnconnected, unconnectedKey);
   const declared = useMemo(() => key ? JSON.parse(key) as Declared : undefined, [key]);
-  useLayoutEffect(() => { if (!declared) setBannerVisible(false); }, [declared]);
-  useLayoutEffect(() => () => setBannerVisible(false), []);
+  useLayoutEffect(() => { if (!declared) { setBannerVisible(false); setBannerHeight(0); } }, [declared]);
+  useLayoutEffect(() => () => { setBannerVisible(false); setBannerHeight(0); }, []);
   return declared ? <Banners declared={declared} /> : null;
 }
 
@@ -123,16 +131,37 @@ function Banners({ declared }: { declared: Declared }) {
   const { banners: connections, states } = useConnectionBanners(declared.machines, declared.savedAt);
   const { shown, pill, settling: notice } = floatingBanners(connections, declared.notices);
   const visible = shown.length > 0 || !!notice || declared.failures.length > 0 || declared.disks.length > 0;
-  useLayoutEffect(() => { setBannerVisible(visible); }, [visible]);
-  useLayoutEffect(() => () => setBannerVisible(false), []);
+  const pillOnly = visible && declared.failures.length === 0 && declared.disks.length === 0
+    && (shown.length === 0 ? !!notice : shown.length === 1 && shown[0] === pill);
+  const visibleRef = useRef(visible);
+  const measured = useRef(0);
+  useLayoutEffect(() => {
+    visibleRef.current = visible;
+    setBannerVisible(visible);
+    if (!visible) {
+      measured.current = 0;
+      setBannerHeight(0);
+      return;
+    }
+    setBannerHeight(measured.current > 0 ? measured.current : pillOnly ? PILL : 0);
+  }, [visible, pillOnly]);
+  useLayoutEffect(() => () => { visibleRef.current = false; measured.current = 0; setBannerVisible(false); setBannerHeight(0); }, []);
+  const onLayout = useCallback((event: LayoutChangeEvent) => {
+    if (!visibleRef.current) return;
+    const height = event.nativeEvent.layout.height;
+    if (height > 0) {
+      measured.current = height;
+      setBannerHeight(height);
+    }
+  }, []);
   if (!visible) return null;
-  return <View testID="banner-overlay" pointerEvents="box-none" style={[styles.overlay, { top: header + space.sm }]}>
+  return <View testID="banner-overlay" pointerEvents="box-none" onLayout={onLayout} style={[styles.overlay, { top: header + space.sm }]}>
     {shown.map(banner => banner === pill
-      ? <StatusPill key={floatingBannerKey(banner)} label={banner.info.title} text={pillText(banner, states)} below={declared.topRow} />
+      ? <StatusPill key={floatingBannerKey(banner)} label={banner.info.title} text={pillText(banner, states)} />
       : <Animated.View key={floatingBannerKey(banner)} entering={RISE} style={styles.floating}><BannerCard banner={banner} /></Animated.View>)}
     {declared.failures.map(failure => <Animated.View key={`list:${failure.machine}`} entering={RISE} style={styles.floating}><BannerCard banner={{ kind: 'machine', ...failure }} icon="alert" /></Animated.View>)}
     {declared.disks.map(disk => <Animated.View key={`disk:${disk.machine}`} entering={RISE} style={styles.floating}><BannerCard banner={{ kind: 'notice', info: disk.info }} icon="alert" {...(disk.dismissKey ? { onDismiss: () => dismissDisk(disk.dismissKey!) } : {})} /></Animated.View>)}
-    {notice && connections.length === 0 && <StatusPill key={`notice:${notice.title}`} label={notice.title} text={notice.title} below={declared.topRow} />}
+    {notice && connections.length === 0 && <StatusPill key={`notice:${notice.title}`} label={notice.title} text={notice.title} />}
   </View>;
 }
 
@@ -144,10 +173,10 @@ function useConnectionBanners(machines: readonly MachineKey[], savedAt?: number)
   return { banners, states };
 }
 
-function StatusPill({ label, text, below }: { label: string; text: string; below: number | undefined }) {
+function StatusPill({ label, text }: { label: string; text: string }) {
   const styles = useStyles(makeStyles);
   const theme = useTheme();
-  return <Animated.View testID="banner-pill" entering={RISE} accessible accessibilityRole="summary" accessibilityLabel={label} pointerEvents="none" style={[styles.pillFloat, below !== undefined && { marginTop: below + space.sm }]}>
+  return <Animated.View testID="banner-pill" entering={RISE} accessible accessibilityRole="summary" accessibilityLabel={label} pointerEvents="none" style={styles.pillFloat}>
     <Frosted tone="toast" radius={PILL / 2} style={styles.pill}>
       <View style={styles.pillGlyph}>
         <ActivityIndicator testID="banner-spinner" size="small" color={theme.textSecondary} style={styles.spinner} />

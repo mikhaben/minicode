@@ -17,7 +17,7 @@ import { useSessionTaskList } from '../features/pins/taskList';
 import { useMotion, useMotionPlays } from '../motion/MotionProvider';
 import { font, motion, radius, sheetSpring, size, space } from '../theme/type';
 import { useStyles, useTheme } from '../theme/ThemeProvider';
-import { useTopFloatingRow } from '../ui/ConnectionBanner';
+import { useConnectionBannerHeight } from '../ui/ConnectionBanner';
 import { Frosted } from '../ui/Frosted';
 import { Icon, type IconName } from '../ui/Icon';
 import { useScreenInsets } from '../ui/PageHeader';
@@ -104,7 +104,8 @@ const Floating = memo(function Floating({ tone, count, objectives, prompts, pinn
   const pinnedWaiting = (pinned?.waiting ?? 0) > 0;
   const otherPills = Number(hasAgents) + Number(hasObjectives) + Number(hasPrompts);
   const pinnedMaxWidth = width - 2 * space.md - otherPills * (HEIGHT + BUBBLE_GAP);
-  useTopFloatingRow(drawn && (saved === 'top-left' || saved === 'top-right') ? HEIGHT : undefined);
+  const bannerHeight = useConnectionBannerHeight();
+  const bannerClearance = bannerHeight > 0 ? bannerHeight + space.sm : 0;
   const ink = tone === 'working' ? theme.working : tone === 'needs' ? theme.needs : theme.textSecondary;
 
   const anchor = useSharedValue<BubbleAnchor>(saved);
@@ -117,10 +118,10 @@ const Floating = memo(function Floating({ tone, count, objectives, prompts, pinn
   const frame = useCallback((): BubbleFrame => {
     'worklet';
     return bubbleFrame({
-      width, height, header, keyboardHeight: keyboard.height.value, keyboardProgress: keyboard.progress.value, keyboardOffset,
+      width, height, header, bannerClearance, keyboardHeight: keyboard.height.value, keyboardProgress: keyboard.progress.value, keyboardOffset,
       composerHeight: composerHeight.value,
     }, blockWidth.value);
-  }, [width, height, header, keyboard, keyboardOffset, composerHeight, blockWidth]);
+  }, [width, height, header, bannerClearance, keyboard, keyboardOffset, composerHeight, blockWidth]);
   // Each bubble needs its own pan: a gesture attaches to one view. Both move the same block.
   const drags = useMemo(() => {
     const drag = (testId: string) => Gesture.Pan().withTestId(testId)
@@ -141,12 +142,12 @@ const Floating = memo(function Floating({ tone, count, objectives, prompts, pinn
   // Reads the lines itself: a mapper subscribes to the shared values in its own closure, not in a worklet it calls.
   const place = useAnimatedStyle(() => ({
     transform: blockTransform(anchor.get(), bubbleFrame({
-      width, height, header, keyboardHeight: keyboard.height.get(), keyboardProgress: keyboard.progress.get(), keyboardOffset,
+      width, height, header, bannerClearance, keyboardHeight: keyboard.height.get(), keyboardProgress: keyboard.progress.get(), keyboardOffset,
       composerHeight: composerHeight.get(),
     }, blockWidth.get()), dx.get(), dy.get()),
   }));
   useAnimatedReaction(() => drawn ? bubbleRowOverDock(anchor.get(), {
-    width, height, header, keyboardHeight: keyboard.height.get(), keyboardProgress: keyboard.progress.get(), keyboardOffset,
+    width, height, header, bannerClearance, keyboardHeight: keyboard.height.get(), keyboardProgress: keyboard.progress.get(), keyboardOffset,
     composerHeight: composerHeight.get(),
   }, blockWidth.get()) : null, row => { bubbleRow.set(row); });
   const agentsLabel = tone === 'working' ? `Agents, ${count} working` : tone === 'needs' ? `Agents, ${count} waiting for you` : `Agents, ${count}`;

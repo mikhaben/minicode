@@ -1,4 +1,4 @@
-import { Profiler, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type Ref } from 'react';
+import { Profiler, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type Ref } from 'react';
 import { AppState, StyleSheet, View, type LayoutChangeEvent, type LayoutRectangle } from 'react-native';
 import { KeyboardController, KeyboardEvents, KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -6,7 +6,7 @@ import { useSharedValue } from 'react-native-reanimated';
 import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { host } from '@minicode/host';
-import { machineStatus } from '../app/hostRuntime';
+import { machineStatus, onMachineStatus } from '../app/hostRuntime';
 import { FeedLinkScope, FileOpenProvider, useFeedLinkScope } from '@minicode/ui-native';
 import { builtinRunsReader, canEditLastTurn, fileFromReference, HARNESS_TITLE, hostSessionBusy, isCompactingSession, runningTurnHarness, sentPlace, sessionDisplayTitle, SIGN_IN_NOT_ACTIVATED_READ_MS, signInNotActivated, sessionMascot, type BuiltinRun, type FilePreviewFile, type FilePreviewLocation, type HarnessId, type SessionRow } from '@minicode/core';
 import type { ThemeTokens } from '@minicode/theme';
@@ -42,12 +42,12 @@ import { QueuedSendCard, useQueuedSends } from '../chat/OperationView';
 import { queuedSendProjected } from '@minicode/client';
 import { useChildStarts, useWatching } from '../data/agents';
 import { draftKey, operationKey, returnedKey } from '../data/commands';
-import { noteRecentMachine, useMachineOpen, useMachineState, type MachineKey } from '../data/machines';
+import { noteRecentMachine, UNREACHABLE, useMachineOpen, useMachineState, type MachineKey } from '../data/machines';
 import { usePrefs } from '../data/prefs';
 import { getSessionIndex, useIndexValue, useSessionIndex } from '../data/sessionIndex';
 import { chained, jsonEqual } from '../data/storeKit';
 import { turnHeights } from '../data/turnHeights';
-import { acquireSession, loadOlderSession, retrySession, sessionState, sessionSynced, subscribeSession, useSessionSelector } from '../data/sessionStore';
+import { acquireSession, loadOlderSession, retrySession, sessionState, sessionSynced, subscribeSession, useSessionSelector, type SessionState } from '../data/sessionStore';
 import { unarchiveSession, type SessionTarget } from '../features/home/sessionActions';
 import { runSessionMenu, type MenuSession } from '../features/home/sessionMenu';
 import { removeMessageNote, saveMessageNote } from '../features/notes/saveMessageNote';
@@ -61,7 +61,7 @@ import { BlurBand } from '../ui/BlurBand';
 import { floatBottom } from '../ui/Fab';
 import { LoadingState } from '../ui/LoadingState';
 import { useScreenInsets } from '../ui/PageHeader';
-import { useConnectionBanner, useStatusBanner } from '../ui/ConnectionBanner';
+import { useConnectionBanner, useConnectionBannerVisible, useStatusBanner } from '../ui/ConnectionBanner';
 import { ErrorState } from '../ui/ErrorState';
 import { Unreachable, useUnreachable } from '../ui/MachineGate';
 import { toast } from '../ui/Toast';
@@ -343,6 +343,62 @@ function ChatPending({ machineKey, sessionId }: { machineKey: MachineKey; sessio
       : state.kind === 'error' && !state.resyncing && !state.offline ? <ErrorState context="session" error={state.message} {...(state.gone ? {} : { onRetry: () => retrySession(machineKey, sessionId) })} />
       : <LoadingState label="Loading conversation" />}
   </View>;
+}
+
+function isSessionRefreshing(state: SessionState): boolean {
+  return state.kind === 'error' && !!state.previous && !!(state.resyncing || state.offline || state.savedAt !== undefined);
+}
+
+function useChatCatchUp(machineKey: MachineKey, navigation: ChatProps['navigation']): boolean {
+  const [waitingRound, setWaitingRound] = useState<number>();
+  useEffect(() => {
+    let away = false;
+    const appState = AppState.addEventListener('change', next => {
+      if (next === 'background') away = true;
+      else if (next === 'active' && away) {
+        away = false;
+        if (navigation.isFocused()) setWaitingRound(current => (current ?? 0) + 1);
+      }
+    });
+    const blur = navigation.addListener('blur', () => setWaitingRound(undefined));
+    return () => { appState.remove(); blur(); };
+  }, [navigation]);
+  useEffect(() => {
+    if (waitingRound === undefined) return;
+    const abort = new AbortController();
+    let inFlight: AbortController | undefined;
+    const ping = () => {
+      if (abort.signal.aborted || machineStatus(machineKey).kind !== 'open') return;
+      inFlight?.abort();
+      const current = inFlight = new AbortController();
+      host.call('backend.ping', {}, { env: machineKey, signal: current.signal }).then(() => {
+        if (abort.signal.aborted || current.signal.aborted) return;
+        setWaitingRound(round => round === waitingRound ? undefined : round);
+      }, () => {
+        if (abort.signal.aborted || current.signal.aborted) return;
+        if (machineStatus(machineKey).kind === 'open') setWaitingRound(round => round === waitingRound ? undefined : round);
+      });
+    };
+    ping();
+    const stop = onMachineStatus(machineKey, status => {
+      if (status.kind === 'open') ping();
+      else { inFlight?.abort(); inFlight = undefined; }
+    });
+    return () => { abort.abort(); inFlight?.abort(); stop(); };
+  }, [waitingRound, machineKey]);
+  return waitingRound !== undefined;
+}
+
+function ChatSyncHeader({ machineKey, sessionId, blank, navigation, ...props }: Omit<ComponentProps<typeof ChatHeader>, 'syncing'> & {
+  sessionId: string; blank: boolean; navigation: ChatProps['navigation'];
+}) {
+  const refreshing = useSessionSelector(machineKey, sessionId, isSessionRefreshing);
+  const returning = useChatCatchUp(machineKey, navigation);
+  const bannerVisible = useConnectionBannerVisible();
+  const machineState = useMachineState(machineKey);
+  const unanswering = machineState !== undefined && UNREACHABLE.has(machineState.state.kind);
+  const syncing = !blank && !unanswering && !bannerVisible && (refreshing || returning);
+  return <ChatHeader {...props} machineKey={machineKey} syncing={syncing} />;
 }
 
 type ChatProps = NativeStackScreenProps<Routes, 'Chat'>;
@@ -647,7 +703,8 @@ function Chat({ route, navigation, projectId, machineKey }: ChatProps & { projec
       <View style={styles.column}>
         {transcriptShown && <ChatTranscript machineKey={machineKey} sessionId={sessionId} target={blockId} inputs={inputs} transcript={transcript} onOpenAgent={openAgent} onOpenSender={openSender} onOpenRun={openRunRow} />}
       </View>
-      <ChatHeader title={title} projectName={projectInfo?.name ?? ''} project={project} machineKey={machineKey} machineName={machineName}
+      <ChatSyncHeader title={title} projectName={projectInfo?.name ?? ''} project={project} machineKey={machineKey} machineName={machineName}
+        sessionId={sessionId} blank={blank} navigation={navigation}
         {...(parentId === undefined ? {} : { parent: parentTitle ?? '', agentMascot: mascot })}
         needs={header?.needs ?? false} working={!!header?.working || sending && !header?.needs} onDetails={openDetails} onMenu={showMenu} menuDisabled={!header?.ready} />
       <KeyboardStickyView style={styles.dock} offset={{ closed: 0, opened: keyboardOffset }}>

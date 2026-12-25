@@ -1,14 +1,15 @@
 import { memo, useSyncExternalStore, type ContextType, type ReactNode } from 'react';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { NavigationContext } from '@react-navigation/native';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { CONNECTING_SHOWN_AFTER_MS, CONNECTING_SHOWN_FOR_MS, type BannerInfo, type ConnectionState } from '@minicode/core';
 import * as hostRuntime from '../app/hostRuntime';
 import * as machineList from '../data/machineList';
 import * as machinesData from '../data/machines';
-import { ConnectionBannerOverlay, useConnectionBanner, useStatusBanner, useTopFloatingRow } from './ConnectionBanner';
+import { lineHeight, size, space } from '../theme/type';
+import { ConnectionBannerOverlay, useConnectionBanner, useConnectionBannerHeight, useStatusBanner } from './ConnectionBanner';
 
 afterEach(() => { jest.restoreAllMocks(); jest.useRealTimers(); });
 
@@ -20,7 +21,7 @@ function Page({ machines }: { machines: readonly string[] }) { useConnectionBann
 function Screen({ machines }: { machines: readonly string[] }) { return <><Page machines={machines} /><ConnectionBannerOverlay /></>; }
 const RESYNC: BannerInfo = { tone: 'info', title: 'Resyncing conversation', busy: true };
 function Chat({ machines, notice }: { machines: readonly string[]; notice?: BannerInfo }) { useConnectionBanner(machines); useStatusBanner(notice); return null; }
-function TopRow({ height }: { height?: number }) { useTopFloatingRow(height); return null; }
+function HeightProbe() { return <Text testID="banner-height">{useConnectionBannerHeight()}</Text>; }
 function screenNavigation() {
   let focused = true;
   const listeners = new Set<() => void>();
@@ -213,42 +214,28 @@ test('a shown notice stays its minimum after it ends, and one declared again aft
   expect(screen.getByLabelText('Resyncing conversation')).toBeOnTheScreen();
 });
 
-test('a pill on a screen with a declared top row drops below that row instead of covering its count badges', async () => {
-  jest.spyOn(machinesData, 'useMachineStates').mockImplementation(() => [{ machine: 'a', name: 'Atlas', state: { kind: 'connecting', progress: 'Reconnecting' } }]);
-  const { Screen } = screenNavigation();
-  const view = await render(<><Screen><Page machines={['a']} /><TopRow height={44} /></Screen><ConnectionBannerOverlay /></>);
-  expect(StyleSheet.flatten(screen.getByTestId('banner-pill').props.style)).toMatchObject({ alignSelf: 'center', marginTop: 44 + 8 });
-  await view.rerender(<><Screen><Page machines={['a']} /><TopRow /></Screen><ConnectionBannerOverlay /></>);
+test('the overlay stays at the same top Y across pills, warning cards and screens, and publishes its measured height', async () => {
+  const machines = followedStates([{ machine: 'a', name: 'Atlas', state: { kind: 'connecting', progress: 'Reconnecting' } }]);
+  const home = screenNavigation(), chat = screenNavigation();
+  const view = await render(<><home.Screen><Page machines={['a']} /></home.Screen><HeightProbe /><ConnectionBannerOverlay /></>);
+  const expectedTop = size.headerRow + space.sm;
+  expect(StyleSheet.flatten(screen.getByTestId('banner-overlay').props.style).top).toBe(expectedTop);
   expect(StyleSheet.flatten(screen.getByTestId('banner-pill').props.style).marginTop).toBeUndefined();
-});
+  expect(screen.getByTestId('banner-height')).toHaveTextContent(String(lineHeight.meta + space.md));
 
-test('a busy notice pill drops below a declared top row too, and is at the top without one', async () => {
-  jest.useFakeTimers({ now: NOW });
-  followedStates([]);
-  const { Screen } = screenNavigation();
-  const view = await render(<><Screen><Chat machines={[]} notice={RESYNC} /><TopRow height={44} /></Screen><ConnectionBannerOverlay /></>);
-  await act(async () => { jest.advanceTimersByTime(CONNECTING_SHOWN_AFTER_MS); });
-  expect(StyleSheet.flatten(screen.getByTestId('banner-pill').props.style).marginTop).toBe(44 + 8);
-  await view.rerender(<><Screen><Chat machines={[]} notice={RESYNC} /></Screen><ConnectionBannerOverlay /></>);
-  expect(StyleSheet.flatten(screen.getByTestId('banner-pill').props.style).marginTop).toBeUndefined();
-});
+  await view.rerender(<><home.Screen><Page machines={['a']} /></home.Screen><chat.Screen><Page machines={['a']} /></chat.Screen><HeightProbe /><ConnectionBannerOverlay /></>);
+  expect(StyleSheet.flatten(screen.getByTestId('banner-overlay').props.style).top).toBe(expectedTop);
 
-test('a declared top row does not move a warning card, which still covers the row as before', async () => {
-  jest.spyOn(machinesData, 'useMachineStates').mockImplementation(() => [{ machine: 'a', name: 'Atlas', state: offline }]);
-  const { Screen } = screenNavigation();
-  await render(<><Screen><Page machines={['a']} /><TopRow height={44} /></Screen><ConnectionBannerOverlay /></>);
-  const card = screen.getByTestId('banner-card');
-  let float = card.parent;
-  while (float && StyleSheet.flatten(float.props.style)?.alignSelf !== 'stretch') float = float.parent;
-  expect(StyleSheet.flatten(float!.props.style).marginTop).toBeUndefined();
-  expect(StyleSheet.flatten(screen.getByTestId('banner-overlay').props.style).top).toBeGreaterThan(0);
-});
+  await machines.set([{ machine: 'a', name: 'Atlas', state: offline }]);
+  expect(screen.getByTestId('banner-card')).toBeOnTheScreen();
+  expect(StyleSheet.flatten(screen.getByTestId('banner-overlay').props.style).top).toBe(expectedTop);
+  await fireEvent(screen.getByTestId('banner-overlay'), 'layout', { nativeEvent: { layout: { x: 0, y: expectedTop, width: 374, height: 108 } } });
+  expect(screen.getByTestId('banner-height')).toHaveTextContent('108');
 
-test('a top row declared by a screen that lost focus no longer lowers the pill of the screen now on top', async () => {
-  jest.spyOn(machinesData, 'useMachineStates').mockImplementation(() => [{ machine: 'a', name: 'Atlas', state: { kind: 'connecting', progress: 'Reconnecting' } }]);
-  const chat = screenNavigation(), home = screenNavigation();
-  await render(<><home.Screen><Page machines={['a']} /></home.Screen><chat.Screen><Page machines={['a']} /><TopRow height={44} /></chat.Screen><ConnectionBannerOverlay /></>);
-  expect(StyleSheet.flatten(screen.getByTestId('banner-pill').props.style).marginTop).toBe(44 + 8);
   await chat.blur();
-  expect(StyleSheet.flatten(screen.getByTestId('banner-pill').props.style).marginTop).toBeUndefined();
+  expect(StyleSheet.flatten(screen.getByTestId('banner-overlay').props.style).top).toBe(expectedTop);
+
+  await machines.set([{ machine: 'a', name: 'Atlas', state: { kind: 'connected' } }]);
+  expect(screen.queryByTestId('banner-overlay')).not.toBeOnTheScreen();
+  expect(screen.getByTestId('banner-height')).toHaveTextContent('0');
 });
