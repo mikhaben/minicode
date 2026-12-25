@@ -89,9 +89,9 @@ const TILE = 40;
  * the session that runs it (`parent`) instead (D237). Tapping it opens the session sheet; the trailing ••• opens the
  * session menu. It selects primitives only, so streaming never re-renders it (PC-7).
  */
-export const ChatHeader = memo(function ChatHeader({ title, projectName, project, machineKey, machineName, parent, agentMascot, needs, working, syncing, sessionId, blank = false, unanswering = false, navigation, onDetails, onMenu, menuDisabled }: {
+export const ChatHeader = memo(function ChatHeader({ title, projectName, project, machineKey, machineName, parent, agentMascot, needs, working, sessionId, blank = false, unanswering = false, navigation, onDetails, onMenu, menuDisabled }: {
   title: string; projectName: string; project: { cwd: string; machine: MachineKey }; machineKey: MachineKey; machineName: string;
-  parent?: string; agentMascot?: string | null; needs: boolean; working: boolean; syncing?: boolean;
+  parent?: string; agentMascot?: string | null; needs: boolean; working: boolean;
   sessionId?: string; blank?: boolean; unanswering?: boolean; navigation?: ChatHeaderNavigation;
   onDetails: () => void; onMenu: () => void; menuDisabled: boolean;
 }) {
@@ -101,7 +101,7 @@ export const ChatHeader = memo(function ChatHeader({ title, projectName, project
   const refreshing = useSessionRefreshing(machineKey, sessionId);
   const returning = useChatCatchUp(machineKey, navigation);
   const bannerVisible = useConnectionBannerVisible();
-  const showSync = syncing ?? (sessionId !== undefined && !blank && !unanswering && !bannerVisible && (refreshing || returning));
+  const showSync = sessionId !== undefined && !blank && !unanswering && !bannerVisible && (refreshing || returning);
   return <HeaderBand>
     <Pressable accessibilityRole="button" accessibilityLabel="Session details" accessibilityHint={title} onPress={onDetails} style={({ pressed }) => [styles.identity, pressed && styles.pressed]}>
       {(parent !== undefined || mark.kind !== 'none') && <View testID="identity-tile" style={[styles.tile, parent !== undefined && styles.agentTile]}>

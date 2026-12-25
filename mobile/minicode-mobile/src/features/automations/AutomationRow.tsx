@@ -42,11 +42,6 @@ function toneColour(tone: AutomationTone, theme: ThemeTokens): string {
 /** An automation row's top and bottom padding; the list starts this much above the page's content line. */
 export const AUTOMATION_ROW_PADDING = 10;
 
-/**
- * One automation in the list (mockup `autoRow`, app.js:589): its name with the latest run's dot
- * and age, or Off when it is turned off, then its first trigger with the time to the next run
- * and, across projects, the project. It turns on and off on its own page.
- */
 export const AutomationRow = memo(function AutomationRow({ automation, project, machine, onOpen }: {
   automation: Automation; project?: HostProject; machine: MachineKey; onOpen: (id: string) => void;
 }) {

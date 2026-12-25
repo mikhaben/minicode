@@ -20,10 +20,6 @@ import { useMachinePicker } from '../ui/MachinePickerLabel';
 
 const NO_PROJECTS: readonly HostProject[] = [];
 
-/**
- * Automations (mockup `autosPage`, app.js:598): one machine's automations, optionally one
- * project's. The page starts on the most recent session's machine; its picker changes the machine shown.
- */
 export function AutomationsScreen({ navigation }: { navigation: NativeStackNavigationProp<Routes> }) {
   const { machine, header } = useMachinePicker('Automations');
   if (machine === undefined) return <View style={styles.page}>

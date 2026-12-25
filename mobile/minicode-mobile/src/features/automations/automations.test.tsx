@@ -199,8 +199,6 @@ test('home header has Automations, Notes and Settings, with a red dot once an au
   expect(route()?.name).toBe('Automations');
 });
 
-// D81 list. Defects: another project's automation in a filtered list, a switch that saves more than one upsert or the wrong value, or a
-// turned-off automation the list does not mark.
 test('the list shows all automations on the machine without a project picker; the page switch saves one upsert with enabled flipped and the list marks it Off', async () => {
   const { scheduler, called } = await launch('demo', source => source.call('automations.upsert', { automation: definition({ id: 'atlas', name: 'Atlas sweep', cwd: ATLAS }) }));
   await openAutomations(scheduler);

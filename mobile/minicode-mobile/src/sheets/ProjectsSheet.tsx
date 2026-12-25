@@ -20,25 +20,12 @@ import { SheetCount, SheetTile } from './sheetParts';
 import type { SheetContentProps } from './sheetContext';
 
 
-/**
- * The project and machine picker (mockup `projectsSheet`, app.js:507-523). `home` lists every
- * machine's projects with their session counts: with two or more machines, tabs pick All or one
- * machine, All heads each machine's projects with its name, and an unreachable machine is a quiet
- * heading with its state and no projects. "+" in the header adds a project to the tab's machine.
- * In `archived` mode the counts are of archived sessions; `new` (the New session title) has no
- * All projects row and disables the machines in `offline`. The other modes take their projects
- * from the caller: `autos` (the Automations list) and `notes` (the Notes list) count per project,
- * `auto` (an automation's project) has no All projects row, and `note` (a note's scope) has All
- * projects, meaning the machine. `machines` off hides the machine rows: a saved note or
- * automation stays on its machine. Picking only a machine is `MachinePickSheet`.
- */
 export type ProjectsSheetProps = {
   mode: 'home' | 'archived' | 'new' | 'auto' | 'notes' | 'note'; machineKey: MachineKey; selected?: string; machines: boolean;
   /** Home's machine filter; absent, Home shows every machine. */
   scope?: MachineKey;
   /** Machines that cannot be picked now: offline or unreachable. */
   offline?: readonly MachineKey[];
-  /** The caller-listed modes' projects, and in `autos` and `notes` mode each project's count. */
   projects?: readonly HostProject[]; counts?: Readonly<Record<string, number>>;
   /** The All projects count where it is not the sum of `counts`: a note for the whole machine counts under every project. */
   total?: number;
@@ -140,7 +127,6 @@ function MachineRows({ machineKey, offline = [], resolve }: Pick<SheetContentPro
   </>;
 }
 
-/** The caller-listed modes, automations and notes: never the session index, which belongs to Home's machine (D42). */
 function ListedProjects({ mode, machineKey, selected, machines, projects = [], counts = {}, total, resolve }: SheetContentProps<'projects'>) {
   const counted = mode === 'notes';
   const all = total ?? Object.values(counts).reduce((sum, count) => sum + count, 0);
