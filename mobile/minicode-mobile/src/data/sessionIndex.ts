@@ -4,7 +4,7 @@ import type { IndexState, Lease, ListFailure, ProjectRows } from '@minicode/clie
 import { nativeClient, liveCatalogs, catalogConfirmed } from './clientRuntime';
 import { machineStatus } from '../app/hostRuntime';
 import {
-  aggregateRowStatus, childrenOf, SESSION_PRIORITY, SESSION_STATUS_PRIORITY, countAgents, createSessionSearchIndex, rankSessionSearch, searchSessionMessageMatches, sessionActivityAt, SESSION_SEARCH_DEBOUNCE_MS, firstWaiting, flatListRoots, groupSessions, holdWork, isListedProject, isWorkOver, keepsWorkingPlace, workHoldDeadline, type WorkHolds, projectGroupKey, sessionDisplayTitle, sessionRowStatus, type HarnessId, type SessionRowStatus, type SessionSearchTitle, type SessionRow } from '@minicode/core';
+  aggregateRowStatus, childrenOf, SESSION_PRIORITY, SESSION_STATUS_PRIORITY, countAgents, createSessionSearchIndex, rankSessionSearch, sessionActivityAt, SESSION_SEARCH_DEBOUNCE_MS, firstWaiting, flatListRoots, groupSessions, holdWork, isListedProject, isWorkOver, keepsWorkingPlace, workHoldDeadline, type WorkHolds, projectGroupKey, sessionDisplayTitle, sessionRowStatus, type HarnessId, type SessionRowStatus, type SessionSearchTitle, type SessionRow } from '@minicode/core';
 import type { HostProject, SessionSearchHit } from '@minicode/protocol';
 import { failureText } from '../app/failure';
 import type { MachineKey } from './machines';
@@ -458,7 +458,7 @@ class Index implements SessionIndex {
       this.searchAbort = abort;
       this.search = { ...this.search, status: 'loading' };
       this.changed();
-      void searchSessionMessageMatches(trimmed, word => host.call('sessions.search', { query: word, includeArchived: false, ...scope }, { env: this.machineKey, signal: abort.signal })).then(
+      void host.call('sessions.search', { query: trimmed, includeArchived: false, perSession: true, ...scope }, { env: this.machineKey, signal: abort.signal }).then(
         result => {
           if (seq !== this.searchSeq || this.disposed) return;
           this.search = { query, ...scope, status: 'ready', hits: (result.hits ?? []).filter(hit => hit.kind === 'message'), truncated: !!result.truncated };

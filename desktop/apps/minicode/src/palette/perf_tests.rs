@@ -1,7 +1,10 @@
+use std::sync::Arc;
 use std::time::Instant;
 
 use gpui::{AppContext, TestAppContext};
 use minicode_connection::minicode_protocol::sessions::{HostProject, HostSessionSummary};
+
+use crate::machine::Machine;
 
 use super::*;
 
@@ -113,7 +116,7 @@ fn large_palette(
         id: minicode_connection::machines::MachineId::local(),
     };
     let files = synthetic_files(file_count);
-    let recents = files
+    let recents: Vec<String> = files
         .iter()
         .take(20)
         .map(|rel| format!("/synthetic/repo-00/{rel}"))
@@ -124,8 +127,8 @@ fn large_palette(
     let model = cx.new(|cx| {
         let mut model = PaletteSearch::new(machine, String::new(), sessions, projects, cx);
         model.set_files("/synthetic/repo-00".into(), files, false);
-        model.recents = recents;
-        model.automations = automations;
+        model.recents = Arc::from(recents);
+        model.automations = Arc::from(automations);
         model
     });
     let built_model = model.clone();
@@ -583,7 +586,7 @@ fn nonfirst_selection_preserved_across_same_query_refresh_before_and_after_settl
     };
 
     model.update(cx, |model, cx| {
-        model.messages.hits = vec![session_hit(
+        Arc::make_mut(&mut model.messages).hits = vec![session_hit(
             "sess-0000",
             "blk-1",
             "target exact top hit",
@@ -620,7 +623,7 @@ fn nonfirst_selection_preserved_across_same_query_refresh_before_and_after_settl
     );
 
     model.update(cx, |model, cx| {
-        model.messages.hits.insert(
+        Arc::make_mut(&mut model.messages).hits.insert(
             0,
             session_hit(
                 "sess-0001",
@@ -697,146 +700,109 @@ fn search_rows_parity_matches_reference_file_ranking_and_app_search(cx: &mut Tes
             cx,
         );
         model.set_files(cwd.into(), files.clone(), false);
-        model.recents = recents.clone();
-        model.automations = automations.clone();
+        model.recents = Arc::from(recents.clone());
+        model.automations = Arc::from(automations.clone());
         model
     });
 
-    let reference =
-        |query: &str, scope: search::SearchScope, now: i64| -> Vec<(String, String, Picked)> {
-            use search::{AppSearchHit, AutomationHit, ConversationHit, FileHit, ProjectHit};
-            let mut hits = Vec::new();
-            let mut rows = std::collections::HashMap::new();
-            for session in sessions
-                .iter()
-                .filter(|session| !session.archived && !query.is_empty())
-            {
-                let title = minicode_app_client::rules::labels::session_display_title(
-                    &session.title,
-                    &session.harness,
-                );
-                let Some(hit) =
-                    fuzzy_match(query, title).or_else(|| fuzzy_match(query, &session.title))
-                else {
+    let reference = |query: &str, scope: search::SearchScope| -> Vec<(String, String, Picked)> {
+        use search::{AppSearchHit, AutomationHit, FileHit, ProjectHit};
+        let mut hits = Vec::new();
+        let mut rows = std::collections::HashMap::new();
+        let project_files: Vec<minicode_display::mentions::ProjectFile> = files
+            .iter()
+            .map(|relative| minicode_display::mentions::ProjectFile {
+                name: relative.rsplit('/').next().unwrap_or(relative).into(),
+                path: minicode_app_client::rules::paths::join_path(cwd, relative),
+                relative: relative.clone(),
+                is_dir: false,
+            })
+            .collect();
+        for hit in file_ranking::rank_project_files(
+            &project_files,
+            query,
+            &recents,
+            file_ranking::MAX_RESULTS,
+        ) {
+            let file = hit.file;
+            let id = format!("file:{}", file.path);
+            rows.insert(
+                id.clone(),
+                (
+                    file.name.clone(),
+                    file.relative.clone(),
+                    Picked::File {
+                        path: file.path.clone(),
+                        line: None,
+                        column: None,
+                    },
+                ),
+            );
+            hits.push(AppSearchHit::File(FileHit {
+                id,
+                path: file.path,
+                relative: file.relative,
+                name: file.name,
+                score: hit.score,
+                positions: hit.positions,
+            }));
+        }
+        for project in projects
+            .iter()
+            .filter(|project| !project.archived && !project.unlisted && !query.is_empty())
+        {
+            let name = project.label.as_ref().unwrap_or(&project.name);
+            let name_hit = fuzzy_match(query, name);
+            let boost = if name_hit.is_some() { 80 } else { 0 };
+            let Some(hit) = name_hit.or_else(|| fuzzy_match(query, &project.cwd)) else {
+                continue;
+            };
+            let id = format!("project:{}", project.id);
+            rows.insert(
+                id.clone(),
+                (
+                    name.clone(),
+                    project.cwd.clone(),
+                    Picked::Project(project.id.clone()),
+                ),
+            );
+            hits.push(AppSearchHit::Project(ProjectHit {
+                id,
+                path: project.cwd.clone(),
+                name: name.clone(),
+                score: hit.score + boost,
+                positions: hit.positions,
+            }));
+        }
+        if !query.is_empty() {
+            for automation in &automations {
+                let Some(hit) = fuzzy_match(query, &automation.name) else {
                     continue;
                 };
-                let id = format!("conversation:{}", session.id);
+                let id = format!("automation:{}", automation.id);
                 rows.insert(
                     id.clone(),
                     (
-                        title.to_owned(),
-                        session.cwd.clone(),
-                        Picked::Session {
-                            project_id: session.project_id.clone(),
-                            session_id: session.id.clone(),
-                        },
+                        automation.name.clone(),
+                        automation.status.clone(),
+                        Picked::Automation(automation.id.clone()),
                     ),
                 );
-                hits.push(AppSearchHit::Conversation(ConversationHit {
+                hits.push(AppSearchHit::Automation(AutomationHit {
                     id,
-                    session_id: session.id.clone(),
-                    cwd: session.cwd.clone(),
-                    harness: session.harness,
-                    title: title.into(),
-                    updated_at: session.updated_at,
-                    score: hit.score + recency_bonus(session.updated_at, now),
-                    positions: hit.positions,
-                }));
-            }
-            let project_files: Vec<minicode_display::mentions::ProjectFile> = files
-                .iter()
-                .map(|relative| minicode_display::mentions::ProjectFile {
-                    name: relative.rsplit('/').next().unwrap_or(relative).into(),
-                    path: minicode_app_client::rules::paths::join_path(cwd, relative),
-                    relative: relative.clone(),
-                    is_dir: false,
-                })
-                .collect();
-            for hit in file_ranking::rank_project_files(
-                &project_files,
-                query,
-                &recents,
-                file_ranking::MAX_RESULTS,
-            ) {
-                let file = hit.file;
-                let id = format!("file:{}", file.path);
-                rows.insert(
-                    id.clone(),
-                    (
-                        file.name.clone(),
-                        file.relative.clone(),
-                        Picked::File {
-                            path: file.path.clone(),
-                            line: None,
-                            column: None,
-                        },
-                    ),
-                );
-                hits.push(AppSearchHit::File(FileHit {
-                    id,
-                    path: file.path,
-                    relative: file.relative,
-                    name: file.name,
+                    automation_id: automation.id.clone(),
+                    name: automation.name.clone(),
                     score: hit.score,
                     positions: hit.positions,
                 }));
             }
-            for project in projects
-                .iter()
-                .filter(|project| !project.archived && !project.unlisted && !query.is_empty())
-            {
-                let name = project.label.as_ref().unwrap_or(&project.name);
-                let name_hit = fuzzy_match(query, name);
-                let boost = if name_hit.is_some() { 80 } else { 0 };
-                let Some(hit) = name_hit.or_else(|| fuzzy_match(query, &project.cwd)) else {
-                    continue;
-                };
-                let id = format!("project:{}", project.id);
-                rows.insert(
-                    id.clone(),
-                    (
-                        name.clone(),
-                        project.cwd.clone(),
-                        Picked::Project(project.id.clone()),
-                    ),
-                );
-                hits.push(AppSearchHit::Project(ProjectHit {
-                    id,
-                    path: project.cwd.clone(),
-                    name: name.clone(),
-                    score: hit.score + boost,
-                    positions: hit.positions,
-                }));
-            }
-            if !query.is_empty() {
-                for automation in &automations {
-                    let Some(hit) = fuzzy_match(query, &automation.name) else {
-                        continue;
-                    };
-                    let id = format!("automation:{}", automation.id);
-                    rows.insert(
-                        id.clone(),
-                        (
-                            automation.name.clone(),
-                            automation.status.clone(),
-                            Picked::Automation(automation.id.clone()),
-                        ),
-                    );
-                    hits.push(AppSearchHit::Automation(AutomationHit {
-                        id,
-                        automation_id: automation.id.clone(),
-                        name: automation.name.clone(),
-                        score: hit.score,
-                        positions: hit.positions,
-                    }));
-                }
-            }
-            let merged = search::merge_hits([hits]);
-            search::flatten_grouped(search::group_hits(merged, scope))
-                .into_iter()
-                .filter_map(|hit| rows.remove(hit.id()))
-                .collect()
-        };
+        }
+        let merged = search::merge_hits([hits]);
+        search::flatten_grouped(search::group_hits(merged, scope))
+            .into_iter()
+            .filter_map(|hit| rows.remove(hit.id()))
+            .collect()
+    };
 
     let queries = [
         "",
@@ -850,8 +816,6 @@ fn search_rows_parity_matches_reference_file_ranking_and_app_search(cx: &mut Tes
         "Nightly",
     ];
     let scopes = [
-        search::SearchScope::All,
-        search::SearchScope::Conversations,
         search::SearchScope::Files,
         search::SearchScope::Projects,
         search::SearchScope::Automations,
@@ -861,7 +825,7 @@ fn search_rows_parity_matches_reference_file_ranking_and_app_search(cx: &mut Tes
             let now = jiff::Timestamp::now().as_millisecond();
             let actual: Vec<(String, String, Picked)> = model
                 .update(cx, |model, _| {
-                    let mut snap = model.snapshot(query, scope, Mode::All);
+                    let mut snap = model.snapshot(query, scope, Mode::All, true);
                     snap.now_ms = now;
                     index::rank_snapshot(&snap)
                 })
@@ -869,7 +833,7 @@ fn search_rows_parity_matches_reference_file_ranking_and_app_search(cx: &mut Tes
                 .into_iter()
                 .map(|entry| (entry.row.label, entry.row.detail, entry.row.target))
                 .collect();
-            let expected = reference(query, scope, now);
+            let expected = reference(query, scope);
             assert_eq!(
                 actual, expected,
                 "parity mismatch for query={query:?}, scope={scope:?}"

@@ -103,7 +103,7 @@ impl Workspace {
         }
         let model = cx.new(|cx| {
             let mut model = PaletteSearch::new(machine, cwd.clone(), sessions, projects, cx);
-            model.recents = recents;
+            model.recents = std::sync::Arc::from(recents);
             model
         });
         let view = cx.new(|cx| PaletteView::new(model, mode, cx));
@@ -132,6 +132,9 @@ impl Workspace {
                 PalettePicked::Picked(Picked::Session { session_id, .. }) => {
                     if let Some(row) = workspace.summary_of(session_id) {
                         workspace.open_clicked(&row, window.modifiers(), window, cx);
+                    } else {
+                        workspace.decks.open_clicked_session(session_id);
+                        workspace.show_active(window, cx);
                     }
                 }
                 PalettePicked::Picked(Picked::Message {
@@ -140,6 +143,9 @@ impl Workspace {
                 }) => {
                     if let Some(row) = workspace.summary_of(session_id) {
                         workspace.open_clicked(&row, window.modifiers(), window, cx);
+                    } else {
+                        workspace.decks.open_clicked_session(session_id);
+                        workspace.show_active(window, cx);
                     }
                     if let Some(view) = workspace.open.clone() {
                         view.update(cx, |view, cx| view.reveal_block(block_id, cx));

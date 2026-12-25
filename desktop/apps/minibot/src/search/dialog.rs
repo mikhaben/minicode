@@ -339,7 +339,6 @@ impl SearchDialog {
         cx: &mut Context<SearchDialog>,
     ) {
         let query = self.query.trim().to_owned();
-        let terms = message_search_terms(&query);
         let machines = machines.clone();
         let machine = id.clone();
         let task = cx.spawn(async move |dialog, cx| {
@@ -347,31 +346,23 @@ impl SearchDialog {
                 .timer(Duration::from_millis(SESSION_SEARCH_DEBOUNCE_MS))
                 .await;
             let asked = dialog.update(cx, |_, cx| {
-                terms
-                    .iter()
-                    .map(|(_, raw)| {
-                        machines.read(cx).request::<SessionsSearch>(
-                            &machine,
-                            SessionSearchParams {
-                                query: raw.clone(),
-                                project_id: None,
-                                include_archived: true,
-                                limit: SEARCH_LIMIT,
-                                app: None,
-                            },
-                            cx,
-                        )
-                    })
-                    .collect::<Vec<_>>()
+                machines.read(cx).request::<SessionsSearch>(
+                    &machine,
+                    SessionSearchParams {
+                        query: query.clone(),
+                        project_id: None,
+                        include_archived: true,
+                        per_session: true,
+                        limit: SEARCH_LIMIT,
+                        app: None,
+                    },
+                    cx,
+                )
             });
             let Ok(asked) = asked else {
                 return;
             };
-            let answers = futures::future::join_all(asked).await;
-            let found = answers
-                .into_iter()
-                .collect::<Result<Vec<SessionSearchResult>, _>>()
-                .map(|results| merge_message_matches(&terms, &results));
+            let found = asked.await;
             let _gone = dialog.update(cx, |dialog, cx| {
                 let found = match found {
                     Ok(result) => Found {
@@ -379,6 +370,7 @@ impl SearchDialog {
                         hits: result
                             .hits
                             .into_iter()
+                            .filter(|hit| hit.kind == SearchHitKind::Message)
                             .map(|hit| (hit.session_id.clone(), hit))
                             .collect(),
                         truncated: result.truncated,

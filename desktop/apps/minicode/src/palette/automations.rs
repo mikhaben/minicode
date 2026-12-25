@@ -68,10 +68,13 @@ impl PaletteView {
         }
         let has = !entries.is_empty();
         self.header.update(cx, |header, cx| {
-            header.automations = has;
-            cx.notify();
+            if header.automations != has {
+                header.automations = has;
+                cx.notify();
+            }
         });
-        self.model
-            .update(cx, |model, _| model.automations = entries);
+        self.model.update(cx, |model, _| {
+            model.automations = std::sync::Arc::from(entries)
+        });
     }
 }

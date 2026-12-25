@@ -250,7 +250,7 @@ test('search filters titles on every keystroke and merges message hits from one 
   expect(screen.queryByRole('button', { name: /Polish the session sidebar/ })).not.toBeOnTheScreen();
   await act(async () => { jest.advanceTimersByTime(200); });
   await settle(scheduler);
-  expect(called('sessions.search').map(entry => entry.params)).toEqual([{ query: 'atlas', includeArchived: false }]);
+  expect(called('sessions.search').map(entry => entry.params)).toEqual([{ query: 'atlas', includeArchived: false, perSession: true }]);
 
   await fireEvent.changeText(screen.getByLabelText('Search'), 'Pinned work stays at the top');
   await act(async () => { jest.advanceTimersByTime(16); });
@@ -258,7 +258,7 @@ test('search filters titles on every keystroke and merges message hits from one 
   expect(screen.queryByTestId('empty-search')).not.toBeOnTheScreen();
   await act(async () => { jest.advanceTimersByTime(200); });
   await settle(scheduler);
-  expect(called('sessions.search').map(entry => (entry.params as { query: string }).query)).toEqual(['atlas', 'Pinned', 'work', 'stays', 'at', 'the', 'top']);
+  expect(called('sessions.search').map(entry => (entry.params as { query: string }).query)).toEqual(['atlas', 'Pinned work stays at the top']);
   expect(row('Polish the session sidebar')).toBeOnTheScreen();
 
   await fireEvent.changeText(screen.getByLabelText('Search'), 'zzqx nothing');
@@ -278,9 +278,9 @@ test('a late message search answer for an older query is dropped', async () => {
   await act(async () => { jest.advanceTimersByTime(216); });
   await fireEvent.changeText(screen.getByLabelText('Search'), 'qqq two');
   await act(async () => { jest.advanceTimersByTime(216); });
-  expect(answers.map(answer => answer.query)).toEqual(['qqq', 'one', 'qqq', 'two']);
-  await act(async () => { answers[2].resolve(hit('session-3')); answers[3].resolve(hit('session-3')); });
-  await act(async () => { answers[0].resolve(hit('session-6')); answers[1].resolve(hit('session-6')); });
+  expect(answers.map(answer => answer.query)).toEqual(['qqq one', 'qqq two']);
+  await act(async () => { answers[1].resolve(hit('session-3')); });
+  await act(async () => { answers[0].resolve(hit('session-6')); });
   await act(async () => { jest.advanceTimersByTime(16); });
   expect(row('Review minicode · 3')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: /Review minicode · 6/ })).not.toBeOnTheScreen();

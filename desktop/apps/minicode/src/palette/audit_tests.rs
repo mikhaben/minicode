@@ -1,3 +1,7 @@
+use minicode_connection::minicode_protocol::sessions::HostProject;
+
+use crate::machine::Machine;
+
 use super::*;
 
 #[gpui::test]
@@ -65,7 +69,7 @@ fn search_notices_identify_the_limited_source_and_do_not_leak_between_scopes(
     model.update(cx, |model, _| {
         model.query = "needle".into();
         model.truncated_files = true;
-        model.messages.truncated = true;
+        std::sync::Arc::make_mut(&mut model.messages).truncated = true;
         assert_eq!(
             model.limit_notices(search::SearchScope::Projects),
             Vec::<String>::new()

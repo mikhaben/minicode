@@ -4,6 +4,7 @@ use crate::menu::picker::{
     picker_panel, picker_row, picker_search, picker_title,
 };
 use std::ops::Range;
+use std::sync::Arc;
 
 use gpui::{
     AnyElement, AnyView, AppContext, Context, Entity, EventEmitter, FocusHandle, Focusable,
@@ -164,11 +165,17 @@ pub fn step_active(active: usize, count: usize, delta: isize) -> usize {
     (active as isize + delta).rem_euclid(count as isize) as usize
 }
 
+struct StoredGroup {
+    title: Option<SharedString>,
+    rows: Arc<[PaletteRow]>,
+    keys: Vec<SharedString>,
+}
+
 pub struct Palette {
     id: SharedString,
     field: Entity<Field>,
     header: Option<AnyView>,
-    groups: Vec<PaletteGroup>,
+    groups: Vec<StoredGroup>,
     active: usize,
     activity: PickerActivity,
     look: PaletteLook,
@@ -269,7 +276,17 @@ impl Palette {
         active: usize,
         cx: &mut Context<Self>,
     ) {
-        self.groups = groups;
+        self.groups = groups
+            .into_iter()
+            .map(|group| {
+                let keys = group.rows.iter().map(|row| row.key.clone()).collect();
+                StoredGroup {
+                    title: group.title,
+                    rows: Arc::from(group.rows),
+                    keys,
+                }
+            })
+            .collect();
         self.active = active.min(self.count().saturating_sub(1));
         let expanded = self.count() > 0;
         self.field
@@ -450,8 +467,8 @@ impl Render for Palette {
             .map(|(group_index, group)| {
                 let first = index;
                 index += group.rows.len();
-                let rows = group.rows.clone();
-                let keys = rows.iter().map(|row| row.key.clone()).collect();
+                let rows = Arc::clone(&group.rows);
+                let keys = group.keys.clone();
                 let active = self
                     .activity
                     .is_keyboard()

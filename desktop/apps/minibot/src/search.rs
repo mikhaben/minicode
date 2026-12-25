@@ -13,14 +13,14 @@ use minicode_app_client::rules::agent_rows::AgentStatusFields;
 use minicode_app_client::rules::labels::session_display_title;
 use minicode_app_client::rules::session_search::{
     SESSION_MESSAGE_SEARCH_LIMIT_NOTE, SESSION_SEARCH_DEBOUNCE_MS, SearchTitle,
-    merge_message_matches, message_search_terms, rank_session_search, term_ranges,
+    rank_session_search, term_ranges,
 };
 use minicode_app_client::rules::session_sync::{ListApplied, apply_session_list_event};
 use minicode_connection::link::MachineStatus;
 use minicode_connection::machines::{MachineId, Machines};
 use minicode_connection::minicode_client::Step;
 use minicode_connection::minicode_protocol::history::{
-    SessionSearchHit, SessionSearchParams, SessionSearchResult, SessionsSearch,
+    SearchHitKind, SessionSearchHit, SessionSearchParams, SessionsSearch,
 };
 use minicode_connection::minicode_protocol::sessions::{
     HostProject, HostSessionSummary, ProjectsTopic, ProjectsTopicParams, SessionsListParams,

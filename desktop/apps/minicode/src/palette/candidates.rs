@@ -22,3 +22,12 @@ pub fn recency_bonus(updated_at: i64, now: i64) -> i64 {
     let week = 7. * 24. * 60. * 60. * 1000.;
     (24. * (1. - age.min(week) / week)).round() as i64
 }
+
+pub fn recency_decay(updated_at: i64, now: i64) -> i64 {
+    if updated_at <= 0 {
+        return 0;
+    }
+    let age_ms = now.saturating_sub(updated_at).max(0) as f64;
+    let half_life_ms = 14. * 24. * 60. * 60. * 1000.;
+    (50_000. * 0.5_f64.powf(age_ms / half_life_ms)).round() as i64
+}

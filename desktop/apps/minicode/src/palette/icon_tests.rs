@@ -1,6 +1,10 @@
-use super::*;
 use gpui::TestAppContext;
 use minicode_connection::minicode_protocol::history::{SearchHitKind, SessionSearchHit};
+use minicode_connection::minicode_protocol::sessions::{HostProject, HostSessionSummary};
+
+use crate::machine::Machine;
+
+use super::*;
 
 fn synthetic_session() -> HostSessionSummary {
     serde_json::from_value(serde_json::json!({
@@ -66,7 +70,7 @@ fn every_palette_result_kind_draws_an_icon_and_ends_at_the_rows_left_inset(
                 cx,
             );
             model.set_files("/synthetic".into(), vec!["src/synthetic.rs".into()], false);
-            model.messages.hits = vec![SessionSearchHit {
+            std::sync::Arc::make_mut(&mut model.messages).hits = vec![SessionSearchHit {
                 kind: SearchHitKind::Message,
                 session_id: "chat".into(),
                 cwd: "/synthetic".into(),
@@ -76,6 +80,8 @@ fn every_palette_result_kind_draws_an_icon_and_ends_at_the_rows_left_inset(
                 block_id: Some("b1".into()),
                 role: Some("assistant".into()),
                 preview: "a synthetic reply".into(),
+                archived: false,
+                match_tier: Some(1),
             }];
             model
         });
