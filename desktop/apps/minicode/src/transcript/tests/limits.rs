@@ -131,7 +131,9 @@ fn antigravity_can_continue_after_the_live_limit_clears_without_resending(cx: &m
     cx.simulate_click(button.center(), Modifiers::none());
     assert_eq!(*seen.continued.borrow(), [None]);
     assert!(cx.debug_bounds("feed-limit-card-agent:u1-detail").is_none());
-    let toggle = cx.debug_bounds("feed-limit-card-toggle-agent:u1").unwrap();
+    let toggle = cx
+        .debug_bounds("feed-limit-card-toggle-agent:u1")
+        .expect("the card still expands separately");
     cx.simulate_click(toggle.center(), Modifiers::none());
     assert!(cx.debug_bounds("feed-limit-card-agent:u1-detail").is_some());
     assert!(cx.debug_bounds("continue-agent:u1").is_some());
@@ -141,8 +143,12 @@ fn antigravity_can_continue_after_the_live_limit_clears_without_resending(cx: &m
 fn an_active_antigravity_limit_keeps_continue_beside_account_recovery(cx: &mut TestAppContext) {
     let mut value = limited(3_600_000, true);
     value.session.harness = HarnessId::new("antigravity");
-    value.session.usage_limit.as_mut().unwrap().resets_at =
-        Some(crate::usage_limit::unix_ms() + 3_600_000);
+    value
+        .session
+        .usage_limit
+        .as_mut()
+        .expect("the session has a live limit")
+        .resets_at = Some(crate::usage_limit::unix_ms() + 3_600_000);
     let (seen, cx) = mount(&value, cx);
     assert!(
         cx.debug_bounds("feed-limit-card-accounts-agent:u1")
@@ -179,7 +185,7 @@ fn immediate_resume_and_billing_never_get_a_second_retry(cx: &mut TestAppContext
         serde_json::from_value(json!({
             "accountBlock":"creditsExhausted", "resetsAt":crate::usage_limit::unix_ms() + 3_600_000
         }))
-        .unwrap(),
+        .expect("a credit refusal with a future reset"),
     );
     host.update(cx, |host, cx| {
         host.transcript.sync(&blocked);
