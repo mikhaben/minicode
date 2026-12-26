@@ -37,6 +37,7 @@ Install once per managed worktree with `pnpm install --frozen-lockfile`. Native 
 
 - `heavy -- pnpm check` covers the TypeScript, phone and shared-package side, including both phones' Expo ESLint with the React compiler rules. It does not replace shipping native compilation.
 - `heavy -- pnpm check:native` covers shipping binaries, Clippy, native tests, doctests, source guards and the wire driver test that builds a synthetic daemon. Keep HEAD still while it runs. A release test compares the commit built into the binary with the checkout's.
+- The wire driver builds the backend offline. On Apple silicon, if Cargo reports a missing package in the offline index, run `(cd backend && cargo fetch --locked --target aarch64-apple-darwin)` before retrying the driver.
 - The [CI workflow](.github/workflows/ci.yml) runs the workspace and native gates on macOS and the backend gate on Linux. Keep using a Metal-capable Mac for native acceptance until the hosted native job is proven.
 - [The gate runner](scripts/run-gate.mjs) lists all three gates. Each gate lists failed steps with their exit codes and steps skipped because a prerequisite failed. [Optional checks](DEV.md#optional-checks) cover Swift, scripts, Rust visibility and dependency audits.
 - `heavy -- pnpm check:backend` runs `cargo xtask check` in `backend/` under the same lock: backend formatting, lint, tests, orphan scans and architecture.
