@@ -120,6 +120,141 @@ fn limited(resets_in: i64, waiting: bool) -> HostSession {
     host
 }
 
+#[gpui::test]
+fn antigravity_can_continue_after_the_live_limit_clears_without_resending(cx: &mut TestAppContext) {
+    let mut value = limited(3_600_000, false);
+    value.session.harness = HarnessId::new("antigravity");
+    let (seen, cx) = mount(&value, cx);
+    let button = cx
+        .debug_bounds("continue-agent:u1")
+        .expect("Continue on the last limit");
+    cx.simulate_click(button.center(), Modifiers::none());
+    assert_eq!(*seen.continued.borrow(), [None]);
+    assert!(cx.debug_bounds("feed-limit-card-agent:u1-detail").is_none());
+    let toggle = cx.debug_bounds("feed-limit-card-toggle-agent:u1").unwrap();
+    cx.simulate_click(toggle.center(), Modifiers::none());
+    assert!(cx.debug_bounds("feed-limit-card-agent:u1-detail").is_some());
+    assert!(cx.debug_bounds("continue-agent:u1").is_some());
+}
+
+#[gpui::test]
+fn an_active_antigravity_limit_keeps_continue_beside_account_recovery(cx: &mut TestAppContext) {
+    let mut value = limited(3_600_000, true);
+    value.session.harness = HarnessId::new("antigravity");
+    value.session.usage_limit.as_mut().unwrap().resets_at =
+        Some(crate::usage_limit::unix_ms() + 3_600_000);
+    let (seen, cx) = mount(&value, cx);
+    assert!(
+        cx.debug_bounds("feed-limit-card-accounts-agent:u1")
+            .is_some()
+    );
+    let button = cx
+        .debug_bounds("continue-agent:u1")
+        .expect("Continue while waiting");
+    cx.simulate_click(button.center(), Modifiers::none());
+    assert_eq!(*seen.continued.borrow(), [None]);
+}
+
+#[gpui::test]
+fn quota_recorded_before_any_output_still_offers_continue_after_recovery(cx: &mut TestAppContext) {
+    let value = session(json!([
+        { "role":"user","id":"u1","text":"Go","turn":{"runId":"r1","state":"settled",
+          "dispatchedAt":1,"quota":{"reason":"usageLimit"}} }
+    ]));
+    let (_, cx) = mount(&value, cx);
+    assert!(cx.debug_bounds("feed-limit-card-agent:u1").is_some());
+    assert!(cx.debug_bounds("continue-agent:u1").is_some());
+}
+
+#[gpui::test]
+fn immediate_resume_and_billing_never_get_a_second_retry(cx: &mut TestAppContext) {
+    let value = limited(1, true);
+    let mut transcript = Transcript::default();
+    transcript.sync(&value);
+    let (host, cx) = mount_host(transcript, cx);
+    assert!(cx.debug_bounds("feed-limit-card-agent:u1").is_some());
+    assert!(cx.debug_bounds("continue-agent:u1").is_none());
+    let mut blocked = value;
+    blocked.session.usage_limit = Some(
+        serde_json::from_value(json!({
+            "accountBlock":"creditsExhausted", "resetsAt":crate::usage_limit::unix_ms() + 3_600_000
+        }))
+        .unwrap(),
+    );
+    host.update(cx, |host, cx| {
+        host.transcript.sync(&blocked);
+        cx.notify();
+    });
+    cx.run_until_parked();
+    assert!(cx.debug_bounds("continue-agent:u1").is_none());
+}
+
+#[gpui::test]
+fn historical_quota_does_not_offer_continue(cx: &mut TestAppContext) {
+    let value = session(json!([
+        { "role":"user","id":"u1","text":"Go","turn":{"runId":"r1","state":"settled",
+          "quota":{"reason":"usageLimit"}} },
+        { "role":"assistant","id":"a1","text":"Working" },
+        { "role":"user","id":"u2","text":"Next","turn":{"runId":"r2","state":"settled","dispatchedAt":2} },
+        { "role":"assistant","id":"a2","text":"Done" }
+    ]));
+    let (_, cx) = mount(&value, cx);
+    assert!(cx.debug_bounds("feed-limit-card-agent:u1").is_some());
+    assert!(cx.debug_bounds("continue-agent:u1").is_none());
+}
+
+const WARNING: &str = "Checkpoint: src/main.rs, folder with spaces/file.txt edited without its gate, so it can't be undone";
+
+#[gpui::test]
+fn a_checkpoint_warning_folds_the_paths_without_failing_the_reply(cx: &mut TestAppContext) {
+    let value = session(json!([
+        { "role":"user","id":"u1","text":"Go","turn":{"runId":"r1","state":"settled"} },
+        { "role":"assistant","id":"a1","text":"Completed edits." },
+        { "role":"system","id":"cp","notice":"error","text":WARNING }
+    ]));
+    let (_, cx) = mount(&value, cx);
+    assert!(cx.debug_bounds("reply-a1").is_some());
+    assert!(cx.debug_bounds("feed-failure-card-agent:u1").is_none());
+    let toggle = cx
+        .debug_bounds("checkpoint-toggle-cp")
+        .expect("compact Undo warning");
+    assert!(cx.debug_bounds("checkpoint-cp-detail").is_none());
+    cx.simulate_click(toggle.center(), Modifiers::none());
+    assert!(cx.debug_bounds("checkpoint-cp-detail").is_some());
+    assert!(cx.debug_bounds("continue-agent:u1").is_none());
+}
+
+#[gpui::test]
+fn a_trailing_checkpoint_keeps_the_provider_failure_in_the_failure_card(cx: &mut TestAppContext) {
+    let value = session(json!([
+        { "role":"user","id":"u1","text":"Go","turn":{"runId":"r1","state":"failed",
+          "dispatchedAt":1,"error":"The turn failed"} },
+        { "role":"system","id":"e1","notice":"error","text":"The provider disconnected" },
+        { "role":"system","id":"cp","notice":"error","text":WARNING }
+    ]));
+    let (_, cx) = mount(&value, cx);
+    assert!(
+        cx.debug_bounds("feed-failure-card-agent:u1-detail")
+            .is_some()
+    );
+    assert!(cx.debug_bounds("checkpoint-cp").is_some());
+    assert!(cx.debug_bounds("notice-agent:u1-0").is_none());
+}
+
+#[gpui::test]
+fn a_trailing_checkpoint_does_not_replace_the_quota_error(cx: &mut TestAppContext) {
+    let value = session(json!([
+        { "role":"user","id":"u1","text":"Go","turn":{"runId":"r1","state":"settled",
+          "quota":{"reason":"usageLimit"}} },
+        { "role":"system","id":"e1","notice":"error","text":CODEX_LIMIT },
+        { "role":"system","id":"cp","notice":"error","text":WARNING }
+    ]));
+    let (_, cx) = mount(&value, cx);
+    assert!(cx.debug_bounds("feed-limit-card-agent:u1").is_some());
+    assert!(cx.debug_bounds("checkpoint-cp").is_some());
+    assert!(cx.debug_bounds("notice-agent:u1-0").is_none());
+}
+
 fn signed_in(account: &str) -> LimitAccounts {
     LimitAccounts {
         names: [("a-1".to_owned(), "Blade 2".to_owned())].into(),

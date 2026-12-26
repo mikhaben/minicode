@@ -173,7 +173,7 @@ fn failure_notice(turn: &AgentTurnView, items: &[TurnItem]) -> Option<usize> {
     turn.error.as_ref()?.at?;
     items.iter().rposition(|item| {
         matches!(item, TurnItem::Block(block)
-            if matches!(block.as_ref(), Block::System(system) if system.notice == Some(NoticeKind::Error)))
+            if minicode_app_client::rules::session_turns::error_notice(block).is_some())
     })
 }
 

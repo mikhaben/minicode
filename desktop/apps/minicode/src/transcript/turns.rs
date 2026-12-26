@@ -841,10 +841,7 @@ impl Transcript {
                     Block::System(system) => {
                         let selector = format!("notice-{}-{notice_index}", turn.id);
                         notice_index += 1;
-                        Some(
-                            notice_row(selector, &system.text, theme, look.mono_family.clone())
-                                .into_any_element(),
-                        )
+                        Some(self.system_notice(selector, system, paint))
                     }
                     _ => None,
                 },

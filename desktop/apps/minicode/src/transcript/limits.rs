@@ -158,8 +158,19 @@ impl Transcript {
             selector,
         };
         let toggle = paint.actions.toggle_phase.clone();
+        let resume = paint
+            .actions
+            .continue_turn
+            .clone()
+            .filter(|_| last && !turn.auth_required)
+            .filter(|_| {
+                turn.limit.as_ref().is_none_or(|live| {
+                    live.account_block.is_none() && crate::usage_limit::waiting(live, now)
+                })
+            })
+            .map(|action| continue_button(&turn.id, action, None, theme).into_any_element());
         Some(
-            card.draw(theme, move |open, window, cx| {
+            card.draw_with_action(theme, resume, move |open, window, cx| {
                 toggle(&key, open, window, cx);
             })
             .into_any_element(),

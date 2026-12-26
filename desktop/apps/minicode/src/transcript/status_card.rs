@@ -137,6 +137,15 @@ impl StatusCard {
         theme: &Theme,
         toggle: impl Fn(bool, &mut Window, &mut App) + 'static,
     ) -> gpui::Div {
+        self.draw_with_action(theme, None, toggle)
+    }
+
+    pub(super) fn draw_with_action(
+        self,
+        theme: &Theme,
+        action: Option<AnyElement>,
+        toggle: impl Fn(bool, &mut Window, &mut App) + 'static,
+    ) -> gpui::Div {
         let StatusCard {
             selector,
             toggle: toggle_selector,
@@ -211,6 +220,17 @@ impl StatusCard {
                     theme.text_faint,
                 ))
             }));
+        let head = match action {
+            Some(action) => div()
+                .flex()
+                .min_w_0()
+                .items_center()
+                .pr(px(PAD_X))
+                .child(head.flex_1())
+                .child(action)
+                .into_any_element(),
+            None => head.into_any_element(),
+        };
         div()
             .w_full()
             .min_w_0()

@@ -207,11 +207,16 @@ setup token are different credentials; neither reports why a browser has stopped
   matching the composer banner and rail while true turn failures stay red) with Open Accounts, which opens
   Accounts on the session's own machine. Once another login or CLI takes over, the limit clears, the
   reset passes or a newer turn follows, the card turns gray, folds to one row and stays in the feed as
-  history. Both forms say "Resets 12:30 PM" before the reset and "Reset at 12:30 PM" after it, with the
+  history. On the latest turn, **Continue** stays visible even when the card folds or the banner clears.
+  It sends a follow-up without repeating the original prompt or attachments. While waiting for a reset
+  you can still choose **Resume at reset**. When the composer offers immediate **Resume**, that button
+  handles the follow-up instead. Older cards, account blocks and sign-in failures offer no Continue.
+  Both forms say "Resets 12:30 PM" before the reset and "Reset at 12:30 PM" after it, with the
   date on another day. A turn recorded without a login shows the provider's name instead. Limit,
   failure and answered-question cards share one component,
   [StatusCard](../../desktop/apps/minicode/src/transcript/status_card.rs), whose tone sets their colour. The card replaces the
-  turn's last block when that is the harness's limit line: an error line, or a Claude reply that
+  turn's last provider block when that is the harness's limit line, even if an Undo warning follows.
+  This can be an error line or a Claude reply that
   is one line of at most 160 characters in the shared limit wording
   ([says_usage_limit](../../backend/crates/core/display/src/usage_limit.rs)). A real final answer
   stays, even one that quotes the wording, and without the quota the line stays plain text. The

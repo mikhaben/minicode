@@ -12,7 +12,7 @@ use minicode_protocol::HarnessId;
 use minicode_protocol::sessions::{
     AgentMessage, AgentMessageKind, Attachment, AutomationSender, Block, HostSession, LatestTurn,
     NoteCard, NoticeKind, PendingQuestion, SendingMessage, SendingMethod, Session, SessionStatus,
-    SystemBlock, TaskStatus, TurnState, UsageLimit, UserBlock, Wake,
+    SystemBlock, TaskStatus, TurnQuotaReason, TurnState, UsageLimit, UserBlock, Wake,
 };
 use minicode_protocol::settings::FollowUpBehavior;
 
@@ -477,9 +477,24 @@ pub fn session_background(session: &Session) -> Option<BackgroundWork> {
     )
 }
 
-fn error_notice(block: &Block) -> Option<&SystemBlock> {
+pub fn checkpoint_paths(system: &SystemBlock) -> Option<&str> {
+    if system.notice != Some(NoticeKind::Error) || system.auth_required || system.start_timed_out {
+        return None;
+    }
+    let paths = system
+        .text
+        .strip_prefix("Checkpoint: ")?
+        .strip_suffix(" edited without its gate, so it can't be undone")?;
+    (!paths.trim().is_empty()).then_some(paths)
+}
+
+pub fn error_notice(block: &Block) -> Option<&SystemBlock> {
     match block {
-        Block::System(system) if system.notice == Some(NoticeKind::Error) => Some(system),
+        Block::System(system)
+            if system.notice == Some(NoticeKind::Error) && checkpoint_paths(system).is_none() =>
+        {
+            Some(system)
+        }
         _ => None,
     }
 }
@@ -504,6 +519,9 @@ fn agent_turn(
         && state == TurnViewState::Done
         && pending.is_none()
         && limit.is_none()
+        && user_block
+            .and_then(|user| user.turn.as_ref()?.quota.as_ref())
+            .is_none_or(|quota| quota.reason != TurnQuotaReason::UsageLimit)
     {
         return None;
     }

@@ -4,7 +4,7 @@ use minicode_protocol::accounts::LimitWindowKind;
 use minicode_protocol::sessions::{Block, NoticeKind, TurnQuotaReason, UsageLimit};
 
 use super::*;
-use crate::rules::session_turns::{AgentTurnView, TurnViewState};
+use crate::rules::session_turns::{AgentTurnView, TurnViewState, checkpoint_paths};
 
 const SESSION_WINDOW_MINUTES: u64 = 300;
 const WEEKLY_WINDOW_MINUTES: u64 = 10_080;
@@ -261,7 +261,10 @@ pub fn turn_usage_limit(turn: &AgentTurnView) -> Option<TurnUsageLimit> {
     if quota.reason != TurnQuotaReason::UsageLimit {
         return None;
     }
-    let message = turn.blocks.last().and_then(|block| match block.as_ref() {
+    let last = turn.blocks.iter().rev().find(|block| {
+        !matches!(block.as_ref(), Block::System(system) if checkpoint_paths(system).is_some())
+    });
+    let message = last.and_then(|block| match block.as_ref() {
         Block::System(system) if system.notice == Some(NoticeKind::Error) => Some(LimitMessage {
             block_id: system.id.clone(),
             text: system.text.clone(),

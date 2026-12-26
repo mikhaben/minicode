@@ -223,12 +223,49 @@ pub(super) fn conversation_line(
         .child(div().min_w_0().truncate().child(text))
 }
 
-pub(super) fn notice_row(
-    selector: String,
-    text: &str,
-    theme: &Theme,
-    mono: SharedString,
-) -> impl IntoElement {
+impl Transcript {
+    pub(super) fn system_notice(
+        &self,
+        selector: String,
+        system: &minicode_connection::minicode_protocol::sessions::SystemBlock,
+        paint: &Paint,
+    ) -> AnyElement {
+        use super::status_card::{CARD_ICON, CardTone, StatusCard, card_body};
+        let theme = paint.theme;
+        let mono = paint.look.mono_family.clone();
+        let Some(paths) = minicode_app_client::rules::session_turns::checkpoint_paths(system)
+        else {
+            return notice_row(selector, &system.text, theme, mono).into_any_element();
+        };
+        let key = format!("checkpoint-{}", system.id);
+        let title = "Undo unavailable for some edits";
+        let toggle = paint.actions.toggle_phase.clone();
+        let open = self.phase_open.get(&key).copied().unwrap_or(false);
+        let reason = div().child("Minicode couldn't verify which changes belonged to this turn. Review these files before reverting any edits.");
+        StatusCard {
+            selector: key.clone(),
+            toggle: format!("checkpoint-toggle-{}", system.id),
+            name: title.into(),
+            tone: CardTone::Needs,
+            mark: Icon::new(HugeIcon::AlertCircle, px(CARD_ICON), theme.needs).into_any_element(),
+            title: title.into_any_element(),
+            summary: None,
+            body: card_body(
+                &key,
+                Some(reason.into_any_element()),
+                open.then(|| (paths.to_owned(), mono)),
+                None,
+            ),
+            open,
+        }
+        .draw(theme, move |open, window, cx| {
+            toggle(&key, open, window, cx)
+        })
+        .into_any_element()
+    }
+}
+
+fn notice_row(selector: String, text: &str, theme: &Theme, mono: SharedString) -> impl IntoElement {
     div()
         .debug_selector(move || selector.clone())
         .w_full()

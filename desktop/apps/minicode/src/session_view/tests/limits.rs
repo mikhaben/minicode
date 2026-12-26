@@ -120,6 +120,39 @@ fn a_limit_that_has_reset_offers_resume_which_sends_continue(cx: &mut gpui::Test
     assert_eq!(returned.as_deref(), Some(CONTINUE_PROMPT));
 }
 
+fn recovered_antigravity() -> Result<Step<SessionTopic>, CommandError> {
+    snapshot_for(
+        "antigravity",
+        json!([
+            { "id":"u0", "role":"user", "text":"Update the tests", "turn":{
+              "runId":"r0","state":"settled","dispatchedAt":1} },
+            { "id":"a0", "role":"assistant", "text":"Updated the tests." },
+            { "id":"cp","role":"system","notice":"error",
+              "text":"Checkpoint: Makefile, tests/test_app.rs, tests/test_settings.rs edited without its gate, so it can't be undone" },
+            { "id":"u1", "role":"user", "text":"Run the checks", "turn":{
+              "runId":"r1","state":"settled","dispatchedAt":2,
+              "quota":{"reason":"usageLimit","resetsAt":unix_ms() + 3_600_000}} },
+            { "id":"a1","role":"assistant","text":"Waiting for the tests to finish." }
+        ]),
+    )
+}
+
+#[gpui::test]
+fn antigravity_continues_from_the_feed_without_a_composer_banner(cx: &mut gpui::TestAppContext) {
+    let opened = opened(cx);
+    opened
+        .view
+        .update(opened.cx, |view, cx| view.step(recovered_antigravity(), cx));
+    click(opened.cx, "checkpoint-toggle-cp");
+    assert!(opened.cx.debug_bounds("checkpoint-cp-detail").is_some());
+    assert!(opened.cx.debug_bounds("usage-limit").is_none());
+    click(opened.cx, "continue-agent:u1");
+    let returned = opened
+        .view
+        .read_with(opened.cx, |view, cx| view.draft(cx).map(|draft| draft.text));
+    assert_eq!(returned.as_deref(), Some(CONTINUE_PROMPT));
+}
+
 #[gpui::test]
 fn the_notice_joins_the_composer_above_its_flat_edge(cx: &mut gpui::TestAppContext) {
     let opened = opened(cx);
@@ -244,5 +277,22 @@ fn capture_usage_limit_corners() {
         });
         capture.settle("usage limit notice above composer");
         capture.save_png(&out.join(format!("usage-limit-{name}.png")));
+    }
+    view.update(capture.app(), |view, cx| {
+        view.step(recovered_antigravity(), cx)
+    });
+    for (name, open) in [("folded", false), ("open", true)] {
+        view.update(capture.app(), |view, cx| {
+            view.transcript.toggle_phase("checkpoint-cp", open);
+            view.transcript
+                .toggle_phase("feed-limit-card-agent:u1-past", open);
+            view.transcript.feed().state().scroll_to(gpui::ListOffset {
+                item_ix: 0,
+                offset_in_item: px(0.),
+            });
+            cx.notify();
+        });
+        capture.settle("Antigravity checkpoint and quota");
+        capture.save_png(&out.join(format!("antigravity-{name}.png")));
     }
 }
