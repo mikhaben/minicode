@@ -25,7 +25,6 @@ const MIME_BY_EXT: &[(&str, &str)] = &[
     ("ogg", "audio/ogg"),
     ("flac", "audio/flac"),
     ("mp4", "video/mp4"),
-    ("m4v", "video/mp4"),
     ("mov", "video/quicktime"),
     ("webm", "video/webm"),
     ("mkv", "video/x-matroska"),

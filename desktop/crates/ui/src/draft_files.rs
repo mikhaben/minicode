@@ -597,6 +597,15 @@ mod tests {
             "sent path MOV over 20 MiB must open as video"
         );
 
+        let draft_m4v = DraftFile::new(
+            Bytes::Path(PathBuf::from("/tmp/demo.m4v")),
+            "demo.m4v",
+            None,
+            size,
+        );
+        assert!(draft_m4v.opens_as_video());
+        assert_eq!(draft_m4v.mime_type, "application/octet-stream");
+
         let sent_m4v = DraftFile::from_attachment(Attachment {
             blob_id: None,
             path: Some("/Users/demo/demo.m4v".into()),
