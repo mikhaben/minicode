@@ -243,3 +243,129 @@ fn pasting_a_copied_message_into_other_keeps_its_text_at_selection_and_its_files
         assert_eq!(&**files[0].read().expect("held file"), b"hi");
     });
 }
+
+#[gpui::test]
+fn question_form_video_chip_plays_bubbles_errors_and_respects_remove_and_disabled(
+    cx: &mut TestAppContext,
+) {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    let played = Rc::new(RefCell::new(Vec::<(String, &'static str, u64)>::new()));
+    let seen = played.clone();
+    let theme = minicode_theme::derive_theme(&minicode_theme::DEFAULT_APPEARANCE);
+    cx.update(|cx| {
+        minicode_ui::field::bind_keys(cx);
+        cx.set_global(minicode_ui::FieldColors::minicode(&theme));
+        cx.set_global(theme);
+        cx.set_global(minicode_ui::video_player::VideoPlayerOverride(Rc::new(
+            move |_, name, video, _| {
+                seen.borrow_mut()
+                    .push((name.to_owned(), video.mime, video.len()));
+            },
+        )));
+    });
+    let dir = tempfile::tempdir().expect("temp video dir");
+    let mov_path = dir.path().join("Screen Recording.mov");
+    let size = 37 * 1024 * 1024u64;
+    std::fs::File::create(&mov_path)
+        .expect("create mov")
+        .set_len(size)
+        .expect("set 37 MB size");
+    {
+        use std::io::Write;
+        std::fs::OpenOptions::new()
+            .write(true)
+            .open(&mov_path)
+            .expect("open mov")
+            .write_all(b"\0\0\0\x14ftypqt  \0\0\x02\0qt  ")
+            .expect("qt header");
+    }
+    let bad_path = dir.path().join("broken.mov");
+    std::fs::write(&bad_path, b"not a valid video").expect("bad mov");
+
+    let prompt = serde_json::from_value(serde_json::json!({
+        "requestId":"video-other",
+        "questions":[{"id":"q", "prompt":"Attach recording", "multiSelect":false, "allowCustom":true, "options":[]}]
+    }))
+    .expect("question");
+    let (form, cx) = cx.add_window_view(|window, cx| {
+        window.activate_window();
+        QuestionForm::new(prompt, AnchorSlot::default(), AnchorSlot::default(), cx)
+    });
+    let good = DraftFile::from_path(&mov_path).expect("good mov");
+    let bad = DraftFile::from_path(&bad_path).expect("bad mov");
+    form.update(cx, |form, cx| {
+        form.local_files = true;
+        form.attach(vec![good, bad], cx);
+    });
+    cx.run_until_parked();
+    minicode_launch::testing::render_frame(cx);
+
+    let good_chip = cx
+        .debug_bounds("composer-file-Screen Recording.mov")
+        .expect("good mov chip");
+    cx.simulate_click(
+        gpui::point(good_chip.left() + px(24.), good_chip.center().y),
+        gpui::Modifiers::none(),
+    );
+    crate::settings::flow_tests::until(cx, "question form mov plays", |_| {
+        played.borrow().len() == 1
+    });
+    assert_eq!(
+        played.borrow().as_slice(),
+        [("Screen Recording.mov".to_owned(), "video/quicktime", size)]
+    );
+
+    let bad_chip = cx
+        .debug_bounds("composer-file-broken.mov")
+        .expect("bad mov chip");
+    cx.simulate_click(
+        gpui::point(bad_chip.left() + px(24.), bad_chip.center().y),
+        gpui::Modifiers::none(),
+    );
+    crate::settings::flow_tests::until(cx, "invalid video error bubbles to file_notice", |cx| {
+        form.read(cx).file_notice.is_some()
+    });
+    assert!(
+        form.read_with(cx, |form, _| form.file_notice.clone())
+            .expect("error notice")
+            .contains("broken.mov")
+    );
+
+    let remove = cx
+        .debug_bounds("composer-remove-Screen Recording.mov")
+        .expect("remove button");
+    cx.simulate_click(remove.center(), gpui::Modifiers::none());
+    cx.run_until_parked();
+    assert_eq!(
+        played.borrow().len(),
+        1,
+        "clicking remove must not replay the video"
+    );
+    assert!(
+        cx.debug_bounds("composer-file-Screen Recording.mov")
+            .is_none()
+    );
+
+    let again = DraftFile::from_path(&mov_path).expect("good mov again");
+    form.update(cx, |form, cx| {
+        form.attach(vec![again], cx);
+        form.set_disabled(true, cx);
+    });
+    cx.run_until_parked();
+    minicode_launch::testing::render_frame(cx);
+    let disabled_chip = cx
+        .debug_bounds("composer-file-Screen Recording.mov")
+        .expect("disabled mov chip");
+    cx.simulate_click(
+        gpui::point(disabled_chip.left() + px(24.), disabled_chip.center().y),
+        gpui::Modifiers::none(),
+    );
+    cx.run_until_parked();
+    assert_eq!(
+        played.borrow().len(),
+        1,
+        "disabled question form must ignore video chip clicks"
+    );
+}

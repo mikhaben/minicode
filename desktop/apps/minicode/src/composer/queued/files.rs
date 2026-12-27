@@ -1,3 +1,5 @@
+use std::rc::Rc;
+
 use super::*;
 use crate::composer::attachment_image::read_attachment_image;
 use gpui::{AnyElement, IntoElement, Window, div, prelude::*, px};
@@ -211,11 +213,31 @@ impl Queue {
             } else {
                 file_type_icon(&file.name, px(13.))
             };
+            let shown = DraftFile::from_attachment(file.clone());
+            let plays_video = shown.opens_as_video();
+            let machine = self.machine.clone();
+            let composer = self.composer.clone();
             chip = chip
                 .bg(look.fill_control)
                 .py(px(2.))
                 .pl(px(2.))
                 .pr(px(6.))
+                .when(plays_video, |chip| {
+                    let focus = minicode_ui::focus::tab_stop(id.to_owned(), window, cx);
+                    chip.named(gpui::Role::Button, format!("Play {}", file.name))
+                        .track_button(&focus)
+                        .cursor_pointer()
+                        .hover(move |chip| chip.bg(look.fill_strong))
+                        .on_click(move |_, _, cx| {
+                            let composer = composer.clone();
+                            let failed: crate::video::Failed = Rc::new(move |reason, cx| {
+                                let _ = composer.update(cx, |composer, cx| {
+                                    composer.show_notice(reason, cx);
+                                });
+                            });
+                            crate::video::play_file(&shown, &machine, failed, cx);
+                        })
+                })
                 .child(
                     div()
                         .size(px(16.))

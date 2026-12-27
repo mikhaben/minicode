@@ -55,8 +55,9 @@ impl Transcript {
         paint: &Paint,
         incoming: Option<&AgentMessage>,
         id: &str,
-        ghost: bool,
+        pending_agent: Option<PendingAgentState>,
     ) -> AnyElement {
+        let ghost = pending_agent.is_some();
         let block = &turn.block;
         let (text, foot) = match incoming {
             Some(message) => (
@@ -223,7 +224,8 @@ impl Transcript {
                     .map(|automation| (automation, envelope.from == envelope.to))
             }),
         };
-        let sender = sender_id.map(|sender_id| self.sender_line(&id, sender_id, automation, paint));
+        let sender = sender_id
+            .map(|sender_id| self.sender_header(&id, sender_id, automation, pending_agent, paint));
         let more = (clampable && (expanded || counted > USER_CLAMP)).then(|| {
             let toggle = paint.actions.toggle_row.clone();
             let row = id.clone();
@@ -269,19 +271,8 @@ impl Transcript {
         } else {
             self.pending_look(&id, paint.now)
         };
-        let stroke = if tinted {
-            theme.accent_line
-        } else {
-            theme.stroke_control
-        };
-        let fill = if from_agent {
-            theme.link_tint
-        } else if tinted {
-            theme.accent_soft
-        } else {
-            theme.fill_control
-        }
-        .opacity(1. - pending);
+        let (stroke, fill) =
+            super::incoming::bubble_surface(from_agent, ghost, tinted, pending, theme);
         let pending_outline = (chat && pending > 0.).then(|| {
             let selector = format!("bubble-{id}-pending");
             div()
@@ -296,6 +287,7 @@ impl Transcript {
                     outline.rounded_br(RADIUS_DESKTOP.xs)
                 })
                 .border_1()
+                .when(from_agent, |outline| outline.border_dashed())
                 .border_color(stroke.opacity(pending))
         });
         let bubble_selector = format!("bubble-{id}");

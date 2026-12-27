@@ -86,7 +86,7 @@ mod limits;
 mod parked;
 pub use approval_preview::approval_preview;
 pub(crate) use approval_preview::write_preview;
-pub(crate) use incoming::{has_pending_agent_messages, is_incoming_message};
+pub(crate) use incoming::{PendingAgentState, has_pending_agent_messages, is_incoming_message};
 pub use limits::{LimitAccounts, OPEN_ACCOUNTS, owner_mark};
 mod preparation;
 mod resources;

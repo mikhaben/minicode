@@ -764,8 +764,28 @@ impl SubagentTab {
             toggle_note: None,
             open_session: Rc::new(|_, _, _| {}),
             open_sender: Rc::new(|_, _, _| {}),
-            open_photo: Rc::new(|_, _, _| {}),
-            play_file: None,
+            open_photo: Rc::new({
+                let tab = tab.clone();
+                move |gallery, window, cx| {
+                    let _ = tab.update(cx, |tab, cx| tab.open_photo(gallery, window, cx));
+                }
+            }),
+            play_file: Some(Rc::new({
+                let tab = tab.clone();
+                move |file, _, cx| {
+                    let _ = tab.update(cx, |tab, cx| {
+                        let machine = tab.machine.clone();
+                        let tab = cx.weak_entity();
+                        let failed: crate::video::Failed = Rc::new(move |reason, cx| {
+                            let _ = tab.update(cx, |tab, cx| {
+                                tab.error = Some(reason);
+                                cx.notify();
+                            });
+                        });
+                        crate::video::play_file(file, &machine, failed, cx);
+                    });
+                }
+            })),
             open_subagent: None,
             open_automation: None,
             open_accounts: None,

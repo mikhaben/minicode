@@ -6,7 +6,7 @@ use gpui::{
     Styled, Task, Window, div, prelude::*, px,
 };
 use minicode_theme::{RADIUS_DESKTOP, Theme};
-use minicode_ui::draft_files::{DraftFile, gallery};
+use minicode_ui::draft_files::{DraftFile, PlayFile, gallery};
 use minicode_ui::icon::{HugeIcon, Icon};
 use minicode_ui::popover::{Align, Side};
 use minicode_ui::tooltip::tooltip;
@@ -163,8 +163,23 @@ impl QuickComposer {
         self.add_files(crate::composer_files::dropped_files(paths), cx);
     }
 
+    fn play_file(&self, cx: &mut Context<Self>) -> PlayFile {
+        let quick = cx.weak_entity();
+        Rc::new(move |file, _, cx| {
+            let quick = quick.clone();
+            let failed: crate::video::Failed = Rc::new(move |reason, cx| {
+                let _gone = quick.update(cx, |quick, cx| {
+                    quick.error = Some(reason);
+                    cx.notify();
+                });
+            });
+            crate::video::play_local_draft(file, failed, cx);
+        })
+    }
+
     fn open_photo(&mut self, file: &DraftFile, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(gallery) = gallery(&self.files, &file.id, None) else {
+        let play = self.play_file(cx);
+        let Some(gallery) = gallery(&self.files, &file.id, Some(&play)) else {
             return;
         };
         self.viewing = Some(Viewing::new(gallery, cx.background_executor().now()));
@@ -329,7 +344,14 @@ impl QuickComposer {
             return None;
         }
         let this = cx.entity().downgrade();
+        let play = self.play_file(cx);
         let open: FileAction = Rc::new(move |file, window, cx| {
+            if file.photo.is_none() {
+                if file.opens_as_video() {
+                    play(file, window, cx);
+                }
+                return;
+            }
             let _gone = this.update(cx, |quick, cx| quick.open_photo(file, window, cx));
         });
         let this = cx.entity().downgrade();

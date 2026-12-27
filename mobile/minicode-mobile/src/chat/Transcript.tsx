@@ -213,7 +213,7 @@ const TurnRow = memo(function TurnRow({ turn, editable, noteId, day, enters, end
         : <TurnAgents turnId={turn.id} style={styles.item} />
         : reports ? reports.length > 0 && <AgentReports messages={reports} />
         : <><UserTurn turn={turn} editable={editable} />
-          {turn.packet?.discard && <View style={styles.packetDiscard}><PendingAgentDiscard {...turn.packet.discard} /></View>}
+          {turn.packet?.discard && <View style={styles.packetDiscard}><PendingAgentDiscard {...turn.packet.discard} showLabel={false} /></View>}
           {!turn.packet?.pending && <TurnAgents turnId={turn.id} />}</>}
     </Animated.View></FeedLinkVisibility>
   </View>;

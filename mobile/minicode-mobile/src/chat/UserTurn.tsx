@@ -21,7 +21,7 @@ import { AgentReports } from './AgentReport';
 import { useSlashParts } from './CommandKinds';
 import { UITextView } from '@bsky.app/react-native-uitextview';
 import { selectableMessage } from './MessageText';
-import type { FeedUserTurn } from './agentMessageTurns';
+import { pendingAgentStatusLabel, type FeedUserTurn, type PendingAgentStatus } from './agentMessageTurns';
 
 
 /** Where a turn on a switched-to harness picked the conversation up from (D243). */
@@ -43,7 +43,12 @@ export const UserTurn = memo(function UserTurn({ turn, editable }: { turn: FeedU
   const theme = useTheme();
   if (packet || (!envelope && actor?.kind === 'agent')) return <View style={styles.group}>
     {block.handoff && <Handoff handoff={block.handoff} />}
-    <IncomingAgentMessage block={block} message={packet?.message ?? { from: actor?.sessionId ?? undefined, to: chat.sessionId, body: block.text }} pending={packet?.pending} />
+    <IncomingAgentMessage
+      block={block}
+      message={packet?.message ?? { from: actor?.sessionId ?? undefined, to: chat.sessionId, body: block.text }}
+      pending={packet?.pending}
+      pendingStatus={packet?.status}
+    />
   </View>;
   return <View style={styles.group}>
     {block.handoff && <Handoff handoff={block.handoff} />}
@@ -63,13 +68,21 @@ export const UserTurn = memo(function UserTurn({ turn, editable }: { turn: FeedU
     </View>
   </View>;
 });
-function IncomingAgentMessage({ block, message, pending }: {
-  block: UserMessageBlock; message: Pick<AgentMessage, 'to' | 'body' | 'deliveryId' | 'historical'> & { from?: string }; pending?: boolean;
+function IncomingAgentMessage({ block, message, pending, pendingStatus }: {
+  block: UserMessageBlock;
+  message: Pick<AgentMessage, 'to' | 'body' | 'deliveryId' | 'historical'> & { from?: string };
+  pending?: boolean;
+  pendingStatus?: PendingAgentStatus;
 }) {
   const { machineKey } = useChat();
   const styles = useStyles(makeStyles);
   return <View testID={message.deliveryId ? `agent-message:${message.deliveryId}` : 'agent-message'} style={[styles.agentTurn, { maxWidth: userBubbleWidth(message.body) }]}>
-    <AgentSenderLine machineKey={machineKey} from={message.from} to={message.to} historical={message.historical} />
+    <View style={styles.senderRow}>
+      <AgentSenderLine machineKey={machineKey} from={message.from} to={message.to} historical={message.historical} />
+      {pendingStatus && <Text testID="pending-agent-status" style={[styles.pendingStatus, pendingStatus === 'uncertain' && styles.uncertainStatus]}>
+        {pendingAgentStatusLabel(pendingStatus)}
+      </Text>}
+    </View>
     <UserBubble machineKey={machineKey} block={block} text={message.body} incoming pending={pending} />
   </View>;
 }
@@ -100,6 +113,9 @@ const makeStyles = (theme: ThemeTokens) => StyleSheet.create({
   after: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   pressed: { opacity: OPACITY.pressed },
   agentTurn: { alignSelf: 'flex-start', maxWidth: '86%', alignItems: 'flex-start', gap: 6 },
+  senderRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 2, maxWidth: '100%' },
+  pendingStatus: { color: theme.textTertiary, fontSize: font.meta, fontWeight: '500' },
+  uncertainStatus: { color: theme.needs },
   text: { color: theme.text, fontSize: font.body, lineHeight: lineHeight.bubble },
   link: { color: theme.link },
   tag: { flexShrink: 1, color: theme.textTertiary, fontSize: font.meta },

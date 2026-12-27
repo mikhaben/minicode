@@ -1,3 +1,5 @@
+use super::controls::{PLAYER_BODY, PLAYER_CSS, PLAYER_JS};
+
 pub const PLAYER_SCHEME: &str = "minicodevideo";
 pub const PLAYER_URL: &str = "minicodevideo://localhost/player";
 pub const CLIP_PATH: &str = "/clip";
@@ -128,6 +130,42 @@ pub fn parse_meta(message: &str) -> Option<VideoMeta> {
     })
 }
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum PlayerIpc {
+    Failed(u64),
+    Meta(VideoMeta),
+    ToggleFullscreen,
+    Close,
+}
+
+pub fn playback_error_message(code: u64) -> &'static str {
+    match code {
+        1 => "Playback was interrupted.",
+        2 => "Could not read the video stream.",
+        3 => "This video’s codec could not be decoded, or the file is damaged.",
+        _ => "This video’s format or codec is unsupported, or the file is damaged.",
+    }
+}
+
+pub fn parse_ipc(message: &str) -> Option<PlayerIpc> {
+    if message == PLAYBACK_FAILED {
+        return Some(PlayerIpc::Failed(0));
+    }
+    let value: serde_json::Value = serde_json::from_str(message).ok()?;
+    match value.get("type")?.as_str()? {
+        PLAYBACK_FAILED => Some(PlayerIpc::Failed(
+            value
+                .get("code")
+                .and_then(serde_json::Value::as_u64)
+                .unwrap_or(0),
+        )),
+        "minicode:video-meta" => Some(PlayerIpc::Meta(parse_meta(message)?)),
+        "minicode:video-fullscreen" => Some(PlayerIpc::ToggleFullscreen),
+        "minicode:video-close" => Some(PlayerIpc::Close),
+        _ => None,
+    }
+}
+
 pub fn format_duration(seconds: f64) -> Option<String> {
     if !seconds.is_finite() || seconds <= 0. {
         return None;
@@ -143,9 +181,14 @@ pub fn format_duration(seconds: f64) -> Option<String> {
     }
 }
 
-pub fn player_page(mime: &str, background: &str) -> String {
+pub fn player_page(mime: &str, background: &str, accent: &str) -> String {
+    let src = format!("{PLAYER_SCHEME}://localhost{CLIP_PATH}");
+    let body = PLAYER_BODY
+        .replace("__SRC__", &src)
+        .replace("__MIME__", mime);
+    let script = PLAYER_JS.replace("__ERR__", PLAYBACK_FAILED);
     format!(
-        r#"<!doctype html><html><head><meta charset="utf-8"><style>html,body{{margin:0;height:100%;background:{background};overflow:hidden}}video{{display:block;width:100%;height:100%;object-fit:contain;background:{background}}}</style></head><body><video controls autoplay playsinline preload="metadata"><source src="{PLAYER_SCHEME}://localhost{CLIP_PATH}" type="{mime}"></video><script>(function(){{var v=document.querySelector("video"),s=v.querySelector("source"),f=function(){{if(window.ipc)window.ipc.postMessage("{PLAYBACK_FAILED}");}};v.addEventListener("error",f);s.addEventListener("error",f);v.addEventListener("loadedmetadata",function(){{if(window.ipc)window.ipc.postMessage(JSON.stringify({{type:"minicode:video-meta",width:v.videoWidth||0,height:v.videoHeight||0,duration:isFinite(v.duration)?v.duration:0}}));}});document.addEventListener("visibilitychange",function(){{if(document.hidden)v.pause();}});}})();</script></body></html>"#
+        "<!doctype html><html><head><meta charset=\"utf-8\"><style>:root{{--stage-bg:{background};--accent:{accent};}}{PLAYER_CSS}</style></head><body>{body}<script>{script}</script></body></html>"
     )
 }
 
@@ -259,19 +302,48 @@ mod tests {
         assert!(PLAYER_CSP.contains("media-src minicodevideo:;"));
         assert!(!PLAYER_CSP.contains("http"));
         assert!(!PLAYER_CSP.contains("connect-src"));
-        let page = player_page("video/quicktime", "rgb(1 2 3 / 1)");
+        let page = player_page("video/quicktime", "rgb(1 2 3)", "rgb(64 140 255)");
         assert!(
-            page.contains("<video controls autoplay playsinline"),
+            page.contains("<video id=\"video\" autoplay playsinline preload=\"metadata\">"),
             "{page}"
         );
+        assert!(!page.contains("<video controls"), "{page}");
         assert!(
             page.contains(
-                r#"<source src="minicodevideo://localhost/clip" type="video/quicktime">"#
+                r#"<source id="source" src="minicodevideo://localhost/clip" type="video/quicktime">"#
             ),
             "{page}"
         );
-        assert!(page.contains(&format!("postMessage(\"{PLAYBACK_FAILED}\")")));
-        assert!(page.contains("background:rgb(1 2 3 / 1)"));
+        for required in [
+            "id=\"btn-play\"",
+            "id=\"btn-back\"",
+            "id=\"btn-fwd\"",
+            "id=\"seek\"",
+            "id=\"btn-mute\"",
+            "id=\"volume\"",
+            "id=\"time-readout\"",
+            "id=\"btn-speed\"",
+            "id=\"speed-menu\"",
+            "id=\"btn-fs\"",
+            "--stage-bg:rgb(1 2 3)",
+            "--accent:rgb(64 140 255)",
+            PLAYBACK_FAILED,
+        ] {
+            assert!(page.contains(required), "missing {required}");
+        }
+        assert_eq!(parse_ipc(PLAYBACK_FAILED), Some(PlayerIpc::Failed(0)));
+        assert_eq!(
+            parse_ipc(r#"{"type":"minicode:video-error","code":3}"#),
+            Some(PlayerIpc::Failed(3))
+        );
+        assert_eq!(
+            parse_ipc(r#"{"type":"minicode:video-fullscreen"}"#),
+            Some(PlayerIpc::ToggleFullscreen)
+        );
+        assert_eq!(
+            parse_ipc(r#"{"type":"minicode:video-close"}"#),
+            Some(PlayerIpc::Close)
+        );
         assert_eq!(
             parse_meta(
                 r#"{"type":"minicode:video-meta","width":1920,"height":1080,"duration":65.4}"#
@@ -285,5 +357,9 @@ mod tests {
         assert_eq!(format_duration(65.4).as_deref(), Some("1:05"));
         assert_eq!(format_duration(3661.).as_deref(), Some("1:01:01"));
         assert_eq!(format_duration(0.), None);
+        if let Ok(out) = std::env::var("MINICODE_VIDEO_PLAYER_HTML_OUT") {
+            let exported = player_page("video/quicktime", "rgb(14 16 20)", "rgb(74 158 255)");
+            std::fs::write(out, exported).expect("export player html");
+        }
     }
 }

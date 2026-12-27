@@ -16,10 +16,16 @@ read-only previews from chat. Paths belong to the session's machine.
   `file://` URL directly to the system default browser without launching on open, restore, or
   remote paths. MiniBot desktop keeps static HTML previews (scripts, linked stylesheets and remote
   resources unavailable), and phones show supported HTML elements as formatted text.
-- `video`: on macOS, click a supported video link to open the player in its own window.
-  The player reads local video in ranges. Remote desktop previews use the session machine
-  and the daemon's 25 MiB preview limit. Container and codec support depend on the platform.
-  Other desktop platforms use the system player for recognised videos.
+- `video`: on macOS, click a supported video link or anywhere on a video attachment card (draft,
+  queued, or sent) to open the player in its own window with custom transport controls (play/pause,
+  seek scrubber with time preview, skip back/forward 10s, mute/volume, playback speed, keyboard
+  shortcuts, fullscreen, auto-hide, and adaptive window sizing). The player reads local video in
+  bounded ranges directly from disk without being capped by the 20 MiB blob upload limit. Remote
+  desktop previews use the session machine (`preview` up to 25 MiB and `media` up to 256 MiB),
+  validate the file header on the first chunk, and stream into bounded temporary storage rather than
+  buffering the whole clip in memory. Attachments with a `blobId` always read from the blob rather
+  than a path. Container and codec support depend on the platform. Other desktop platforms use the
+  system player for recognised videos.
 - `images`: supported raster images open with fit and zoom controls. Scroll in either direction
   when the image is larger than the preview. Click anywhere in the preview to toggle Fit and 100%.
 - `unreadable`: binary and non-UTF-8 files show their byte count, not an empty editor. Failed size

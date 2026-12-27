@@ -7,8 +7,8 @@ use futures::FutureExt;
 pub mod clipboard;
 
 use gpui::{
-    AnyElement, App, AsyncApp, Context, Hsla, IntoElement, ParentElement, Role, SharedString,
-    Styled, Window, div, prelude::*, px,
+    AnyElement, App, AsyncApp, Context, Hsla, IntoElement, MouseButton, ParentElement, Role,
+    SharedString, Styled, Window, div, prelude::*, px,
 };
 use minicode_connection::link::CommandError;
 use minicode_connection::machines::MachineId;
@@ -582,6 +582,7 @@ fn remove_button(
                 .hover(move |button| button.bg(strong))
                 .cursor_pointer()
                 .reachable(minicode_outline(theme))
+                .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                 .on_click(move |_, window, cx| {
                     cx.stop_propagation();
                     remove(&gone, window, cx)
@@ -661,10 +662,28 @@ pub fn chip(
     } else {
         file_type_icon(&file.name, px(CHIP_ICON))
     };
+    let plays_video = file.opens_as_video();
+    let (shown, open) = (file.clone(), open.clone());
+    let hover_fill = theme.fill_strong;
     frame
         .bg(theme.fill_control)
         .py(px(CHIP_PAD_Y))
         .px(px(CHIP_PAD_X))
+        .when(plays_video, |chip| {
+            chip.named(
+                Role::Button,
+                SharedString::from(format!("Play {}", file.name)),
+            )
+            .when(enabled, move |chip| {
+                chip.cursor_pointer()
+                    .hover(move |chip| chip.bg(hover_fill))
+                    .reachable(minicode_outline(theme))
+                    .on_click(move |_, window, cx| {
+                        cx.stop_propagation();
+                        open(&shown, window, cx)
+                    })
+            })
+        })
         .child(
             div()
                 .flex()

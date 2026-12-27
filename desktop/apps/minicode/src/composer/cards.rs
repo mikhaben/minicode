@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 
 use gpui::{
-    AnyElement, App, Context, IntoElement, ParentElement, Role, SharedString, Styled, Window, div,
-    prelude::*, px,
+    AnyElement, App, Context, IntoElement, MouseButton, ParentElement, Role, SharedString, Styled,
+    Window, div, prelude::*, px,
 };
 use minicode_app_client::rules::attachments::attachment_meta;
 use minicode_connection::minicode_protocol::auth::DeviceKind;
@@ -132,15 +132,41 @@ pub(crate) fn card(
     let group = SharedString::from(format!("attachment-card-{}", file.id));
     let selector = format!("composer-file-{}", file.name);
     let meta = card_meta(file, folder_items);
+    let plays_video = file.photo.is_none() && actions.plays && file.opens_as_video();
+    let button_label = if file.photo.is_some() {
+        Some(SharedString::from(format!(
+            "Open {} full screen",
+            file.name
+        )))
+    } else if plays_video {
+        Some(SharedString::from(format!("Play {}", file.name)))
+    } else {
+        None
+    };
     let label = format!("{}, {meta}", file.name);
     let remove = actions
         .remove
         .map(|remove| remove_button(file, &group, theme, remove, actions.enabled, window, cx));
+    let (shown, open) = (file.clone(), actions.open.clone());
+    let (hover_fill, hover_stroke) = (theme.fill_strong, theme.stroke_strong);
     div()
         .id(SharedString::from(format!("draft-file-{}", file.id)))
         .debug_selector(move || selector.clone())
-        .group(group)
-        .named(Role::Group, label)
+        .group(group.clone())
+        .map(|card| match button_label {
+            Some(action_label) => {
+                card.named(Role::Button, action_label)
+                    .when(actions.enabled, move |card| {
+                        card.cursor_pointer()
+                            .hover(move |card| card.bg(hover_fill).border_color(hover_stroke))
+                            .on_click(move |_, window, cx| {
+                                cx.stop_propagation();
+                                open(&shown, window, cx)
+                            })
+                    })
+            }
+            None => card.named(Role::Group, label),
+        })
         .tooltip(tooltip(title))
         .relative()
         .flex()
@@ -155,7 +181,7 @@ pub(crate) fn card(
         .bg(theme.fill_control)
         .border_1()
         .border_color(theme.stroke_control)
-        .child(face(file, theme, actions))
+        .child(face(file, &group, plays_video, theme))
         .child(
             div()
                 .flex()
@@ -201,11 +227,12 @@ pub(crate) fn card(
         .into_any_element()
 }
 
-fn face(file: &DraftFile, theme: &Theme, actions: &CardActions) -> AnyElement {
+fn face(file: &DraftFile, group: &SharedString, plays_video: bool, theme: &Theme) -> AnyElement {
     let selector = format!("composer-file-face-{}", file.name);
     let frame = div()
         .id("face")
         .debug_selector(move || selector.clone())
+        .relative()
         .flex()
         .flex_none()
         .items_center()
@@ -214,13 +241,6 @@ fn face(file: &DraftFile, theme: &Theme, actions: &CardActions) -> AnyElement {
         .rounded(RADIUS_DESKTOP.sm)
         .overflow_hidden()
         .bg(theme.fill_control);
-    let (shown, open) = (file.clone(), actions.open.clone());
-    let opens = move |face: gpui::Stateful<gpui::Div>| {
-        face.cursor_pointer().on_click(move |_, window, cx| {
-            cx.stop_propagation();
-            open(&shown, window, cx)
-        })
-    };
     let Some(photo) = &file.photo else {
         let icon = if file.is_folder() {
             folder_type_icon(&file.name, px(FACE_ICON))
@@ -228,22 +248,24 @@ fn face(file: &DraftFile, theme: &Theme, actions: &CardActions) -> AnyElement {
             file_type_icon(&file.name, px(FACE_ICON))
         };
         return frame
-            .when(actions.plays && file.opens_as_video(), |face| {
-                face.named(
-                    Role::Button,
-                    SharedString::from(format!("Play {}", file.name)),
-                )
-                .when(actions.enabled, opens)
-            })
             .child(icon)
+            .when(plays_video, |frame| {
+                frame.child(
+                    div()
+                        .absolute()
+                        .inset_0()
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .bg(theme.scrim)
+                        .opacity(0.)
+                        .group_hover(group.clone(), |overlay| overlay.opacity(1.))
+                        .child(Icon::new(HugeIcon::Play, px(14.), theme.on_state)),
+                )
+            })
             .into_any_element();
     };
     frame
-        .named(
-            Role::Button,
-            SharedString::from(format!("Open {} full screen", file.name)),
-        )
-        .when(actions.enabled, opens)
         .child(
             minicode_ui::photos::decoded_img(photo.thumbnail())
                 .size_full()
@@ -294,6 +316,7 @@ fn remove_button(
                 .track_button(&focus)
                 .cursor_pointer()
                 .hover(move |button| button.bg(hover_fill))
+                .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                 .on_click(move |_, window, cx| {
                     cx.stop_propagation();
                     remove(&gone, window, cx)

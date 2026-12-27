@@ -278,9 +278,39 @@ impl QuestionForm {
         cx.notify();
     }
 
+    fn play_file(&self, cx: &mut Context<Self>) -> minicode_ui::draft_files::PlayFile {
+        let form = cx.weak_entity();
+        Rc::new(move |file, _, cx| {
+            let Ok(disabled) = form.read_with(cx, |form, _| form.disabled) else {
+                return;
+            };
+            if disabled {
+                return;
+            }
+            let form = form.clone();
+            let failed: crate::video::Failed = Rc::new(move |reason, cx| {
+                let _ = form.update(cx, |form, cx| {
+                    if !form.disabled {
+                        form.file_notice = Some(reason);
+                        cx.notify();
+                    }
+                });
+            });
+            crate::video::play_local_draft(file, failed, cx);
+        })
+    }
+
     pub(super) fn file_actions(&self, cx: &mut Context<Self>) -> (FileAction, FileAction) {
         let form = cx.weak_entity();
-        let open: FileAction = Rc::new(move |file, _, cx| {
+        let play = self.play_file(cx);
+        let open: FileAction = Rc::new(move |file, window, cx| {
+            if file.photo.is_none() {
+                if file.opens_as_video() {
+                    play(file, window, cx);
+                }
+                return;
+            }
+            let play = play.clone();
             let _ = form.update(cx, |form, cx| {
                 if form.disabled {
                     return;
@@ -289,7 +319,7 @@ impl QuestionForm {
                     .current()
                     .map(|question| form.current_files(question))
                     .unwrap_or_default();
-                if let Some(gallery) = gallery(&files, &file.id, None) {
+                if let Some(gallery) = gallery(&files, &file.id, Some(&play)) {
                     cx.emit(QuestionFormEvent::OpenPhoto(gallery));
                 }
             });
