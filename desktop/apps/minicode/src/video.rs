@@ -88,6 +88,46 @@ fn route_file(file: &DraftFile, machine: &Machine) -> PlayRoute {
     PlayRoute::DraftBytes
 }
 
+fn play_draft_bytes(key: String, file: &DraftFile, failed: Failed, cx: &mut App) {
+    if let Some(error) = attachment_size_error([(file.name.as_str(), file.size)]) {
+        failed(error, cx);
+        return;
+    }
+    if focus_open(&key, cx) || !cx.default_global::<Reading>().0.insert(key.clone()) {
+        return;
+    }
+    let file = file.clone();
+    cx.spawn(async move |cx| {
+        let (name, shown) = (file.name.clone(), file.name.clone());
+        let video = cx
+            .background_spawn(async move { video_of(&shown, &file.ready_bytes().await?) })
+            .await;
+        cx.update(|cx| {
+            cx.default_global::<Reading>().0.remove(&key);
+            match video {
+                Ok(video) => play(&key, &name, video, failed, cx),
+                Err(reason) => failed(reason, cx),
+            }
+        });
+    })
+    .detach();
+}
+
+pub fn play_local_draft(file: &DraftFile, failed: Failed, cx: &mut App) {
+    if file.backend_attachment().is_some() {
+        failed(
+            format!("{} is stored on the session’s machine", file.name),
+            cx,
+        );
+        return;
+    }
+    if let Bytes::Path(local_path) = &file.bytes {
+        play_local_path(local_path.clone(), failed, cx);
+        return;
+    }
+    play_draft_bytes(format!("draft:{}", file.id), file, failed, cx);
+}
+
 pub fn play_file(file: &DraftFile, machine: &Machine, failed: Failed, cx: &mut App) {
     match route_file(file, machine) {
         PlayRoute::LocalPath(local_path) => {
@@ -133,29 +173,7 @@ pub fn play_file(file: &DraftFile, machine: &Machine, failed: Failed, cx: &mut A
             .detach();
         }
         PlayRoute::DraftBytes => {
-            if let Some(error) = attachment_size_error([(file.name.as_str(), file.size)]) {
-                failed(error, cx);
-                return;
-            }
-            let key = player_key(file, machine);
-            if focus_open(&key, cx) || !cx.default_global::<Reading>().0.insert(key.clone()) {
-                return;
-            }
-            let file = file.clone();
-            cx.spawn(async move |cx| {
-                let (name, shown) = (file.name.clone(), file.name.clone());
-                let video = cx
-                    .background_spawn(async move { video_of(&shown, &file.ready_bytes().await?) })
-                    .await;
-                cx.update(|cx| {
-                    cx.default_global::<Reading>().0.remove(&key);
-                    match video {
-                        Ok(video) => play(&key, &name, video, failed, cx),
-                        Err(reason) => failed(reason, cx),
-                    }
-                });
-            })
-            .detach();
+            play_draft_bytes(player_key(file, machine), file, failed, cx);
         }
     }
 }
@@ -239,6 +257,37 @@ mod tests {
                 id: "b-1".into(),
                 size: 4096,
             }
+        );
+    }
+
+    #[gpui::test]
+    fn play_local_draft_refuses_backend_attachments_without_touching_backend_routes(
+        cx: &mut gpui::TestAppContext,
+    ) {
+        use std::cell::RefCell;
+        use std::rc::Rc;
+
+        let backend = DraftFile::from_attachment(Attachment {
+            blob_id: Some("b-1".into()),
+            path: None,
+            name: "remote.mov".into(),
+            mime_type: "video/quicktime".into(),
+            kind: AttachmentKind::File,
+            size: 1024,
+            origin: None,
+        });
+        let errors = Rc::new(RefCell::new(Vec::<String>::new()));
+        let sink = errors.clone();
+        cx.update(|cx| {
+            play_local_draft(
+                &backend,
+                Rc::new(move |reason, _| sink.borrow_mut().push(reason)),
+                cx,
+            );
+        });
+        assert_eq!(
+            errors.borrow().as_slice(),
+            ["remote.mov is stored on the session’s machine"]
         );
     }
 

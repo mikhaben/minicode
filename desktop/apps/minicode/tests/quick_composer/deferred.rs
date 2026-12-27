@@ -96,3 +96,92 @@ fn saving_a_worktree_draft_carries_its_mode_and_base_without_creating_the_worktr
             .is_none_or(serde_json::Value::is_null)
     );
 }
+
+#[gpui::test]
+fn quick_composer_video_chip_plays_removes_cleanly_and_bubbles_errors(cx: &mut TestAppContext) {
+    let played = Rc::new(RefCell::new(Vec::<(String, &'static str, u64)>::new()));
+    let seen = played.clone();
+    let Some((view, cx, _calls, _served)) = mount(cx) else {
+        return;
+    };
+    cx.update(|_, cx| {
+        cx.set_global(minicode_ui::video_player::VideoPlayerOverride(Rc::new(
+            move |_, name, video, _| {
+                seen.borrow_mut()
+                    .push((name.to_owned(), video.mime, video.len()));
+            },
+        )));
+    });
+    let dir = tempfile::tempdir().expect("temp video dir");
+    let mov_path = dir.path().join("Quick Recording.mov");
+    let size = 37 * 1024 * 1024u64;
+    std::fs::File::create(&mov_path)
+        .expect("create mov")
+        .set_len(size)
+        .expect("set 37 MB size");
+    {
+        use std::io::Write;
+        std::fs::OpenOptions::new()
+            .write(true)
+            .open(&mov_path)
+            .expect("open mov")
+            .write_all(b"\0\0\0\x14ftypqt  \0\0\x02\0qt  ")
+            .expect("qt header");
+    }
+    let bad_path = dir.path().join("bad.mov");
+    std::fs::write(&bad_path, b"not a mov").expect("bad mov");
+    let good = DraftFile::from_path(&mov_path).expect("good mov");
+    let bad = DraftFile::from_path(&bad_path).expect("bad mov");
+    view.update(cx, |view, cx| view.add_files(vec![good, bad], cx));
+    cx.run_until_parked();
+    minicode_launch::testing::render_frame(cx);
+
+    let good_chip = cx
+        .debug_bounds("composer-file-Quick Recording.mov")
+        .expect("quick mov chip");
+    cx.simulate_click(
+        gpui::point(good_chip.left() + gpui::px(24.), good_chip.center().y),
+        gpui::Modifiers::none(),
+    );
+    until(&view, cx, "quick composer mov plays", |_| {
+        (played.borrow().len() == 1).then_some(())
+    });
+    assert_eq!(
+        played.borrow().as_slice(),
+        [("Quick Recording.mov".to_owned(), "video/quicktime", size)]
+    );
+
+    let bad_chip = cx
+        .debug_bounds("composer-file-bad.mov")
+        .expect("bad mov chip");
+    cx.simulate_click(
+        gpui::point(bad_chip.left() + gpui::px(24.), bad_chip.center().y),
+        gpui::Modifiers::none(),
+    );
+    until(
+        &view,
+        cx,
+        "bad video error surfaces in quick composer",
+        |view| view.error().is_some().then_some(()),
+    );
+    assert!(
+        view.read_with(cx, |view, _| view.error().map(str::to_owned))
+            .expect("error")
+            .contains("bad.mov")
+    );
+
+    let remove = cx
+        .debug_bounds("composer-remove-Quick Recording.mov")
+        .expect("remove button");
+    cx.simulate_click(remove.center(), gpui::Modifiers::none());
+    cx.run_until_parked();
+    assert_eq!(
+        played.borrow().len(),
+        1,
+        "clicking remove must not replay the video"
+    );
+    assert!(
+        cx.debug_bounds("composer-file-Quick Recording.mov")
+            .is_none()
+    );
+}

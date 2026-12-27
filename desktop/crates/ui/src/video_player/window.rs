@@ -294,6 +294,8 @@ pub fn open_player(
     Ok(())
 }
 
+type FailureCallback = std::rc::Rc<dyn Fn(&mut App)>;
+
 pub struct VideoPlayer {
     key: String,
     video: Video,
@@ -349,7 +351,7 @@ impl VideoPlayer {
     fn spawn_events(
         mut receiver: mpsc::UnboundedReceiver<PlayerIpc>,
         window_handle: gpui::AnyWindowHandle,
-        on_failed: Option<std::rc::Rc<dyn Fn(&mut App)>>,
+        on_failed: Option<FailureCallback>,
         cx: &mut Context<Self>,
     ) -> Task<()> {
         cx.spawn(async move |player, cx| {
@@ -421,7 +423,7 @@ impl VideoPlayer {
         let background = palette.bg.to_rgb();
         let accent = palette.accent.to_rgb();
         let focus = cx.focus_handle();
-        let on_failed: std::rc::Rc<dyn Fn(&mut App)> = std::rc::Rc::new(on_failed);
+        let on_failed: FailureCallback = std::rc::Rc::new(on_failed);
         let (sender, receiver) = mpsc::unbounded::<PlayerIpc>();
         let built = Self::build_webview(video.clone(), background, accent, sender, window);
         let (view, problem) = match built {
