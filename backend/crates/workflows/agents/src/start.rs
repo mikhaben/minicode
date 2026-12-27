@@ -133,6 +133,19 @@ impl AgentService {
             .admit(StorageUse::AgentSession)
             .map_err(from_backend)?;
         let attached = grant.mode == AgentMode::Orchestrate;
+        let team = match input.get("team").and_then(Value::as_str) {
+            Some(raw) => {
+                if !attached || grant.app != AppId::MINICODE {
+                    return Err(AgentFailure::new(
+                        AgentErrorCode::Forbidden,
+                        "sessions start --team applies only to Minicode parent sessions starting \
+                         attached children",
+                    ));
+                }
+                Some(crate::service::team::validate_team_name(raw)?)
+            }
+            None => None,
+        };
         let shown = presentation(input, attached, &mut uuid_pick)?;
         let project = self.project(grant, caller, input).await?;
         self.guard(grant)?;
@@ -284,15 +297,15 @@ impl AgentService {
             "autoWorktreeBranch": auto_branch,
             "presentation": (!presentation.is_empty()).then_some(Value::Object(presentation)),
         });
-        let module = shown
-            .mascot
-            .clone()
-            .map(|mascot| {
-                self.attributes.creation(BTreeMap::from([(
-                    "mascot".to_owned(),
-                    AttrValue::Text(mascot),
-                )]))
-            })
+        let mut module_attrs = BTreeMap::new();
+        if let Some(mascot) = shown.mascot.clone() {
+            module_attrs.insert("mascot".to_owned(), AttrValue::Text(mascot));
+        }
+        if let Some(team_name) = team.clone() {
+            module_attrs.insert("team".to_owned(), AttrValue::Text(team_name));
+        }
+        let module = (!module_attrs.is_empty())
+            .then(|| self.attributes.creation(module_attrs))
             .transpose()
             .map_err(|error| from_backend(error.into()))?;
         let ctx = CommandContext {
@@ -400,6 +413,9 @@ impl AgentService {
         }
         if let Some(mascot) = shown.mascot {
             result["mascot"] = Value::String(mascot);
+        }
+        if let Some(team_name) = team {
+            result["team"] = Value::String(team_name);
         }
         let watched = attached || input.get("watch") != Some(&Value::Bool(false));
         result["next"] = json!(match (draft, watched) {

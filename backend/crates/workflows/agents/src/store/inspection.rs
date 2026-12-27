@@ -4,13 +4,24 @@ use minicode_sessions::agents::interactions::pending_interaction;
 use minicode_transcript::session::session_needs_input;
 use serde_json::{Value, json};
 
+struct RecoveryInput<'a> {
+    value: &'a HostSession,
+    viewer: &'a str,
+    turn: Option<&'a TurnRecord>,
+    current_assignment: Option<&'a RequestRef>,
+    latest_assignment: Option<Value>,
+    queued: &'a [Value],
+    questions: &'a [AgentMessage],
+    previous_result_ref: Option<Value>,
+}
+
 impl AgentStore<'_> {
     pub(crate) fn inspection(&self, value: &HostSession, viewer: &str) -> rusqlite::Result<Value> {
         let session = &value.session;
         let id = session.id.as_str();
         let mut open = self.conn.prepare_cached(
             "SELECT q.messages FROM agent_batches q WHERE (q.watcher_id = ?1 OR q.target_id = ?1)
-             AND (?1 = ?2 OR q.watcher_id = ?2 OR q.target_id = ?2)
+             AND (?1 = ?2 OR (q.route != 'team' AND (q.watcher_id = ?2 OR q.target_id = ?2)))
              AND q.kind = 'coordination' AND q.state NOT IN ('superseded','closed','answered')
              AND json_extract(q.messages, '$[0].coordination') = 'question'
              AND NOT EXISTS (SELECT 1 FROM agent_batches a WHERE a.delivery_id = 'answer:' || q.delivery_id)
@@ -39,7 +50,7 @@ impl AgentStore<'_> {
             .conn
             .prepare_cached(
                 "SELECT created_at, messages FROM agent_batches WHERE (watcher_id = ?1 OR target_id = ?1)
-             AND (?1 = ?2 OR watcher_id = ?2 OR target_id = ?2)
+             AND (?1 = ?2 OR (route != 'team' AND (watcher_id = ?2 OR target_id = ?2)))
              AND kind IN ('coordination','assignment') ORDER BY rowid DESC LIMIT 1",
             )?
             .query_row(params![id, viewer], |r| {
@@ -201,16 +212,16 @@ impl AgentStore<'_> {
             .filter(|_| value.status == SessionStatus::Running)
             .and_then(|t| t.provenance.as_ref())
             .and_then(|p| p.task.as_ref());
-        let recovery_summary = self.recovery_summary(
+        let recovery_summary = self.recovery_summary(RecoveryInput {
             value,
             viewer,
             turn,
             current_assignment,
-            latest_task,
-            &queued,
-            &questions,
-            previous_ref,
-        )?;
+            latest_assignment: latest_task,
+            queued: &queued,
+            questions: &questions,
+            previous_result_ref: previous_ref,
+        })?;
         Ok(json!({
             "latestAttempt": turn,
             "currentAssignment": current_assignment,
@@ -231,18 +242,17 @@ impl AgentStore<'_> {
         }))
     }
 
-    #[allow(clippy::too_many_arguments)]
-    fn recovery_summary(
-        &self,
-        value: &HostSession,
-        viewer: &str,
-        turn: Option<&TurnRecord>,
-        current_assignment: Option<&RequestRef>,
-        latest_assignment: Option<Value>,
-        queued: &[Value],
-        questions: &[AgentMessage],
-        previous_result_ref: Option<Value>,
-    ) -> rusqlite::Result<Value> {
+    fn recovery_summary(&self, input: RecoveryInput<'_>) -> rusqlite::Result<Value> {
+        let RecoveryInput {
+            value,
+            viewer,
+            turn,
+            current_assignment,
+            latest_assignment,
+            queued,
+            questions,
+            previous_result_ref,
+        } = input;
         let session = &value.session;
         let id = session.id.as_str();
         let needs_input = session_needs_input(session);
@@ -347,6 +357,12 @@ impl AgentStore<'_> {
                 "fileCount": checkpoint.files.len(),
             });
         }
+        if viewer == id {
+            let teams = self.parent_teams_summary(id)?;
+            if !teams.is_empty() {
+                summary["teams"] = json!(teams);
+            }
+        }
         Ok(summary)
     }
 
@@ -386,16 +402,16 @@ impl AgentStore<'_> {
             };
             let state = BatchState::parse(&state_name);
             let route = Route::parse(&route_name);
-            if !self.can_inspect_delivery(
+            if !self.can_inspect_delivery(&super::coordination::DeliveryAuth {
                 viewer,
                 app,
-                &watcher_id,
-                &target_id,
-                &message.from,
-                &message.to,
+                watcher_id: &watcher_id,
+                target_id: &target_id,
+                from: &message.from,
+                to: &message.to,
                 route,
                 state,
-            )? {
+            })? {
                 continue;
             }
             let status = self.delivery_status(

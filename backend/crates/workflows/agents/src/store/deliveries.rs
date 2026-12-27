@@ -168,16 +168,16 @@ impl AgentStore<'_> {
         };
         let state = BatchState::parse(&state_name);
         let route = Route::parse(&route_name);
-        if !self.can_inspect_delivery(
+        if !self.can_inspect_delivery(&super::coordination::DeliveryAuth {
             viewer,
             app,
-            &watcher_id,
-            &target_id,
-            &message.from,
-            &message.to,
+            watcher_id: &watcher_id,
+            target_id: &target_id,
+            from: &message.from,
+            to: &message.to,
             route,
             state,
-        )? {
+        })? {
             return Ok(None);
         }
         let status = self.delivery_status(message, Some(BatchMeta { state, wake, route }))?;
@@ -545,18 +545,17 @@ impl AgentStore<'_> {
         })
     }
 
-    pub(crate) fn admission_hint(
+    pub(crate) fn admission_hint_for_route(
         &self,
         recipient_id: &str,
         delivery_id: &str,
         policy: DeliveryPolicy,
         queued_assignment: bool,
+        route: Route,
     ) -> rusqlite::Result<(&'static str, String)> {
         let recipient = self.recipient_snapshot(recipient_id)?;
         if let Some(recipient) = &recipient {
-            if let Some((_, reason, next_action)) =
-                recipient_blocker(recipient, Some(Route::Linked))
-            {
+            if let Some((_, reason, next_action)) = recipient_blocker(recipient, Some(route)) {
                 return Ok((
                     reason,
                     format!(
@@ -566,13 +565,19 @@ impl AgentStore<'_> {
                 ));
             }
             if policy == DeliveryPolicy::Passive && !recipient.running {
-                return Ok((
-                    "passive_waiting_for_next_turn",
+                let extra = if route == Route::Team {
+                    format!(
+                        "Stored as a passive team update (idle peers are not woken). Inspect with \
+                         minicode-cli deliveries get --id {delivery_id} or team read --id \
+                         {delivery_id}."
+                    )
+                } else {
                     format!(
                         "Stored as a passive update for the recipient's next turn. Inspect with \
                          minicode-cli deliveries get --id {delivery_id}."
-                    ),
-                ));
+                    )
+                };
+                return Ok(("passive_waiting_for_next_turn", extra));
             }
             if queued_assignment && recipient.running {
                 return Ok((
@@ -712,7 +717,7 @@ fn recipient_blocker(
             ),
         });
     }
-    if pending_route == Some(Route::Linked) && recipient.stopped_by_user {
+    if matches!(pending_route, Some(Route::Linked | Route::Team)) && recipient.stopped_by_user {
         return Some((
             "held",
             "recipient_user_stopped",
@@ -721,7 +726,7 @@ fn recipient_blocker(
                 .to_owned(),
         ));
     }
-    if pending_route == Some(Route::Linked) && recipient.is_draft {
+    if matches!(pending_route, Some(Route::Linked | Route::Team)) && recipient.is_draft {
         return Some((
             "held",
             "recipient_draft_exists",

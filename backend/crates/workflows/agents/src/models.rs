@@ -61,7 +61,14 @@ impl AgentService {
             you["startedBy"] = json!({ "sessionId": parent, "name": name });
         }
         let has_parent = caller.session.parent_session_id.is_some();
-        let commands = scoped_commands(grant.mode, grant.app, has_parent);
+        let caller_id = caller.session.id.clone();
+        let active_team = self
+            .sessions
+            .store()
+            .read(move |conn| Ok(AgentStore::new(conn).active_team_of(&caller_id)?))
+            .await?;
+        let has_team = active_team.is_some();
+        let commands = scoped_commands(grant.mode, grant.app, has_parent, has_team);
         let mut help = json!({
             "you": you,
             "usage": USAGE,
@@ -90,11 +97,12 @@ impl AgentService {
         let mut identity = self.identity(caller).await?;
         let read = caller.clone();
         let id = caller.session.id.clone();
-        let (turn, work) = SessionStore::read(self.sessions.store(), move |conn| {
+        let (turn, work, active_team) = SessionStore::read(self.sessions.store(), move |conn| {
             let agents = AgentStore::new(conn);
             let turn = agents.latest_turn(&id)?;
             let work = agents.work_status(&read, session_needs_input(&read.session), &id)?;
-            Ok((turn, work))
+            let active_team = agents.active_team_of(&id)?;
+            Ok((turn, work, active_team))
         })
         .await
         .map_err(|error| from_backend(error.into()))?;
@@ -107,10 +115,14 @@ impl AgentService {
         identity["workState"] = json!(work.state);
         identity["workReason"] = json!(work.reason);
         identity["nextAction"] = json!(work.next_action);
+        if let Some((_, ref team)) = active_team {
+            identity["team"] = json!(team);
+        }
         identity["capabilities"] = capabilities(
             grant.mode,
             grant.app,
             caller.session.parent_session_id.is_some(),
+            active_team.is_some(),
         );
         identity["coordination"] = self.inspect(caller, &grant.session_id).await?;
         self.guard(grant)?;
@@ -366,9 +378,9 @@ async fn write_catalogs(dir: PathBuf, catalog: &HostModelCatalog) -> BTreeMap<Ha
     .unwrap_or_default()
 }
 
-fn scoped_commands(mode: AgentMode, app: AppId, has_parent: bool) -> Value {
+fn scoped_commands(mode: AgentMode, app: AppId, has_parent: bool, has_team: bool) -> Value {
     let all = contract::commands(mode, app);
-    if mode != AgentMode::Own || has_parent {
+    if mode != AgentMode::Own || (has_parent && has_team) {
         return all;
     }
     let filtered: Vec<Value> = all
@@ -376,23 +388,29 @@ fn scoped_commands(mode: AgentMode, app: AppId, has_parent: bool) -> Value {
         .into_iter()
         .flatten()
         .filter(|item| {
-            !matches!(
-                item["command"].as_str(),
-                Some("sessions send" | "sessions ask" | "sessions answer")
-            )
+            let Some(name) = item["command"].as_str() else {
+                return true;
+            };
+            if !has_parent && matches!(name, "sessions send" | "sessions ask" | "sessions answer") {
+                return false;
+            }
+            if !has_team && name.starts_with("team ") {
+                return false;
+            }
+            true
         })
         .cloned()
         .collect();
     Value::Array(filtered)
 }
 
-fn capabilities(mode: AgentMode, app: AppId, has_parent: bool) -> Value {
+fn capabilities(mode: AgentMode, app: AppId, has_parent: bool, has_team: bool) -> Value {
     let minicode = app == AppId::MINICODE;
     let orchestrate = mode == AgentMode::Orchestrate;
     let operator = mode == AgentMode::Operator;
     let can_send_parent = has_parent && !operator;
     let can_ask_parent = has_parent && !operator;
-    let commands: Vec<String> = scoped_commands(mode, app, has_parent)
+    let commands: Vec<String> = scoped_commands(mode, app, has_parent, has_team)
         .as_array()
         .into_iter()
         .flatten()
@@ -411,6 +429,7 @@ fn capabilities(mode: AgentMode, app: AppId, has_parent: bool) -> Value {
         "canAskParent": can_ask_parent,
         "canAskChildren": orchestrate,
         "canInspectDeliveries": true,
+        "canUseTeam": minicode && (orchestrate || has_team),
         "canManageAutomations": orchestrate || operator,
         "canUseStickyNotes": minicode,
         "canUseBadges": minicode,

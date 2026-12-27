@@ -269,7 +269,7 @@ impl<'t> AgentStore<'t> {
     ) -> Result<Option<NoticeChange>, rusqlite::Error> {
         let action = match route {
             Route::Native => "native_stop",
-            Route::Watch | Route::Deleted | Route::Linked => {
+            Route::Watch | Route::Deleted | Route::Linked | Route::Team => {
                 message.action.map_or("unknown", action_name)
             }
         };

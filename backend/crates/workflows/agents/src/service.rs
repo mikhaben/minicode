@@ -51,7 +51,7 @@ pub(crate) const INPUT_BYTES: u64 = 262_144;
 
 const REQUEST_ID_CHARS: usize = 128;
 
-const NO_TURN: &str = "No active Minicode agent turn";
+pub(super) const NO_TURN: &str = "No active Minicode agent turn";
 
 const NOTES_PAGE: i64 = 30;
 const NOTES_PAGE_MAX: i64 = 100;
@@ -264,6 +264,12 @@ impl AgentService {
             AgentAction::Help => self.help(grant, &caller, input).await,
             AgentAction::Whoami => self.whoami(grant, &caller).await,
             AgentAction::DeliveriesGet => self.get_delivery(grant, input).await,
+            AgentAction::TeamList => self.team_list(grant, input).await,
+            AgentAction::TeamUpdate => self.team_update(grant, input).await,
+            AgentAction::TeamSend | AgentAction::TeamAsk => {
+                self.team_message(grant, action, input, request_id).await
+            }
+            AgentAction::TeamRead => self.team_read(grant, input).await,
             AgentAction::AccountsUsage => {
                 let usage = self
                     .account_usage
@@ -833,3 +839,4 @@ impl From<StoreError> for AgentFailure {
 
 mod commands;
 mod coordination;
+pub(crate) mod team;

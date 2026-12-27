@@ -294,7 +294,8 @@ impl<'t> AgentStore<'t> {
         changed |= self
             .conn
             .prepare_cached(
-                "DELETE FROM agent_batches WHERE watcher_id = ?1 AND target_id = ?2 AND route <> 'linked' \
+                "DELETE FROM agent_batches WHERE watcher_id = ?1 AND target_id = ?2 \
+                 AND route NOT IN ('linked', 'team') \
                  AND state IN ('held', 'pending', 'claimed')",
             )?
             .execute(params![watcher, target])?

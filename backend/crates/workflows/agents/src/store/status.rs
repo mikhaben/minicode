@@ -30,6 +30,7 @@ impl AgentStore<'_> {
             && !self.has_own_pending_routable_batch(id)?)
     }
 
+    #[cfg(test)]
     pub(crate) fn work_state(
         &self,
         value: &HostSession,
@@ -488,7 +489,7 @@ impl AgentStore<'_> {
         Ok(ChildrenStatus::None)
     }
 
-    fn has_waking_queued_report(&self, id: &str) -> Result<bool, rusqlite::Error> {
+    pub(super) fn has_waking_queued_report(&self, id: &str) -> Result<bool, rusqlite::Error> {
         self.conn
             .prepare_cached(
                 "SELECT 1 FROM sessions AS s, \
@@ -500,7 +501,7 @@ impl AgentStore<'_> {
             .exists([id])
     }
 
-    fn has_own_pending_routable_batch(&self, id: &str) -> Result<bool, rusqlite::Error> {
+    pub(super) fn has_own_pending_routable_batch(&self, id: &str) -> Result<bool, rusqlite::Error> {
         for batch in self.batches(&[BatchState::Pending, BatchState::Claimed])? {
             if batch.watcher_id == id && !batch.passive && self.routes(&batch)? {
                 return Ok(true);

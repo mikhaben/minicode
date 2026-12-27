@@ -84,6 +84,11 @@ fn help_lists_what_the_session_may_do_with_an_example_each() {
         [
             "whoami",
             "deliveries get",
+            "team list",
+            "team update",
+            "team send",
+            "team ask",
+            "team read",
             "sessions read",
             "sessions ask",
             "sessions answer",
@@ -102,7 +107,7 @@ fn help_lists_what_the_session_may_do_with_an_example_each() {
         ]
     );
     assert!(!operator.iter().any(|name| name.contains("respond")));
-    assert_eq!(orchestrate.len(), 34);
+    assert_eq!(orchestrate.len(), 39);
     assert_eq!(operator.len(), 44);
     for mode in [AgentMode::Orchestrate, AgentMode::Operator, AgentMode::Own] {
         for command in commands(mode, MINICODE).as_array().unwrap() {
@@ -449,4 +454,64 @@ fn guessed_todo_commands_point_to_native_progress_tools_and_deliveries_get_is_sc
     )
     .unwrap_err();
     assert_eq!(err.code, AgentErrorCode::Forbidden);
+}
+
+#[test]
+fn team_commands_and_start_flag_are_minicode_only_and_excluded_from_operator() {
+    let team_cmds = [
+        "team list",
+        "team update",
+        "team send",
+        "team ask",
+        "team read",
+    ];
+    for mode in [AgentMode::Own, AgentMode::Orchestrate] {
+        let listed = names(mode, MINICODE);
+        for cmd in team_cmds {
+            assert!(listed.contains(&cmd.to_owned()), "{mode:?} missing {cmd}");
+        }
+        let minibot_listed = names(mode, MINIBOT_APP);
+        for cmd in team_cmds {
+            assert!(
+                !minibot_listed.contains(&cmd.to_owned()),
+                "minibot {mode:?} must not expose {cmd}"
+            );
+        }
+        let refused =
+            validate_agent_input(mode, MINIBOT_APP, "team.list", &Map::new()).unwrap_err();
+        assert_eq!(refused.code, AgentErrorCode::Forbidden);
+        assert_eq!(refused.data.unwrap()["reason"], "minicode_app_only");
+    }
+    let operator_listed = names(AgentMode::Operator, MINICODE);
+    for cmd in team_cmds {
+        assert!(!operator_listed.contains(&cmd.to_owned()), "{cmd}");
+    }
+    let op_refused =
+        validate_agent_input(AgentMode::Operator, MINICODE, "team.list", &Map::new()).unwrap_err();
+    assert_eq!(op_refused.code, AgentErrorCode::Forbidden);
+
+    let start_help = command_help(AgentMode::Orchestrate, MINICODE, "sessions.start").unwrap();
+    assert!(
+        start_help["fields"]["--team"]
+            .as_str()
+            .unwrap()
+            .contains("team_name_bytes=64"),
+        "{start_help}"
+    );
+    let op_start_help = command_help(AgentMode::Operator, MINICODE, "sessions.start").unwrap();
+    assert!(op_start_help["fields"].get("--team").is_none());
+    let bot_start_help =
+        command_help(AgentMode::Orchestrate, MINIBOT_APP, "sessions.start").unwrap();
+    assert!(bot_start_help["fields"].get("--team").is_none());
+
+    let mut update = Map::new();
+    update.insert("summary".into(), json!("Wired store"));
+    update.insert("claims".into(), json!(r#"["src/a.rs"]"#));
+    update.insert("dependencies".into(), json!(r#"["schema"]"#));
+    update.insert(
+        "checks".into(),
+        json!(r#"{"status":"pass","summary":"tests ok"}"#),
+    );
+    coerce("team.update", &mut update);
+    validate_agent_input(AgentMode::Own, MINICODE, "team.update", &update).unwrap();
 }

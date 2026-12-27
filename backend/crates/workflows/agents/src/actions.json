@@ -2,6 +2,15 @@
   "version": 3,
   "modes": ["operator", "orchestrate", "own"],
   "groups": {
+    "team": {
+      "examples": [
+        "minicode-cli team list",
+        "minicode-cli team update --summary 'Wired store layer' --commit abc1234 --claims '[\"backend/crates/a.rs\"]' --checks '{\"status\":\"pass\",\"summary\":\"unit tests green\"}'",
+        "minicode-cli team send --to <sessionId> --prompt 'Ready for integration at commit abc1234'",
+        "minicode-cli team ask --to <sessionId> --prompt 'Which error code did you pick?'",
+        "minicode-cli team read --limit 5"
+      ]
+    },
     "sticky": {
       "examples": [
         "minicode-cli sticky add --text 'Uses the sandbox account, not production'",
@@ -69,6 +78,138 @@
           "type": "string",
           "required": true,
           "description": "Delivery id from sessions send, ask, answer, or a report envelope."
+        }
+      }
+    },
+    "team.list": {
+      "app": "minicode",
+      "modes": [
+        "orchestrate",
+        "own"
+      ],
+      "effectful": false,
+      "summary": {
+        "own": "List live teammates in your opted-in team: daemon status, assignment refs, self-reported progress/claims/checks, overlapping claims and your recent team handoffs.",
+        "orchestrate": "List your live opted-in teams (and your own team if a member): daemon status, assignment refs, self-reported progress/claims/checks, overlapping claims and recent team handoffs."
+      },
+      "example": "minicode-cli team list",
+      "returns": "teams: team, parentId, role, members (sessionId, name, state, workState, workReason, pending?, assignment?, selfReported?), overlaps, handoffs.",
+      "fields": {
+        "team": {
+          "type": "string",
+          "description": "Filter by team name (1 to 64 ASCII a-z, 0-9, _ and -, team_name_bytes=64)."
+        }
+      }
+    },
+    "team.update": {
+      "app": "minicode",
+      "modes": [
+        "orchestrate",
+        "own"
+      ],
+      "effectful": true,
+      "summary": "Publish your own bounded self-reported progress summary, commit ref, dependencies, claimed paths and verification checks to your opted-in team.",
+      "example": "minicode-cli team update --summary 'Finished parser fix' --commit abc1234 --claims '[\"src/parser.rs\"]'",
+      "returns": "sessionId, team, selfReported, and current team claim overlaps.",
+      "fields": {
+        "summary": {
+          "type": "string",
+          "description": "Short progress or handoff summary (team_summary_bytes=512; empty clears)."
+        },
+        "commit": {
+          "type": "string",
+          "description": "Single-line commit or branch ref (team_commit_bytes=128; empty clears)."
+        },
+        "dependencies": {
+          "type": "stringArray",
+          "description": "JSON list of dependencies (team_dependencies=12, each team_dependency_bytes=80, encoded JSON <= 1024 bytes; [] clears)."
+        },
+        "claims": {
+          "type": "stringArray",
+          "description": "JSON list of claimed relative paths (team_claims=16, each team_claim_bytes=120, encoded JSON <= 1024 bytes; [] clears)."
+        },
+        "checks": {
+          "type": "object",
+          "description": "Self-reported verification object: {status: pass|fail|running|not_run, summary (team_checks_summary_bytes=512), command? (team_checks_command_bytes=256)}; encoded JSON <= 1024 bytes."
+        }
+      }
+    },
+    "team.send": {
+      "app": "minicode",
+      "modes": [
+        "orchestrate",
+        "own"
+      ],
+      "effectful": true,
+      "summary": "Send a passive finding or commit handoff to a live opted-in teammate. Steers a running peer and never wakes an idle peer; peers can also retrieve it with team read.",
+      "example": "minicode-cli team send --to <sessionId> --prompt 'Schema fix committed at abc1234'",
+      "returns": "sessionId, team, deliveryId, requestId, deliveryState, deliveryReason, nextAction.",
+      "fields": {
+        "to": {
+          "type": "string",
+          "required": true,
+          "description": "Live teammate sessionId from team list."
+        },
+        "prompt": {
+          "type": "string",
+          "required": true,
+          "description": "The finding or handoff message. Long text: --prompt-file <path>."
+        }
+      }
+    },
+    "team.ask": {
+      "app": "minicode",
+      "modes": [
+        "orchestrate",
+        "own"
+      ],
+      "effectful": true,
+      "summary": "Ask a live opted-in teammate a passive linked question. Never wakes an idle peer; the addressed peer answers once with sessions answer --questionId <id>.",
+      "example": "minicode-cli team ask --to <sessionId> --prompt 'Which error code did you pick?'",
+      "returns": "sessionId, team, deliveryId, questionId, requestId, deliveryState, deliveryReason, nextAction.",
+      "fields": {
+        "to": {
+          "type": "string",
+          "required": true,
+          "description": "Live teammate sessionId from team list."
+        },
+        "prompt": {
+          "type": "string",
+          "required": true,
+          "description": "The question for your teammate."
+        }
+      }
+    },
+    "team.read": {
+      "app": "minicode",
+      "modes": [
+        "orchestrate",
+        "own"
+      ],
+      "effectful": false,
+      "summary": "Read deliberately shared team handoffs, findings, questions and answers for your active team (or your direct teamed children). Never reads private transcripts or tool output.",
+      "example": "minicode-cli team read --limit 5",
+      "returns": "With --id: one team message with body and delivery status. Otherwise: messages (newest first).",
+      "fields": {
+        "id": {
+          "type": "string",
+          "description": "Specific team deliveryId to read (cannot combine with --with, --team or --limit)."
+        },
+        "with": {
+          "type": "string",
+          "description": "Filter recent team messages involving this sessionId."
+        },
+        "team": {
+          "type": "string",
+          "description": "Filter by team name (team_name_bytes=64)."
+        },
+        "limit": {
+          "type": "integer",
+          "description": "Messages to return, 1 to 20 (default 10, team_read_limit=20)."
+        },
+        "maxChars": {
+          "type": "integer",
+          "description": "Max characters per body: 200 to 6000 for list (default 1200), 200 to 16000 for --id (default 4000)."
         }
       }
     },
@@ -252,6 +393,14 @@
         },
         "mascot": {
           "description": "invader, ghost, robot, cat, skull, crab, mushroom, rocket, dino or frog; random without one.",
+          "type": "string"
+        },
+        "team": {
+          "app": "minicode",
+          "modes": [
+            "orchestrate"
+          ],
+          "description": "Optional team name to opt this direct child into peer collaboration with siblings under the same parent and team (1 to 64 ASCII a-z, 0-9, _ and -, team_name_bytes=64). Omit for isolated workers and independent reviewers.",
           "type": "string"
         },
         "worktreeCwd": {

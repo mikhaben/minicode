@@ -109,6 +109,7 @@ impl BatchKind {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Route {
     Linked,
+    Team,
     Watch,
     Deleted,
     Native,
@@ -119,6 +120,7 @@ impl Route {
         match self {
             Route::Watch => "watch",
             Route::Linked => "linked",
+            Route::Team => "team",
             Route::Deleted => "deleted",
             Route::Native => "native",
         }
@@ -128,6 +130,7 @@ impl Route {
         match name {
             "deleted" => Route::Deleted,
             "linked" => Route::Linked,
+            "team" => Route::Team,
             "native" => Route::Native,
             _ => Route::Watch,
         }
@@ -731,6 +734,7 @@ impl<'t> AgentStore<'t> {
     pub(super) fn routes(&self, batch: &Batch) -> Result<bool, rusqlite::Error> {
         match batch.route {
             Route::Linked => self.linked_delivery_ready(&batch.watcher_id, &batch.target_id),
+            Route::Team => self.team_delivery_ready(&batch.watcher_id, &batch.target_id),
             Route::Watch => self.can_deliver(&batch.watcher_id, &batch.target_id),
             Route::Native => Ok(batch.watcher_id == batch.target_id),
             Route::Deleted => Ok(matches!(
@@ -773,7 +777,7 @@ impl<'t> AgentStore<'t> {
         if archived {
             self.conn
                 .prepare_cached(
-                    "UPDATE agent_batches SET state = 'superseded' WHERE route = 'linked'
+                    "UPDATE agent_batches SET state = 'superseded' WHERE route IN ('linked', 'team')
                  AND (watcher_id = ?1 OR target_id = ?1) AND (state IN ('held','pending','claimed')
                  OR json_extract(messages, '$[0].coordination') = 'question')",
                 )?
@@ -913,6 +917,7 @@ mod deliveries;
 mod inspection;
 mod reports;
 mod status;
+pub(crate) mod team;
 
 mod delivery;
 

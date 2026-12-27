@@ -147,13 +147,13 @@ impl AgentService {
                 let sender = &grant.session_id;
                 let destination = match (question.as_deref(), named) {
                     (Some(id), _) => store.question_source(sender, id)?,
-                    (_, Some(id)) => Some((id, exchange)),
+                    (_, Some(id)) => Some((id, exchange, crate::store::Route::Linked)),
                     _ => store
                         .creation(sender)?
                         .and_then(|c| c.parent_id)
-                        .map(|id| (id, exchange)),
+                        .map(|id| (id, exchange, crate::store::Route::Linked)),
                 };
-                let Some((target, exchange)) = destination else {
+                let Some((target, exchange, route)) = destination else {
                     return Ok(Err(AgentFailure::new(
                         AgentErrorCode::NotFound,
                         "No attached recipient or open coordination question",
@@ -168,12 +168,29 @@ impl AgentService {
                         NO_TURN,
                     )));
                 }
-                if !store.attached_pair(sender, &target)? {
-                    return Ok(Err(AgentFailure::new(
-                        AgentErrorCode::Forbidden,
-                        "Sessions are not an attached parent and child",
-                    )));
-                }
+                let effective_policy = if route == crate::store::Route::Team {
+                    let Some((parent_id, _)) = store.same_active_team(sender, &target)? else {
+                        return Ok(Err(AgentFailure::new(
+                            AgentErrorCode::NotFound,
+                            "No attached recipient or open coordination question",
+                        )));
+                    };
+                    if sessions.is_retiring(&SessionId(parent_id)) {
+                        return Ok(Err(AgentFailure::new(
+                            AgentErrorCode::NotFound,
+                            "No attached recipient or open coordination question",
+                        )));
+                    }
+                    DeliveryPolicy::Passive
+                } else {
+                    if !store.attached_pair(sender, &target)? {
+                        return Ok(Err(AgentFailure::new(
+                            AgentErrorCode::Forbidden,
+                            "Sessions are not an attached parent and child",
+                        )));
+                    }
+                    policy
+                };
                 if let Some(run) = &interrupted
                     && !store.confirmed_child_stop(&target, sender, run)?
                 {
@@ -184,17 +201,28 @@ impl AgentService {
                 }
                 message.to.clone_from(&target);
                 message.exchange_id = exchange;
+                message.policy = Some(effective_policy);
                 if let Err(failure) = check_size(&message) {
                     return Ok(Err(failure));
                 }
-                if !store.enqueue_coordination(&message, &delivery, &grant.run_id)? {
+                let stored = if route == crate::store::Route::Team {
+                    store.enqueue_team(&message, &delivery, &grant.run_id)?
+                } else {
+                    store.enqueue_coordination(&message, &delivery, &grant.run_id)?
+                };
+                if !stored {
                     return Ok(Err(AgentFailure::new(
                         AgentErrorCode::StaleRequest,
                         "This coordination request already has a delivery",
                     )));
                 }
-                let (delivery_reason, next_action) =
-                    store.admission_hint(&target, &delivery, policy, queued_assignment)?;
+                let (delivery_reason, next_action) = store.admission_hint_for_route(
+                    &target,
+                    &delivery,
+                    effective_policy,
+                    queued_assignment,
+                    route,
+                )?;
                 let mut result = json!({
                     "sessionId": target,
                     "deliveryId": delivery,
@@ -228,7 +256,7 @@ impl AgentService {
     }
 }
 
-fn check_size(message: &AgentMessage) -> Result<(), AgentFailure> {
+pub(super) fn check_size(message: &AgentMessage) -> Result<(), AgentFailure> {
     let chars = agent_turn_text(std::slice::from_ref(message))
         .chars()
         .count();

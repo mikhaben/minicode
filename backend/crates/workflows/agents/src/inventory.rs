@@ -272,7 +272,7 @@ impl AgentService {
         let (id, project_id) = (value.session.id.clone(), value.project_id.clone());
         let read = value.clone();
         let viewer = viewer.to_owned();
-        let (project_cwd, created, turn, work) =
+        let (project_cwd, created, turn, work, team) =
             SessionStore::read(self.sessions.store(), move |conn| {
                 let project = SessionStore::project(conn, &project_id)?;
                 let agents = AgentStore::new(conn);
@@ -280,7 +280,8 @@ impl AgentService {
                 let turn = agents.latest_turn(&id)?;
                 let work =
                     agents.work_status(&read, session_needs_input(&read.session), &viewer)?;
-                Ok((project.cwd, created, turn, work))
+                let team = agents.team_name(&id)?;
+                Ok((project.cwd, created, turn, work, team))
             })
             .await
             .map_err(|error| from_backend(error.into()))?;
@@ -323,6 +324,9 @@ impl AgentService {
         }
         if let Some(parent) = created.and_then(|created| created.parent_id) {
             described["parentId"] = json!(parent);
+        }
+        if let Some(team_name) = team {
+            described["team"] = json!(team_name);
         }
         if let Some(run) = &value.run_id {
             described["turnId"] = json!(run);
