@@ -6,6 +6,7 @@ use rusqlite::{OptionalExtension, params};
 use serde_json::{Value, json};
 
 use super::deliveries::BatchMeta;
+use super::status::ChildrenStatus;
 use super::{AgentStore, BatchKind, BatchState, ReportBatch, Route};
 
 pub(crate) const TEAM_NAME_BYTES: usize = 64;
@@ -375,8 +376,10 @@ impl AgentStore<'_> {
                 is_parent: true,
                 members: members.clone(),
             };
-            let handoffs =
-                self.team_batches_for(parent_id, &[scope], None, TEAM_HANDOFFS_LIST_LIMIT)?;
+            let mut handoffs =
+                self.team_batches_for(parent_id, &[scope], None, TEAM_HANDOFFS_LIST_LIMIT + 1)?;
+            let has_earlier = handoffs.len() > TEAM_HANDOFFS_LIST_LIMIT;
+            handoffs.truncate(TEAM_HANDOFFS_LIST_LIMIT);
             let pending = handoffs
                 .iter()
                 .filter(|item| {
@@ -390,7 +393,11 @@ impl AgentStore<'_> {
                 "team": team,
                 "liveMembers": members.len(),
                 "overlapCount": overlaps.len(),
-                "pendingHandoffs": pending,
+                "recentHandoffs": {
+                    "pending": pending,
+                    "checked": handoffs.len(),
+                    "hasEarlier": has_earlier,
+                },
             }));
         }
         Ok(out)
@@ -521,6 +528,13 @@ impl AgentStore<'_> {
                 || self.has_own_pending_routable_batch(session_id)?
             {
                 return Ok(("queued", "queued_report"));
+            }
+            match self.descendants_status(session_id, true)? {
+                ChildrenStatus::Running => return Ok(("waiting_for_children", "children_running")),
+                ChildrenStatus::Unsettled => {
+                    return Ok(("waiting_for_children", "children_unsettled"));
+                }
+                ChildrenStatus::None => {}
             }
             if snap.background_tasks > 0 {
                 return Ok(("background", "background_commands"));

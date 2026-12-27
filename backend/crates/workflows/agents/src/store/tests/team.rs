@@ -161,6 +161,25 @@ fn nested_owner_who_is_also_a_member_keeps_same_name_groups_separate_and_hides_p
         "{serialized}"
     );
     assert!(serialized.contains("req-peer"), "{serialized}");
+
+    conn.execute(
+        "UPDATE sessions SET status = 'running' WHERE id = 'sub_a'",
+        [],
+    )
+    .unwrap();
+    let peer = store
+        .team_groups_for("peer", AgentMode::Own, None)
+        .unwrap()
+        .unwrap();
+    let lead = peer[0]["members"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|member| member["sessionId"] == "lead")
+        .unwrap();
+    assert_eq!(lead["workState"], "waiting_for_children");
+    assert_eq!(lead["workReason"], "children_running");
+    assert!(!lead.to_string().contains("sub_a"));
 }
 
 #[test]
@@ -325,4 +344,20 @@ fn handoff_survives_behind_heavy_unrelated_team_traffic() {
     assert_eq!(messages.len(), 1);
     assert_eq!(messages[0]["deliveryId"], "team:a:real-1");
     assert_eq!(messages[0]["body"], "Important core handoff");
+
+    let summary = store.parent_teams_summary("parent").unwrap();
+    assert_eq!(summary[0]["recentHandoffs"]["pending"], 1);
+    assert_eq!(summary[0]["recentHandoffs"]["hasEarlier"], false);
+    set_team_attr(&conn, "noise_a", "team", "core");
+    set_team_attr(&conn, "noise_b", "team", "core");
+    conn.execute(
+        "UPDATE agent_batches SET state = 'accepted' WHERE target_id = 'noise_a'",
+        [],
+    )
+    .unwrap();
+    let summary = store.parent_teams_summary("parent").unwrap();
+    assert_eq!(summary[0]["recentHandoffs"]["pending"], 0);
+    assert_eq!(summary[0]["recentHandoffs"]["hasEarlier"], true);
+    assert_eq!(summary[0]["recentHandoffs"]["checked"], 20);
+    assert!(summary[0].get("pendingHandoffs").is_none());
 }
