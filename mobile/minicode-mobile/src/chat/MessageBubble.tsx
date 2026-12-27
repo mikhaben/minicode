@@ -13,7 +13,7 @@ export function MessageBubble({ incoming = false, pending = false, children }: {
     ? [styles.bubble, incoming ? styles.incoming : styles.trailing, styles.pending]
     : [styles.bubble, incoming ? styles.incoming : styles.own];
   return <View testID={incoming ? 'incoming-bubble' : 'user-bubble'} style={bubble}>
-    {incoming && !pending && <View pointerEvents="none" style={styles.tint} />}
+    {incoming && <View pointerEvents="none" style={[styles.tint, pending && styles.pendingTint]} />}
     {children}
   </View>;
 }
@@ -24,6 +24,7 @@ const makeStyles = (theme: ThemeTokens) => StyleSheet.create({
   own: { backgroundColor: theme.accentSoft, borderBottomRightRadius: radius.xs },
   incoming: { borderTopLeftRadius: radius.xs },
   tint: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderRadius: radius.xl, borderTopLeftRadius: radius.xs, backgroundColor: theme.linkTint },
+  pendingTint: { opacity: 0.45 },
   trailing: { borderBottomRightRadius: radius.xs },
-  pending: { borderStyle: 'dashed', borderWidth: 1, borderColor: theme.strokeControl, paddingVertical: 8, paddingHorizontal: 14 },
+  pending: { borderStyle: 'dashed', borderWidth: 1, borderColor: theme.strokeStrong, paddingVertical: 8, paddingHorizontal: 14 },
 });

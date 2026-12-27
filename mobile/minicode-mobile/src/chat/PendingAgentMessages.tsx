@@ -56,7 +56,7 @@ export function PendingAgentMessages({ queue, reports, state, value }: {
   </View>;
 }
 
-export function PendingAgentDiscard({ id, uncertain }: AgentQueueControl) {
+export function PendingAgentDiscard({ id, uncertain, showLabel = true }: AgentQueueControl & { showLabel?: boolean }) {
   const styles = useStyles(makeStyles);
   const { machineKey, sessionId } = useChat();
   const { client } = useClient();
@@ -65,7 +65,7 @@ export function PendingAgentDiscard({ id, uncertain }: AgentQueueControl) {
     void client.execute(operationKey(machineKey, `queue.remove:${sessionId}:${id}`), 'sessions.queue.remove', { sessionId, queueId: id }, { machine: machineKey });
   };
   return <View style={styles.discard}>
-    {uncertain && <Text style={styles.tag}>Delivery uncertain</Text>}
+    {uncertain && showLabel && <Text style={styles.tag}>Delivery uncertain</Text>}
     <Pressable accessibilityRole="button" accessibilityLabel="Discard" accessibilityState={{ disabled: !online }} disabled={!online} hitSlop={8} onPress={discard}>
       <Text style={[styles.action, !online && styles.disabled]}>Discard</Text>
     </Pressable>

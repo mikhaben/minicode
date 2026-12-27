@@ -1,13 +1,14 @@
 use super::*;
 use crate::transcript::{
-    has_pending_agent_messages, is_incoming_message, queued_bubble_id, sticky_note_delivery_id,
+    PendingAgentState, has_pending_agent_messages, is_incoming_message, queued_bubble_id,
+    sticky_note_delivery_id,
 };
 use gpui::Pixels;
 use minicode_app_client::rules::{
     agent_rows::report_status,
     session_turns::{is_agent_steer, is_report},
 };
-use minicode_connection::minicode_protocol::sessions::{AgentMessage, QueueStatus};
+use minicode_connection::minicode_protocol::sessions::{AgentMessage, DeliveryPolicy, QueueStatus};
 use minicode_ui::markdown::Markdown;
 use minicode_ui::type_scale::{PX_12, PX_14, TypeScaled};
 use std::cell::Cell;
@@ -86,6 +87,18 @@ impl SessionView {
             let has_non_incoming_report = shown.iter().any(|(_, envelope)| {
                 !is_incoming_message(envelope) && sticky_note_delivery_id(envelope).is_none()
             });
+            let has_incoming_packet = shown.iter().any(|(_, envelope)| {
+                sticky_note_delivery_id(envelope).is_none() && is_incoming_message(envelope)
+            });
+            let queued_state = if uncertain {
+                PendingAgentState::Uncertain
+            } else if paused && !steering {
+                PendingAgentState::Paused
+            } else if !steering {
+                PendingAgentState::Queued
+            } else {
+                PendingAgentState::AwaitingAcceptance
+            };
             let discardable = uncertain || (paused && !steering);
             let has_sticky_answer = shown
                 .iter()
@@ -100,8 +113,12 @@ impl SessionView {
                 }
                 let message_id = queued_bubble_id(&id, index, envelope);
                 rendered_items.push(if is_incoming_message(envelope) {
-                    self.transcript
-                        .pending_agent_message(&message_id, envelope, &paint)
+                    self.transcript.pending_agent_message(
+                        &message_id,
+                        envelope,
+                        queued_state,
+                        &paint,
+                    )
                 } else {
                     self.pending_agent_envelope(&message_id, envelope, !steering, look, window, cx)
                 });
@@ -131,7 +148,9 @@ impl SessionView {
                     .px(px(16.))
                     .text_step(PX_12)
                     .text_color(theme.text_tertiary)
-                    .when(uncertain, |row| row.child("Delivery uncertain"))
+                    .when(uncertain && !has_incoming_packet, |row| {
+                        row.child("Delivery uncertain")
+                    })
                     .child(
                         crate::notice::cards::button(
                             format!("discard-pending-agent-{id}"),
@@ -174,9 +193,19 @@ impl SessionView {
                     if !is_incoming_message(message) {
                         return None;
                     }
+                    let state = if message.policy == Some(DeliveryPolicy::Passive) {
+                        PendingAgentState::Queued
+                    } else if paused {
+                        PendingAgentState::Paused
+                    } else if host.session.busy {
+                        PendingAgentState::AwaitingAcceptance
+                    } else {
+                        PendingAgentState::Queued
+                    };
                     Some(self.transcript.pending_agent_message(
                         &format!("agent-message:{delivery}"),
                         message,
+                        state,
                         &paint,
                     ))
                 }),
@@ -561,8 +590,32 @@ mod tests {
         let ghost = "bubble-agent-message:finding-pending";
         assert!(cx.debug_bounds(ghost).is_some());
         assert!(
+            cx.debug_bounds("agent-message:finding-pending-status")
+                .is_some()
+        );
+        assert!(
             cx.debug_bounds("bubble-agent-message:question-pending")
                 .is_some()
+        );
+        assert!(
+            cx.debug_bounds("agent-message:question-pending-status")
+                .is_some()
+        );
+        cx.simulate_a11y_activation();
+        cx.update(|window, _| window.refresh());
+        cx.run_until_parked();
+        let tree = cx
+            .update(|window, _| minicode_ui::a11y::Tree::read(window))
+            .expect("reader tree");
+        assert!(
+            tree.controls()
+                .iter()
+                .any(|c| c.role == "Status" && c.name == "Queued for next turn")
+        );
+        assert!(
+            tree.controls()
+                .iter()
+                .any(|c| c.role == "Status" && c.name == "Paused")
         );
         assert!(cx.debug_bounds("discard-pending-agent-finding").is_none());
         assert!(cx.debug_bounds("resume-backend-queue").is_none());
@@ -581,6 +634,17 @@ mod tests {
         });
         minicode_launch::testing::render_frame(cx);
         assert!(cx.debug_bounds(ghost).is_some());
+        let uncertain_tree = cx
+            .update(|window, _| minicode_ui::a11y::Tree::read(window))
+            .expect("reader tree");
+        assert_eq!(
+            uncertain_tree
+                .controls()
+                .iter()
+                .filter(|c| c.role == "Status" && c.name == "Delivery uncertain")
+                .count(),
+            1
+        );
         assert!(
             cx.debug_bounds("discard-pending-agent-real-queue")
                 .is_some()
@@ -615,6 +679,10 @@ mod tests {
         });
         minicode_launch::testing::render_frame(cx);
         assert!(cx.debug_bounds(ghost).is_none());
+        assert!(
+            cx.debug_bounds("agent-message:finding-pending-status")
+                .is_none()
+        );
         assert!(
             cx.debug_bounds("discard-pending-agent-real-queue")
                 .is_none()

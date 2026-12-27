@@ -2,6 +2,57 @@ use super::*;
 use minicode_app_client::rules::labels::session_display_title;
 use minicode_app_client::rules::session_turns::{is_report, sent_turn};
 use minicode_connection::minicode_protocol::sessions::{Coordination, TurnState};
+use minicode_ui::type_scale::{PX_11, TypeScaled};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum PendingAgentState {
+    Uncertain,
+    Paused,
+    Queued,
+    AwaitingAcceptance,
+}
+
+pub(super) fn bubble_surface(
+    from_agent: bool,
+    ghost: bool,
+    tinted: bool,
+    pending: f32,
+    theme: &Theme,
+) -> (gpui::Hsla, gpui::Hsla) {
+    let stroke = if from_agent && ghost {
+        theme.stroke_strong
+    } else if tinted {
+        theme.accent_line
+    } else {
+        theme.stroke_control
+    };
+    let fill = if from_agent && ghost {
+        theme.link_tint.opacity(0.35)
+    } else if from_agent {
+        theme.link_tint
+    } else if tinted {
+        theme.accent_soft
+    } else {
+        theme.fill_control
+    }
+    .opacity(if from_agent && ghost {
+        1.
+    } else {
+        1. - pending
+    });
+    (stroke, fill)
+}
+
+impl PendingAgentState {
+    pub(crate) fn label(self) -> &'static str {
+        match self {
+            Self::Uncertain => "Delivery uncertain",
+            Self::Paused => "Paused",
+            Self::Queued => "Queued for next turn",
+            Self::AwaitingAcceptance => "Awaiting acceptance",
+        }
+    }
+}
 
 pub(crate) fn is_incoming_message(message: &AgentMessage) -> bool {
     message.automation.is_none()
@@ -131,10 +182,11 @@ impl Transcript {
         &self,
         id: &str,
         message: &AgentMessage,
+        state: PendingAgentState,
         paint: &Paint,
     ) -> AnyElement {
         let turn = sent_turn(id, "", Vec::new(), None);
-        self.user_bubble(&turn, paint, Some(message), id, true)
+        self.user_bubble(&turn, paint, Some(message), id, Some(state))
     }
 
     fn sticky_answer(&self, note_id: &str, paint: &Paint) -> Option<AnyElement> {
@@ -175,7 +227,7 @@ impl Transcript {
         if !messages.iter().any(|message| {
             is_incoming_message(message) || sticky_note_delivery_id(message).is_some()
         }) {
-            return self.user_bubble(turn, paint, None, &turn.id, false);
+            return self.user_bubble(turn, paint, None, &turn.id, None);
         }
 
         let mut seen = HashSet::new();
@@ -205,13 +257,56 @@ impl Transcript {
                         .as_ref()
                         .is_some_and(|turn| turn.state == TurnState::Submitted));
             let pending = !acknowledged(block) && (message.delivery_id.is_some() || legacy_pending);
-            Some(self.user_bubble(turn, paint, Some(message), &id, pending))
+            let pending_state = pending.then_some(PendingAgentState::AwaitingAcceptance);
+            Some(self.user_bubble(turn, paint, Some(message), &id, pending_state))
         });
         div()
             .flex()
             .flex_col()
             .min_w_0()
             .children(rows)
+            .into_any_element()
+    }
+
+    pub(super) fn sender_header(
+        &self,
+        id: &str,
+        sender_id: &str,
+        automation: Option<(&AutomationSender, bool)>,
+        pending_state: Option<PendingAgentState>,
+        paint: &Paint,
+    ) -> AnyElement {
+        let sender = self.sender_line(id, sender_id, automation, paint);
+        let Some(state) = pending_state else {
+            return sender;
+        };
+        let theme = paint.theme;
+        let selector = format!("{id}-pending-status");
+        let label = state.label();
+        let color = if state == PendingAgentState::Uncertain {
+            theme.needs
+        } else {
+            theme.text_tertiary
+        };
+        div()
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .gap(px(8.))
+            .max_w_full()
+            .min_w_0()
+            .child(sender)
+            .child(
+                div()
+                    .id(SharedString::from(selector.clone()))
+                    .debug_selector(move || selector.clone())
+                    .named(Role::Status, label)
+                    .whitespace_nowrap()
+                    .text_step(PX_11)
+                    .font_weight(FontWeight::MEDIUM)
+                    .text_color(color)
+                    .child(label),
+            )
             .into_any_element()
     }
 

@@ -552,3 +552,141 @@ test.each(['', 'Typing here'])("discarding the user's own uncertain message with
     expect(screen.queryByRole('button', { name: 'Remove notes.txt' })).toBeNull();
   } else expect(screen.getByRole('button', { name: 'Remove notes.txt' })).toBeTruthy();
 });
+
+test('pending agent packets show truthful state alongside sender and clear once accepted', async () => {
+  const passive: AgentMessage = {
+    version: 1, kind: 'notice', coordination: 'finding', policy: 'passive',
+    from: 'agent-token-fixer', to: 'agent-parent', deliveryId: 'passive-1', body: 'Passive report.',
+  };
+  const queuedNext: AgentMessage = {
+    version: 1, kind: 'message', coordination: 'finding',
+    from: 'agent-token-fixer', to: 'agent-parent', deliveryId: 'queued-1', body: 'Queued for later.',
+  };
+  const steering: AgentMessage = {
+    version: 1, kind: 'message', coordination: 'finding',
+    from: 'agent-token-fixer', to: 'agent-parent', deliveryId: 'steer-1', body: 'Steering now.',
+  };
+  const pausedMsg: AgentMessage = {
+    version: 1, kind: 'message', coordination: 'finding',
+    from: 'agent-token-fixer', to: 'agent-parent', deliveryId: 'paused-1', body: 'Paused report.',
+  };
+  const base = parent(false);
+  const runningState: HostSession = {
+    ...base,
+    projectId: 'project-atlas',
+    session: {
+      ...base.session,
+      id: 'agent-parent',
+      busy: true,
+      queueStatus: 'active',
+      queuedMessages: [
+        { id: 'q-next', text: 'raw', followUp: 'queue', agentMessages: [queuedNext] },
+        { id: 'q-steer', text: 'raw', followUp: 'steer', agentMessages: [steering] },
+      ],
+      pendingAgentMessages: [passive],
+    },
+  };
+  const world = await launchChat({ 'agent-parent': () => runningState }, { scenario: 'agents' });
+  await world.openChat('agent-parent', 'project-atlas');
+
+  expect(within(transcript().getByTestId('agent-message:passive-1')).getByText('Queued for next turn')).toBeOnTheScreen();
+  expect(within(transcript().getByTestId('agent-message:queued-1')).getByText('Queued for next turn')).toBeOnTheScreen();
+  expect(within(transcript().getByTestId('agent-message:steer-1')).getByText('Awaiting acceptance')).toBeOnTheScreen();
+
+  const pausedState: HostSession = {
+    ...runningState,
+    revision: 2,
+    status: 'idle',
+    runId: null,
+    session: {
+      ...runningState.session,
+      busy: false,
+      queueStatus: 'paused',
+      queuedMessages: [{ id: 'q-paused', text: 'raw', followUp: 'queue', agentMessages: [pausedMsg] }],
+      pendingAgentMessages: [passive],
+    },
+  };
+  await act(async () => { world.resnapshot(pausedState, '2'); });
+  await settle(world.scheduler);
+
+  expect(within(transcript().getByTestId('agent-message:paused-1')).getByText('Paused')).toBeOnTheScreen();
+  expect(within(transcript().getByTestId('agent-message:passive-1')).getByText('Queued for next turn')).toBeOnTheScreen();
+
+  const acceptedState: HostSession = {
+    ...pausedState,
+    revision: 3,
+    session: {
+      ...pausedState.session,
+      queueStatus: 'active',
+      queuedMessages: [],
+      pendingAgentMessages: [],
+      blocks: [
+        ...pausedState.session.blocks!,
+        { id: 'accepted-passive', role: 'user', text: 'raw', acceptedAt: 5000, agentMessages: [passive] },
+      ],
+    },
+  };
+  await act(async () => { world.resnapshot(acceptedState, '3'); });
+  await settle(world.scheduler);
+
+  const acceptedRow = transcript().getByTestId('agent-message:passive-1');
+  expect(within(acceptedRow).queryByTestId('pending-agent-status')).toBeNull();
+  expect(within(acceptedRow).queryByText('Queued for next turn')).toBeNull();
+});
+
+test('an unacknowledged block yields to a queued uncertain copy and to a later accepted duplicate', async () => {
+  const finding: AgentMessage = {
+    version: 1, kind: 'notice', coordination: 'finding',
+    from: 'agent-token-fixer', to: 'agent-parent', deliveryId: 'dup-delivery', body: 'Duplicate delivery check.',
+  };
+  const base = parent(false);
+  const uncertainState: HostSession = {
+    ...base,
+    projectId: 'project-atlas',
+    status: 'idle',
+    runId: null,
+    session: {
+      ...base.session,
+      id: 'agent-parent',
+      busy: false,
+      queueStatus: 'paused',
+      uncertainQueueIds: ['q-uncertain'],
+      blocks: [
+        ...base.session.blocks!,
+        { id: 'unacked-block', role: 'user', text: 'raw', dispatchedAt: 1500, agentMessages: [finding] },
+      ],
+      queuedMessages: [
+        { id: 'q-uncertain', text: 'raw', agentMessages: [finding] },
+      ],
+      pendingAgentMessages: [finding],
+    },
+  };
+  const world = await launchChat({ 'agent-parent': () => uncertainState }, { scenario: 'agents' });
+  await world.openChat('agent-parent', 'project-atlas');
+
+  expect(transcript().getAllByText('Duplicate delivery check.')).toHaveLength(1);
+  const row = transcript().getByTestId('agent-message:dup-delivery');
+  expect(within(row).getByText('Delivery uncertain')).toBeOnTheScreen();
+  expect(transcript().getAllByText('Delivery uncertain')).toHaveLength(1);
+  expect(transcript().getByRole('button', { name: 'Discard' })).toBeOnTheScreen();
+
+  const acceptedState: HostSession = {
+    ...uncertainState,
+    revision: 2,
+    session: {
+      ...uncertainState.session,
+      blocks: [
+        ...uncertainState.session.blocks!,
+        { id: 'accepted-block', role: 'user', text: 'raw', acceptedAt: 2500, agentMessages: [finding] },
+      ],
+    },
+  };
+  await act(async () => { world.resnapshot(acceptedState, '2'); });
+  await settle(world.scheduler);
+
+  expect(transcript().getAllByText('Duplicate delivery check.')).toHaveLength(1);
+  const acceptedRow = transcript().getByTestId('agent-message:dup-delivery');
+  expect(StyleSheet.flatten(within(acceptedRow).getByTestId('incoming-bubble').props.style).borderStyle).toBeUndefined();
+  expect(within(acceptedRow).queryByTestId('pending-agent-status')).toBeNull();
+  expect(transcript().queryByRole('button', { name: 'Discard' })).toBeNull();
+});
