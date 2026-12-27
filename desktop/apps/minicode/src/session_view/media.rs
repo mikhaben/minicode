@@ -320,16 +320,16 @@ impl SessionView {
         cx.notify();
     }
 
-    pub(super) fn play_file(
-        &self,
+    pub(super) fn play_file_for(
+        view: gpui::WeakEntity<Self>,
+        machine: &Machine,
         file: &minicode_ui::draft_files::DraftFile,
-        cx: &mut Context<Self>,
+        cx: &mut App,
     ) {
-        let view = cx.weak_entity();
         let failed: crate::video::Failed = Rc::new(move |reason, cx| {
             let _ = view.update(cx, |view, cx| view.problem(reason, cx));
         });
-        crate::video::play_file(file, &self.machine, failed, cx);
+        crate::video::play_file(file, machine, failed, cx);
     }
 
     pub(crate) fn close_viewer(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -356,5 +356,127 @@ impl SessionView {
             });
         }));
         cx.notify();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use minicode_connection::machines::{MachineId, Machines};
+    use minicode_connection::minicode_protocol::sessions::{Attachment, AttachmentKind};
+    use minicode_theme::{DEFAULT_APPEARANCE, derive_theme};
+    use minicode_ui::draft_files::DraftFile;
+
+    use super::*;
+
+    #[gpui::test]
+    fn remote_mkv_play_via_real_reply_actions_reports_unsupported_without_double_lease_panic(
+        cx: &mut gpui::TestAppContext,
+    ) {
+        let theme = derive_theme(&DEFAULT_APPEARANCE);
+        cx.update(|cx| {
+            minicode_ui::field::bind_keys(cx);
+            cx.set_global(minicode_ui::FieldColors::minicode(&theme));
+            cx.set_global(theme);
+        });
+        let runtime = minicode_connection::runtime().expect("runtime");
+        let machines =
+            cx.new(|_| Machines::new(runtime.handle().clone(), crate::app::client_options()));
+        let machine = Machine {
+            machines,
+            id: MachineId("remote-box".into()),
+        };
+        let (view, cx) = cx.add_window_view(|_, cx| {
+            let composer = cx.new(|cx| Composer::new(None, false, machine.clone(), cx));
+            SessionView::new(
+                DraftKey {
+                    environment_id: "remote-box".into(),
+                    session_id: "s-remote".into(),
+                },
+                "s-remote".into(),
+                composer,
+                machine.clone(),
+                Rc::new(Clock::system()),
+                cx,
+            )
+        });
+        cx.run_until_parked();
+        view.update(cx, |view, cx| {
+            let data = serde_json::from_value(serde_json::json!({
+                "kind": "snapshot",
+                "value": {
+                    "projectId": "p1",
+                    "app": "minicode",
+                    "revision": 1,
+                    "status": "idle",
+                    "createdAt": 1,
+                    "updatedAt": 1,
+                    "session": {
+                        "id": "s-remote",
+                        "harness": "claude",
+                        "model": "claude:opus",
+                        "modelSettings": {},
+                        "runtimeMode": "supervised",
+                        "title": "Remote",
+                        "cwd": "/srv/p1",
+                        "blocks": []
+                    }
+                }
+            }))
+            .expect("synthetic remote session");
+            view.step(
+                Ok(Step::Snapshot {
+                    data,
+                    cursor: "1".into(),
+                }),
+                cx,
+            );
+        });
+        cx.run_until_parked();
+
+        let mkv = DraftFile::from_attachment(Attachment {
+            blob_id: None,
+            path: Some("/srv/demo.mkv".into()),
+            name: "demo.mkv".into(),
+            mime_type: "video/x-matroska".into(),
+            kind: AttachmentKind::File,
+            size: 40 * 1024 * 1024,
+            origin: None,
+        });
+        assert!(mkv.opens_as_video());
+
+        let play_file = view
+            .update(cx, |view, cx| view.reply_actions(cx).play_file)
+            .expect("SessionView play_file callback");
+        cx.update(|window, cx| play_file(&mkv, window, cx));
+        cx.run_until_parked();
+
+        let notice = view
+            .update(cx, |view, cx| view.notice(cx))
+            .expect("unsupported remote .mkv raises visible SessionView notice");
+        assert!(
+            notice.text.contains("demo.mkv") && notice.text.contains("isn’t a supported video"),
+            "unexpected notice: {}",
+            notice.text
+        );
+
+        let unavailable = DraftFile::from_attachment(Attachment {
+            blob_id: None,
+            path: None,
+            name: "missing.mov".into(),
+            mime_type: "video/quicktime".into(),
+            kind: AttachmentKind::File,
+            size: 1024,
+            origin: None,
+        });
+        cx.update(|window, cx| play_file(&unavailable, window, cx));
+        cx.run_until_parked();
+        let notice = view
+            .update(cx, |view, cx| view.notice(cx))
+            .expect("unavailable attachment raises visible notice");
+        assert!(
+            notice.text.contains("missing.mov"),
+            "unexpected notice: {}",
+            notice.text
+        );
     }
 }

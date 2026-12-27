@@ -96,6 +96,44 @@ fn a_subagent_tab_names_its_model_from_the_projects_catalog(cx: &mut gpui::TestA
     });
 }
 
+#[gpui::test]
+fn remote_mkv_play_via_real_subagent_tab_callback_reports_error_without_double_lease_panic(
+    cx: &mut gpui::TestAppContext,
+) {
+    use minicode_connection::minicode_protocol::sessions::{Attachment, AttachmentKind};
+    use minicode_ui::draft_files::DraftFile;
+
+    let value = host(json!([agent("n1", "running_steer")]));
+    let runtime = minicode_connection::runtime().expect("runtime");
+    let mut remote_source = source(Some("n1"), "g1");
+    remote_source.env = Some("remote-box".into());
+    let (tab, cx) = mounted(remote_source, Some(value), &runtime, cx);
+
+    let mkv = DraftFile::from_attachment(Attachment {
+        blob_id: None,
+        path: Some("/srv/demo.mkv".into()),
+        name: "demo.mkv".into(),
+        mime_type: "video/x-matroska".into(),
+        kind: AttachmentKind::File,
+        size: 40 * 1024 * 1024,
+        origin: None,
+    });
+    assert!(mkv.opens_as_video());
+
+    let play_file = tab
+        .update(cx, |tab, cx| tab.reply_actions(cx).play_file)
+        .expect("SubagentTab play_file callback");
+    cx.update(|window, cx| play_file(&mkv, window, cx));
+    cx.run_until_parked();
+
+    let error = tab.read_with(cx, |tab, _| tab.error.clone());
+    let message = error.expect("unsupported remote .mkv sets SubagentTab error");
+    assert!(
+        message.contains("demo.mkv") && message.contains("isn’t a supported video"),
+        "unexpected subagent error: {message}"
+    );
+}
+
 #[test]
 fn a_sent_control_unlocks_once_its_operation_lands_or_the_run_moves_on() {
     let agent: NativeAgent =

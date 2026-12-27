@@ -690,3 +690,63 @@ test('an unacknowledged block yields to a queued uncertain copy and to a later a
   expect(within(acceptedRow).queryByTestId('pending-agent-status')).toBeNull();
   expect(transcript().queryByRole('button', { name: 'Discard' })).toBeNull();
 });
+
+test('terminal unknown passive reports show Delivery uncertain and turn settlement invalidates awaiting cache', async () => {
+  const passiveFinding: AgentMessage = {
+    version: 1, kind: 'notice', coordination: 'finding', policy: 'passive',
+    from: 'agent-token-fixer', to: 'agent-parent', deliveryId: 'passive-unknown', body: 'Passive finding on unknown admission.',
+  };
+  const liveSteer: AgentMessage = {
+    version: 1, kind: 'message', coordination: 'finding',
+    from: 'agent-token-fixer', to: 'agent-parent', deliveryId: 'steer-settled-unacked', body: 'Steer whose host turn later settled.',
+  };
+  const base = parent(false);
+  const runningState: HostSession = {
+    ...base,
+    projectId: 'project-atlas',
+    status: 'running',
+    runId: 'first',
+    session: {
+      ...base.session,
+      id: 'agent-parent',
+      busy: true,
+      queuedMessages: [],
+      pendingAgentMessages: [],
+      blocks: [
+        { id: 'ask', role: 'user', text: 'Start research', startedAt: 1000, turn: { runId: 'first', state: 'running', dispatchedAt: 1000, acceptedAt: 1000 } },
+        { id: 'steer-live', role: 'user', text: 'raw', dispatchedAt: 1500, actor: { kind: 'agent', sessionId: 'agent-token-fixer' }, agentMessages: [liveSteer] },
+      ],
+    },
+  };
+  const world = await launchChat({ 'agent-parent': () => runningState }, { scenario: 'agents' });
+  await world.openChat('agent-parent', 'project-atlas');
+
+  expect(within(transcript().getByTestId('agent-message:steer-settled-unacked')).getByText('Awaiting acceptance')).toBeOnTheScreen();
+
+  const settledUnknownState: HostSession = {
+    ...runningState,
+    revision: 2,
+    status: 'idle',
+    runId: null,
+    session: {
+      ...runningState.session,
+      busy: false,
+      blocks: [
+        { id: 'ask', role: 'user', text: 'Start research', startedAt: 1000, turn: { runId: 'first', state: 'failed', error: 'unknown admission', dispatchedAt: 1000 } },
+        { id: 'first:context', role: 'user', text: 'raw', dispatchedAt: 1200, actor: { kind: 'agent', sessionId: 'agent-token-fixer' }, agentMessages: [passiveFinding] },
+        runningState.session.blocks![1]!,
+      ],
+    },
+  };
+  await act(async () => { world.resnapshot(settledUnknownState, '2'); });
+  await settle(world.scheduler);
+
+  const passiveRow = transcript().getByTestId('agent-message:passive-unknown');
+  expect(within(passiveRow).getByText('Delivery uncertain')).toBeOnTheScreen();
+  expect(within(passiveRow).queryByText('Awaiting acceptance')).toBeNull();
+  expect(within(passiveRow).getByTestId('incoming-bubble')).toHaveStyle({ borderStyle: 'dashed' });
+
+  const steerRow = transcript().getByTestId('agent-message:steer-settled-unacked');
+  expect(within(steerRow).getByText('Delivery uncertain')).toBeOnTheScreen();
+  expect(within(steerRow).queryByText('Awaiting acceptance')).toBeNull();
+});

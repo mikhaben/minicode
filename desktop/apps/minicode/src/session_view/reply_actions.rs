@@ -160,8 +160,9 @@ impl SessionView {
             open_photo,
             play_file: Some(Rc::new({
                 let view = view.clone();
+                let machine = self.machine.clone();
                 move |file, _, cx| {
-                    let _ = view.update(cx, |view, cx| view.play_file(file, cx));
+                    SessionView::play_file_for(view.clone(), &machine, file, cx);
                 }
             })),
             open_session: session_link(SessionEvent::OpenSession),

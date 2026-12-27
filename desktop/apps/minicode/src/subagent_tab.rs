@@ -772,18 +772,16 @@ impl SubagentTab {
             }),
             play_file: Some(Rc::new({
                 let tab = tab.clone();
+                let machine = self.machine.clone();
                 move |file, _, cx| {
-                    let _ = tab.update(cx, |tab, cx| {
-                        let machine = tab.machine.clone();
-                        let tab = cx.weak_entity();
-                        let failed: crate::video::Failed = Rc::new(move |reason, cx| {
-                            let _ = tab.update(cx, |tab, cx| {
-                                tab.error = Some(reason);
-                                cx.notify();
-                            });
+                    let tab = tab.clone();
+                    let failed: crate::video::Failed = Rc::new(move |reason, cx| {
+                        let _ = tab.update(cx, |tab, cx| {
+                            tab.error = Some(reason);
+                            cx.notify();
                         });
-                        crate::video::play_file(file, &machine, failed, cx);
                     });
+                    crate::video::play_file(file, &machine, failed, cx);
                 }
             })),
             open_subagent: None,

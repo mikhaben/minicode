@@ -78,13 +78,32 @@ impl Transcript {
         let mut parts = Vec::with_capacity(self.feed.rows().len());
         self.agent_deliveries.clear_blocks();
         self.sticky_delivery_rows.clear();
+        let mut owning_turn_terminal = !self.session_busy;
+        let mut next_uncertain = HashSet::new();
+        let mut user_rows: HashMap<String, usize> = HashMap::new();
         for (turn, view) in turns.iter().enumerate() {
             starts.push(parts.len());
             match view {
                 Turn::User(user) => {
                     let row = parts.len();
-                    self.agent_deliveries.add_block(&user.block);
-                    for message in &user.block.agent_messages {
+                    let block = &user.block;
+                    if let Some(record) = &block.turn {
+                        owning_turn_terminal = !matches!(
+                            record.state,
+                            minicode_connection::minicode_protocol::sessions::TurnState::Submitted
+                                | minicode_connection::minicode_protocol::sessions::TurnState::Running
+                        );
+                    } else if block.started_at.is_some() {
+                        owning_turn_terminal = !self.session_busy;
+                    }
+                    if !block.agent_messages.is_empty()
+                        && incoming::block_is_uncertain(block, owning_turn_terminal)
+                    {
+                        next_uncertain.insert(block.id.clone());
+                    }
+                    user_rows.insert(block.id.clone(), row);
+                    self.agent_deliveries.add_block(block);
+                    for message in &block.agent_messages {
                         if let Some(note_id) = sticky_note_delivery_id(message) {
                             self.sticky_delivery_rows.insert(note_id.to_owned(), row);
                         }
@@ -111,6 +130,11 @@ impl Transcript {
         self.row_parts = parts;
         let next = self.answered_note_rows(turns);
         let mut affected = HashSet::new();
+        for block_id in self.agent_deliveries.replace_uncertain(next_uncertain) {
+            if let Some(&row) = user_rows.get(&block_id) {
+                affected.insert(row);
+            }
+        }
         if self.answered_before_row != next {
             affected.extend(self.qa_affected_rows());
             self.answered_before_row = next;

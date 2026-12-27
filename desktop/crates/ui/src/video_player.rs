@@ -101,6 +101,10 @@ pub fn focus_open(key: &str, cx: &mut App) -> bool {
     }
 }
 
+fn defer_failure(failed: Failed, reason: String, cx: &mut App) {
+    cx.defer(move |cx| failed(reason, cx));
+}
+
 pub fn play(
     key: &str,
     name: &str,
@@ -124,7 +128,7 @@ pub fn play(
             move |cx| reported(CANT_PLAY.to_owned(), cx),
             cx,
         ) {
-            failed(format!("{CANT_PLAY} {error}"), cx);
+            defer_failure(failed, format!("{CANT_PLAY} {error}"), cx);
         }
     }
     #[cfg(not(target_os = "macos"))]
@@ -135,7 +139,8 @@ pub fn play(
                 if is_video_path(&path.to_string_lossy()) {
                     cx.open_with_system(path);
                 } else {
-                    failed(
+                    defer_failure(
+                        failed,
                         format!("{CANT_PLAY} Refused to open a non-video path externally."),
                         cx,
                     );
@@ -143,7 +148,11 @@ pub fn play(
             }
             VideoSource::Memory(_) | VideoSource::TempFile { .. } => {
                 let Some(cache) = cache_dir else {
-                    failed(format!("{CANT_PLAY} The app has no cache folder."), cx);
+                    defer_failure(
+                        failed,
+                        format!("{CANT_PLAY} The app has no cache folder."),
+                        cx,
+                    );
                     return;
                 };
                 clip_cache::open_cached(
@@ -451,7 +460,8 @@ pub fn play_remote_path(
         .file_name()
         .map_or_else(|| path.clone(), |n| n.to_string_lossy().into_owned());
     if !is_video_path(&path) {
-        failed(
+        defer_failure(
+            failed,
             format!("{CANT_PLAY} {name} isn’t a supported video file."),
             cx,
         );

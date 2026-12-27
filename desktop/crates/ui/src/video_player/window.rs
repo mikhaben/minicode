@@ -801,6 +801,52 @@ mod tests {
     }
 
     #[test]
+    fn active_temp_video_file_survives_second_download_and_serves_later_uncached_seek() {
+        use super::super::clip_cache::RemoteClipWriter;
+
+        let dir = tempfile::tempdir().expect("temp dir");
+        let size = (MAX_RANGE_CHUNK as usize) + 2048;
+        let mut data = vec![0x33u8; size];
+        data[0..12].copy_from_slice(b"\0\0\0\x18ftypisom");
+        data[size - 4..].copy_from_slice(b"SEEK");
+
+        let budget = (size as u64) + 1024;
+        let mut first = RemoteClipWriter::create_with_budget(
+            Some(dir.path()),
+            "video/mp4",
+            size as u64,
+            budget,
+            true,
+        )
+        .expect("first clip");
+        first.write_chunk(&data).expect("write first");
+        let (file, len) = first.commit().expect("commit first");
+        let video = Video {
+            source: VideoSource::TempFile { file, len },
+            mime: "video/mp4",
+            display_path: Some("remote://dev/clip.mp4".into()),
+            local_path: None,
+        };
+
+        let second_err =
+            RemoteClipWriter::create_with_budget(Some(dir.path()), "video/mp4", 4096, budget, true)
+                .err()
+                .expect("second clip past budget must reject instead of evicting active clip");
+        assert!(
+            second_err.contains("Close an open video player"),
+            "{second_err}"
+        );
+
+        let seek = respond_video(
+            &video,
+            "<p>",
+            &request("GET", "/clip", Some(&format!("bytes={}-", size - 4))),
+        );
+        assert_eq!(seek.status(), 206);
+        assert_eq!(seek.body().as_ref(), b"SEEK");
+    }
+
+    #[test]
     fn player_page_never_interpolates_file_path_and_blocks_other_routes() {
         let dir = tempfile::tempdir().expect("temp dir");
         let secret_path = dir.path().join("secret_<script>.mp4");

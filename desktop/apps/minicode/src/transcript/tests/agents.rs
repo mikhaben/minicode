@@ -206,3 +206,84 @@ fn a_grouped_coordination_turn_keeps_each_sender_and_copies_only_their_own_messa
     );
     assert!(cx.debug_bounds("bubble-user:batch").is_none());
 }
+
+#[gpui::test]
+fn terminal_unknown_passive_report_shows_delivery_uncertain_and_invalidates_when_turn_settles(
+    cx: &mut TestAppContext,
+) {
+    let passive_finding = json!({
+        "version": 1, "kind": "notice", "coordination": "finding", "policy": "passive",
+        "deliveryId": "passive-unknown", "from": "worker", "to": "s1",
+        "body": "Passive finding on unknown admission."
+    });
+    let live_steer = json!({
+        "version": 1, "kind": "message", "coordination": "finding",
+        "deliveryId": "steer-unacked", "from": "worker", "to": "s1",
+        "body": "In-flight steer before turn settles."
+    });
+    let running = session(json!([
+        {
+            "role": "user", "id": "u1", "text": "Run check", "startedAt": 1000,
+            "turn": { "runId": "run-1", "state": "running", "dispatchedAt": 1000, "acceptedAt": 1000 }
+        },
+        {
+            "role": "user", "id": "steer-live", "text": "raw", "dispatchedAt": 1500,
+            "actor": { "kind": "agent", "sessionId": "worker" },
+            "agentMessages": [live_steer]
+        }
+    ]));
+    let mut transcript = Transcript::default();
+    transcript.sync(&running);
+    let (host, view) = mount_host(transcript, cx);
+    view.simulate_a11y_activation();
+    view.update(|window, _| window.refresh());
+    view.run_until_parked();
+
+    let status_names = |view: &mut VisualTestContext| -> Vec<String> {
+        view.update(|window, _| {
+            minicode_ui::a11y::Tree::read(window)
+                .expect("a11y tree")
+                .controls()
+                .into_iter()
+                .filter(|control| control.role.eq_ignore_ascii_case("status"))
+                .map(|control| control.name)
+                .collect()
+        })
+    };
+    assert_eq!(
+        status_names(view),
+        vec!["Awaiting acceptance".to_owned()],
+        "in-flight unacknowledged steer on running turn stays Awaiting acceptance"
+    );
+
+    let settled_unknown = session(json!([
+        {
+            "role": "user", "id": "u1", "text": "Run check", "startedAt": 1000,
+            "turn": { "runId": "run-1", "state": "failed", "error": "unknown admission", "dispatchedAt": 1000 }
+        },
+        {
+            "role": "user", "id": "run-1:context", "text": "raw", "dispatchedAt": 1200,
+            "actor": { "kind": "agent", "sessionId": "worker" },
+            "agentMessages": [passive_finding]
+        },
+        {
+            "role": "user", "id": "steer-live", "text": "raw", "dispatchedAt": 1500,
+            "actor": { "kind": "agent", "sessionId": "worker" },
+            "agentMessages": [live_steer]
+        }
+    ]));
+    host.update(view, |host, cx| {
+        host.transcript.sync(&settled_unknown);
+        cx.notify();
+    });
+    view.update(|window, _| window.refresh());
+    view.run_until_parked();
+    assert_eq!(
+        status_names(view),
+        vec![
+            "Delivery uncertain".to_owned(),
+            "Delivery uncertain".to_owned(),
+        ],
+        "terminal unknown passive context block and settled unacked steer must show Delivery uncertain"
+    );
+}

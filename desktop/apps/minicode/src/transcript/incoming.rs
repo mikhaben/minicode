@@ -108,11 +108,22 @@ fn acknowledged(block: &UserBlock) -> bool {
             .is_some_and(|turn| turn.accepted_at.is_some())
 }
 
+pub(super) fn block_is_uncertain(block: &UserBlock, owning_turn_terminal: bool) -> bool {
+    if acknowledged(block) {
+        return false;
+    }
+    match &block.turn {
+        Some(turn) => !matches!(turn.state, TurnState::Submitted | TurnState::Running),
+        None => block.id.ends_with(":context") || owning_turn_terminal,
+    }
+}
+
 #[derive(Default)]
 pub(super) struct AgentDeliveries {
     blocks: HashMap<String, (String, bool)>,
     queued: HashSet<String>,
     pending_sticky: HashSet<String>,
+    uncertain_blocks: HashSet<String>,
 }
 
 impl AgentDeliveries {
@@ -143,6 +154,20 @@ impl AgentDeliveries {
 
     pub(super) fn clear_blocks(&mut self) {
         self.blocks.clear();
+    }
+
+    pub(super) fn replace_uncertain(&mut self, next: HashSet<String>) -> Vec<String> {
+        let changed: Vec<String> = self
+            .uncertain_blocks
+            .symmetric_difference(&next)
+            .cloned()
+            .collect();
+        self.uncertain_blocks = next;
+        changed
+    }
+
+    pub(super) fn is_uncertain(&self, block_id: &str) -> bool {
+        self.uncertain_blocks.contains(block_id)
     }
 
     pub(super) fn add_block(&mut self, block: &UserBlock) {
@@ -271,7 +296,13 @@ impl Transcript {
                         .as_ref()
                         .is_some_and(|turn| turn.state == TurnState::Submitted));
             let pending = !acknowledged(block) && (message.delivery_id.is_some() || legacy_pending);
-            let pending_state = pending.then_some(PendingAgentState::AwaitingAcceptance);
+            let pending_state = pending.then(|| {
+                if self.agent_deliveries.is_uncertain(&block.id) {
+                    PendingAgentState::Uncertain
+                } else {
+                    PendingAgentState::AwaitingAcceptance
+                }
+            });
             Some(self.user_bubble(
                 turn,
                 paint,

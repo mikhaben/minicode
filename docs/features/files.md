@@ -22,8 +22,10 @@ read-only previews from chat. Paths belong to the session's machine.
   shortcuts, fullscreen, auto-hide, and adaptive window sizing). The player reads local video in
   bounded ranges directly from disk without being capped by the 20 MiB blob upload limit. Remote
   desktop previews use the session machine (`preview` up to 25 MiB and `media` up to 256 MiB),
-  validate the file header on the first chunk, and stream into bounded temporary storage rather than
-  buffering the whole clip in memory. Attachments with a `blobId` always read from the blob rather
+  validate the file header on the first chunk, and stream into temporary storage under an atomic
+  256 MiB cache budget with OS file locks holding active writer reservations and open player
+  leases; sweeps clean abandoned `.part` files, evict only unused cached clips, and report the
+  needed bytes, limit and recovery hint when open players fill the budget. Attachments with a `blobId` always read from the blob rather
   than a path. Container and codec support depend on the platform. Other desktop platforms use the
   system player for recognised videos.
 - `images`: supported raster images open with fit and zoom controls. Scroll in either direction

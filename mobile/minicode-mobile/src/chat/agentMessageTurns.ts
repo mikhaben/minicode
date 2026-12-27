@@ -37,12 +37,16 @@ function isAcknowledged(block: UserMessageBlock): boolean {
   return block.acceptedAt != null || block.turn?.acceptedAt != null;
 }
 
-const acceptedParts = new WeakMap<UserTurnView, readonly FeedUserTurn[]>();
+function isTurnActive(state: string | undefined): boolean {
+  return state === 'submitted' || state === 'running';
+}
 
-function splitAgentTurn(turn: UserTurnView, messages: AgentMessage[]): readonly FeedUserTurn[] {
+const acceptedParts = new WeakMap<UserTurnView, { uncertain: boolean; parts: readonly FeedUserTurn[] }>();
+
+function splitAgentTurn(turn: UserTurnView, messages: AgentMessage[], uncertain: boolean): readonly FeedUserTurn[] {
   const intact = messages.length === turn.block.agentMessages?.length;
   const cached = intact ? acceptedParts.get(turn) : undefined;
-  if (cached) return cached;
+  if (cached && cached.uncertain === uncertain) return cached.parts;
   const packets = messages.filter(isConversation);
   if (intact && !packets.length) return [turn];
 
@@ -54,7 +58,8 @@ function splitAgentTurn(turn: UserTurnView, messages: AgentMessage[]): readonly 
     parts.push({ ...turn, block, envelope, copyText: envelope?.body ?? block.text });
   }
   const acknowledged = isAcknowledged(turn.block);
-  const starting = turn.block.turn?.state === 'submitted' || turn.block.turn?.state === 'running';
+  const starting = isTurnActive(turn.block.turn?.state);
+  const status: PendingAgentStatus = uncertain ? 'uncertain' : 'awaiting';
   const othersHaveBody = others.some(message => !isAgentReport(message));
   for (const [at, message] of packets.entries()) {
     const id = others.length || at ? `${turn.id}:packet:${at}` : turn.id;
@@ -66,10 +71,10 @@ function splitAgentTurn(turn: UserTurnView, messages: AgentMessage[]): readonly 
       id,
       block,
       copyText: message.body,
-      packet: { message, pending, ...(pending ? { status: 'awaiting' as const } : {}) },
+      packet: { message, pending, ...(pending ? { status } : {}) },
     });
   }
-  if (intact) acceptedParts.set(turn, parts);
+  if (intact) acceptedParts.set(turn, { uncertain, parts });
   return parts;
 }
 
@@ -100,10 +105,21 @@ export function agentMessageTurns(turns: readonly Turn[], value: HostSession) {
     seen.add(id);
     return true;
   };
+  const running = value.status === 'running' || !!value.session.busy;
+  let owningTurnTerminal = !running;
   const shown: FeedTurn[] = [];
   let changed = false;
   for (const turn of turns) {
-    if (turn.kind !== 'user' || !turn.block.agentMessages?.length) {
+    if (turn.kind !== 'user') {
+      shown.push(turn);
+      continue;
+    }
+    if (turn.block.turn != null) {
+      owningTurnTerminal = !isTurnActive(turn.block.turn.state);
+    } else if (turn.block.startedAt != null) {
+      owningTurnTerminal = !running;
+    }
+    if (!turn.block.agentMessages?.length) {
       shown.push(turn);
       continue;
     }
@@ -116,13 +132,15 @@ export function agentMessageTurns(turns: readonly Turn[], value: HostSession) {
       if (!owner.accepted && queuedDeliveries.has(id)) return false;
       return fresh(message);
     });
-    const parts = splitAgentTurn(turn, kept);
+    const uncertain = turn.block.turn != null
+      ? !isTurnActive(turn.block.turn.state)
+      : turn.block.id.endsWith(':context') || owningTurnTerminal;
+    const parts = splitAgentTurn(turn, kept, uncertain);
     changed ||= parts.length !== 1 || parts[0] !== turn;
     shown.push(...parts);
   }
   const waiting: FeedUserTurn[] = [];
   const queue: PendingAgentQueue[] = [];
-  const running = value.status === 'running' || !!value.session.busy;
   const paused = value.session.queueStatus === 'paused';
   const addPending = (
     message: AgentMessage,

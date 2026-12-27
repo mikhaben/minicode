@@ -88,9 +88,13 @@ fn route_file(file: &DraftFile, machine: &Machine) -> PlayRoute {
     PlayRoute::DraftBytes
 }
 
+fn defer_failure(failed: Failed, reason: String, cx: &mut App) {
+    cx.defer(move |cx| failed(reason, cx));
+}
+
 fn play_draft_bytes(key: String, file: &DraftFile, failed: Failed, cx: &mut App) {
     if let Some(error) = attachment_size_error([(file.name.as_str(), file.size)]) {
-        failed(error, cx);
+        defer_failure(failed, error, cx);
         return;
     }
     if focus_open(&key, cx) || !cx.default_global::<Reading>().0.insert(key.clone()) {
@@ -115,7 +119,8 @@ fn play_draft_bytes(key: String, file: &DraftFile, failed: Failed, cx: &mut App)
 
 pub fn play_local_draft(file: &DraftFile, failed: Failed, cx: &mut App) {
     if file.backend_attachment().is_some() {
-        failed(
+        defer_failure(
+            failed,
             format!("{} is stored on the session’s machine", file.name),
             cx,
         );
@@ -137,11 +142,11 @@ pub fn play_file(file: &DraftFile, machine: &Machine, failed: Failed, cx: &mut A
             play_remote_path(machine, remote_path, failed, cx);
         }
         PlayRoute::Unavailable(reason) => {
-            failed(reason, cx);
+            defer_failure(failed, reason, cx);
         }
         PlayRoute::Blob { id, size } => {
             if let Some(error) = attachment_size_error([(file.name.as_str(), size)]) {
-                failed(error, cx);
+                defer_failure(failed, error, cx);
                 return;
             }
             let key = player_key(file, machine);
@@ -285,6 +290,7 @@ mod tests {
                 cx,
             );
         });
+        cx.run_until_parked();
         assert_eq!(
             errors.borrow().as_slice(),
             ["remote.mov is stored on the session’s machine"]
