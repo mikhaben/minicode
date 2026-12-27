@@ -674,3 +674,231 @@ fn report_still_deliverable_blocks_revoked_queued_team_findings_and_answers_with
         .collect();
     assert_eq!(handoff_ids, vec!["team:a:already-delivered"]);
 }
+
+#[test]
+fn sanitize_unread_session_filters_undispatched_blocks_and_queue_while_keeping_delivered_history() {
+    use minicode_protocol::sessions::{
+        AgentMessage, AgentMessageKind, Block, Coordination, DeliveryPolicy, LatestTurn,
+        QueuedMessage, Session, UserBlock,
+    };
+    use serde_json::{Map, json};
+    use std::sync::Arc;
+
+    let conn = conn(
+        &[("parent", "orchestrate"), ("a", "off"), ("b", "off")],
+        &[
+            ("a", "attached", Some("parent")),
+            ("b", "attached", Some("parent")),
+        ],
+    );
+    set_team_attr(&conn, "a", "team", "core");
+    set_team_attr(&conn, "b", "team", "core");
+    let mut store = AgentStore::new(&conn);
+
+    let delivered_msg = AgentMessage {
+        version: 1,
+        kind: AgentMessageKind::Message,
+        coordination: Some(Coordination::Finding),
+        policy: Some(DeliveryPolicy::Passive),
+        from: "a".into(),
+        to: "b".into(),
+        delivery_id: Some("team:a:delivered".into()),
+        body: "DELIVERED_HISTORY_BODY".into(),
+        ..Default::default()
+    };
+    let in_prep_revoked = AgentMessage {
+        version: 1,
+        kind: AgentMessageKind::Message,
+        coordination: Some(Coordination::Finding),
+        policy: Some(DeliveryPolicy::Passive),
+        from: "a".into(),
+        to: "b".into(),
+        delivery_id: Some("team:a:in-prep-revoked".into()),
+        body: "REVOKED_IN_PREP_BODY".into(),
+        ..Default::default()
+    };
+    let in_prep_only = AgentMessage {
+        version: 1,
+        kind: AgentMessageKind::Message,
+        coordination: Some(Coordination::Finding),
+        policy: Some(DeliveryPolicy::Wake),
+        from: "a".into(),
+        to: "b".into(),
+        delivery_id: Some("team:a:in-prep-only".into()),
+        body: "REVOKED_ONLY_IN_PREP_BODY".into(),
+        ..Default::default()
+    };
+    let parent_wake = AgentMessage {
+        version: 1,
+        kind: AgentMessageKind::Task,
+        policy: Some(DeliveryPolicy::Wake),
+        from: "parent".into(),
+        to: "b".into(),
+        delivery_id: Some("coord:parent:wake".into()),
+        body: "SURVIVING_PARENT_WAKE".into(),
+        ..Default::default()
+    };
+    let queued_revoked = AgentMessage {
+        version: 1,
+        kind: AgentMessageKind::Message,
+        coordination: Some(Coordination::Finding),
+        policy: Some(DeliveryPolicy::Passive),
+        from: "a".into(),
+        to: "b".into(),
+        delivery_id: Some("team:a:queued-revoked".into()),
+        body: "REVOKED_QUEUED_BODY".into(),
+        ..Default::default()
+    };
+    let queued_wake = AgentMessage {
+        version: 1,
+        kind: AgentMessageKind::Task,
+        policy: Some(DeliveryPolicy::Wake),
+        from: "parent".into(),
+        to: "b".into(),
+        delivery_id: Some("coord:parent:queued-wake".into()),
+        body: "SURVIVING_QUEUED_WAKE".into(),
+        ..Default::default()
+    };
+    for (id, target, route, msg) in [
+        ("team:a:delivered", "a", "team", &delivered_msg),
+        ("team:a:in-prep-revoked", "a", "team", &in_prep_revoked),
+        ("team:a:in-prep-only", "a", "team", &in_prep_only),
+        ("coord:parent:wake", "parent", "linked", &parent_wake),
+        ("team:a:queued-revoked", "a", "team", &queued_revoked),
+        ("coord:parent:queued-wake", "parent", "linked", &queued_wake),
+    ] {
+        conn.execute(
+            "INSERT INTO agent_batches \
+             (delivery_id, watcher_id, target_id, kind, messages, state, policy, route) \
+             VALUES (?1, 'b', ?2, 'coordination', ?3, 'accepted', 'passive', ?4)",
+            rusqlite::params![id, target, json!([msg]).to_string(), route],
+        )
+        .unwrap();
+    }
+    conn.execute("UPDATE sessions SET archived = 1 WHERE id = 'a'", [])
+        .unwrap();
+    store.archive_changed("a", true).unwrap();
+
+    let delivered_block = UserBlock {
+        id: "u-delivered".into(),
+        text: minicode_sessions::agents::reports::delivery_text(std::slice::from_ref(
+            &delivered_msg,
+        )),
+        turn: Some(LatestTurn {
+            run_id: "r-delivered".into(),
+            dispatched_at: Some(100),
+            ..Default::default()
+        }),
+        agent_messages: vec![delivered_msg],
+        ..Default::default()
+    };
+    let mixed_in_prep = UserBlock {
+        id: "u-mixed-prep".into(),
+        text: minicode_sessions::agents::reports::delivery_text(&[
+            in_prep_revoked.clone(),
+            parent_wake.clone(),
+        ]),
+        turn: Some(LatestTurn {
+            run_id: "r-mixed-prep".into(),
+            ..Default::default()
+        }),
+        agent_messages: vec![in_prep_revoked, parent_wake],
+        ..Default::default()
+    };
+    let only_in_prep = UserBlock {
+        id: "u-only-prep".into(),
+        text: minicode_sessions::agents::reports::delivery_text(std::slice::from_ref(
+            &in_prep_only,
+        )),
+        turn: Some(LatestTurn {
+            run_id: "r-only-prep".into(),
+            ..Default::default()
+        }),
+        agent_messages: vec![in_prep_only],
+        ..Default::default()
+    };
+    let queued_mixed = QueuedMessage {
+        id: "q-mixed".into(),
+        text: minicode_sessions::agents::reports::delivery_text(&[
+            queued_revoked.clone(),
+            queued_wake.clone(),
+        ]),
+        agent_messages: vec![queued_revoked, queued_wake],
+        ..Default::default()
+    };
+
+    let mut session: Session = serde_json::from_value(json!({
+        "id": "b",
+        "harness": "claude",
+        "model": "claude:sonnet-5",
+        "modelSettings": {},
+        "runtimeMode": "supervised",
+        "title": "b",
+        "cwd": "/repo"
+    }))
+    .unwrap();
+    session.blocks = vec![
+        Arc::new(Block::User(delivered_block)),
+        Arc::new(Block::User(mixed_in_prep)),
+        Arc::new(Block::User(only_in_prep)),
+    ];
+    session.queued_messages = vec![queued_mixed];
+    assert!(crate::actions::needs_unread_sanitization(&session));
+    crate::actions::sanitize_unread_session(&conn, &mut session).unwrap();
+
+    let page = crate::actions::conversation_page(&session, &Map::new()).unwrap();
+    let turns = page["turns"].as_array().unwrap();
+    assert_eq!(
+        turns.len(),
+        2,
+        "report-only revoked undispatched block must be omitted: {page}"
+    );
+    assert!(
+        turns[0]["user"]["text"]
+            .as_str()
+            .unwrap()
+            .contains("DELIVERED_HISTORY_BODY"),
+        "already-delivered history must stay intact in ordinary turns: {page}"
+    );
+    let mixed_user = turns[1]["user"]["text"].as_str().unwrap();
+    assert!(
+        mixed_user.contains("SURVIVING_PARENT_WAKE")
+            && !mixed_user.contains("REVOKED_IN_PREP_BODY"),
+        "undispatched mixed block must strip revoked body in ordinary turns: {page}"
+    );
+    assert!(
+        !page.to_string().contains("REVOKED_ONLY_IN_PREP_BODY")
+            && !page.to_string().contains("REVOKED_QUEUED_BODY"),
+        "ordinary turns must never leak revoked bodies: {page}"
+    );
+
+    let mut read_delivered = Map::new();
+    read_delivered.insert("deliveryId".into(), json!("team:a:delivered"));
+    let delivered_reply = crate::actions::conversation_page(&session, &read_delivered).unwrap();
+    assert!(
+        delivered_reply["text"]
+            .as_str()
+            .unwrap()
+            .contains("DELIVERED_HISTORY_BODY")
+    );
+
+    let mut read_queued_wake = Map::new();
+    read_queued_wake.insert("deliveryId".into(), json!("coord:parent:queued-wake"));
+    let queued_reply = crate::actions::conversation_page(&session, &read_queued_wake).unwrap();
+    let queued_text = queued_reply["text"].as_str().unwrap();
+    assert!(
+        queued_text.contains("SURVIVING_QUEUED_WAKE")
+            && !queued_text.contains("REVOKED_QUEUED_BODY")
+    );
+
+    for revoked_id in [
+        "team:a:in-prep-revoked",
+        "team:a:in-prep-only",
+        "team:a:queued-revoked",
+    ] {
+        let mut query = Map::new();
+        query.insert("deliveryId".into(), json!(revoked_id));
+        let err = crate::actions::conversation_page(&session, &query).unwrap_err();
+        assert_eq!(err.code, minicode_protocol::agent::AgentErrorCode::NotFound);
+    }
+}

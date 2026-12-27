@@ -5,13 +5,21 @@ use crate::ports::{ClaimedReport, PendingReport};
 use minicode_harness::api::TurnInput;
 use minicode_protocol::sessions::{
     AgentMessage, AgentMessageKind, Coordination, DeliveryPolicy, HostSession, QueueStatus,
+    UserBlock,
 };
 use minicode_transcript::agent_app::AgentTextSize;
+use minicode_transcript::apply::ChangedBlocks;
 use minicode_transcript::handoff::split_handoff;
 use minicode_transcript::message_queue::dequeue_queued_message;
-use minicode_transcript::turns::last_turn_block;
+use minicode_transcript::turns::{last_turn_block, recorded_turn_block};
 
 pub(super) const REPORT_WAKE_PREFIX: &str = "report-wake:";
+
+pub(super) enum PrimarySubmit {
+    Ready,
+    Reprepare,
+    Aborted,
+}
 
 pub(super) fn filter_deliverable_messages(
     conn: &rusqlite::Connection,
@@ -685,5 +693,236 @@ impl SessionCore {
             .entry(session_id.to_owned())
             .or_default()
             .context = Some(context);
+    }
+
+    pub(super) fn has_unaccepted_report_turn(&self, session_id: &str, run_id: &str) -> bool {
+        self.state.sessions.get(session_id).is_some_and(|state| {
+            recorded_turn_block(&state.value.session.blocks, run_id).is_some_and(|index| {
+                matches!(&*state.value.session.blocks[index], Block::User(user)
+                    if user.turn.as_ref().is_none_or(|t| t.accepted_at.is_none())
+                        && has_report(&user.agent_messages))
+            })
+        })
+    }
+
+    pub(super) async fn revalidate_primary_submit(
+        &mut self,
+        session_id: &str,
+        run_id: &str,
+        input: &mut TurnInput,
+    ) -> PrimarySubmit {
+        let Some((current, index)) = self.state.sessions.get(session_id).and_then(|state| {
+            let index = recorded_turn_block(&state.value.session.blocks, run_id)?;
+            let Block::User(user) = &*state.value.session.blocks[index] else {
+                return None;
+            };
+            if user.turn.as_ref().is_some_and(|t| t.accepted_at.is_some())
+                || !has_report(&user.agent_messages)
+            {
+                return None;
+            }
+            Some((user.agent_messages.clone(), index))
+        }) else {
+            return PrimarySubmit::Ready;
+        };
+        let ledger = self.agents.clone();
+        let watcher = session_id.to_owned();
+        let updated = match SessionStore::read(&self.store, move |conn| {
+            filter_deliverable_messages(conn, ledger.as_deref(), &watcher, current)
+        })
+        .await
+        {
+            Ok(updated) => updated,
+            Err(error) => {
+                self.save_failed(session_id, &error);
+                return PrimarySubmit::Aborted;
+            }
+        };
+        let Some(state) = self.state.sessions.get(session_id) else {
+            return PrimarySubmit::Aborted;
+        };
+        if !self.running(session_id).is_some_and(|run| run.id == run_id)
+            || recorded_turn_block(&state.value.session.blocks, run_id) != Some(index)
+        {
+            return PrimarySubmit::Aborted;
+        }
+        let Block::User(user) = &*state.value.session.blocks[index] else {
+            return PrimarySubmit::Aborted;
+        };
+        if updated == user.agent_messages {
+            return PrimarySubmit::Ready;
+        }
+        let expected_actor =
+            crate::provenance::primary_message(&updated).map(crate::provenance::sender);
+        let report_only = user.attachments.is_empty()
+            && user.note_card.is_none()
+            && user.ci_context.is_none()
+            && user.wake.is_none();
+        if updated.is_empty() && report_only {
+            boxed(|| self.abort_empty_primary_submit(session_id, run_id, index)).await;
+            return PrimarySubmit::Aborted;
+        }
+        let new_text = delivery_text(&updated);
+        let mut rebuilt = new_text.clone();
+        if user.compaction.is_none()
+            && let Some(ask) = &state.value.session.inbox_ask
+        {
+            rebuilt = minicode_transcript::inbox_ask::inbox_ask_prompt(ask, &rebuilt);
+        }
+        if user.handoff.is_some()
+            && let Some((handed, _)) = split_handoff(&input.text)
+        {
+            rebuilt = format!("{handed}{rebuilt}");
+        }
+        input.text = rebuilt;
+        let mut next = Box::new(state.clone());
+        let fallback_actor = expected_actor
+            .clone()
+            .or_else(|| user.actor.as_deref().cloned());
+        let block_id = {
+            let Block::User(updated_user) = Arc::make_mut(&mut next.value.session.blocks[index])
+            else {
+                return PrimarySubmit::Aborted;
+            };
+            let block_id = updated_user.id.clone();
+            updated_user.text = new_text.clone();
+            updated_user.agent_messages = updated.clone();
+            updated_user.actor = expected_actor.clone().map(Box::new);
+            block_id
+        };
+        let provenance = fallback_actor.map(|actor| {
+            Box::new(crate::provenance::turn_provenance(
+                &next.value.session,
+                index,
+                actor,
+                crate::provenance::Continues::No,
+            ))
+        });
+        if let Block::User(updated_user) = Arc::make_mut(&mut next.value.session.blocks[index])
+            && let Some(turn) = updated_user.turn.as_mut()
+        {
+            turn.provenance = provenance;
+        }
+        if let Some(requeue) = next.run.as_mut().and_then(|run| run.requeue.as_mut())
+            && has_report(&requeue.agent_messages)
+        {
+            requeue.text = new_text.clone();
+            requeue.agent_messages = updated.clone();
+            requeue.actor = expected_actor.clone().map(Box::new);
+        }
+        let mut changed = next.pending.clone();
+        changed.merge(ChangedBlocks {
+            ids: vec![block_id],
+            fields: false,
+        });
+        let id = session_id.to_owned();
+        let db_requeue = next.run.as_ref().and_then(|run| run.requeue.clone());
+        let requeue_text = new_text;
+        let requeue_messages = updated;
+        let requeue_actor = expected_actor.map(Box::new);
+        let also: effects::AlsoWrite = Box::new(move |tx| {
+            let current = db_requeue.or(SessionStore::turn_requeue(tx, &id)?);
+            if let Some(mut entry) = current
+                && has_report(&entry.agent_messages)
+            {
+                entry.text = requeue_text;
+                entry.agent_messages = requeue_messages;
+                entry.actor = requeue_actor;
+                SessionStore::set_turn_requeue(tx, &id, Some(&entry))?;
+            }
+            Ok(Vec::new())
+        });
+        if let Err(error) = boxed(|| {
+            effects::persist_with(
+                &self.store,
+                &mut next,
+                &changed,
+                self.clock.now_ms(),
+                &self.agents,
+                also,
+            )
+        })
+        .await
+        {
+            self.save_failed(session_id, &error);
+            return PrimarySubmit::Aborted;
+        }
+        effects::publish(&self.events, &next);
+        let reprepare = self.preparer.is_some();
+        if reprepare {
+            self.preparations
+                .started(session_id, run_id, &next.value.session);
+        }
+        self.state.sessions.insert(session_id.to_owned(), *next);
+        if reprepare {
+            PrimarySubmit::Reprepare
+        } else {
+            PrimarySubmit::Ready
+        }
+    }
+
+    async fn abort_empty_primary_submit(&mut self, session_id: &str, run_id: &str, index: usize) {
+        self.context_lost(session_id).await;
+        self.preparations.release(session_id);
+        self.end_stale_grant(session_id);
+        self.end_wake(session_id);
+        if let Some(runtime) = self.runtime.get_mut(session_id) {
+            runtime.lease = None;
+            runtime.prepared = None;
+            runtime.kickoff = None;
+            runtime.submit_stop = None;
+            if runtime.relaunched.as_deref() == Some(run_id) {
+                runtime.relaunched = None;
+            }
+        }
+        let Some(mut next) = self.state.sessions.get(session_id).cloned().map(Box::new) else {
+            return;
+        };
+        if recorded_turn_block(&next.value.session.blocks, run_id) != Some(index) {
+            return;
+        }
+        next.value.session.blocks.remove(index);
+        next.value.run_id =
+            next.value
+                .session
+                .blocks
+                .iter()
+                .rev()
+                .find_map(|block| match &**block {
+                    Block::User(UserBlock {
+                        turn: Some(turn), ..
+                    }) => Some(turn.run_id.clone()),
+                    _ => None,
+                });
+        next.value.status = SessionStatus::Idle;
+        next.value.session.busy = false;
+        next.run = None;
+        let mut changed = next.pending.clone();
+        changed.fields = true;
+        let id = session_id.to_owned();
+        let also: effects::AlsoWrite = Box::new(move |tx| {
+            SessionStore::set_turn_requeue(tx, &id, None)?;
+            Ok(Vec::new())
+        });
+        if let Err(error) = boxed(|| {
+            effects::persist_with(
+                &self.store,
+                &mut next,
+                &changed,
+                self.clock.now_ms(),
+                &self.agents,
+                also,
+            )
+        })
+        .await
+        {
+            self.save_failed(session_id, &error);
+            return;
+        }
+        effects::publish(&self.events, &next);
+        self.state.sessions.insert(session_id.to_owned(), *next);
+        self.reports_dirty = true;
+        self.arm_park(session_id, HARNESS_IDLE_PARK);
+        boxed(|| self.drain(session_id)).await;
     }
 }

@@ -200,6 +200,16 @@ impl SessionCore {
         }
         let mut handed = false;
         if let Kickoff::Submit(input) = &mut kickoff {
+            if self.has_unaccepted_report_turn(session_id, &run_id) {
+                match boxed(|| self.revalidate_primary_submit(session_id, &run_id, input)).await {
+                    super::report_dispatch::PrimarySubmit::Ready => {}
+                    super::report_dispatch::PrimarySubmit::Reprepare => {
+                        boxed(|| self.kick(session_id, kickoff)).await;
+                        return;
+                    }
+                    super::report_dispatch::PrimarySubmit::Aborted => return,
+                }
+            }
             handed = decide::hand_over_fresh(&mut self.state, session_id, &run_id, input);
             if let Some(runtime) = self.runtime.get_mut(session_id) {
                 runtime.prepared = Some(input.clone());

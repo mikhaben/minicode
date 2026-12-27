@@ -3,7 +3,9 @@ use serde_json::{Map, Value, json};
 use crate::contract::AgentFailure;
 use minicode_kernel::error::{BackendError, ErrorCode};
 use minicode_protocol::agent::AgentErrorCode;
-use minicode_protocol::sessions::{AgentMessage, AgentMessageKind, Block, Session};
+use minicode_protocol::sessions::{
+    AgentMessage, AgentMessageKind, Block, QueuedMessage, Session, UserBlock,
+};
 use minicode_sessions::errors::NO_AGENT_TURN;
 
 pub(crate) const PROMPT_CHARS: u64 = 240_000;
@@ -53,6 +55,100 @@ fn starts_mode_command(text: &str) -> bool {
         command[..word_end].to_ascii_lowercase().as_str(),
         "operator" | "orchestrate" | "agent"
     )
+}
+
+fn has_delivery_id(messages: &[AgentMessage]) -> bool {
+    messages.iter().any(|message| message.delivery_id.is_some())
+}
+
+fn undispatched_user_block(user: &UserBlock) -> bool {
+    user.dispatched_at.is_none()
+        && user.accepted_at.is_none()
+        && user.turn.as_ref().is_none_or(|turn| {
+            turn.dispatched_at.is_none() && turn.accepted_at.is_none() && turn.ended_at.is_none()
+        })
+}
+
+fn report_only_user_block(user: &UserBlock) -> bool {
+    user.attachments.is_empty()
+        && user.note_card.is_none()
+        && user.ci_context.is_none()
+        && user.wake.is_none()
+}
+
+fn report_only_queued(entry: &QueuedMessage) -> bool {
+    entry.attachments.is_empty()
+        && entry.note_card.is_none()
+        && entry.ci_context.is_none()
+        && entry.wake.is_none()
+}
+
+pub(crate) fn needs_unread_sanitization(session: &Session) -> bool {
+    session
+        .queued_messages
+        .iter()
+        .any(|entry| has_delivery_id(&entry.agent_messages))
+        || session.blocks.iter().any(|block| {
+            matches!(&**block, Block::User(user)
+                if undispatched_user_block(user) && has_delivery_id(&user.agent_messages))
+        })
+}
+
+pub(crate) fn sanitize_unread_session(
+    conn: &rusqlite::Connection,
+    session: &mut Session,
+) -> Result<(), rusqlite::Error> {
+    let store = crate::store::AgentStore::new(conn);
+    let recipient = session.id.clone();
+
+    let mut sanitized_queue = Vec::with_capacity(session.queued_messages.len());
+    for mut entry in std::mem::take(&mut session.queued_messages) {
+        if has_delivery_id(&entry.agent_messages) {
+            let mut kept = Vec::with_capacity(entry.agent_messages.len());
+            for message in &entry.agent_messages {
+                if store.report_still_deliverable(&recipient, message)? {
+                    kept.push(message.clone());
+                }
+            }
+            if kept.is_empty() && report_only_queued(&entry) {
+                continue;
+            }
+            if kept != entry.agent_messages {
+                entry.text = minicode_sessions::agents::reports::delivery_text(&kept);
+                entry.agent_messages = kept;
+            }
+        }
+        sanitized_queue.push(entry);
+    }
+    session.queued_messages = sanitized_queue;
+
+    let mut sanitized_blocks = Vec::with_capacity(session.blocks.len());
+    for block in std::mem::take(&mut session.blocks) {
+        if let Block::User(user) = &*block
+            && undispatched_user_block(user)
+            && has_delivery_id(&user.agent_messages)
+        {
+            let mut kept = Vec::with_capacity(user.agent_messages.len());
+            for message in &user.agent_messages {
+                if store.report_still_deliverable(&recipient, message)? {
+                    kept.push(message.clone());
+                }
+            }
+            if kept.is_empty() && report_only_user_block(user) {
+                continue;
+            }
+            if kept != user.agent_messages {
+                let mut updated = user.clone();
+                updated.text = minicode_sessions::agents::reports::delivery_text(&kept);
+                updated.agent_messages = kept;
+                sanitized_blocks.push(std::sync::Arc::new(Block::User(updated)));
+                continue;
+            }
+        }
+        sanitized_blocks.push(block);
+    }
+    session.blocks = sanitized_blocks;
+    Ok(())
 }
 
 pub(crate) fn conversation_page(

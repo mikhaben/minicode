@@ -355,7 +355,7 @@ impl SessionCore {
                 })
                 .await?;
             }
-            Effect::Submit(input) => self.kick(session_id, Kickoff::Submit(input)).await,
+            Effect::Submit(input) => boxed(|| self.kick(session_id, Kickoff::Submit(input))).await,
             Effect::Compact(config) => {
                 if let Some(run) = self.running_mut(session_id) {
                     run.compacting = true;

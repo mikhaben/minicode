@@ -554,6 +554,20 @@ impl AgentService {
 }
 
 impl AgentService {
+    async fn sanitize_unread_session(&self, mut session: Session) -> Result<Session, AgentFailure> {
+        if !actions::needs_unread_sanitization(&session) {
+            return Ok(session);
+        }
+        Ok(self
+            .sessions
+            .store()
+            .read(move |conn| {
+                actions::sanitize_unread_session(conn, &mut session)?;
+                Ok(session)
+            })
+            .await?)
+    }
+
     async fn read_session(
         &self,
         grant: &TurnGrant,
@@ -564,6 +578,7 @@ impl AgentService {
         if id == grant.session_id {
             let mut own = caller.session.clone();
             own.blocks = since_reset(&own.blocks).to_vec();
+            let own = self.sanitize_unread_session(own).await?;
             return actions::conversation_page(&own, input);
         }
         let known_parent = id == "parent"
@@ -607,7 +622,8 @@ impl AgentService {
             .with_data(json!({ "reason": "not_your_child" })));
         }
         let target = self.target(grant, input).await?;
-        actions::conversation_page(&target.session, input)
+        let target = self.sanitize_unread_session(target.session).await?;
+        actions::conversation_page(&target, input)
     }
 
     pub(crate) async fn target(
