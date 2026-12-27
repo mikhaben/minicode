@@ -2,6 +2,29 @@ use super::*;
 use minicode_protocol::sessions::{Coordination, DeliveryPolicy};
 
 impl AgentService {
+    pub(super) async fn get_delivery(
+        &self,
+        grant: &TurnGrant,
+        input: &Map<String, Value>,
+    ) -> Result<Value, AgentFailure> {
+        let id = text(input, "id");
+        if id.trim().is_empty() {
+            return Err(AgentFailure::new(
+                AgentErrorCode::InvalidInput,
+                "id must be a non-empty delivery ID",
+            ));
+        }
+        let viewer = grant.session_id.clone();
+        let app = grant.app;
+        let found = self
+            .sessions
+            .store()
+            .read(move |conn| Ok(AgentStore::new(conn).inspect_delivery_by_id(&id, &viewer, app)?))
+            .await?;
+        self.guard(grant)?;
+        found.ok_or_else(|| AgentFailure::new(AgentErrorCode::NotFound, "Delivery was not found"))
+    }
+
     pub(super) async fn coordinate(
         &self,
         grant: &TurnGrant,
@@ -26,15 +49,17 @@ impl AgentService {
             .and_then(Value::as_str)
             .map(str::to_owned);
         let addressed = action == AgentAction::SessionsSend && grant.app == AppId::MINICODE;
-        let force = input.get("mode").and_then(Value::as_str) == Some("interrupt");
-        let queued = input.get("mode").is_some_and(|mode| mode == "queue");
+        let mode = input.get("mode").and_then(Value::as_str);
+        let passive = addressed && mode == Some("passive");
+        let force = mode == Some("interrupt");
+        let queued = mode == Some("queue");
         if (force || queued) && (grant.mode != AgentMode::Orchestrate || named.is_none()) {
             return Err(AgentFailure::new(
                 AgentErrorCode::Forbidden,
                 "Only a parent can queue or interrupt a follow-up to its attached child",
             ));
         }
-        let wake = addressed || kind != Coordination::Finding;
+        let wake = (addressed && !passive) || kind != Coordination::Finding;
         let mut child = None;
         if let Some(id) = &named {
             let mut target_input = Map::new();
@@ -47,7 +72,7 @@ impl AgentService {
         let sessions = self.sessions.clone();
         let request = request.to_owned();
         let queued_assignment = addressed && queued;
-        let message_kind = if !addressed {
+        let message_kind = if !addressed || passive {
             AgentMessageKind::Notice
         } else if child.as_ref().is_some_and(|child| {
             child.status != SessionStatus::Running || force || queued_assignment
@@ -60,6 +85,11 @@ impl AgentService {
             || format!("coord:{}:{request}", grant.session_id),
             |id| format!("answer:{id}"),
         );
+        let policy = if wake {
+            DeliveryPolicy::Wake
+        } else {
+            DeliveryPolicy::Passive
+        };
         let mut message = AgentMessage {
             version: 1,
             kind: message_kind,
@@ -74,14 +104,10 @@ impl AgentService {
             } else {
                 question.clone()
             },
-            coordination: (!addressed).then_some(kind),
+            coordination: (!addressed || passive).then_some(kind),
             queue_after_turn: queued,
             attempt_id: Some(grant.run_id.clone()),
-            policy: Some(if wake {
-                DeliveryPolicy::Wake
-            } else {
-                DeliveryPolicy::Passive
-            }),
+            policy: Some(policy),
             ..AgentMessage::default()
         };
         let interrupted = if force {
@@ -113,59 +139,124 @@ impl AgentService {
         } else {
             None
         };
-        let result = self.sessions.store().write(move |tx| {
-            let mut store = AgentStore::new(tx);
-            let sender = &grant.session_id;
-            let destination = match (question.as_deref(), named) {
-                (Some(id), _) => store.question_source(sender, id)?,
-                (_, Some(id)) => Some((id, exchange)),
-                _ => store.creation(sender)?.and_then(|c| c.parent_id).map(|id| (id, exchange)),
-            };
-            let Some((target, exchange)) = destination else {
-                return Ok(Err(AgentFailure::new(
-                    AgentErrorCode::NotFound,
-                    "No attached recipient or open coordination question",
-                )));
-            };
-            if resolver.resolve(grant.token.expose()).as_ref() != Some(&grant)
-                || sessions.is_retiring(&SessionId(sender.clone())) || sessions.is_retiring(&SessionId(target.clone())) {
-                return Ok(Err(AgentFailure::new(AgentErrorCode::Unauthorized, NO_TURN)));
-            }
-            if !store.attached_pair(sender, &target)? {
-                return Ok(Err(AgentFailure::new(AgentErrorCode::Forbidden, "Sessions are not an attached parent and child")));
-            }
-            if let Some(run) = &interrupted
-                && !store.confirmed_child_stop(&target, sender, run)? {
-                return Ok(Err(AgentFailure::blocked("stale_run","The child's turn did not record this parent as the actor that stopped it")));
-            }
-            message.to.clone_from(&target);
-            message.exchange_id = exchange;
-            if let Err(failure) = check_size(&message) {
-                return Ok(Err(failure));
-            }
-            if !store.enqueue_coordination(&message, &delivery, &grant.run_id)? {
-                return Ok(Err(AgentFailure::new(AgentErrorCode::StaleRequest, "This coordination request already has a delivery")));
-            }
-            let mut result = json!({"sessionId":target,"deliveryId":delivery,"requestId":request,"deliveryState":"stored"});
-            if queued_assignment {
-                result["queueId"] = json!(minicode_sessions::agents::reports::followup_queue_id(&delivery));
-            }
-            if let Some(id) = message.question_id {
-                if kind == Coordination::Answer {
-                    tx.execute("UPDATE agent_batches SET state='superseded' WHERE delivery_id=?1 AND state='pending'", [&id])?;
+        let result = self
+            .sessions
+            .store()
+            .write(move |tx| {
+                let mut store = AgentStore::new(tx);
+                let sender = &grant.session_id;
+                let destination = match (question.as_deref(), named) {
+                    (Some(id), _) => store.question_source(sender, id)?,
+                    (_, Some(id)) => Some((id, exchange, crate::store::Route::Linked)),
+                    _ => store
+                        .creation(sender)?
+                        .and_then(|c| c.parent_id)
+                        .map(|id| (id, exchange, crate::store::Route::Linked)),
+                };
+                let Some((target, exchange, route)) = destination else {
+                    return Ok(Err(AgentFailure::new(
+                        AgentErrorCode::NotFound,
+                        "No attached recipient or open coordination question",
+                    )));
+                };
+                if resolver.resolve(grant.token.expose()).as_ref() != Some(&grant)
+                    || sessions.is_retiring(&SessionId(sender.clone()))
+                    || sessions.is_retiring(&SessionId(target.clone()))
+                {
+                    return Ok(Err(AgentFailure::new(
+                        AgentErrorCode::Unauthorized,
+                        NO_TURN,
+                    )));
                 }
-                result["questionId"] = json!(id);
-            }
-            let reply = AgentReply::success(&request, result.clone());
-            receipts::finish(tx, sender, &request, &json!(reply).to_string())?;
-            Ok(Ok(result))
-        }).await??;
+                let effective_policy = if route == crate::store::Route::Team {
+                    let Some((parent_id, _)) = store.same_active_team(sender, &target)? else {
+                        return Ok(Err(AgentFailure::new(
+                            AgentErrorCode::NotFound,
+                            "No attached recipient or open coordination question",
+                        )));
+                    };
+                    if sessions.is_retiring(&SessionId(parent_id)) {
+                        return Ok(Err(AgentFailure::new(
+                            AgentErrorCode::NotFound,
+                            "No attached recipient or open coordination question",
+                        )));
+                    }
+                    DeliveryPolicy::Passive
+                } else {
+                    if !store.attached_pair(sender, &target)? {
+                        return Ok(Err(AgentFailure::new(
+                            AgentErrorCode::Forbidden,
+                            "Sessions are not an attached parent and child",
+                        )));
+                    }
+                    policy
+                };
+                if let Some(run) = &interrupted
+                    && !store.confirmed_child_stop(&target, sender, run)?
+                {
+                    return Ok(Err(AgentFailure::blocked(
+                        "stale_run",
+                        "The child's turn did not record this parent as the actor that stopped it",
+                    )));
+                }
+                message.to.clone_from(&target);
+                message.exchange_id = exchange;
+                message.policy = Some(effective_policy);
+                if let Err(failure) = check_size(&message) {
+                    return Ok(Err(failure));
+                }
+                let stored = if route == crate::store::Route::Team {
+                    store.enqueue_team(&message, &delivery, &grant.run_id)?
+                } else {
+                    store.enqueue_coordination(&message, &delivery, &grant.run_id)?
+                };
+                if !stored {
+                    return Ok(Err(AgentFailure::new(
+                        AgentErrorCode::StaleRequest,
+                        "This coordination request already has a delivery",
+                    )));
+                }
+                let (delivery_reason, next_action) = store.admission_hint_for_route(
+                    &target,
+                    &delivery,
+                    effective_policy,
+                    queued_assignment,
+                    route,
+                )?;
+                let mut result = json!({
+                    "sessionId": target,
+                    "deliveryId": delivery,
+                    "requestId": request,
+                    "deliveryState": "stored",
+                    "deliveryReason": delivery_reason,
+                    "nextAction": next_action,
+                });
+                if queued_assignment {
+                    result["queueId"] = json!(
+                        minicode_sessions::agents::reports::followup_queue_id(&delivery)
+                    );
+                }
+                if let Some(id) = message.question_id {
+                    if kind == Coordination::Answer {
+                        tx.execute(
+                            "UPDATE agent_batches SET state='superseded' \
+                         WHERE delivery_id=?1 AND state='pending'",
+                            [&id],
+                        )?;
+                    }
+                    result["questionId"] = json!(id);
+                }
+                let reply = AgentReply::success(&request, result.clone());
+                receipts::finish(tx, sender, &request, &json!(reply).to_string())?;
+                Ok(Ok(result))
+            })
+            .await??;
         self.sessions.reports_ready().await;
         Ok(result)
     }
 }
 
-fn check_size(message: &AgentMessage) -> Result<(), AgentFailure> {
+pub(super) fn check_size(message: &AgentMessage) -> Result<(), AgentFailure> {
     let chars = agent_turn_text(std::slice::from_ref(message))
         .chars()
         .count();
@@ -174,7 +265,9 @@ fn check_size(message: &AgentMessage) -> Result<(), AgentFailure> {
         return Err(AgentFailure::new(
             AgentErrorCode::Limit,
             format!(
-                "Shorten the message or share a readable input file and submit the changed payload with a new request ID. The escaped envelope exceeds the limit: report_chars={max}, asked for {chars}"
+                "Shorten the message or share a readable input file and submit the changed \
+                 payload with a new request ID. The escaped envelope exceeds the limit: \
+                 report_chars={max}, asked for {chars}"
             ),
         ));
     }

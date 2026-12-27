@@ -1,6 +1,17 @@
 use super::*;
 use minicode_protocol::sessions::Coordination;
 
+pub(super) struct DeliveryAuth<'a> {
+    pub viewer: &'a str,
+    pub app: minicode_protocol::AppId,
+    pub watcher_id: &'a str,
+    pub target_id: &'a str,
+    pub from: &'a str,
+    pub to: &'a str,
+    pub route: Route,
+    pub state: BatchState,
+}
+
 impl AgentStore<'_> {
     pub(crate) fn confirmed_child_stop(
         &self,
@@ -52,6 +63,88 @@ impl AgentStore<'_> {
             .exists(params![first, second])
     }
 
+    pub(crate) fn has_direct_relationship(
+        &self,
+        viewer: &str,
+        peer: &str,
+        route: Route,
+    ) -> rusqlite::Result<bool> {
+        if viewer == peer {
+            return self
+                .conn
+                .prepare_cached("SELECT 1 FROM sessions WHERE id = ?1 AND archived = 0")?
+                .exists([viewer]);
+        }
+        if self.attached_pair(viewer, peer)? {
+            return Ok(true);
+        }
+        if route == Route::Team {
+            return Ok(self.same_active_team(viewer, peer)?.is_some());
+        }
+        if route == Route::Watch {
+            let live_same_app = self
+                .conn
+                .prepare_cached(
+                    "SELECT 1 FROM sessions a JOIN sessions b ON b.app = a.app \
+                     WHERE a.id = ?1 AND b.id = ?2 AND a.archived = 0 AND b.archived = 0",
+                )?
+                .exists(params![viewer, peer])?;
+            if live_same_app {
+                let watched = self
+                    .conn
+                    .prepare_cached(
+                        "SELECT 1 FROM agent_watches \
+                         WHERE (watcher_id = ?1 AND session_id = ?2) \
+                         OR (watcher_id = ?2 AND session_id = ?1)",
+                    )?
+                    .exists(params![viewer, peer])?;
+                if watched {
+                    return Ok(true);
+                }
+            }
+        }
+        Ok(false)
+    }
+
+    pub(super) fn can_inspect_delivery(&self, auth: &DeliveryAuth<'_>) -> rusqlite::Result<bool> {
+        let DeliveryAuth {
+            viewer,
+            app,
+            watcher_id,
+            target_id,
+            from,
+            to,
+            route,
+            state,
+        } = *auth;
+        let viewer_live = self
+            .conn
+            .prepare_cached("SELECT 1 FROM sessions WHERE id = ?1 AND app = ?2 AND archived = 0")?
+            .exists(params![viewer, app.as_str()])?;
+        if !viewer_live {
+            return Ok(false);
+        }
+        let participant =
+            (viewer == from || viewer == to) && (viewer == watcher_id || viewer == target_id);
+        if !participant {
+            return Ok(false);
+        }
+        let peer = if viewer == from { to } else { from };
+        if self.has_direct_relationship(viewer, peer, route)? {
+            return Ok(true);
+        }
+        if (matches!(state, BatchState::Closed | BatchState::Answered) || route == Route::Deleted)
+            && watcher_id == viewer
+        {
+            let peer_exists = self
+                .conn
+                .prepare_cached("SELECT 1 FROM sessions WHERE id = ?1")?
+                .exists([peer])?;
+            return Ok(!peer_exists);
+        }
+        Ok(false)
+    }
+
     pub(super) fn linked_delivery_ready(
         &self,
         receiver: &str,
@@ -71,12 +164,20 @@ impl AgentStore<'_> {
         &self,
         recipient: &str,
         question: &str,
-    ) -> rusqlite::Result<Option<(String, Option<String>)>> {
-        self.conn.prepare_cached(
-            "SELECT target_id, json_extract(messages, '$[0].exchangeId') FROM agent_batches WHERE delivery_id = ?1 AND watcher_id = ?2
-             AND route = 'linked' AND json_extract(messages, '$[0].coordination') = 'question'
+    ) -> rusqlite::Result<Option<(String, Option<String>, Route)>> {
+        self.conn
+            .prepare_cached(
+                "SELECT target_id, json_extract(messages, '$[0].exchangeId'), route \
+             FROM agent_batches WHERE delivery_id = ?1 AND watcher_id = ?2
+             AND route IN ('linked', 'team') \
+             AND json_extract(messages, '$[0].coordination') = 'question'
              AND state NOT IN ('superseded','closed','answered')",
-        )?.query_row(params![question,recipient], |row| Ok((row.get(0)?,row.get(1)?))).optional()
+            )?
+            .query_row(params![question, recipient], |row| {
+                let route: String = row.get(2)?;
+                Ok((row.get(0)?, row.get(1)?, Route::parse(&route)))
+            })
+            .optional()
     }
 
     pub(crate) fn question_resolved(
@@ -86,7 +187,7 @@ impl AgentStore<'_> {
     ) -> rusqlite::Result<bool> {
         self.conn.prepare_cached(
             "SELECT 1 FROM agent_batches q WHERE q.delivery_id=?1 AND q.watcher_id=?2
-             AND q.route='linked' AND (q.state IN ('closed','answered','superseded')
+             AND q.route IN ('linked', 'team') AND (q.state IN ('closed','answered','superseded')
              OR EXISTS (SELECT 1 FROM agent_batches a WHERE a.delivery_id='answer:'||q.delivery_id))",
         )?.exists(params![question, recipient])
     }
@@ -123,7 +224,7 @@ impl AgentStore<'_> {
             "UPDATE agent_batches AS q SET state=CASE WHEN EXISTS (SELECT 1 FROM agent_batches a
                  WHERE a.delivery_id='answer:'||q.delivery_id) THEN 'answered' ELSE 'closed' END,
                  watcher_id=CASE WHEN watcher_id=?1 THEN target_id ELSE watcher_id END, target_id=?1
-             WHERE route='linked' AND (watcher_id=?1 OR target_id=?1) AND kind='coordination'
+             WHERE route IN ('linked', 'team') AND (watcher_id=?1 OR target_id=?1) AND kind='coordination'
              AND state NOT IN ('superseded','closed','answered')
              AND json_valid(messages) AND json_extract(messages,'$[0].coordination')='question'",
         )?.execute([member])

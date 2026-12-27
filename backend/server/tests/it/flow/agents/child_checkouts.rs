@@ -528,7 +528,14 @@ async fn child_lifecycle(checkout: ChildCheckout) {
         parent.as_str(),
         "{described}"
     );
-    assert_eq!(described["result"]["workState"], "working", "{described}");
+    assert_eq!(
+        described["result"]["workState"], "waiting_for_input",
+        "{described}"
+    );
+    assert_eq!(
+        described["result"]["workReason"], "pending_approval",
+        "{described}"
+    );
     let pending = &described["result"]["pending"];
     assert_eq!(pending["kind"], "approval", "{described}");
     assert_eq!(pending["waitingFor"], "user", "{described}");
@@ -615,7 +622,8 @@ async fn child_lifecycle(checkout: ChildCheckout) {
         &["sessions", "read", "--sessionId", &parent],
     )
     .await;
-    assert_eq!(other["code"], "not_found", "{other}");
+    assert_eq!(other["code"], "forbidden", "{other}");
+    assert_eq!(other["data"]["reason"], "parent_not_readable", "{other}");
     let (refused, _) = cli_args(&flow, child_env, &["sessions", "list"]).await;
     assert_eq!(refused["code"], "forbidden", "{refused}");
     assert_eq!(refused["data"]["permission"], "start-agents", "{refused}");

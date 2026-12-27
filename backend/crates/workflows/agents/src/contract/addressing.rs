@@ -32,8 +32,15 @@ pub(crate) fn addressed<'a>(
                 "Only a parent can queue or interrupt a follow-up to its attached child",
             ));
         }
-        if delivery.is_some() && !matches!(delivery, Some("queue" | "interrupt")) {
-            return Err(invalid("Delivery mode must be queue or interrupt"));
+        if delivery == Some("passive") && mode == AgentMode::Operator {
+            return Err(AgentFailure::new(
+                AgentErrorCode::Forbidden,
+                "sessions send --mode applies only to attached parent and child sessions. Run \
+                 minicode-cli help sessions send for this session's fields.",
+            ));
+        }
+        if delivery.is_some() && !matches!(delivery, Some("passive" | "queue" | "interrupt")) {
+            return Err(invalid("Delivery mode must be passive, queue or interrupt"));
         }
         if mode == AgentMode::Own && !parent {
             return Err(AgentFailure::new(

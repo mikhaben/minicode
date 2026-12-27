@@ -43,7 +43,12 @@ async fn addressed_cli_findings_and_questions_stay_within_the_attachment() {
     println!("parent help {}", parent_help["result"]);
     assert!(fields["--to"].as_str().unwrap().contains("parent"));
     assert!(fields.get("--sessionId").is_none());
-    assert!(fields.get("--mode").is_none());
+    assert!(
+        fields["--mode"]
+            .as_str()
+            .is_some_and(|text| text.contains("passive") && !text.contains("interrupt")),
+        "{fields}"
+    );
     assert!(fields.get("--no-start").is_none());
     assert!(parent_help["result"]["fields"].get("--no-start").is_none());
     cli_refused(

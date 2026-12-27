@@ -254,7 +254,7 @@ impl AgentService {
         let mut sessions = Vec::with_capacity(ids.len());
         for id in ids {
             if let Ok(value) = self.session(grant.app, &id).await {
-                sessions.push(self.describe(&value).await?);
+                sessions.push(self.describe(&value, &grant.session_id).await?);
             }
         }
         let mut reply = json!({ "sessions": sessions, "archivedOmitted": archived_omitted });
@@ -264,17 +264,24 @@ impl AgentService {
         Ok(reply)
     }
 
-    pub(crate) async fn describe(&self, value: &HostSession) -> Result<Value, AgentFailure> {
+    pub(crate) async fn describe(
+        &self,
+        value: &HostSession,
+        viewer: &str,
+    ) -> Result<Value, AgentFailure> {
         let (id, project_id) = (value.session.id.clone(), value.project_id.clone());
         let read = value.clone();
-        let (project_cwd, created, turn, work) =
+        let viewer = viewer.to_owned();
+        let (project_cwd, created, turn, work, team) =
             SessionStore::read(self.sessions.store(), move |conn| {
                 let project = SessionStore::project(conn, &project_id)?;
                 let agents = AgentStore::new(conn);
                 let created = agents.creation(&id)?;
                 let turn = agents.latest_turn(&id)?;
-                let work = agents.work_state(&read, session_needs_input(&read.session))?;
-                Ok((project.cwd, created, turn, work))
+                let work =
+                    agents.work_status(&read, session_needs_input(&read.session), &viewer)?;
+                let team = agents.team_name(&id)?;
+                Ok((project.cwd, created, turn, work, team))
             })
             .await
             .map_err(|error| from_backend(error.into()))?;
@@ -293,7 +300,9 @@ impl AgentService {
             "harness": session.harness,
             "model": session.model,
             "state": state,
-            "workState": work,
+            "workState": work.state,
+            "workReason": work.reason,
+            "nextAction": work.next_action,
             "cwd": session.cwd,
             "updatedAt": value.updated_at,
         });
@@ -315,6 +324,9 @@ impl AgentService {
         }
         if let Some(parent) = created.and_then(|created| created.parent_id) {
             described["parentId"] = json!(parent);
+        }
+        if let Some(team_name) = team {
+            described["team"] = json!(team_name);
         }
         if let Some(run) = &value.run_id {
             described["turnId"] = json!(run);
