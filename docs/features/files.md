@@ -27,7 +27,9 @@ read-only previews from chat. Paths belong to the session's machine.
   leases; sweeps clean abandoned `.part` files, evict only unused cached clips, and report the
   needed bytes, limit and recovery hint when open players fill the budget. Attachments with a `blobId` always read from the blob rather
   than a path. Container and codec support depend on the platform. Other desktop platforms use the
-  system player for recognised videos.
+  system player for recognised videos; on Linux, remote cached clips retain their file lease until
+  the asynchronous `xdg-open` launch handoff completes so a second download cannot unlink a clip
+  before it opens.
 - `images`: supported raster images open with fit and zoom controls. Scroll in either direction
   when the image is larger than the preview. Click anywhere in the preview to toggle Fit and 100%.
 - `unreadable`: binary and non-UTF-8 files show their byte count, not an empty editor. Failed size

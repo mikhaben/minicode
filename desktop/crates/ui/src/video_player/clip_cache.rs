@@ -404,40 +404,56 @@ pub fn forget_on_quit(dir: PathBuf, cx: &mut App) {
     .detach();
 }
 
-pub fn open_cached(
+pub fn open_cached<F, Fut>(
     dir: PathBuf,
     video: Video,
-    open: impl FnOnce(&Path, &mut App) + 'static,
+    open: F,
     failed: impl FnOnce(String, &mut App) + 'static,
     cx: &mut App,
-) {
-    match &video.source {
+) where
+    F: FnOnce(PathBuf, &mut App) -> Fut + 'static,
+    Fut: Future<Output = Result<(), String>> + 'static,
+{
+    match video.source {
         super::VideoSource::LocalFile { path, .. } => {
-            open(path, cx);
-            return;
+            let launch = open(path, cx);
+            cx.spawn(async move |cx| {
+                if let Err(reason) = launch.await {
+                    cx.update(|cx| failed(reason, cx));
+                }
+            })
+            .detach();
         }
         super::VideoSource::TempFile { file, .. } => {
             forget_on_quit(dir, cx);
-            open(file.path(), cx);
-            return;
+            let launch = open(file.path().to_path_buf(), cx);
+            cx.spawn(async move |cx| {
+                let outcome = launch.await;
+                drop(file);
+                if let Err(reason) = outcome {
+                    cx.update(|cx| failed(reason, cx));
+                }
+            })
+            .detach();
         }
-        super::VideoSource::Memory(_) => {}
+        super::VideoSource::Memory(bytes) => {
+            let mime = video.mime;
+            forget_on_quit(dir.clone(), cx);
+            let saved = cx.background_spawn(async move { cached_clip(&dir, &bytes, mime) });
+            cx.spawn(async move |cx| match saved.await {
+                Ok(path) => {
+                    let launch = cx.update(|cx| open(path, cx));
+                    if let Err(reason) = launch.await {
+                        cx.update(|cx| failed(reason, cx));
+                    }
+                }
+                Err(reason) => {
+                    cx.update(|cx| failed(reason, cx));
+                }
+            })
+            .detach();
+        }
     }
-    let super::VideoSource::Memory(bytes) = &video.source else {
-        return;
-    };
-    let bytes = bytes.clone();
-    let mime = video.mime;
-    forget_on_quit(dir.clone(), cx);
-    let saved = cx.background_spawn(async move { cached_clip(&dir, &bytes, mime) });
-    cx.spawn(async move |cx| {
-        let saved = saved.await;
-        cx.update(|cx| match saved {
-            Ok(path) => open(&path, cx),
-            Err(reason) => failed(reason, cx),
-        });
-    })
-    .detach();
 }
 
 #[cfg(test)]
@@ -672,5 +688,173 @@ mod tests {
 
         drop(active_writer);
         drop(active_clip);
+    }
+
+    #[gpui::test]
+    fn external_launch_retains_remote_clip_lease_until_handoff_completes(
+        cx: &mut gpui::TestAppContext,
+    ) {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let root = dir.path().to_path_buf();
+        let mut first =
+            RemoteClipWriter::create_with_budget(Some(&root), "video/mp4", 80, 120, false)
+                .expect("first remote clip");
+        let payload = [7u8; 80];
+        first.write_chunk(&payload).expect("write first");
+        let (first_file, len) = first.commit().expect("commit first");
+        let first_path = first_file.path().to_path_buf();
+        let video = Video {
+            source: crate::video_player::VideoSource::TempFile {
+                file: first_file,
+                len,
+            },
+            mime: "video/mp4",
+            display_path: Some("remote://linux/clip1.mp4".into()),
+            local_path: None,
+        };
+
+        let (release_tx, release_rx) = futures::channel::oneshot::channel::<()>();
+        let (opened_tx, mut opened_rx) =
+            futures::channel::oneshot::channel::<Result<Vec<u8>, String>>();
+        cx.update(|cx| {
+            open_cached(
+                root.clone(),
+                video,
+                move |path, cx| {
+                    cx.spawn(async move |_| {
+                        let _ = release_rx.await;
+                        let bytes = fs::read(&path).map_err(|error| error.to_string());
+                        let ok = bytes.is_ok();
+                        let _ = opened_tx.send(bytes);
+                        if ok {
+                            Ok(())
+                        } else {
+                            Err("missing clip".to_owned())
+                        }
+                    })
+                },
+                |reason, _| panic!("unexpected open_cached failure: {reason}"),
+                cx,
+            );
+        });
+        cx.run_until_parked();
+
+        let second_err = match RemoteClipWriter::create_with_budget(
+            Some(&root),
+            "video/mp4",
+            80,
+            120,
+            false,
+        ) {
+            Ok(_) => {
+                panic!(
+                    "second remote clip must not evict first clip while external launch is pending"
+                )
+            }
+            Err(error) => error,
+        };
+        assert!(
+            second_err.contains("160 bytes")
+                && second_err.contains("120 bytes")
+                && second_err.contains("Close an open video player"),
+            "unexpected budget error: {second_err}"
+        );
+        assert!(
+            first_path.exists(),
+            "first clip must survive sweep while waiting on external launch"
+        );
+
+        let mut fits =
+            RemoteClipWriter::create_with_budget(Some(&root), "video/mp4", 40, 120, false)
+                .expect("clip within remaining budget fits alongside pending launch");
+        fits.write_chunk(&[2u8; 40]).expect("write smaller clip");
+        let (smaller_clip, _) = fits.commit().expect("commit smaller clip");
+        drop(smaller_clip);
+
+        cleanup_unused_on_quit(&root);
+        assert!(
+            first_path.exists(),
+            "quit cleanup must not unlink a clip with a pending external launch lease"
+        );
+
+        let _ = release_tx.send(());
+        cx.run_until_parked();
+        let read_bytes = opened_rx
+            .try_recv()
+            .expect("launcher finished")
+            .expect("launcher sent outcome")
+            .expect("external launcher must read intact clip bytes");
+        assert_eq!(read_bytes, payload);
+        assert!(
+            first_path.exists(),
+            "non-delete-on-drop clip stays on disk after launch handoff completes"
+        );
+
+        let mut after_handoff =
+            RemoteClipWriter::create_with_budget(Some(&root), "video/mp4", 80, 120, false)
+                .expect("released external launch lease allows bounded eviction on later download");
+        after_handoff.write_chunk(&[9u8; 80]).expect("write second");
+        let (second_clip, _) = after_handoff.commit().expect("commit second");
+        assert!(
+            !first_path.exists(),
+            "first clip is evicted once its handoff lease completes"
+        );
+        drop(second_clip);
+    }
+
+    #[gpui::test]
+    fn external_launch_failure_reports_error_and_releases_lease(cx: &mut gpui::TestAppContext) {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let root = dir.path().to_path_buf();
+        let mut first =
+            RemoteClipWriter::create_with_budget(Some(&root), "video/mp4", 80, 120, false)
+                .expect("first remote clip");
+        first.write_chunk(&[3u8; 80]).expect("write first");
+        let (first_file, len) = first.commit().expect("commit first");
+        let video = Video {
+            source: crate::video_player::VideoSource::TempFile {
+                file: first_file,
+                len,
+            },
+            mime: "video/mp4",
+            display_path: Some("remote://linux/fail.mp4".into()),
+            local_path: None,
+        };
+
+        let (release_tx, release_rx) = futures::channel::oneshot::channel::<()>();
+        let failures = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+        let seen = failures.clone();
+        cx.update(|cx| {
+            open_cached(
+                root.clone(),
+                video,
+                move |_path, cx| {
+                    cx.spawn(async move |_| {
+                        let _ = release_rx.await;
+                        Err("xdg-open exited with status 1".to_owned())
+                    })
+                },
+                move |reason, _| seen.borrow_mut().push(reason),
+                cx,
+            );
+        });
+        cx.run_until_parked();
+
+        assert!(
+            RemoteClipWriter::create_with_budget(Some(&root), "video/mp4", 80, 120, false).is_err(),
+            "lease stays held until failed launcher resolves"
+        );
+
+        let _ = release_tx.send(());
+        cx.run_until_parked();
+        assert_eq!(
+            failures.borrow().as_slice(),
+            &["xdg-open exited with status 1".to_owned()]
+        );
+
+        let recovered =
+            RemoteClipWriter::create_with_budget(Some(&root), "video/mp4", 80, 120, false)
+                .expect("failed external launch releases lease for future downloads");
+        drop(recovered);
     }
 }

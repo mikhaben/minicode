@@ -105,6 +105,67 @@ fn defer_failure(failed: Failed, reason: String, cx: &mut App) {
     cx.defer(move |cx| failed(reason, cx));
 }
 
+#[cfg(target_os = "linux")]
+fn launch_with_xdg_open(path: PathBuf, cx: &mut App) -> gpui::Task<Result<(), String>> {
+    cx.background_spawn(async move {
+        let status = std::process::Command::new("xdg-open")
+            .arg(&path)
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .status()
+            .map_err(|error| format!("{CANT_PLAY} Couldn’t launch xdg-open: {error}"))?;
+        if status.success() {
+            Ok(())
+        } else {
+            Err(format!("{CANT_PLAY} xdg-open exited with {status}."))
+        }
+    })
+}
+
+#[cfg(any(not(target_os = "macos"), test))]
+fn play_external_with_launcher<F, Fut>(
+    video: Video,
+    cache_dir: Option<PathBuf>,
+    open: F,
+    failed: Failed,
+    cx: &mut App,
+) where
+    F: FnOnce(PathBuf, &mut App) -> Fut + 'static,
+    Fut: Future<Output = Result<(), String>> + 'static,
+{
+    match &video.source {
+        VideoSource::LocalFile { path, .. } => {
+            if is_video_path(&path.to_string_lossy()) {
+                let launch = open(path.clone(), cx);
+                cx.spawn(async move |cx| {
+                    if let Err(reason) = launch.await {
+                        cx.update(|cx| failed(reason, cx));
+                    }
+                })
+                .detach();
+            } else {
+                defer_failure(
+                    failed,
+                    format!("{CANT_PLAY} Refused to open a non-video path externally."),
+                    cx,
+                );
+            }
+        }
+        VideoSource::Memory(_) | VideoSource::TempFile { .. } => {
+            let Some(cache) = cache_dir else {
+                defer_failure(
+                    failed,
+                    format!("{CANT_PLAY} The app has no cache folder."),
+                    cx,
+                );
+                return;
+            };
+            clip_cache::open_cached(cache, video, open, move |reason, cx| failed(reason, cx), cx);
+        }
+    }
+}
+
 pub fn play(
     key: &str,
     name: &str,
@@ -134,35 +195,22 @@ pub fn play(
     #[cfg(not(target_os = "macos"))]
     {
         let _ = (key, name);
-        match &video.source {
-            VideoSource::LocalFile { path, .. } => {
-                if is_video_path(&path.to_string_lossy()) {
-                    cx.open_with_system(path);
-                } else {
-                    defer_failure(
-                        failed,
-                        format!("{CANT_PLAY} Refused to open a non-video path externally."),
-                        cx,
-                    );
-                }
-            }
-            VideoSource::Memory(_) | VideoSource::TempFile { .. } => {
-                let Some(cache) = cache_dir else {
-                    defer_failure(
-                        failed,
-                        format!("{CANT_PLAY} The app has no cache folder."),
-                        cx,
-                    );
-                    return;
-                };
-                clip_cache::open_cached(
-                    cache,
-                    video,
-                    |path, cx| cx.open_with_system(path),
-                    move |reason, cx| failed(reason, cx),
-                    cx,
-                );
-            }
+        #[cfg(target_os = "linux")]
+        {
+            play_external_with_launcher(video, cache_dir, launch_with_xdg_open, failed, cx);
+        }
+        #[cfg(not(target_os = "linux"))]
+        {
+            play_external_with_launcher(
+                video,
+                cache_dir,
+                |path, cx| {
+                    cx.open_with_system(&path);
+                    std::future::ready(Ok(()))
+                },
+                failed,
+                cx,
+            );
         }
     }
 }
@@ -647,5 +695,107 @@ mod tests {
         );
         drop(video);
         assert!(!path.exists(), "temp file removed when video drops");
+    }
+
+    #[gpui::test]
+    fn play_external_with_launcher_protects_remote_clip_during_async_handoff_and_refuses_non_video_paths(
+        cx: &mut gpui::TestAppContext,
+    ) {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let root = dir.path().to_path_buf();
+
+        let errors = Rc::new(std::cell::RefCell::new(Vec::new()));
+        let seen = errors.clone();
+        let failed: Failed = Rc::new(move |reason, _| seen.borrow_mut().push(reason));
+        let non_video = Video {
+            source: VideoSource::LocalFile {
+                path: root.join("evil.sh"),
+                len: 10,
+            },
+            mime: "video/mp4",
+            display_path: None,
+            local_path: Some(root.join("evil.sh")),
+        };
+        cx.update(|cx| {
+            play_external_with_launcher(
+                non_video,
+                Some(root.clone()),
+                |_, _| async { panic!("non-video path must not invoke external launcher") },
+                failed.clone(),
+                cx,
+            );
+        });
+        cx.run_until_parked();
+        assert_eq!(errors.borrow().len(), 1);
+        assert!(errors.borrow()[0].contains("non-video path"));
+
+        let mut first =
+            RemoteClipWriter::create_with_budget(Some(&root), "video/mp4", 80, 120, false)
+                .expect("first remote clip");
+        let payload = [4u8; 80];
+        first.write_chunk(&payload).expect("write first");
+        let (first_file, len) = first.commit().expect("commit first");
+        let first_path = first_file.path().to_path_buf();
+        let remote_video = Video {
+            source: VideoSource::TempFile {
+                file: first_file,
+                len,
+            },
+            mime: "video/mp4",
+            display_path: Some("remote://linux/demo.mp4".into()),
+            local_path: None,
+        };
+
+        let (release_tx, release_rx) = futures::channel::oneshot::channel::<()>();
+        let (opened_tx, mut opened_rx) =
+            futures::channel::oneshot::channel::<Result<Vec<u8>, String>>();
+        cx.update(|cx| {
+            play_external_with_launcher(
+                remote_video,
+                Some(root.clone()),
+                move |path, cx| {
+                    cx.spawn(async move |_| {
+                        let _ = release_rx.await;
+                        let bytes = std::fs::read(&path).map_err(|error| error.to_string());
+                        let ok = bytes.is_ok();
+                        let _ = opened_tx.send(bytes);
+                        if ok {
+                            Ok(())
+                        } else {
+                            Err("missing clip".to_owned())
+                        }
+                    })
+                },
+                failed.clone(),
+                cx,
+            );
+        });
+        cx.run_until_parked();
+
+        assert!(
+            RemoteClipWriter::create_with_budget(Some(&root), "video/mp4", 80, 120, false).is_err(),
+            "second remote clip must be rejected while first clip awaits external launch"
+        );
+        assert!(first_path.exists());
+
+        let _ = release_tx.send(());
+        cx.run_until_parked();
+        assert_eq!(
+            opened_rx
+                .try_recv()
+                .expect("launcher completed")
+                .expect("launcher sent bytes")
+                .expect("clip remained readable during async handoff"),
+            payload
+        );
+        assert_eq!(errors.borrow().len(), 1);
+
+        let mut second =
+            RemoteClipWriter::create_with_budget(Some(&root), "video/mp4", 80, 120, false)
+                .expect("second remote clip succeeds after handoff completes");
+        second.write_chunk(&[6u8; 80]).expect("write second");
+        let (second_file, _) = second.commit().expect("commit second");
+        assert!(!first_path.exists());
+        drop(second_file);
     }
 }
