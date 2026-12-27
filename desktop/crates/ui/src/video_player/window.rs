@@ -7,9 +7,10 @@ use std::path::Path;
 use futures::StreamExt;
 use futures::channel::mpsc;
 use gpui::{
-    App, AppContext, Bounds, ClipboardItem, Context, Global, IntoElement, ParentElement, Pixels,
-    Render, Role, SharedString, Size, Styled, Subscription, Task, TitlebarOptions, Window,
-    WindowBounds, WindowHandle, WindowOptions, div, prelude::*, px, size,
+    App, AppContext, Bounds, ClipboardItem, Context, FocusHandle, Global, IntoElement,
+    KeyDownEvent, ParentElement, Pixels, Render, Role, SharedString, Size, Styled, Subscription,
+    Task, TitlebarOptions, Window, WindowBounds, WindowHandle, WindowOptions, div, prelude::*, px,
+    size,
 };
 use minicode_app_client::rules::attachments::format_file_size;
 use minicode_theme::RADIUS_DESKTOP;
@@ -18,8 +19,9 @@ use wry::http::{Request, Response};
 use wry::{NewWindowResponse, Rect, WebView, WebViewBuilder};
 
 use super::page::{
-    MAX_RANGE_CHUNK, PLAYBACK_FAILED, PLAYER_CSP, PLAYER_SCHEME, PLAYER_URL, Route, Served,
-    VideoMeta, allows_navigation, format_duration, parse_meta, player_page, route, served_range,
+    MAX_RANGE_CHUNK, PLAYER_CSP, PLAYER_SCHEME, PLAYER_URL, PlayerIpc, Route, Served, VideoMeta,
+    allows_navigation, format_duration, parse_ipc, playback_error_message, player_page, route,
+    served_range,
 };
 use super::{CANT_PLAY, Video, VideoSource};
 use crate::a11y::Named;
@@ -31,10 +33,47 @@ use crate::type_scale::{PX_11, PX_12, PX_13, TypeScaled};
 
 const WINDOW_WIDTH: f32 = 960.;
 const WINDOW_HEIGHT: f32 = 540.;
+const MIN_WINDOW_WIDTH: f32 = 520.;
+const MIN_WINDOW_HEIGHT: f32 = 340.;
+const DEFAULT_MAX_WIDTH: f32 = 1200.;
+const DEFAULT_MAX_HEIGHT: f32 = 760.;
+const DISPLAY_SHARE: f32 = 0.85;
 const FOOTER_HEIGHT: f32 = 32.;
 const STATE_PAD: f32 = 24.;
 const CARD_ICON: f32 = 20.;
 const BUTTON_ICON: f32 = 12.;
+
+pub fn adaptive_window_size(
+    meta: VideoMeta,
+    display: Option<Size<Pixels>>,
+) -> Option<Size<Pixels>> {
+    if meta.width == 0 || meta.height == 0 {
+        return None;
+    }
+    let (max_w, max_h) = match display {
+        Some(bounds) => (
+            (f32::from(bounds.width) * DISPLAY_SHARE).clamp(MIN_WINDOW_WIDTH, 1280.),
+            (f32::from(bounds.height) * DISPLAY_SHARE).clamp(MIN_WINDOW_HEIGHT, 840.),
+        ),
+        None => (DEFAULT_MAX_WIDTH, DEFAULT_MAX_HEIGHT),
+    };
+    let max_video_h = (max_h - FOOTER_HEIGHT).max(MIN_WINDOW_HEIGHT - FOOTER_HEIGHT);
+    let src_w = meta.width as f32;
+    let src_h = meta.height as f32;
+    let scale = (max_w / src_w).min(max_video_h / src_h).min(1.);
+    let mut target_w = (src_w * scale).round();
+    let mut target_h = (src_h * scale).round();
+    if target_w < MIN_WINDOW_WIDTH && target_h < max_video_h {
+        let up = (MIN_WINDOW_WIDTH / target_w)
+            .min(max_video_h / target_h)
+            .min(1.5);
+        target_w = (target_w * up).round();
+        target_h = (target_h * up).round();
+    }
+    let width = target_w.clamp(MIN_WINDOW_WIDTH, max_w);
+    let height = (target_h + FOOTER_HEIGHT).clamp(MIN_WINDOW_HEIGHT, max_h);
+    Some(size(px(width), px(height)))
+}
 
 #[derive(Default)]
 struct VideoPlayers(HashMap<String, WindowHandle<VideoPlayer>>);
@@ -130,7 +169,9 @@ pub fn respond_video(
                 .get("Range")
                 .and_then(|value| value.to_str().ok());
             let cap = match &video.source {
-                VideoSource::LocalFile { .. } => Some(MAX_RANGE_CHUNK),
+                VideoSource::LocalFile { .. } | VideoSource::TempFile { .. } => {
+                    Some(MAX_RANGE_CHUNK)
+                }
                 VideoSource::Memory(bytes) if bytes.len() as u64 > MAX_RANGE_CHUNK => {
                     Some(MAX_RANGE_CHUNK)
                 }
@@ -149,17 +190,21 @@ pub fn respond_video(
                         .header("Content-Length", bytes.len())
                         .body(Cow::Owned(bytes.to_vec()))
                         .unwrap_or_else(|_| not_found()),
-                    VideoSource::LocalFile { path, len } => {
-                        if *len == 0 {
+                    VideoSource::LocalFile { .. } | VideoSource::TempFile { .. } => {
+                        let Some(path) = video.source.file_path() else {
+                            return not_found();
+                        };
+                        let len = video.len();
+                        if len == 0 {
                             return unsatisfiable(0);
                         }
-                        match read_local_slice(path, *len, 0, len - 1) {
+                        match read_local_slice(path, len, 0, len - 1) {
                             Ok(bytes) => clip
                                 .status(200)
                                 .header("Content-Length", bytes.len())
                                 .body(Cow::Owned(bytes))
                                 .unwrap_or_else(|_| not_found()),
-                            Err(416) => unsatisfiable(*len),
+                            Err(416) => unsatisfiable(len),
                             Err(_) => not_found(),
                         }
                     }
@@ -176,15 +221,19 @@ pub fn respond_video(
                             .body(Cow::Owned(slice.to_vec()))
                             .unwrap_or_else(|_| not_found())
                     }
-                    VideoSource::LocalFile { path, len } => {
-                        match read_local_slice(path, *len, start, end) {
+                    VideoSource::LocalFile { .. } | VideoSource::TempFile { .. } => {
+                        let Some(path) = video.source.file_path() else {
+                            return not_found();
+                        };
+                        let len = video.len();
+                        match read_local_slice(path, len, start, end) {
                             Ok(bytes) => clip
                                 .status(206)
                                 .header("Content-Range", format!("bytes {start}-{end}/{len}"))
                                 .header("Content-Length", bytes.len())
                                 .body(Cow::Owned(bytes))
                                 .unwrap_or_else(|_| not_found()),
-                            Err(416) => unsatisfiable(*len),
+                            Err(416) => unsatisfiable(len),
                             Err(_) => not_found(),
                         }
                     }
@@ -245,16 +294,14 @@ pub fn open_player(
     Ok(())
 }
 
-enum PlayerEvent {
-    Failed,
-    Meta(VideoMeta),
-}
-
 pub struct VideoPlayer {
     key: String,
     video: Video,
+    focus: FocusHandle,
     view: Option<WebView>,
     meta: Option<VideoMeta>,
+    sized_for_meta: bool,
+    last_fullscreen: bool,
     problem: Option<String>,
     reveal_error: Option<String>,
     fitted: Option<Size<Pixels>>,
@@ -267,20 +314,18 @@ impl VideoPlayer {
     fn build_webview(
         video: Video,
         background: gpui::Rgba,
-        sender: mpsc::UnboundedSender<PlayerEvent>,
+        accent: gpui::Rgba,
+        sender: mpsc::UnboundedSender<PlayerIpc>,
         window: &Window,
     ) -> Result<WebView, String> {
-        let page = player_page(video.mime, &css_color(background));
+        let page = player_page(video.mime, &css_color(background), &css_color(accent));
         WebViewBuilder::new()
             .with_custom_protocol(PLAYER_SCHEME.to_owned(), move |_, request| {
                 respond_video(&video, &page, &request)
             })
             .with_ipc_handler(move |request| {
-                let body = request.body();
-                if body == PLAYBACK_FAILED {
-                    let _closed = sender.unbounded_send(PlayerEvent::Failed);
-                } else if let Some(meta) = parse_meta(body) {
-                    let _closed = sender.unbounded_send(PlayerEvent::Meta(meta));
+                if let Some(event) = parse_ipc(request.body()) {
+                    let _closed = sender.unbounded_send(event);
                 }
             })
             .with_navigation_handler(|url| allows_navigation(&url))
@@ -301,39 +346,59 @@ impl VideoPlayer {
             .map_err(|error| error.to_string())
     }
 
-    fn new(
-        key: String,
-        video: Video,
-        on_failed: impl Fn(&mut App) + 'static,
-        window: &mut Window,
+    fn spawn_events(
+        mut receiver: mpsc::UnboundedReceiver<PlayerIpc>,
+        window_handle: gpui::AnyWindowHandle,
+        on_failed: Option<std::rc::Rc<dyn Fn(&mut App)>>,
         cx: &mut Context<Self>,
-    ) -> Self {
-        let background = theme(cx).bg.to_rgb();
-        let (sender, mut receiver) = mpsc::unbounded::<PlayerEvent>();
-        let built = Self::build_webview(video.clone(), background, sender, window);
-        let (view, problem) = match built {
-            Ok(view) => (Some(view), None),
-            Err(error) => {
-                on_failed(cx);
-                (None, Some(format!("{CANT_PLAY} {error}")))
-            }
-        };
-        let events = cx.spawn(async move |player, cx| {
+    ) -> Task<()> {
+        cx.spawn(async move |player, cx| {
             while let Some(event) = receiver.next().await {
                 let updated = player.update(cx, |player, cx| {
                     match event {
-                        PlayerEvent::Failed => {
-                            player.problem = Some(
-                                "This video’s format or codec is unsupported, or the file is damaged."
-                                    .to_owned(),
-                            );
+                        PlayerIpc::Failed(code) => {
+                            player.problem = Some(playback_error_message(code).to_owned());
                             if let Some(view) = &player.view {
                                 let _hidden = view.set_visible(false);
                             }
-                            on_failed(cx);
+                            let focus = player.focus.clone();
+                            let _ = window_handle.update(cx, |_, window, cx| {
+                                window.focus(&focus, cx);
+                            });
+                            if let Some(on_failed) = &on_failed {
+                                on_failed(cx);
+                            }
                         }
-                        PlayerEvent::Meta(meta) => {
+                        PlayerIpc::Meta(meta) => {
                             player.meta = Some(meta);
+                            if !player.sized_for_meta {
+                                player.sized_for_meta = true;
+                                let _ = window_handle.update(cx, |_, window, cx| {
+                                    if !window.is_fullscreen() {
+                                        let display = window
+                                            .display(cx)
+                                            .map(|display| display.visible_bounds().size);
+                                        if let Some(target) = adaptive_window_size(meta, display) {
+                                            window.resize(target);
+                                        }
+                                    }
+                                });
+                            }
+                        }
+                        PlayerIpc::ToggleFullscreen => {
+                            let _ = window_handle.update(cx, |_, window, _| {
+                                window.toggle_fullscreen();
+                            });
+                        }
+                        PlayerIpc::Close => {
+                            if let Some(view) = &player.view {
+                                let _paused = view.evaluate_script(
+                                    "var v=document.querySelector('video');if(v){v.pause();}",
+                                );
+                            }
+                            let _ = window_handle.update(cx, |_, window, _| {
+                                window.remove_window();
+                            });
                         }
                     }
                     cx.notify();
@@ -342,7 +407,31 @@ impl VideoPlayer {
                     break;
                 }
             }
-        });
+        })
+    }
+
+    fn new(
+        key: String,
+        video: Video,
+        on_failed: impl Fn(&mut App) + 'static,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let palette = *theme(cx);
+        let background = palette.bg.to_rgb();
+        let accent = palette.accent.to_rgb();
+        let focus = cx.focus_handle();
+        let on_failed: std::rc::Rc<dyn Fn(&mut App)> = std::rc::Rc::new(on_failed);
+        let (sender, receiver) = mpsc::unbounded::<PlayerIpc>();
+        let built = Self::build_webview(video.clone(), background, accent, sender, window);
+        let (view, problem) = match built {
+            Ok(view) => (Some(view), None),
+            Err(error) => {
+                on_failed(cx);
+                (None, Some(format!("{CANT_PLAY} {error}")))
+            }
+        };
+        let events = Self::spawn_events(receiver, window.window_handle(), Some(on_failed), cx);
         let activation = cx.observe_window_activation(window, |player, window, _| {
             if !window.is_window_active()
                 && let Some(view) = &player.view
@@ -366,8 +455,11 @@ impl VideoPlayer {
         Self {
             key,
             video,
+            focus,
             view,
             meta: None,
+            sized_for_meta: false,
+            last_fullscreen: window.is_fullscreen(),
             problem,
             reveal_error: None,
             fitted: None,
@@ -380,38 +472,21 @@ impl VideoPlayer {
     fn retry(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.problem = None;
         self.reveal_error = None;
+        self.meta = None;
+        self.sized_for_meta = false;
         if let Some(view) = &self.view {
             let _shown = view.set_visible(true);
             let _reloaded = view.load_url(PLAYER_URL);
         } else {
-            let background = theme(cx).bg.to_rgb();
-            let (sender, mut receiver) = mpsc::unbounded::<PlayerEvent>();
-            match Self::build_webview(self.video.clone(), background, sender, window) {
+            let palette = *theme(cx);
+            let background = palette.bg.to_rgb();
+            let accent = palette.accent.to_rgb();
+            let (sender, receiver) = mpsc::unbounded::<PlayerIpc>();
+            match Self::build_webview(self.video.clone(), background, accent, sender, window) {
                 Ok(view) => {
                     self.view = Some(view);
                     self.fitted = None;
-                    self._events = cx.spawn(async move |player, cx| {
-                        while let Some(event) = receiver.next().await {
-                            let updated = player.update(cx, |player, cx| {
-                                match event {
-                                    PlayerEvent::Failed => {
-                                        player.problem = Some(
-                                            "This video’s format or codec is unsupported, or the file is damaged."
-                                                .to_owned(),
-                                        );
-                                        if let Some(view) = &player.view {
-                                            let _hidden = view.set_visible(false);
-                                        }
-                                    }
-                                    PlayerEvent::Meta(meta) => player.meta = Some(meta),
-                                }
-                                cx.notify();
-                            });
-                            if updated.is_err() {
-                                break;
-                            }
-                        }
-                    });
+                    self._events = Self::spawn_events(receiver, window.window_handle(), None, cx);
                 }
                 Err(error) => {
                     self.problem = Some(format!("{CANT_PLAY} {error}"));
@@ -419,6 +494,19 @@ impl VideoPlayer {
             }
         }
         cx.notify();
+    }
+
+    fn on_key_down(&mut self, event: &KeyDownEvent, window: &mut Window, _cx: &mut Context<Self>) {
+        if event.keystroke.modifiers.modified() {
+            return;
+        }
+        if event.keystroke.key == "escape" {
+            if window.is_fullscreen() {
+                window.toggle_fullscreen();
+            } else {
+                window.remove_window();
+            }
+        }
     }
 
     fn format_label(&self) -> &'static str {
@@ -450,6 +538,18 @@ impl Render for VideoPlayer {
         {
             let _kept = view.set_bounds(webview_rect(viewport));
             self.fitted = Some(viewport);
+        }
+        let fullscreen = window.is_fullscreen();
+        if self.last_fullscreen != fullscreen {
+            self.last_fullscreen = fullscreen;
+            if let Some(view) = &self.view {
+                let script = if fullscreen {
+                    "if(window.__minicodeSetFullscreen)window.__minicodeSetFullscreen(true);"
+                } else {
+                    "if(window.__minicodeSetFullscreen)window.__minicodeSetFullscreen(false);"
+                };
+                let _synced = view.evaluate_script(script);
+            }
         }
         let theme = *theme(cx);
         let button = |id: &'static str, glyph: Option<HugeIcon>, label: &'static str| {
@@ -581,6 +681,8 @@ impl Render for VideoPlayer {
             .root_type()
             .id("video-player")
             .debug_selector(|| "video-player".to_owned())
+            .track_focus(&self.focus)
+            .on_key_down(cx.listener(Self::on_key_down))
             .size_full()
             .flex()
             .flex_col()
@@ -700,7 +802,7 @@ mod tests {
     fn player_page_never_interpolates_file_path_and_blocks_other_routes() {
         let dir = tempfile::tempdir().expect("temp dir");
         let secret_path = dir.path().join("secret_<script>.mp4");
-        let page = player_page("video/mp4", "rgb(0 0 0)");
+        let page = player_page("video/mp4", "rgb(0 0 0)", "rgb(64 140 255)");
         assert!(!page.contains("secret_"));
         assert!(!page.contains(&secret_path.to_string_lossy().into_owned()));
         let answer = respond_video(&memory_video(), &page, &request("GET", "/player", None));
@@ -709,6 +811,50 @@ mod tests {
         assert_eq!(
             respond_video(&memory_video(), &page, &request("GET", "/elsewhere", None)).status(),
             404
+        );
+    }
+
+    #[test]
+    fn adaptive_window_sizing_fits_landscape_portrait_and_small_clips() {
+        let display = Some(size(px(1440.), px(900.)));
+        let landscape = adaptive_window_size(
+            VideoMeta {
+                width: 1920,
+                height: 1080,
+                duration: 10.,
+            },
+            display,
+        )
+        .expect("landscape size");
+        assert!(f32::from(landscape.width) <= 1280.);
+        assert!(f32::from(landscape.height) <= 840.);
+        assert!(f32::from(landscape.width) > f32::from(landscape.height));
+
+        let portrait = adaptive_window_size(
+            VideoMeta {
+                width: 1170,
+                height: 2532,
+                duration: 12.,
+            },
+            display,
+        )
+        .expect("portrait size");
+        assert!(
+            f32::from(portrait.width) >= MIN_WINDOW_WIDTH,
+            "portrait keeps room for transport controls"
+        );
+        assert!(f32::from(portrait.height) <= 840.);
+
+        assert_eq!(
+            adaptive_window_size(
+                VideoMeta {
+                    width: 0,
+                    height: 1080,
+                    duration: 1.,
+                },
+                display,
+            ),
+            None
         );
     }
 }
