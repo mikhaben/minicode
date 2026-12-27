@@ -98,7 +98,7 @@ impl<'t> AgentStore<'t> {
                 .prepare_cached(concat!(
                     "UPDATE agent_batches SET state = ?2, updated_at = ",
                     now_ms!(),
-                    " WHERE delivery_id = ?1 AND state NOT IN ('closed','answered')"
+                    " WHERE delivery_id = ?1 AND state NOT IN ('closed','answered','superseded')"
                 ))?
                 .execute(params![id, state.as_str()])?
                 > 0;
@@ -311,6 +311,12 @@ impl<'t> AgentStore<'t> {
                     .map_err(engine_failed)?;
             let state = if delivered {
                 BatchState::Accepted
+            } else if batch.route == Route::Team
+                && self
+                    .same_active_team(&batch.watcher_id, &batch.target_id)?
+                    .is_none()
+            {
+                BatchState::Superseded
             } else if self.conn.prepare_cached(
                 "SELECT 1 FROM agent_batches a JOIN session_blocks b ON b.session_id=a.watcher_id
                  AND json_extract(b.body,'$.turn.runId')=json_extract(a.messages,'$[0].contextRunId')

@@ -168,6 +168,15 @@ impl AgentLedger for Ledger {
         AgentStore::new(conn).question_resolved(recipient, question)
     }
 
+    fn report_still_deliverable(
+        &self,
+        conn: &Connection,
+        recipient: &str,
+        message: &minicode_protocol::sessions::AgentMessage,
+    ) -> Result<bool, rusqlite::Error> {
+        AgentStore::new(conn).report_still_deliverable(recipient, message)
+    }
+
     fn deliverable(
         &self,
         conn: &Connection,

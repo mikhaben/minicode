@@ -457,6 +457,7 @@ impl<'t> AgentStore<'t> {
                 .execute([member])?
                 > 0;
         }
+        changed |= self.supersede_undelivered_team_batches(members)?;
         for member in members {
             let (title, created_at, mascot, harness): (String, i64, Option<String>, String) = self
                 .conn
@@ -777,11 +778,12 @@ impl<'t> AgentStore<'t> {
         if archived {
             self.conn
                 .prepare_cached(
-                    "UPDATE agent_batches SET state = 'superseded' WHERE route IN ('linked', 'team')
+                    "UPDATE agent_batches SET state = 'superseded' WHERE route = 'linked'
                  AND (watcher_id = ?1 OR target_id = ?1) AND (state IN ('held','pending','claimed')
                  OR json_extract(messages, '$[0].coordination') = 'question')",
                 )?
                 .execute([id])?;
+            self.supersede_undelivered_team_batches(&[id.to_owned()])?;
             self.conn
                 .prepare_cached(
                     "DELETE FROM agent_watches WHERE watcher_id = ?1 OR session_id = ?1",
