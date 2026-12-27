@@ -232,16 +232,16 @@ impl Appearances {
         Some(chunks.clone())
     }
 
+    pub(super) fn arrived_at(&self, key: &str, paint: &Paint) -> Option<Instant> {
+        self.arrived.get(key).copied().filter(|started| {
+            paint.appear && !paint.history && paint.now.saturating_duration_since(*started) < APPEAR
+        })
+    }
+
     pub(super) fn appear(&self, key: &str, paint: &Paint, element: AnyElement) -> AnyElement {
-        match self.arrived.get(key) {
-            Some(started)
-                if paint.appear
-                    && !paint.history
-                    && paint.now.saturating_duration_since(*started) < APPEAR =>
-            {
-                minicode_ui::appear::appear(*started, element).into_any_element()
-            }
-            _ => element,
+        match self.arrived_at(key, paint) {
+            Some(started) => minicode_ui::appear::appear(started, element).into_any_element(),
+            None => element,
         }
     }
 }

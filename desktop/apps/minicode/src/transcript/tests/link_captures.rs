@@ -121,6 +121,7 @@ fn capture_inline_link_examples() {
                 notes_enabled: true,
                 find: None,
                 shown_tasks: None,
+                appear: false,
             });
             Panel { chat, width }
         });

@@ -49,6 +49,10 @@ impl Transcript {
         gpui::combine_highlights(tokens, found).collect()
     }
 
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "the user bubble, its incoming envelope and stack position"
+    )]
     pub(super) fn user_bubble(
         &self,
         turn: &UserTurnView,
@@ -56,6 +60,8 @@ impl Transcript {
         incoming: Option<&AgentMessage>,
         id: &str,
         pending_agent: Option<PendingAgentState>,
+        stack: stack::StackMeta,
+        feed_row: Option<usize>,
     ) -> AnyElement {
         let ghost = pending_agent.is_some();
         let block = &turn.block;
@@ -172,30 +178,6 @@ impl Transcript {
         });
         let editable = self.editable.as_deref() == Some(block.id.as_str());
         let editing = editable && paint.editing;
-        let radius = match (chat, single) {
-            (false, _) => RADIUS_DESKTOP.md,
-            (true, true) => RADIUS_FULL,
-            (true, false) => RADIUS_DESKTOP.lg,
-        };
-        let squared = chat && !block.draft;
-        let outline = editing.then(|| {
-            let reach = px(EDIT_OUTLINE_REACH);
-            let selector = format!("bubble-{id}-editing");
-            div()
-                .debug_selector(move || selector.clone())
-                .absolute()
-                .top(-reach)
-                .left(-reach)
-                .right(-reach)
-                .bottom(-reach)
-                .rounded(radius + reach)
-                .when(squared, |outline| {
-                    outline.rounded_br(RADIUS_DESKTOP.xs + reach)
-                })
-                .border_1()
-                .border_dashed()
-                .border_color(theme.accent.opacity(EDIT_OUTLINE_ALPHA))
-        });
         let sender_id = incoming
             .map(|message| message.from.as_str())
             .or_else(|| {
@@ -212,6 +194,30 @@ impl Transcript {
             });
         let from_agent = sender_id.is_some();
         let left = from_agent;
+        let stack_pos = if from_agent || ghost {
+            stack::StackPos::Solo
+        } else {
+            stack.pos
+        };
+        let corners = stack::bubble_corners(chat, single, block.draft, from_agent, stack_pos);
+        let outline = editing.then(|| {
+            let reach = px(EDIT_OUTLINE_REACH);
+            let selector = format!("bubble-{id}-editing");
+            corners
+                .expand(reach)
+                .apply(
+                    div()
+                        .debug_selector(move || selector.clone())
+                        .absolute()
+                        .top(-reach)
+                        .left(-reach)
+                        .right(-reach)
+                        .bottom(-reach),
+                )
+                .border_1()
+                .border_dashed()
+                .border_color(theme.accent.opacity(EDIT_OUTLINE_ALPHA))
+        });
         let automation = match incoming {
             Some(message) => message
                 .automation
@@ -226,31 +232,7 @@ impl Transcript {
         };
         let sender = sender_id
             .map(|sender_id| self.sender_header(&id, sender_id, automation, pending_agent, paint));
-        let more = (clampable && (expanded || counted > USER_CLAMP)).then(|| {
-            let toggle = paint.actions.toggle_row.clone();
-            let row = id.clone();
-            let selector = format!("{id}-more");
-            let hover = theme.fill_hover;
-            let strong = theme.text;
-            div()
-                .id(SharedString::from(selector.clone()))
-                .debug_selector(move || selector.clone())
-                .p(px(MESSAGE_BUTTON_PAD))
-                .rounded(RADIUS_DESKTOP.sm)
-                .text_step(MORE_TEXT)
-                .line_height(px(MESSAGE_ICON))
-                .text_color(theme.text_faint)
-                .hover(move |style| style.bg(hover).text_color(strong))
-                .named(Role::Button, if expanded { SHOW_LESS } else { SHOW_MORE })
-                .aria_expanded(expanded)
-                .cursor_pointer()
-                .reachable(minicode_outline(theme))
-                .on_click(move |_, window, cx| {
-                    cx.stop_propagation();
-                    toggle(&row, !expanded, window, cx);
-                })
-                .child(if expanded { SHOW_LESS } else { SHOW_MORE })
-        });
+        let has_more = clampable && (expanded || counted > USER_CLAMP);
         let draft = block.draft.then(|| draft_footer(&id, &turn.block, paint));
         let files = (!block.attachments.is_empty()).then(|| {
             self.sent_files(
@@ -273,219 +255,165 @@ impl Transcript {
         };
         let (stroke, fill) =
             super::incoming::bubble_surface(from_agent, ghost, tinted, pending, theme);
+        let lit_fill = stack::stacked_hover_fill(tinted, theme);
         let pending_outline = (chat && pending > 0.).then(|| {
             let selector = format!("bubble-{id}-pending");
-            div()
-                .debug_selector(move || selector.clone())
-                .absolute()
-                .inset_0()
-                .rounded(radius)
-                .when(squared && from_agent, |outline| {
-                    outline.rounded_tl(RADIUS_DESKTOP.xs)
-                })
-                .when(squared && !from_agent, |outline| {
-                    outline.rounded_br(RADIUS_DESKTOP.xs)
-                })
+            corners
+                .apply(
+                    div()
+                        .debug_selector(move || selector.clone())
+                        .absolute()
+                        .inset_0(),
+                )
                 .border_1()
                 .when(from_agent, |outline| outline.border_dashed())
                 .border_color(stroke.opacity(pending))
         });
-        let bubble_selector = format!("bubble-{id}");
-        let bubble = div()
-            .debug_selector(move || bubble_selector.clone())
-            .relative()
-            .min_w_0()
-            .when(chat, |bubble| bubble.max_w(px(BUBBLE_MAX)))
-            .when(!chat, |bubble| {
-                bubble.w_full().border_1().border_color(stroke)
-            })
-            .px(px(BUBBLE_PAD_X))
-            .py(px(BUBBLE_PAD_Y))
-            .rounded(radius)
-            .when(squared && from_agent, |bubble| {
-                bubble.rounded_tl(RADIUS_DESKTOP.xs)
-            })
-            .when(squared && !from_agent, |bubble| {
-                bubble.rounded_br(RADIUS_DESKTOP.xs)
-            })
-            .when(!block.draft, |bubble| bubble.bg(fill))
-            .when(block.draft, |bubble| {
-                bubble
-                    .border_1()
-                    .border_dashed()
-                    .border_color(if tinted {
-                        theme.accent.opacity(ACCENT_DRAFT_LINE)
-                    } else {
-                        theme.stroke_strong
-                    })
-                    .bg(if tinted {
-                        theme.accent.opacity(ACCENT_DRAFT_FILL)
-                    } else {
-                        theme.fill_subtle
-                    })
-            })
-            .text_step(USER_TEXT)
-            .line_height(px(USER_LINE))
-            .text_color(theme.text)
-            .children(files)
-            .children(note_card)
-            .children(body)
-            .children(draft)
-            .children(pending_outline)
-            .children(outline);
-        let copy = foot.copy.then(|| {
-            let words = with_folder_paths(
-                incoming.map_or(turn.copy_text.as_str(), |message| message.body.as_str()),
-                &block.attachments,
-            );
-            let copy = paint.actions.copy_turn.clone();
-            let copied = self.copied.as_deref() == Some(id.as_str());
-            let attachments = block.attachments.clone();
-            let row = id.clone();
-            let selector = format!("{id}-copy");
-            let group = SharedString::from(selector.clone());
-            let hover = theme.fill_hover;
-            div()
-                .id(SharedString::from(selector.clone()))
-                .debug_selector(move || selector.clone())
-                .group(group.clone())
-                .p(px(MESSAGE_BUTTON_PAD))
-                .rounded(RADIUS_DESKTOP.sm)
-                .hover(move |style| style.bg(hover))
-                .tooltip(tooltip(if copied { "Copied" } else { "Copy message" }))
-                .named(Role::Button, if copied { "Copied" } else { "Copy message" })
-                .cursor_pointer()
-                .reachable(minicode_outline(theme))
-                .on_click(move |_, window, cx| {
-                    cx.stop_propagation();
-                    copy(&row, &words, &attachments, window, cx);
-                })
-                .child(
-                    Icon::new(
-                        if copied {
-                            HugeIcon::Check
-                        } else {
-                            HugeIcon::Copy
-                        },
-                        px(MESSAGE_ICON),
-                        theme.text_faint,
-                    )
-                    .group_hover_color(group, theme.text_secondary),
-                )
-        });
-        let edit = editable.then(|| {
-            let edit = paint.actions.edit_last_turn.clone();
-            let selector = format!("{id}-edit");
-            let group = SharedString::from(selector.clone());
-            let hover = theme.fill_hover;
-            let (ink, hover_ink) = if editing {
-                (theme.accent, theme.accent)
-            } else {
-                (theme.text_faint, theme.text_secondary)
-            };
-            div()
-                .id(SharedString::from(selector.clone()))
-                .debug_selector(move || selector.clone())
-                .group(group.clone())
-                .p(px(MESSAGE_BUTTON_PAD))
-                .rounded(RADIUS_DESKTOP.sm)
-                .when(editing, |button| {
-                    button.bg(theme.accent.opacity(EDIT_BUTTON_ALPHA))
-                })
-                .when(!editing, |button| {
-                    button.hover(move |style| style.bg(hover))
-                })
-                .tooltip(tooltip(if editing { CANCEL_EDIT } else { EDIT_LAST_TURN }))
-                .named(
-                    Role::Button,
-                    if editing { CANCEL_EDIT } else { EDIT_LAST_TURN },
-                )
-                .aria_toggled(if editing {
-                    gpui::accesskit::Toggled::True
-                } else {
-                    gpui::accesskit::Toggled::False
-                })
-                .cursor_pointer()
-                .reachable(minicode_outline(theme))
-                .on_click(move |_, window, cx| {
-                    cx.stop_propagation();
-                    edit(window, cx);
-                })
-                .child(
-                    Icon::new(HugeIcon::Pencil, px(MESSAGE_ICON), ink)
-                        .group_hover_color(group, hover_ink),
-                )
-        });
-        let note = paint
-            .actions
-            .toggle_note
-            .clone()
-            .filter(|_| !text.is_empty() && !ghost)
-            .map(|toggle| {
-                self.note_button(
-                    format!("{id}-note"),
-                    turn.note_block_id.clone(),
-                    text.clone(),
-                    theme,
-                    toggle,
-                )
-            });
+        let earlier = stack_pos.has_next() && feed_row.is_some();
         let clock = paint.clock;
-        let time = foot.sent_at.map(|at| {
+        let time_parts = foot.sent_at.and_then(|at| {
+            let shown = format_clock(at, clock.format, &clock.tz, clock.text.as_ref());
+            if earlier {
+                let last_shown = stack
+                    .last_sent_at
+                    .map(|last| format_clock(last, clock.format, &clock.tz, clock.text.as_ref()));
+                if last_shown.as_deref() == Some(shown.as_str()) {
+                    return None;
+                }
+            }
             let full = minicode_app_client::rules::time::format_locale_date_time(
                 at,
                 &clock.tz,
                 clock.text.as_ref(),
             );
-            let selector = format!("{id}-time");
-            div()
-                .id(SharedString::from(selector.clone()))
-                .debug_selector(move || selector.clone())
-                .tooltip(tooltip(full))
-                .ml(px(MESSAGE_TIME_GAP))
-                .whitespace_nowrap()
-                .text_step(MESSAGE_TIME_TEXT)
-                .text_color(theme.text_faint)
-                .child(format_clock(
-                    at,
-                    clock.format,
-                    &clock.tz,
-                    clock.text.as_ref(),
-                ))
+            Some((shown, full))
         });
-        let row_selector = format!("{id}-actions");
-        let (more_first, more_last) = if left { (None, more) } else { (more, None) };
-        let ends_with_more = more_first.is_some() || more_last.is_some();
-        let actions_row = (ends_with_more || copy.is_some() || edit.is_some() || time.is_some())
-            .then(|| {
-                div()
-                    .debug_selector(move || row_selector.clone())
-                    .absolute()
-                    .top_full()
-                    .when(left, |row| row.left_0())
-                    .when(!left, |row| row.right_0())
-                    .flex()
-                    .when(ends_with_more, |row| row.min_w(gpui::relative(1.)))
-                    .items_center()
-                    .justify_between()
-                    .whitespace_nowrap()
-                    .gap(px(MESSAGE_ACTIONS_GAP))
-                    .px(px(MESSAGE_ACTIONS_PAD_X))
-                    .pt(px(MESSAGE_ACTIONS_PAD_TOP))
-                    .children(more_first)
-                    .child(
-                        div()
-                            .flex()
-                            .flex_none()
-                            .items_center()
-                            .gap(px(MESSAGE_ACTIONS_GAP))
-                            .children(copy)
-                            .children(edit)
-                            .children(note)
-                            .children(time),
+        let has_note = paint.actions.toggle_note.is_some() && !text.is_empty() && !ghost;
+        let has_actions = has_more || foot.copy || editable || has_note || time_parts.is_some();
+        let actions_builder = has_actions.then(|| {
+            stack::UserActionsSpec {
+                id: id.clone(),
+                theme: *theme,
+                left,
+                earlier,
+                has_more,
+                expanded,
+                toggle_row: paint.actions.toggle_row.clone(),
+                copy_words: foot.copy.then(|| {
+                    with_folder_paths(
+                        incoming.map_or(turn.copy_text.as_str(), |message| message.body.as_str()),
+                        &block.attachments,
                     )
-                    .children(more_last)
-            });
+                }),
+                attachments: block.attachments.clone(),
+                copied: self.copied.as_deref() == Some(id.as_str()),
+                copy_turn: paint.actions.copy_turn.clone(),
+                editable,
+                editing,
+                edit_action: paint.actions.edit_last_turn.clone(),
+                note_toggle: paint
+                    .actions
+                    .toggle_note
+                    .clone()
+                    .filter(|_| !text.is_empty() && !ghost),
+                note_block_id: turn.note_block_id.clone(),
+                note_saved: self.notes.contains_key(&turn.note_block_id),
+                note_pending: self.notes_pending.contains(&turn.note_block_id),
+                note_text: text.clone(),
+                time_parts,
+            }
+            .into_builder()
+        });
+        let arrived = self.appearance.arrived_at(&id, paint);
+        let bubble_selector = format!("bubble-{id}");
+        let is_draft = block.draft;
+        let is_stacked = stack_pos.is_stacked();
+        let theme_copy = *theme;
+        let make_bubble = move |lit: bool, focus_ring: bool| -> AnyElement {
+            let ring = minicode_outline(&theme_copy);
+            let bg = if lit { lit_fill } else { fill };
+            let bubble = corners
+                .apply(
+                    div()
+                        .debug_selector(move || bubble_selector.clone())
+                        .relative()
+                        .min_w_0()
+                        .when(chat, |bubble| bubble.max_w(px(BUBBLE_MAX)))
+                        .when(!chat, |bubble| {
+                            bubble.w_full().border_1().border_color(stroke)
+                        })
+                        .px(px(BUBBLE_PAD_X))
+                        .py(px(BUBBLE_PAD_Y)),
+                )
+                .when(!is_draft, |bubble| {
+                    bubble.bg(bg).when(is_stacked && !earlier, |bubble| {
+                        bubble.hover(move |style| style.bg(lit_fill))
+                    })
+                })
+                .when(is_draft, |bubble| {
+                    bubble
+                        .border_1()
+                        .border_dashed()
+                        .border_color(if tinted {
+                            theme_copy.accent.opacity(ACCENT_DRAFT_LINE)
+                        } else {
+                            theme_copy.stroke_strong
+                        })
+                        .bg(if tinted {
+                            theme_copy.accent.opacity(ACCENT_DRAFT_FILL)
+                        } else {
+                            theme_copy.fill_subtle
+                        })
+                })
+                .when(focus_ring, |bubble| {
+                    bubble.outline(ring.width, ring.offset, ring.color)
+                })
+                .text_step(USER_TEXT)
+                .line_height(px(USER_LINE))
+                .text_color(theme_copy.text)
+                .children(files)
+                .children(note_card)
+                .children(body)
+                .children(draft)
+                .children(pending_outline)
+                .children(outline)
+                .into_any_element();
+            match arrived {
+                Some(started) => minicode_ui::appear::appear(started, bubble).into_any_element(),
+                None => bubble,
+            }
+        };
+        let (pad_top, pad_bottom) = stack::row_vertical_padding(chat, stack_pos);
+        let zone = if let (true, Some(row)) = (earlier, feed_row) {
+            stack::StackedEarlier {
+                id: id.clone(),
+                row,
+                chat,
+                reveals: self.stack.reveals(),
+                list: self.feed.state().clone(),
+                owner: paint.owner,
+                now: paint.now,
+                appear: paint.appear,
+                build_bubble: Box::new(make_bubble),
+                build_actions: actions_builder,
+            }
+            .into_any_element()
+        } else {
+            div()
+                .relative()
+                .flex()
+                .flex_col()
+                .when(chat && left, |zone| zone.items_start())
+                .when(chat && !left, |zone| zone.items_end())
+                .when(!chat, |zone| zone.w_full().items_start())
+                .max_w_full()
+                .when(chat, |zone| zone.max_w(px(BUBBLE_MAX)))
+                .min_w_0()
+                .children(sender.map(|sender| div().pb(px(SENDER_BELOW)).child(sender)))
+                .child(make_bubble(false, false))
+                .children(actions_builder.map(|build| build()))
+                .into_any_element()
+        };
         let selector = format!("user-turn-{id}");
         div()
             .flex()
@@ -505,26 +433,10 @@ impl Transcript {
                     .when(chat && !left, |row| {
                         row.items_end().pr(px(USER_PAD_RIGHT)).pl(px(USER_PAD_LEFT))
                     })
-                    .when(chat, |row| row.pt(px(USER_PAD_TOP)).pb(px(USER_PAD_BOTTOM)))
-                    .when(!chat, |row| row.p(px(FULL_PAD)).pb(px(FULL_PAD_BOTTOM)))
-                    .child(
-                        div()
-                            .relative()
-                            .flex()
-                            .flex_col()
-                            .when(chat && left, |zone| zone.items_start())
-                            .when(chat && !left, |zone| zone.items_end())
-                            .when(!chat, |zone| zone.w_full().items_start())
-                            .max_w_full()
-                            .when(chat, |zone| zone.max_w(px(BUBBLE_MAX)))
-                            .min_w_0()
-                            .children(sender.map(|sender| div().pb(px(SENDER_BELOW)).child(sender)))
-                            .child(
-                                self.appearance
-                                    .appear(&id, paint, bubble.into_any_element()),
-                            )
-                            .children(actions_row),
-                    ),
+                    .when(!chat, |row| row.px(px(FULL_PAD)))
+                    .pt(pad_top)
+                    .pb(pad_bottom)
+                    .child(zone),
             )
             .into_any_element()
     }
@@ -568,39 +480,7 @@ impl Transcript {
     ) -> gpui::Stateful<gpui::Div> {
         let saved = self.notes.contains_key(&block_id);
         let pending = self.notes_pending.contains(&block_id);
-        let group = SharedString::from(selector.clone());
-        let hover = theme.fill_hover;
-        let label = if saved { REMOVE_NOTE } else { SAVE_NOTE };
-        div()
-            .id(SharedString::from(selector.clone()))
-            .debug_selector(move || selector.clone())
-            .group(group.clone())
-            .p(px(MESSAGE_BUTTON_PAD))
-            .rounded(RADIUS_DESKTOP.sm)
-            .named(Role::Button, label)
-            .tooltip(tooltip(label))
-            .hover(move |style| style.bg(hover))
-            .when(!pending, |button| {
-                button
-                    .cursor_pointer()
-                    .reachable(minicode_outline(theme))
-                    .on_click(move |_, window, cx| {
-                        cx.stop_propagation();
-                        toggle(&block_id, &words, window, cx);
-                    })
-            })
-            .child(
-                Icon::new(
-                    if saved {
-                        HugeIcon::FileMinusCorner
-                    } else {
-                        HugeIcon::FilePlusCorner
-                    },
-                    px(MESSAGE_ICON),
-                    theme.text_faint,
-                )
-                .group_hover_color(group, theme.text_secondary),
-            )
+        stack::render_note_button(selector, block_id, words, saved, pending, theme, toggle)
     }
 
     pub(super) fn rising(&self, index: usize, paint: &Paint) -> Option<(Pixels, f32)> {

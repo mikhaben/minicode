@@ -110,17 +110,30 @@ impl Transcript {
         self.turn_starts = starts;
         self.row_parts = parts;
         let next = self.answered_note_rows(turns);
+        let mut affected = HashSet::new();
         if self.answered_before_row != next {
-            let mut affected = self.qa_affected_rows();
+            affected.extend(self.qa_affected_rows());
             self.answered_before_row = next;
             affected.extend(self.qa_affected_rows());
-            for row in affected
-                .into_iter()
-                .filter(|&row| row < self.row_parts.len())
-            {
-                self.feed.state().remeasure_items(row..row + 1);
-            }
         }
+        affected.extend(self.sync_stack(turns));
+        for row in affected
+            .into_iter()
+            .filter(|&row| row < self.row_parts.len())
+        {
+            self.feed.state().remeasure_items(row..row + 1);
+        }
+    }
+
+    pub(super) fn sync_stack(&mut self, turns: &[Turn]) -> Vec<usize> {
+        let pending = &self.pending;
+        self.stack.sync(
+            turns,
+            &self.turn_starts,
+            &self.answered_before_row,
+            |id| pending.is_pending(id),
+            |user| pending.has_handoff(user),
+        )
     }
 
     pub(super) fn answered_note_rows(&self, turns: &[Turn]) -> HashMap<usize, Vec<String>> {
@@ -400,7 +413,9 @@ impl Transcript {
         let pad_bottom = closes
             && !displayed_in_tail
             && match &turns[index] {
-                Turn::User(user) => user_foot(user).is_some(),
+                Turn::User(user) => {
+                    user_foot(user).is_some() && !self.stack.meta(index).pos.has_next()
+                }
                 Turn::Agent(agent) => !agent.continues,
             };
         let floor = paint.anchor.filter(|_| final_row);
@@ -433,7 +448,7 @@ impl Transcript {
         if final_row {
             if let Some((at, user)) = incoming {
                 before_status.extend(self.sticky_answers_before(self.row_start(at), paint));
-                before_status.push(self.user_turn(user, paint));
+                before_status.push(self.user_turn(user, stack::StackMeta::default(), None, paint));
             }
             before_status.extend(self.sticky_answers_before(self.row_parts.len(), paint));
         }
@@ -446,14 +461,14 @@ impl Transcript {
                     && sending.is_none()
                     && !self.answered_before_row.contains_key(&row) =>
             {
-                self.user_turn(turn, paint)
+                self.user_turn(turn, self.stack.meta(index), Some(row), paint)
             }
             Some(Turn::User(turn)) => div()
                 .flex()
                 .flex_col()
                 .min_w_0()
                 .children(self.sticky_answers_before(row, paint))
-                .child(self.user_turn(turn, paint))
+                .child(self.user_turn(turn, self.stack.meta(index), Some(row), paint))
                 .children(accessory)
                 .children(before_status)
                 .children(sending)

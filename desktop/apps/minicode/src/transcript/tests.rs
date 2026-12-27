@@ -35,6 +35,7 @@ mod prose_links;
 mod references;
 mod sent_files;
 mod simple;
+mod stack;
 mod user_style;
 #[cfg(target_os = "macos")]
 mod vivid;
@@ -96,6 +97,7 @@ struct Host {
     notes_enabled: bool,
     find: Option<FindPaint>,
     shown_tasks: Option<String>,
+    appear: bool,
 }
 
 impl Host {
@@ -119,6 +121,7 @@ impl Host {
             notes_enabled: true,
             find: None,
             shown_tasks: None,
+            appear: false,
         }
     }
 }
@@ -286,7 +289,7 @@ impl Render for Host {
                         user_accent: host.user_accent,
                         reconnecting: false,
                         history: host.history,
-                        appear: false,
+                        appear: host.appear,
                         shown_tasks: host.shown_tasks.as_deref(),
                     };
                     if host.history {

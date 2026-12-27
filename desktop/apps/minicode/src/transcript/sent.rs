@@ -25,6 +25,20 @@ pub(super) struct PendingLooks {
     handover: Option<(String, HarnessId)>,
 }
 
+impl PendingLooks {
+    pub(super) fn is_pending(&self, turn_id: &str) -> bool {
+        self.held.contains(turn_id) || self.leaving.iter().any(|(ghost, _)| ghost.id == turn_id)
+    }
+
+    pub(super) fn has_handoff(&self, turn: &UserTurnView) -> bool {
+        turn.block.handoff.is_some()
+            || self
+                .handover
+                .as_ref()
+                .is_some_and(|(prompt, _)| prompt == &turn.id)
+    }
+}
+
 fn ease(progress: f32) -> f32 {
     let [x1, y1, x2, y2] = MOTION.ease;
     CubicBezier::new(x1, y1, x2, y2).at(progress.clamp(0., 1.))

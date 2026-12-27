@@ -186,7 +186,15 @@ impl Transcript {
         paint: &Paint,
     ) -> AnyElement {
         let turn = sent_turn(id, "", Vec::new(), None);
-        self.user_bubble(&turn, paint, Some(message), id, Some(state))
+        self.user_bubble(
+            &turn,
+            paint,
+            Some(message),
+            id,
+            Some(state),
+            stack::StackMeta::default(),
+            None,
+        )
     }
 
     fn sticky_answer(&self, note_id: &str, paint: &Paint) -> Option<AnyElement> {
@@ -221,13 +229,19 @@ impl Transcript {
         self.sticky_answer(note_id, paint)
     }
 
-    pub(super) fn user_turn(&self, turn: &UserTurnView, paint: &Paint) -> AnyElement {
+    pub(super) fn user_turn(
+        &self,
+        turn: &UserTurnView,
+        stack: stack::StackMeta,
+        row: Option<usize>,
+        paint: &Paint,
+    ) -> AnyElement {
         let block = &turn.block;
         let messages = &block.agent_messages;
         if !messages.iter().any(|message| {
             is_incoming_message(message) || sticky_note_delivery_id(message).is_some()
         }) {
-            return self.user_bubble(turn, paint, None, &turn.id, None);
+            return self.user_bubble(turn, paint, None, &turn.id, None, stack, row);
         }
 
         let mut seen = HashSet::new();
@@ -258,7 +272,15 @@ impl Transcript {
                         .is_some_and(|turn| turn.state == TurnState::Submitted));
             let pending = !acknowledged(block) && (message.delivery_id.is_some() || legacy_pending);
             let pending_state = pending.then_some(PendingAgentState::AwaitingAcceptance);
-            Some(self.user_bubble(turn, paint, Some(message), &id, pending_state))
+            Some(self.user_bubble(
+                turn,
+                paint,
+                Some(message),
+                &id,
+                pending_state,
+                stack::StackMeta::default(),
+                None,
+            ))
         });
         div()
             .flex()

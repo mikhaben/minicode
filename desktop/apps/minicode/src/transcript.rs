@@ -93,6 +93,7 @@ mod resources;
 pub use resources::ImageFit;
 mod rows;
 mod simple;
+mod stack;
 mod status_card;
 use feed_rows::{FeedRow, Part, TailFit};
 pub use history::{CLOSE_HISTORY, OpenHistoryAction};
@@ -270,6 +271,7 @@ pub struct Transcript {
     feed: Feed<String>,
     row_parts: Vec<FeedRow>,
     turn_starts: Vec<usize>,
+    stack: stack::StackState,
     tail_fit: RefCell<TailFit>,
     tail_natural: Rc<Cell<Option<Pixels>>>,
     block_rows: HashMap<String, usize>,
@@ -337,6 +339,7 @@ impl Default for Transcript {
             feed: Feed::new(OVERDRAW),
             row_parts: Vec::new(),
             turn_starts: Vec::new(),
+            stack: stack::StackState::default(),
             tail_fit: RefCell::default(),
             tail_natural: Rc::default(),
             block_rows: HashMap::new(),
@@ -763,6 +766,7 @@ impl Transcript {
             .unwrap_or_default();
         self.answered_before_row = self.answered_note_rows(&turns);
         affected.extend(self.qa_affected_rows());
+        affected.extend(self.sync_stack(&turns));
         let row_count = self.feed.rows().len();
         for row in affected {
             if row < row_count {
@@ -798,6 +802,8 @@ impl Transcript {
                 .map(|(&row, _)| row.min(row_count - 1))
                 .or_else(|| self.sticky_delivery_rows.get(note_id).copied())
         } else if let Some(block_id) = key.strip_prefix(answered_question::QA_SYSTEM_PREFIX) {
+            self.block_rows.get(block_id).copied()
+        } else if let Some(block_id) = key.strip_prefix("user:") {
             self.block_rows.get(block_id).copied()
         } else {
             None

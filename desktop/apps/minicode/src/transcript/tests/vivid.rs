@@ -118,6 +118,7 @@ fn rendered(vivid: bool, history: bool) -> Inks {
             notes_enabled: false,
             find: None,
             shown_tasks: None,
+            appear: false,
         });
         Layer { host }
     });
