@@ -520,18 +520,38 @@ impl SessionCore {
         if message
             .agent_messages
             .iter()
-            .any(|m| m.delivery_id.is_some() && m.attempt_id.is_some())
+            .any(|m| m.delivery_id.is_some())
         {
-            let mut messages = message.agent_messages.clone();
+            let messages = message.agent_messages.clone();
+            let ledger = self.agents.clone();
+            let watcher = session_id.to_owned();
             let refreshed = SessionStore::read(&self.store, move |conn| {
-                crate::agents::reports::refresh_attempts(conn, &mut messages)?;
-                Ok(messages)
+                super::report_dispatch::filter_deliverable_messages(
+                    conn,
+                    ledger.as_deref(),
+                    &watcher,
+                    messages,
+                )
             })
             .await;
             match refreshed {
+                Ok(messages)
+                    if messages.is_empty()
+                        && message.attachments.is_empty()
+                        && message.note_card.is_none()
+                        && message.ci_context.is_none()
+                        && message.wake.is_none() =>
+                {
+                    let steer_id = pending.request.message.id.clone();
+                    self.drop_revoked_steer(session_id, steer_id).await;
+                    Box::pin(self.pump_steers(session_id)).await;
+                    return;
+                }
                 Ok(messages) if messages != message.agent_messages => {
                     message.text = crate::agents::reports::delivery_text(&messages);
                     message.agent_messages = messages;
+                    message.actor = crate::provenance::primary_message(&message.agent_messages)
+                        .map(|entry| Box::new(crate::provenance::sender(entry)));
                     pending.request.input.text =
                         compose_note_message(message.note_card.as_ref(), &message.text);
                     prepared = None;
@@ -571,6 +591,45 @@ impl SessionCore {
             input.text = text;
         }
         self.hand_steer(session_id, pending, input).await;
+    }
+
+    async fn drop_revoked_steer(&mut self, session_id: &str, steer_id: String) {
+        let Some(state) = self.state.sessions.get(session_id) else {
+            return;
+        };
+        let mut next = state.clone();
+        next.value.session.blocks.retain(|block| {
+            !matches!(
+                &**block,
+                Block::User(user)
+                    if user.id == steer_id
+                        && user.dispatched_at.is_none()
+                        && user.accepted_at.is_none()
+            )
+        });
+        let mut changed = next.pending.clone();
+        changed.fields = true;
+        let key = session_id.to_owned();
+        let also: crate::effects::AlsoWrite = Box::new(move |tx| {
+            SessionStore::delete_steer_envelope(tx, &key, &steer_id)?;
+            Ok(Vec::new())
+        });
+        if let Err(error) = Box::pin(crate::effects::persist_with(
+            &self.store,
+            &mut next,
+            &changed,
+            self.clock.now_ms(),
+            &self.agents,
+            also,
+        ))
+        .await
+        {
+            self.save_failed(session_id, &error);
+            return;
+        }
+        crate::effects::publish(&self.events, &next);
+        self.state.sessions.insert(session_id.to_owned(), next);
+        self.reports_dirty = true;
     }
 
     async fn hand_steer(&mut self, session_id: &str, pending: Pending, input: SteerInput) {

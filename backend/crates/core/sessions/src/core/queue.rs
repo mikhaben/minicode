@@ -125,10 +125,17 @@ pub(crate) fn drain_command(
         DrainAction::Steer(message) => (true, message),
         DrainAction::Send(message) => (false, message),
     };
+    let queued_actor = if message.agent_messages.is_empty() {
+        message.actor.map(|actor| *actor)
+    } else {
+        crate::provenance::primary_message(&message.agent_messages)
+            .map(crate::provenance::sender)
+            .or_else(|| message.actor.map(|actor| *actor))
+    };
     let ctx = CommandContext {
         user_origin: message.agent_messages.is_empty() && message.wake.is_none(),
         queued_message_id: Some(message.id.clone()),
-        queued_actor: message.actor.map(|actor| *actor),
+        queued_actor,
         messages: message.agent_messages,
         wake: message.wake,
         ..CommandContext::system(drain_command_id(session_id, &message.id), owner)

@@ -13,6 +13,25 @@ use minicode_transcript::turns::last_turn_block;
 
 pub(super) const REPORT_WAKE_PREFIX: &str = "report-wake:";
 
+pub(super) fn filter_deliverable_messages(
+    conn: &rusqlite::Connection,
+    ledger: Option<&dyn crate::ports::AgentLedger>,
+    recipient: &str,
+    messages: Vec<AgentMessage>,
+) -> Result<Vec<AgentMessage>, SessionError> {
+    let mut kept = Vec::with_capacity(messages.len());
+    for entry in messages {
+        if let Some(ledger) = ledger
+            && !ledger.report_still_deliverable(conn, recipient, &entry)?
+        {
+            continue;
+        }
+        kept.push(entry);
+    }
+    refresh_attempts(conn, &mut kept)?;
+    Ok(kept)
+}
+
 pub(super) fn context_report_ids(reports: Vec<PendingReport>, quota_resume: bool) -> Vec<String> {
     let mut selected = Vec::new();
     for report in reports {
@@ -355,12 +374,18 @@ impl SessionCore {
                 .iter()
                 .flat_map(|entry| entry.agent_messages.iter().cloned()),
         );
+        let ledger = self.agents.clone();
+        let watcher = send.session_id.clone();
         let messages = SessionStore::read(&self.store, move |conn| {
-            refresh_attempts(conn, &mut messages)?;
-            Ok(messages)
+            filter_deliverable_messages(conn, ledger.as_deref(), &watcher, messages)
         })
         .await?;
         send.text = delivery_text(&messages);
+        if let Some(actor) =
+            crate::provenance::primary_message(&messages).map(crate::provenance::sender)
+        {
+            ctx.queued_actor = Some(actor);
+        }
         ctx.queued_report_ids = ids;
         ctx.messages = messages;
         Ok(())
@@ -461,31 +486,24 @@ impl SessionCore {
         let ledger = self.agents.clone();
         let watcher = recipient.to_owned();
         let updated = SessionStore::read(&self.store, move |conn| {
-            let mut messages = Vec::with_capacity(current.len());
-            for entry in current {
-                if entry.coordination == Some(Coordination::Question)
-                    && let (Some(ledger), Some(question)) = (&ledger, entry.question_id.as_deref())
-                    && ledger.question_resolved(conn, &watcher, question)?
-                {
-                    continue;
-                }
-                messages.push(entry);
-            }
-            refresh_attempts(conn, &mut messages)?;
-            Ok(messages)
+            filter_deliverable_messages(conn, ledger.as_deref(), &watcher, current)
         })
         .await?;
         if updated.is_empty() {
             self.remove_expired_report(recipient, message.id).await?;
             return Ok(None);
         }
+        let expected_actor = crate::provenance::primary_message(&updated)
+            .map(|entry| Box::new(crate::provenance::sender(entry)));
         if updated == message.agent_messages
+            && message.actor == expected_actor
             && message.text.chars().count() as u64 <= crate::command::PROMPT_CHARS
         {
             return Ok(Some(message));
         }
         message.text = delivery_text(&updated);
         message.agent_messages = updated;
+        message.actor = expected_actor;
         let mut next = self
             .state
             .sessions
@@ -591,6 +609,8 @@ impl SessionCore {
             .map(|r| r.delivery_id.clone())
             .collect();
         let reports = context.reports;
+        let ledger = self.agents.clone();
+        let watcher = session_id.to_owned();
         let room =
             (crate::command::PROMPT_CHARS as usize).saturating_sub(input.text.chars().count() + 2);
         let selected = SessionStore::read(&self.store, move |conn| {
@@ -601,7 +621,15 @@ impl SessionCore {
                     if outcome_follows(&report, &queued_findings) {
                         continue;
                     }
-                    refresh_attempts(conn, &mut report.messages)?;
+                    report.messages = filter_deliverable_messages(
+                        conn,
+                        ledger.as_deref(),
+                        &watcher,
+                        report.messages,
+                    )?;
+                    if report.messages.is_empty() {
+                        continue;
+                    }
                     for message in &report.messages {
                         size.push(message);
                     }

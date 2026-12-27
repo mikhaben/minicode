@@ -216,6 +216,150 @@ impl AgentStore<'_> {
         })
     }
 
+    pub(crate) fn active_teammates_json(&self, viewer: &str) -> rusqlite::Result<String> {
+        let Some((parent_id, team)) = self.active_team_of(viewer)? else {
+            return Ok("[]".to_owned());
+        };
+        let peers: Vec<String> = self
+            .live_team_members(&parent_id, &team)?
+            .into_iter()
+            .filter(|member| member != viewer)
+            .collect();
+        Ok(serde_json::to_string(&peers).unwrap_or_else(|_| "[]".to_owned()))
+    }
+
+    fn dispatched_delivery_ids(
+        &self,
+        session_id: &str,
+    ) -> rusqlite::Result<std::collections::HashSet<String>> {
+        let mut stmt = self.conn.prepare_cached(
+            "SELECT DISTINCT json_extract(m.value, '$.deliveryId') \
+             FROM session_blocks AS b, \
+                  json_each(CASE WHEN json_valid(b.body) THEN b.body ELSE '{}' END, '$.agentMessages') AS m \
+             WHERE b.session_id = ?1 \
+               AND json_extract(b.body, '$.role') = 'user' \
+               AND json_array_length(CASE WHEN json_valid(b.body) THEN b.body ELSE '{}' END, '$.agentMessages') > 0 \
+               AND (json_extract(b.body, '$.dispatchedAt') IS NOT NULL \
+                    OR json_extract(b.body, '$.acceptedAt') IS NOT NULL \
+                    OR json_extract(b.body, '$.turn.dispatchedAt') IS NOT NULL \
+                    OR json_extract(b.body, '$.turn.acceptedAt') IS NOT NULL) \
+               AND json_extract(m.value, '$.deliveryId') IS NOT NULL",
+        )?;
+        let rows = stmt.query_map([session_id], |row| row.get::<_, String>(0))?;
+        rows.collect()
+    }
+
+    pub(super) fn supersede_undelivered_team_batches(
+        &mut self,
+        ids: &[String],
+    ) -> rusqlite::Result<bool> {
+        let mut affected = BTreeSet::new();
+        for id in ids {
+            affected.insert(id.clone());
+            for child in self.children(id)? {
+                affected.insert(child);
+            }
+        }
+        if affected.is_empty() {
+            return Ok(false);
+        }
+        let affected_json = serde_json::to_string(&affected.into_iter().collect::<Vec<_>>())
+            .unwrap_or_else(|_| "[]".to_owned());
+        let rows: Vec<(String, String, String, bool)> = {
+            let mut stmt = self.conn.prepare_cached(
+                "SELECT delivery_id, watcher_id, state, \
+                 json_extract(messages, '$[0].coordination') = 'question' \
+                 FROM agent_batches \
+                 WHERE route = 'team' \
+                 AND state NOT IN ('superseded', 'closed', 'answered') \
+                 AND (watcher_id IN (SELECT value FROM json_each(?1)) \
+                      OR target_id IN (SELECT value FROM json_each(?1)))",
+            )?;
+            let mapped = stmt.query_map([&affected_json], |row| {
+                Ok((
+                    row.get::<_, String>(0)?,
+                    row.get::<_, String>(1)?,
+                    row.get::<_, String>(2)?,
+                    row.get::<_, Option<bool>>(3)?.unwrap_or(false),
+                ))
+            })?;
+            mapped.collect::<rusqlite::Result<Vec<_>>>()?
+        };
+        let mut changed = false;
+        let mut check_by_watcher: BTreeMap<String, Vec<String>> = BTreeMap::new();
+        for (delivery_id, watcher_id, state_name, is_question) in rows {
+            let state = BatchState::parse(&state_name);
+            if matches!(
+                state,
+                BatchState::Held | BatchState::Pending | BatchState::Claimed
+            ) || is_question
+            {
+                changed |= self.set_one(&delivery_id, BatchState::Superseded)?;
+            } else {
+                check_by_watcher
+                    .entry(watcher_id)
+                    .or_default()
+                    .push(delivery_id);
+            }
+        }
+        for (watcher_id, candidates) in check_by_watcher {
+            let delivered = self.dispatched_delivery_ids(&watcher_id)?;
+            for delivery_id in candidates {
+                if !delivered.contains(&delivery_id) {
+                    changed |= self.set_one(&delivery_id, BatchState::Superseded)?;
+                }
+            }
+        }
+        Ok(changed)
+    }
+
+    pub(crate) fn report_still_deliverable(
+        &self,
+        recipient: &str,
+        message: &AgentMessage,
+    ) -> rusqlite::Result<bool> {
+        if message.coordination == Some(Coordination::Question)
+            && let Some(question) = message.question_id.as_deref()
+            && self.question_resolved(recipient, question)?
+        {
+            return Ok(false);
+        }
+        let Some(delivery_id) = message.delivery_id.as_deref() else {
+            return Ok(true);
+        };
+        let row: Option<(String, String, String, String)> = self
+            .conn
+            .prepare_cached(
+                "SELECT route, state, watcher_id, target_id FROM agent_batches \
+                 WHERE delivery_id = ?1 AND watcher_id = ?2",
+            )?
+            .query_row(params![delivery_id, recipient], |row| {
+                Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?))
+            })
+            .optional()?;
+        match row {
+            Some((route_name, state_name, watcher_id, target_id)) => {
+                if Route::parse(&route_name) != Route::Team {
+                    return Ok(true);
+                }
+                if matches!(
+                    BatchState::parse(&state_name),
+                    BatchState::Superseded | BatchState::Closed
+                ) {
+                    return Ok(false);
+                }
+                Ok(self.same_active_team(&watcher_id, &target_id)?.is_some())
+            }
+            None => {
+                if delivery_id.starts_with("team:") || delivery_id.starts_with("answer:team:") {
+                    Ok(self.same_active_team(recipient, &message.from)?.is_some())
+                } else {
+                    Ok(true)
+                }
+            }
+        }
+    }
+
     pub(crate) fn team_published(&self, session_id: &str) -> rusqlite::Result<Option<Value>> {
         let mut stmt = self.conn.prepare_cached(
             "SELECT key, kind, value FROM session_attributes \
@@ -611,6 +755,7 @@ impl AgentStore<'_> {
                     COALESCE(wake, 0), created_at \
              FROM agent_batches \
              WHERE route = 'team' \
+             AND state NOT IN ('superseded', 'closed') \
              AND watcher_id IN (SELECT value FROM json_each(?1)) \
              AND target_id IN (SELECT value FROM json_each(?1)) \
              AND (?2 = 1 OR watcher_id = ?3 OR target_id = ?3) \
@@ -710,7 +855,8 @@ impl AgentStore<'_> {
                 .conn
                 .prepare_cached(
                     "SELECT watcher_id, target_id, messages, state, COALESCE(wake, 0), created_at \
-                     FROM agent_batches WHERE delivery_id = ?1 AND route = 'team'",
+                     FROM agent_batches WHERE delivery_id = ?1 AND route = 'team' \
+                     AND state NOT IN ('superseded', 'closed')",
                 )?
                 .query_row([id], |row| {
                     Ok((

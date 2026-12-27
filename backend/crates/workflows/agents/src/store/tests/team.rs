@@ -361,3 +361,316 @@ fn handoff_survives_behind_heavy_unrelated_team_traffic() {
     assert_eq!(summary[0]["recentHandoffs"]["checked"], 20);
     assert!(summary[0].get("pendingHandoffs").is_none());
 }
+
+#[test]
+fn whoami_inspection_hides_revoked_team_messages_and_preserves_non_team_history() {
+    let conn = conn(
+        &[("parent", "orchestrate"), ("a", "off"), ("b", "off")],
+        &[
+            ("a", "attached", Some("parent")),
+            ("b", "attached", Some("parent")),
+        ],
+    );
+    set_team_attr(&conn, "a", "team", "core");
+    set_team_attr(&conn, "b", "team", "core");
+
+    let mut store = AgentStore::new(&conn);
+    let parent_task = AgentMessage {
+        version: 1,
+        kind: AgentMessageKind::Task,
+        from: "parent".into(),
+        to: "b".into(),
+        delivery_id: Some("coord:parent:task-1".into()),
+        request_id: Some("task-1".into()),
+        body: "Legitimate parent assignment".into(),
+        policy: Some(DeliveryPolicy::Wake),
+        ..Default::default()
+    };
+    store
+        .enqueue_coordination(&parent_task, "coord:parent:task-1", "run-p")
+        .unwrap();
+    store
+        .set_state(&["coord:parent:task-1".to_owned()], BatchState::Accepted)
+        .unwrap();
+
+    let revoked_finding = AgentMessage {
+        version: 1,
+        kind: AgentMessageKind::Message,
+        coordination: Some(Coordination::Finding),
+        from: "a".into(),
+        to: "b".into(),
+        delivery_id: Some("team:a:f-revoked".into()),
+        request_id: Some("f-revoked".into()),
+        body: "REVOKED_PEER_HANDOFF".into(),
+        policy: Some(DeliveryPolicy::Passive),
+        ..Default::default()
+    };
+    store
+        .enqueue_team(&revoked_finding, "team:a:f-revoked", "run-a")
+        .unwrap();
+    let revoked_question = AgentMessage {
+        version: 1,
+        kind: AgentMessageKind::Message,
+        coordination: Some(Coordination::Question),
+        from: "a".into(),
+        to: "b".into(),
+        delivery_id: Some("team:a:q-revoked".into()),
+        question_id: Some("team:a:q-revoked".into()),
+        request_id: Some("q-revoked".into()),
+        body: "REVOKED_PEER_QUESTION".into(),
+        policy: Some(DeliveryPolicy::Passive),
+        ..Default::default()
+    };
+    store
+        .enqueue_team(&revoked_question, "team:a:q-revoked", "run-a")
+        .unwrap();
+
+    conn.execute("UPDATE sessions SET archived = 1 WHERE id = 'a'", [])
+        .unwrap();
+    store.archive_changed("a", true).unwrap();
+
+    let mut b_session = turn("idle", serde_json::json!([]));
+    b_session.session.id = "b".into();
+    b_session.session.parent_session_id = Some("parent".into());
+    let inspected = store.inspection(&b_session, "b").unwrap();
+    let serialized = inspected.to_string();
+    assert!(
+        !serialized.contains("REVOKED_PEER_HANDOFF"),
+        "whoami must not expose revoked team finding: {inspected}"
+    );
+    assert!(
+        !serialized.contains("REVOKED_PEER_QUESTION"),
+        "whoami must not expose revoked team question: {inspected}"
+    );
+    assert_eq!(inspected["openQuestions"], serde_json::json!([]));
+    assert_eq!(
+        inspected["latestMaterialMessage"]["body"],
+        "Legitimate parent assignment"
+    );
+
+    conn.execute("UPDATE sessions SET archived = 0 WHERE id = 'a'", [])
+        .unwrap();
+    let peer_finding = AgentMessage {
+        version: 1,
+        kind: AgentMessageKind::Message,
+        coordination: Some(Coordination::Finding),
+        from: "a".into(),
+        to: "b".into(),
+        delivery_id: Some("team:a:f-parent-revoked".into()),
+        request_id: Some("f-parent-revoked".into()),
+        body: "REVOKED_BY_PARENT_ARCHIVE".into(),
+        policy: Some(DeliveryPolicy::Passive),
+        ..Default::default()
+    };
+    store
+        .enqueue_team(&peer_finding, "team:a:f-parent-revoked", "run-a2")
+        .unwrap();
+    store
+        .set_state(
+            &["team:a:f-parent-revoked".to_owned()],
+            BatchState::Accepted,
+        )
+        .unwrap();
+    conn.execute("UPDATE sessions SET archived = 1 WHERE id = 'parent'", [])
+        .unwrap();
+    store.archive_changed("parent", true).unwrap();
+
+    let after_parent_archive = store.inspection(&b_session, "b").unwrap();
+    assert!(
+        !after_parent_archive
+            .to_string()
+            .contains("REVOKED_BY_PARENT_ARCHIVE"),
+        "common parent archive must hide revoked accepted-in-queue team finding: {after_parent_archive}"
+    );
+    assert_eq!(
+        after_parent_archive["latestMaterialMessage"]["body"],
+        "Legitimate parent assignment"
+    );
+    let state: String = conn
+        .query_row(
+            "SELECT state FROM agent_batches WHERE delivery_id = 'team:a:f-parent-revoked'",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(state, "superseded");
+}
+
+#[test]
+fn report_still_deliverable_blocks_revoked_queued_team_findings_and_answers_without_altering_transcript()
+ {
+    let conn = conn(
+        &[("parent", "orchestrate"), ("a", "off"), ("b", "off")],
+        &[
+            ("a", "attached", Some("parent")),
+            ("b", "attached", Some("parent")),
+        ],
+    );
+    set_team_attr(&conn, "a", "team", "core");
+    set_team_attr(&conn, "b", "team", "core");
+
+    let mut store = AgentStore::new(&conn);
+    let delivered_finding = AgentMessage {
+        version: 1,
+        kind: AgentMessageKind::Message,
+        coordination: Some(Coordination::Finding),
+        from: "a".into(),
+        to: "b".into(),
+        delivery_id: Some("team:a:already-delivered".into()),
+        request_id: Some("already-delivered".into()),
+        body: "Earlier delivered handoff".into(),
+        policy: Some(DeliveryPolicy::Passive),
+        ..Default::default()
+    };
+    store
+        .enqueue_team(&delivered_finding, "team:a:already-delivered", "run-a0")
+        .unwrap();
+    store
+        .set_state(
+            &["team:a:already-delivered".to_owned()],
+            BatchState::Accepted,
+        )
+        .unwrap();
+    let delivered_block = serde_json::json!({
+        "role": "user",
+        "id": "u-delivered",
+        "dispatchedAt": 1000,
+        "acceptedAt": 1001,
+        "agentMessages": [delivered_finding],
+    });
+    conn.execute(
+        "INSERT INTO session_blocks (session_id, block_id, ord, revision, body) \
+         VALUES ('b', 'u-delivered', 0, 1, ?1)",
+        [delivered_block.to_string()],
+    )
+    .unwrap();
+
+    let queued_finding = AgentMessage {
+        version: 1,
+        kind: AgentMessageKind::Message,
+        coordination: Some(Coordination::Finding),
+        from: "a".into(),
+        to: "b".into(),
+        delivery_id: Some("team:a:queued-finding".into()),
+        request_id: Some("queued-finding".into()),
+        body: "Queued finding".into(),
+        policy: Some(DeliveryPolicy::Passive),
+        ..Default::default()
+    };
+    store
+        .enqueue_team(&queued_finding, "team:a:queued-finding", "run-a1")
+        .unwrap();
+    store
+        .set_state(&["team:a:queued-finding".to_owned()], BatchState::Accepted)
+        .unwrap();
+
+    let queued_answer = AgentMessage {
+        version: 1,
+        kind: AgentMessageKind::Message,
+        coordination: Some(Coordination::Answer),
+        from: "a".into(),
+        to: "b".into(),
+        delivery_id: Some("answer:team:b:q1".into()),
+        question_id: Some("team:b:q1".into()),
+        request_id: Some("ans-1".into()),
+        body: "Queued peer answer".into(),
+        policy: Some(DeliveryPolicy::Passive),
+        ..Default::default()
+    };
+    store
+        .enqueue_team(&queued_answer, "answer:team:b:q1", "run-a1")
+        .unwrap();
+    store
+        .set_state(&["answer:team:b:q1".to_owned()], BatchState::Accepted)
+        .unwrap();
+
+    let parent_wake = AgentMessage {
+        version: 1,
+        kind: AgentMessageKind::Task,
+        from: "parent".into(),
+        to: "b".into(),
+        delivery_id: Some("coord:parent:wake-1".into()),
+        request_id: Some("wake-1".into()),
+        body: "Parent wake".into(),
+        policy: Some(DeliveryPolicy::Wake),
+        ..Default::default()
+    };
+    store
+        .enqueue_coordination(&parent_wake, "coord:parent:wake-1", "run-p1")
+        .unwrap();
+    store
+        .set_state(&["coord:parent:wake-1".to_owned()], BatchState::Accepted)
+        .unwrap();
+
+    assert!(
+        store
+            .report_still_deliverable("b", &queued_finding)
+            .unwrap()
+    );
+    assert!(store.report_still_deliverable("b", &queued_answer).unwrap());
+    assert!(store.report_still_deliverable("b", &parent_wake).unwrap());
+
+    conn.execute("UPDATE sessions SET archived = 1 WHERE id = 'a'", [])
+        .unwrap();
+    store.archive_changed("a", true).unwrap();
+
+    assert!(
+        !store
+            .report_still_deliverable("b", &queued_finding)
+            .unwrap()
+    );
+    assert!(!store.report_still_deliverable("b", &queued_answer).unwrap());
+    assert!(store.report_still_deliverable("b", &parent_wake).unwrap());
+
+    let state_of = |delivery_id: &str| -> String {
+        conn.query_row(
+            "SELECT state FROM agent_batches WHERE delivery_id = ?1",
+            [delivery_id],
+            |row| row.get(0),
+        )
+        .unwrap()
+    };
+    assert_eq!(state_of("team:a:queued-finding"), "superseded");
+    assert_eq!(state_of("answer:team:b:q1"), "superseded");
+    assert_eq!(
+        state_of("team:a:already-delivered"),
+        "accepted",
+        "already-delivered transcript record must stay accepted"
+    );
+    assert_eq!(state_of("coord:parent:wake-1"), "accepted");
+
+    conn.execute("UPDATE sessions SET archived = 0 WHERE id = 'a'", [])
+        .unwrap();
+    store.archive_changed("a", false).unwrap();
+    assert!(
+        !store
+            .report_still_deliverable("b", &queued_finding)
+            .unwrap()
+    );
+    assert!(!store.report_still_deliverable("b", &queued_answer).unwrap());
+    assert!(matches!(
+        store
+            .team_read(&TeamReadQuery {
+                viewer: "b",
+                mode: AgentMode::Own,
+                delivery_id: Some("team:a:queued-finding"),
+                with_peer: None,
+                filter_team: None,
+                limit: 10,
+                max_chars: 1200,
+            })
+            .unwrap(),
+        TeamReadResult::NotFound
+    ));
+    let groups = store
+        .team_groups_for("b", AgentMode::Own, None)
+        .unwrap()
+        .unwrap();
+    let handoff_ids: Vec<&str> = groups[0]["handoffs"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|h| h["deliveryId"].as_str())
+        .collect();
+    assert_eq!(handoff_ids, vec!["team:a:already-delivered"]);
+}

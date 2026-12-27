@@ -19,22 +19,36 @@ impl AgentStore<'_> {
     pub(crate) fn inspection(&self, value: &HostSession, viewer: &str) -> rusqlite::Result<Value> {
         let session = &value.session;
         let id = session.id.as_str();
+        let active_teammates = if viewer == id {
+            self.active_teammates_json(id)?
+        } else {
+            "[]".to_owned()
+        };
         let mut open = self.conn.prepare_cached(
             "SELECT q.messages FROM agent_batches q WHERE (q.watcher_id = ?1 OR q.target_id = ?1)
-             AND (?1 = ?2 OR (q.route != 'team' AND (q.watcher_id = ?2 OR q.target_id = ?2)))
              AND q.kind = 'coordination' AND q.state NOT IN ('superseded','closed','answered')
              AND json_extract(q.messages, '$[0].coordination') = 'question'
              AND NOT EXISTS (SELECT 1 FROM agent_batches a WHERE a.delivery_id = 'answer:' || q.delivery_id)
+             AND (
+               (q.route != 'team' AND (?1 = ?2 OR q.watcher_id = ?2 OR q.target_id = ?2))
+               OR (
+                 ?1 = ?2 AND q.route = 'team'
+                 AND EXISTS (SELECT 1 FROM json_each(?3) m
+                             WHERE m.value = CASE WHEN q.watcher_id = ?1 THEN q.target_id ELSE q.watcher_id END)
+               )
+             )
              ORDER BY q.rowid",
         )?;
         let mut questions = Vec::new();
-        for row in open.query_map(params![id, viewer], |r| r.get::<_, String>(0))? {
+        for row in open.query_map(params![id, viewer, &active_teammates], |r| {
+            r.get::<_, String>(0)
+        })? {
             questions.extend(self.decode_messages(&row?)?);
         }
         let mut closed = self.conn.prepare_cached(
             "SELECT delivery_id,json_extract(messages,'$[0].from'),json_extract(messages,'$[0].to')
              FROM agent_batches WHERE watcher_id=?1 AND state='closed'
-             AND (?1=?2 OR target_id=?2) ORDER BY rowid",
+             AND (?1=?2 OR (route != 'team' AND target_id=?2)) ORDER BY rowid",
         )?;
         let closed_questions = closed
             .query_map(params![id, viewer], |r| {
@@ -50,10 +64,18 @@ impl AgentStore<'_> {
             .conn
             .prepare_cached(
                 "SELECT created_at, messages FROM agent_batches WHERE (watcher_id = ?1 OR target_id = ?1)
-             AND (?1 = ?2 OR (route != 'team' AND (watcher_id = ?2 OR target_id = ?2)))
-             AND kind IN ('coordination','assignment') ORDER BY rowid DESC LIMIT 1",
+             AND kind IN ('coordination','assignment')
+             AND (
+               (route != 'team' AND (?1 = ?2 OR watcher_id = ?2 OR target_id = ?2))
+               OR (
+                 ?1 = ?2 AND route = 'team' AND state NOT IN ('superseded','closed')
+                 AND EXISTS (SELECT 1 FROM json_each(?3) m
+                             WHERE m.value = CASE WHEN watcher_id = ?1 THEN target_id ELSE watcher_id END)
+               )
+             )
+             ORDER BY rowid DESC LIMIT 1",
             )?
-            .query_row(params![id, viewer], |r| {
+            .query_row(params![id, viewer, &active_teammates], |r| {
                 Ok((r.get::<_, Option<i64>>(0)?, r.get::<_, String>(1)?))
             })
             .optional()?;
@@ -372,15 +394,27 @@ impl AgentStore<'_> {
         viewer: &str,
         app: minicode_protocol::AppId,
     ) -> rusqlite::Result<Vec<Value>> {
+        let active_teammates = if viewer == session_id {
+            self.active_teammates_json(session_id)?
+        } else {
+            "[]".to_owned()
+        };
         let mut stmt = self.conn.prepare_cached(
             "SELECT delivery_id, watcher_id, target_id, messages, state, COALESCE(wake, 0), route \
              FROM agent_batches \
              WHERE (watcher_id = ?1 OR target_id = ?1) \
-             AND (?1 = ?2 OR watcher_id = ?2 OR target_id = ?2) \
              AND state IN ('uncertain', 'held', 'pending', 'claimed') \
+             AND ( \
+               (route != 'team' AND (?1 = ?2 OR watcher_id = ?2 OR target_id = ?2)) \
+               OR ( \
+                 ?1 = ?2 AND route = 'team' \
+                 AND EXISTS (SELECT 1 FROM json_each(?3) m \
+                             WHERE m.value = CASE WHEN watcher_id = ?1 THEN target_id ELSE watcher_id END) \
+               ) \
+             ) \
              ORDER BY rowid DESC LIMIT 10",
         )?;
-        let rows = stmt.query_map(params![session_id, viewer], |row| {
+        let rows = stmt.query_map(params![session_id, viewer, &active_teammates], |row| {
             Ok((
                 row.get::<_, String>(0)?,
                 row.get::<_, String>(1)?,

@@ -239,6 +239,59 @@ fn a_drained_message_keeps_the_actor_that_queued_it() {
 }
 
 #[test]
+fn drain_command_tracks_waking_actor_in_mixed_group_and_keeps_passive_only_unchanged() {
+    let passive_peer = AgentMessage {
+        version: 1,
+        kind: minicode_protocol::sessions::AgentMessageKind::Message,
+        coordination: Some(minicode_protocol::sessions::Coordination::Finding),
+        policy: Some(minicode_protocol::sessions::DeliveryPolicy::Passive),
+        from: "worker-a".into(),
+        to: "worker-b".into(),
+        delivery_id: Some("team:worker-a:f1".into()),
+        request_id: Some("f1".into()),
+        body: "Peer finding".into(),
+        ..AgentMessage::default()
+    };
+    let parent_wake = AgentMessage {
+        version: 1,
+        kind: minicode_protocol::sessions::AgentMessageKind::Task,
+        policy: Some(minicode_protocol::sessions::DeliveryPolicy::Wake),
+        from: "parent".into(),
+        to: "worker-b".into(),
+        delivery_id: Some("coord:parent:w1".into()),
+        request_id: Some("w1".into()),
+        body: "Parent wake".into(),
+        ..AgentMessage::default()
+    };
+
+    let mut mixed = queued();
+    mixed.session.queued_messages[0].actor = Some(Box::new(Actor::agent("worker-a")));
+    mixed.session.queued_messages[0].agent_messages =
+        vec![passive_peer.clone(), parent_wake.clone()];
+    let (_, ctx) = drain_command(
+        "s1",
+        AppId::MINICODE,
+        DrainAction::Send(mixed.session.queued_messages[0].clone()),
+    )
+    .unwrap()
+    .unwrap();
+    assert_eq!(ctx.queued_actor, Some(Actor::agent("parent")));
+    assert_eq!(ctx.messages, vec![passive_peer.clone(), parent_wake]);
+
+    let mut passive_only = queued();
+    passive_only.session.queued_messages[0].actor = Some(Box::new(Actor::agent("worker-a")));
+    passive_only.session.queued_messages[0].agent_messages = vec![passive_peer];
+    let (_, passive_ctx) = drain_command(
+        "s1",
+        AppId::MINICODE,
+        DrainAction::Send(passive_only.session.queued_messages[0].clone()),
+    )
+    .unwrap()
+    .unwrap();
+    assert_eq!(passive_ctx.queued_actor, Some(Actor::agent("worker-a")));
+}
+
+#[test]
 fn a_drain_sends_the_head_and_takes_it_out_of_the_queue_in_its_admission() {
     let core = state(vec![SessionState::saved(queued())]);
     let action = drain_decision(&core.sessions["s1"].value, &open());

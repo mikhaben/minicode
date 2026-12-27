@@ -2,8 +2,8 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use minicode_protocol::sessions::{
-    Actor, AgentMessage, AgentMessageKind, Block, CompactionOrigin, RequestRef, Session,
-    TurnProvenance, UserBlock,
+    Actor, AgentMessage, AgentMessageKind, Block, CompactionOrigin, DeliveryPolicy, RequestRef,
+    Session, TurnProvenance, UserBlock,
 };
 use minicode_transcript::turns::last_turn_block;
 
@@ -13,6 +13,13 @@ use crate::decide::CommandContext;
 pub(crate) enum Continues {
     No,
     Previous,
+}
+
+pub(crate) fn primary_message(messages: &[AgentMessage]) -> Option<&AgentMessage> {
+    messages
+        .iter()
+        .find(|message| message.policy != Some(DeliveryPolicy::Passive))
+        .or_else(|| messages.first())
 }
 
 pub(crate) fn input_actor(session: &Session, user: &UserBlock, ctx: &CommandContext) -> Actor {
@@ -27,7 +34,7 @@ pub(crate) fn input_actor(session: &Session, user: &UserBlock, ctx: &CommandCont
     if let Some(actor) = &ctx.queued_actor {
         return actor.clone();
     }
-    if let Some(message) = user.agent_messages.first() {
+    if let Some(message) = primary_message(&user.agent_messages) {
         return sender(message);
     }
     if !ctx.user_origin {
@@ -61,12 +68,17 @@ pub(crate) fn turn_provenance(
     let Block::User(user) = &*blocks[index] else {
         return started(actor, own, None);
     };
-    let task = user.agent_messages.iter().find(|message| {
+    let is_task_message = |message: &&AgentMessage| {
         matches!(
             message.kind,
             AgentMessageKind::Task | AgentMessageKind::Message
         )
-    });
+    };
+    let task = user
+        .agent_messages
+        .iter()
+        .find(|message| message.policy != Some(DeliveryPolicy::Passive) && is_task_message(message))
+        .or_else(|| user.agent_messages.iter().find(is_task_message));
     if let Some(task) = task {
         let request = task.request_id.as_ref().map(|request_id| RequestRef {
             sender_session_id: task.from.clone(),
@@ -339,5 +351,64 @@ mod tests {
         let two = child(reports(vec![report("u1"), report("u2")]));
         let unknown = turn_provenance(&two, 2, Actor::agent("grandchild"), Continues::No);
         assert_eq!((unknown.exchange_id.as_str(), unknown.task), ("u3", None));
+    }
+
+    #[test]
+    fn mixed_passive_peer_and_parent_wake_tracks_waking_actor_without_reordering() {
+        let passive_peer = AgentMessage {
+            version: 1,
+            kind: AgentMessageKind::Message,
+            coordination: Some(minicode_protocol::sessions::Coordination::Finding),
+            policy: Some(minicode_protocol::sessions::DeliveryPolicy::Passive),
+            from: "worker-a".into(),
+            to: "worker-b".into(),
+            delivery_id: Some("team:worker-a:f1".into()),
+            request_id: Some("f1".into()),
+            body: "Peer finding".into(),
+            ..AgentMessage::default()
+        };
+        let parent_wake = AgentMessage {
+            version: 1,
+            kind: AgentMessageKind::Task,
+            policy: Some(minicode_protocol::sessions::DeliveryPolicy::Wake),
+            from: "parent".into(),
+            to: "worker-b".into(),
+            delivery_id: Some("coord:parent:w1".into()),
+            request_id: Some("w1".into()),
+            generation: Some(2),
+            exchange_id: Some("p-turn".into()),
+            body: "Parent wake".into(),
+            ..AgentMessage::default()
+        };
+        let mixed = UserBlock {
+            agent_messages: vec![passive_peer.clone(), parent_wake.clone()],
+            ..turn("u1", None)
+        };
+        let system = CommandContext::system(CommandId("c".into()), AppId::MINICODE);
+        let actor = input_actor(&session(Vec::new()), &mixed, &system);
+        assert_eq!(actor, Actor::agent("parent"));
+        let provenance = turn_provenance(
+            &session(vec![Block::User(mixed)]),
+            0,
+            actor.clone(),
+            Continues::No,
+        );
+        assert_eq!(provenance.initiated_by, Actor::agent("parent"));
+        assert_eq!(
+            provenance
+                .task
+                .as_ref()
+                .map(|task| (task.sender_session_id.as_str(), task.request_id.as_str())),
+            Some(("parent", "w1"))
+        );
+
+        let passive_only = UserBlock {
+            agent_messages: vec![passive_peer],
+            ..turn("u2", None)
+        };
+        assert_eq!(
+            input_actor(&session(Vec::new()), &passive_only, &system),
+            Actor::agent("worker-a")
+        );
     }
 }
