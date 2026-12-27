@@ -176,3 +176,92 @@ fn an_attached_video_is_a_stop_in_the_attached_photos_preview(cx: &mut TestAppCo
     );
     assert!(cx.debug_bounds("viewer-next").is_none());
 }
+
+#[gpui::test]
+fn a_37mb_draft_mov_plays_from_clicking_its_card_without_playing_on_remove(
+    cx: &mut TestAppContext,
+) {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    let played = Rc::new(RefCell::new(Vec::<(String, &'static str, bool, u64)>::new()));
+    let seen = played.clone();
+    cx.update(|cx| {
+        cx.set_global(minicode_ui::video_player::VideoPlayerOverride(Rc::new(
+            move |_, name, video, _| {
+                seen.borrow_mut().push((
+                    name.to_owned(),
+                    video.mime,
+                    matches!(
+                        video.source,
+                        minicode_ui::video_player::VideoSource::LocalFile { .. }
+                    ),
+                    video.len(),
+                ));
+            },
+        )));
+    });
+
+    let dir = tempfile::tempdir().expect("temp video dir");
+    let mov_path = dir.path().join("Screen Recording 2026.mov");
+    let size = 37 * 1024 * 1024u64;
+    let file = std::fs::File::create(&mov_path).expect("create synthetic mov");
+    file.set_len(size).expect("set 37 MB length");
+    {
+        use std::io::Write;
+        let mut header = std::fs::OpenOptions::new()
+            .write(true)
+            .open(&mov_path)
+            .expect("open mov");
+        header
+            .write_all(b"\0\0\0\x14ftypqt  \0\0\x02\0qt  ")
+            .expect("write qt header");
+    }
+
+    let (host, cx) = open(None, cx);
+    let composer = composer(&host, cx);
+    let draft_mov = DraftFile::from_path(&mov_path).expect("draft mov");
+    assert_eq!(draft_mov.size, size);
+    composer.update(cx, |composer, cx| {
+        composer.add(vec![draft_mov], cx);
+    });
+    cx.run_until_parked();
+    minicode_launch::testing::render_frame(cx);
+
+    let card = cx
+        .debug_bounds("composer-file-Screen Recording 2026.mov")
+        .expect("37 MB MOV draft card");
+    let face = cx
+        .debug_bounds("composer-file-face-Screen Recording 2026.mov")
+        .expect("37 MB MOV draft face");
+    let text_area = gpui::point(face.right() + px(24.), card.center().y);
+    assert!(card.contains(&text_area));
+    cx.simulate_click(text_area, gpui::Modifiers::none());
+    crate::settings::flow_tests::until(cx, "37 MB draft MOV launches playback", |_| {
+        played.borrow().len() == 1
+    });
+    assert_eq!(
+        played.borrow().as_slice(),
+        [(
+            "Screen Recording 2026.mov".to_owned(),
+            "video/quicktime",
+            true,
+            size,
+        )]
+    );
+
+    let remove = cx
+        .debug_bounds("composer-remove-Screen Recording 2026.mov")
+        .expect("remove button");
+    cx.simulate_click(remove.center(), gpui::Modifiers::none());
+    cx.run_until_parked();
+    assert!(
+        composer.read_with(cx, |composer, _| composer.files.is_empty()),
+        "remove removes the draft file"
+    );
+    assert_eq!(
+        played.borrow().len(),
+        1,
+        "clicking remove must not trigger video playback"
+    );
+}

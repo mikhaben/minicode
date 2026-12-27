@@ -2,10 +2,12 @@ use std::collections::HashSet;
 use std::path::PathBuf;
 
 use gpui::{App, AppContext, Global};
+use minicode_app_client::rules::attachments::{MAX_ATTACHMENT_BYTES, attachment_size_error};
+use minicode_app_client::rules::blobs::read_blob;
 use minicode_connection::machines::MachineId;
-use minicode_ui::draft_files::{DraftFile, attachment_key};
+use minicode_connection::minicode_protocol::blobs::BlobsRead;
+use minicode_ui::draft_files::{Bytes, DraftFile, attachment_key};
 
-use crate::composer::attachment_image::read_attachment_blob;
 use crate::machine::Machine;
 
 pub use minicode_ui::video_player::{CANT_PLAY, Failed, Video, VideoSource, focus_open};
@@ -54,59 +56,191 @@ fn player_key(file: &DraftFile, machine: &Machine) -> String {
     }
 }
 
+#[derive(Debug, PartialEq, Eq)]
+enum PlayRoute {
+    LocalPath(PathBuf),
+    RemotePath(String),
+    Blob { id: String, size: u64 },
+    DraftBytes,
+    Unavailable(String),
+}
+
+fn route_file(file: &DraftFile, machine: &Machine) -> PlayRoute {
+    if let Some(attachment) = file.backend_attachment() {
+        if let Some(blob_id) = attachment.blob_id.as_deref() {
+            return PlayRoute::Blob {
+                id: blob_id.to_owned(),
+                size: attachment.size,
+            };
+        }
+        if let Some(path) = attachment.path.as_deref() {
+            return if machine.id == MachineId::local() {
+                PlayRoute::LocalPath(PathBuf::from(path))
+            } else {
+                PlayRoute::RemotePath(path.to_owned())
+            };
+        }
+        return PlayRoute::Unavailable(format!("{} has no blob or path to read", file.name));
+    }
+    if let Bytes::Path(local_path) = &file.bytes {
+        return PlayRoute::LocalPath(local_path.clone());
+    }
+    PlayRoute::DraftBytes
+}
+
 pub fn play_file(file: &DraftFile, machine: &Machine, failed: Failed, cx: &mut App) {
-    if machine.id == MachineId::local()
-        && let Some(local_path) = file
-            .backend_attachment()
-            .filter(|attachment| attachment.blob_id.is_none())
-            .and_then(|attachment| attachment.path.as_deref())
-            .map(PathBuf::from)
-            .or_else(|| match &file.bytes {
-                minicode_ui::draft_files::Bytes::Path(path)
-                    if file.backend_attachment().is_none() =>
-                {
-                    Some(path.clone())
-                }
-                _ => None,
+    match route_file(file, machine) {
+        PlayRoute::LocalPath(local_path) => {
+            play_local_path(local_path, failed, cx);
+        }
+        PlayRoute::RemotePath(remote_path) => {
+            play_remote_path(machine, remote_path, failed, cx);
+        }
+        PlayRoute::Unavailable(reason) => {
+            failed(reason, cx);
+        }
+        PlayRoute::Blob { id, size } => {
+            if let Some(error) = attachment_size_error([(file.name.as_str(), size)]) {
+                failed(error, cx);
+                return;
+            }
+            let key = player_key(file, machine);
+            if focus_open(&key, cx) || !cx.default_global::<Reading>().0.insert(key.clone()) {
+                return;
+            }
+            let (name, shown, machine) = (file.name.clone(), file.name.clone(), machine.clone());
+            cx.spawn(async move |cx| {
+                let read = read_blob(&id, Some(size), MAX_ATTACHMENT_BYTES, |params| {
+                    Some(cx.update(|cx| machine.request::<BlobsRead>(params, cx)))
+                })
+                .await
+                .expect("a blob page request");
+                let video = match read {
+                    Ok(blob) => {
+                        cx.background_spawn(async move { video_of(&shown, &blob.bytes) })
+                            .await
+                    }
+                    Err(error) => Err(error),
+                };
+                cx.update(|cx| {
+                    cx.default_global::<Reading>().0.remove(&key);
+                    match video {
+                        Ok(video) => play(&key, &name, video, failed, cx),
+                        Err(reason) => failed(reason, cx),
+                    }
+                });
             })
-    {
-        play_local_path(local_path, failed, cx);
-        return;
+            .detach();
+        }
+        PlayRoute::DraftBytes => {
+            if let Some(error) = attachment_size_error([(file.name.as_str(), file.size)]) {
+                failed(error, cx);
+                return;
+            }
+            let key = player_key(file, machine);
+            if focus_open(&key, cx) || !cx.default_global::<Reading>().0.insert(key.clone()) {
+                return;
+            }
+            let file = file.clone();
+            cx.spawn(async move |cx| {
+                let (name, shown) = (file.name.clone(), file.name.clone());
+                let video = cx
+                    .background_spawn(async move { video_of(&shown, &file.ready_bytes().await?) })
+                    .await;
+                cx.update(|cx| {
+                    cx.default_global::<Reading>().0.remove(&key);
+                    match video {
+                        Ok(video) => play(&key, &name, video, failed, cx),
+                        Err(reason) => failed(reason, cx),
+                    }
+                });
+            })
+            .detach();
+        }
     }
-    let key = player_key(file, machine);
-    if focus_open(&key, cx) || !cx.default_global::<Reading>().0.insert(key.clone()) {
-        return;
-    }
-    let (file, machine) = (file.clone(), machine.clone());
-    cx.spawn(async move |cx| {
-        let (name, shown) = (file.name.clone(), file.name.clone());
-        let video = match file.backend_attachment().cloned() {
-            Some(attachment) => {
-                let read = read_attachment_blob(machine, attachment, cx).await;
-                cx.background_spawn(async move { video_of(&shown, &read?.bytes) })
-                    .await
-            }
-            None => {
-                cx.background_spawn(async move { video_of(&shown, &file.ready_bytes().await?) })
-                    .await
-            }
-        };
-        cx.update(|cx| {
-            cx.default_global::<Reading>().0.remove(&key);
-            match video {
-                Ok(video) => play(&key, &name, video, failed, cx),
-                Err(reason) => failed(reason, cx),
-            }
-        });
-    })
-    .detach();
 }
 
 #[cfg(test)]
 mod tests {
     use std::sync::Arc;
 
+    use minicode_connection::machines::Machines;
+    use minicode_connection::minicode_protocol::sessions::{Attachment, AttachmentKind};
+
     use super::*;
+
+    fn test_machine(id: MachineId, cx: &mut gpui::TestAppContext) -> Machine {
+        let runtime = minicode_connection::runtime().expect("runtime");
+        let machines =
+            cx.new(|_| Machines::new(runtime.handle().clone(), crate::app::client_options()));
+        Machine { machines, id }
+    }
+
+    #[gpui::test]
+    fn route_file_preserves_blob_precedence_and_machine_boundaries(cx: &mut gpui::TestAppContext) {
+        let local = test_machine(MachineId::local(), cx);
+        let remote = test_machine(MachineId("dev-box".into()), cx);
+
+        let local_draft = DraftFile::new(
+            Bytes::Path(PathBuf::from("/Users/me/Screen Recording.mov")),
+            "Screen Recording.mov",
+            Some("video/quicktime"),
+            37 * 1024 * 1024,
+        );
+        assert_eq!(
+            route_file(&local_draft, &local),
+            PlayRoute::LocalPath(PathBuf::from("/Users/me/Screen Recording.mov"))
+        );
+        assert_eq!(
+            route_file(&local_draft, &remote),
+            PlayRoute::LocalPath(PathBuf::from("/Users/me/Screen Recording.mov")),
+            "draft Bytes::Path always lives on the local desktop"
+        );
+
+        let backend_path = DraftFile::from_attachment(Attachment {
+            blob_id: None,
+            path: Some("/srv/demo.mov".into()),
+            name: "demo.mov".into(),
+            mime_type: "video/quicktime".into(),
+            kind: AttachmentKind::File,
+            size: 37 * 1024 * 1024,
+            origin: None,
+        });
+        assert_eq!(
+            route_file(&backend_path, &local),
+            PlayRoute::LocalPath(PathBuf::from("/srv/demo.mov"))
+        );
+        assert_eq!(
+            route_file(&backend_path, &remote),
+            PlayRoute::RemotePath("/srv/demo.mov".into()),
+            "remote backend path never reads the local filesystem"
+        );
+
+        let blob_and_path = DraftFile::from_attachment(Attachment {
+            blob_id: Some("b-1".into()),
+            path: Some("/Users/me/secret.mov".into()),
+            name: "clip.mov".into(),
+            mime_type: "video/quicktime".into(),
+            kind: AttachmentKind::File,
+            size: 4096,
+            origin: None,
+        });
+        assert_eq!(
+            route_file(&blob_and_path, &local),
+            PlayRoute::Blob {
+                id: "b-1".into(),
+                size: 4096,
+            },
+            "blob_id always takes precedence over path"
+        );
+        assert_eq!(
+            route_file(&blob_and_path, &remote),
+            PlayRoute::Blob {
+                id: "b-1".into(),
+                size: 4096,
+            }
+        );
+    }
 
     #[test]
     fn only_mp4_quicktime_and_webm_bytes_become_a_playable_video() {

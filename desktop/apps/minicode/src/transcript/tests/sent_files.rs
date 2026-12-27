@@ -381,3 +381,65 @@ fn a_sent_video_plays_from_its_card_and_joins_its_messages_images_in_the_preview
         vec![(vec!["shot.svg".to_owned(), "clip.mp4".to_owned()], 0)]
     );
 }
+
+#[gpui::test]
+fn a_sent_37mb_mov_plays_from_clicking_anywhere_on_its_card_and_joins_its_messages_gallery(
+    cx: &mut TestAppContext,
+) {
+    let size = SHOT.len();
+    let mov_bytes: u64 = 37 * 1024 * 1024;
+    let mut transcript = Transcript::default();
+    transcript.sync(&session(json!([
+        { "role": "user", "id": "u1", "text": "Look at this recording",
+          "attachments": [
+            { "blobId": "b1", "name": "image1.svg", "mimeType": "image/svg+xml", "kind": "image", "size": size },
+            { "path": "/synthetic/Screen Recording.mov", "name": "Screen Recording.mov", "mimeType": "video/quicktime", "kind": "file", "size": mov_bytes },
+            { "blobId": "b3", "name": "image2.svg", "mimeType": "image/svg+xml", "kind": "image", "size": size }
+          ],
+          "turn": { "runId": "r1", "state": "settled" } }
+    ])));
+    let svg = cx.update(|cx| cx.svg_renderer());
+    for blob in ["b1", "b3"] {
+        let image = decoded_image(
+            Blob {
+                name: "shot.svg".into(),
+                mime_type: "image/svg+xml".into(),
+                size: SHOT.len() as u64,
+                bytes: SHOT.as_bytes().to_vec(),
+            },
+            svg.clone(),
+        )
+        .expect("the synthetic SVG decodes");
+        transcript.set_image(blob.to_owned(), ImageLoad::Ready(image));
+    }
+    let (host, cx) = mount_host(transcript, cx);
+    let card = cx
+        .debug_bounds("composer-file-Screen Recording.mov")
+        .expect("the 37 MB MOV card");
+    let face = cx
+        .debug_bounds("composer-file-face-Screen Recording.mov")
+        .expect("the 37 MB MOV face");
+    let text_area = point(face.right() + px(24.), card.center().y);
+    assert!(card.contains(&text_area), "click lands on card text area");
+    cx.simulate_click(text_area, Modifiers::none());
+    assert_eq!(
+        host.read_with(cx, |host, _| host.videos_played.clone()),
+        vec!["Screen Recording.mov".to_owned()],
+        "clicking the card text area of a 37 MB path MOV must launch playback"
+    );
+    let shot = cx
+        .debug_bounds("composer-file-image1.svg")
+        .expect("the first image card");
+    cx.simulate_click(shot.center(), Modifiers::none());
+    assert_eq!(
+        host.read_with(cx, |host, _| host.galleries_opened.clone()),
+        vec![(
+            vec![
+                "image1.svg".to_owned(),
+                "Screen Recording.mov".to_owned(),
+                "image2.svg".to_owned(),
+            ],
+            0,
+        )]
+    );
+}

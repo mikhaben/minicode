@@ -12,6 +12,7 @@ use minicode_app_client::rules::attachments::{
     is_skipped_attachment_name, kind_from_mime, merge_attachments,
 };
 use minicode_app_client::rules::blobs::{Blob, encode_base64, upload_acknowledged, upload_chunks};
+use minicode_app_client::rules::file_preview::is_video_path;
 use minicode_protocol::blobs::{BlobUploadParams, BlobUploadResult};
 use minicode_protocol::sessions::{Attachment, AttachmentKind};
 
@@ -204,10 +205,24 @@ impl DraftFile {
         }
     }
 
+    pub fn is_path_backed(&self) -> bool {
+        match &self.bytes {
+            Bytes::Path(_) => true,
+            Bytes::Backend(attachment) => attachment.blob_id.is_none() && attachment.path.is_some(),
+            Bytes::Held(_) | Bytes::Deferred { .. } | Bytes::PastedImage { .. } => false,
+        }
+    }
+
     pub fn opens_as_video(&self) -> bool {
-        !self.is_folder()
-            && attachment_category(&self.name, &self.mime_type) == AttachmentCategory::Video
-            && self.size <= MAX_ATTACHMENT_BYTES
+        if self.is_folder() {
+            return false;
+        }
+        let video = attachment_category(&self.name, &self.mime_type) == AttachmentCategory::Video
+            || is_video_path(&self.name);
+        if !video {
+            return false;
+        }
+        self.is_path_backed() || self.size <= MAX_ATTACHMENT_BYTES
     }
 
     pub fn is_reading(&self) -> bool {
@@ -551,6 +566,71 @@ mod tests {
         assert_eq!(names, ["one.mp4", "two.webm"]);
         assert_eq!(shown.start(), 1);
         assert!(gallery(&files, "one.mp4", None).is_none());
+    }
+
+    #[test]
+    fn path_backed_videos_over_the_upload_limit_open_and_join_galleries_while_blobs_take_precedence()
+     {
+        let size = 37 * 1024 * 1024;
+        let local_draft = DraftFile::new(
+            Bytes::Path(PathBuf::from("/tmp/Screen Recording.mov")),
+            "Screen Recording.mov",
+            Some("video/quicktime"),
+            size,
+        );
+        assert!(
+            local_draft.opens_as_video(),
+            "local path draft MOV over 20 MiB must open as video"
+        );
+
+        let sent_path_mov = DraftFile::from_attachment(Attachment {
+            blob_id: None,
+            path: Some("/Users/demo/Screen Recording.mov".into()),
+            name: "Screen Recording.mov".into(),
+            mime_type: "video/quicktime".into(),
+            kind: AttachmentKind::File,
+            size,
+            origin: None,
+        });
+        assert!(
+            sent_path_mov.opens_as_video(),
+            "sent path MOV over 20 MiB must open as video"
+        );
+
+        let sent_m4v = DraftFile::from_attachment(Attachment {
+            blob_id: None,
+            path: Some("/Users/demo/demo.m4v".into()),
+            name: "demo.m4v".into(),
+            mime_type: "application/octet-stream".into(),
+            kind: AttachmentKind::File,
+            size,
+            origin: None,
+        });
+        assert!(
+            sent_m4v.opens_as_video(),
+            "supported .m4v path video must open as video"
+        );
+
+        let blob_and_path_over_limit = DraftFile::from_attachment(Attachment {
+            blob_id: Some("blob-1".into()),
+            path: Some("/Users/demo/spoof.mov".into()),
+            name: "spoof.mov".into(),
+            mime_type: "video/quicktime".into(),
+            kind: AttachmentKind::File,
+            size,
+            origin: None,
+        });
+        assert!(
+            !blob_and_path_over_limit.opens_as_video(),
+            "blob_id takes precedence over path so oversized blob attachment does not treat path as backing"
+        );
+
+        let play: PlayFile = Rc::new(|_, _, _| {});
+        let files = [sent_path_mov.clone(), blob_and_path_over_limit];
+        let shown = gallery(&files, &sent_path_mov.id, Some(&play))
+            .expect("path MOV over 20 MiB joins gallery");
+        assert_eq!(shown.items().len(), 1);
+        assert_eq!(shown.items()[0].name, "Screen Recording.mov");
     }
 
     #[test]
