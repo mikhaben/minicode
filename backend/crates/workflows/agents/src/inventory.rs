@@ -254,7 +254,7 @@ impl AgentService {
         let mut sessions = Vec::with_capacity(ids.len());
         for id in ids {
             if let Ok(value) = self.session(grant.app, &id).await {
-                sessions.push(self.describe(&value).await?);
+                sessions.push(self.describe(&value, &grant.session_id).await?);
             }
         }
         let mut reply = json!({ "sessions": sessions, "archivedOmitted": archived_omitted });
@@ -264,16 +264,22 @@ impl AgentService {
         Ok(reply)
     }
 
-    pub(crate) async fn describe(&self, value: &HostSession) -> Result<Value, AgentFailure> {
+    pub(crate) async fn describe(
+        &self,
+        value: &HostSession,
+        viewer: &str,
+    ) -> Result<Value, AgentFailure> {
         let (id, project_id) = (value.session.id.clone(), value.project_id.clone());
         let read = value.clone();
+        let viewer = viewer.to_owned();
         let (project_cwd, created, turn, work) =
             SessionStore::read(self.sessions.store(), move |conn| {
                 let project = SessionStore::project(conn, &project_id)?;
                 let agents = AgentStore::new(conn);
                 let created = agents.creation(&id)?;
                 let turn = agents.latest_turn(&id)?;
-                let work = agents.work_state(&read, session_needs_input(&read.session))?;
+                let work =
+                    agents.work_status(&read, session_needs_input(&read.session), &viewer)?;
                 Ok((project.cwd, created, turn, work))
             })
             .await
@@ -293,7 +299,9 @@ impl AgentService {
             "harness": session.harness,
             "model": session.model,
             "state": state,
-            "workState": work,
+            "workState": work.state,
+            "workReason": work.reason,
+            "nextAction": work.next_action,
             "cwd": session.cwd,
             "updatedAt": value.updated_at,
         });

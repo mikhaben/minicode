@@ -17,9 +17,10 @@ pub fn format_environment(block: &EnvironmentBlock<'_>) -> String {
     }
     if block.cli {
         sentences.push(
-            "minicode-cli is on your PATH: minicode-cli whoami shows your current name and \
-             folder, minicode-cli help what you can do. Charts and diagrams can \
-             show in your reply: minicode-cli help visuals."
+            "minicode-cli is on your PATH: minicode-cli whoami shows your current name, \
+             folder, capabilities and recovery summary, minicode-cli help what you can do. \
+             Use your harness's native progress/todo tools for checklists; minicode-cli has \
+             no todo command. Charts and diagrams can show in your reply: minicode-cli help visuals."
                 .to_owned(),
         );
     }
@@ -308,9 +309,10 @@ mod tests {
         assert_eq!(
             block(None, true),
             "<minicode kind=\"environment\" session=\"s1\">\nYou are Minicode session s1. \
-             minicode-cli is on your PATH: minicode-cli whoami shows your current name and \
-             folder, minicode-cli help what you can do. Charts and diagrams can \
-             show in your reply: minicode-cli help visuals.\n</minicode>"
+             minicode-cli is on your PATH: minicode-cli whoami shows your current name, \
+             folder, capabilities and recovery summary, minicode-cli help what you can do. \
+             Use your harness's native progress/todo tools for checklists; minicode-cli has \
+             no todo command. Charts and diagrams can show in your reply: minicode-cli help visuals.\n</minicode>"
         );
         let child = block(Some("p1"), true);
         assert!(child.contains("Session p1 started you."), "{child}");

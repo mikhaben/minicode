@@ -49,10 +49,28 @@
         "own"
       ],
       "effectful": false,
-      "summary": "Who this session is now: its name, model and folder, and for an agent the session that started it.",
+      "summary": "Who this session is now: its name, model, folder, status, scoped capabilities and compact recovery summary.",
       "example": "minicode-cli whoami",
-      "returns": "sessionId, name, harness, model, effort, cwd, projectCwd, startedBy, and coordination with the latest assignment, questions, results and recovery.",
+      "returns": "sessionId, name, harness, model, effort, state, workState, workReason, nextAction, cwd, projectCwd, startedBy, capabilities, and coordination with open questions, latest delivery, recoverySummary and fallback recovery.",
       "fields": {}
+    },
+    "deliveries.get": {
+      "modes": [
+        "operator",
+        "orchestrate",
+        "own"
+      ],
+      "effectful": false,
+      "summary": "Inspect one delivery by ID: harness acceptance, answer state, hold reason and safe next action (no private bodies).",
+      "example": "minicode-cli deliveries get --id <deliveryId>",
+      "returns": "deliveryId, requestId, kind, coordination, from, to, policy, questionId, deliveryState, reason, observingRunId, answered, answer, nextAction.",
+      "fields": {
+        "id": {
+          "type": "string",
+          "required": true,
+          "description": "Delivery id from sessions send, ask, answer, or a report envelope."
+        }
+      }
     },
     "accounts.usage": {
       "app": "minicode",
@@ -135,7 +153,7 @@
         "operator": "Every session on this machine and child ones too, newest first. Sessions at work always come on the first page, beside its settled ones."
       },
       "example": "minicode-cli sessions list --limit 10",
-      "returns": "sessions: sessionId, name, harness, model, effort, workState (working, waiting_for_children, background while only its background commands run, or idle), pending, parentId; nextBefore when more settled sessions follow; archived true on an archived one; archivedOmitted, how many archived sessions were left out."
+      "returns": "sessions: sessionId, name, harness, model, effort, state, workState (waiting_for_input, working, paused, quota_limited, queued, waiting_for_children, waiting_for_parent, background, stopped, or idle), workReason, nextAction, pending, parentId; nextBefore when more settled sessions follow; archived true on an archived one; archivedOmitted, how many archived sessions were left out."
     },
     "sessions.get": {
       "modes": [
@@ -155,7 +173,7 @@
         "operator": "One session: its state and what it waits on."
       },
       "example": "minicode-cli sessions get --sessionId <id>",
-      "returns": "sessionId, name, harness, model, effort, state, workState, pending human interaction, parentId, cwd, and coordination: assignment, latest attempt and material message, open questions, previous result, delivery evidence and quota recovery."
+      "returns": "sessionId, name, harness, model, effort, state, workState, workReason, nextAction, pending human interaction, parentId, cwd, and coordination: assignment, latest attempt and material message, open questions, previous result, delivery evidence, recoverySummary and quota recovery."
     },
     "sessions.read": {
       "modes": [
@@ -185,7 +203,11 @@
           "type": "integer"
         }
       },
-      "summary": "Read what a session said, this one included: recent turns, user text and the last reply, without tool output.",
+      "summary": {
+        "own": "Read this session's own conversation or a stored report (--deliveryId). Cannot read your parent or other sessions; use sessions ask/send --to parent.",
+        "orchestrate": "Read this session's own conversation or a child it started (or a stored report with --deliveryId). Cannot read your parent.",
+        "operator": "Read any session in this app: recent turns, user text and last reply, or a stored report (--deliveryId)."
+      },
       "example": "minicode-cli sessions read --sessionId <id> --limit 1",
       "returns": "turns (turnId, user, assistant), oldest first, and nextBefore for the page before."
     },
@@ -316,7 +338,7 @@
       "effectful": true,
       "fields": {
         "to": {"type":"string","modes":["own","orchestrate"],"description":"Attached recipient: parent or an attached child's session id."},
-        "mode": {"app":"minicode","type":"string","enum":["queue","interrupt"],"modes":["orchestrate"],"description":"For your attached child, queue starts a separate follow-up after active work and interrupt replaces the active turn."},
+        "mode": {"app":"minicode","type":"string","enum":["passive","queue","interrupt"],"modes":["own","orchestrate"],"description":"passive steers a running recipient or rides its next turn without waking an idle session (parent or child); for your attached child only, queue starts a separate follow-up after active work and interrupt replaces the active turn."},
         "sessionId": {
           "description": "Session id.",
           "type": "string",
@@ -329,11 +351,11 @@
           "required": true
         }
       },
-      "summary": {"own":"Send to your attached parent with --to parent. Steers a running turn or starts an eligible idle turn.","orchestrate":"Send to your parent or an attached child with --to. Steers a running turn or starts an eligible idle turn. For your attached child, --mode queue schedules a separate follow-up and --mode interrupt replaces the active turn.","operator":"Send to a session with --to. Starts an idle session's next turn or steers its running turn. A paused queue waits for the user to resume."},
+      "summary": {"own":"Send to your attached parent with --to parent. Steers a running turn or starts an eligible idle turn; add --mode passive for a non-waking update while the parent is idle.","orchestrate":"Send to your parent or an attached child with --to. Steers a running turn or starts an eligible idle turn; add --mode passive to avoid waking an idle session. For your attached child, --mode queue schedules a separate follow-up and --mode interrupt replaces the active turn.","operator":"Send to a session with --to. Starts an idle session's next turn or steers its running turn. A paused queue waits for the user to resume."},
       "example": "minicode-cli sessions send --to <id> --prompt 'Also cover the empty case'",
-      "minibot": {"summary":{"own":"Send to your attached parent with --to parent. Waits for the parent's next turn while it is idle.","orchestrate":"Send to your parent with --to parent, or steer a running child or start its next turn with --to <id>.","operator":"Send to a session with --to. Starts an idle session's next turn or steers its running turn. A paused queue waits for the user to resume."},"returns":{"own":"sessionId, deliveryId, requestId and deliveryState.","orchestrate":"Sending to parent returns sessionId, deliveryId, requestId and deliveryState. Sending to a child returns sessionId, submitted, steered and next.","operator":"sessionId, submitted, steered and next."}},
+      "minibot": {"summary":{"own":"Send to your attached parent with --to parent. Waits for the parent's next turn while it is idle.","orchestrate":"Send to your parent with --to parent, or steer a running child or start its next turn with --to <id>.","operator":"Send to a session with --to. Starts an idle session's next turn or steers its running turn. A paused queue waits for the user to resume."},"returns":{"own":"sessionId, deliveryId, requestId, deliveryState, deliveryReason and nextAction.","orchestrate":"Sending to parent returns sessionId, deliveryId, requestId, deliveryState, deliveryReason and nextAction. Sending to a child returns sessionId, submitted, steered and next.","operator":"sessionId, submitted, steered and next."}},
       "ownExample": "minicode-cli sessions send --to parent --prompt 'Found the missing input'",
-      "returns": {"own":"sessionId, deliveryId, requestId and deliveryState.","orchestrate":"Addressed sends return sessionId, deliveryId, requestId and deliveryState (plus queueId for queued child assignments). Direct sends return sessionId, submitted, steered and next.","operator":"sessionId, submitted, steered and next."}
+      "returns": {"own":"sessionId, deliveryId, requestId, deliveryState, deliveryReason and nextAction (inspect later with deliveries get --id <deliveryId>).","orchestrate":"Addressed sends return sessionId, deliveryId, requestId, deliveryState, deliveryReason and nextAction (plus queueId for queued child assignments; inspect later with deliveries get --id <deliveryId>). Direct sends return sessionId, submitted, steered and next.","operator":"sessionId, submitted, steered and next."}
     },
     "sessions.stop": {
       "modes": [

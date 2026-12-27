@@ -1,0 +1,448 @@
+use super::*;
+use minicode_protocol::AppId;
+use minicode_protocol::sessions::Coordination;
+
+fn host_session(id: &str, status: &str, session_patch: serde_json::Value) -> HostSession {
+    let mut base = serde_json::json!({
+        "projectId": "p",
+        "app": "minicode",
+        "revision": 1,
+        "status": status,
+        "createdAt": 0,
+        "updatedAt": 0,
+        "session": {
+            "id": id,
+            "harness": "claude",
+            "model": "claude:sonnet-5",
+            "modelSettings": {},
+            "runtimeMode": "supervised",
+            "title": id,
+            "cwd": "/repo"
+        }
+    });
+    if let (Some(dest), Some(patch)) = (base["session"].as_object_mut(), session_patch.as_object())
+    {
+        for (k, v) in patch {
+            dest.insert(k.clone(), v.clone());
+        }
+    }
+    serde_json::from_value(base).unwrap()
+}
+
+fn save_session(conn: &Connection, value: &HostSession) {
+    conn.execute(
+        "UPDATE sessions SET status = ?2, archived = ?3, body = ?4 WHERE id = ?1",
+        params![
+            value.session.id,
+            match value.status {
+                SessionStatus::Running => "running",
+                SessionStatus::Interrupted => "interrupted",
+                _ => "idle",
+            },
+            value.archived,
+            serde_json::to_string(value).unwrap()
+        ],
+    )
+    .unwrap();
+}
+
+#[test]
+fn leaf_with_own_queued_wake_does_not_report_waiting_for_children() {
+    let conn = conn(
+        &[("parent", "orchestrate"), ("child", "off")],
+        &[("child", "attached", Some("parent"))],
+    );
+    let leaf = host_session(
+        "child",
+        "idle",
+        serde_json::json!({
+            "parentSessionId": "parent",
+            "queuedMessages": [{
+                "id": "q1",
+                "text": "Follow-up task",
+                "attachments": [],
+                "agentMessages": [{
+                    "version": 1,
+                    "kind": "task",
+                    "from": "parent",
+                    "to": "child",
+                    "deliveryId": "coord:parent:req-1",
+                    "requestId": "req-1",
+                    "body": "Do the follow-up",
+                    "policy": "wake"
+                }]
+            }]
+        }),
+    );
+    save_session(&conn, &leaf);
+    let store = AgentStore::new(&conn);
+    let status = store.work_status(&leaf, false, "parent").unwrap();
+    assert_eq!(status.state, "queued");
+    assert_eq!(status.reason, "queued_assignment");
+    assert_ne!(status.state, "waiting_for_children");
+    assert!(!store.subtree_settled("child").unwrap());
+}
+
+#[test]
+fn work_status_distinguishes_children_parent_input_paused_quota_stopped_and_idle() {
+    let conn = conn(
+        &[("parent", "orchestrate"), ("child", "off")],
+        &[("child", "attached", Some("parent"))],
+    );
+    let store = AgentStore::new(&conn);
+
+    let input_child = host_session(
+        "child",
+        "running",
+        serde_json::json!({
+            "parentSessionId": "parent",
+            "pendingQuestion": {
+                "requestId": "q1",
+                "questions": []
+            }
+        }),
+    );
+    let waiting_input = store.work_status(&input_child, true, "parent").unwrap();
+    assert_eq!(waiting_input.state, "waiting_for_input");
+    assert_eq!(waiting_input.reason, "pending_question");
+
+    let paused_uncertain = host_session(
+        "child",
+        "idle",
+        serde_json::json!({
+            "queueStatus": "paused",
+            "uncertainQueueIds": ["q-uncertain"]
+        }),
+    );
+    let uncertain = store
+        .work_status(&paused_uncertain, false, "parent")
+        .unwrap();
+    assert_eq!(uncertain.state, "paused");
+    assert_eq!(uncertain.reason, "uncertain_delivery");
+    assert!(uncertain.next_action.contains("do not retry blindly"));
+
+    let paused_refused = host_session(
+        "child",
+        "idle",
+        serde_json::json!({
+            "queueStatus": "paused",
+            "queuePause": "refused"
+        }),
+    );
+    let refused = store.work_status(&paused_refused, false, "parent").unwrap();
+    assert_eq!(refused.state, "paused");
+    assert_eq!(refused.reason, "queue_refused");
+
+    let quota = host_session(
+        "child",
+        "idle",
+        serde_json::json!({
+            "usageLimit": { "resetsAt": 9999999999999_i64, "resumeAtReset": true }
+        }),
+    );
+    let limited = store.work_status(&quota, false, "parent").unwrap();
+    assert_eq!(limited.state, "quota_limited");
+    assert_eq!(limited.reason, "quota_resume_scheduled");
+
+    let stopped_user = host_session(
+        "child",
+        "idle",
+        serde_json::json!({
+            "blocks": [{
+                "role": "user", "id": "u1", "text": "Go",
+                "turn": { "runId": "r1", "state": "stopped", "stoppedBy": { "kind": "user" } }
+            }]
+        }),
+    );
+    let stopped = store.work_status(&stopped_user, false, "parent").unwrap();
+    assert_eq!(stopped.state, "stopped");
+    assert_eq!(stopped.reason, "stopped_by_user");
+
+    let running_child = host_session(
+        "child",
+        "running",
+        serde_json::json!({"parentSessionId": "parent"}),
+    );
+    save_session(&conn, &running_child);
+    let idle_parent = host_session("parent", "idle", serde_json::json!({}));
+    let waiting_children = store.work_status(&idle_parent, false, "parent").unwrap();
+    assert_eq!(waiting_children.state, "waiting_for_children");
+    assert_eq!(waiting_children.reason, "children_running");
+
+    let settled_child = host_session(
+        "child",
+        "idle",
+        serde_json::json!({"parentSessionId": "parent"}),
+    );
+    save_session(&conn, &settled_child);
+    let mut store = AgentStore::new(&conn);
+    let question = AgentMessage {
+        version: 1,
+        kind: AgentMessageKind::Notice,
+        coordination: Some(Coordination::Question),
+        from: "child".into(),
+        to: "parent".into(),
+        delivery_id: Some("coord:child:ask-1".into()),
+        question_id: Some("coord:child:ask-1".into()),
+        request_id: Some("ask-1".into()),
+        body: "Which target?".into(),
+        policy: Some(DeliveryPolicy::Wake),
+        ..Default::default()
+    };
+    store
+        .enqueue_coordination(&question, "coord:child:ask-1", "r1")
+        .unwrap();
+    let waiting_parent_view = store.work_status(&settled_child, false, "parent").unwrap();
+    assert_eq!(waiting_parent_view.state, "waiting_for_parent");
+    assert_eq!(waiting_parent_view.reason, "open_question_to_parent");
+    assert!(
+        waiting_parent_view
+            .next_action
+            .contains("sessions answer --questionId coord:child:ask-1")
+    );
+    let waiting_self_view = store.work_status(&settled_child, false, "child").unwrap();
+    assert_eq!(waiting_self_view.state, "waiting_for_parent");
+    assert!(
+        waiting_self_view
+            .next_action
+            .contains("Wait for your parent")
+    );
+}
+
+#[test]
+fn delivery_lookup_tracks_older_id_distinguishes_answered_and_enforces_direct_relationship() {
+    let conn = conn(
+        &[
+            ("parent", "orchestrate"),
+            ("child", "off"),
+            ("sibling", "off"),
+        ],
+        &[
+            ("child", "attached", Some("parent")),
+            ("sibling", "attached", Some("parent")),
+        ],
+    );
+    let parent_session = host_session("parent", "idle", serde_json::json!({}));
+    let child_session = host_session(
+        "child",
+        "idle",
+        serde_json::json!({"parentSessionId": "parent"}),
+    );
+    save_session(&conn, &parent_session);
+    save_session(&conn, &child_session);
+
+    let mut store = AgentStore::new(&conn);
+    let ask = AgentMessage {
+        version: 1,
+        kind: AgentMessageKind::Notice,
+        coordination: Some(Coordination::Question),
+        from: "child".into(),
+        to: "parent".into(),
+        delivery_id: Some("coord:child:q1".into()),
+        question_id: Some("coord:child:q1".into()),
+        request_id: Some("q1".into()),
+        body: "PRIVATE_SECRET_BODY".into(),
+        policy: Some(DeliveryPolicy::Wake),
+        ..Default::default()
+    };
+    store
+        .enqueue_coordination(&ask, "coord:child:q1", "r1")
+        .unwrap();
+
+    let later = AgentMessage {
+        version: 1,
+        kind: AgentMessageKind::Notice,
+        coordination: Some(Coordination::Finding),
+        from: "child".into(),
+        to: "parent".into(),
+        delivery_id: Some("coord:child:later".into()),
+        request_id: Some("later".into()),
+        body: "Later update".into(),
+        policy: Some(DeliveryPolicy::Passive),
+        ..Default::default()
+    };
+    store
+        .enqueue_coordination(&later, "coord:child:later", "r1")
+        .unwrap();
+
+    let accepted_block = serde_json::json!({
+        "role": "user",
+        "id": "u-parent-1",
+        "acceptedAt": 200,
+        "turn": { "runId": "parent-run-1", "acceptedAt": 200, "state": "running" },
+        "agentMessages": [ask]
+    });
+    conn.execute(
+        "INSERT INTO session_blocks(session_id, block_id, ord, revision, body) \
+         VALUES ('parent', 'u-parent-1', 1, 1, ?1)",
+        [accepted_block.to_string()],
+    )
+    .unwrap();
+
+    let before_answer = store
+        .inspect_delivery_by_id("coord:child:q1", "child", AppId::MINICODE)
+        .unwrap()
+        .expect("participant can inspect older delivery after later message");
+    assert_eq!(before_answer["deliveryState"], "harnessAccepted");
+    assert_eq!(before_answer["observingRunId"], "parent-run-1");
+    assert_eq!(before_answer["answered"], false);
+    assert_eq!(before_answer["reason"], "harness_accepted_awaiting_answer");
+    assert!(before_answer.get("body").is_none());
+    assert!(!before_answer.to_string().contains("PRIVATE_SECRET_BODY"));
+
+    assert!(
+        store
+            .inspect_delivery_by_id("coord:child:q1", "sibling", AppId::MINICODE)
+            .unwrap()
+            .is_none(),
+        "non-participant sibling must not see delivery"
+    );
+
+    let answer = AgentMessage {
+        version: 1,
+        kind: AgentMessageKind::Notice,
+        coordination: Some(Coordination::Answer),
+        from: "parent".into(),
+        to: "child".into(),
+        delivery_id: Some("answer:coord:child:q1".into()),
+        question_id: Some("coord:child:q1".into()),
+        request_id: Some("ans-1".into()),
+        body: "PRIVATE_ANSWER_BODY".into(),
+        policy: Some(DeliveryPolicy::Wake),
+        ..Default::default()
+    };
+    store
+        .enqueue_coordination(&answer, "answer:coord:child:q1", "parent-run-1")
+        .unwrap();
+
+    let after_answer = store
+        .inspect_delivery_by_id("coord:child:q1", "parent", AppId::MINICODE)
+        .unwrap()
+        .unwrap();
+    assert_eq!(after_answer["deliveryState"], "harnessAccepted");
+    assert_eq!(after_answer["answered"], true);
+    assert_eq!(after_answer["reason"], "answered");
+    assert_eq!(
+        after_answer["answer"]["deliveryId"],
+        "answer:coord:child:q1"
+    );
+    assert!(!after_answer.to_string().contains("PRIVATE_ANSWER_BODY"));
+
+    let passive = store
+        .inspect_delivery_by_id("coord:child:later", "child", AppId::MINICODE)
+        .unwrap()
+        .unwrap();
+    assert_eq!(passive["deliveryState"], "stored");
+    assert_eq!(passive["reason"], "passive_waiting_for_next_turn");
+
+    conn.execute("UPDATE sessions SET archived = 1 WHERE id = 'child'", [])
+        .unwrap();
+    assert!(
+        store
+            .inspect_delivery_by_id("coord:child:q1", "parent", AppId::MINICODE)
+            .unwrap()
+            .is_none(),
+        "archived relationship must fail closed"
+    );
+}
+
+#[test]
+fn recovery_summary_stays_compact_and_marks_checkpoint_as_edit_undo_state() {
+    let conn = conn(
+        &[("parent", "orchestrate"), ("child", "off")],
+        &[("child", "attached", Some("parent"))],
+    );
+    let mut child: HostSession = serde_json::from_value(serde_json::json!({
+        "projectId": "p",
+        "app": "minicode",
+        "revision": 1,
+        "status": "idle",
+        "createdAt": 0,
+        "updatedAt": 0,
+        "checkpoint": {
+            "revision": "rev-7",
+            "captureState": "complete",
+            "sharedTurn": false,
+            "files": [{
+                "path": "/repo/src/lib.rs",
+                "relative": "src/lib.rs",
+                "status": "modified",
+                "additions": 2,
+                "deletions": 1,
+                "exact": true,
+                "undoable": true
+            }]
+        },
+        "session": {
+            "id": "child",
+            "harness": "claude",
+            "model": "claude:sonnet-5",
+            "modelSettings": {},
+            "runtimeMode": "supervised",
+            "title": "Worker",
+            "cwd": "/repo",
+            "parentSessionId": "parent",
+            "blocks": [{
+                "role": "user",
+                "id": "u1",
+                "text": "Run review",
+                "turn": {
+                    "runId": "run-1",
+                    "state": "settled",
+                    "endedAt": 500,
+                    "provenance": {
+                        "initiatedBy": { "kind": "agent", "sessionId": "parent" },
+                        "exchangeId": "u1",
+                        "task": {
+                            "senderSessionId": "parent",
+                            "requestId": "task-1",
+                            "generation": 1
+                        }
+                    }
+                }
+            }]
+        }
+    }))
+    .unwrap();
+    child.session.usage_limit = Some(minicode_protocol::sessions::UsageLimit {
+        resets_at: Some(9_000_000_000_000),
+        resume_at_reset: false,
+        rotation_error: None,
+        account_block: None,
+    });
+    save_session(&conn, &child);
+    let outcome = serde_json::json!([{
+        "version": 1,
+        "kind": "outcome",
+        "from": "child",
+        "to": "parent",
+        "deliveryId": "child:u1:outcome:parent",
+        "requestId": "task-1",
+        "status": "settled",
+        "body": "VERY_LONG_PREVIOUS_RESULT_BODY_SHOULD_NOT_DUPLICATE"
+    }]);
+    conn.execute(
+        "INSERT INTO agent_batches(delivery_id, watcher_id, target_id, anchor_id, kind, messages, state, policy, route) \
+         VALUES ('child:u1:outcome:parent', 'parent', 'child', 'u1', 'outcome', ?1, 'pending', 'wake', 'watch')",
+        [outcome.to_string()],
+    )
+    .unwrap();
+
+    let inspected = AgentStore::new(&conn).inspection(&child, "parent").unwrap();
+    let summary = &inspected["recoverySummary"];
+    assert_eq!(summary["workState"], "quota_limited");
+    assert_eq!(summary["assignments"]["latest"]["requestId"], "task-1");
+    assert_eq!(summary["editCheckpoint"]["kind"], "edit_undo_state");
+    assert_eq!(summary["editCheckpoint"]["revision"], "rev-7");
+    assert_eq!(summary["editCheckpoint"]["fileCount"], 1);
+    assert_eq!(
+        summary["previousResultRef"]["deliveryId"],
+        "child:u1:outcome:parent"
+    );
+    assert!(
+        !summary
+            .to_string()
+            .contains("VERY_LONG_PREVIOUS_RESULT_BODY_SHOULD_NOT_DUPLICATE"),
+        "recoverySummary must not duplicate previousResult body"
+    );
+}

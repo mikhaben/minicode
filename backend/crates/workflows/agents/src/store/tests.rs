@@ -1,6 +1,7 @@
 use super::*;
 
 mod coordination_recovery;
+mod status_and_deliveries;
 
 fn conn(sessions: &[(&str, &str)], creations: &[(&str, &str, Option<&str>)]) -> Connection {
     let conn = Connection::open_in_memory().unwrap();

@@ -83,6 +83,7 @@ fn help_lists_what_the_session_may_do_with_an_example_each() {
         own,
         [
             "whoami",
+            "deliveries get",
             "sessions read",
             "sessions ask",
             "sessions answer",
@@ -101,8 +102,8 @@ fn help_lists_what_the_session_may_do_with_an_example_each() {
         ]
     );
     assert!(!operator.iter().any(|name| name.contains("respond")));
-    assert_eq!(orchestrate.len(), 33);
-    assert_eq!(operator.len(), 43);
+    assert_eq!(orchestrate.len(), 34);
+    assert_eq!(operator.len(), 44);
     for mode in [AgentMode::Orchestrate, AgentMode::Operator, AgentMode::Own] {
         for command in commands(mode, MINICODE).as_array().unwrap() {
             let example = command["example"].as_str().unwrap();
@@ -311,7 +312,20 @@ fn removed_delegation_verbs_and_flags_are_absent_from_help_and_refused() {
             assert!(!fields.contains_key("--sessionId"), "{fields:?}");
             assert!(!fields.contains_key("--no-start"));
             if app == MINICODE && mode == AgentMode::Orchestrate {
-                assert_eq!(fields["--mode"], "queue|interrupt");
+                let mode_help = fields["--mode"].as_str().unwrap();
+                assert!(
+                    mode_help.contains("passive")
+                        && mode_help.contains("queue")
+                        && mode_help.contains("interrupt"),
+                    "{mode_help}"
+                );
+            } else if app == MINICODE && mode == AgentMode::Own {
+                let mode_help = fields["--mode"].as_str().unwrap();
+                assert!(mode_help.contains("passive"), "{mode_help}");
+                assert!(
+                    !mode_help.contains("queue") && !mode_help.contains("interrupt"),
+                    "{mode_help}"
+                );
             } else {
                 assert!(!fields.contains_key("--mode"));
             }
@@ -375,4 +389,64 @@ fn sticky_notes_serve_every_minicode_mode_and_say_how_responses_arrive() {
     coerce("sticky.async-ask", &mut input);
     assert_eq!(input["choices"], json!(["yes", "no"]));
     validate_agent_input(AgentMode::Own, MINICODE, "sticky.async-ask", &input).unwrap();
+}
+
+#[test]
+fn guessed_todo_commands_point_to_native_progress_tools_and_deliveries_get_is_scoped() {
+    for guessed in ["todo", "todos.list", "tasks.add"] {
+        let err = validate_agent_input(AgentMode::Own, MINICODE, guessed, &Map::new()).unwrap_err();
+        assert_eq!(err.code, AgentErrorCode::InvalidInput);
+        assert!(
+            err.message.contains("native progress/todo tools"),
+            "{}",
+            err.message
+        );
+        let help_err = command_help(AgentMode::Own, MINICODE, guessed).unwrap_err();
+        assert!(
+            help_err.message.contains("native progress/todo tools"),
+            "{}",
+            help_err.message
+        );
+    }
+    for mode in [AgentMode::Own, AgentMode::Orchestrate, AgentMode::Operator] {
+        for app in [MINICODE, MINIBOT_APP] {
+            let help = command_help(mode, app, "deliveries.get").unwrap();
+            assert!(help["fields"].get("--id").is_some(), "{help}");
+            let mut input = Map::new();
+            input.insert("id".into(), json!("coord:p:req-1"));
+            validate_agent_input(mode, app, "deliveries.get", &input).unwrap();
+        }
+    }
+    let own_read = command_help(AgentMode::Own, MINICODE, "sessions.read").unwrap();
+    assert!(
+        own_read["does"]
+            .as_str()
+            .unwrap()
+            .contains("Cannot read your parent"),
+        "{own_read}"
+    );
+    let mut passive_parent = Map::new();
+    passive_parent.insert("to".into(), json!("parent"));
+    passive_parent.insert("mode".into(), json!("passive"));
+    passive_parent.insert("prompt".into(), json!("FYI"));
+    let action = addressed(
+        "sessions.send",
+        AgentMode::Own,
+        MINICODE,
+        &mut passive_parent,
+    )
+    .unwrap();
+    validate_agent_input(AgentMode::Own, MINICODE, action, &passive_parent).unwrap();
+    let mut operator_passive = Map::new();
+    operator_passive.insert("to".into(), json!("s1"));
+    operator_passive.insert("mode".into(), json!("passive"));
+    operator_passive.insert("prompt".into(), json!("FYI"));
+    let err = addressed(
+        "sessions.send",
+        AgentMode::Operator,
+        MINICODE,
+        &mut operator_passive,
+    )
+    .unwrap_err();
+    assert_eq!(err.code, AgentErrorCode::Forbidden);
 }

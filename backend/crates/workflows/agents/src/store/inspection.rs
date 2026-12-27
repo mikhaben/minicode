@@ -1,4 +1,7 @@
 use super::*;
+use minicode_protocol::sessions::QueueStatus;
+use minicode_sessions::agents::interactions::pending_interaction;
+use minicode_transcript::session::session_needs_input;
 use serde_json::{Value, json};
 
 impl AgentStore<'_> {
@@ -11,7 +14,8 @@ impl AgentStore<'_> {
              AND q.kind = 'coordination' AND q.state NOT IN ('superseded','closed','answered')
              AND json_extract(q.messages, '$[0].coordination') = 'question'
              AND NOT EXISTS (SELECT 1 FROM agent_batches a WHERE a.delivery_id = 'answer:' || q.delivery_id)
-             ORDER BY q.rowid")?;
+             ORDER BY q.rowid",
+        )?;
         let mut questions = Vec::new();
         for row in open.query_map(params![id, viewer], |r| r.get::<_, String>(0))? {
             questions.extend(self.decode_messages(&row?)?);
@@ -24,8 +28,10 @@ impl AgentStore<'_> {
         let closed_questions = closed
             .query_map(params![id, viewer], |r| {
                 Ok(json!({
-                    "questionId":r.get::<_,String>(0)?, "from":r.get::<_,String>(1)?,
-                    "to":r.get::<_,String>(2)?, "reason":"participantDeleted",
+                    "questionId": r.get::<_, String>(0)?,
+                    "from": r.get::<_, String>(1)?,
+                    "to": r.get::<_, String>(2)?,
+                    "reason": "participantDeleted",
                 }))
             })?
             .collect::<rusqlite::Result<Vec<_>>>()?;
@@ -36,7 +42,9 @@ impl AgentStore<'_> {
              AND (?1 = ?2 OR watcher_id = ?2 OR target_id = ?2)
              AND kind IN ('coordination','assignment') ORDER BY rowid DESC LIMIT 1",
             )?
-            .query_row(params![id, viewer], |r| Ok((r.get::<_, Option<i64>>(0)?,r.get::<_, String>(1)?)))
+            .query_row(params![id, viewer], |r| {
+                Ok((r.get::<_, Option<i64>>(0)?, r.get::<_, String>(1)?))
+            })
             .optional()?;
         let legacy = session.blocks.iter().rev().find_map(|block| {
             let Block::User(user) = &**block else {
@@ -62,32 +70,80 @@ impl AgentStore<'_> {
         };
         let latest_evidence = match latest.as_ref() {
             Some(message) => {
-                let (state, observed) = self.delivery_evidence(message)?;
-                let answered = match message.question_id.as_deref() {
-                    Some(id) => self.exists(&format!("answer:{id}"))?,
-                    None => false,
-                };
-                Some(json!({"answered":answered,"deliveryState":state,"observingRunId":observed}))
+                let status = self.delivery_status(message, None)?;
+                let mut evidence = json!({
+                    "answered": status.answered,
+                    "deliveryState": status.delivery_state,
+                    "reason": status.reason,
+                    "observingRunId": status.observing_run_id,
+                    "nextAction": status.next_action,
+                });
+                if let Some(delivery_id) = &message.delivery_id {
+                    evidence["deliveryId"] = json!(delivery_id);
+                }
+                if let Some(answer) = status.answer {
+                    evidence["answer"] = answer;
+                }
+                Some(evidence)
             }
             None => None,
         };
-        let previous = self.conn.prepare_cached(
-            "SELECT anchor_id, state, messages FROM agent_batches
-             WHERE target_id = ?1 AND (?1 = ?2 OR watcher_id = ?2) AND kind = 'outcome' ORDER BY rowid DESC LIMIT 1")?
-            .query_row(params![id,viewer], |r| Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?,r.get::<_,String>(2)?))).optional()?;
-        let previous = match previous {
+        let previous_row = self
+            .conn
+            .prepare_cached(
+                "SELECT anchor_id, state, messages FROM agent_batches
+                 WHERE target_id = ?1 AND (?1 = ?2 OR watcher_id = ?2) AND kind = 'outcome' \
+                 ORDER BY rowid DESC LIMIT 1",
+            )?
+            .query_row(params![id, viewer], |r| {
+                Ok((
+                    r.get::<_, String>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, String>(2)?,
+                ))
+            })
+            .optional()?;
+        let mut previous_ref = None;
+        let previous = match previous_row {
             Some((anchor, state, raw)) => {
                 let result = self.decode_messages(&raw)?.pop();
-                let (delivery_state, observed) = match &result {
-                    Some(message) => self.delivery_evidence(message)?,
-                    None => ("unknown", None),
-                };
                 let turn = turn_record(value, &anchor);
-                Some(
-                    json!({"result":result,"attemptId":turn.map(|t| &t.run_id),"batchState":state,
-                    "deliveryState":delivery_state,
-                    "observingRunId":observed}),
-                )
+                let attempt_id = turn.map(|t| t.run_id.as_str());
+                let (delivery_state, reason, observed, next_action) = match &result {
+                    Some(message) => {
+                        let status = self.delivery_status(message, None)?;
+                        previous_ref = Some(json!({
+                            "deliveryId": message.delivery_id,
+                            "requestId": message.request_id,
+                            "attemptId": attempt_id,
+                            "status": message.status,
+                            "deliveryState": status.delivery_state,
+                            "observingRunId": status.observing_run_id,
+                            "reason": status.reason,
+                        }));
+                        (
+                            status.delivery_state,
+                            status.reason,
+                            status.observing_run_id,
+                            status.next_action,
+                        )
+                    }
+                    None => (
+                        "unknown",
+                        "unknown",
+                        None,
+                        "Inspect the session transcript for outcome details.".to_owned(),
+                    ),
+                };
+                Some(json!({
+                    "result": result,
+                    "attemptId": attempt_id,
+                    "batchState": state,
+                    "deliveryState": delivery_state,
+                    "reason": reason,
+                    "observingRunId": observed,
+                    "nextAction": next_action,
+                }))
             }
             None => None,
         };
@@ -99,6 +155,24 @@ impl AgentStore<'_> {
                 Block::User(user) => user.turn.as_ref(),
                 _ => None,
             });
+        let latest_task = session.blocks.iter().rev().find_map(|block| {
+            let Block::User(user) = &**block else {
+                return None;
+            };
+            let turn = user.turn.as_ref()?;
+            let task = turn.provenance.as_ref()?.task.as_ref()?;
+            if viewer != id && task.sender_session_id != viewer {
+                return None;
+            }
+            Some(json!({
+                "senderSessionId": task.sender_session_id,
+                "requestId": task.request_id,
+                "generation": task.generation,
+                "exchangeId": task.exchange_id,
+                "runId": turn.run_id,
+                "state": turn.state,
+            }))
+        });
         let waiting =
             questions.iter().any(|q| q.from == id) && value.status != SessionStatus::Running;
         let queued: Vec<_> = session
@@ -110,52 +184,240 @@ impl AgentStore<'_> {
                     .filter(|m| {
                         m.kind == AgentMessageKind::Task && (viewer == id || m.from == viewer)
                     })
-                    .map(|m| json!({"queueId":q.id,"requestId":m.request_id,"from":m.from}))
+                    .map(|m| {
+                        let mut item = json!({
+                            "queueId": q.id,
+                            "requestId": m.request_id,
+                            "from": m.from,
+                        });
+                        if let Some(delivery_id) = &m.delivery_id {
+                            item["deliveryId"] = json!(delivery_id);
+                        }
+                        item
+                    })
             })
             .collect();
-        Ok(
-            json!({"latestAttempt":turn,"currentAssignment":turn.filter(|_| value.status == SessionStatus::Running)
-            .and_then(|t| t.provenance.as_ref()).and_then(|p| p.task.as_ref()),"openQuestions":questions,"closedQuestions":closed_questions,
-            "waitingForAnswer":waiting,"queuedAssignments":queued,"latestMaterialMessage":latest,"latestDelivery":latest_evidence,"previousResult":previous,"usageLimit":session.usage_limit,
-            "recovery":{"fallbackDisabled":session.fallback_disabled,"sessionFallbackModels":session.fallback_models,"usesMachineFallbacks":!session.fallback_disabled && session.fallback_models.is_empty()}}),
-        )
+        let current_assignment = turn
+            .filter(|_| value.status == SessionStatus::Running)
+            .and_then(|t| t.provenance.as_ref())
+            .and_then(|p| p.task.as_ref());
+        let recovery_summary = self.recovery_summary(
+            value,
+            viewer,
+            turn,
+            current_assignment,
+            latest_task,
+            &queued,
+            &questions,
+            previous_ref,
+        )?;
+        Ok(json!({
+            "latestAttempt": turn,
+            "currentAssignment": current_assignment,
+            "openQuestions": questions,
+            "closedQuestions": closed_questions,
+            "waitingForAnswer": waiting,
+            "queuedAssignments": queued,
+            "latestMaterialMessage": latest,
+            "latestDelivery": latest_evidence,
+            "previousResult": previous,
+            "usageLimit": session.usage_limit,
+            "recoverySummary": recovery_summary,
+            "recovery": {
+                "fallbackDisabled": session.fallback_disabled,
+                "sessionFallbackModels": session.fallback_models,
+                "usesMachineFallbacks": !session.fallback_disabled && session.fallback_models.is_empty(),
+            },
+        }))
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn recovery_summary(
+        &self,
+        value: &HostSession,
+        viewer: &str,
+        turn: Option<&TurnRecord>,
+        current_assignment: Option<&RequestRef>,
+        latest_assignment: Option<Value>,
+        queued: &[Value],
+        questions: &[AgentMessage],
+        previous_result_ref: Option<Value>,
+    ) -> rusqlite::Result<Value> {
+        let session = &value.session;
+        let id = session.id.as_str();
+        let needs_input = session_needs_input(session);
+        let work = self.work_status(value, needs_input, viewer)?;
+        let mut blockers = Vec::new();
+        if let Some(pending) = pending_interaction(session) {
+            blockers.push(json!({
+                "kind": "human_input",
+                "reason": pending.kind.as_str(),
+                "label": pending.label,
+            }));
+        }
+        if !session.uncertain_queue_ids.is_empty() {
+            blockers.push(json!({
+                "kind": "queue_paused",
+                "reason": "uncertain_delivery",
+                "uncertainCount": session.uncertain_queue_ids.len(),
+            }));
+        } else if session.queue_status == Some(QueueStatus::Paused) {
+            blockers.push(json!({
+                "kind": "queue_paused",
+                "reason": work.reason,
+            }));
+        }
+        if let Some(limit) = &session.usage_limit {
+            blockers.push(json!({
+                "kind": "usage_limit",
+                "resetsAt": limit.resets_at,
+                "resumeAtReset": limit.resume_at_reset,
+                "accountBlock": limit.account_block,
+            }));
+        }
+        let mut open_question_refs = Vec::with_capacity(questions.len());
+        for question in questions {
+            let status = self.delivery_status(question, None)?;
+            let item = json!({
+                "questionId": question.question_id,
+                "deliveryId": question.delivery_id,
+                "from": question.from,
+                "to": question.to,
+                "deliveryState": status.delivery_state,
+                "reason": status.reason,
+            });
+            blockers.push(json!({
+                "kind": "open_question",
+                "questionId": question.question_id,
+                "deliveryId": question.delivery_id,
+                "from": question.from,
+                "to": question.to,
+            }));
+            open_question_refs.push(item);
+        }
+        for blocked in self.blocked_deliveries(id, viewer, value.app)? {
+            blockers.push(blocked);
+        }
+        if viewer == id {
+            for child_id in self.children(id)? {
+                if let Some((work_state, work_reason)) =
+                    self.blocked_child_summary(&child_id, id)?
+                {
+                    blockers.push(json!({
+                        "kind": "child",
+                        "sessionId": child_id,
+                        "workState": work_state,
+                        "workReason": work_reason,
+                    }));
+                }
+            }
+        }
+        let mut summary = json!({
+            "workState": work.state,
+            "workReason": work.reason,
+            "nextAction": work.next_action,
+            "blockers": blockers,
+            "assignments": {
+                "current": current_assignment,
+                "latest": latest_assignment,
+                "queued": queued,
+            },
+            "openQuestions": open_question_refs,
+        });
+        if let Some(previous) = previous_result_ref {
+            summary["previousResultRef"] = previous;
+        }
+        if let Some(turn) = turn {
+            summary["latestAttempt"] = json!({
+                "runId": turn.run_id,
+                "state": turn.state,
+                "endedAt": turn.ended_at,
+            });
+        }
+        if let Some(checkpoint) = value
+            .checkpoint
+            .as_ref()
+            .filter(|cp| !cp.files.is_empty() || !cp.revision.is_empty())
+        {
+            summary["editCheckpoint"] = json!({
+                "kind": "edit_undo_state",
+                "revision": checkpoint.revision,
+                "captureState": checkpoint.capture_state,
+                "sharedTurn": checkpoint.shared_turn,
+                "fileCount": checkpoint.files.len(),
+            });
+        }
+        Ok(summary)
+    }
+
+    fn blocked_deliveries(
+        &self,
+        session_id: &str,
+        viewer: &str,
+        app: minicode_protocol::AppId,
+    ) -> rusqlite::Result<Vec<Value>> {
+        let mut stmt = self.conn.prepare_cached(
+            "SELECT delivery_id, watcher_id, target_id, messages, state, COALESCE(wake, 0), route \
+             FROM agent_batches \
+             WHERE (watcher_id = ?1 OR target_id = ?1) \
+             AND (?1 = ?2 OR watcher_id = ?2 OR target_id = ?2) \
+             AND state IN ('uncertain', 'held', 'pending', 'claimed') \
+             ORDER BY rowid DESC LIMIT 10",
+        )?;
+        let rows = stmt.query_map(params![session_id, viewer], |row| {
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, String>(2)?,
+                row.get::<_, String>(3)?,
+                row.get::<_, String>(4)?,
+                row.get::<_, bool>(5)?,
+                row.get::<_, String>(6)?,
+            ))
+        })?;
+        let mut found = Vec::new();
+        for row in rows {
+            let (delivery_id, watcher_id, target_id, raw, state_name, wake, route_name) = row?;
+            let Some(messages) = crate::report_rows::readable(&delivery_id, &raw) else {
+                continue;
+            };
+            let Some(message) = messages.last() else {
+                continue;
+            };
+            let state = BatchState::parse(&state_name);
+            let route = Route::parse(&route_name);
+            if !self.can_inspect_delivery(
+                viewer,
+                app,
+                &watcher_id,
+                &target_id,
+                &message.from,
+                &message.to,
+                route,
+                state,
+            )? {
+                continue;
+            }
+            let status = self.delivery_status(
+                message,
+                Some(super::deliveries::BatchMeta { state, wake, route }),
+            )?;
+            if matches!(status.delivery_state, "uncertain" | "refused" | "held") {
+                found.push(json!({
+                    "kind": "blocked_delivery",
+                    "deliveryId": delivery_id,
+                    "from": message.from,
+                    "to": message.to,
+                    "deliveryState": status.delivery_state,
+                    "reason": status.reason,
+                }));
+            }
+        }
+        Ok(found)
     }
 
     fn decode_messages(&self, raw: &str) -> rusqlite::Result<Vec<AgentMessage>> {
         serde_json::from_str(raw)
             .map_err(|error| decode_failed("coordination batch".to_owned(), error))
-    }
-
-    fn delivery_evidence(
-        &self,
-        message: &AgentMessage,
-    ) -> rusqlite::Result<(&'static str, Option<String>)> {
-        let keys = params![
-            message.to,
-            message.delivery_id,
-            message.from,
-            message.request_id
-        ];
-        let observed = self.conn.prepare_cached(
-            "SELECT COALESCE(json_extract(b.body, '$.acceptedAt'), json_extract(b.body, '$.turn.acceptedAt')) IS NOT NULL,
-                    COALESCE(json_extract(b.body, '$.dispatchedAt'), json_extract(b.body, '$.turn.dispatchedAt')) IS NOT NULL,
-                    (SELECT json_extract(t.body, '$.turn.runId') FROM session_blocks t
-                     WHERE t.session_id=b.session_id AND t.ord<=b.ord AND json_type(t.body, '$.turn')='object'
-                     ORDER BY t.ord DESC LIMIT 1)
-             FROM session_blocks b, json_each(b.body, '$.agentMessages') m WHERE b.session_id=?1
-             AND (json_extract(m.value, '$.deliveryId')=?2 OR (?2 IS NULL AND json_extract(m.value, '$.from')=?3 AND json_extract(m.value, '$.requestId')=?4))
-             ORDER BY b.ord DESC LIMIT 1")?.query_row(keys, |r| Ok((r.get::<_,bool>(0)?, r.get::<_,bool>(1)?, r.get::<_,Option<String>>(2)?))).optional()?;
-        match observed {
-            Some((true, _, run)) => return Ok(("harnessAccepted", run)),
-            Some((false, true, _)) => return Ok(("uncertain", None)),
-            _ => {}
-        }
-        let uncertain = self.conn.prepare_cached(
-            "SELECT 1 FROM agent_batches WHERE delivery_id=?2 AND watcher_id=?1 AND state='uncertain'
-             UNION ALL SELECT 1 FROM sessions s, json_each(s.body, '$.session.queuedMessages') q,
-             json_each(q.value, '$.agentMessages') m, json_each(s.body, '$.session.uncertainQueueIds') u
-             WHERE s.id=?1 AND u.value=json_extract(q.value, '$.id')
-             AND (json_extract(m.value, '$.deliveryId')=?2 OR (?2 IS NULL AND json_extract(m.value, '$.from')=?3 AND json_extract(m.value, '$.requestId')=?4))")?.exists(keys)?;
-        Ok((if uncertain { "uncertain" } else { "stored" }, None))
     }
 }

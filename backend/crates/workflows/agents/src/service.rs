@@ -263,6 +263,7 @@ impl AgentService {
         match action {
             AgentAction::Help => self.help(grant, &caller, input).await,
             AgentAction::Whoami => self.whoami(grant, &caller).await,
+            AgentAction::DeliveriesGet => self.get_delivery(grant, input).await,
             AgentAction::AccountsUsage => {
                 let usage = self
                     .account_usage
@@ -284,19 +285,7 @@ impl AgentService {
             }
             AgentAction::ArtifactsList => self.list_artifacts(grant).await,
             AgentAction::ArtifactsRead => self.read_artifact(grant, input).await,
-            AgentAction::SessionsRead if text(input, "sessionId") == grant.session_id => {
-                let mut own = caller.session.clone();
-                own.blocks = since_reset(&own.blocks).to_vec();
-                actions::conversation_page(&own, input)
-            }
-            AgentAction::SessionsRead if grant.mode == AgentMode::Own => Err(AgentFailure::new(
-                AgentErrorCode::NotFound,
-                "Session was not found",
-            )),
-            AgentAction::SessionsRead => {
-                let target = self.target(grant, input).await?;
-                actions::conversation_page(&target.session, input)
-            }
+            AgentAction::SessionsRead => self.read_session(grant, &caller, input).await,
             AgentAction::SessionsStop => {
                 let target = self.target(grant, input).await?;
                 let id = SessionId(target.session.id.clone());
@@ -393,7 +382,7 @@ impl AgentService {
             AgentAction::SessionsList => self.list(grant, input, &caller).await,
             AgentAction::SessionsGet => {
                 let target = self.target(grant, input).await?;
-                let mut detail = self.describe(&target).await?;
+                let mut detail = self.describe(&target, &grant.session_id).await?;
                 detail["coordination"] = self.inspect(&target, &grant.session_id).await?;
                 Ok(detail)
             }
@@ -559,6 +548,62 @@ impl AgentService {
 }
 
 impl AgentService {
+    async fn read_session(
+        &self,
+        grant: &TurnGrant,
+        caller: &HostSession,
+        input: &Map<String, Value>,
+    ) -> Result<Value, AgentFailure> {
+        let id = text(input, "sessionId");
+        if id == grant.session_id {
+            let mut own = caller.session.clone();
+            own.blocks = since_reset(&own.blocks).to_vec();
+            return actions::conversation_page(&own, input);
+        }
+        let known_parent = id == "parent"
+            || caller
+                .session
+                .parent_session_id
+                .as_deref()
+                .is_some_and(|parent| parent == id);
+        if grant.mode == AgentMode::Own {
+            if known_parent && caller.session.parent_session_id.is_some() {
+                return Err(AgentFailure::new(
+                    AgentErrorCode::Forbidden,
+                    "This session cannot read its parent session; sessions read only reads your \
+                     own conversation. Use sessions ask --to parent or sessions send --to parent \
+                     to coordinate.",
+                )
+                .with_data(json!({ "reason": "parent_not_readable" })));
+            }
+            return Err(AgentFailure::new(
+                AgentErrorCode::Forbidden,
+                format!(
+                    "This session can read only its own conversation (--sessionId {}); it cannot \
+                     read other sessions.",
+                    grant.session_id
+                ),
+            )
+            .with_data(json!({ "reason": "own_session_only" })));
+        }
+        if grant.mode == AgentMode::Orchestrate
+            && known_parent
+            && caller.session.parent_session_id.is_some()
+        {
+            return Err(AgentFailure::new(
+                AgentErrorCode::Forbidden,
+                format!(
+                    "{id} is your parent session, not a child you started; sessions read reaches \
+                     your own conversation and children in sessions list. Use sessions ask --to \
+                     parent or sessions send --to parent to coordinate."
+                ),
+            )
+            .with_data(json!({ "reason": "not_your_child" })));
+        }
+        let target = self.target(grant, input).await?;
+        actions::conversation_page(&target.session, input)
+    }
+
     pub(crate) async fn target(
         &self,
         grant: &TurnGrant,

@@ -31,8 +31,9 @@ use crate::support::schema::{SchemaRef, assert_payload};
 use crate::workspace::fixtures::FakeGh;
 use minicode_testkit::gh::GhRule;
 
-pub const OWN_MODE_COMMANDS: [&str; 16] = [
+pub const OWN_MODE_COMMANDS: [&str; 17] = [
     "whoami",
+    "deliveries get",
     "sessions read",
     "sessions ask",
     "sessions answer",

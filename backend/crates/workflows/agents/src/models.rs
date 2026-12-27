@@ -6,14 +6,17 @@ use serde_json::{Map, Value, json};
 
 use crate::actions::{self, from_backend};
 use crate::contract::{self, AgentFailure};
-use crate::service::AgentService;
+use crate::service::{AgentService, to_value};
 use crate::start::EFFORT_SETTINGS;
+use crate::store::AgentStore;
 use minicode_protocol::agent::AgentErrorCode;
-use minicode_protocol::sessions::{AgentModel, HostModelCatalog, HostSession};
+use minicode_protocol::sessions::{AgentModel, HostModelCatalog, HostSession, TurnState};
 use minicode_protocol::settings::{FavoriteModel, SettingKey};
 use minicode_protocol::{AppId, HarnessId};
+use minicode_sessions::agents::AgentMode;
 use minicode_sessions::agents::grants::TurnGrant;
 use minicode_sessions::store::SessionStore;
+use minicode_transcript::session::session_needs_input;
 
 const RECENT_LAUNCHES: usize = 20;
 
@@ -23,7 +26,8 @@ const USAGE: &str = "minicode-cli <command> [--<field> <value>]... Text fields a
                      file: --<field>-file <path>, or - for stdin; --json '<object>' passes every \
                      field at once. Each call prints one JSON line: ok true with result, or ok \
                      false with code and an error that names what would work. An effectful call \
-                     retried with the same --request-id never runs twice.";
+                     retried with the same --request-id never runs twice. Use your harness's \
+                     native progress/todo tools for checklists; minicode-cli has no todo commands.";
 
 const REPORTS: &str = "An agent you start reports here when its turn ends, as a <minicode \
                        kind=\"outcome\"> message, and one waiting on the user as <minicode \
@@ -56,10 +60,12 @@ impl AgentService {
                 .map(|parent| parent.session.title);
             you["startedBy"] = json!({ "sessionId": parent, "name": name });
         }
+        let has_parent = caller.session.parent_session_id.is_some();
+        let commands = scoped_commands(grant.mode, grant.app, has_parent);
         let mut help = json!({
             "you": you,
             "usage": USAGE,
-            "commands": contract::commands(grant.mode, grant.app),
+            "commands": commands,
             "more": "minicode-cli help <command> lists a command's fields, e.g. minicode-cli help \
                      artifacts write.",
         });
@@ -82,6 +88,30 @@ impl AgentService {
         caller: &HostSession,
     ) -> Result<Value, AgentFailure> {
         let mut identity = self.identity(caller).await?;
+        let read = caller.clone();
+        let id = caller.session.id.clone();
+        let (turn, work) = SessionStore::read(self.sessions.store(), move |conn| {
+            let agents = AgentStore::new(conn);
+            let turn = agents.latest_turn(&id)?;
+            let work = agents.work_status(&read, session_needs_input(&read.session), &id)?;
+            Ok((turn, work))
+        })
+        .await
+        .map_err(|error| from_backend(error.into()))?;
+        let state = match turn {
+            Some(turn) => to_value(turn.state),
+            None if caller.run_id.is_some() => to_value(TurnState::Unknown),
+            None => to_value(TurnState::Idle),
+        };
+        identity["state"] = state;
+        identity["workState"] = json!(work.state);
+        identity["workReason"] = json!(work.reason);
+        identity["nextAction"] = json!(work.next_action);
+        identity["capabilities"] = capabilities(
+            grant.mode,
+            grant.app,
+            caller.session.parent_session_id.is_some(),
+        );
         identity["coordination"] = self.inspect(caller, &grant.session_id).await?;
         self.guard(grant)?;
         Ok(identity)
@@ -334,6 +364,62 @@ async fn write_catalogs(dir: PathBuf, catalog: &HostModelCatalog) -> BTreeMap<Ha
     })
     .await
     .unwrap_or_default()
+}
+
+fn scoped_commands(mode: AgentMode, app: AppId, has_parent: bool) -> Value {
+    let all = contract::commands(mode, app);
+    if mode != AgentMode::Own || has_parent {
+        return all;
+    }
+    let filtered: Vec<Value> = all
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|item| {
+            !matches!(
+                item["command"].as_str(),
+                Some("sessions send" | "sessions ask" | "sessions answer")
+            )
+        })
+        .cloned()
+        .collect();
+    Value::Array(filtered)
+}
+
+fn capabilities(mode: AgentMode, app: AppId, has_parent: bool) -> Value {
+    let minicode = app == AppId::MINICODE;
+    let orchestrate = mode == AgentMode::Orchestrate;
+    let operator = mode == AgentMode::Operator;
+    let can_send_parent = has_parent && !operator;
+    let can_ask_parent = has_parent && !operator;
+    let commands: Vec<String> = scoped_commands(mode, app, has_parent)
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|item| item["command"].as_str().map(str::to_owned))
+        .collect();
+    let mut caps = json!({
+        "canReadOwnSession": true,
+        "canReadChildren": orchestrate || operator,
+        "canReadAnySession": operator,
+        "canStartAgents": orchestrate || operator,
+        "canSendParent": can_send_parent,
+        "canSendChildren": orchestrate,
+        "canSendAnySession": operator,
+        "canQueueOrInterruptChildren": minicode && orchestrate,
+        "canPassiveSend": minicode && (orchestrate || can_send_parent),
+        "canAskParent": can_ask_parent,
+        "canAskChildren": orchestrate,
+        "canInspectDeliveries": true,
+        "canManageAutomations": orchestrate || operator,
+        "canUseStickyNotes": minicode,
+        "canUseBadges": minicode,
+        "commands": commands,
+    });
+    if can_send_parent {
+        caps["parentSendPolicy"] = json!(if minicode { "wake" } else { "passive" });
+    }
+    caps
 }
 
 fn log_failed(error: &std::io::Error) {

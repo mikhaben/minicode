@@ -37,6 +37,8 @@ pub(crate) enum BatchState {
     Claimed,
     Accepted,
     Superseded,
+    Closed,
+    Answered,
     Unknown,
 }
 
@@ -49,6 +51,8 @@ impl BatchState {
             BatchState::Uncertain => "uncertain",
             BatchState::Accepted => "accepted",
             BatchState::Superseded => "superseded",
+            BatchState::Closed => "closed",
+            BatchState::Answered => "answered",
             BatchState::Unknown => "unknown",
         }
     }
@@ -61,6 +65,8 @@ impl BatchState {
             "uncertain" => BatchState::Uncertain,
             "accepted" => BatchState::Accepted,
             "superseded" => BatchState::Superseded,
+            "closed" => BatchState::Closed,
+            "answered" => BatchState::Answered,
             _ => BatchState::Unknown,
         }
     }
@@ -722,7 +728,7 @@ impl<'t> AgentStore<'t> {
         })
     }
 
-    fn routes(&self, batch: &Batch) -> Result<bool, rusqlite::Error> {
+    pub(super) fn routes(&self, batch: &Batch) -> Result<bool, rusqlite::Error> {
         match batch.route {
             Route::Linked => self.linked_delivery_ready(&batch.watcher_id, &batch.target_id),
             Route::Watch => self.can_deliver(&batch.watcher_id, &batch.target_id),
@@ -739,7 +745,7 @@ impl<'t> AgentStore<'t> {
         }
     }
 
-    fn descendants(&self, id: &str) -> Result<Vec<String>, rusqlite::Error> {
+    pub(super) fn descendants(&self, id: &str) -> Result<Vec<String>, rusqlite::Error> {
         let mut seen = HashSet::from([id.to_owned()]);
         let mut found = Vec::new();
         let mut stack = self.children(id)?;
@@ -753,69 +759,7 @@ impl<'t> AgentStore<'t> {
         Ok(found)
     }
 
-    pub(crate) fn subtree_settled(&self, id: &str) -> Result<bool, rusqlite::Error> {
-        let mut descendants = self.descendants(id)?;
-        let mut live = Vec::with_capacity(descendants.len());
-        for descendant in descendants.drain(..) {
-            if !self.archived(&descendant)? {
-                live.push(descendant);
-            }
-        }
-        let descendants = live;
-        if SessionStore::any_working(self.conn, &descendants).map_err(engine_failed)? {
-            return Ok(false);
-        }
-        for child in &descendants {
-            let Some(turn) = self.latest_turn(child)? else {
-                continue;
-            };
-            if matches!(turn.state, TurnState::Submitted | TurnState::Running) {
-                return Ok(false);
-            }
-            if !is_terminal(turn.state) {
-                continue;
-            }
-            let watches = self.watches_of(child)?;
-            let mut watchers: Vec<String> = watches
-                .iter()
-                .map(|watch| watch.watcher_id.clone())
-                .collect();
-            if let Some(parent) = self.creation(child)?.and_then(|c| c.parent_id) {
-                watchers.push(parent);
-            }
-            for watcher in watchers {
-                let skipped = watches.iter().any(|watch| {
-                    watch.watcher_id == watcher
-                        && watch.skip_anchor.as_deref() == Some(turn.anchor.as_str())
-                });
-                if !skipped && !self.reported(child, &watcher, &turn.anchor)? {
-                    return Ok(false);
-                }
-            }
-        }
-        let mut subtree: HashSet<String> = descendants.into_iter().collect();
-        subtree.insert(id.to_owned());
-        let mut queued_reports = self.conn.prepare_cached(
-            "SELECT 1 FROM sessions AS s, \
-             json_each(s.body, '$.session.queuedMessages') AS q, \
-             json_each(q.value, '$.agentMessages') AS m \
-             WHERE s.id = ?1 AND json_extract(m.value, '$.deliveryId') IS NOT NULL \
-             AND COALESCE(json_extract(m.value, '$.policy'), 'wake') != 'passive'",
-        )?;
-        for watcher in &subtree {
-            if queued_reports.exists([watcher])? {
-                return Ok(false);
-            }
-        }
-        for batch in self.batches(&[BatchState::Pending, BatchState::Claimed])? {
-            if subtree.contains(&batch.watcher_id) && !batch.passive && self.routes(&batch)? {
-                return Ok(false);
-            }
-        }
-        Ok(true)
-    }
-
-    fn archived(&self, id: &str) -> Result<bool, rusqlite::Error> {
+    pub(super) fn archived(&self, id: &str) -> Result<bool, rusqlite::Error> {
         self.conn
             .prepare_cached("SELECT 1 FROM sessions WHERE id = ?1 AND archived = 1")?
             .exists([id])
@@ -863,7 +807,12 @@ impl<'t> AgentStore<'t> {
         Ok(())
     }
 
-    fn reported(&self, target: &str, watcher: &str, anchor: &str) -> Result<bool, rusqlite::Error> {
+    pub(super) fn reported(
+        &self,
+        target: &str,
+        watcher: &str,
+        anchor: &str,
+    ) -> Result<bool, rusqlite::Error> {
         self.conn
             .prepare_cached(
                 "SELECT 1 FROM agent_batches WHERE target_id = ?1 AND watcher_id = ?2 \
@@ -872,32 +821,7 @@ impl<'t> AgentStore<'t> {
             .exists(params![target, watcher, anchor])
     }
 
-    pub(crate) fn work_state(
-        &self,
-        value: &HostSession,
-        needs_input: bool,
-    ) -> Result<&'static str, rusqlite::Error> {
-        let session = &value.session;
-        if value.status == SessionStatus::Running
-            || (session.background_agents > 0 && !session.background_tasks.is_empty())
-            || session
-                .sending
-                .iter()
-                .any(|message| message.refused.is_none())
-            || needs_input
-        {
-            return Ok("working");
-        }
-        Ok(if !self.subtree_settled(&session.id)? {
-            "waiting_for_children"
-        } else if !session.background_tasks.is_empty() {
-            "background"
-        } else {
-            "idle"
-        })
-    }
-
-    fn batches(&self, states: &[BatchState]) -> Result<Vec<Batch>, rusqlite::Error> {
+    pub(super) fn batches(&self, states: &[BatchState]) -> Result<Vec<Batch>, rusqlite::Error> {
         let mut stmt = self.conn.prepare_cached(
             "SELECT rowid, delivery_id, watcher_id, target_id, anchor_id, kind, messages, state, \
              COALESCE(wake, 0), policy, route FROM agent_batches WHERE state = ?1 ORDER BY rowid",
@@ -957,7 +881,7 @@ impl<'t> AgentStore<'t> {
         Ok(found.into_iter().map(|(_, batch)| batch).collect())
     }
 
-    fn watches_of(&self, id: &str) -> Result<Vec<Watch>, rusqlite::Error> {
+    pub(super) fn watches_of(&self, id: &str) -> Result<Vec<Watch>, rusqlite::Error> {
         self.watches(
             "SELECT watcher_id, session_id, skip_anchor FROM agent_watches WHERE session_id = ?1",
             id,
@@ -985,8 +909,10 @@ impl<'t> AgentStore<'t> {
 }
 
 mod coordination;
+mod deliveries;
 mod inspection;
 mod reports;
+mod status;
 
 mod delivery;
 

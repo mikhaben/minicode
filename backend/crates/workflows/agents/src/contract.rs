@@ -78,6 +78,7 @@ static CATALOG: LazyLock<Value> =
 pub(crate) enum AgentAction {
     Help,
     Whoami,
+    DeliveriesGet,
     AccountsUsage,
     ModelsList,
     ProjectsList,
@@ -129,6 +130,7 @@ impl AgentAction {
         Some(match name {
             "help" => AgentAction::Help,
             "whoami" => AgentAction::Whoami,
+            "deliveries.get" => AgentAction::DeliveriesGet,
             "accounts.usage" => AgentAction::AccountsUsage,
             "models.list" => AgentAction::ModelsList,
             "projects.list" => AgentAction::ProjectsList,
@@ -290,10 +292,7 @@ pub(crate) fn validate_agent_input(
     let command = spoken(action);
     let (Some(spec), Some(named)) = (CONTRACT.actions.get(action), AgentAction::named(action))
     else {
-        return Err(invalid(format!(
-            "There is no command {command}. Run minicode-cli help for the commands this session \
-             has."
-        )));
+        return Err(invalid(unknown_command_message(action, &command)));
     };
     if let Some(only) = other_app_only(action, app) {
         return Err(other_app(&command, only, app));
@@ -570,10 +569,7 @@ pub(crate) fn command_help(
         }
         return Err(AgentFailure::new(
             AgentErrorCode::InvalidInput,
-            format!(
-                "There is no command {command}. Run minicode-cli help for the commands this \
-                 session has."
-            ),
+            unknown_command_message(action, &command),
         ));
     };
     if let Some(only) = other_app_only(action, app) {
@@ -646,8 +642,29 @@ pub(crate) fn command_help(
     if let Some(target) = target {
         fields.insert("--to".to_owned(), json!(target));
     }
-    if action == "sessions.send" && mode == AgentMode::Orchestrate && app == AppId::MINICODE {
-        fields.insert("--mode".to_owned(), json!("queue|interrupt"));
+    if action == "sessions.send" && app == AppId::MINICODE {
+        match mode {
+            AgentMode::Own => {
+                fields.insert(
+                    "--mode".to_owned(),
+                    json!(
+                        "passive: Steer a running parent or ride its next turn without waking it \
+                         while idle."
+                    ),
+                );
+            }
+            AgentMode::Orchestrate => {
+                fields.insert(
+                    "--mode".to_owned(),
+                    json!(
+                        "passive|queue|interrupt: passive steers a running recipient or rides its \
+                         next turn without waking an idle session; queue and interrupt apply only \
+                         to your attached child."
+                    ),
+                );
+            }
+            AgentMode::Operator => {}
+        }
     }
     Ok(json!({
         "command": command,
@@ -656,6 +673,23 @@ pub(crate) fn command_help(
         "returns": help_text(spec, "returns", mode, app),
         "fields": fields,
     }))
+}
+
+fn unknown_command_message(action: &str, command: &str) -> String {
+    let group = action.split('.').next().unwrap_or(action);
+    if matches!(
+        group.to_ascii_lowercase().as_str(),
+        "todo" | "todos" | "task" | "tasks" | "checklist"
+    ) {
+        return format!(
+            "There is no command {command}. minicode-cli has no todo or checklist commands; use \
+             your harness's native progress/todo tools instead. Run minicode-cli help for the \
+             commands this session has."
+        );
+    }
+    format!(
+        "There is no command {command}. Run minicode-cli help for the commands this session has."
+    )
 }
 
 #[cfg(test)]

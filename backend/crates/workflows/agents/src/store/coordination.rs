@@ -52,6 +52,86 @@ impl AgentStore<'_> {
             .exists(params![first, second])
     }
 
+    pub(crate) fn has_direct_relationship(
+        &self,
+        viewer: &str,
+        peer: &str,
+        route: Route,
+    ) -> rusqlite::Result<bool> {
+        if viewer == peer {
+            return self
+                .conn
+                .prepare_cached("SELECT 1 FROM sessions WHERE id = ?1 AND archived = 0")?
+                .exists([viewer]);
+        }
+        if self.attached_pair(viewer, peer)? {
+            return Ok(true);
+        }
+        if route == Route::Watch {
+            let live_same_app = self
+                .conn
+                .prepare_cached(
+                    "SELECT 1 FROM sessions a JOIN sessions b ON b.app = a.app \
+                     WHERE a.id = ?1 AND b.id = ?2 AND a.archived = 0 AND b.archived = 0",
+                )?
+                .exists(params![viewer, peer])?;
+            if live_same_app {
+                let watched = self
+                    .conn
+                    .prepare_cached(
+                        "SELECT 1 FROM agent_watches \
+                         WHERE (watcher_id = ?1 AND session_id = ?2) \
+                         OR (watcher_id = ?2 AND session_id = ?1)",
+                    )?
+                    .exists(params![viewer, peer])?;
+                if watched {
+                    return Ok(true);
+                }
+            }
+        }
+        Ok(false)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn can_inspect_delivery(
+        &self,
+        viewer: &str,
+        app: minicode_protocol::AppId,
+        watcher_id: &str,
+        target_id: &str,
+        from: &str,
+        to: &str,
+        route: Route,
+        state: BatchState,
+    ) -> rusqlite::Result<bool> {
+        let viewer_live = self
+            .conn
+            .prepare_cached("SELECT 1 FROM sessions WHERE id = ?1 AND app = ?2 AND archived = 0")?
+            .exists(params![viewer, app.as_str()])?;
+        if !viewer_live {
+            return Ok(false);
+        }
+        let participant =
+            (viewer == from || viewer == to) && (viewer == watcher_id || viewer == target_id);
+        if !participant {
+            return Ok(false);
+        }
+        let peer = if viewer == from { to } else { from };
+        if self.has_direct_relationship(viewer, peer, route)? {
+            return Ok(true);
+        }
+        if (matches!(state, BatchState::Closed | BatchState::Answered) || route == Route::Deleted)
+            && watcher_id == viewer
+        {
+            let peer_exists = self
+                .conn
+                .prepare_cached("SELECT 1 FROM sessions WHERE id = ?1")?
+                .exists([peer])?;
+            return Ok(!peer_exists);
+        }
+        Ok(false)
+    }
+
     pub(super) fn linked_delivery_ready(
         &self,
         receiver: &str,
