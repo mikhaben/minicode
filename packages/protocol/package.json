@@ -6,7 +6,7 @@
   "scripts": {
     "generate": "node scripts/generate.ts",
     "typecheck": "tsc --noEmit -p .",
-    "test": "node --test test/"
+    "test": "node --test \"test/**/*.test.ts\""
   },
   "devDependencies": {
     "typescript": "catalog:tooling",
