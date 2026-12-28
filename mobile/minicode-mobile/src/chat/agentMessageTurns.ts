@@ -3,7 +3,7 @@ import type { AgentMessage, HostSession, QueuedMessage } from '@minicode/protoco
 import { stickyNoteId } from './stickyDelivery';
 import type { AgentTurnView, Turn, UserMessageBlock, UserTurnView } from './turns';
 
-export type PendingAgentStatus = 'uncertain' | 'paused' | 'queued' | 'awaiting';
+export type PendingAgentStatus = 'uncertain' | 'paused' | 'passive' | 'queued' | 'awaiting';
 export type AgentQueueControl = { id: string; uncertain: boolean };
 type AgentPacket = {
   message: AgentMessage;
@@ -19,6 +19,7 @@ export function pendingAgentStatusLabel(status: PendingAgentStatus): string {
   switch (status) {
     case 'uncertain': return 'Delivery uncertain';
     case 'paused': return 'Paused';
+    case 'passive': return 'Passive · next turn';
     case 'queued': return 'Queued for next turn';
     case 'awaiting': return 'Awaiting acceptance';
   }
@@ -160,9 +161,10 @@ export function agentMessageTurns(turns: readonly Turn[], value: HostSession) {
     const visible = messages.filter(message => !stickyNoteId(message));
     const reports = visible.filter(message => !isConversation(message));
     const packets = visible.filter(isConversation);
-    const status: PendingAgentStatus = uncertain ? 'uncertain' : paused && !steer ? 'paused' : !steer ? 'queued' : 'awaiting';
+    const baseStatus: PendingAgentStatus = uncertain ? 'uncertain' : paused && !steer ? 'paused' : !steer ? 'queued' : 'awaiting';
     const discard = !value.archived && (uncertain || (!running && paused)) ? { id: entry.id, uncertain } : undefined;
     for (const [at, message] of packets.entries()) {
+      const status: PendingAgentStatus = baseStatus === 'queued' && message.policy === 'passive' ? 'passive' : baseStatus;
       addPending(message, `queue:${entry.id}:${at}`, status, at === 0 && !reports.length ? entry : undefined, at === packets.length - 1 ? discard : undefined);
     }
     queue.push({ message: entry, reports, steer, uncertain, ...(packets.length ? { discardOnPacket: true } : {}) });
@@ -171,7 +173,7 @@ export function agentMessageTurns(turns: readonly Turn[], value: HostSession) {
   for (const [at, message] of (value.session.pendingAgentMessages ?? []).entries()) {
     if (!fresh(message) || stickyNoteId(message)) continue;
     if (isConversation(message)) {
-      const status: PendingAgentStatus = message.policy === 'passive' ? 'queued' : paused ? 'paused' : running ? 'awaiting' : 'queued';
+      const status: PendingAgentStatus = message.policy === 'passive' ? 'passive' : paused ? 'paused' : running ? 'awaiting' : 'queued';
       addPending(message, `deferred:${message.deliveryId ?? at}`, status);
     } else reports.push(message);
   }
