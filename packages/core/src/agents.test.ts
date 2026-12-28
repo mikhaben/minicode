@@ -113,12 +113,15 @@ describe("agentCountsByParent", () => {
   // Review L1 (2026-10-23). Defects: an agent kept working by its own background subagents
   // leaves its parent's running count (the parent reads "Working..." instead of "1 working..."),
   // or one left with only background commands joins it.
-  it("counts an agent whose own subagents still run, and not one with only background commands", () => {
+  it("counts running, sending and background direct children once while excluding waiting agents", () => {
     const counts = agentCountsByParent([
-      { parentSessionId: "root", status: "idle" as const, backgroundTasks: 2, backgroundAgents: 1 },
-      { parentSessionId: "root", status: "idle" as const, backgroundTasks: 1 },
+      { id: "sub", parentSessionId: "root", status: "idle" as const, backgroundTasks: 2, backgroundAgents: 1 },
+      { id: "sub", parentSessionId: "root", status: "idle" as const, backgroundTasks: 2, backgroundAgents: 1 },
+      { id: "send", parentSessionId: "root", status: "idle" as const, sending: true, backgroundTasks: 1 },
+      { id: "bg", parentSessionId: "root", status: "idle" as const, backgroundTasks: 1 },
+      { id: "wait", parentSessionId: "root", status: "idle" as const, backgroundTasks: 1, needsInput: true },
     ]);
-    expect(counts.get("root")).toEqual({ running: 1, waiting: 0 });
+    expect(counts.get("root")).toEqual({ running: 3, waiting: 1 });
   });
 });
 

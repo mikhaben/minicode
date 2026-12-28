@@ -290,3 +290,362 @@ fn clicking_an_agent_row_opens_it_without_taking_focus_or_holding_the_list(
         "a clicked row does not hold the list's order"
     );
 }
+
+#[gpui::test]
+fn overview_pill_and_tab_show_8_with_breakdown_tooltip_and_keep_idle_total(
+    cx: &mut gpui::TestAppContext,
+) {
+    let mut opened = opened(cx);
+    opened.cx.update(|_, cx| cx.set_reduce_motion(true));
+    opened.cx.simulate_a11y_activation();
+    let mut mixed = vec![child("run-0", 1, json!({ "status": "running" }))];
+    for index in 0..7 {
+        mixed.push(child(
+            &format!("bg-{index}"),
+            2 + index,
+            json!({ "backgroundTasks": 1 }),
+        ));
+    }
+    opened.view.update(opened.cx, |view, cx| {
+        view.set_agent_listing(
+            AgentListing {
+                paths: HashMap::from([("p".to_owned(), "/work/atlas".to_owned())]),
+                ..AgentListing::default()
+            },
+            cx,
+        );
+        let watched = serde_json::from_value(json!(mixed)).expect("watched sessions");
+        view.take_agent_feeds(Some(watched), None, cx);
+        assert_eq!(SessionOverview::running(view), 8);
+        assert_eq!(
+            SessionOverview::active_agents(view),
+            minicode_app_client::rules::agent_tree::ActiveAgentCounts {
+                running: 1,
+                sending: 0,
+                background: 7,
+            }
+        );
+    });
+    redraw(opened.cx);
+    let pill = opened
+        .cx
+        .debug_bounds("overview-toggle")
+        .expect("live overview pill");
+    opened
+        .cx
+        .simulate_mouse_move(pill.center(), None, gpui::Modifiers::none());
+    redraw(opened.cx);
+    opened
+        .cx
+        .executor()
+        .advance_clock(std::time::Duration::from_millis(600));
+    redraw(opened.cx);
+    assert!(
+        opened
+            .cx
+            .debug_bounds("tooltip Show overview \u{b7} 1 running \u{b7} 7 background")
+            .is_some(),
+        "hovering the live overview pill shows the running/background breakdown"
+    );
+
+    open_overview(&mut opened);
+    click(opened.cx, "overview-tab-objectives");
+    redraw(opened.cx);
+    let tab = opened
+        .cx
+        .debug_bounds("overview-tab-agents")
+        .expect("folded agents tab");
+    opened
+        .cx
+        .simulate_mouse_move(tab.center(), None, gpui::Modifiers::none());
+    redraw(opened.cx);
+    opened
+        .cx
+        .executor()
+        .advance_clock(std::time::Duration::from_millis(600));
+    redraw(opened.cx);
+    assert!(
+        opened
+            .cx
+            .debug_bounds("tooltip Agents \u{b7} 1 running \u{b7} 7 background")
+            .is_some(),
+        "hovering the folded Agents tab shows the breakdown"
+    );
+
+    let settled: Vec<serde_json::Value> = (0..8)
+        .map(|index| child(&format!("done-{index}"), 1 + index, json!({})))
+        .collect();
+    opened.view.update(opened.cx, |view, cx| {
+        let watched = serde_json::from_value(json!(settled)).expect("settled watched");
+        view.take_agent_feeds(Some(watched), None, cx);
+        assert_eq!(SessionOverview::running(view), 0);
+        assert_eq!(SessionOverview::counts(view, cx).agents, 8);
+    });
+    click(opened.cx, "overview-close");
+    redraw(opened.cx);
+    opened
+        .cx
+        .simulate_mouse_move(gpui::point(px(1.), px(1.)), None, gpui::Modifiers::none());
+    redraw(opened.cx);
+    let idle_pill = opened
+        .cx
+        .debug_bounds("overview-toggle")
+        .expect("idle overview pill");
+    opened
+        .cx
+        .simulate_mouse_move(idle_pill.center(), None, gpui::Modifiers::none());
+    redraw(opened.cx);
+    opened
+        .cx
+        .executor()
+        .advance_clock(std::time::Duration::from_millis(600));
+    redraw(opened.cx);
+    assert!(
+        opened.cx.debug_bounds("tooltip Show overview").is_some(),
+        "idle overview keeps its plain tooltip and total count"
+    );
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+#[ignore = "off-screen capture of consistent sidebar/overview 8 counts and passive delivery label"]
+fn capture_consistent_agent_counts_and_passive_delivery() {
+    use crate::listing::{Clock, Narrowing, View, listing};
+    use crate::rail::{Card, indicator};
+    use crate::scope::MachineScope;
+    use crate::session_view::scroll_perf_tests::bench;
+    use crate::sessions::{ProjectRef, SessionList};
+    use minicode_app_client::rules::navigator::{NavigatorBucket, SessionSort};
+    use minicode_app_client::rules::session_filters::SessionSidebarFilters;
+    use minicode_connection::minicode_protocol::sessions::{
+        AgentMessage, HostSession, SessionSync,
+    };
+    use minicode_ui::{OrbFamily, theme};
+
+    struct SideBySide {
+        card: Card,
+        view: Entity<SessionView>,
+    }
+
+    impl Render for SideBySide {
+        fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+            let look = *theme(cx);
+            div()
+                .size_full()
+                .flex()
+                .bg(look.bg)
+                .child(
+                    div()
+                        .w(px(280.))
+                        .h_full()
+                        .bg(look.surface_sidebar)
+                        .border_r_1()
+                        .border_color(look.stroke_separator)
+                        .p(px(12.))
+                        .child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .justify_between()
+                                .rounded(minicode_theme::RADIUS_DESKTOP.sm)
+                                .bg(look.fill_selected)
+                                .px(px(10.))
+                                .py(px(8.))
+                                .child(
+                                    div()
+                                        .font_weight(gpui::FontWeight::SEMIBOLD)
+                                        .text_color(look.text)
+                                        .child(self.card.title.clone()),
+                                )
+                                .child(indicator(
+                                    self.card.id.clone(),
+                                    &self.card,
+                                    true,
+                                    OrbFamily::Matrix,
+                                    &look,
+                                )),
+                        ),
+                )
+                .child(div().flex_1().min_w_0().h_full().child(self.view.clone()))
+        }
+    }
+
+    let out = std::env::var_os("COUNTS_CAPTURE_OUT").map(std::path::PathBuf::from);
+    let runtime = minicode_connection::runtime().expect("isolated runtime");
+    let data = tempfile::tempdir().expect("isolated preferences");
+    let mut capture = minicode_launch::headless::Capture::new(minicode_ui::IconAssets);
+    capture.app().update(|cx| {
+        crate::settings::runtime::init(data.path(), cx);
+        minicode_ui::screenshot::enter_capture_mode(cx);
+        minicode_ui::locator::start_locating(cx);
+    });
+
+    let mut list = SessionList::new(vec![ProjectRef {
+        id: "p".into(),
+        cwd: "/synthetic/pew-paw".into(),
+        listed: true,
+        look: Default::default(),
+    }]);
+    let mut rows = vec![
+        json!({
+            "id": "pew-paw", "projectId": "p", "revision": 1, "status": "idle",
+            "createdAt": 1, "updatedAt": 100, "title": "Pew-Paw Fixes",
+            "harness": "claude", "cwd": "/synthetic/pew-paw",
+            "model": "", "runtimeMode": "supervised"
+        }),
+        json!({
+            "id": "worker-run", "projectId": "p", "revision": 1, "status": "running",
+            "parentSessionId": "pew-paw", "createdAt": 2, "updatedAt": 101,
+            "title": "Paw · opus-r", "harness": "claude", "cwd": "/synthetic/pew-paw",
+            "model": "", "runtimeMode": "supervised"
+        }),
+    ];
+    for index in 0..7 {
+        rows.push(json!({
+            "id": format!("worker-bg-{index}"), "projectId": "p", "revision": 1,
+            "status": "idle", "backgroundTasks": 1, "parentSessionId": "pew-paw",
+            "createdAt": 3 + index, "updatedAt": 102 + index,
+            "title": format!("Paw · worker-{index}"), "harness": "claude",
+            "cwd": "/synthetic/pew-paw", "model": "", "runtimeMode": "supervised"
+        }));
+    }
+    list.apply_snapshot("p", serde_json::from_value(json!(rows)).expect("rows"))
+        .expect("snapshot");
+    let filters = SessionSidebarFilters::default();
+    let clock = Clock::system();
+    let listed = listing(
+        &list,
+        View {
+            bucket: NavigatorBucket::All,
+            narrow: Narrowing {
+                filters: &filters,
+                sort: SessionSort::Priority,
+            },
+            project: None,
+            project_order: &[],
+            loading: &[],
+            machine: &MachineScope::All,
+            active: Some("pew-paw"),
+            held: &Default::default(),
+            working: &Default::default(),
+            live_limits: &HashMap::new(),
+            now: 200,
+            clock: &clock,
+        },
+    );
+    let card = listed
+        .sections
+        .into_iter()
+        .flat_map(|section| section.cards)
+        .find(|card| card.id == "pew-paw")
+        .expect("listed pew-paw card");
+    assert_eq!(card.agents, 8);
+    assert_eq!(
+        card.agent_counts.breakdown().as_deref(),
+        Some("1 running \u{b7} 7 background")
+    );
+
+    let machines = capture.app().new(|_| {
+        minicode_connection::machines::Machines::new(
+            runtime.handle().clone(),
+            crate::app::client_options(),
+        )
+    });
+    let window = capture
+        .app()
+        .open_window(gpui::size(px(960.), px(420.)), |_, cx| {
+            let machine = Machine {
+                machines,
+                id: minicode_connection::machines::MachineId("synthetic".into()),
+            };
+            let composer = cx.new(|cx| Composer::new(None, false, machine.clone(), cx));
+            let view = cx.new(|cx| {
+                let mut view = SessionView::new(
+                    DraftKey {
+                        environment_id: "synthetic".into(),
+                        session_id: "s-1".into(),
+                    },
+                    "s-1".into(),
+                    composer,
+                    machine,
+                    Rc::new(Clock::system()),
+                    cx,
+                );
+                let host: HostSession = serde_json::from_value(json!({
+                    "projectId": "p", "app": "minicode", "revision": 1, "status": "idle",
+                    "createdAt": 0, "updatedAt": 1,
+                    "session": {
+                        "id": "s-1", "harness": "claude", "model": "", "modelSettings": {},
+                        "runtimeMode": "supervised", "title": "Pew-Paw Fixes",
+                        "cwd": "/work/atlas", "busy": false,
+                        "blocks": [],
+                        "pendingAgentMessages": [
+                            serde_json::from_value::<AgentMessage>(json!({
+                                "version": 1, "kind": "notice", "coordination": "finding",
+                                "deliveryId": "passive-1", "policy": "passive",
+                                "from": "worker-1", "to": "s-1",
+                                "body": "FYI: sprite bounds verified on M5."
+                            })).expect("passive")
+                        ]
+                    }
+                }))
+                .expect("host session");
+                view.set_senders(
+                    HashMap::from([(
+                        "worker-1".into(),
+                        crate::transcript::AgentSender {
+                            title: "Paw · wizard".into(),
+                            harness: "claude".parse().expect("harness"),
+                            row_id: "worker-1".into(),
+                            running: false,
+                        },
+                    )]),
+                    cx,
+                );
+                view.step(
+                    Ok(Step::Snapshot {
+                        data: SessionSync::Snapshot {
+                            value: host,
+                            window: None,
+                        },
+                        cursor: "capture".into(),
+                    }),
+                    cx,
+                );
+                view.set_agent_listing(
+                    AgentListing {
+                        paths: HashMap::from([("p".to_owned(), "/work/atlas".to_owned())]),
+                        ..AgentListing::default()
+                    },
+                    cx,
+                );
+                let mut watched = vec![child("run-0", 1, json!({ "status": "running" }))];
+                for index in 0..7 {
+                    watched.push(child(
+                        &format!("bg-{index}"),
+                        2 + index,
+                        json!({ "backgroundTasks": 1 }),
+                    ));
+                }
+                view.take_agent_feeds(
+                    Some(serde_json::from_value(json!(watched)).expect("watched")),
+                    None,
+                    cx,
+                );
+                view
+            });
+            cx.new(|_| SideBySide { card, view })
+        })
+        .expect("off-screen side-by-side view");
+    bench::settle(&mut capture, window.into());
+    let image = capture
+        .app()
+        .capture_screenshot(window.into())
+        .expect("side-by-side capture");
+    if let Some(dir) = out {
+        std::fs::create_dir_all(&dir).expect("capture folder");
+        image
+            .save(dir.join("consistent-8-and-passive-label.png"))
+            .expect("save side-by-side capture");
+    }
+}

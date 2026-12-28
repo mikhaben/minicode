@@ -1,7 +1,12 @@
 use std::borrow::Cow;
 
 use super::*;
-use minicode_app_client::rules::agent_tree::{AgentTreeRow, RowAgentStatus, row_statuses};
+use minicode_app_client::rules::agent_tree::{
+    ActiveAgentCounts, AgentTreeRow, RowAgentStatus, row_statuses,
+};
+use minicode_app_client::rules::session_list::{
+    RowIndicatorKind, SessionRowIndicator, session_row_indicator,
+};
 use minicode_app_client::rules::work_hold::{
     WorkEntry, WorkHolds, hold_work, is_work_over, keeps_working_place,
 };
@@ -13,6 +18,43 @@ pub(super) struct RowFacts {
     pub placed: PriorityFacts,
     pub status: SessionRowStatus,
     pub agents: u32,
+    pub agent_counts: ActiveAgentCounts,
+}
+
+pub(super) fn works_on(
+    session: &HostSessionSummary,
+    status: SessionRowStatus,
+    agents: ActiveAgentCounts,
+) -> Option<RowIndicatorKind> {
+    if status != SessionRowStatus::Needs || session.needs_input || session.open_ask.is_none() {
+        None
+    } else if agents.running > 0
+        || agents.sending > 0
+        || is_session_working(session)
+        || session.sending
+    {
+        Some(RowIndicatorKind::Working)
+    } else {
+        (agents.background > 0 || is_session_busy(session, false))
+            .then_some(RowIndicatorKind::Background)
+    }
+}
+
+pub(super) fn row_indicator(
+    status: SessionRowStatus,
+    agents: ActiveAgentCounts,
+    draft: bool,
+) -> SessionRowIndicator {
+    match status {
+        SessionRowStatus::Background if !agents.is_empty() => SessionRowIndicator {
+            kind: RowIndicatorKind::Background,
+            label: Some(format!("{} background...", agents.total())),
+        },
+        SessionRowStatus::Sending | SessionRowStatus::Failed => {
+            session_row_indicator(status, 0, draft)
+        }
+        _ => session_row_indicator(status, agents.total(), draft),
+    }
 }
 
 fn priority_facts_vec(
@@ -24,24 +66,34 @@ fn priority_facts_vec(
     row_statuses(sessions, activity, extras)
         .into_iter()
         .zip(sessions.iter())
-        .map(|(RowAgentStatus { status, running }, session)| {
-            let priority = PriorityFacts {
-                needs_approval: status == SessionRowStatus::Needs,
-                busy: matches!(
+        .map(
+            |(
+                RowAgentStatus {
                     status,
-                    SessionRowStatus::Working
-                        | SessionRowStatus::Sending
-                        | SessionRowStatus::Background
-                ),
-                done: is_unseen(session) && active != Some(session.id.as_str()),
-            };
-            RowFacts {
-                status,
-                agents: running,
-                priority,
-                placed: priority,
-            }
-        })
+                    running,
+                    counts,
+                },
+                session,
+            )| {
+                let priority = PriorityFacts {
+                    needs_approval: status == SessionRowStatus::Needs,
+                    busy: matches!(
+                        status,
+                        SessionRowStatus::Working
+                            | SessionRowStatus::Sending
+                            | SessionRowStatus::Background
+                    ),
+                    done: is_unseen(session) && active != Some(session.id.as_str()),
+                };
+                RowFacts {
+                    status,
+                    agents: running,
+                    agent_counts: counts,
+                    priority,
+                    placed: priority,
+                }
+            },
+        )
         .collect()
 }
 

@@ -461,7 +461,7 @@ impl NewSession {
             theme,
             self.overview_open,
             &counts,
-            0,
+            minicode_app_client::rules::agent_tree::ActiveAgentCounts::default(),
             Rc::new(move |_, cx| {
                 let _ = toggle.update(cx, |_, cx| cx.emit(NewSessionEvent::ToggleOverview));
             }),

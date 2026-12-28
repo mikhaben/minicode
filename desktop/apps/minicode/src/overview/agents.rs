@@ -8,7 +8,8 @@ use gpui::{
 };
 use minicode_app_client::rules::agent_rows::AgentRowStatus;
 use minicode_app_client::rules::agent_tree::{
-    AgentTreeRow, count_busy, overview_agent_priority, overview_agent_status,
+    ActiveAgentCounts, AgentTreeRow, count_active_agents, overview_agent_priority,
+    overview_agent_status,
 };
 use minicode_app_client::rules::builtin_runs::{BuiltinRun, BuiltinRunState};
 use minicode_app_client::rules::held_ticker::HeldTicker;
@@ -145,14 +146,18 @@ pub(super) fn agent_count(view: &SessionView) -> usize {
     view.agents().children.len() + view.builtin_runs().len()
 }
 
-pub(super) fn running_agents(view: &SessionView) -> usize {
+pub(super) fn active_agents(view: &SessionView) -> ActiveAgentCounts {
     let children: Vec<&AgentTreeRow> = view.agents().children.iter().collect();
     let builtin = view
         .builtin_runs()
         .iter()
         .filter(|run| run.is_running())
-        .count();
-    count_busy(&children) + builtin
+        .count() as u32;
+    count_active_agents(&children).with_running(builtin)
+}
+
+pub(super) fn running_agents(view: &SessionView) -> usize {
+    active_agents(view).total() as usize
 }
 
 fn builtin_priority(run: &BuiltinRun) -> u8 {

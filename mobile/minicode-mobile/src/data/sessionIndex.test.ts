@@ -111,6 +111,23 @@ test('Home nests every attached agent under its parent, whatever project it runs
   expect(ids(w.index.selectHomeItems('projects', new Set(), '', 'b'))).toEqual(['b']);
 });
 
+test('Home counts running, sending and background direct children once while excluding waiting agents', () => {
+  const w = resumableLists();
+  const child = (id: string, extra: Partial<HostSessionSummary>): HostSessionSummary => ({
+    ...w.summary('a'), id, parentSessionId: 'a', ...extra,
+  });
+  w.lists.get('a')!.handlers.snapshot([
+    w.summary('a'),
+    child('running', { status: 'running', latestTurn: { runId: 'r', state: 'running' } }),
+    ...Array.from({ length: 7 }, (_, index) => child(`bg-${index}`, { backgroundTasks: 1 })),
+    child('sending', { sending: true }),
+    child('waiting', { status: 'running', needsInput: true }),
+  ], 'a-active');
+  frame();
+  const all = w.index.selectHomeItems('projects', new Set(), '');
+  expect(rows(all).find(row => row.session.id === 'a')?.agentsRunning).toBe(9);
+});
+
 // Owner ruling 2026-10-23. Defect: a project header's Working count leaves out the rows whose
 // turn ended into background commands, which its Working group lists.
 test("a project header counts background rows as working", () => {

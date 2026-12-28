@@ -3,7 +3,7 @@ use std::collections::{HashMap, HashSet};
 use minicode_protocol::agent::{ActiveSession, WatchedRow};
 use minicode_protocol::sessions::{HostSessionSummary, SessionStatus};
 
-use super::AgentTreeRow;
+use super::{ActiveAgentCounts, ActiveAgentKind, AgentTreeRow, active_agent_kind};
 use crate::rules::session_list::{SessionRowStatus, session_row_status_with_agents};
 use crate::rules::stop_all::MAX_AGENT_DEPTH;
 
@@ -11,6 +11,7 @@ use crate::rules::stop_all::MAX_AGENT_DEPTH;
 pub struct RowAgentStatus {
     pub status: SessionRowStatus,
     pub running: u32,
+    pub counts: ActiveAgentCounts,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -19,6 +20,7 @@ struct NodeFlags {
     working: bool,
     sending: bool,
     busy: bool,
+    active: Option<ActiveAgentKind>,
 }
 
 impl NodeFlags {
@@ -31,11 +33,19 @@ impl NodeFlags {
     ) -> Self {
         let working = status == Some(SessionStatus::Running) || background_agents.unwrap_or(0) > 0;
         let busy = working || sending || background_tasks > 0;
+        let active = active_agent_kind(
+            status,
+            needs_input,
+            sending,
+            background_tasks,
+            background_agents,
+        );
         Self {
             needs_input,
             working,
             sending,
             busy,
+            active,
         }
     }
 
@@ -68,10 +78,6 @@ impl NodeFlags {
             row.fields.background_agents,
         )
     }
-
-    fn counts_as_running(self) -> bool {
-        !self.needs_input && self.working
-    }
 }
 
 struct StatusNode {
@@ -83,7 +89,7 @@ struct StatusNode {
 pub struct RowStatusTree {
     nodes: Vec<StatusNode>,
     children: HashMap<String, Vec<usize>>,
-    counted_running: HashMap<String, u32>,
+    counted_active: HashMap<String, ActiveAgentCounts>,
     extras: HashMap<String, Vec<StatusNode>>,
 }
 
@@ -194,7 +200,7 @@ impl RowStatusTree {
                 (owner.clone(), compact)
             })
             .collect();
-        let mut counted_running: HashMap<String, u32> = HashMap::new();
+        let mut counted_active: HashMap<String, ActiveAgentCounts> = HashMap::new();
         let mut by_id: HashMap<&str, (Option<&str>, NodeFlags)> =
             HashMap::with_capacity(nodes.len());
         for node in &nodes {
@@ -204,28 +210,37 @@ impl RowStatusTree {
             by_id.insert(node.id.as_str(), (node.parent.as_deref(), node.flags));
         }
         for (parent, flags) in by_id.into_values() {
-            if flags.counts_as_running()
+            if let Some(kind) = flags.active
                 && let Some(parent) = parent
             {
-                *counted_running.entry(parent.to_owned()).or_insert(0) += 1;
+                counted_active
+                    .entry(parent.to_owned())
+                    .or_default()
+                    .record(kind);
             }
         }
         RowStatusTree {
             nodes,
             children,
-            counted_running,
+            counted_active,
             extras: compact_extras,
         }
     }
 
     pub fn row_status(&self, session: &HostSessionSummary) -> RowAgentStatus {
-        let running = self.counted_running.get(&session.id).copied().unwrap_or(0)
-            + session.running_subagents.unwrap_or(0);
-        let own = session_row_status_with_agents(session, running);
+        let counts = self
+            .counted_active
+            .get(&session.id)
+            .copied()
+            .unwrap_or_default()
+            .with_running(session.running_subagents.unwrap_or(0));
+        let running = counts.total();
+        let own = session_row_status_with_agents(session, counts.running + counts.sending);
         if own == SessionRowStatus::Needs {
             return RowAgentStatus {
                 status: SessionRowStatus::Needs,
                 running,
+                counts,
             };
         }
         let extra = self.extras.get(&session.id).map(Vec::as_slice);
@@ -236,6 +251,7 @@ impl RowStatusTree {
         RowAgentStatus {
             status: rollup.combine(own),
             running,
+            counts,
         }
     }
 
@@ -400,51 +416,42 @@ pub fn row_statuses(
         }
     }
     let has_extras = extras.values().any(|rows| !rows.is_empty());
-    let mut counted_running: HashMap<&str, u32> = HashMap::new();
-    if !has_extras {
-        let mut by_id: HashMap<&str, (Option<&str>, NodeFlags)> =
-            HashMap::with_capacity(nodes.len());
-        for node in &nodes {
-            by_id.insert(node.id, (node.parent, node.flags));
-        }
-        for (parent, flags) in by_id.into_values() {
-            if flags.counts_as_running()
-                && let Some(parent) = parent
-            {
-                *counted_running.entry(parent).or_insert(0) += 1;
-            }
-        }
-    } else {
-        let mut by_id: HashMap<&str, (Option<&str>, NodeFlags)> =
-            HashMap::with_capacity(nodes.len());
-        for node in &nodes {
-            by_id.insert(node.id, (node.parent, node.flags));
-        }
+    let mut counted_active: HashMap<&str, ActiveAgentCounts> = HashMap::new();
+    let mut by_id: HashMap<&str, (Option<&str>, NodeFlags)> = HashMap::with_capacity(nodes.len());
+    for node in &nodes {
+        by_id.insert(node.id, (node.parent, node.flags));
+    }
+    if has_extras {
         for row in extras.values().flatten() {
             by_id.insert(
                 row.id.as_str(),
                 (row.parent_session_id.as_deref(), NodeFlags::of_agent(row)),
             );
         }
-        for (parent, flags) in by_id.into_values() {
-            if flags.counts_as_running()
-                && let Some(parent) = parent
-            {
-                *counted_running.entry(parent).or_insert(0) += 1;
-            }
+    }
+    for (parent, flags) in by_id.into_values() {
+        if let Some(kind) = flags.active
+            && let Some(parent) = parent
+        {
+            counted_active.entry(parent).or_default().record(kind);
         }
     }
     sessions
         .iter()
         .map(|session| {
             let root_id = session.id.as_str();
-            let running = counted_running.get(root_id).copied().unwrap_or(0)
-                + session.running_subagents.unwrap_or(0);
-            let own = session_row_status_with_agents(session, running);
+            let counts = counted_active
+                .get(root_id)
+                .copied()
+                .unwrap_or_default()
+                .with_running(session.running_subagents.unwrap_or(0));
+            let running = counts.total();
+            let own = session_row_status_with_agents(session, counts.running + counts.sending);
             if own == SessionRowStatus::Needs {
                 return RowAgentStatus {
                     status: SessionRowStatus::Needs,
                     running,
+                    counts,
                 };
             }
             let extra = if has_extras {
@@ -462,6 +469,7 @@ pub fn row_statuses(
             RowAgentStatus {
                 status: rollup.combine(own),
                 running,
+                counts,
             }
         })
         .collect()

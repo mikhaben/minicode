@@ -16,6 +16,7 @@ use minicode_ui::{
     focus::TracksButton, orb_family, paint_color,
 };
 
+use minicode_app_client::rules::agent_tree::ActiveAgentCounts;
 use minicode_app_client::rules::appearance::Paint;
 pub use minicode_app_client::rules::appearance::ProjectMark;
 use minicode_app_client::rules::session_list::{RowIndicatorKind, SessionRowIndicator};
@@ -124,6 +125,7 @@ pub struct Card {
     pub indicator: SessionRowIndicator,
     pub works_on: Option<RowIndicatorKind>,
     pub agents: u32,
+    pub agent_counts: ActiveAgentCounts,
     pub needs_approval: bool,
     pub linked: Option<LinkedWorkItem>,
     pub branch: Option<String>,

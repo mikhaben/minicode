@@ -52,6 +52,7 @@ fn row_card(row: usize) -> Card {
         archived: false,
         indicator: session_row_indicator(status, agents, false),
         agents,
+        agent_counts: Default::default(),
         needs_approval: status == SessionRowStatus::Needs,
         linked: None,
         branch: None,

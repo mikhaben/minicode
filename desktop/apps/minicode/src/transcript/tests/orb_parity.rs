@@ -123,6 +123,7 @@ fn card(id: String, situation: &Situation) -> Card {
         archived: false,
         indicator: session_row_indicator(situation.row, situation.agents, false),
         agents: situation.agents,
+        agent_counts: Default::default(),
         needs_approval: situation.row == SessionRowStatus::Needs && !situation.question,
         linked: None,
         branch: None,

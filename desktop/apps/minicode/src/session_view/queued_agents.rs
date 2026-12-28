@@ -112,11 +112,18 @@ impl SessionView {
                     continue;
                 }
                 let message_id = queued_bubble_id(&id, index, envelope);
+                let message_state = if queued_state == PendingAgentState::Queued
+                    && envelope.policy == Some(DeliveryPolicy::Passive)
+                {
+                    PendingAgentState::PassiveNextTurn
+                } else {
+                    queued_state
+                };
                 rendered_items.push(if is_incoming_message(envelope) {
                     self.transcript.pending_agent_message(
                         &message_id,
                         envelope,
-                        queued_state,
+                        message_state,
                         &paint,
                     )
                 } else {
@@ -194,7 +201,7 @@ impl SessionView {
                         return None;
                     }
                     let state = if message.policy == Some(DeliveryPolicy::Passive) {
-                        PendingAgentState::Queued
+                        PendingAgentState::PassiveNextTurn
                     } else if paused {
                         PendingAgentState::Paused
                     } else if host.session.busy {
@@ -610,15 +617,56 @@ mod tests {
         assert!(
             tree.controls()
                 .iter()
-                .any(|c| c.role == "Status" && c.name == "Queued for next turn")
+                .any(|c| c.role == "Status" && c.name == "Passive \u{b7} next turn")
         );
         assert!(
             tree.controls()
                 .iter()
                 .any(|c| c.role == "Status" && c.name == "Paused")
         );
+        assert!(
+            !tree
+                .controls()
+                .iter()
+                .any(|c| c.role == "Status" && c.name == "Queued for next turn")
+        );
         assert!(cx.debug_bounds("discard-pending-agent-finding").is_none());
         assert!(cx.debug_bounds("resume-backend-queue").is_none());
+
+        view.update_in(cx, |view, _, cx| {
+            view.stage_agent_delivery(
+                |host| {
+                    host.session.queue_status = None;
+                },
+                cx,
+            )
+        });
+        minicode_launch::testing::render_frame(cx);
+        let unpaused_tree = cx
+            .update(|window, _| minicode_ui::a11y::Tree::read(window))
+            .expect("reader tree");
+        assert!(
+            unpaused_tree
+                .controls()
+                .iter()
+                .any(|c| c.role == "Status" && c.name == "Passive \u{b7} next turn")
+        );
+        assert!(
+            unpaused_tree
+                .controls()
+                .iter()
+                .any(|c| c.role == "Status" && c.name == "Queued for next turn")
+        );
+
+        view.update_in(cx, |view, _, cx| {
+            view.stage_agent_delivery(
+                |host| {
+                    host.session.queue_status = Some(QueueStatus::Paused);
+                },
+                cx,
+            )
+        });
+        minicode_launch::testing::render_frame(cx);
 
         view.update_in(cx, |view, _, cx| {
             view.stage_agent_delivery(

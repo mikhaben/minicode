@@ -620,7 +620,7 @@ impl SessionView {
             theme,
             self.overview_open,
             &SessionOverview::counts(self, cx),
-            SessionOverview::running(self),
+            SessionOverview::active_agents(self),
             Rc::new(move |_, cx| {
                 let _ = toggle.update(cx, |_, cx| cx.emit(SessionEvent::ToggleOverview));
             }),

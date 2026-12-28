@@ -19,6 +19,78 @@ pub const SUB_AGENT_APPROVAL: &str = "Sub-agent waiting for approval\u{2026}";
 pub const SUB_AGENT_WORKING: &str = "Sub-agent working\u{2026}";
 pub const SUB_AGENT_BACKGROUND: &str = "Sub-agent in background\u{2026}";
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ActiveAgentKind {
+    Running,
+    Sending,
+    Background,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ActiveAgentCounts {
+    pub running: u32,
+    pub sending: u32,
+    pub background: u32,
+}
+
+impl ActiveAgentCounts {
+    pub fn total(self) -> u32 {
+        self.running + self.sending + self.background
+    }
+
+    pub fn is_empty(self) -> bool {
+        self.total() == 0
+    }
+
+    pub fn record(&mut self, kind: ActiveAgentKind) {
+        match kind {
+            ActiveAgentKind::Running => self.running += 1,
+            ActiveAgentKind::Sending => self.sending += 1,
+            ActiveAgentKind::Background => self.background += 1,
+        }
+    }
+
+    pub fn with_running(mut self, extra: u32) -> Self {
+        self.running += extra;
+        self
+    }
+
+    pub fn breakdown(self) -> Option<String> {
+        let mut parts = Vec::new();
+        if self.running > 0 {
+            parts.push(format!("{} running", self.running));
+        }
+        if self.sending > 0 {
+            parts.push(format!("{} sending", self.sending));
+        }
+        if self.background > 0 {
+            parts.push(format!("{} background", self.background));
+        }
+        (!parts.is_empty()).then(|| parts.join(" \u{b7} "))
+    }
+}
+
+pub fn active_agent_kind(
+    status: Option<SessionStatus>,
+    needs_input: bool,
+    sending: bool,
+    background_tasks: usize,
+    background_agents: Option<u32>,
+) -> Option<ActiveAgentKind> {
+    if needs_input {
+        return None;
+    }
+    if status == Some(SessionStatus::Running) || background_agents.unwrap_or(0) > 0 {
+        Some(ActiveAgentKind::Running)
+    } else if sending {
+        Some(ActiveAgentKind::Sending)
+    } else if background_tasks > 0 {
+        Some(ActiveAgentKind::Background)
+    } else {
+        None
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct AgentTreeRow {
     pub id: String,
@@ -85,6 +157,16 @@ impl AgentTreeRow {
 
     pub fn is_busy(&self) -> bool {
         self.is_working() || self.fields.sending || self.fields.background_tasks > 0
+    }
+
+    pub fn active_kind(&self) -> Option<ActiveAgentKind> {
+        active_agent_kind(
+            self.fields.status,
+            self.fields.needs_input,
+            self.fields.sending,
+            self.fields.background_tasks,
+            self.fields.background_agents,
+        )
     }
 }
 
@@ -334,6 +416,19 @@ pub fn overview_agent_priority(agent: &AgentTreeRow, below: &[&AgentTreeRow]) ->
     }
 }
 
+pub fn count_active_agents(agents: &[&AgentTreeRow]) -> ActiveAgentCounts {
+    let mut seen: HashSet<&str> = HashSet::with_capacity(agents.len());
+    let mut counts = ActiveAgentCounts::default();
+    for agent in agents {
+        if seen.insert(agent.id.as_str())
+            && let Some(kind) = agent.active_kind()
+        {
+            counts.record(kind);
+        }
+    }
+    counts
+}
+
 pub fn count_running(agents: &[&AgentTreeRow]) -> usize {
     agents
         .iter()
@@ -342,10 +437,7 @@ pub fn count_running(agents: &[&AgentTreeRow]) -> usize {
 }
 
 pub fn count_busy(agents: &[&AgentTreeRow]) -> usize {
-    agents
-        .iter()
-        .filter(|agent| !agent.fields.needs_input && agent.is_busy())
-        .count()
+    count_active_agents(agents).total() as usize
 }
 
 pub fn is_operator_entry(entry: &WatchedSession) -> bool {
@@ -664,6 +756,69 @@ mod tests {
         let agents: Vec<&AgentTreeRow> = tree.iter().collect();
         assert_eq!(count_busy(&agents), 1);
         assert_eq!(count_running(&agents), 0);
+        assert_eq!(
+            count_active_agents(&agents),
+            ActiveAgentCounts {
+                running: 0,
+                sending: 0,
+                background: 1,
+            }
+        );
+    }
+
+    #[test]
+    fn active_agent_counts_deduplicate_ids_classify_each_once_and_format_breakdown() {
+        let agent = |id: &str, extra: Value| {
+            AgentTreeRow::of_watched(
+                id.to_owned(),
+                &serde_json::from_value(row(id, "p", Some("root"), extra)).expect("a watched row"),
+                "/work/p".to_owned(),
+            )
+        };
+        let mut rows = vec![
+            agent(
+                "run",
+                json!({ "status": "running", "sending": true, "backgroundTasks": 2 }),
+            ),
+            agent("run", json!({ "status": "running" })),
+            agent("send", json!({ "sending": true, "backgroundTasks": 1 })),
+            agent(
+                "wait",
+                json!({ "status": "running", "needsInput": true, "backgroundTasks": 1 }),
+            ),
+        ];
+        for index in 0..7 {
+            rows.push(agent(
+                &format!("bg-{index}"),
+                json!({ "backgroundTasks": 1 }),
+            ));
+        }
+        let refs: Vec<&AgentTreeRow> = rows.iter().collect();
+        let counts = count_active_agents(&refs);
+        assert_eq!(
+            counts,
+            ActiveAgentCounts {
+                running: 1,
+                sending: 1,
+                background: 7,
+            }
+        );
+        assert_eq!(counts.total(), 9);
+        assert_eq!(
+            counts.breakdown().as_deref(),
+            Some("1 running \u{b7} 1 sending \u{b7} 7 background")
+        );
+        assert_eq!(
+            ActiveAgentCounts {
+                running: 1,
+                sending: 0,
+                background: 7,
+            }
+            .breakdown()
+            .as_deref(),
+            Some("1 running \u{b7} 7 background")
+        );
+        assert_eq!(ActiveAgentCounts::default().breakdown(), None);
     }
 
     #[test]

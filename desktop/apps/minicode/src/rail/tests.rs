@@ -19,6 +19,7 @@ fn card(id: &str) -> Card {
             label: None,
         },
         agents: 0,
+        agent_counts: Default::default(),
         needs_approval: false,
         linked: None,
         branch: None,
@@ -806,4 +807,130 @@ fn only_a_pinned_row_outside_the_pinned_group_draws_the_pin() {
         "a pinned row kept in its folder still shows it is pinned"
     );
     assert!(!super::shows_pin(&key("f"), &card("a")));
+}
+
+struct BreakdownRows;
+
+impl gpui::Render for BreakdownRows {
+    fn render(&mut self, _: &mut Window, cx: &mut gpui::Context<Self>) -> impl IntoElement {
+        let theme = *minicode_ui::theme(cx);
+        let mut mixed = card("mixed");
+        mixed.indicator = minicode_app_client::rules::session_list::session_row_indicator(
+            minicode_app_client::rules::session_list::SessionRowStatus::Working,
+            8,
+            false,
+        );
+        mixed.agents = 8;
+        mixed.agent_counts = ActiveAgentCounts {
+            running: 1,
+            sending: 0,
+            background: 7,
+        };
+        let mut bg = card("bg");
+        bg.indicator = SessionRowIndicator {
+            kind: RowIndicatorKind::Background,
+            label: Some("7 background...".into()),
+        };
+        bg.agents = 7;
+        bg.agent_counts = ActiveAgentCounts {
+            running: 0,
+            sending: 0,
+            background: 7,
+        };
+        div()
+            .p(px(16.))
+            .flex()
+            .flex_col()
+            .items_start()
+            .gap(px(8.))
+            .child(indicator(
+                "mixed".into(),
+                &mixed,
+                false,
+                OrbFamily::Dots,
+                &theme,
+            ))
+            .child(indicator("bg".into(), &bg, false, OrbFamily::Dots, &theme))
+    }
+}
+
+#[gpui::test]
+fn rail_agent_counts_display_total_and_show_breakdown_tooltip_on_hover(
+    cx: &mut gpui::TestAppContext,
+) {
+    cx.update(|cx| {
+        cx.set_global(minicode_theme::derive_theme(
+            &minicode_theme::DEFAULT_APPEARANCE,
+        ));
+        cx.set_global(crate::settings::appearance::Preferences {
+            vivid_status: false,
+            ..Default::default()
+        });
+    });
+    let (_, cx) = cx.add_window_view(|_, _| BreakdownRows);
+    cx.simulate_a11y_activation();
+    cx.update(|window, _| window.refresh());
+    cx.run_until_parked();
+    assert_eq!(spoken_status(cx), vec!["8".to_owned(), "7".to_owned()]);
+    let tree: serde_json::Value = cx
+        .update(|window, _| window.debug_a11y_tree_json())
+        .and_then(|json| serde_json::from_str(&json).ok())
+        .expect("a11y tree");
+    let description_for = |label: &str| {
+        tree["nodes"]
+            .as_object()
+            .expect("nodes")
+            .values()
+            .find(|node| node["aria"]["label"] == label)
+            .and_then(|node| node["aria"]["description"].as_str().map(str::to_owned))
+    };
+    assert_eq!(
+        description_for("8").as_deref(),
+        Some("1 running \u{b7} 7 background")
+    );
+    assert_eq!(description_for("7").as_deref(), Some("7 background"));
+
+    let mixed_bounds = cx
+        .debug_bounds("mixed-status")
+        .expect("mixed status indicator");
+    cx.simulate_mouse_move(mixed_bounds.center(), None, gpui::Modifiers::none());
+    cx.update(|window, _| window.refresh());
+    cx.run_until_parked();
+    cx.executor()
+        .advance_clock(std::time::Duration::from_millis(600));
+    cx.update(|window, _| window.refresh());
+    cx.run_until_parked();
+    assert!(
+        cx.debug_bounds("tooltip 1 running \u{b7} 7 background")
+            .is_some(),
+        "hovering the rail count opens its breakdown tooltip"
+    );
+
+    let bg_bounds = cx
+        .debug_bounds("bg-status")
+        .expect("background status indicator");
+    cx.simulate_mouse_move(bg_bounds.center(), None, gpui::Modifiers::none());
+    cx.update(|window, _| window.refresh());
+    cx.run_until_parked();
+    cx.executor()
+        .advance_clock(std::time::Duration::from_millis(600));
+    cx.update(|window, _| window.refresh());
+    cx.run_until_parked();
+    assert!(
+        cx.debug_bounds("tooltip 7 background").is_some(),
+        "hovering a background-only rail count opens its breakdown tooltip"
+    );
+
+    cx.update(|window, cx| {
+        cx.set_global(crate::settings::appearance::Preferences {
+            vivid_status: true,
+            ..Default::default()
+        });
+        window.refresh();
+    });
+    cx.run_until_parked();
+    assert_eq!(
+        spoken_status(cx),
+        vec!["8 working".to_owned(), "7 background".to_owned()]
+    );
 }

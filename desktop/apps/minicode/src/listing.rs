@@ -17,8 +17,7 @@ use minicode_app_client::rules::session_filters::{
 use minicode_app_client::rules::session_list::{
     ActivityEntry, RowIndicatorKind, RowLabel, SESSION_PRIORITY, SessionRowStatus, WorkingKeys,
     flat_list_roots, hold_working_places, is_session_busy, is_session_working, is_unseen,
-    order_sessions_by_activity, session_activity_at, session_row_indicator, session_row_label,
-    waits_for_answer,
+    order_sessions_by_activity, session_activity_at, session_row_label, waits_for_answer,
 };
 use minicode_app_client::rules::time::{ClockFormat, DateText, format_relative};
 use minicode_connection::minicode_protocol::sessions::HostSessionSummary;
@@ -35,7 +34,7 @@ pub mod repositories;
 #[cfg(test)]
 mod repositories_tests;
 pub use agent_status::{PreparedListing, prepare_live};
-use agent_status::{RowFacts, facts_by_id, machine_facts, priorities_for};
+use agent_status::{RowFacts, facts_by_id, machine_facts, priorities_for, row_indicator, works_on};
 pub use limits::{LiveLimit, row_limit};
 
 pub type Priorities = HashMap<String, u8>;
@@ -95,20 +94,6 @@ fn limit_row_label(title: &str, agents: u32, pinned: bool, draft: bool) -> Strin
     format!("{title}, {}", details.join(", "))
 }
 
-fn works_on(
-    session: &HostSessionSummary,
-    status: SessionRowStatus,
-    agents: u32,
-) -> Option<RowIndicatorKind> {
-    if status != SessionRowStatus::Needs || session.needs_input || session.open_ask.is_none() {
-        None
-    } else if agents > 0 || is_session_working(session) || session.sending {
-        Some(RowIndicatorKind::Working)
-    } else {
-        is_session_busy(session, false).then_some(RowIndicatorKind::Background)
-    }
-}
-
 fn card(
     row: &NavigatorRow,
     order_at: i64,
@@ -156,9 +141,10 @@ fn card(
         order_at,
         pinned: row.pinned,
         archived: session.archived,
-        indicator: session_row_indicator(status, agents, session.draft),
-        works_on: works_on(session, status, agents),
+        indicator: row_indicator(status, facts.agent_counts, session.draft),
+        works_on: works_on(session, status, facts.agent_counts),
         agents,
+        agent_counts: facts.agent_counts,
         needs_approval: facts.priority.needs_approval,
         linked: session.linked_work_item.clone(),
         branch: session.branch.clone().filter(|branch| !branch.is_empty()),

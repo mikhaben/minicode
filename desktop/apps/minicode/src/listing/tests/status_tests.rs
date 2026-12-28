@@ -1,4 +1,5 @@
 use super::*;
+use minicode_app_client::rules::agent_tree::ActiveAgentCounts;
 
 #[test]
 fn unopened_sessions_keep_live_limits_after_reset_or_marking_seen() {
@@ -164,7 +165,85 @@ fn a_working_descendant_lifts_an_idle_root_but_an_unrelated_wait_does_not() {
 }
 
 #[test]
-fn the_rail_names_direct_working_agents_without_counting_waits_sends_or_grandchildren() {
+fn the_rail_counts_running_and_background_direct_children_matching_overview() {
+    let mut rows = vec![
+        summary("parent", 1, json!({})),
+        summary(
+            "running",
+            2,
+            json!({"parentSessionId": "parent", "status": "running"}),
+        ),
+    ];
+    for index in 0..7 {
+        rows.push(summary(
+            &format!("bg-{index}"),
+            3 + index,
+            json!({"parentSessionId": "parent", "backgroundTasks": 1}),
+        ));
+    }
+    let list = world(rows, &[], &[], &[]);
+    let shown = shown_at(&list, NavigatorBucket::All, None, 100);
+    let parent = shown
+        .sections
+        .iter()
+        .flat_map(|section| &section.cards)
+        .find(|card| card.id == "parent")
+        .expect("root row");
+    assert_eq!(parent.indicator.kind, RowIndicatorKind::Working);
+    assert_eq!(parent.indicator.label.as_deref(), Some("8 working..."));
+    assert_eq!(parent.agents, 8);
+    assert_eq!(
+        parent.agent_counts,
+        ActiveAgentCounts {
+            running: 1,
+            sending: 0,
+            background: 7,
+        }
+    );
+    assert_eq!(
+        parent.agent_counts.breakdown().as_deref(),
+        Some("1 running \u{b7} 7 background")
+    );
+
+    let bg_only = world(
+        vec![
+            summary("parent", 1, json!({})),
+            summary(
+                "bg-a",
+                2,
+                json!({"parentSessionId": "parent", "backgroundTasks": 1}),
+            ),
+            summary(
+                "bg-b",
+                3,
+                json!({"parentSessionId": "parent", "backgroundTasks": 2}),
+            ),
+        ],
+        &[],
+        &[],
+        &[],
+    );
+    let shown_bg = shown_at(&bg_only, NavigatorBucket::All, None, 100);
+    let bg_parent = shown_bg
+        .sections
+        .iter()
+        .flat_map(|section| &section.cards)
+        .find(|card| card.id == "parent")
+        .expect("background root row");
+    assert_eq!(bg_parent.indicator.kind, RowIndicatorKind::Background);
+    assert_eq!(
+        bg_parent.indicator.label.as_deref(),
+        Some("2 background...")
+    );
+    assert_eq!(bg_parent.agents, 2);
+    assert_eq!(
+        bg_parent.agent_counts.breakdown().as_deref(),
+        Some("2 background")
+    );
+}
+
+#[test]
+fn the_rail_names_direct_active_agents_including_sending_without_waits_or_grandchildren() {
     let list = world(
         vec![
             summary("parent", 1, json!({"runningSubagents":1})),
@@ -207,7 +286,15 @@ fn the_rail_names_direct_working_agents_without_counting_waits_sends_or_grandchi
         .expect("root row");
     assert_eq!(parent.indicator.kind, RowIndicatorKind::Needs);
     assert_eq!(parent.indicator.label.as_deref(), Some("Need approval"));
-    assert_eq!(parent.label, "parent, Needs input, 3 working subagents");
+    assert_eq!(parent.label, "parent, Needs input, 4 working subagents");
+    assert_eq!(
+        parent.agent_counts,
+        ActiveAgentCounts {
+            running: 3,
+            sending: 1,
+            background: 0,
+        }
+    );
 }
 
 #[test]

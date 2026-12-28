@@ -8,6 +8,7 @@ use minicode_ui::type_scale::{PX_11, TypeScaled};
 pub(crate) enum PendingAgentState {
     Uncertain,
     Paused,
+    PassiveNextTurn,
     Queued,
     AwaitingAcceptance,
 }
@@ -48,6 +49,7 @@ impl PendingAgentState {
         match self {
             Self::Uncertain => "Delivery uncertain",
             Self::Paused => "Paused",
+            Self::PassiveNextTurn => "Passive \u{b7} next turn",
             Self::Queued => "Queued for next turn",
             Self::AwaitingAcceptance => "Awaiting acceptance",
         }

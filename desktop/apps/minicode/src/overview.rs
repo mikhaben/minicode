@@ -10,6 +10,7 @@ use gpui::{
     ParentElement, Pixels, Render, Role, SharedString, StyleRefinement, Styled, Subscription,
     Window, div, prelude::*, px,
 };
+use minicode_app_client::rules::agent_tree::ActiveAgentCounts;
 use minicode_app_client::rules::workspace_tabs::ArtifactTabSource;
 use minicode_connection::minicode_protocol::artifacts::ArtifactSummary;
 use minicode_connection::minicode_protocol::checkpoints::CheckpointFile;
@@ -209,12 +210,18 @@ pub fn overview_button(
     theme: &Theme,
     open: bool,
     counts: &Counts,
-    running: usize,
+    active_agents: ActiveAgentCounts,
     toggle: Run,
     cx: &App,
 ) -> AnyElement {
+    let running = active_agents.total() as usize;
     let sections = counts.non_empty();
     let label = if open { HIDE_OVERVIEW } else { SHOW_OVERVIEW };
+    let breakdown = active_agents.breakdown();
+    let tip = breakdown.as_ref().map_or_else(
+        || label.to_owned(),
+        |breakdown| format!("{label} \u{b7} {breakdown}"),
+    );
     let content: Vec<AnyElement> = if sections.is_empty() {
         vec![
             Icon::new(HugeIcon::DashboardSquare, px(ICON), theme.text_secondary).into_any_element(),
@@ -256,7 +263,10 @@ pub fn overview_button(
         ))
         .debug_selector(|| "overview-toggle".to_owned())
         .named(Role::Button, label)
-        .tooltip(tooltip(label))
+        .when_some(breakdown, |button, breakdown| {
+            button.aria_description(breakdown)
+        })
+        .tooltip(tooltip(tip))
         .gap(px(10.))
         .px(px(8.))
         .when(open, |button| {
@@ -487,6 +497,10 @@ impl SessionOverview {
         }
     }
 
+    pub fn active_agents(view: &SessionView) -> ActiveAgentCounts {
+        agents::active_agents(view)
+    }
+
     pub fn running(view: &SessionView) -> usize {
         agents::running_agents(view)
     }
@@ -511,10 +525,13 @@ impl SessionOverview {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
-        let running = self
+        let active_agents = self
             .view
             .as_ref()
-            .map_or(0, |view| Self::running(view.read(cx)));
+            .map_or_else(ActiveAgentCounts::default, |view| {
+                Self::active_agents(view.read(cx))
+            });
+        let running = active_agents.total() as usize;
         let still = motion::still(cx).is_some();
         let openness = self
             .labels
@@ -585,6 +602,13 @@ impl SessionOverview {
                     icon.into_any_element()
                 };
                 let (hover, hover_ink) = (theme.fill_subtle, theme.text_secondary);
+                let tab_breakdown = (section == Section::Agents)
+                    .then(|| active_agents.breakdown())
+                    .flatten();
+                let tab_tip = tab_breakdown.as_ref().map_or_else(
+                    || section.label().to_owned(),
+                    |breakdown| format!("{} \u{b7} {breakdown}", section.label()),
+                );
                 div()
                     .id(SharedString::from(selector.clone()))
                     .debug_selector(move || selector.clone())
@@ -598,7 +622,10 @@ impl SessionOverview {
                     .named(gpui::Role::Tab, section.label())
                     .aria_selected(selected)
                     .reachable(minicode_ui::focus::minicode_outline(theme))
-                    .tooltip(tooltip(section.label()))
+                    .when_some(tab_breakdown, |tab, breakdown| {
+                        tab.aria_description(breakdown)
+                    })
+                    .tooltip(tooltip(tab_tip))
                     .flex()
                     .h(px(TAB_HEIGHT))
                     .items_center()

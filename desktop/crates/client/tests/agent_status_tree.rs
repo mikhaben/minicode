@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 
 use minicode_app_client::rules::agent_tree::{
-    AgentTreeRow, RowAgentStatus, RowStatusTree, aggregate_row_status, children_of, count_running,
-    row_statuses, with_active_agents,
+    ActiveAgentCounts, AgentTreeRow, RowAgentStatus, RowStatusTree, aggregate_row_status,
+    children_of, count_active_agents, row_statuses, with_active_agents,
 };
 use minicode_app_client::rules::session_list::session_row_status_with_agents;
 use minicode_protocol::sessions::HostSessionSummary;
@@ -60,9 +60,10 @@ fn scanned(
     }
     let rows: Vec<AgentTreeRow> = rows.into_values().collect();
     let ids: Vec<String> = extra.iter().map(|row| row.id.clone()).collect();
-    let running = count_running(&children_of(&counted, &session.id, None)) as u32
-        + session.running_subagents.unwrap_or(0);
-    let own = session_row_status_with_agents(session, running);
+    let counts = count_active_agents(&children_of(&counted, &session.id, None))
+        .with_running(session.running_subagents.unwrap_or(0));
+    let running = counts.total();
+    let own = session_row_status_with_agents(session, counts.running + counts.sending);
     let aggregate = aggregate_row_status(&rows, &session.id, &ids, own);
     let status = match (own, aggregate) {
         (_, minicode_app_client::rules::session_list::SessionRowStatus::Needs) => aggregate,
@@ -79,7 +80,11 @@ fn scanned(
         ) => minicode_app_client::rules::session_list::SessionRowStatus::Background,
         _ => own,
     };
-    RowAgentStatus { status, running }
+    RowAgentStatus {
+        status,
+        running,
+        counts,
+    }
 }
 
 fn operator_extras(rows: &[HostSessionSummary]) -> HashMap<String, Vec<AgentTreeRow>> {
@@ -161,6 +166,60 @@ fn row_statuses_matches_row_status_tree_with_activity_and_reparented_extras() {
             session.id
         );
     }
+}
+
+#[test]
+fn row_status_tree_and_batch_agree_on_running_sending_and_background_breakdown() {
+    let mut rows = vec![
+        serde_json::from_value::<HostSessionSummary>(json!({
+            "id": "parent", "projectId": "p0", "revision": 1, "status": "idle",
+            "createdAt": 0, "updatedAt": 1, "title": "Pew-Paw Fixes",
+            "harness": "claude", "cwd": "/synthetic", "model": "claude:opus",
+            "runtimeMode": "supervised"
+        }))
+        .expect("parent"),
+        serde_json::from_value::<HostSessionSummary>(json!({
+            "id": "worker-run", "projectId": "p0", "revision": 1, "status": "running",
+            "parentSessionId": "parent", "createdAt": 1, "updatedAt": 2, "title": "Running",
+            "harness": "claude", "cwd": "/synthetic", "model": "claude:opus",
+            "runtimeMode": "supervised"
+        }))
+        .expect("running worker"),
+    ];
+    for index in 0..7 {
+        rows.push(
+            serde_json::from_value::<HostSessionSummary>(json!({
+                "id": format!("worker-bg-{index}"), "projectId": "p0", "revision": 1,
+                "status": "idle", "backgroundTasks": 1, "parentSessionId": "parent",
+                "createdAt": 2 + index, "updatedAt": 3 + index, "title": format!("BG {index}"),
+                "harness": "claude", "cwd": "/synthetic", "model": "claude:opus",
+                "runtimeMode": "supervised"
+            }))
+            .expect("background worker"),
+        );
+    }
+    let shown: Vec<&HostSessionSummary> = rows.iter().collect();
+    let extras = HashMap::from([(
+        "parent".to_owned(),
+        vec![AgentTreeRow::of_summary("worker-run".into(), &rows[1])],
+    )]);
+    let tree = RowStatusTree::new(&shown, &[], &extras);
+    let batch = row_statuses(&shown, &[], &extras);
+    let expected = RowAgentStatus {
+        status: minicode_app_client::rules::session_list::SessionRowStatus::Working,
+        running: 8,
+        counts: ActiveAgentCounts {
+            running: 1,
+            sending: 0,
+            background: 7,
+        },
+    };
+    assert_eq!(tree.row_status(&rows[0]), expected);
+    assert_eq!(batch[0], expected);
+    assert_eq!(
+        expected.counts.breakdown().as_deref(),
+        Some("1 running \u{b7} 7 background")
+    );
 }
 
 #[test]

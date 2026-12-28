@@ -77,10 +77,10 @@ impl gpui::RenderOnce for HeldIndicator {
             row_state(card.indicator.kind, asks).unwrap_or(OrbState::Idle)
         };
         let question;
-        (card.indicator, card.agents, question) = minicode_ui::orb::hold::status(
+        (card.indicator, card.agents, card.agent_counts, question) = minicode_ui::orb::hold::status(
             format!("{id}-held-indicator"),
             state,
-            (card.indicator.clone(), card.agents, asks),
+            (card.indicator.clone(), card.agents, card.agent_counts, asks),
             window,
             cx,
         );
@@ -94,7 +94,9 @@ impl gpui::RenderOnce for HeldIndicator {
             .filter(|state| matches!(state, OrbState::Working | OrbState::Background))
             .filter(|_| limited || asks_on.is_some());
         let waits = limited && beside.is_none();
-        let counts = !vivid && work == Kind::Working && card.agents > 0;
+        let counts = !vivid
+            && matches!(work, Kind::Working | Kind::Sending | Kind::Background)
+            && card.agents > 0;
         let ink = if waits {
             minicode_ui::orb::Inks::for_palette(theme, palette)
                 .state_palette(
@@ -143,9 +145,11 @@ impl gpui::RenderOnce for HeldIndicator {
             }
         });
         let spoken = if asks_on.is_some() {
-            let work = match card.agents {
-                0 => "working".to_owned(),
-                agents => format!("{agents} working"),
+            let work = match (asks_on, card.agents) {
+                (Some(Kind::Background), 0) => "background".to_owned(),
+                (Some(Kind::Background), agents) => format!("{agents} background"),
+                (_, 0) => "working".to_owned(),
+                (_, agents) => format!("{agents} working"),
             };
             format!("{asked}, {work}").into()
         } else if beside.is_some() {
@@ -155,6 +159,10 @@ impl gpui::RenderOnce for HeldIndicator {
         } else {
             label.clone()
         };
+        let breakdown = card
+            .agent_counts
+            .breakdown()
+            .filter(|_| !waits && matches!(work, Kind::Working | Kind::Sending | Kind::Background));
         let draft = !limited && indicator.kind == Kind::Draft;
         let beside = beside.map(|state| RowOrb {
             id: format!("{id}-work"),
@@ -165,7 +173,15 @@ impl gpui::RenderOnce for HeldIndicator {
         });
         div()
             .id(SharedString::from(format!("{id}-status")))
+            .debug_selector({
+                let selector = format!("{id}-status");
+                move || selector.clone()
+            })
             .named(Role::Status, spoken)
+            .when_some(breakdown, |row, breakdown| {
+                row.aria_description(breakdown.clone())
+                    .tooltip(minicode_ui::tooltip::tooltip(breakdown))
+            })
             .flex()
             .flex_none()
             .items_center()
