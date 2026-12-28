@@ -156,10 +156,6 @@ pub(super) fn active_agents(view: &SessionView) -> ActiveAgentCounts {
     count_active_agents(&children).with_running(builtin)
 }
 
-pub(super) fn running_agents(view: &SessionView) -> usize {
-    active_agents(view).total() as usize
-}
-
 fn builtin_priority(run: &BuiltinRun) -> u8 {
     match &run.native {
         Some(native) => {

@@ -71,9 +71,10 @@ type CountedAgent = Partial<Pick<HostSessionSummary, "id" | "status" | "needsInp
 /** Counts `agents`: one waiting on the user counts as waiting, not running (core `isSessionWorking`). */
 export function countAgents(agents: readonly CountedAgent[]): AgentCounts {
   let running = 0, waiting = 0;
-  const seen = new Set<string>();
+  let seen: Set<string> | undefined;
   for (const agent of agents) {
     if (agent.id !== undefined) {
+      seen ??= new Set();
       if (seen.has(agent.id)) continue;
       seen.add(agent.id);
     }
@@ -105,16 +106,19 @@ export function subAgentStatus(below: readonly (Pick<HostSessionSummary, "status
 /** Each parent's counts over the agents it started directly, for the parents with one running or waiting. */
 export function agentCountsByParent(rows: readonly (CountedAgent & Partial<Pick<AgentRow, "parentSessionId">>)[]): ReadonlyMap<string, AgentCounts> {
   const counts = new Map<string, AgentCounts>();
-  const seen = new Set<string>();
+  let seen: Set<string> | undefined;
   for (const row of rows) {
     if (row.id !== undefined) {
+      seen ??= new Set();
       if (seen.has(row.id)) continue;
       seen.add(row.id);
     }
-    const own = countAgents([row]);
-    if (!row.parentSessionId || !(own.running || own.waiting)) continue;
+    if (!row.parentSessionId) continue;
+    const waiting = row.needsInput ? 1 : 0;
+    const running = !waiting && isSessionBusy(row) ? 1 : 0;
+    if (!(running || waiting)) continue;
     const sum = counts.get(row.parentSessionId);
-    counts.set(row.parentSessionId, sum ? { running: sum.running + own.running, waiting: sum.waiting + own.waiting } : own);
+    counts.set(row.parentSessionId, sum ? { running: sum.running + running, waiting: sum.waiting + waiting } : { running, waiting });
   }
   return counts;
 }

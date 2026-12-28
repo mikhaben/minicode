@@ -501,10 +501,6 @@ impl SessionOverview {
         agents::active_agents(view)
     }
 
-    pub fn running(view: &SessionView) -> usize {
-        agents::running_agents(view)
-    }
-
     fn emit(&self, event: SessionEvent, cx: &mut Context<Self>) {
         if let Some(view) = &self.view {
             view.update(cx, |_, cx| cx.emit(event));

@@ -258,7 +258,7 @@ fn an_agent_whose_turn_ended_with_background_work_keeps_the_overview_pill_workin
         ]))
         .expect("watched sessions");
         view.take_agent_feeds(Some(watched), None, cx);
-        assert_eq!(SessionOverview::running(view), 1);
+        assert_eq!(SessionOverview::active_agents(view).total(), 1);
     });
 }
 
@@ -316,7 +316,7 @@ fn overview_pill_and_tab_show_8_with_breakdown_tooltip_and_keep_idle_total(
         );
         let watched = serde_json::from_value(json!(mixed)).expect("watched sessions");
         view.take_agent_feeds(Some(watched), None, cx);
-        assert_eq!(SessionOverview::running(view), 8);
+        assert_eq!(SessionOverview::active_agents(view).total(), 8);
         assert_eq!(
             SessionOverview::active_agents(view),
             minicode_app_client::rules::agent_tree::ActiveAgentCounts {
@@ -378,7 +378,7 @@ fn overview_pill_and_tab_show_8_with_breakdown_tooltip_and_keep_idle_total(
     opened.view.update(opened.cx, |view, cx| {
         let watched = serde_json::from_value(json!(settled)).expect("settled watched");
         view.take_agent_feeds(Some(watched), None, cx);
-        assert_eq!(SessionOverview::running(view), 0);
+        assert_eq!(SessionOverview::active_agents(view).total(), 0);
         assert_eq!(SessionOverview::counts(view, cx).agents, 8);
     });
     click(opened.cx, "overview-close");

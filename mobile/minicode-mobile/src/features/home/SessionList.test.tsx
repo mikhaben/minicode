@@ -176,6 +176,7 @@ test('a row with a status shows it in place of its time, worded as on the deskto
       ['background commands', { backgroundTasks: 2 }, {}, 'Background'],
       ['background agents', { backgroundTasks: 2, backgroundAgents: 1 }, {}, 'Working'],
       ['an agent in the background', {}, { status: 'background' }, 'Background'],
+      ['background-only agents', {}, { status: 'background', agentsRunning: 2 }, '2 background'],
       ['a request', { needsInput: true, attention: { kind: 'approval', title: 'Run deploy' } }, {}, 'Need approval'],
       ['an agent with a request', running, { status: 'needs', agentsRunning: 1, waiting: 'Docs updater · Update README.md' }, 'Need approval'],
       ['a failure', { latestTurn: { runId: 'run', state: 'failed', error: 'Build broke' } }, {}, 'Failed'],
@@ -190,7 +191,7 @@ test('a row with a status shows it in place of its time, worded as on the deskto
       expect([name, row.props.accessibilityLabel]).toEqual([name, `${rowTitle(session)}, ${label ?? 'Idle'}`]);
       if (label) expect([name, within(row).getByText(label)]).toEqual([name, expect.anything()]);
       expect([name, within(row).queryByText(/^(4m|now)$/)]).toEqual([name, label ? null : expect.anything()]);
-      expect([name, within(row).queryByText(/background/i)]).toEqual([name, label === 'Background' ? expect.anything() : null]);
+      expect([name, within(row).queryByText(/background/i)]).toEqual([name, label?.toLowerCase().includes('background') ? expect.anything() : null]);
       expect([name, within(row).queryByTestId('draft-mark')]).toEqual([name, label === 'Draft' ? expect.anything() : null]);
       await view.unmount();
     }

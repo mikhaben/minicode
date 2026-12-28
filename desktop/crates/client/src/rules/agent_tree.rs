@@ -436,10 +436,6 @@ pub fn count_running(agents: &[&AgentTreeRow]) -> usize {
         .count()
 }
 
-pub fn count_busy(agents: &[&AgentTreeRow]) -> usize {
-    count_active_agents(agents).total() as usize
-}
-
 pub fn is_operator_entry(entry: &WatchedSession) -> bool {
     matches!(
         entry.relation,
@@ -754,7 +750,6 @@ mod tests {
             agent("settled", json!({})),
         ];
         let agents: Vec<&AgentTreeRow> = tree.iter().collect();
-        assert_eq!(count_busy(&agents), 1);
         assert_eq!(count_running(&agents), 0);
         assert_eq!(
             count_active_agents(&agents),
@@ -764,6 +759,7 @@ mod tests {
                 background: 1,
             }
         );
+        assert_eq!(count_active_agents(&agents).total(), 1);
     }
 
     #[test]
