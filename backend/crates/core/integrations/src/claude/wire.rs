@@ -582,6 +582,8 @@ const UNDESCRIBED_TASK: &str = "Subagent";
 pub(crate) enum TaskEvent {
     Started {
         task_id: String,
+        run_id: Option<String>,
+        parent_task_id: Option<String>,
         tool_use_id: Option<String>,
         agent: bool,
         backgrounded: bool,
@@ -591,6 +593,7 @@ pub(crate) enum TaskEvent {
     },
     Progress {
         task_id: String,
+        run_id: Option<String>,
         tool_use_id: Option<String>,
         description: String,
         subagent_type: Option<String>,
@@ -599,6 +602,7 @@ pub(crate) enum TaskEvent {
     },
     Updated {
         task_id: String,
+        run_id: Option<String>,
         terminal: Option<String>,
         backgrounded: Option<bool>,
         description: Option<String>,
@@ -606,6 +610,7 @@ pub(crate) enum TaskEvent {
     },
     Notification {
         task_id: String,
+        run_id: Option<String>,
         tool_use_id: Option<String>,
         status: String,
         summary: Option<String>,
@@ -615,6 +620,8 @@ pub(crate) enum TaskEvent {
 }
 
 pub(crate) struct RunningTask {
+    pub run_id: Option<String>,
+    pub parent_task_id: Option<String>,
     pub task_id: String,
     pub agent: bool,
     pub workflow: bool,
@@ -659,6 +666,8 @@ pub(crate) fn task_event(rec: &Value) -> Option<TaskEvent> {
                 .filter(|row| row.get("ambient") != Some(&Value::Bool(true)))
                 .filter_map(|row| {
                     Some(RunningTask {
+                        run_id: owned(str_field(row, "run_id")),
+                        parent_task_id: owned(str_field(row, "parent_task_id")),
                         task_id: str_field(row, "task_id")?.to_owned(),
                         agent: is_agent_task_type(str_field(row, "task_type")),
                         workflow: is_workflow_task_type(str_field(row, "task_type")),
@@ -672,10 +681,13 @@ pub(crate) fn task_event(rec: &Value) -> Option<TaskEvent> {
     let Some(task_id) = task_id() else {
         return Some(TaskEvent::Ambient);
     };
+    let run_id = owned(str_field(rec, "run_id"));
     Some(match subtype {
         "task_started" if ambient => TaskEvent::Ambient,
         "task_started" => TaskEvent::Started {
             task_id,
+            run_id,
+            parent_task_id: owned(str_field(rec, "parent_task_id")),
             tool_use_id: owned(str_field(rec, "tool_use_id")),
             agent: is_agent_task_type(str_field(rec, "task_type")),
             backgrounded: rec.get("is_backgrounded") == Some(&Value::Bool(true)),
@@ -685,6 +697,7 @@ pub(crate) fn task_event(rec: &Value) -> Option<TaskEvent> {
         },
         "task_progress" => TaskEvent::Progress {
             task_id,
+            run_id,
             tool_use_id: owned(str_field(rec, "tool_use_id")),
             description: description(rec),
             subagent_type: owned(str_field(rec, "subagent_type")),
@@ -696,6 +709,7 @@ pub(crate) fn task_event(rec: &Value) -> Option<TaskEvent> {
             let status = str_field(patch, "status");
             TaskEvent::Updated {
                 task_id,
+                run_id,
                 terminal: is_terminal_task_status(status)
                     .then(|| owned(status))
                     .flatten(),
@@ -707,6 +721,7 @@ pub(crate) fn task_event(rec: &Value) -> Option<TaskEvent> {
         "task_notification" if ambient => TaskEvent::Ambient,
         _ => TaskEvent::Notification {
             task_id,
+            run_id,
             tool_use_id: owned(str_field(rec, "tool_use_id")),
             status: str_field(rec, "status").unwrap_or("completed").to_owned(),
             summary: owned(str_field(rec, "summary")),

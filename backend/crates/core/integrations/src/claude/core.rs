@@ -901,7 +901,7 @@ fn event(event: HarnessEvent) -> HarnessSignal {
 fn native_agent(task_id: &str, agent: &Agent, state: NativeExecutionState) -> HarnessSignal {
     HarnessSignal::NativeAgent(NativeAgentObservation {
         key: task_id.to_owned(),
-        parent_key: None,
+        parent_key: agent.parent.clone(),
         call_id: agent.tool_use_id.clone(),
         name: Some(agent.description.clone()),
         agent_type: None,
@@ -922,8 +922,10 @@ fn native_agent(task_id: &str, agent: &Agent, state: NativeExecutionState) -> Ha
 
 fn execution_key(task_id: &str, agent: &Agent) -> String {
     agent
-        .tool_use_id
-        .clone()
+        .run_id
+        .as_ref()
+        .or(agent.tool_use_id.as_ref())
+        .cloned()
         .unwrap_or_else(|| task_id.to_owned())
 }
 
