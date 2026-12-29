@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 use minicode_platform::process::{CommandSpec, ExitInfo, SupervisedTty, TTY_MODE};
 
 use crate::support::sandbox::Sandbox;
-use crate::support::{FAKE, GONE_WITHIN, HOST, alive, gone_within, kill, parse_pids};
+use crate::support::{GONE_WITHIN, alive, fake_exe, gone_within, guard_exe, kill, parse_pids};
 
 const WAIT: Duration = Duration::from_secs(10);
 
@@ -247,7 +247,8 @@ async fn hang_up_kills_a_setsid_descendant_that_ignores_hup_and_term() {
     let sandbox = Sandbox::new();
     let (terminal, mut shell) = shell(&sandbox);
     terminal.write(&format!(
-        "{FAKE} proc tree --setsid --ignore-term --ignore-hup\n"
+        "{} proc tree --setsid --ignore-term --ignore-hup\n",
+        fake_exe().display()
     ));
     let (tree, grandchild) = parse_pids(&terminal.line_from("pids "));
     shell.hang_up().await;
@@ -265,8 +266,10 @@ fn guard_on_a_terminal_stops_the_tree_when_its_parent_is_sigkilled() {
 
     let sandbox = Sandbox::new();
     let output = sandbox
-        .command(FAKE)
-        .args(["proc", "parent", HOST, "--tty"])
+        .command(fake_exe())
+        .args(["proc", "parent"])
+        .arg(guard_exe())
+        .arg("--tty")
         .output()
         .unwrap();
     assert_eq!(output.status.signal(), Some(9), "{output:?}");
@@ -328,7 +331,7 @@ fn tty_mode_without_a_controlled_terminal_is_a_misuse() {
 
     let sandbox = Sandbox::new();
     let output = sandbox
-        .command(HOST)
+        .command(guard_exe())
         .args(["guard", TTY_MODE, "--", "/bin/true"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -358,11 +361,11 @@ async fn a_plain_exit_keeps_background_jobs() {
         )],
     );
     let job = Answerer::new(&sandbox);
-    crate::support::daemon::wait_for_file(&pause.join("guard.track.before.reached"));
+    crate::support::wait_for_file(&pause.join("guard.track.before.reached"));
     terminal.write(&format!("{} &\n", job.command()));
     terminal.line_from("armed");
     std::fs::write(pause.join("guard.track.before.release"), b"").unwrap();
-    crate::support::daemon::wait_for_file(&pause.join("guard.track.after.reached"));
+    crate::support::wait_for_file(&pause.join("guard.track.after.reached"));
     std::fs::write(pause.join("guard.track.after.release"), b"").unwrap();
     terminal.write("exit 3\n");
     let exit = tokio::time::timeout(WAIT, shell.wait()).await.unwrap();

@@ -1820,6 +1820,7 @@ dependencies = [
  "hyper-util",
  "libc",
  "minicode-kernel",
+ "minicode-testkit",
  "objc2-core-foundation",
  "objc2-io-kit",
  "portable-pty",

@@ -8,7 +8,7 @@ use minicode_platform::process::command::{CommandError, RunOptions, run_command}
 use tokio_util::sync::CancellationToken;
 
 use crate::support::sandbox::Sandbox;
-use crate::support::{FAKE, assert_tree_gone, parse_pids};
+use crate::support::{assert_tree_gone, fake_exe, parse_pids};
 
 const OUTPUT_BYTES: usize = 16 * 1024 * 1024;
 
@@ -54,7 +54,7 @@ async fn target_enoent_is_missing_but_missing_guard_and_cwd_are_io() {
         assert_eq!(o.input.as_deref(), Some(b"unused input".as_slice()));
         assert_eq!(*callbacks.lock().unwrap(), 0);
         let error = run_command(
-            FAKE.as_ref(),
+            fake_exe().as_os_str(),
             &sandbox.root().join("absent-cwd"),
             &[],
             &mut o,
@@ -69,7 +69,7 @@ async fn target_enoent_is_missing_but_missing_guard_and_cwd_are_io() {
         admission: None,
     });
     assert!(matches!(
-        run_command(FAKE.as_ref(), sandbox.root(), &[], &mut o).await,
+        run_command(fake_exe().as_os_str(), sandbox.root(), &[], &mut o).await,
         Err(CommandError::Io(_))
     ));
 }
@@ -78,7 +78,7 @@ async fn target_enoent_is_missing_but_missing_guard_and_cwd_are_io() {
 async fn target_exiting_127_is_an_ordinary_exit_in_both_modes() {
     let sandbox = Sandbox::new();
     let tool = sandbox.root().join("runner-tool");
-    std::os::unix::fs::symlink(FAKE, &tool).unwrap();
+    std::os::unix::fs::symlink(fake_exe(), &tool).unwrap();
     for guarded in [false, true] {
         let mut o = options(&sandbox, guarded);
         o.env
@@ -97,11 +97,11 @@ async fn guard_without_startup_receipt_is_io_never_missing() {
     let sandbox = Sandbox::new();
     let mut o = options(&sandbox, true);
     o.guard = Some(GuardConfig {
-        guard_exe: PathBuf::from(FAKE),
+        guard_exe: fake_exe(),
         admission: None,
     });
     assert!(matches!(
-        run_command(FAKE.as_ref(), sandbox.root(), &[], &mut o).await,
+        run_command(fake_exe().as_os_str(), sandbox.root(), &[], &mut o).await,
         Err(CommandError::Io(_))
     ));
 }
@@ -113,7 +113,7 @@ async fn stdin_and_both_output_pipes_make_progress_concurrently() {
         let mut o = options(&sandbox, guarded);
         o.input = Some(vec![b'i'; 1024 * 1024]);
         let got = run_command(
-            FAKE.as_ref(),
+            fake_exe().as_os_str(),
             sandbox.root(),
             &args(&["proc", "output", "1048576", "1048576"]),
             &mut o,
@@ -140,7 +140,7 @@ async fn callback_sees_only_retained_prefix_and_stderr_has_a_typed_cap() {
             ControlFlow::Continue(())
         }));
         let got = run_command(
-            FAKE.as_ref(),
+            fake_exe().as_os_str(),
             sandbox.root(),
             &args(&["proc", "output", "1048576", "0"]),
             &mut o,
@@ -152,7 +152,7 @@ async fn callback_sees_only_retained_prefix_and_stderr_has_a_typed_cap() {
         assert_eq!(*seen.lock().unwrap(), got.stdout);
         let mut o = options(&sandbox, guarded);
         let error = run_command(
-            FAKE.as_ref(),
+            fake_exe().as_os_str(),
             sandbox.root(),
             &args(&["proc", "output", "0", "8388609"]),
             &mut o,
@@ -187,7 +187,13 @@ async fn active_tree(guarded: bool, cancel: bool) {
     }));
     let root = sandbox.root().to_owned();
     let task = tokio::spawn(async move {
-        run_command(FAKE.as_ref(), &root, &args(&["proc", "tree"]), &mut o).await
+        run_command(
+            fake_exe().as_os_str(),
+            &root,
+            &args(&["proc", "tree"]),
+            &mut o,
+        )
+        .await
     });
     let (parent, child) = started.await.unwrap();
     assert!(crate::support::alive(parent));
@@ -228,7 +234,7 @@ async fn callback_cancellation_wins_over_simultaneous_stdout_overflow() {
     }));
     assert!(matches!(
         run_command(
-            FAKE.as_ref(),
+            fake_exe().as_os_str(),
             sandbox.root(),
             &args(&["proc", "output", "1048576", "0"]),
             &mut o
@@ -249,7 +255,7 @@ async fn supplied_mask_is_child_only_for_direct_and_guarded_commands() {
             o.user_umask = mask;
             let words = vec!["proc".into(), "mask".into(), path.clone().into_os_string()];
             assert_eq!(
-                run_command(FAKE.as_ref(), sandbox.root(), &words, &mut o)
+                run_command(fake_exe().as_os_str(), sandbox.root(), &words, &mut o)
                     .await
                     .unwrap()
                     .code,
@@ -264,7 +270,7 @@ async fn supplied_mask_is_child_only_for_direct_and_guarded_commands() {
     let mut o = options(&sandbox, false);
     o.user_umask = 0o1000;
     assert!(matches!(
-        run_command(FAKE.as_ref(), sandbox.root(), &[], &mut o).await,
+        run_command(fake_exe().as_os_str(), sandbox.root(), &[], &mut o).await,
         Err(CommandError::Io(_))
     ));
 }
@@ -287,7 +293,7 @@ async fn target_permission_failure_is_io_and_early_stdin_close_is_ignored() {
         o.input = Some(vec![0; 1024 * 1024]);
         let path = sandbox.root().join(format!("early-{guarded}"));
         let output = run_command(
-            FAKE.as_ref(),
+            fake_exe().as_os_str(),
             sandbox.root(),
             &["proc".into(), "mask".into(), path.into_os_string()],
             &mut o,
@@ -318,7 +324,7 @@ fn exited_unreaped_direct_group_preserves_the_typed_stderr_limit() {
     let point = "command.direct.before_cleanup_signal";
     let dir = sandbox.root().join("pause");
     let child = sandbox
-        .command(FAKE)
+        .command(fake_exe())
         .args(["proc", "capped-stderr-runner"])
         .env("MINICODE_TEST_FAULT", "command.direct.exit_before_cleanup")
         .env("MINICODE_TEST_PAUSE", point)
@@ -330,7 +336,7 @@ fn exited_unreaped_direct_group_preserves_the_typed_stderr_limit() {
         child: Some(child),
         release: dir.join(format!("{point}.release")),
     };
-    crate::support::daemon::wait_for_file(&dir.join(format!("{point}.reached")));
+    crate::support::wait_for_file(&dir.join(format!("{point}.reached")));
     let observation = std::fs::read_to_string(sandbox.root().join("command-owned-exit")).unwrap();
     let mut fields = observation.split_whitespace();
     let target: u32 = fields.next().unwrap().parse().unwrap();
@@ -382,7 +388,7 @@ fn already_exited_leader_still_cleans_its_live_same_group_child() {
     let point = "command.direct.before_cleanup_signal";
     let group_file = sandbox.root().join("sleeper-group");
     let child = sandbox
-        .command(FAKE)
+        .command(fake_exe())
         .args(["proc", "exited-leader-runner"])
         .env("MINICODE_TEST_FAULT", "command.direct.exit_before_cleanup")
         .env("MINICODE_TEST_PAUSE", point)
@@ -399,7 +405,7 @@ fn already_exited_leader_still_cleans_its_live_same_group_child() {
             .join(format!("{point}.release")),
         victims: Vec::new(),
     };
-    crate::support::daemon::wait_for_file(
+    crate::support::wait_for_file(
         &sandbox
             .root()
             .join("pause")
@@ -441,7 +447,7 @@ fn cancellation_while_awaiting_owned_child_exit_cleans_and_reaps() {
     let listener = UnixListener::bind(&socket).unwrap();
     let point = "command.wait.before_notification";
     let child = sandbox
-        .command(FAKE)
+        .command(fake_exe())
         .args(["proc", "cancel-exit-wait-runner"])
         .env("MINICODE_TEST_FAULT", "command.wait.observe_pending")
         .env("MINICODE_TEST_PAUSE", point)
@@ -464,7 +470,7 @@ fn cancellation_while_awaiting_owned_child_exit_cleans_and_reaps() {
         .read_line(&mut ready)
         .unwrap();
     assert_eq!(ready, "ready\n");
-    crate::support::daemon::wait_for_file(
+    crate::support::wait_for_file(
         &sandbox
             .root()
             .join("pause")

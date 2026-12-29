@@ -40,4 +40,5 @@ objc2-core-foundation.workspace = true
 objc2-io-kit.workspace = true
 
 [dev-dependencies]
+minicode-testkit.workspace = true
 tempfile.workspace = true

@@ -3,7 +3,7 @@ use std::sync::Arc;
 use minicode_platform::process::LoginEnvironment;
 
 use crate::support::sandbox::Sandbox;
-use crate::support::{FAKE, GONE_WITHIN, alive, gone_within, kill, parse_pids};
+use crate::support::{GONE_WITHIN, alive, fake_exe, gone_within, kill, parse_pids};
 
 struct LoginFixture {
     _sandbox: Sandbox,
@@ -15,7 +15,7 @@ impl LoginFixture {
     fn new() -> Self {
         let sandbox = Sandbox::new();
         let shell = sandbox.root().join("login-shell");
-        std::os::unix::fs::symlink(FAKE, &shell).unwrap();
+        std::os::unix::fs::symlink(fake_exe(), &shell).unwrap();
         let socket = sandbox.root().join("login.sock");
         let listener = tokio::net::UnixListener::bind(&socket).unwrap();
         let mut env = sandbox.env();
@@ -194,7 +194,7 @@ async fn command_cancellation_while_guard_startup_is_gated_cleans_the_group() {
     use tokio_util::sync::CancellationToken;
     let fixture = LoginFixture::new();
     let guard = fixture._sandbox.root().join("startup-guard");
-    std::os::unix::fs::symlink(FAKE, &guard).unwrap();
+    std::os::unix::fs::symlink(fake_exe(), &guard).unwrap();
     let token = CancellationToken::new();
     let mut options = RunOptions {
         input: Some(vec![0; 1024]),
@@ -210,7 +210,9 @@ async fn command_cancellation_while_guard_startup_is_gated_cleans_the_group() {
     };
     let root = fixture._sandbox.root().to_owned();
     let command =
-        tokio::spawn(async move { run_command(FAKE.as_ref(), &root, &[], &mut options).await });
+        tokio::spawn(
+            async move { run_command(fake_exe().as_os_str(), &root, &[], &mut options).await },
+        );
     let (_gate, pids) = fixture.ready().await;
     token.cancel();
     let returned = command.await.unwrap();

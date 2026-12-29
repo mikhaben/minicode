@@ -10,11 +10,11 @@ use minicode_platform::process::{CommandSpec, ExitInfo, LoginEnvironment, Superv
 
 use crate::support::guard;
 use crate::support::sandbox::Sandbox;
-use crate::support::{FAKE, GONE_WITHIN, HOST, gone_within, parse_pids};
+use crate::support::{GONE_WITHIN, fake_exe, gone_within, guard_exe, parse_pids};
 
-fn guarded(sandbox: &Sandbox, program: &str, args: &[&str]) -> SupervisedChild {
+fn guarded(sandbox: &Sandbox, program: impl AsRef<Path>, args: &[&str]) -> SupervisedChild {
     let spec = CommandSpec {
-        program: PathBuf::from(program),
+        program: program.as_ref().to_owned(),
         args: args.iter().map(OsString::from).collect(),
         cwd: sandbox.root().to_owned(),
         env: sandbox.env(),
@@ -27,7 +27,7 @@ async fn guarded_tree(sandbox: &Sandbox, flags: &[&str]) -> (SupervisedChild, u3
 
     let mut args = vec!["proc", "tree"];
     args.extend(flags);
-    let mut child = guarded(sandbox, FAKE, &args);
+    let mut child = guarded(sandbox, fake_exe(), &args);
     let mut line = String::new();
     tokio::io::BufReader::new(&mut child.stdout)
         .read_line(&mut line)
@@ -123,8 +123,9 @@ fn sigkilled_parent(flags: &[&str]) -> (u32, u32) {
 
     let sandbox = Sandbox::new();
     let output = sandbox
-        .command(FAKE)
-        .args(["proc", "parent", HOST])
+        .command(fake_exe())
+        .args(["proc", "parent"])
+        .arg(guard_exe())
         .args(flags)
         .output()
         .unwrap();
@@ -194,7 +195,7 @@ async fn kill_if_same_needs_the_recorded_start_time() {
 #[tokio::test(start_paused = true)]
 async fn login_environment_takes_the_shells_path_and_refreshes_after_five_seconds() {
     async fn read(login: &LoginEnvironment, count: &Path, expected: &str) -> EnvMap {
-        let wait = crate::support::daemon::DAEMON_WAIT;
+        let wait = crate::support::WAIT;
         let cancel = tokio_util::sync::CancellationToken::new();
         let stop = cancel.clone();
         let (release, held) = std::sync::mpsc::channel::<()>();
@@ -301,7 +302,7 @@ async fn login_shell_that_hangs_is_killed_after_five_seconds() {
     let reading = tokio::spawn(async move { login.get().await });
     let written = background.clone();
     tokio::task::spawn_blocking(move || {
-        crate::support::daemon::wait_for_file(&written);
+        crate::support::wait_for_file(&written);
         while !std::fs::read_to_string(&written).unwrap().ends_with('\n') {
             std::thread::sleep(Duration::from_millis(10));
         }
@@ -338,7 +339,7 @@ fn login_shell_outcome(test_mode: bool) -> (bool, bool) {
         "marking-shell",
         &format!(": > '{}'\n", marker.display()),
     );
-    let mut command = sandbox.command(FAKE);
+    let mut command = sandbox.command(fake_exe());
     command.args(["proc", "login-env"]).env("SHELL", &shell);
     if !test_mode {
         command.env_remove("MINICODE_TEST");
@@ -405,7 +406,7 @@ async fn a_spawn_into_a_deleted_folder_names_the_folder() {
     let sandbox = Sandbox::new();
     let gone = sandbox.root().join("removed-worktree");
     let spec = CommandSpec {
-        program: PathBuf::from(FAKE),
+        program: fake_exe(),
         args: vec![OsString::from("proc"), OsString::from("tree")],
         cwd: gone.clone(),
         env: sandbox.env(),
