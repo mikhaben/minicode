@@ -2,13 +2,14 @@ use std::collections::BTreeMap;
 use std::fs::{self, File};
 use std::io::{Read, Seek, SeekFrom};
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use minicode_jobs::policy::UPLOAD_CHUNK_BYTES;
 use minicode_kernel::error::{BackendError, ErrorCode};
-use minicode_kernel::{CommandId, SessionId};
+use minicode_kernel::{CommandId, SessionId, testing};
 use minicode_protocol::Method;
 use minicode_protocol::remote_agents::{
     RemoteAgentArchiveParams, RemoteAgentArchiveResult, RemoteAgentBundleGetParams,
@@ -48,18 +49,50 @@ impl RemoteAgentsService {
                 .with_reason("session_running"));
             }
         }
-        let result = snapshot_and_validate_turn(
-            &self.git,
-            &self.checkouts,
-            &checkout.workspace_key,
-            Path::new(&checkout.worktree_path),
-            &params.child_id,
-            &params.turn_id,
-            &params.start_commit,
-            &params.have,
-        )
-        .await?;
+        let snap_res = if testing::fault("remote_agents.runner.fail_snapshot_once") {
+            static FAILED_SNAP_ONCE: AtomicBool = AtomicBool::new(false);
+            if !FAILED_SNAP_ONCE.swap(true, Ordering::SeqCst) {
+                Err(BackendError::new(
+                    ErrorCode::Internal,
+                    "simulated hard snapshot failure",
+                ))
+            } else {
+                snapshot_and_validate_turn(
+                    &self.git,
+                    &self.checkouts,
+                    &checkout.workspace_key,
+                    Path::new(&checkout.worktree_path),
+                    &params.child_id,
+                    &params.turn_id,
+                    &params.start_commit,
+                    &params.have,
+                )
+                .await
+            }
+        } else {
+            snapshot_and_validate_turn(
+                &self.git,
+                &self.checkouts,
+                &checkout.workspace_key,
+                Path::new(&checkout.worktree_path),
+                &params.child_id,
+                &params.turn_id,
+                &params.start_commit,
+                &params.have,
+            )
+            .await
+        };
         let now = self.clock.now_ms();
+        let result = match snap_res {
+            Ok(result) => result,
+            Err(error) => {
+                let _ = self
+                    .store
+                    .record_checkout_snapshot(&params.child_id, &params.turn_id, None, now)
+                    .await;
+                return Err(error);
+            }
+        };
         self.store
             .record_checkout_snapshot(
                 &params.child_id,
@@ -295,6 +328,24 @@ impl RemoteAgentsService {
                 .await
         };
         if still_running || still_unreturned {
+            if let (Some(sid), Some(_)) = (&checkout.session_id, &summary) {
+                let mut revert = BTreeMap::new();
+                revert.insert("checkout_released".to_owned(), None);
+                match self
+                    .attributes
+                    .patch(
+                        app,
+                        &SessionId(sid.clone()),
+                        CommandId(format!("checkout-released:keep:{}:{now}", params.child_id)),
+                        revert,
+                    )
+                    .await
+                {
+                    Ok(_) => {}
+                    Err(error) if error.code == ErrorCode::NotFound => {}
+                    Err(error) => return Err(error),
+                }
+            }
             let reason = if still_running {
                 "remote child is still running"
             } else {

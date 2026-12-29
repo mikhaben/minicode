@@ -48,15 +48,8 @@ impl RemoteAgentsService {
 
         let steered = match existing_op.as_deref() {
             Some("steer") => {
-                let send_ctx = CommandContext::system(CommandId(params.command_id.clone()), app);
-                self.sessions
-                    .command(
-                        SessionsSteer::NAME,
-                        json!({ "sessionId": session_id, "text": params.text }),
-                        send_ctx,
-                    )
-                    .await?;
-                true
+                self.steer_or_fallback_send(app, &checkout, &params, &session_id, now)
+                    .await?
             }
             Some("send") => {
                 let send_ctx =
@@ -102,71 +95,8 @@ impl RemoteAgentsService {
                     self.store
                         .set_send_op(&params.child_id, &params.command_id, "steer", now)
                         .await?;
-                    let send_ctx =
-                        CommandContext::system(CommandId(params.command_id.clone()), app);
-                    match self
-                        .sessions
-                        .command(
-                            SessionsSteer::NAME,
-                            json!({ "sessionId": session_id, "text": params.text }),
-                            send_ctx,
-                        )
-                        .await
-                    {
-                        Ok(_) => true,
-                        Err(error) if error.reason.as_deref() == Some("not_running") => {
-                            if let Some(after) = self
-                                .sessions
-                                .session(app, &SessionId(session_id.clone()))
-                                .await?
-                                && let Some((tid, tst)) = latest_turn_anchor(&after.session)
-                                && is_terminal_turn(tst)
-                                && checkout.last_turn_id.as_deref() != Some(tid.as_str())
-                            {
-                                let _ = self
-                                    .store
-                                    .delete_send_op(&params.child_id, &params.command_id)
-                                    .await;
-                                return Err(BackendError::new(
-                                    ErrorCode::Conflict,
-                                    format!(
-                                        "settled turn {tid} has not been snapshotted yet; snapshot before sending another turn"
-                                    ),
-                                )
-                                .with_reason("snapshot_pending"));
-                            }
-                            self.store
-                                .set_send_op(&params.child_id, &params.command_id, "send", now)
-                                .await?;
-                            let fallback_ctx = CommandContext::system(
-                                CommandId(format!("{}:send", params.command_id)),
-                                app,
-                            );
-                            if let Err(send_err) = self
-                                .sessions
-                                .command(
-                                    SessionsSend::NAME,
-                                    json!({ "sessionId": session_id, "text": params.text }),
-                                    fallback_ctx,
-                                )
-                                .await
-                            {
-                                let _ = self
-                                    .store
-                                    .delete_send_op(&params.child_id, &params.command_id)
-                                    .await;
-                                return Err(send_err);
-                            }
-                            false
-                        }
-                        Err(error) => {
-                            let _ = self
-                                .store
-                                .delete_send_op(&params.child_id, &params.command_id)
-                                .await;
-                            return Err(error);
-                        }
-                    }
+                    self.steer_or_fallback_send(app, &checkout, &params, &session_id, now)
+                        .await?
                 } else {
                     self.store
                         .set_send_op(&params.child_id, &params.command_id, "send", now)
@@ -203,6 +133,78 @@ impl RemoteAgentsService {
             session_id,
             steered,
         })
+    }
+
+    async fn steer_or_fallback_send(
+        &self,
+        app: minicode_protocol::AppId,
+        checkout: &crate::store::CheckoutRecord,
+        params: &RemoteAgentTurnSendParams,
+        session_id: &str,
+        now: i64,
+    ) -> Result<bool, BackendError> {
+        let send_ctx = CommandContext::system(CommandId(params.command_id.clone()), app);
+        match self
+            .sessions
+            .command(
+                SessionsSteer::NAME,
+                json!({ "sessionId": session_id, "text": params.text }),
+                send_ctx,
+            )
+            .await
+        {
+            Ok(_) => Ok(true),
+            Err(error) if error.reason.as_deref() == Some("not_running") => {
+                if let Some(after) = self
+                    .sessions
+                    .session(app, &SessionId(session_id.to_owned()))
+                    .await?
+                    && let Some((tid, tst)) = latest_turn_anchor(&after.session)
+                    && is_terminal_turn(tst)
+                    && checkout.last_turn_id.as_deref() != Some(tid.as_str())
+                {
+                    let _ = self
+                        .store
+                        .delete_send_op(&params.child_id, &params.command_id)
+                        .await;
+                    return Err(BackendError::new(
+                        ErrorCode::Conflict,
+                        format!(
+                            "settled turn {tid} has not been snapshotted yet; snapshot before sending another turn"
+                        ),
+                    )
+                    .with_reason("snapshot_pending"));
+                }
+                self.store
+                    .set_send_op(&params.child_id, &params.command_id, "send", now)
+                    .await?;
+                let fallback_ctx =
+                    CommandContext::system(CommandId(format!("{}:send", params.command_id)), app);
+                if let Err(send_err) = self
+                    .sessions
+                    .command(
+                        SessionsSend::NAME,
+                        json!({ "sessionId": session_id, "text": params.text }),
+                        fallback_ctx,
+                    )
+                    .await
+                {
+                    let _ = self
+                        .store
+                        .delete_send_op(&params.child_id, &params.command_id)
+                        .await;
+                    return Err(send_err);
+                }
+                Ok(false)
+            }
+            Err(error) => {
+                let _ = self
+                    .store
+                    .delete_send_op(&params.child_id, &params.command_id)
+                    .await;
+                Err(error)
+            }
+        }
     }
 
     pub async fn runner_turn_stop(

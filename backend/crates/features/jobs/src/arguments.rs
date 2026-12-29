@@ -35,6 +35,7 @@ pub struct PreparedInclude {
     pub bytes: u64,
     pub sha256: String,
     pub remote_rel: String,
+    pub is_dir: bool,
 }
 
 pub fn is_refused_env_name(name: &str) -> bool {
@@ -219,6 +220,7 @@ pub fn prepare_includes(
             bytes: archive_bytes,
             sha256,
             remote_rel: format!("{INCLUDES_DIR_NAME}/{name}/{file_name}"),
+            is_dir: meta.is_dir(),
         });
     }
 
@@ -356,7 +358,7 @@ pub fn rewrite_arguments(
     let mut refused = Vec::new();
     let mut prev_was_dash_c = false;
 
-    for arg in argv {
+    for (index, arg) in argv.iter().enumerate() {
         if prev_was_dash_c {
             prev_was_dash_c = false;
             let rewritten = rewrite_inline_text(
@@ -381,7 +383,7 @@ pub fn rewrite_arguments(
                 && !value.starts_with("~/")
                 && !value.starts_with('-')
                 && let Some(mapped) =
-                    map_include_path(&canon_cwd.join(value), includes, workspace_placeholder)
+                    map_relative_include(value, &canon_cwd, includes, workspace_placeholder)
             {
                 out.push(format!("{flag}={mapped}"));
                 continue;
@@ -403,7 +405,7 @@ pub fn rewrite_arguments(
                 && !value.starts_with("~/")
                 && !value.starts_with('-')
                 && let Some(mapped) =
-                    map_include_path(&canon_cwd.join(value), includes, workspace_placeholder)
+                    map_relative_include(value, &canon_cwd, includes, workspace_placeholder)
             {
                 out.push(format!("{name}={mapped}"));
                 continue;
@@ -418,6 +420,10 @@ pub fn rewrite_arguments(
                 &mut refused,
             );
             out.push(format!("{name}={rewritten_val}"));
+            continue;
+        }
+        if index == 0 && !arg.contains('/') {
+            out.push(arg.clone());
             continue;
         }
         if arg.starts_with('/') || arg.starts_with("~/") {
@@ -440,7 +446,7 @@ pub fn rewrite_arguments(
         if !arg.starts_with('-')
             && !includes.is_empty()
             && let Some(mapped) =
-                map_include_path(&canon_cwd.join(arg), includes, workspace_placeholder)
+                map_relative_include(arg, &canon_cwd, includes, workspace_placeholder)
         {
             out.push(mapped);
             continue;
@@ -490,6 +496,34 @@ fn is_allowed_system_path(path: &str) -> bool {
                 .strip_prefix(prefix)
                 .is_some_and(|rest| rest.starts_with('/'))
     })
+}
+
+fn map_relative_include(
+    raw: &str,
+    canon_cwd: &Path,
+    includes: &[PreparedInclude],
+    workspace_placeholder: &str,
+) -> Option<String> {
+    let has_slash = raw.contains('/');
+    let candidate = canon_cwd.join(raw);
+    let resolved = fs::canonicalize(&candidate).unwrap_or_else(|_| normalize_lexical(&candidate));
+    for inc in includes {
+        if !has_slash && inc.is_dir {
+            continue;
+        }
+        if let Ok(rel) = resolved.strip_prefix(&inc.local_path) {
+            return Some(if rel.as_os_str().is_empty() {
+                format!("{workspace_placeholder}/{}", inc.remote_rel)
+            } else {
+                format!(
+                    "{workspace_placeholder}/{}/{}",
+                    inc.remote_rel,
+                    rel.to_string_lossy()
+                )
+            });
+        }
+    }
+    None
 }
 
 fn map_include_path(
@@ -564,7 +598,9 @@ fn rewrite_inline_text(
             let rel_str = rel.to_string_lossy();
             if !rel_str.is_empty() {
                 result = replace_path_component(&result, &format!("./{rel_str}"), &target);
-                result = replace_path_component(&result, rel_str.as_ref(), &target);
+                if rel_str.contains('/') {
+                    result = replace_path_component(&result, rel_str.as_ref(), &target);
+                }
             }
         }
     }
@@ -724,210 +760,5 @@ fn io_failed(error: std::io::Error) -> BackendError {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn env_validation_refuses_unsent_inline_and_secret_names() {
-        let mut env = BTreeMap::new();
-        env.insert("RUSTFLAGS".to_owned(), "-Dwarnings".to_owned());
-        let err = validate_env(&env, &["FOO".to_owned()]).unwrap_err();
-        assert_eq!(err.reason.as_deref(), Some("env_not_sent"));
-        assert!(err.message.contains("--env FOO"));
-
-        env.insert("GITHUB_TOKEN".to_owned(), "abc".to_owned());
-        let err = validate_env(&env, &[]).unwrap_err();
-        assert_eq!(err.reason.as_deref(), Some("secret_env_refused"));
-        assert!(err.message.contains("GITHUB_TOKEN"));
-
-        let mut cli_env = BTreeMap::new();
-        cli_env.insert("MINICODE_CLI_TOKEN".to_owned(), "xyz".to_owned());
-        let err = validate_env(&cli_env, &[]).unwrap_err();
-        assert_eq!(err.reason.as_deref(), Some("secret_env_refused"));
-    }
-
-    #[test]
-    fn argument_rewriting_allows_system_paths_regexes_and_refuses_local_paths() {
-        let dir = tempfile::tempdir().unwrap();
-        let checkout = dir.path().join("repo");
-        fs::create_dir_all(&checkout).unwrap();
-        let sub = checkout.join("scripts/check.sh");
-        let argv = vec![
-            "/bin/zsh".to_owned(),
-            "-c".to_owned(),
-            "grep /foo/ README.md".to_owned(),
-            sub.display().to_string(),
-            "--filter=/bar/".to_owned(),
-        ];
-        let rewritten =
-            rewrite_arguments(&argv, &checkout, &checkout, &[], None, "$WORKSPACE").unwrap();
-        assert_eq!(rewritten[0], "/bin/zsh");
-        assert_eq!(rewritten[2], "grep /foo/ README.md");
-        assert_eq!(rewritten[3], "$WORKSPACE/scripts/check.sh");
-        assert_eq!(rewritten[4], "--filter=/bar/");
-
-        let bad_inline = vec![
-            "/bin/zsh".to_owned(),
-            "-c".to_owned(),
-            "cat /Users/alice/secret.txt".to_owned(),
-        ];
-        let err = rewrite_arguments(&bad_inline, &checkout, &checkout, &[], None, "$WORKSPACE")
-            .unwrap_err();
-        assert_eq!(err.reason.as_deref(), Some("local_paths"));
-
-        let bad_arg = vec!["cargo".to_owned(), "/var/custom/file".to_owned()];
-        let err =
-            rewrite_arguments(&bad_arg, &checkout, &checkout, &[], None, "$WORKSPACE").unwrap_err();
-        assert_eq!(err.reason.as_deref(), Some("local_paths"));
-
-        let sibling = dir.path().join("repo-old/a.txt");
-        let sibling_argv = vec![
-            "/bin/sh".to_owned(),
-            "-c".to_owned(),
-            format!("cat {}", sibling.display()),
-        ];
-        let err = rewrite_arguments(&sibling_argv, &checkout, &checkout, &[], None, "$WORKSPACE")
-            .unwrap_err();
-        assert_eq!(err.reason.as_deref(), Some("local_paths"));
-
-        let env_argv = vec![
-            format!("CONFIG={}", sub.display()),
-            "cargo".to_owned(),
-            "test".to_owned(),
-        ];
-        let rewritten =
-            rewrite_arguments(&env_argv, &checkout, &checkout, &[], None, "$WORKSPACE").unwrap();
-        assert_eq!(rewritten[0], "CONFIG=$WORKSPACE/scripts/check.sh");
-
-        let bad_env = vec!["CONFIG=/var/custom/file".to_owned(), "cargo".to_owned()];
-        let err =
-            rewrite_arguments(&bad_env, &checkout, &checkout, &[], None, "$WORKSPACE").unwrap_err();
-        assert_eq!(err.reason.as_deref(), Some("local_paths"));
-
-        let shell_ops = vec![
-            "/bin/sh".to_owned(),
-            "-c".to_owned(),
-            format!(
-                "cd {}&& make >{}/out.log",
-                checkout.display(),
-                checkout.display()
-            ),
-        ];
-        let rewritten =
-            rewrite_arguments(&shell_ops, &checkout, &checkout, &[], None, "$WORKSPACE").unwrap();
-        assert_eq!(rewritten[2], "cd $WORKSPACE&& make >$WORKSPACE/out.log");
-    }
-
-    #[test]
-    fn relative_includes_and_spaces_or_unicode_names_pack_and_rewrite() {
-        let dir = tempfile::tempdir().unwrap();
-        let checkout = dir.path().join("repo");
-        let staging = dir.path().join("staging");
-        let fixtures = checkout.join("fixtures");
-        fs::create_dir_all(&fixtures).unwrap();
-        fs::write(fixtures.join("data.bin"), b"abc").unwrap();
-        let spaced = checkout.join("test data café.json");
-        fs::write(&spaced, b"{}").unwrap();
-
-        let prepared = prepare_includes(
-            &["fixtures".to_owned(), "test data café.json".to_owned()],
-            &checkout,
-            None,
-            dir.path(),
-            &staging,
-        )
-        .unwrap();
-        assert_eq!(prepared[0].name, "inc-0");
-        assert_eq!(prepared[1].name, "inc-1");
-        assert_eq!(
-            prepared[1].remote_rel,
-            ".minicode-includes/inc-1/test data café.json"
-        );
-
-        let argv = vec![
-            "tool".to_owned(),
-            "fixtures/data.bin".to_owned(),
-            "--input=fixtures/data.bin".to_owned(),
-            "DATA=test data café.json".to_owned(),
-        ];
-        let rewritten =
-            rewrite_arguments(&argv, &checkout, &checkout, &prepared, None, "$WORKSPACE").unwrap();
-        assert_eq!(
-            rewritten[1],
-            "$WORKSPACE/.minicode-includes/inc-0/fixtures/data.bin"
-        );
-        assert_eq!(
-            rewritten[2],
-            "--input=$WORKSPACE/.minicode-includes/inc-0/fixtures/data.bin"
-        );
-        assert_eq!(
-            rewritten[3],
-            "DATA=$WORKSPACE/.minicode-includes/inc-1/test data café.json"
-        );
-    }
-
-    #[test]
-    fn prepare_includes_preserves_executable_bit() {
-        use std::os::unix::fs::PermissionsExt;
-
-        let dir = tempfile::tempdir().unwrap();
-        let checkout = dir.path().join("repo");
-        let staging = dir.path().join("staging");
-        let unpack = dir.path().join("unpack");
-        fs::create_dir_all(&checkout).unwrap();
-        let script = dir.path().join("run.sh");
-        fs::write(&script, "#!/bin/sh\nexit 0\n").unwrap();
-        fs::set_permissions(&script, fs::Permissions::from_mode(0o755)).unwrap();
-
-        let prepared = prepare_includes(
-            &[script.display().to_string()],
-            &checkout,
-            None,
-            dir.path(),
-            &staging,
-        )
-        .unwrap();
-        assert_eq!(prepared.len(), 1);
-        let archive = fs::File::open(&prepared[0].archive_path).unwrap();
-        let mut tar = tar::Archive::new(archive);
-        tar.unpack(&unpack).unwrap();
-        let mode = fs::metadata(unpack.join("run.sh"))
-            .unwrap()
-            .permissions()
-            .mode();
-        assert_ne!(mode & 0o111, 0, "expected executable bit to be preserved");
-    }
-
-    #[test]
-    fn prepare_includes_rejects_other_git_repo_and_secrets() {
-        let dir = tempfile::tempdir().unwrap();
-        let checkout = dir.path().join("repo");
-        let other = dir.path().join("other");
-        let staging = dir.path().join("staging");
-        fs::create_dir_all(&checkout).unwrap();
-        fs::create_dir_all(other.join(".git")).unwrap();
-        fs::write(other.join("data.txt"), "hello").unwrap();
-
-        let err = prepare_includes(
-            &[other.join("data.txt").display().to_string()],
-            &checkout,
-            None,
-            dir.path(),
-            &staging,
-        )
-        .unwrap_err();
-        assert_eq!(err.reason.as_deref(), Some("include_other_repo"));
-
-        let secret = checkout.join(".env.local");
-        fs::write(&secret, "SECRET=1").unwrap();
-        let err = prepare_includes(
-            &[secret.display().to_string()],
-            &checkout,
-            None,
-            dir.path(),
-            &staging,
-        )
-        .unwrap_err();
-        assert_eq!(err.reason.as_deref(), Some("secret_file_refused"));
-    }
-}
+#[path = "arguments_tests.rs"]
+mod tests;

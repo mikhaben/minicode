@@ -632,6 +632,11 @@ impl RemoteAgentsService {
             match step {
                 Ok(follow::DriverProgress::Done) | Err(DriverStepError::Shutdown) => return,
                 Ok(follow::DriverProgress::Continue) => continue,
+                Ok(follow::DriverProgress::Wait) => {
+                    if !follow::wait_wake_or_link(&wake, &mut link_rx, DRIVER_RETRY_BACKOFF).await {
+                        return;
+                    }
+                }
                 Err(DriverStepError::MachineRemoved(_)) => {
                     let now = self.clock.now_ms();
                     let reason = format!(

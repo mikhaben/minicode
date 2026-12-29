@@ -1,5 +1,5 @@
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::{Command, Stdio};
 use std::time::Duration;
 
@@ -8,8 +8,8 @@ use minicode_protocol::NoParams;
 use minicode_protocol::backend::BackendStatusTopic;
 use minicode_protocol::jobs::{
     JobFinishedParams, JobGetParams, JobOutcome, JobStartedParams, JobStatus, JobStopBy,
-    JobStopParams, JobsActiveParams, JobsActiveTopic, JobsFinished, JobsGet, JobsList,
-    JobsListParams, JobsStarted, JobsStop, JobsSubmit,
+    JobStopParams, JobsFinished, JobsGet, JobsList, JobsListParams, JobsStarted, JobsStop,
+    JobsSubmit,
 };
 use minicode_protocol::remote::{MachineIdParams, MachinesConnect, MachinesDisconnect};
 use minicode_protocol::settings::{SettingKey, SettingsSet, SettingsSetParams};
@@ -270,9 +270,9 @@ async fn forwarded_sigterm_cleans_up_descendant_worker_before_reporting_exit() {
         .unwrap();
 
     let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
-    let worker_pid: i32 = loop {
+    let worker_pid: u32 = loop {
         if let Ok(raw) = fs::read_to_string(&pid_file)
-            && let Ok(pid) = raw.trim().parse::<i32>()
+            && let Ok(pid) = raw.trim().parse::<u32>()
             && pid > 0
         {
             break pid;
@@ -295,7 +295,7 @@ async fn forwarded_sigterm_cleans_up_descendant_worker_before_reporting_exit() {
         Some(0),
         "wrapper must preserve root command's exit code"
     );
-    let alive = unsafe { libc::kill(worker_pid, 0) == 0 };
+    let alive = minicode_platform::process::started_at(worker_pid).is_some();
     assert!(
         !alive,
         "descendant worker pid {worker_pid} must be terminated before wrapper exits"
@@ -540,7 +540,7 @@ async fn paused_sweep_reconcile_preserves_concurrently_admitted_lease() {
     let mut opts = DaemonOptions::default();
     opts.env.push((
         "MINICODE_TEST_PAUSE".to_owned(),
-        "jobs.sweep.before_reconcile".to_owned(),
+        "jobs.sweep.before_reconcile,jobs.sweep.after_reconcile".to_owned(),
     ));
     let daemon = Daemon::start(opts);
     let client = daemon.connect().await;
@@ -579,7 +579,8 @@ async fn paused_sweep_reconcile_preserves_concurrently_admitted_lease() {
         .unwrap();
 
     release_pause(&daemon, "jobs.sweep.before_reconcile");
-    tokio::time::sleep(Duration::from_millis(200)).await;
+    wait_for_pause_reached(&daemon, "jobs.sweep.after_reconcile").await;
+    release_pause(&daemon, "jobs.sweep.after_reconcile");
 
     let mut status_sub = client
         .subscribe::<BackendStatusTopic>(NoParams {})
@@ -593,11 +594,4 @@ async fn paused_sweep_reconcile_preserves_concurrently_admitted_lease() {
         snap.running.total >= 1,
         "stale sweep must not drop the fence lease of a concurrently admitted job"
     );
-
-    let mut active_sub = client
-        .subscribe::<JobsActiveTopic>(JobsActiveParams { app: None })
-        .await
-        .unwrap();
-    let _ = active_sub.next().await;
-    let _ = PathBuf::from(&cwd);
 }

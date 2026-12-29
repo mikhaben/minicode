@@ -56,7 +56,7 @@ pub(super) const JOBS_USAGE: &str =
       --on <machine>         run on another connected machine
       --inline-env <NAME>    mark an inline environment variable for remote runs
       --env <NAME>           send an environment variable to a remote machine
-      --include <path>       include an ignored file or directory for a remote run
+      --include <path>       include an ignored file or folder for a remote run (write folders as ./folder)
       --collect <path>       collect an output file from a remote run
       --keep-remote          store collected files on the remote runner without copying them here
       --fresh                use a clean workspace on a remote machine

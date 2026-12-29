@@ -39,6 +39,13 @@ impl JobsService {
         let Some(log_dir) = self.job_log_dir(job_id) else {
             return;
         };
+        if warnings.is_empty() {
+            let _ = tokio::task::spawn_blocking(move || {
+                let _ = fs::remove_file(log_dir.join("missing-files.json"));
+            })
+            .await;
+            return;
+        }
         let encoded = match serde_json::to_string(warnings) {
             Ok(encoded) => encoded,
             Err(_) => return,

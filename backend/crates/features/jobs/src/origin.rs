@@ -1,5 +1,9 @@
 mod files;
 mod follow;
+#[cfg(test)]
+mod tests;
+
+pub(crate) use self::follow::is_log_complete;
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -21,7 +25,8 @@ use serde_json::json;
 use tokio::sync::Notify;
 
 use self::follow::{
-    LogDrainResult, classify_transfer_error, pause_if_armed, wait_for_wake_or_link,
+    LOG_STILL_ARRIVING_WARNING, LogDrainResult, classify_transfer_error, pause_if_armed,
+    wait_for_wake_or_link,
 };
 use crate::arguments::{prepare_includes, rewrite_arguments, validate_env, workspace_key};
 use crate::files::validate_collect_patterns;
@@ -560,7 +565,11 @@ impl JobsService {
             .await?;
 
         if let JobState::Ended { outcome, .. } = &job.state {
-            self.finalize_origin_post_end(job, env_id, outcome.clone(), false, false)
+            let skip_remote = matches!(
+                outcome,
+                JobOutcome::NotStarted { .. } | JobOutcome::Lost { .. }
+            );
+            self.finalize_origin_post_end(job, env_id, outcome.clone(), skip_remote, skip_remote)
                 .await?;
             return Ok(OriginProgress::Complete);
         }
@@ -583,9 +592,7 @@ impl JobsService {
                         true
                     }
                     LogDrainResult::TimedOut => {
-                        runner_warnings.push(
-                            "remote log still arriving; check job log again shortly".to_owned(),
-                        );
+                        runner_warnings.push(LOG_STILL_ARRIVING_WARNING.to_owned());
                         false
                     }
                     LogDrainResult::Cut => {

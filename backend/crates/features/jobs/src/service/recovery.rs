@@ -201,6 +201,14 @@ impl JobsService {
         if pruned {
             self.sync_awake_guard(&mut live);
         }
+        drop(live);
+        drop(_sched);
+        if minicode_kernel::testing::pause_armed("jobs.sweep.after_reconcile") {
+            let _ = tokio::task::spawn_blocking(|| {
+                minicode_kernel::testing::pause("jobs.sweep.after_reconcile")
+            })
+            .await;
+        }
         Ok(pruned)
     }
 

@@ -26,6 +26,7 @@ use super::{RunnerManifest, WORKSPACE_PLACEHOLDER, io_failed, sanitize_part};
 use crate::arguments::workspace_key;
 use crate::files::{collect_outputs, read_file_chunk};
 use crate::log::JobLog;
+use crate::origin::is_log_complete;
 use crate::policy::LOG_TAIL_CAP_BYTES;
 use crate::service::{Caller, JobsService};
 use crate::store::{JobRecord, JobState};
@@ -116,19 +117,19 @@ impl TopicStream for LogStream {
 
 impl LogStream {
     async fn read_next(&mut self) -> Option<JobLogChunk> {
-        let ended = self
+        let complete = self
             .service
             .store
             .get(&self.job_id)
             .await
             .ok()
             .flatten()
-            .is_some_and(|job| matches!(job.state, JobState::Ended { .. }));
+            .is_some_and(|job| is_log_complete(&job));
         let log_dir = self.service.job_log_dir(&self.job_id)?;
         let log = JobLog::open(log_dir).ok()?;
         let slice = log.read_from(self.cursor, LOG_STREAM_CHUNK_BYTES).ok()?;
         let next_cursor = slice.offset + slice.bytes.len() as u64;
-        let eof = ended && next_cursor >= slice.total_bytes;
+        let eof = complete && next_cursor >= slice.total_bytes;
         if slice.bytes.is_empty() && slice.dropped_before == 0 && !eof {
             return None;
         }
@@ -150,8 +151,8 @@ impl JobsService {
     ) -> Result<(TopicItem, Box<dyn TopicStream>), BackendError> {
         let caller = self.resolve_caller(ctx, params.app.as_ref())?;
         let job = self.require_visible_job(&caller, &params.job_id).await?;
-        let mut ended = matches!(job.state, JobState::Ended { .. });
-        let rx = if ended {
+        let mut complete = is_log_complete(&job);
+        let rx = if complete {
             let (tx, rx) = broadcast::channel(1);
             drop(tx);
             rx
@@ -164,9 +165,9 @@ impl JobsService {
                     .subscribe()
             };
             if let Ok(Some(fresh)) = self.store.get(&job.id).await
-                && matches!(fresh.state, JobState::Ended { .. })
+                && is_log_complete(&fresh)
             {
-                ended = true;
+                complete = true;
                 let mut live = self.live.lock().await;
                 if let Some(tx) = live.log_notifiers.remove(&job.id) {
                     let _ = tx.send(u64::MAX);
@@ -180,7 +181,7 @@ impl JobsService {
                 .read_from(params.offset, LOG_STREAM_CHUNK_BYTES)
                 .map_err(io_failed)?;
             let next_cursor = slice.offset + slice.bytes.len() as u64;
-            let eof = ended && next_cursor >= slice.total_bytes;
+            let eof = complete && next_cursor >= slice.total_bytes;
             (
                 JobLogChunk {
                     offset: slice.offset,
@@ -196,7 +197,7 @@ impl JobsService {
                     offset: params.offset,
                     dropped_before: 0,
                     data_base64: String::new(),
-                    eof: ended,
+                    eof: complete,
                 },
                 params.offset,
             )

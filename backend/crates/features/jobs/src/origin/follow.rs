@@ -12,8 +12,9 @@ use minicode_kernel::error::{BackendError, ErrorCode};
 use minicode_kernel::testing;
 use minicode_protocol::jobs::{
     Job, JobAckParams, JobFilesListParams, JobFilesListResult, JobFollowEvent, JobFollowParams,
-    JobLogChunk, JobLogParams, JobOutcome, JobSourcePutParams, JobSourcePutResult, JobStatus,
-    JobStopParams, JobsAck, JobsFilesList, JobsFollowTopic, JobsLogTopic, JobsSourcePut, JobsStop,
+    JobLogChunk, JobLogParams, JobOutcome, JobRole, JobSourcePutParams, JobSourcePutResult,
+    JobStatus, JobStopParams, JobsAck, JobsFilesList, JobsFollowTopic, JobsLogTopic, JobsSourcePut,
+    JobsStop,
 };
 use minicode_protocol::{Method, Topic};
 use serde_json::json;
@@ -25,7 +26,7 @@ use crate::log::JobLog;
 use crate::policy::UPLOAD_CHUNK_BYTES;
 use crate::ports::JobResultNotice;
 use crate::service::JobsService;
-use crate::store::JobRecord;
+use crate::store::{JobRecord, JobState};
 
 fn drain_log_timeout() -> Duration {
     #[cfg(test)]
@@ -35,6 +36,26 @@ fn drain_log_timeout() -> Duration {
     #[cfg(not(test))]
     {
         Duration::from_secs(2)
+    }
+}
+
+pub(super) const LOG_STILL_ARRIVING_WARNING: &str =
+    "remote log still arriving; check job log again shortly";
+
+pub(crate) fn is_log_complete(job: &JobRecord) -> bool {
+    match &job.state {
+        JobState::Ended { outcome, .. } => {
+            if job.role != JobRole::Origin {
+                true
+            } else {
+                job.acknowledged
+                    || matches!(
+                        outcome,
+                        JobOutcome::NotStarted { .. } | JobOutcome::Lost { .. }
+                    )
+            }
+        }
+        _ => false,
     }
 }
 
@@ -564,10 +585,8 @@ impl JobsService {
                     live.followers.remove(&job.id);
                 }
             }
-            if log_complete || skip_remote_calls {
-                if let Some(tx) = live.log_notifiers.remove(&job.id) {
-                    let _ = tx.send(u64::MAX);
-                }
+            if skip_remote_calls && let Some(tx) = live.log_notifiers.remove(&job.id) {
+                let _ = tx.send(u64::MAX);
             }
         }
         self.publish_active().await?;
@@ -621,13 +640,20 @@ impl JobsService {
             if !skip_remote_ack && !log_already_complete {
                 match self.drain_remote_log_once(env_id, job).await? {
                     LogDrainResult::Eof => {
-                        let mut live = self.live.lock().await;
-                        if let Some(tx) = live.log_notifiers.remove(&job.id) {
-                            let _ = tx.send(u64::MAX);
+                        let mut warnings = self.file_warnings_for(job);
+                        let before = warnings.len();
+                        warnings.retain(|w| w != LOG_STILL_ARRIVING_WARNING);
+                        if warnings.len() != before {
+                            let _ = self
+                                .store
+                                .update_file_warnings(&job.id, warnings.clone(), now)
+                                .await;
+                            self.write_file_warnings(&job.id, &warnings).await;
                         }
                     }
                     LogDrainResult::Gone(why) => {
                         let mut warnings = self.file_warnings_for(job);
+                        warnings.retain(|w| w != LOG_STILL_ARRIVING_WARNING);
                         warnings.push(format!("remote log incomplete: {why}"));
                         let capped = crate::policy::cap_file_warnings(&warnings);
                         let _ = self
@@ -635,10 +661,6 @@ impl JobsService {
                             .update_file_warnings(&job.id, capped.clone(), now)
                             .await;
                         self.write_file_warnings(&job.id, &capped).await;
-                        let mut live = self.live.lock().await;
-                        if let Some(tx) = live.log_notifiers.remove(&job.id) {
-                            let _ = tx.send(u64::MAX);
-                        }
                     }
                     LogDrainResult::TimedOut | LogDrainResult::Cut => {
                         return Err(BackendError::new(
@@ -680,6 +702,10 @@ impl JobsService {
             }
             let pruned = self.store.mark_acknowledged(&job.id, now).await?;
             self.remove_pruned_artifacts(&pruned);
+            let mut live = self.live.lock().await;
+            if let Some(tx) = live.log_notifiers.remove(&job.id) {
+                let _ = tx.send(u64::MAX);
+            }
         }
         self.cleanup_origin_staging(&job.id);
         Ok(())
@@ -744,250 +770,5 @@ async fn next_opt_stream(
     match stream {
         Some(s) => s.next().await,
         None => std::future::pending().await,
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use std::sync::atomic::{AtomicUsize, Ordering};
-
-    use futures::FutureExt;
-    use futures::future::BoxFuture;
-    use minicode_kernel::Clock;
-    use minicode_platform::store::{ModuleSchema, Store};
-    use minicode_protocol::AppId;
-    use minicode_protocol::jobs::{JobOutcome, JobRole, JobStatus};
-    use minicode_runtime::WorkFence;
-    use minicode_runtime::settings::{KnownIds, SettingsService};
-    use serde_json::{Value, json};
-    use tokio_util::sync::CancellationToken;
-
-    use super::*;
-    use crate::ports::{
-        JobResultNotice, RemoteLinks, RemoteMachineRef, RemoteTopicStream, ResultDelivery,
-    };
-    use crate::service::{JobsDeps, JobsPorts};
-    use crate::store::{JobState, JobStore, NewJob};
-
-    struct ScriptedLogRemote {
-        ack_calls: Arc<AtomicUsize>,
-        log_mode: Arc<AtomicUsize>,
-    }
-
-    impl RemoteLinks for ScriptedLogRemote {
-        fn local_environment_id(&self) -> String {
-            "env-origin".to_owned()
-        }
-
-        fn idle_machines(&self, _: &[String]) -> Vec<String> {
-            Vec::new()
-        }
-
-        fn resolve_machine<'a>(
-            &'a self,
-            _: &'a str,
-        ) -> BoxFuture<'a, Result<RemoteMachineRef, BackendError>> {
-            async { Err(BackendError::new(ErrorCode::NotFound, "unused")) }.boxed()
-        }
-
-        fn call<'a>(
-            &'a self,
-            _: &'a str,
-            _: AppId,
-            method: &'a str,
-            _: Value,
-        ) -> BoxFuture<'a, Result<Value, BackendError>> {
-            let ack_calls = Arc::clone(&self.ack_calls);
-            let method = method.to_owned();
-            async move {
-                if method == JobsAck::NAME {
-                    ack_calls.fetch_add(1, Ordering::SeqCst);
-                    return Ok(json!({ "ok": true }));
-                }
-                Ok(json!({ "files": [] }))
-            }
-            .boxed()
-        }
-
-        fn subscribe<'a>(
-            &'a self,
-            _: &'a str,
-            _: AppId,
-            _: &'a str,
-            _: Value,
-        ) -> BoxFuture<'a, Result<RemoteTopicStream, BackendError>> {
-            let mode = self.log_mode.load(Ordering::SeqCst);
-            async move {
-                if mode == 0 {
-                    let s = futures::stream::once(async {
-                        json!({
-                            "offset": 0,
-                            "droppedBefore": 0,
-                            "dataBase64": BASE64.encode(b"part1\n"),
-                            "eof": false,
-                            "totalBytes": 6
-                        })
-                    })
-                    .chain(futures::stream::pending());
-                    Ok(Box::pin(s) as RemoteTopicStream)
-                } else {
-                    Err(BackendError::new(ErrorCode::NotFound, "runner log removed"))
-                }
-            }
-            .boxed()
-        }
-    }
-
-    struct CaptureDelivery(Arc<std::sync::Mutex<Vec<Vec<String>>>>);
-
-    impl ResultDelivery for CaptureDelivery {
-        fn job_ended<'a>(
-            &'a self,
-            notice: JobResultNotice<'a>,
-        ) -> BoxFuture<'a, Result<(), BackendError>> {
-            let warnings = notice.missing_files.to_vec();
-            let store = Arc::clone(&self.0);
-            async move {
-                store.lock().unwrap().push(warnings);
-                Ok(())
-            }
-            .boxed()
-        }
-    }
-
-    #[tokio::test]
-    async fn incomplete_log_delivers_outcome_without_acking_until_gone_or_eof() {
-        let dir = tempfile::tempdir().unwrap();
-        let db = dir.path().join("jobs.db");
-        let schemas = [
-            ModuleSchema {
-                id: "backend",
-                schema: minicode_runtime::backend::SCHEMA,
-                migrations: &[],
-            },
-            ModuleSchema {
-                id: "settings",
-                schema: minicode_runtime::settings::SCHEMA,
-                migrations: &[],
-            },
-            ModuleSchema {
-                id: "jobs",
-                schema: include_str!("../schema.sql"),
-                migrations: &[],
-            },
-        ];
-        let store = Store::open(&db, &schemas).unwrap();
-        let clock = Clock::system();
-        let settings = SettingsService::new(store.clone(), clock.clone(), KnownIds::default());
-        let fence = WorkFence::open(store.clone()).await.unwrap();
-        let ack_calls = Arc::new(AtomicUsize::new(0));
-        let log_mode = Arc::new(AtomicUsize::new(0));
-        let delivered = Arc::new(std::sync::Mutex::new(Vec::new()));
-        let mut ports = JobsPorts::default();
-        ports.remote = Arc::new(ScriptedLogRemote {
-            ack_calls: Arc::clone(&ack_calls),
-            log_mode: Arc::clone(&log_mode),
-        });
-        ports.delivery = Arc::new(CaptureDelivery(Arc::clone(&delivered)));
-        let service = JobsService::new(JobsDeps {
-            store: JobStore::new(store),
-            settings,
-            fence,
-            clock,
-            ports,
-            runtime: None,
-            stop: CancellationToken::new(),
-        });
-        let now = service.clock.now_ms();
-        let _ = service
-            .store
-            .insert_or_match(NewJob {
-                id: "h11-job".to_owned(),
-                role: JobRole::Origin,
-                app: AppId::MINICODE,
-                machine_id: Some("env-runner".to_owned()),
-                machine_name: Some("box".to_owned()),
-                origin_env: Some("env-origin".to_owned()),
-                session_id: Some("sess-1".to_owned()),
-                project_id: Some("proj-1".to_owned()),
-                cwd: "/tmp/repo".to_owned(),
-                rel_dir: None,
-                title: "h11 test".to_owned(),
-                command: None,
-                locks: vec![],
-                timeout_ms: None,
-                max_wait_ms: None,
-                commit_sha: Some("abc123".to_owned()),
-                base_commit: None,
-                initial_state: JobState::Running {
-                    queued_at: now,
-                    started_at: now,
-                    process: None,
-                },
-                owner: None,
-                transfer_manifest: None,
-                detached: true,
-                acknowledged: false,
-                delivered: false,
-                request_fingerprint: "fp-h11".to_owned(),
-                created_at: now,
-            })
-            .await
-            .unwrap();
-        let job = service.store.get("h11-job").await.unwrap().unwrap();
-        assert!(matches!(
-            service
-                .drain_remote_log_once("env-runner", &job)
-                .await
-                .unwrap(),
-            LogDrainResult::TimedOut
-        ));
-
-        let res = service
-            .finish_origin_ended(
-                &job,
-                "env-runner",
-                JobOutcome::Exited { code: 0 },
-                Vec::new(),
-                vec!["remote log still arriving; check job log again shortly".to_owned()],
-                false,
-                false,
-            )
-            .await;
-        assert!(
-            res.is_err(),
-            "post-end ack must not succeed while log drain timed out before EOF"
-        );
-        assert_eq!(ack_calls.load(Ordering::SeqCst), 0);
-        let stored = service.store.get("h11-job").await.unwrap().unwrap();
-        assert_eq!(stored.state.status(), JobStatus::Ended);
-        assert!(stored.delivered, "command outcome must not be delayed");
-        assert!(!stored.acknowledged, "runner must not be acknowledged yet");
-        assert!(
-            delivered.lock().unwrap()[0]
-                .iter()
-                .any(|w| w.contains("still arriving"))
-        );
-
-        log_mode.store(1, Ordering::SeqCst);
-        service
-            .finalize_origin_post_end(
-                &stored,
-                "env-runner",
-                JobOutcome::Exited { code: 0 },
-                false,
-                false,
-            )
-            .await
-            .unwrap();
-        assert_eq!(ack_calls.load(Ordering::SeqCst), 1);
-        let after = service.store.get("h11-job").await.unwrap().unwrap();
-        assert!(after.acknowledged);
-        assert!(
-            after
-                .file_warnings
-                .iter()
-                .any(|w| w.contains("remote log incomplete"))
-        );
     }
 }

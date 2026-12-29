@@ -607,6 +607,39 @@ impl RemoteAgentsStore {
             .map_err(store_err)
     }
 
+    pub async fn record_silent_return(
+        &self,
+        child_id: &str,
+        returned_commit: Option<&str>,
+        return_branch: Option<&str>,
+        return_branch_tip: Option<&str>,
+        last_error: Option<&str>,
+        now: i64,
+    ) -> Result<(), BackendError> {
+        let id = child_id.to_owned();
+        let commit = returned_commit.map(str::to_owned);
+        let branch = return_branch.map(str::to_owned);
+        let tip = return_branch_tip.map(str::to_owned);
+        let err = last_error.map(str::to_owned);
+        self.store
+            .write(move |tx| {
+                tx.execute(
+                    "UPDATE remote_agent_links
+                     SET last_returned_commit = COALESCE(?2, last_returned_commit),
+                         return_branch = COALESCE(?3, return_branch),
+                         return_branch_tip = COALESCE(?4, return_branch_tip),
+                         pending_branch_name = NULL,
+                         last_error = ?5,
+                         updated_at = ?6
+                     WHERE child_id = ?1",
+                    params![id, commit, branch, tip, err, now],
+                )?;
+                Ok(())
+            })
+            .await
+            .map_err(store_err)
+    }
+
     pub async fn enqueue_child_message_with_writer(
         &self,
         writer: std::sync::Arc<dyn RemoteOutcomeWriter>,

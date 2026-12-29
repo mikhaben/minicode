@@ -735,3 +735,97 @@ async fn passive_send_to_idle_remote_child_is_refused_without_waking_it() {
 
     release(&flow, HELD_TURNS[0]);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn hard_snapshot_failure_once_does_not_loop_and_runs_queued_followup_once() {
+    let runner_fake = Fake::claude(&["flow/turn.jsonl", "flow/turn.jsonl"]);
+    let mut runner_opts = runner_fake.options();
+    runner_opts.env.push((
+        "MINICODE_TEST_FAULT".to_owned(),
+        "remote_agents.runner.fail_snapshot_once".to_owned(),
+    ));
+    let runner = Daemon::start(runner_opts);
+    let runner_cli = runner.connect().await;
+    let runner_env = runner_cli.welcome().environment_id.clone();
+    enable_remote_agents(&runner_cli, 1).await;
+
+    let (_tools, flow) = bridged_flow(
+        &runner,
+        &runner_env,
+        &["agents/operator.jsonl"],
+        &[("MINICODE_TEST_PAUSE", HELD_TURNS[0])],
+    );
+    let origin_cli = flow.daemon.connect().await;
+    until_connected(&origin_cli).await;
+    let project = flow.open_project(&origin_cli).await;
+    allow_project(&origin_cli, &project.id, &runner_env).await;
+    let (_sid, env) = start_held_session(
+        &flow,
+        &origin_cli,
+        &project,
+        "fullAccess",
+        "create-snap-fail-once",
+        0,
+    )
+    .await;
+
+    let (ok, started, stderr) = run_agent_cli_json(
+        &flow,
+        &env,
+        &["sessions", "start", "--on", "box", "--prompt", "turn 1"],
+    );
+    assert!(ok, "{stderr}");
+    let child_id = started["sessionId"].as_str().unwrap().to_owned();
+    let after_first =
+        wait_for_link_state(&origin_cli, &child_id, |s| s == RemoteChildState::Idle).await;
+    assert!(
+        after_first
+            .last_error
+            .as_deref()
+            .unwrap_or("")
+            .contains("simulated hard snapshot failure"),
+        "hard snapshot failure must be recorded on the link: {:?}",
+        after_first.last_error
+    );
+    let first_turn_id = after_first.last_observed_turn.clone();
+
+    let (ok_send, _, stderr_send) = run_agent_cli_json(
+        &flow,
+        &env,
+        &[
+            "sessions",
+            "send",
+            "--to",
+            &child_id,
+            "--mode",
+            "queue",
+            "--prompt",
+            "turn 2 after hard failure",
+        ],
+    );
+    assert!(ok_send, "{stderr_send}");
+
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(15);
+    loop {
+        if runner_fake.starts().len() >= 2 {
+            let link =
+                wait_for_link_state(&origin_cli, &child_id, |s| s == RemoteChildState::Idle).await;
+            if link.last_observed_turn != first_turn_id {
+                break;
+            }
+        }
+        assert!(
+            tokio::time::Instant::now() < deadline,
+            "queued follow-up after hard snapshot failure must run and settle (starts={})",
+            runner_fake.starts().len()
+        );
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    assert_eq!(
+        runner_fake.starts().len(),
+        2,
+        "queued follow-up must run exactly once"
+    );
+
+    release(&flow, HELD_TURNS[0]);
+}

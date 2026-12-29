@@ -25,7 +25,13 @@ use crate::turn::{is_terminal_turn, latest_turn_anchor};
 
 pub(super) enum DriverProgress {
     Continue,
+    Wait,
     Done,
+}
+
+enum OutboxFlush {
+    Ok,
+    SnapshotPending,
 }
 
 pub(super) enum CollectOutcome {
@@ -44,7 +50,12 @@ impl RemoteAgentsService {
             return Ok(DriverProgress::Done);
         };
 
-        self.flush_outbox(link, remote_sid, false).await?;
+        if matches!(
+            self.flush_outbox(link, remote_sid, false).await?,
+            OutboxFlush::SnapshotPending
+        ) {
+            return Ok(DriverProgress::Wait);
+        }
 
         let mut stream = match self
             .remote
@@ -85,8 +96,12 @@ impl RemoteAgentsService {
                     }
                     let current = latest.as_ref().unwrap_or(link);
                     let allow_send = reconciled_initial && !has_uncollected_terminal_turn(known.as_ref(), current);
-                    if !self.flush_outbox(current, remote_sid, allow_send).await? {
-                        return Ok(DriverProgress::Continue);
+                    if matches!(
+                        self.flush_outbox(current, remote_sid, allow_send).await?,
+                        OutboxFlush::SnapshotPending
+                    ) {
+                        self.reconcile_snapshot_pending(current, known.as_ref()).await?;
+                        return Ok(DriverProgress::Wait);
                     }
                 }
                 changed = wait_link_change(link_rx) => {
@@ -236,8 +251,12 @@ impl RemoteAgentsService {
                         }
                         if !reconciled_initial {
                             reconciled_initial = true;
-                            if !self.flush_outbox(&current, remote_sid, true).await? {
-                                return Ok(DriverProgress::Continue);
+                            if matches!(
+                                self.flush_outbox(&current, remote_sid, true).await?,
+                                OutboxFlush::SnapshotPending
+                            ) {
+                                self.reconcile_snapshot_pending(&current, known.as_ref()).await?;
+                                return Ok(DriverProgress::Wait);
                             }
                         }
                         continue;
@@ -268,13 +287,21 @@ impl RemoteAgentsService {
                         if fresh.state == RemoteChildState::Archiving {
                             return Ok(DriverProgress::Continue);
                         }
-                        if !self.flush_outbox(&fresh, remote_sid, true).await? {
-                            return Ok(DriverProgress::Continue);
+                        if matches!(
+                            self.flush_outbox(&fresh, remote_sid, true).await?,
+                            OutboxFlush::SnapshotPending
+                        ) {
+                            self.reconcile_snapshot_pending(&fresh, known.as_ref()).await?;
+                            return Ok(DriverProgress::Wait);
                         }
                     } else if !reconciled_initial {
                         reconciled_initial = true;
-                        if !self.flush_outbox(&current, remote_sid, true).await? {
-                            return Ok(DriverProgress::Continue);
+                        if matches!(
+                            self.flush_outbox(&current, remote_sid, true).await?,
+                            OutboxFlush::SnapshotPending
+                        ) {
+                            self.reconcile_snapshot_pending(&current, known.as_ref()).await?;
+                            return Ok(DriverProgress::Wait);
                         }
                     }
                 }
@@ -305,10 +332,108 @@ impl RemoteAgentsService {
                         }
                     }
                     let allow_send = reconciled_initial && !has_uncollected_terminal_turn(known.as_ref(), &current);
-                    if !self.flush_outbox(&current, remote_sid, allow_send).await? {
-                        return Ok(DriverProgress::Continue);
+                    if matches!(
+                        self.flush_outbox(&current, remote_sid, allow_send).await?,
+                        OutboxFlush::SnapshotPending
+                    ) {
+                        self.reconcile_snapshot_pending(&current, known.as_ref()).await?;
+                        return Ok(DriverProgress::Wait);
                     }
                 }
+            }
+        }
+    }
+
+    async fn reconcile_snapshot_pending(
+        &self,
+        link: &LinkRecord,
+        known: Option<&HostSession>,
+    ) -> Result<(), DriverStepError> {
+        let Some(host) = known else {
+            return Ok(());
+        };
+        let Some((turn_id, turn_state)) = latest_turn_anchor(&host.session) else {
+            return Ok(());
+        };
+        if !is_terminal_turn(turn_state) {
+            return Ok(());
+        }
+        if link.last_observed_turn.as_deref() != Some(turn_id.as_str()) {
+            let _ = self
+                .collect_and_deliver_turn(link, host, &turn_id, turn_state)
+                .await?;
+            return Ok(());
+        }
+        let mut have = vec![link.start_commit.clone()];
+        if let Some(prev) = &link.last_returned_commit {
+            have.push(prev.clone());
+        }
+        let now = self.clock.now_ms();
+        match self
+            .remote
+            .call(
+                &link.remote_env,
+                link.app,
+                RemoteAgentsSnapshot::NAME,
+                json!(RemoteAgentSnapshotParams {
+                    app: Some(link.app),
+                    child_id: link.child_id.clone(),
+                    turn_id: turn_id.clone(),
+                    start_commit: link.start_commit.clone(),
+                    have,
+                }),
+            )
+            .await
+        {
+            Err(error) if is_machine_removed(&error) => Err(DriverStepError::MachineRemoved(error)),
+            Err(error) if is_link_failure(&error) => Err(DriverStepError::Transient(error)),
+            Err(_) => Ok(()),
+            Ok(snap_val) => {
+                let snap: RemoteAgentSnapshotResult =
+                    serde_json::from_value(snap_val).map_err(|e| {
+                        BackendError::new(
+                            ErrorCode::Internal,
+                            format!("cannot decode remoteAgents.snapshot: {e}"),
+                        )
+                    })?;
+                let remote_wt = snap
+                    .worktree_path
+                    .as_deref()
+                    .unwrap_or("the remote worktree");
+                let (returned_commit, branch_used, tip_used, last_error) = match snap.status {
+                    RemoteSnapshotStatus::NoChanges => {
+                        let (ret, br, tip, err, _) =
+                            self.handle_no_change_snapshot(link, &snap, now).await;
+                        (ret, br, tip, err)
+                    }
+                    RemoteSnapshotStatus::Ready | RemoteSnapshotStatus::Unknown => {
+                        let (ret, br, tip, err, _) = self
+                            .fetch_and_apply_return(link, &turn_id, &snap, remote_wt, now)
+                            .await?;
+                        (ret, br, tip, err)
+                    }
+                    RemoteSnapshotStatus::Refused => (
+                        None,
+                        None,
+                        None,
+                        Some(
+                            snap.message
+                                .or(snap.reason)
+                                .unwrap_or_else(|| "changes were refused".to_owned()),
+                        ),
+                    ),
+                };
+                self.store
+                    .record_silent_return(
+                        &link.child_id,
+                        returned_commit.as_deref(),
+                        branch_used.as_deref(),
+                        tip_used.as_deref(),
+                        last_error.as_deref(),
+                        now,
+                    )
+                    .await?;
+                Ok(())
             }
         }
     }
@@ -318,7 +443,7 @@ impl RemoteAgentsService {
         link: &LinkRecord,
         remote_sid: &str,
         allow_send: bool,
-    ) -> Result<bool, DriverStepError> {
+    ) -> Result<OutboxFlush, DriverStepError> {
         let items = self.store.pending_outbox(&link.child_id).await?;
         for item in items {
             let now = self.clock.now_ms();
@@ -394,7 +519,7 @@ impl RemoteAgentsService {
                             return Err(DriverStepError::MachineRemoved(error));
                         }
                         Err(error) if error.reason.as_deref() == Some("snapshot_pending") => {
-                            return Ok(false);
+                            return Ok(OutboxFlush::SnapshotPending);
                         }
                         Err(error)
                             if !item.steer
@@ -450,7 +575,7 @@ impl RemoteAgentsService {
                 }
             }
         }
-        Ok(true)
+        Ok(OutboxFlush::Ok)
     }
 
     async fn handle_runner_session_deleted(
