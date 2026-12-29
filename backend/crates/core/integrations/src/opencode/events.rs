@@ -188,6 +188,7 @@ pub(crate) struct Stream {
     reported_execution: Vec<String>,
     execution_reported: bool,
     execution_known: bool,
+    gap: u64,
     natives: BTreeMap<String, NativeChild>,
     native_requests: BTreeMap<String, NativeRequest>,
     native_sent: HashMap<String, NativeAgentObservation>,
@@ -222,6 +223,7 @@ impl Stream {
             reported_execution: Vec::new(),
             execution_reported: false,
             execution_known: true,
+            gap: 0,
             natives: BTreeMap::new(),
             native_requests: BTreeMap::new(),
             native_sent: HashMap::new(),
@@ -427,6 +429,12 @@ impl Stream {
     }
 
     pub(crate) fn execution_recovered(&mut self, descendants: &[String], out: &mut Out) {
+        for (child, native) in &mut self.natives {
+            if !native.state.live() && !descendants.contains(child) {
+                native.continuous = true;
+            }
+        }
+        self.sync_native(out);
         let untracked = descendants.iter().any(|session| {
             !self.subagents.contains_key(session) && self.native_owner(session).is_none()
         });
@@ -673,8 +681,12 @@ impl Stream {
 
     pub(crate) fn execution_disconnected(&mut self, out: &mut Out) {
         self.execution_known = false;
-        for native in self.natives.values_mut() {
-            native.continuous = false;
+        self.gap += 1;
+        if self.native_profile == NativeControlProfile::DirectConversation {
+            for native in self.natives.values_mut() {
+                native.continuous = false;
+            }
+            self.sync_native(out);
         }
         out.signals.push(HarnessSignal::ExecutionState {
             running: self.reported_execution.clone(),

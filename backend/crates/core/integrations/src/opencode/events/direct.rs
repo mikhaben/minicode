@@ -19,6 +19,67 @@ impl Stream {
         self.natives.get(child).map(|native| native.key.clone())
     }
 
+    pub(crate) fn disconnected_children(&self, active: &[String]) -> Vec<String> {
+        active
+            .iter()
+            .filter(|child| {
+                self.natives
+                    .get(*child)
+                    .is_some_and(|native| !native.continuous)
+            })
+            .cloned()
+            .collect()
+    }
+
+    pub(crate) fn recover_child(&mut self, child: &str, start: Option<u64>, out: &mut Out) {
+        let Some(native) = self
+            .natives
+            .get_mut(child)
+            .filter(|native| !native.continuous)
+        else {
+            return;
+        };
+        let key = match start {
+            Some(seq) if native.started.is_none_or(|last| seq > last) => {
+                native.started = Some(seq);
+                native.continuous = true;
+                format!("{child}:execution:{seq}")
+            }
+            Some(seq)
+                if native.started == Some(seq)
+                    && native.state.live()
+                    && (native.key == native.call
+                        || native.key == format!("{child}:execution:{seq}")) =>
+            {
+                native.continuous = true;
+                native.key.clone()
+            }
+            _ => format!("{child}:unverified:{}", self.gap),
+        };
+        if native.key != key {
+            self.stopping.remove(&native.key);
+            native.key = key;
+        }
+        self.attach_child(child, out);
+    }
+
+    fn attach_child(&mut self, child: &str, out: &mut Out) {
+        let Some(native) = self.natives.get_mut(child) else {
+            return;
+        };
+        native.state = NativeExecutionState::Running;
+        self.subagents.insert(child.to_owned(), native.call.clone());
+        self.background.insert(
+            native.call.clone(),
+            (
+                native.name.clone().unwrap_or_else(|| "Subagent".into()),
+                true,
+            ),
+        );
+        self.sync_native(out);
+        self.sync_background(out);
+    }
+
     pub(crate) fn child_input(
         &mut self,
         op: &NativeAgentOperation,
@@ -33,7 +94,8 @@ impl Stream {
             .ok_or(NativeRefusal::Unavailable)?;
         self.direct_inputs
             .retain(|_, input| !input.result.is_closed());
-        if native.key != op.execution_key
+        if !native.continuous
+            || native.key != op.execution_key
             || native.state.live() != matches!(op.action, NativeAction::Steer { .. })
             || self.stopping.contains(&native.key)
             || self.direct_inputs.contains_key(id)
@@ -58,6 +120,9 @@ impl Stream {
     pub(super) fn child_event(&mut self, child: &str, kind: &str, props: &Value, out: &mut Out) {
         if self.native_profile != NativeControlProfile::DirectConversation {
             return;
+        }
+        if matches!(kind, "question.asked" | "permission.asked") && !self.execution_known {
+            self.recover_child(child, None, out);
         }
         let Some(native) = self.natives.get_mut(child) else {
             return;
@@ -117,25 +182,25 @@ impl Stream {
                 self.native_requests
                     .retain(|_, request| request.child != child);
                 native.key = format!("{child}:execution:{start}");
-                native.state = NativeExecutionState::Running;
-                self.subagents.insert(child.to_owned(), native.call.clone());
-                self.background.insert(
-                    native.call.clone(),
-                    (
-                        native.name.clone().unwrap_or_else(|| "Subagent".into()),
-                        true,
-                    ),
-                );
+                self.attach_child(child, out);
+                return;
             }
             "session.execution.interrupted" | "session.status" | "session.error" => {
-                if !native.state.live()
-                    || native.key == native.call
-                    || seq
-                        .zip(native.started)
-                        .is_some_and(|(end, start)| end <= start)
+                if seq
+                    .zip(native.started)
+                    .is_some_and(|(end, start)| end <= start)
                     || (kind == "session.status"
                         && props.pointer("/status/type").and_then(Value::as_str) != Some("idle"))
                 {
+                    return;
+                }
+                if !native.continuous {
+                    native.continuous = true;
+                    if native.key == native.call && native.state.live() {
+                        native.key = format!("{child}:unverified:{}", self.gap);
+                    }
+                }
+                if !native.state.live() || native.key == native.call {
                     return;
                 }
                 native.state = match kind {

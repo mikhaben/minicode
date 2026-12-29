@@ -158,7 +158,10 @@ pub(crate) fn observe(
             }
         }
         if let Some(current) = &mut record.execution {
-            if !state.live() && current.ended_at.is_none() {
+            if !state.live()
+                && *state != NativeExecutionState::Unknown
+                && current.ended_at.is_none()
+            {
                 current.ended_at = Some(now);
             }
             if *state == NativeExecutionState::Stopped && current.stopped_by.is_none() {
