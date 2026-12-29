@@ -16,6 +16,7 @@ fn tree(cx: &mut TestAppContext) -> (Entity<FileTree>, &mut VisualTestContext) {
         cx.set_global(theme);
         minicode_ui::field::bind_keys(cx);
         bind_keys(cx);
+        crate::watch::shared::install(cx);
     });
     let runtime = minicode_connection::runtime().expect("the connection runtime");
     let (tree, cx) = cx.add_window_view(|window, cx| {
@@ -432,6 +433,7 @@ fn served_as(
         let theme = derive_theme(&DEFAULT_APPEARANCE);
         cx.set_global(FieldColors::minicode(&theme));
         cx.set_global(theme);
+        crate::watch::shared::install(cx);
     });
     let runtime = minicode_connection::runtime().expect("the connection runtime");
     let server = minicode_app_core::testing::support::serve("demo");

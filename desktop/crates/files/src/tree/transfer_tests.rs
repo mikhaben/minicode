@@ -61,6 +61,7 @@ fn an_external_file_drop_stops_at_the_first_refusal_and_keeps_successful_copies_
     cx: &mut TestAppContext,
 ) {
     let fixture = Fixture::new(cx);
+    cx.update(crate::watch::shared::install);
     let root = "/Users/demo/code/minicode";
     let (tree, cx) = cx.add_window_view(|window, cx| {
         window.activate_window();
@@ -140,6 +141,7 @@ fn explorer_name_inputs_do_not_accept_edits_while_their_create_or_rename_is_pend
     cx: &mut TestAppContext,
 ) {
     let fixture = Fixture::new(cx);
+    cx.update(crate::watch::shared::install);
     let root = "/Users/demo/code/minicode";
     cx.update(|cx| {
         minicode_ui::field::bind_keys(cx);
@@ -219,6 +221,7 @@ fn renaming_a_non_ascii_file_selects_its_stem_without_eating_the_extension(
     cx: &mut TestAppContext,
 ) {
     let fixture = Fixture::new(cx);
+    cx.update(crate::watch::shared::install);
     let root = "/Users/demo/code/minicode";
     for name in ["café.ts", "🦀.rs"] {
         fixture.faults().call::<FilesCreate>(CreateParams {

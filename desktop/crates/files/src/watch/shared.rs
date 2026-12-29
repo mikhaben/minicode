@@ -9,6 +9,7 @@ use minicode_app_client::rules::paths::path_key;
 use minicode_connection::minicode_protocol::workspace::{FilesStat, StatParams};
 
 use minicode_app_core::machine::Machine;
+use minicode_app_core::resource::install_file_watch_invalidator;
 
 const MAX_PATHS: usize = 64;
 
@@ -218,6 +219,10 @@ pub fn nudge(machine: &Machine, paths: Option<&[String]>, cx: &mut App) {
             }
         });
     }
+}
+
+pub fn install(cx: &mut App) {
+    install_file_watch_invalidator(invalidate, cx);
 }
 
 pub fn invalidate(machine: &Machine, paths: Option<&[String]>, cx: &mut App) {

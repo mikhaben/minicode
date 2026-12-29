@@ -25,10 +25,7 @@ pub const APP: AppIdentity = AppIdentity {
 pub use minicode_app_core::client_options::client_options;
 
 pub fn install_app_hooks(cx: &mut App) {
-    crate::source_control::resource::install_file_watch_invalidator(
-        minicode_files::watch::shared::invalidate,
-        cx,
-    );
+    minicode_files::watch::shared::install(cx);
 }
 
 pub fn run() {
