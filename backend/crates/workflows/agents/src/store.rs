@@ -25,7 +25,7 @@ macro_rules! now_ms {
 }
 pub(crate) use now_ms;
 
-const OUTCOME_CHARS: usize = 16_000;
+pub(crate) const OUTCOME_CHARS: usize = 16_000;
 
 const ATTENTION_DETAIL_CHARS: usize = 2_000;
 
@@ -733,6 +733,12 @@ impl<'t> AgentStore<'t> {
             Route::Linked => self.linked_delivery_ready(&batch.watcher_id, &batch.target_id),
             Route::Team => self.team_delivery_ready(&batch.watcher_id, &batch.target_id),
             Route::Watch => self.can_deliver(&batch.watcher_id, &batch.target_id),
+            Route::Native
+                if batch.delivery_id.starts_with("blocked:")
+                    || batch.delivery_id.starts_with("close:") =>
+            {
+                self.recipient_ready(&batch.watcher_id)
+            }
             Route::Native => Ok(batch.watcher_id == batch.target_id),
             Route::Deleted => Ok(matches!(
                 self.mode(&batch.watcher_id)?,
@@ -919,6 +925,7 @@ mod status;
 pub(crate) mod team;
 
 mod delivery;
+pub(crate) mod waiting;
 
 mod messages;
 pub(crate) use messages::*;

@@ -135,7 +135,7 @@ impl<'t> AgentStore<'t> {
         let mut found = Vec::new();
         let mut blocked_attempts = HashSet::new();
         let mut findings: HashMap<(String, String), Vec<String>> = HashMap::new();
-        let mut route_cache: HashMap<(Route, String), bool> = HashMap::new();
+        let mut route_cache = HashMap::new();
         for batch in
             self.batches_for_watcher(watcher, &[BatchState::Pending, BatchState::Claimed])?
         {
@@ -153,7 +153,12 @@ impl<'t> AgentStore<'t> {
             {
                 false
             } else {
-                let key = (batch.route, batch.target_id.clone());
+                let key = (
+                    batch.route,
+                    batch.target_id.clone(),
+                    batch.delivery_id.starts_with("blocked:")
+                        || batch.delivery_id.starts_with("close:"),
+                );
                 match route_cache.get(&key) {
                     Some(&ok) => ok,
                     None => {
@@ -247,7 +252,7 @@ impl<'t> AgentStore<'t> {
     }
 
     pub(crate) fn reevaluate(&mut self) -> Result<bool, rusqlite::Error> {
-        let mut any = false;
+        let mut any = self.reconcile_waiting()?;
         loop {
             let mut changed = false;
             let mut settled_cache: HashMap<String, bool> = HashMap::new();

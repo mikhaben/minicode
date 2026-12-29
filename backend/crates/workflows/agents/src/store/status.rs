@@ -211,6 +211,16 @@ impl AgentStore<'_> {
             });
         }
 
+        if let Some(waiting) = self.waiting(id)? {
+            return Ok(WorkStatus {
+                state: "queued",
+                reason: "waiting_for_prerequisites",
+                next_action: format!(
+                    "Waiting for {}. The parent can release or drop the assignment.",
+                    waiting.sessions().join(", ")
+                ),
+            });
+        }
         match self.own_pending_wake(id, session)? {
             OwnWakeKind::Assignment => {
                 return Ok(WorkStatus {

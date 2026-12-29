@@ -186,6 +186,9 @@ impl<'t> AgentStore<'t> {
                 return Ok(notices);
             }
             ActionDetail::Discard { messages, .. } | ActionDetail::Edited { messages } => {
+                if matches!(fact.action, ActionDetail::Discard { .. }) {
+                    self.mark_discarded(messages)?;
+                }
                 for message in messages {
                     let sender = message.from.as_str();
                     if sender == id || !self.can_deliver(sender, id)? {

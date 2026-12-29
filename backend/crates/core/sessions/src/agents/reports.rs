@@ -104,6 +104,12 @@ pub fn delivery_text(messages: &[AgentMessage]) -> String {
     if chars as u64 <= crate::command::PROMPT_CHARS {
         return rendered;
     }
+    if messages.iter().any(|m| m.queue_after_turn)
+        && let Some(short) = fit_reports(messages, None, crate::command::PROMPT_CHARS as usize)
+        && short.chars().count() as u64 <= crate::command::PROMPT_CHARS
+    {
+        return short;
+    }
     match stored_report_text(messages, chars) {
         Some(stored) if messages.len() > 1 => agent_batch_notice(messages, BatchPart::End, &stored),
         Some(stored) => stored,
@@ -135,7 +141,7 @@ pub(crate) fn batch_part_text(
     }
 }
 
-fn excerpt(message: &AgentMessage, keep: usize) -> String {
+fn excerpt(message: &AgentMessage, keep: usize, page: &AgentMessage) -> String {
     let head = message
         .body
         .chars()
@@ -148,7 +154,7 @@ fn excerpt(message: &AgentMessage, keep: usize) -> String {
         .take(keep / 2)
         .collect::<Vec<_>>();
     let tail = tail.into_iter().rev().collect::<String>();
-    let command = stored_report_text(std::slice::from_ref(message), message.body.chars().count())
+    let command = stored_report_text(std::slice::from_ref(page), message.body.chars().count())
         .unwrap_or_default();
     format!("{head}\n…\n{command}\n…\n{tail}")
 }
@@ -157,7 +163,7 @@ pub fn compact_capacity(size: &mut AgentTextSize, messages: &[AgentMessage]) {
     for message in messages {
         if routine(message) && message.delivery_id.is_some() {
             let mut short = message.clone();
-            short.body = excerpt(message, 2);
+            short.body = excerpt(message, 2, message);
             short.truncated = true;
             if short.body.chars().count() < message.body.chars().count() {
                 add_report_capacity(size, &[short]);
@@ -181,17 +187,22 @@ pub(crate) fn fit_reports(
     if total <= target {
         return None;
     }
+    let task = messages
+        .last()
+        .filter(|m| m.queue_after_turn && m.delivery_id.is_some());
     let mut ranked: Vec<_> = messages
         .iter()
         .enumerate()
-        .filter(|(_, m)| routine(m) && m.delivery_id.is_some())
+        .filter(|(_, m)| routine(m) && (m.delivery_id.is_some() || task.is_some()))
         .map(|(index, m)| (index, m.body.chars().count()))
         .collect();
     ranked.sort_by_key(|(_, len)| std::cmp::Reverse(*len));
     let measure = |m: &AgentMessage| {
         let mut size = AgentTextSize::default();
         size.push(m);
-        if part.is_some() || messages.len() > 1 {
+        if part.is_some()
+            || (messages.len() > 1 && messages.iter().all(|m| m.delivery_id.is_some()))
+        {
             size.batch_chars()
         } else {
             size.single_chars().unwrap_or_default()
@@ -203,10 +214,11 @@ pub(crate) fn fit_reports(
             break;
         }
         let original = &messages[index];
+        let page = task.unwrap_or(original);
         let old = measure(original);
         let short = &mut shown[index];
         short.truncated = true;
-        short.body = excerpt(original, 2);
+        short.body = excerpt(original, 2, page);
         let min = measure(short);
         if min >= old {
             short.clone_from(original);
@@ -218,14 +230,14 @@ pub(crate) fn fit_reports(
             let mut high = len;
             while low + 1 < high {
                 let mid = low + (high - low) / 2;
-                short.body = excerpt(original, mid);
+                short.body = excerpt(original, mid, page);
                 if measure(short) <= desired {
                     low = mid;
                 } else {
                     high = mid;
                 }
             }
-            short.body = excerpt(original, low);
+            short.body = excerpt(original, low, page);
         }
         total = total + measure(short) - old;
     }

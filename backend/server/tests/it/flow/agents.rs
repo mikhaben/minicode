@@ -58,6 +58,7 @@ mod coordination_recovery_journey;
 mod coordination_status;
 mod coordination_team;
 mod coordination_team_revocation;
+mod coordination_waiting;
 mod finishes;
 mod operator;
 mod sticky;
