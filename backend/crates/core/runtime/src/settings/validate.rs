@@ -228,6 +228,7 @@ pub(super) fn first_unknown(change: &SettingChange, known_ids: &KnownIds) -> Opt
         SettingChange::JobsSlots(_)
         | SettingChange::JobsAcceptRemote(_)
         | SettingChange::AgentsAcceptRemote(_)
+        | SettingChange::SimulatorsAcceptRemote(_)
         | SettingChange::SessionsIdleCompaction(_)
         | SettingChange::SessionsAutoResumeAtReset(_)
         | SettingChange::ProvidersClaudeHooks(_)

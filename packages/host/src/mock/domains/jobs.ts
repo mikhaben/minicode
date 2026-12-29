@@ -44,6 +44,7 @@ function activeState(ctx: MockContext): JobsActiveState {
     slotBlockedReason: null,
     updateReserved: false,
     acceptRemote,
+    acceptSimulators: settings["simulators.acceptRemote"] ?? false,
     remoteMachines: [],
   };
 }
@@ -151,6 +152,25 @@ export const jobsDomain = {
         localFilesDir: null,
       };
     },
+    "devices.active": () => ({ devices: [] }),
+    "devices.list": () => ({ devices: [], active: null }),
+    "devices.open": (_ctx, params) => ({
+      device: `dev-mock-${params.udid}`,
+      info: {
+        handle: `dev-mock-${params.udid}`,
+        udid: params.udid,
+        name: "Mock Simulator",
+        runtime: "com.apple.CoreSimulator.SimRuntime.iOS-18-0",
+        machineId: null,
+        machineName: null,
+        sessionId: "mock-session",
+        bootedByUs: true,
+        openedAt: 0,
+        lastActivityAt: 0,
+      },
+    }),
+    "devices.action": () => ({ ok: true }),
+    "devices.close": () => ({ closed: true, shutDown: false }),
     "remoteAgents.discardCheckout": (ctx, params) => {
       const slice = ctx.slice("jobs");
       const child = slice.remoteChildren.find((entry) => entry.childId === params.childId);

@@ -58,6 +58,7 @@ pub(super) const JOBS_USAGE: &str =
       --env <NAME>           send an environment variable to a remote machine
       --include <path>       include an ignored file or directory for a remote run
       --collect <path>       collect an output file from a remote run
+      --keep-remote          store collected files on the remote runner without copying them here
       --fresh                use a clean workspace on a remote machine
       --detach               submit a remote job without waiting for it to finish
 
@@ -120,6 +121,7 @@ struct RunOptions {
     env_names: Vec<String>,
     include: Vec<String>,
     collect: Vec<String>,
+    keep_remote: bool,
     fresh: bool,
     detach: bool,
     data_dir: Option<PathBuf>,
@@ -143,6 +145,7 @@ fn parse_run(args: Vec<OsString>) -> Result<ParseRun, String> {
         env_names: Vec::new(),
         include: Vec::new(),
         collect: Vec::new(),
+        keep_remote: false,
         fresh: false,
         detach: false,
         data_dir: None,
@@ -182,6 +185,7 @@ fn parse_run(args: Vec<OsString>) -> Result<ParseRun, String> {
             "--env" => opts.env_names.push(next(&mut index, flag)?),
             "--include" => opts.include.push(next(&mut index, flag)?),
             "--collect" => opts.collect.push(next(&mut index, flag)?),
+            "--keep-remote" => opts.keep_remote = true,
             "--fresh" => opts.fresh = true,
             "--detach" => opts.detach = true,
             "--data-dir" => opts.data_dir = Some(PathBuf::from(next(&mut index, flag)?)),
@@ -197,6 +201,11 @@ fn parse_run(args: Vec<OsString>) -> Result<ParseRun, String> {
     }
     if opts.command.is_empty() {
         return Err("missing command after `--`".to_owned());
+    }
+    if opts.keep_remote && (opts.on.is_none() || opts.collect.is_empty()) {
+        return Err(
+            "--keep-remote requires --on <machine> and at least one --collect <path>".to_owned(),
+        );
     }
     Ok(ParseRun::Run(opts))
 }
@@ -406,6 +415,7 @@ async fn run_queued(opts: RunOptions) -> u8 {
             collect: opts.collect.clone(),
             fresh: opts.fresh,
             detach: opts.detach,
+            keep_remote: opts.keep_remote,
         })
     } else {
         None

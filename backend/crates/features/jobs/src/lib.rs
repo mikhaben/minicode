@@ -1,4 +1,5 @@
 pub mod arguments;
+pub mod devices;
 pub mod files;
 pub mod log;
 pub mod origin;
@@ -17,9 +18,11 @@ use futures::FutureExt;
 use futures::future::BoxFuture;
 use minicode_kernel::error::BackendError;
 use minicode_protocol::jobs::{
-    JOBS_CAPABILITY, JobGetResult, JobsAck, JobsActiveTopic, JobsFilesGet, JobsFilesList,
-    JobsFinished, JobsFollowTopic, JobsGet, JobsList, JobsLogRead, JobsLogTopic, JobsProjectGet,
-    JobsProjectSet, JobsSourceHave, JobsSourcePut, JobsStart, JobsStarted, JobsStop, JobsSubmit,
+    DevicesAction, DevicesActive, DevicesClose, DevicesList, DevicesOpen, DevicesRunnerAction,
+    DevicesRunnerActive, DevicesRunnerClose, DevicesRunnerList, DevicesRunnerOpen, JOBS_CAPABILITY,
+    JobGetResult, JobsAck, JobsActiveTopic, JobsFilesGet, JobsFilesList, JobsFinished,
+    JobsFollowTopic, JobsGet, JobsList, JobsLogRead, JobsLogTopic, JobsProjectGet, JobsProjectSet,
+    JobsSourceHave, JobsSourcePut, JobsStart, JobsStarted, JobsStop, JobsSubmit,
 };
 use minicode_runtime::{Module, ModuleContext, ModuleId, Registrar};
 use tokio_util::sync::CancellationToken;
@@ -110,6 +113,36 @@ impl Module for JobsModule {
         });
         api.method::<JobsProjectSet, _, _>(|m, ctx, params| async move {
             m.service.project_set(&ctx, params).await
+        });
+        api.method::<DevicesList, _, _>(|m, ctx, params| async move {
+            m.service.devices_list(&ctx, params).await
+        });
+        api.method::<DevicesOpen, _, _>(|m, ctx, params| async move {
+            m.service.devices_open(&ctx, params).await
+        });
+        api.method::<DevicesAction, _, _>(|m, ctx, params| async move {
+            m.service.devices_action(&ctx, params).await
+        });
+        api.method::<DevicesClose, _, _>(|m, ctx, params| async move {
+            m.service.devices_close(&ctx, params).await
+        });
+        api.method::<DevicesActive, _, _>(|m, ctx, params| async move {
+            m.service.devices_active(&ctx, params).await
+        });
+        api.method::<DevicesRunnerList, _, _>(|m, ctx, params| async move {
+            m.service.devices_runner_list(&ctx, params).await
+        });
+        api.method::<DevicesRunnerOpen, _, _>(|m, ctx, params| async move {
+            m.service.devices_runner_open(&ctx, params).await
+        });
+        api.method::<DevicesRunnerAction, _, _>(|m, ctx, params| async move {
+            m.service.devices_runner_action(&ctx, params).await
+        });
+        api.method::<DevicesRunnerClose, _, _>(|m, ctx, params| async move {
+            m.service.devices_runner_close(&ctx, params).await
+        });
+        api.method::<DevicesRunnerActive, _, _>(|m, ctx, params| async move {
+            m.service.devices_runner_active(&ctx, params).await
         });
         api.topic::<JobsFollowTopic>(|m| service::JobsFollowHandler::new(Arc::clone(&m.service)));
         api.topic::<JobsLogTopic>(|m| runner::JobsLogHandler::new(Arc::clone(&m.service)));

@@ -30,6 +30,7 @@ export const settings = wire("SettingsState", {
     "jobs.slots": null,
     "jobs.battery": { start: 20, stop: 10 },
     "jobs.acceptRemote": false,
+    "simulators.acceptRemote": false,
     "machines.updateMode": "manual",
   },
 });

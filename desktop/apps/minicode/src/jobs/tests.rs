@@ -253,6 +253,7 @@ fn jobs_view_clicks_real_stop_and_discard_buttons_and_hides_stop_on_ended(
         slot_blocked_reason: None,
         update_reserved: false,
         accept_remote: false,
+        accept_simulators: false,
         remote_machines: vec![RemoteMachineJobsStatus {
             environment_id: "env-remote".to_owned(),
             name: "Other Mac".to_owned(),

@@ -1,4 +1,5 @@
 mod detail;
+pub mod device;
 pub mod state;
 #[cfg(test)]
 mod tests;

@@ -165,6 +165,33 @@ impl MachinesPage {
         cx.notify();
     }
 
+    fn set_accept_simulators(&mut self, accept: bool, cx: &mut Context<Self>) {
+        if self.busy {
+            return;
+        }
+        self.busy = true;
+        let request = self.detail.request::<SettingsSet>(
+            SettingsSetParams {
+                key: SettingKey::SimulatorsAcceptRemote,
+                value: serde_json::json!(accept),
+            },
+            cx,
+        );
+        self.work = Some(cx.spawn(async move |page, cx| {
+            let result = request.await;
+            let _ = page.update(cx, |page, cx| {
+                page.busy = false;
+                if let Err(error) = result {
+                    page.error = Some(error.to_string());
+                } else {
+                    page.error = None;
+                }
+                cx.notify();
+            });
+        }));
+        cx.notify();
+    }
+
     fn set_accept_agents(&mut self, accept: bool, cx: &mut Context<Self>) {
         if self.busy {
             return;
@@ -432,7 +459,34 @@ impl MachinesPage {
         .on_change(move |value, _, cx| {
             let _ = weak_agent_limit.update(cx, |page, cx| page.set_agent_limit(*value, cx));
         });
+        let weak_accept_simulators = cx.weak_entity();
+        let accept_simulators_toggle = Toggle::new(
+            "machine-accept-simulators",
+            "Accept simulators",
+            state.accept_simulators,
+            ToggleLook::minicode(&look),
+        )
+        .disabled(self.busy)
+        .on_change(crate::settings::with_switch_sound(move |on, _, cx| {
+            let _ =
+                weak_accept_simulators.update(cx, |page, cx| page.set_accept_simulators(on, cx));
+        }));
         section = section
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .gap_4()
+                    .child(
+                        div()
+                            .text_step(PX_13)
+                            .font_weight(FontWeight::MEDIUM)
+                            .text_color(look.text)
+                            .child("Accept simulators"),
+                    )
+                    .child(accept_simulators_toggle),
+            )
             .child(
                 div()
                     .flex()

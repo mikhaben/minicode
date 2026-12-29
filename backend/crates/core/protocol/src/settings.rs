@@ -339,6 +339,9 @@ settings! {
     /// Maximum concurrent working remote subagent sessions on this machine (1 to 8).
     "agents.remoteLimit" => AgentsRemoteLimit,
         agents_remote_limit: u32 = 1;
+    /// Whether this machine accepts remote simulator control from other connected machines.
+    "simulators.acceptRemote" => SimulatorsAcceptRemote,
+        simulators_accept_remote: bool = false;
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]

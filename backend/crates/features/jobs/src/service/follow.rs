@@ -428,6 +428,7 @@ pub(super) fn build_active_state(
         slot_blocked_reason: live.slot_blocked_reason(),
         update_reserved: live.update_reserved,
         accept_remote: live.accept_remote,
+        accept_simulators: live.accept_simulators,
         remote_machines,
     }
 }

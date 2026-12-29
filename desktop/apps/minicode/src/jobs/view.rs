@@ -28,6 +28,7 @@ use minicode_ui::list::Feed;
 use minicode_ui::type_scale::{PX_12, PX_13, PX_15, TypeScaled};
 use minicode_ui::{Button, Note, NoteTone, theme};
 
+use super::device::DevicePreview;
 use super::state::{
     LOG_VIEW_MAX_BYTES, LogBuffer, can_discard_checkout, can_stop, classify_job,
     is_discarding_checkout, is_job_machine_offline, machine_slots_label, remote_child_state_label,
@@ -54,6 +55,7 @@ pub struct JobsView {
     pub(super) selected_warnings: Vec<String>,
     pub(super) log_buffer: LogBuffer,
     pub(super) log_feed: Feed<u64>,
+    pub(super) device_preview: DevicePreview,
     confirm_discard_id: Option<String>,
     error: Option<String>,
     feeds: Vec<Task<()>>,
@@ -92,6 +94,7 @@ impl JobsView {
             selected_warnings: Vec::new(),
             log_buffer: LogBuffer::default(),
             log_feed,
+            device_preview: DevicePreview::default(),
             confirm_discard_id: None,
             error: None,
             feeds: Vec::new(),
@@ -100,6 +103,8 @@ impl JobsView {
         };
         view.start_feeds(cx);
         view.load_history(cx);
+        let machine = view.machine.clone();
+        view.device_preview.start(machine, cx);
         view
     }
 
@@ -551,6 +556,9 @@ impl JobsView {
                     .collect()
             })
             .unwrap_or_default();
+        if let Some(local_dev) = self.render_machine_device_pill(None, cx) {
+            strip = strip.child(local_dev);
+        }
         for machine in &self.machines {
             let cached = cached_remote.get(machine.environment_id.as_str()).copied();
             let (running, queued) = cached
@@ -627,6 +635,11 @@ impl JobsView {
                         },
                     ),
             );
+            if let Some(remote_dev) =
+                self.render_machine_device_pill(Some(machine.environment_id.as_str()), cx)
+            {
+                strip = strip.child(remote_dev);
+            }
         }
         strip.into_any_element()
     }

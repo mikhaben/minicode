@@ -214,6 +214,12 @@ impl JobsService {
                 "remote job submission requires remote command details",
             )
         })?;
+        if spec.keep_remote && spec.collect.is_empty() {
+            return Err(BackendError::new(
+                ErrorCode::BadRequest,
+                "--keep-remote requires at least one --collect pattern",
+            ));
+        }
         if spec.argv.is_empty() {
             return Err(BackendError::new(
                 ErrorCode::BadRequest,

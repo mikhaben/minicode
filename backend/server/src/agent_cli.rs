@@ -1,3 +1,4 @@
+mod devices;
 mod jobs;
 
 use std::ffi::OsString;
@@ -51,6 +52,9 @@ pub fn main(args: Vec<OsString>) -> ExitCode {
     }
     if args.first().and_then(|arg| arg.to_str()) == Some("jobs") {
         return jobs::main(args[1..].to_vec());
+    }
+    if args.first().and_then(|arg| arg.to_str()) == Some("devices") {
+        return devices::main(args[1..].to_vec());
     }
     let (output, code) = reply(args);
     let mut out = io::stdout().lock();

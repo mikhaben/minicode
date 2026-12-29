@@ -26,6 +26,7 @@ use self::follow::{
     check_local_owner, detect_default_slots, queue_position_of, submit_fingerprint,
     validate_job_id, validate_submit,
 };
+use crate::devices::DevicesState;
 use crate::ports::{
     AwakeKeeper, BatteryReader, NoopAwakeKeeper, NoopBatteryReader, NoopProjects, NoopRemoteLinks,
     NoopResultDelivery, NoopSessionAccess, ProcessInspector, Projects, RemoteLinks, ResultDelivery,
@@ -123,6 +124,7 @@ pub(crate) struct LiveState {
     pub(crate) battery_policy: JobsBatteryPolicy,
     pub(crate) accept_remote: bool,
     pub(crate) accept_agents: bool,
+    pub(crate) accept_simulators: bool,
     pub(crate) battery_blocked: Option<String>,
     pub(crate) battery_warned: bool,
     pub(crate) cached_battery: Option<CachedBattery>,
@@ -159,6 +161,7 @@ impl LiveState {
             battery_policy: JobsBatteryPolicy::default(),
             accept_remote: false,
             accept_agents: false,
+            accept_simulators: false,
             battery_blocked: None,
             battery_warned: false,
             cached_battery: None,
@@ -228,6 +231,7 @@ pub struct JobsService {
     schedule_lock: Arc<Mutex<()>>,
     pub(crate) upload_admission_lock: Arc<Mutex<()>>,
     pub(crate) live: Arc<Mutex<LiveState>>,
+    pub(crate) devices: Arc<DevicesState>,
 }
 
 impl JobsService {
@@ -243,6 +247,7 @@ impl JobsService {
             schedule_lock: Arc::new(Mutex::new(())),
             upload_admission_lock: Arc::new(Mutex::new(())),
             live: Arc::new(Mutex::new(LiveState::new(default_slots))),
+            devices: Arc::new(DevicesState::default()),
         }
     }
 
@@ -263,6 +268,7 @@ impl JobsService {
             .await?;
         self.remove_pruned_artifacts(&pruned);
         self.recover_runner_on_boot().await?;
+        self.recover_devices_on_boot().await;
         if let Some(rt) = &self.runtime
             && let Ok(roots) = self.ports.projects.list_roots().await
         {
@@ -331,7 +337,8 @@ impl JobsService {
                             SettingKey::JobsSlots
                             | SettingKey::JobsBattery
                             | SettingKey::JobsAcceptRemote
-                            | SettingKey::AgentsAcceptRemote,
+                            | SettingKey::AgentsAcceptRemote
+                            | SettingKey::SimulatorsAcceptRemote,
                         )
                         | Err(broadcast::error::RecvError::Lagged(_)) => {
                             let _ = self.reload_settings().await;
@@ -368,11 +375,13 @@ impl JobsService {
                 SettingKey::JobsBattery,
                 SettingKey::JobsAcceptRemote,
                 SettingKey::AgentsAcceptRemote,
+                SettingKey::SimulatorsAcceptRemote,
             ])
             .await?;
-        let disabled_remote = {
+        let (disabled_remote, disabled_simulators) = {
             let mut live = self.live.lock().await;
             let was_accept = live.accept_remote;
+            let was_simulators = live.accept_simulators;
             for change in values {
                 match change {
                     SettingChange::JobsSlots(slots) => live.slots_configured = slots,
@@ -383,13 +392,22 @@ impl JobsService {
                     }
                     SettingChange::JobsAcceptRemote(accept) => live.accept_remote = accept,
                     SettingChange::AgentsAcceptRemote(accept) => live.accept_agents = accept,
+                    SettingChange::SimulatorsAcceptRemote(accept) => {
+                        live.accept_simulators = accept
+                    }
                     _ => {}
                 }
             }
-            was_accept && !live.accept_remote
+            (
+                was_accept && !live.accept_remote,
+                was_simulators && !live.accept_simulators,
+            )
         };
         if disabled_remote {
             self.handle_accept_remote_disabled().await;
+        }
+        if disabled_simulators {
+            self.handle_accept_simulators_disabled().await;
         }
         self.publish_active().await?;
         Ok(())

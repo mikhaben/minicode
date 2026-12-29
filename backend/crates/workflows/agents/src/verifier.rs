@@ -3,8 +3,9 @@ use std::sync::Arc;
 use minicode_kernel::error::{BackendError, ErrorCode};
 use minicode_protocol::agent::AgentCall;
 use minicode_protocol::jobs::{
-    JobsFilesGet, JobsFilesList, JobsFinished, JobsFollowTopic, JobsGet, JobsList, JobsLogRead,
-    JobsLogTopic, JobsStarted, JobsStop, JobsSubmit,
+    DevicesAction, DevicesActive, DevicesClose, DevicesList, DevicesOpen, JobsFilesGet,
+    JobsFilesList, JobsFinished, JobsFollowTopic, JobsGet, JobsList, JobsLogRead, JobsLogTopic,
+    JobsStarted, JobsStop, JobsSubmit,
 };
 use minicode_protocol::{Method, Topic};
 use minicode_runtime::{GrantPolicy, GrantScope, GrantVerifier};
@@ -59,6 +60,11 @@ impl GrantPolicy for AgentPolicy {
                 | JobsLogRead::NAME
                 | JobsFilesList::NAME
                 | JobsFilesGet::NAME
+                | DevicesList::NAME
+                | DevicesOpen::NAME
+                | DevicesAction::NAME
+                | DevicesClose::NAME
+                | DevicesActive::NAME
         ) {
             return self.grants.session_of(&self.token).is_some();
         }

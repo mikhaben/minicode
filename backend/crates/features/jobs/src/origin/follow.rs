@@ -472,11 +472,13 @@ impl JobsService {
                 Err(_) => {}
             }
         }
-        let (arrived_files, file_warnings) = if !skip_remote_calls && !files.is_empty() {
-            self.download_collected_files(env_id, job, &files).await?
-        } else {
-            (files, Vec::new())
-        };
+        let keep_remote = job.command.as_ref().is_some_and(|spec| spec.keep_remote);
+        let (arrived_files, file_warnings) =
+            if !skip_remote_calls && !keep_remote && !files.is_empty() {
+                self.download_collected_files(env_id, job, &files).await?
+            } else {
+                (files, Vec::new())
+            };
         if !file_warnings.is_empty() {
             self.write_file_warnings(&job.id, &file_warnings).await;
         }

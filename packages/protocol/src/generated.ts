@@ -3866,6 +3866,7 @@ export type JobRemoteSpec = {
   "collect"?: (string)[];
   "fresh"?: boolean;
   "detach"?: boolean;
+  "keepRemote"?: boolean;
 };
 
 export type Job = {
@@ -4050,7 +4051,143 @@ export type JobsActiveState = {
   "slotBlockedReason"?: (string | null);
   "updateReserved": boolean;
   "acceptRemote": boolean;
+  "acceptSimulators"?: boolean;
   "remoteMachines"?: (RemoteMachineJobsStatus)[];
+};
+
+export type DeviceInfo = {
+  "udid": string;
+  "name": string;
+  "runtime": string;
+  "state": string;
+  "booted": boolean;
+};
+
+export type DeviceLeaseInfo = {
+  "handle": string;
+  "udid": string;
+  "name": string;
+  "runtime": string;
+  "machineId"?: (string | null);
+  "machineName"?: (string | null);
+  "sessionId": string;
+  "bootedByUs": boolean;
+  "openedAt": number;
+  "lastActivityAt": number;
+};
+
+export type DeviceListParams = {
+  "app"?: (string | null);
+  "on"?: (string | null);
+  "cwd"?: (string | null);
+};
+
+export type DeviceListResult = {
+  "devices": (DeviceInfo)[];
+  "active"?: (DeviceLeaseInfo | null);
+};
+
+export type DeviceOpenParams = {
+  "app"?: (string | null);
+  "on"?: (string | null);
+  "cwd"?: (string | null);
+  "udid": string;
+};
+
+export type DeviceOpenResult = {
+  "device": string;
+  "info": DeviceLeaseInfo;
+};
+
+export type DeviceActionKind = ({
+  "kind": "screenshot";
+} | {
+  "kind": "tap";
+  "target"?: (string | null);
+  "x"?: (number | null);
+  "y"?: (number | null);
+} | {
+  "kind": "press";
+  "target"?: (string | null);
+  "x"?: (number | null);
+  "y"?: (number | null);
+  "holdMs": number;
+} | {
+  "kind": "type";
+  "target"?: (string | null);
+  "text": string;
+} | {
+  "kind": "swipe";
+  "fromX": number;
+  "fromY": number;
+  "toX": number;
+  "toY": number;
+  "durationMs"?: (number | null);
+} | {
+  "kind": "tree";
+} | {
+  "kind": "install";
+  "jobId": string;
+  "path": string;
+  "appBundleId"?: (string | null);
+});
+
+export type DeviceActionParams = {
+  "app"?: (string | null);
+  "device": string;
+  "action": DeviceActionKind;
+};
+
+export type DeviceActionResult = {
+  "ok": boolean;
+  "pngBase64"?: (string | null);
+  "bytes"?: (number | null);
+  "tree"?: (string | null);
+  "message"?: (string | null);
+};
+
+export type DeviceCloseParams = {
+  "app"?: (string | null);
+  "device": string;
+};
+
+export type DeviceCloseResult = {
+  "closed": boolean;
+  "shutDown": boolean;
+};
+
+export type DeviceActiveParams = {
+  "app"?: (string | null);
+};
+
+export type DeviceActiveResult = {
+  "devices": (DeviceLeaseInfo)[];
+};
+
+export type DeviceRunnerListParams = {
+  "app"?: (string | null);
+};
+
+export type DeviceRunnerOpenParams = {
+  "app"?: (string | null);
+  "originEnv": string;
+  "sessionId": string;
+  "udid": string;
+};
+
+export type DeviceRunnerActionParams = {
+  "app"?: (string | null);
+  "originEnv": string;
+  "sessionId"?: (string | null);
+  "device": string;
+  "action": DeviceActionKind;
+};
+
+export type DeviceRunnerCloseParams = {
+  "app"?: (string | null);
+  "originEnv": string;
+  "sessionId"?: (string | null);
+  "device": string;
 };
 
 export type JobPurpose = ("job" | "agent" | "unknown");
@@ -8036,6 +8173,9 @@ export type SettingChange = ({
 } | {
   "key": "agents.remoteLimit";
   "value": number;
+} | {
+  "key": "simulators.acceptRemote";
+  "value": boolean;
 });
 
 /**
@@ -8129,7 +8269,7 @@ export type SettingKey = (("worktrees.branchNamingMode" | "worktrees.branchPrefi
  * Whether a machine this daemon reconnects to gets this build when it is strictly newer than
  * the machine's, by release version and then commit time.
  */
-"machines.updateMode" | "jobs.slots" | "jobs.battery" | "jobs.acceptRemote" | "agents.acceptRemote" | "agents.remoteLimit");
+"machines.updateMode" | "jobs.slots" | "jobs.battery" | "jobs.acceptRemote" | "agents.acceptRemote" | "agents.remoteLimit" | "simulators.acceptRemote");
 
 /**
  * A setting of a session's next turn.
@@ -8215,6 +8355,7 @@ export type Settings = {
   "jobs.acceptRemote"?: boolean;
   "agents.acceptRemote"?: boolean;
   "agents.remoteLimit"?: number;
+  "simulators.acceptRemote"?: boolean;
   /**
    * Binary paths that replace lookup, per harness.
    */
@@ -8478,6 +8619,9 @@ export type SettingsSetParams = ({
 } | {
   "key": "agents.remoteLimit";
   "value": number;
+} | {
+  "key": "simulators.acceptRemote";
+  "value": boolean;
 });
 
 export type SettingsSetResult = {
@@ -11295,6 +11439,16 @@ export interface Methods {
   "inbox.seen.mark": { params: InboxSeenMarkParams; result: InboxSeen; };
   "inbox.status": { params: InboxForgeParams; result: ProviderStatus; };
   "inbox.thread": { params: InboxThreadParams; result: InboxThread; };
+  "devices.action": { params: DeviceActionParams; result: DeviceActionResult; };
+  "devices.active": { params: DeviceActiveParams; result: DeviceActiveResult; };
+  "devices.close": { params: DeviceCloseParams; result: DeviceCloseResult; };
+  "devices.list": { params: DeviceListParams; result: DeviceListResult; };
+  "devices.open": { params: DeviceOpenParams; result: DeviceOpenResult; };
+  "devices.runner.action": { params: DeviceRunnerActionParams; result: DeviceActionResult; };
+  "devices.runner.active": { params: DeviceActiveParams; result: DeviceActiveResult; };
+  "devices.runner.close": { params: DeviceRunnerCloseParams; result: DeviceCloseResult; };
+  "devices.runner.list": { params: DeviceRunnerListParams; result: DeviceListResult; };
+  "devices.runner.open": { params: DeviceRunnerOpenParams; result: DeviceOpenResult; };
   "jobs.ack": { params: JobAckParams; result: JobAckResult; };
   "jobs.files.get": { params: JobFilesGetParams; result: JobFilesGetResult; };
   "jobs.files.list": { params: JobFilesListParams; result: JobFilesListResult; };
@@ -12024,6 +12178,16 @@ export const METHOD_ATTRS = {
     "remote": false,
     "webview": true
   },
+  "devices.action": { "command": false, "remote": true, "webview": true },
+  "devices.active": { "command": false, "remote": true, "webview": true },
+  "devices.close": { "command": false, "remote": true, "webview": true },
+  "devices.list": { "command": false, "remote": true, "webview": true },
+  "devices.open": { "command": false, "remote": true, "webview": true },
+  "devices.runner.action": { "command": false, "remote": false, "webview": false },
+  "devices.runner.active": { "command": false, "remote": false, "webview": false },
+  "devices.runner.close": { "command": false, "remote": false, "webview": false },
+  "devices.runner.list": { "command": false, "remote": false, "webview": false },
+  "devices.runner.open": { "command": false, "remote": false, "webview": false },
   "jobs.ack": { "command": false, "remote": false, "webview": false },
   "jobs.files.get": { "command": false, "remote": true, "webview": true },
   "jobs.files.list": { "command": false, "remote": true, "webview": true },

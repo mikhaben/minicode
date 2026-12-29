@@ -9756,6 +9756,10 @@
             "type": "string"
           },
           "type": "array"
+        },
+        "keepRemote": {
+          "default": false,
+          "type": "boolean"
         }
       },
       "type": "object"
@@ -10039,6 +10043,10 @@
         "acceptRemote": {
           "type": "boolean"
         },
+        "acceptSimulators": {
+          "default": false,
+          "type": "boolean"
+        },
         "battery": {
           "$ref": "#/$defs/JobBatteryState"
         },
@@ -10094,6 +10102,10 @@
     "JobsActiveState": {
       "properties": {
         "acceptRemote": {
+          "type": "boolean"
+        },
+        "acceptSimulators": {
+          "default": false,
           "type": "boolean"
         },
         "battery": {
@@ -19606,6 +19618,22 @@
             "value"
           ],
           "type": "object"
+        },
+        {
+          "properties": {
+            "key": {
+              "const": "simulators.acceptRemote",
+              "type": "string"
+            },
+            "value": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "key",
+            "value"
+          ],
+          "type": "object"
         }
       ]
     },
@@ -19661,7 +19689,8 @@
             "jobs.battery",
             "jobs.acceptRemote",
             "agents.acceptRemote",
-            "agents.remoteLimit"
+            "agents.remoteLimit",
+            "simulators.acceptRemote"
           ],
           "type": "string"
         },
@@ -19944,6 +19973,10 @@
           "format": "uint32",
           "minimum": 0,
           "type": "integer"
+        },
+        "simulators.acceptRemote": {
+          "default": false,
+          "type": "boolean"
         },
         "jobs.battery": {
           "$ref": "#/$defs/JobsBatteryPolicy"
@@ -20837,6 +20870,22 @@
               "format": "uint32",
               "minimum": 0,
               "type": "integer"
+            }
+          },
+          "required": [
+            "key",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "key": {
+              "const": "simulators.acceptRemote",
+              "type": "string"
+            },
+            "value": {
+              "type": "boolean"
             }
           },
           "required": [

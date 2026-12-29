@@ -25,6 +25,24 @@ pub fn cli_vanish_stop_grace() -> Duration {
 pub const RUNNER_REAP_GRACE: Duration = Duration::from_secs(10);
 pub const REMOTE_FILE_CHUNK_BYTES: usize = 512 * 1024;
 pub const MAX_REPORTED_FILE_WARNINGS: usize = 20;
+pub const DEVICE_IDLE_TIMEOUT: Duration = Duration::from_secs(30 * 60);
+pub const DEVICE_SCREENSHOT_REFRESH_MS: u64 = 2_000;
+pub const DEVICE_ACTION_TIMEOUT: Duration = Duration::from_secs(60);
+pub const DEVICE_MAX_SCREENSHOT_BYTES: usize = 8 * 1024 * 1024;
+pub const DEVICE_MAX_TREE_BYTES: usize = 2 * 1024 * 1024;
+pub const DEVICE_MAX_TYPE_CHARS: usize = 4_096;
+pub const DEVICE_MAX_PRESS_HOLD_MS: u64 = 30_000;
+pub const DEVICE_MAX_SWIPE_DURATION_MS: u64 = 10_000;
+
+pub fn device_idle_timeout() -> Duration {
+    if minicode_kernel::testing::test_mode()
+        && let Ok(raw) = std::env::var("MINICODE_TEST_DEVICE_IDLE_MS")
+        && let Ok(ms) = raw.parse::<u64>()
+    {
+        return Duration::from_millis(ms);
+    }
+    DEVICE_IDLE_TIMEOUT
+}
 
 pub fn cap_file_warnings(warnings: &[String]) -> Vec<String> {
     if warnings.len() <= MAX_REPORTED_FILE_WARNINGS {

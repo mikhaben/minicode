@@ -1,0 +1,531 @@
+use std::fs;
+use std::path::Path;
+use std::process::Stdio;
+
+use base64::Engine;
+use base64::engine::general_purpose::STANDARD as BASE64;
+use minicode_kernel::error::{BackendError, ErrorCode};
+use minicode_kernel::testing;
+use minicode_protocol::jobs::{DeviceActionKind, DeviceActionResult, DeviceInfo};
+use serde_json::Value;
+use tokio::process::Command;
+use uuid::Uuid;
+
+use crate::files::validate_relative_path;
+use crate::policy::{
+    DEVICE_ACTION_TIMEOUT, DEVICE_MAX_PRESS_HOLD_MS, DEVICE_MAX_SCREENSHOT_BYTES,
+    DEVICE_MAX_SWIPE_DURATION_MS, DEVICE_MAX_TREE_BYTES, DEVICE_MAX_TYPE_CHARS,
+};
+use crate::service::follow::validate_job_id;
+
+pub(super) fn validate_udid(udid: &str) -> Result<(), BackendError> {
+    if udid.is_empty()
+        || udid.len() > 128
+        || udid.starts_with('-')
+        || !udid
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+    {
+        return Err(BackendError::new(
+            ErrorCode::BadRequest,
+            "device udid contains invalid characters",
+        )
+        .with_reason("invalid_udid"));
+    }
+    Ok(())
+}
+
+pub(super) fn validate_handle(handle: &str) -> Result<(), BackendError> {
+    if handle.is_empty()
+        || handle.len() > 128
+        || handle.starts_with('-')
+        || !handle
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+    {
+        return Err(
+            BackendError::new(ErrorCode::BadRequest, "device handle is invalid")
+                .with_reason("invalid_device_handle"),
+        );
+    }
+    Ok(())
+}
+
+fn validate_ref_target(target: &str) -> Result<(), BackendError> {
+    if target.is_empty()
+        || target.len() > 64
+        || target.starts_with('-')
+        || !target
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'@' | b'_' | b'-' | b'.' | b':'))
+    {
+        return Err(
+            BackendError::new(ErrorCode::BadRequest, "target reference is invalid")
+                .with_reason("invalid_target"),
+        );
+    }
+    Ok(())
+}
+
+fn validate_coords(x: f64, y: f64) -> Result<(), BackendError> {
+    if !x.is_finite()
+        || !y.is_finite()
+        || !(0.0..=100_000.0).contains(&x)
+        || !(0.0..=100_000.0).contains(&y)
+    {
+        return Err(BackendError::new(
+            ErrorCode::BadRequest,
+            "coordinates must be finite numbers between 0 and 100000",
+        )
+        .with_reason("invalid_coordinates"));
+    }
+    Ok(())
+}
+
+fn validate_bundle_id(bundle_id: &str) -> Result<(), BackendError> {
+    if bundle_id.is_empty()
+        || bundle_id.len() > 128
+        || bundle_id.starts_with('-')
+        || !bundle_id
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'_'))
+    {
+        return Err(
+            BackendError::new(ErrorCode::BadRequest, "app bundle id is invalid")
+                .with_reason("invalid_bundle_id"),
+        );
+    }
+    Ok(())
+}
+
+pub(crate) fn validate_device_action(action: &DeviceActionKind) -> Result<(), BackendError> {
+    match action {
+        DeviceActionKind::Screenshot | DeviceActionKind::Tree => Ok(()),
+        DeviceActionKind::Tap { target, x, y } => match (target.as_deref(), *x, *y) {
+            (Some(t), None, None) => validate_ref_target(t),
+            (None, Some(xv), Some(yv)) => validate_coords(xv, yv),
+            _ => Err(BackendError::new(
+                ErrorCode::BadRequest,
+                "tap requires either --target <ref> or both --x and --y",
+            )),
+        },
+        DeviceActionKind::Press {
+            target,
+            x,
+            y,
+            hold_ms,
+        } => {
+            if *hold_ms == 0 || *hold_ms > DEVICE_MAX_PRESS_HOLD_MS {
+                return Err(BackendError::new(
+                    ErrorCode::BadRequest,
+                    format!("press holdMs must be between 1 and {DEVICE_MAX_PRESS_HOLD_MS}"),
+                ));
+            }
+            match (target.as_deref(), *x, *y) {
+                (Some(t), None, None) => validate_ref_target(t),
+                (None, Some(xv), Some(yv)) => validate_coords(xv, yv),
+                _ => Err(BackendError::new(
+                    ErrorCode::BadRequest,
+                    "press requires either --target <ref> or both --x and --y",
+                )),
+            }
+        }
+        DeviceActionKind::Type { target, text } => {
+            if text.is_empty() || text.contains('\0') {
+                return Err(BackendError::new(
+                    ErrorCode::BadRequest,
+                    "type text must be non-empty without NUL bytes",
+                ));
+            }
+            if text.chars().count() > DEVICE_MAX_TYPE_CHARS {
+                return Err(BackendError::new(
+                    ErrorCode::BadRequest,
+                    format!("type text exceeds {DEVICE_MAX_TYPE_CHARS} characters"),
+                ));
+            }
+            if let Some(t) = target.as_deref() {
+                validate_ref_target(t)?;
+            }
+            Ok(())
+        }
+        DeviceActionKind::Swipe {
+            from_x,
+            from_y,
+            to_x,
+            to_y,
+            duration_ms,
+        } => {
+            validate_coords(*from_x, *from_y)?;
+            validate_coords(*to_x, *to_y)?;
+            if let Some(ms) = duration_ms
+                && (*ms == 0 || *ms > DEVICE_MAX_SWIPE_DURATION_MS)
+            {
+                return Err(BackendError::new(
+                    ErrorCode::BadRequest,
+                    format!(
+                        "swipe durationMs must be between 1 and {DEVICE_MAX_SWIPE_DURATION_MS}"
+                    ),
+                ));
+            }
+            Ok(())
+        }
+        DeviceActionKind::Install {
+            job_id,
+            path,
+            app_bundle_id,
+        } => {
+            validate_job_id(job_id)?;
+            validate_relative_path(path)?;
+            if let Some(bundle) = app_bundle_id.as_deref() {
+                validate_bundle_id(bundle)?;
+            }
+            Ok(())
+        }
+    }
+}
+
+fn simctl_program_and_prefix() -> (String, Vec<String>) {
+    if testing::test_mode()
+        && let Ok(bin) = std::env::var("MINICODE_TEST_SIMCTL_BIN")
+        && !bin.trim().is_empty()
+    {
+        return (bin, Vec::new());
+    }
+    ("xcrun".to_owned(), vec!["simctl".to_owned()])
+}
+
+fn agent_device_program() -> String {
+    if testing::test_mode()
+        && let Ok(bin) = std::env::var("MINICODE_TEST_AGENT_DEVICE_BIN")
+        && !bin.trim().is_empty()
+    {
+        return bin;
+    }
+    "agent-device".to_owned()
+}
+
+async fn run_tool(program: &str, args: &[String]) -> Result<(i32, Vec<u8>, String), BackendError> {
+    let mut cmd = Command::new(program);
+    cmd.args(args)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .kill_on_drop(true);
+    let output = tokio::time::timeout(DEVICE_ACTION_TIMEOUT, cmd.output())
+        .await
+        .map_err(|_| {
+            BackendError::new(
+                ErrorCode::Timeout,
+                format!(
+                    "{program} timed out after {}s",
+                    DEVICE_ACTION_TIMEOUT.as_secs()
+                ),
+            )
+            .with_reason("device_tool_timeout")
+        })?
+        .map_err(|error| {
+            BackendError::new(
+                ErrorCode::Unavailable,
+                format!("cannot run {program}: {error}"),
+            )
+            .with_reason("device_tool_unavailable")
+        })?;
+    let code = output.status.code().unwrap_or(1);
+    let stderr = String::from_utf8_lossy(&output.stderr).trim().to_owned();
+    Ok((code, output.stdout, stderr))
+}
+
+async fn run_checked_tool(
+    prog: &str,
+    args: &[String],
+    op: &str,
+) -> Result<DeviceActionResult, BackendError> {
+    let (code, stdout, stderr) = run_tool(prog, args).await?;
+    if code != 0 {
+        return Err(BackendError::new(
+            ErrorCode::Unavailable,
+            format!("{prog} {op} failed (exit {code}): {stderr}"),
+        )
+        .with_reason("device_action_failed"));
+    }
+    let out = String::from_utf8_lossy(&stdout).trim().to_owned();
+    Ok(DeviceActionResult {
+        ok: true,
+        png_base64: None,
+        bytes: None,
+        tree: None,
+        message: (!out.is_empty()).then_some(out),
+    })
+}
+
+pub(super) async fn simctl_list_available() -> Result<Vec<DeviceInfo>, BackendError> {
+    let (prog, mut args) = simctl_program_and_prefix();
+    args.extend([
+        "list".to_owned(),
+        "devices".to_owned(),
+        "available".to_owned(),
+        "-j".to_owned(),
+    ]);
+    let (code, stdout, stderr) = run_tool(&prog, &args).await?;
+    if code != 0 {
+        return Err(BackendError::new(
+            ErrorCode::Unavailable,
+            format!("simctl list failed (exit {code}): {stderr}"),
+        )
+        .with_reason("device_list_failed"));
+    }
+    let parsed: Value = serde_json::from_slice(&stdout).map_err(|error| {
+        BackendError::new(
+            ErrorCode::Internal,
+            format!("invalid simctl JSON output: {error}"),
+        )
+    })?;
+    let mut devices = Vec::new();
+    if let Some(map) = parsed.get("devices").and_then(|v| v.as_object()) {
+        for (runtime, list) in map {
+            let Some(entries) = list.as_array() else {
+                continue;
+            };
+            for entry in entries {
+                let available = entry
+                    .get("isAvailable")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(true);
+                if !available {
+                    continue;
+                }
+                let Some(udid) = entry.get("udid").and_then(|v| v.as_str()) else {
+                    continue;
+                };
+                let name = entry
+                    .get("name")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or(udid)
+                    .to_owned();
+                let state = entry
+                    .get("state")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("Unknown")
+                    .to_owned();
+                let booted = state.eq_ignore_ascii_case("booted");
+                devices.push(DeviceInfo {
+                    udid: udid.to_owned(),
+                    name,
+                    runtime: runtime.clone(),
+                    state,
+                    booted,
+                });
+            }
+        }
+    }
+    devices.sort_by(|a, b| a.name.cmp(&b.name).then_with(|| a.udid.cmp(&b.udid)));
+    Ok(devices)
+}
+
+pub(super) async fn simctl_boot(udid: &str) -> Result<(), BackendError> {
+    let (prog, mut args) = simctl_program_and_prefix();
+    args.extend(["boot".to_owned(), udid.to_owned()]);
+    let (code, _, stderr) = run_tool(&prog, &args).await?;
+    if code != 0 && !stderr.to_ascii_lowercase().contains("already booted") {
+        return Err(BackendError::new(
+            ErrorCode::Unavailable,
+            format!("simctl boot {udid} failed (exit {code}): {stderr}"),
+        )
+        .with_reason("device_boot_failed"));
+    }
+    Ok(())
+}
+
+pub(super) async fn simctl_shutdown(udid: &str) {
+    let (prog, mut args) = simctl_program_and_prefix();
+    args.extend(["shutdown".to_owned(), udid.to_owned()]);
+    let _ = run_tool(&prog, &args).await;
+}
+
+pub(super) async fn agent_device_close(udid: &str, session: &str) {
+    let prog = agent_device_program();
+    let args = vec![
+        "close".to_owned(),
+        "--platform".to_owned(),
+        "ios".to_owned(),
+        "--udid".to_owned(),
+        udid.to_owned(),
+        "--session".to_owned(),
+        session.to_owned(),
+    ];
+    let _ = run_tool(&prog, &args).await;
+}
+
+fn target_flags(udid: &str, session: &str) -> [String; 6] {
+    [
+        "--platform".to_owned(),
+        "ios".to_owned(),
+        "--udid".to_owned(),
+        udid.to_owned(),
+        "--session".to_owned(),
+        session.to_owned(),
+    ]
+}
+
+pub(super) async fn execute_device_action(
+    udid: &str,
+    agent_session: &str,
+    shots_dir: &Path,
+    action: DeviceActionKind,
+    resolved_install: Option<&Path>,
+) -> Result<DeviceActionResult, BackendError> {
+    let prog = agent_device_program();
+    let flags = target_flags(udid, agent_session);
+    match action {
+        DeviceActionKind::Screenshot => {
+            let _ = fs::create_dir_all(shots_dir);
+            let shot_path = shots_dir.join(format!("shot-{}.png", Uuid::now_v7()));
+            let mut args = vec!["screenshot".to_owned(), shot_path.display().to_string()];
+            args.extend(flags);
+            let res = run_tool(&prog, &args).await;
+            let bytes = match res {
+                Ok((0, _, _)) => fs::read(&shot_path).map_err(|error| {
+                    BackendError::new(
+                        ErrorCode::Internal,
+                        format!("cannot read screenshot output: {error}"),
+                    )
+                }),
+                Ok((code, _, stderr)) => Err(BackendError::new(
+                    ErrorCode::Unavailable,
+                    format!("agent-device screenshot failed (exit {code}): {stderr}"),
+                )
+                .with_reason("device_action_failed")),
+                Err(error) => Err(error),
+            };
+            let _ = fs::remove_file(&shot_path);
+            let bytes = bytes?;
+            if bytes.len() > DEVICE_MAX_SCREENSHOT_BYTES {
+                return Err(BackendError::new(
+                    ErrorCode::BadRequest,
+                    format!(
+                        "screenshot size {} exceeds limit {}",
+                        bytes.len(),
+                        DEVICE_MAX_SCREENSHOT_BYTES
+                    ),
+                )
+                .with_reason("screenshot_too_large"));
+            }
+            Ok(DeviceActionResult {
+                ok: true,
+                png_base64: Some(BASE64.encode(&bytes)),
+                bytes: Some(bytes.len() as u64),
+                tree: None,
+                message: None,
+            })
+        }
+        DeviceActionKind::Tap { target, x, y } => {
+            let mut args = vec!["press".to_owned()];
+            if let Some(t) = target {
+                args.push(t);
+                args.push("--settle".to_owned());
+            } else if let (Some(xv), Some(yv)) = (x, y) {
+                args.push(format!("{xv}"));
+                args.push(format!("{yv}"));
+            }
+            args.extend(flags);
+            run_checked_tool(&prog, &args, "tap").await
+        }
+        DeviceActionKind::Press {
+            target,
+            x,
+            y,
+            hold_ms,
+        } => {
+            let mut args = vec!["press".to_owned()];
+            if let Some(t) = target {
+                args.push(t);
+                args.push("--hold-ms".to_owned());
+                args.push(hold_ms.to_string());
+                args.push("--settle".to_owned());
+            } else if let (Some(xv), Some(yv)) = (x, y) {
+                args.push(format!("{xv}"));
+                args.push(format!("{yv}"));
+                args.push("--hold-ms".to_owned());
+                args.push(hold_ms.to_string());
+            }
+            args.extend(flags);
+            run_checked_tool(&prog, &args, "press").await
+        }
+        DeviceActionKind::Type { target, text } => {
+            let mut args = if let Some(t) = target {
+                vec!["fill".to_owned(), t, text, "--settle".to_owned()]
+            } else {
+                vec!["type".to_owned(), text]
+            };
+            args.extend(flags);
+            run_checked_tool(&prog, &args, "type").await
+        }
+        DeviceActionKind::Swipe {
+            from_x,
+            from_y,
+            to_x,
+            to_y,
+            duration_ms,
+        } => {
+            let mut args = vec![
+                "swipe".to_owned(),
+                format!("{from_x}"),
+                format!("{from_y}"),
+                format!("{to_x}"),
+                format!("{to_y}"),
+            ];
+            if let Some(ms) = duration_ms {
+                args.push("--duration-ms".to_owned());
+                args.push(ms.to_string());
+            }
+            args.extend(flags);
+            run_checked_tool(&prog, &args, "swipe").await
+        }
+        DeviceActionKind::Tree => {
+            let mut args = vec!["snapshot".to_owned(), "-i".to_owned()];
+            args.extend(flags);
+            let (code, stdout, stderr) = run_tool(&prog, &args).await?;
+            if code != 0 {
+                return Err(BackendError::new(
+                    ErrorCode::Unavailable,
+                    format!("agent-device snapshot failed (exit {code}): {stderr}"),
+                )
+                .with_reason("device_action_failed"));
+            }
+            let capped = if stdout.len() > DEVICE_MAX_TREE_BYTES {
+                &stdout[..DEVICE_MAX_TREE_BYTES]
+            } else {
+                &stdout[..]
+            };
+            Ok(DeviceActionResult {
+                ok: true,
+                png_base64: None,
+                bytes: Some(capped.len() as u64),
+                tree: Some(String::from_utf8_lossy(capped).into_owned()),
+                message: None,
+            })
+        }
+        DeviceActionKind::Install { app_bundle_id, .. } => {
+            let install_path = resolved_install.ok_or_else(|| {
+                BackendError::new(ErrorCode::Internal, "missing resolved install path")
+            })?;
+            if let Some(bundle_id) = app_bundle_id {
+                let mut args = vec![
+                    "install".to_owned(),
+                    bundle_id,
+                    install_path.display().to_string(),
+                ];
+                args.extend(flags);
+                run_checked_tool(&prog, &args, "install").await
+            } else {
+                let (sim_prog, mut args) = simctl_program_and_prefix();
+                args.extend([
+                    "install".to_owned(),
+                    udid.to_owned(),
+                    install_path.display().to_string(),
+                ]);
+                run_checked_tool(&sim_prog, &args, "install").await
+            }
+        }
+    }
+}

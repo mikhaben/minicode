@@ -346,6 +346,7 @@ impl JobsService {
             collect: params.collect.clone(),
             fresh: params.fresh,
             detach: false,
+            keep_remote: false,
         };
         let initial_state = if needs_upload {
             JobState::Preparing

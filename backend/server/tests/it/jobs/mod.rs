@@ -1,3 +1,4 @@
+mod devices;
 mod reconnect;
 mod recovery;
 mod remote;

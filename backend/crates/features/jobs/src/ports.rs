@@ -37,6 +37,14 @@ pub trait SessionAccess: Send + Sync {
     ) -> BoxFuture<'a, Result<bool, BackendError>> {
         async { Ok(false) }.boxed()
     }
+
+    fn is_session_alive<'a>(
+        &'a self,
+        _app: AppId,
+        _session_id: &'a str,
+    ) -> BoxFuture<'a, Result<bool, BackendError>> {
+        async { Ok(true) }.boxed()
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

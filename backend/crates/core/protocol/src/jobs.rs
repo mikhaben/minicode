@@ -8,6 +8,8 @@ use serde::{Deserialize, Serialize};
 use super::common::AppId;
 use super::traits::{Attrs, Method, Topic, TopicKind};
 
+pub use super::devices::*;
+
 /// Server capability advertised in `welcome.capabilities` when the daemon serves jobs.
 pub const JOBS_CAPABILITY: &str = "jobs-v1";
 
@@ -342,6 +344,8 @@ pub struct JobRemoteSpec {
     pub collect: Vec<String>,
     pub fresh: bool,
     pub detach: bool,
+    #[serde(default)]
+    pub keep_remote: bool,
 }
 
 /// One job record returned on the wire.
@@ -630,6 +634,8 @@ pub struct JobsActiveState {
     pub slot_blocked_reason: Option<String>,
     pub update_reserved: bool,
     pub accept_remote: bool,
+    #[serde(default)]
+    pub accept_simulators: bool,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub remote_machines: Vec<RemoteMachineJobsStatus>,
 }

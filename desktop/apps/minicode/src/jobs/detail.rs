@@ -129,7 +129,8 @@ impl JobsView {
                             }))
                     })),
             )
-            .child(facts);
+            .child(facts)
+            .children(self.render_job_device_panel(&job, cx));
 
         if let Some(notice) = local_output_notice(&job) {
             detail = detail.child(Note::new("jobs-local-output", NoteTone::Plain, notice));
