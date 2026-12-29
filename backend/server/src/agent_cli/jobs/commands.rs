@@ -5,9 +5,9 @@ use std::path::Path;
 use minicode_client::{Client, Step};
 use minicode_protocol::Namespace;
 use minicode_protocol::jobs::{
-    JobFollowEvent, JobFollowParams, JobGetParams, JobRole, JobStatus, JobStopParams,
-    JobsActiveParams, JobsActiveTopic, JobsFollowTopic, JobsGet, JobsList, JobsListParams,
-    JobsStop,
+    JobFollowEvent, JobFollowParams, JobGetParams, JobLogReadParams, JobRole, JobStatus,
+    JobStopParams, JobsActiveParams, JobsActiveTopic, JobsFollowTopic, JobsGet, JobsList,
+    JobsListParams, JobsLogRead, JobsStop,
 };
 use serde_json::{Value, json};
 
@@ -147,6 +147,9 @@ pub(super) async fn status_command(args: Vec<OsString>) -> u8 {
     );
     if let Some(reason) = &state.battery_blocked {
         let _ = writeln!(out, "minicode: battery hold: {reason}");
+    }
+    if let Some(reason) = &state.slot_blocked_reason {
+        let _ = writeln!(out, "minicode: {reason}");
     }
     if state.update_reserved {
         let _ = writeln!(out, "minicode: update reserved; new admission paused");
@@ -363,6 +366,87 @@ pub(super) async fn wait_command(args: Vec<OsString>) -> u8 {
         Ok(result) => print_json(json!({ "ok": true, "result": result })),
         Err(error) => {
             print_json(json!({ "ok": false, "code": "blocked", "error": error.to_string() }))
+        }
+    }
+}
+
+pub(super) async fn logs_command(args: Vec<OsString>) -> u8 {
+    if wants_help(&args) {
+        let _ = writeln!(io::stdout(), "{JOBS_USAGE}");
+        return 0;
+    }
+    let mut job_id: Option<String> = None;
+    let mut tail_lines: Option<u32> = Some(40);
+    let mut index = 0;
+    while index < args.len() {
+        let Some(arg) = args[index].to_str() else {
+            let _ = writeln!(io::stderr(), "minicode: arguments must be UTF-8");
+            return 2;
+        };
+        index += 1;
+        match arg {
+            "--jobId" | "--job-id" | "--id" => {
+                job_id = args.get(index).and_then(|v| v.to_str()).map(str::to_owned);
+                index += 1;
+            }
+            "--tail" => {
+                let raw = args.get(index).and_then(|v| v.to_str()).unwrap_or("");
+                match raw.parse::<u32>() {
+                    Ok(n) => tail_lines = Some(n),
+                    Err(_) => {
+                        let _ = writeln!(io::stderr(), "minicode: invalid --tail value {raw:?}");
+                        return 2;
+                    }
+                }
+                index += 1;
+            }
+            other if !other.starts_with('-') && job_id.is_none() => {
+                job_id = Some(other.to_owned());
+            }
+            other => {
+                let _ = writeln!(io::stderr(), "minicode: unknown option {other}");
+                return 2;
+            }
+        }
+    }
+    let Some(job_id) = job_id else {
+        let _ = writeln!(io::stderr(), "minicode: expected job id for `jobs logs`");
+        return 2;
+    };
+    let client = match connect_quick(None, None).await {
+        Ok(client) => client,
+        Err(message) => {
+            let _ = writeln!(io::stderr(), "minicode: {message}");
+            return EXIT_DAEMON;
+        }
+    };
+    match client
+        .call::<JobsLogRead>(JobLogReadParams {
+            app: None,
+            job_id,
+            tail_lines,
+            max_bytes: None,
+        })
+        .await
+    {
+        Ok(result) => {
+            if result.dropped_before > 0 {
+                let _ = writeln!(
+                    io::stderr(),
+                    "minicode: {} bytes of earlier log were dropped",
+                    result.dropped_before
+                );
+            }
+            let mut out = io::stdout().lock();
+            if !result.text.is_empty() {
+                let _ = writeln!(out, "{}", result.text);
+                let _ = out.flush();
+            }
+            0
+        }
+        Err(error) => {
+            let _ = writeln!(io::stderr(), "minicode: {error}");
+            EXIT_DAEMON
         }
     }
 }

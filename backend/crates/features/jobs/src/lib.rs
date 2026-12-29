@@ -1,7 +1,15 @@
+pub mod arguments;
+pub mod files;
+pub mod log;
+pub mod origin;
+pub mod policy;
 pub mod ports;
 pub mod queue;
+pub mod runner;
 pub mod service;
+pub mod snapshot;
 pub mod store;
+pub mod workspace;
 
 use std::sync::Arc;
 
@@ -9,18 +17,20 @@ use futures::FutureExt;
 use futures::future::BoxFuture;
 use minicode_kernel::error::BackendError;
 use minicode_protocol::jobs::{
-    JOBS_CAPABILITY, JobGetResult, JobsActiveTopic, JobsFinished, JobsFollowTopic, JobsGet,
-    JobsList, JobsStarted, JobsStop, JobsSubmit,
+    JOBS_CAPABILITY, JobGetResult, JobsAck, JobsActiveTopic, JobsFilesGet, JobsFilesList,
+    JobsFinished, JobsFollowTopic, JobsGet, JobsList, JobsLogRead, JobsLogTopic, JobsProjectGet,
+    JobsProjectSet, JobsSourceHave, JobsSourcePut, JobsStart, JobsStarted, JobsStop, JobsSubmit,
 };
 use minicode_runtime::{Module, ModuleContext, ModuleId, Registrar};
 use tokio_util::sync::CancellationToken;
 
 pub use ports::{
-    AwakeKeeper, BatteryReader, BatteryReading, ProcessInspector, ProjectInfo, Projects,
-    RemoteLinks, RemoteMachineRef, ResultDelivery, SessionAccess, SessionAccessInfo,
-    SystemProcessInspector,
+    AwakeKeeper, BatteryReader, BatteryReading, JobResultNotice, ProcessInspector, ProjectInfo,
+    Projects, RemoteLinks, RemoteMachineRef, RemoteTopicStream, ResultDelivery, SessionAccess,
+    SessionAccessInfo, SystemProcessInspector,
 };
 pub use queue::{Held, QueuedJob, admit, default_slots_for_memory};
+pub use runner::RunnerRuntime;
 pub use service::{JobsDeps, JobsPorts, JobsService, WORK_JOBS};
 pub use store::{JobRecord, JobState, JobStore, NewJob};
 
@@ -66,7 +76,35 @@ impl Module for JobsModule {
                 .await?;
             Ok(JobGetResult { job })
         });
+        api.method::<JobsSourceHave, _, _>(|m, ctx, params| async move {
+            m.service.source_have(&ctx, params).await
+        });
+        api.method::<JobsStart, _, _>(|m, ctx, params| async move {
+            m.service.start_remote(&ctx, params).await
+        });
+        api.method::<JobsSourcePut, _, _>(|m, ctx, params| async move {
+            m.service.source_put(&ctx, params).await
+        });
+        api.method::<JobsAck, _, _>(|m, ctx, params| async move {
+            m.service.ack_remote(&ctx, params).await
+        });
+        api.method::<JobsLogRead, _, _>(|m, ctx, params| async move {
+            m.service.read_log(&ctx, params).await
+        });
+        api.method::<JobsFilesList, _, _>(|m, ctx, params| async move {
+            m.service.files_list(&ctx, params).await
+        });
+        api.method::<JobsFilesGet, _, _>(|m, ctx, params| async move {
+            m.service.files_get(&ctx, params).await
+        });
+        api.method::<JobsProjectGet, _, _>(|m, ctx, params| async move {
+            m.service.project_get(&ctx, params).await
+        });
+        api.method::<JobsProjectSet, _, _>(|m, ctx, params| async move {
+            m.service.project_set(&ctx, params).await
+        });
         api.topic::<JobsFollowTopic>(|m| service::JobsFollowHandler::new(Arc::clone(&m.service)));
+        api.topic::<JobsLogTopic>(|m| runner::JobsLogHandler::new(Arc::clone(&m.service)));
         api.watch_topic::<JobsActiveTopic, _, _>(|m, ctx, params| async move {
             m.service.subscribe_active(&ctx, params.app.as_ref()).await
         });

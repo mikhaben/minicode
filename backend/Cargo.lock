@@ -1698,6 +1698,7 @@ name = "minicode-jobs"
 version = "0.2.0-dev"
 dependencies = [
  "async-trait",
+ "base64 0.23.1",
  "futures",
  "hex",
  "minicode-kernel",
@@ -1709,6 +1710,7 @@ dependencies = [
  "serde_json",
  "sha2",
  "sysinfo",
+ "tar",
  "tempfile",
  "thiserror 2.0.21",
  "tokio",

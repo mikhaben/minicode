@@ -51,6 +51,9 @@ pub(crate) fn input_actor(session: &Session, user: &UserBlock, ctx: &CommandCont
 }
 
 pub(crate) fn sender(message: &AgentMessage) -> Actor {
+    if message.job.is_some() {
+        return Actor::daemon();
+    }
     match &message.automation {
         Some(automation) => Actor::automation(&automation.id),
         None => Actor::agent(&message.from),

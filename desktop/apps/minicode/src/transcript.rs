@@ -36,7 +36,7 @@ use minicode_app_client::rules::work_status::{
 use minicode_connection::minicode_protocol::HarnessId;
 use minicode_connection::minicode_protocol::sessions::{
     ActorKind, AgentMessage, AgentStepKind, AutomationSender, Block, HostSession, ImageBlock,
-    Interjection, NativeAgent, NoteCard, Session, UserBlock,
+    Interjection, JobSender, NativeAgent, NoteCard, Session, UserBlock,
 };
 use minicode_markdown::Document;
 use minicode_theme::{RADIUS_DESKTOP, Theme};

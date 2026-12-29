@@ -16,7 +16,9 @@ use minicode_protocol::jobs::{
 use minicode_protocol::settings::{JobsBatteryPolicy, SettingChange};
 use minicode_protocol::{AppId, ClientKind};
 use minicode_runtime::settings::{KnownIds, SettingsService};
-use minicode_runtime::{CallContext, ClientInfo, GrantScope, TopicStep, Via, WorkFence};
+use minicode_runtime::{
+    CallContext, ClientInfo, GrantPolicy, GrantScope, TopicStep, Via, WorkFence,
+};
 use tokio_util::sync::CancellationToken;
 
 use super::{
@@ -131,6 +133,18 @@ fn cli_ctx() -> CallContext {
     }
 }
 
+struct AllowAllPolicy;
+
+impl GrantPolicy for AllowAllPolicy {
+    fn allows_method(&self, _name: &str) -> bool {
+        true
+    }
+
+    fn allows_topic(&self, _name: &str) -> bool {
+        true
+    }
+}
+
 fn agent_ctx(token: &str) -> CallContext {
     CallContext {
         client: ClientInfo {
@@ -149,8 +163,7 @@ fn agent_ctx(token: &str) -> CallContext {
         env: None,
         grant: Some(GrantScope {
             token: token.to_owned(),
-            allowed_methods: Vec::new(),
-            allowed_topics: Vec::new(),
+            policy: Arc::new(AllowAllPolicy),
         }),
         command_id: None,
         cancel: CancellationToken::new(),
@@ -224,6 +237,7 @@ async fn harness_with(
             process: processes,
             ..JobsPorts::default()
         },
+        runtime: None,
         default_slots: Some(slots),
     }));
     service.initialize().await.unwrap();

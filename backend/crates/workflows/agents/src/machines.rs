@@ -243,6 +243,7 @@ mod tests {
                 percent: 12,
                 charging: false,
             },
+            slot_blocked_reason: None,
             update_reserved: false,
             accept_remote: false,
         };

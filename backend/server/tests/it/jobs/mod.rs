@@ -1,4 +1,6 @@
+mod reconnect;
 mod recovery;
+mod remote;
 mod run;
 
 use minicode_client::Step;

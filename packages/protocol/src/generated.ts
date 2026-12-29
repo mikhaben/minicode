@@ -398,6 +398,7 @@ export type AgentMessage = {
    * session whose final reply it carries (D422).
    */
   "automation"?: (AutomationSender | null);
+  "job"?: (JobSender | null);
   "body": string;
   /**
    * The setting a configure notice reports.
@@ -1158,6 +1159,12 @@ export type AutomationScheduleKind = (("unknown") | /**
 export type AutomationSender = {
   "id": string;
   "name": string;
+};
+
+export type JobSender = {
+  "jobId": string;
+  "title": string;
+  "machine": string;
 };
 
 /**
@@ -3854,6 +3861,7 @@ export type JobOutcome = ({
 export type JobRemoteSpec = {
   "argv"?: (string)[];
   "env"?: Record<string, string>;
+  "inlineEnv"?: (string)[];
   "include"?: (string)[];
   "collect"?: (string)[];
   "fresh"?: boolean;
@@ -4022,8 +4030,143 @@ export type JobsActiveState = {
   "otherAppsQueued": number;
   "batteryBlocked"?: (string | null);
   "battery"?: JobBatteryState;
+  "slotBlockedReason"?: (string | null);
   "updateReserved": boolean;
   "acceptRemote": boolean;
+};
+
+export type JobPurpose = ("job" | "agent" | "unknown");
+
+export type TransferPartMeta = {
+  "name": string;
+  "bytes": number;
+  "sha256": string;
+};
+
+export type JobSourceHaveParams = {
+  "app"?: (string | null);
+  "workspaceKey": string;
+  "purpose"?: JobPurpose;
+};
+
+export type JobSourceHaveResult = {
+  "commits": (string)[];
+};
+
+export type JobStartParams = {
+  "app"?: (string | null);
+  "jobId": string;
+  "purpose"?: JobPurpose;
+  "origin": string;
+  "workspaceKey": string;
+  "title"?: string;
+  "commit"?: (string | null);
+  "source"?: (TransferPartMeta | null);
+  "includes"?: (TransferPartMeta)[];
+  "collect"?: (string)[];
+  "relativeCwd"?: (string | null);
+  "command": (string)[];
+  "env"?: Record<string, string>;
+  "locks"?: (string)[];
+  "timeoutMs"?: (number | null);
+  "maxWaitMs"?: (number | null);
+  "fresh"?: boolean;
+};
+
+export type JobStartResult = {
+  "job": Job;
+  "accepted": boolean;
+};
+
+export type JobSourcePutParams = {
+  "app"?: (string | null);
+  "jobId": string;
+  "part": string;
+  "offset": number;
+  "bytesBase64": string;
+};
+
+export type JobSourcePutResult = {
+  "committedOffset": number;
+  "verified": boolean;
+  "queued": boolean;
+};
+
+export type JobAckParams = {
+  "app"?: (string | null);
+  "jobId": string;
+};
+
+export type JobAckResult = {
+  "ok": boolean;
+};
+
+export type JobLogParams = {
+  "app"?: (string | null);
+  "jobId": string;
+  "offset"?: number;
+};
+
+export type JobLogChunk = {
+  "offset": number;
+  "droppedBefore": number;
+  "dataBase64": string;
+  "eof": boolean;
+};
+
+export type JobLogReadParams = {
+  "app"?: (string | null);
+  "jobId": string;
+  "tailLines"?: (number | null);
+  "maxBytes"?: (number | null);
+};
+
+export type JobLogReadResult = {
+  "text": string;
+  "droppedBefore": number;
+  "truncated": boolean;
+  "totalBytes": number;
+};
+
+export type JobFilesListParams = {
+  "app"?: (string | null);
+  "jobId": string;
+};
+
+export type JobFilesListResult = {
+  "files": (JobFileEntry)[];
+};
+
+export type JobFilesGetParams = {
+  "app"?: (string | null);
+  "jobId": string;
+  "path": string;
+  "offset"?: number;
+  "maxBytes"?: (number | null);
+};
+
+export type JobFilesGetResult = {
+  "offset": number;
+  "bytesBase64": string;
+  "eof": boolean;
+  "size": number;
+  "sha256": string;
+};
+
+export type JobProjectGetParams = {
+  "app"?: (string | null);
+  "projectId": string;
+};
+
+export type JobProjectSetParams = {
+  "app"?: (string | null);
+  "projectId": string;
+  "machines": (string)[];
+};
+
+export type JobProjectResult = {
+  "projectId": string;
+  "machines": (string)[];
 };
 
 export type JobsBatteryPolicy = {
@@ -10852,9 +10995,18 @@ export interface Methods {
   "inbox.seen.mark": { params: InboxSeenMarkParams; result: InboxSeen; };
   "inbox.status": { params: InboxForgeParams; result: ProviderStatus; };
   "inbox.thread": { params: InboxThreadParams; result: InboxThread; };
+  "jobs.ack": { params: JobAckParams; result: JobAckResult; };
+  "jobs.files.get": { params: JobFilesGetParams; result: JobFilesGetResult; };
+  "jobs.files.list": { params: JobFilesListParams; result: JobFilesListResult; };
   "jobs.finished": { params: JobFinishedParams; result: JobFinishedResult; };
   "jobs.get": { params: JobGetParams; result: JobGetResult; };
   "jobs.list": { params: JobsListParams; result: JobsListResult; };
+  "jobs.log.read": { params: JobLogReadParams; result: JobLogReadResult; };
+  "jobs.project.get": { params: JobProjectGetParams; result: JobProjectResult; };
+  "jobs.project.set": { params: JobProjectSetParams; result: JobProjectResult; };
+  "jobs.source.have": { params: JobSourceHaveParams; result: JobSourceHaveResult; };
+  "jobs.source.put": { params: JobSourcePutParams; result: JobSourcePutResult; };
+  "jobs.start": { params: JobStartParams; result: JobStartResult; };
   "jobs.started": { params: JobStartedParams; result: JobStartedResult; };
   "jobs.stop": { params: JobStopParams; result: JobStopResult; };
   "jobs.submit": { params: JobSubmitParams; result: JobSubmitResult; };
@@ -10982,6 +11134,7 @@ export interface Topics {
   "inbox": { params: InboxTopicParams; snapshot: InboxSnapshot; event: InboxSnapshot; kind: "value"; };
   "jobs.active": { params: JobsActiveParams; snapshot: JobsActiveState; event: JobsActiveState; kind: "value"; };
   "jobs.follow": { params: JobFollowParams; snapshot: JobFollowEvent; event: JobFollowEvent; kind: "stream"; };
+  "jobs.log": { params: JobLogParams; snapshot: JobLogChunk; event: JobLogChunk; kind: "stream"; };
   "machines": { params: NoParams; snapshot: (Machine)[]; event: (Machine)[]; kind: "value"; };
   "mcp": { params: McpCwdParams; snapshot: McpServers; event: McpServers; kind: "value"; };
   "minibot.profile": { params: MinibotProfileTopicParams; snapshot: MinibotProfile; event: MinibotProfile; kind: "value"; };
@@ -11557,6 +11710,9 @@ export const METHOD_ATTRS = {
     "remote": false,
     "webview": true
   },
+  "jobs.ack": { "command": false, "remote": false, "webview": false },
+  "jobs.files.get": { "command": false, "remote": true, "webview": true },
+  "jobs.files.list": { "command": false, "remote": true, "webview": true },
   "jobs.finished": {
     "command": false,
     "remote": false,
@@ -11572,6 +11728,12 @@ export const METHOD_ATTRS = {
     "remote": true,
     "webview": true
   },
+  "jobs.log.read": { "command": false, "remote": true, "webview": true },
+  "jobs.project.get": { "command": false, "remote": true, "webview": true },
+  "jobs.project.set": { "command": false, "remote": true, "webview": true },
+  "jobs.source.have": { "command": false, "remote": false, "webview": false },
+  "jobs.source.put": { "command": false, "remote": false, "webview": false },
+  "jobs.start": { "command": false, "remote": false, "webview": false },
   "jobs.started": {
     "command": false,
     "remote": false,
@@ -12194,6 +12356,11 @@ export const TOPIC_ATTRS = {
     "kind": "stream",
     "webview": false,
     "remote": false
+  },
+  "jobs.log": {
+    "kind": "stream",
+    "webview": true,
+    "remote": true
   },
   "machines": {
     "kind": "value",

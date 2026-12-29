@@ -95,6 +95,108 @@ impl Topic for JobsActiveTopic {
     type Event = JobsActiveState;
 }
 
+/// `jobs.source.have`: bridge-only runner query returning commits already in a mirror.
+pub struct JobsSourceHave;
+
+impl Method for JobsSourceHave {
+    const NAME: &'static str = "jobs.source.have";
+    const ATTRS: Attrs = Attrs::SOCKET_LOCAL;
+    type Params = JobSourceHaveParams;
+    type Result = JobSourceHaveResult;
+}
+
+/// `jobs.start`: bridge-only runner method declaring a remote job before source transfer.
+pub struct JobsStart;
+
+impl Method for JobsStart {
+    const NAME: &'static str = "jobs.start";
+    const ATTRS: Attrs = Attrs::SOCKET_LOCAL;
+    type Params = JobStartParams;
+    type Result = JobStartResult;
+}
+
+/// `jobs.source.put`: bridge-only runner chunk upload for bundle or include parts.
+pub struct JobsSourcePut;
+
+impl Method for JobsSourcePut {
+    const NAME: &'static str = "jobs.source.put";
+    const ATTRS: Attrs = Attrs::SOCKET_LOCAL;
+    type Params = JobSourcePutParams;
+    type Result = JobSourcePutResult;
+}
+
+/// `jobs.ack`: bridge-only runner acknowledgement after origin stored result and files.
+pub struct JobsAck;
+
+impl Method for JobsAck {
+    const NAME: &'static str = "jobs.ack";
+    const ATTRS: Attrs = Attrs::SOCKET_LOCAL;
+    type Params = JobAckParams;
+    type Result = JobAckResult;
+}
+
+/// `jobs.log`: stream combined stdout/stderr output chunks of a remote job from `offset`.
+pub struct JobsLogTopic;
+
+impl Topic for JobsLogTopic {
+    const NAME: &'static str = "jobs.log";
+    const KIND: TopicKind = TopicKind::Stream;
+    const ATTRS: Attrs = Attrs::SHARED;
+    type Params = JobLogParams;
+    type Snapshot = JobLogChunk;
+    type Event = JobLogChunk;
+}
+
+/// `jobs.log.read`: read the tail of a job's log, capped at 16 KiB.
+pub struct JobsLogRead;
+
+impl Method for JobsLogRead {
+    const NAME: &'static str = "jobs.log.read";
+    const ATTRS: Attrs = Attrs::SHARED;
+    type Params = JobLogReadParams;
+    type Result = JobLogReadResult;
+}
+
+/// `jobs.files.list`: list files collected from a finished remote job.
+pub struct JobsFilesList;
+
+impl Method for JobsFilesList {
+    const NAME: &'static str = "jobs.files.list";
+    const ATTRS: Attrs = Attrs::SHARED;
+    type Params = JobFilesListParams;
+    type Result = JobFilesListResult;
+}
+
+/// `jobs.files.get`: read a chunk of one collected file from a finished remote job.
+pub struct JobsFilesGet;
+
+impl Method for JobsFilesGet {
+    const NAME: &'static str = "jobs.files.get";
+    const ATTRS: Attrs = Attrs::SHARED;
+    type Params = JobFilesGetParams;
+    type Result = JobFilesGetResult;
+}
+
+/// `jobs.project.get`: read which remote machines a project allows for jobs.
+pub struct JobsProjectGet;
+
+impl Method for JobsProjectGet {
+    const NAME: &'static str = "jobs.project.get";
+    const ATTRS: Attrs = Attrs::SHARED;
+    type Params = JobProjectGetParams;
+    type Result = JobProjectResult;
+}
+
+/// `jobs.project.set`: set which remote machines a project allows for jobs (app and CLI only).
+pub struct JobsProjectSet;
+
+impl Method for JobsProjectSet {
+    const NAME: &'static str = "jobs.project.set";
+    const ATTRS: Attrs = Attrs::SHARED;
+    type Params = JobProjectSetParams;
+    type Result = JobProjectResult;
+}
+
 /// Which side of a job this daemon owns.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
@@ -232,6 +334,8 @@ pub struct JobRemoteSpec {
     pub argv: Vec<String>,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub env: BTreeMap<String, String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub inline_env: Vec<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub include: Vec<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -495,6 +599,221 @@ pub struct JobsActiveState {
     pub battery_blocked: Option<String>,
     #[serde(default)]
     pub battery: JobBatteryState,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub slot_blocked_reason: Option<String>,
     pub update_reserved: bool,
     pub accept_remote: bool,
+}
+
+/// Purpose of a source transfer to a remote runner: a queued job or a remote subagent.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub enum JobPurpose {
+    #[default]
+    Job,
+    Agent,
+    #[serde(other)]
+    Unknown,
+}
+
+/// Size and digest of one transfer part (the Git bundle or one included archive).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct TransferPartMeta {
+    pub name: String,
+    pub bytes: u64,
+    pub sha256: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct JobSourceHaveParams {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app: Option<AppId>,
+    pub workspace_key: String,
+    #[serde(default)]
+    pub purpose: JobPurpose,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct JobSourceHaveResult {
+    pub commits: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct JobStartParams {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app: Option<AppId>,
+    pub job_id: String,
+    #[serde(default)]
+    pub purpose: JobPurpose,
+    pub origin: String,
+    pub workspace_key: String,
+    #[serde(default)]
+    pub title: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub commit: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<TransferPartMeta>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub includes: Vec<TransferPartMeta>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub collect: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub relative_cwd: Option<String>,
+    pub command: Vec<String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub env: BTreeMap<String, String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub locks: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub timeout_ms: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_wait_ms: Option<u64>,
+    #[serde(default)]
+    pub fresh: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct JobStartResult {
+    pub job: Job,
+    pub accepted: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct JobSourcePutParams {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app: Option<AppId>,
+    pub job_id: String,
+    pub part: String,
+    pub offset: u64,
+    pub bytes_base64: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct JobSourcePutResult {
+    pub committed_offset: u64,
+    pub verified: bool,
+    pub queued: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct JobAckParams {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app: Option<AppId>,
+    pub job_id: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct JobAckResult {
+    pub ok: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct JobLogParams {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app: Option<AppId>,
+    pub job_id: String,
+    #[serde(default)]
+    pub offset: u64,
+}
+
+/// One chunk emitted on `jobs.log`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct JobLogChunk {
+    pub offset: u64,
+    pub dropped_before: u64,
+    pub data_base64: String,
+    pub eof: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct JobLogReadParams {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app: Option<AppId>,
+    pub job_id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tail_lines: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_bytes: Option<u32>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct JobLogReadResult {
+    pub text: String,
+    pub dropped_before: u64,
+    pub truncated: bool,
+    pub total_bytes: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct JobFilesListParams {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app: Option<AppId>,
+    pub job_id: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct JobFilesListResult {
+    pub files: Vec<JobFileEntry>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct JobFilesGetParams {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app: Option<AppId>,
+    pub job_id: String,
+    pub path: String,
+    #[serde(default)]
+    pub offset: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_bytes: Option<u32>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct JobFilesGetResult {
+    pub offset: u64,
+    pub bytes_base64: String,
+    pub eof: bool,
+    pub size: u64,
+    pub sha256: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct JobProjectGetParams {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app: Option<AppId>,
+    pub project_id: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct JobProjectSetParams {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app: Option<AppId>,
+    pub project_id: String,
+    pub machines: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct JobProjectResult {
+    pub project_id: String,
+    pub machines: Vec<String>,
 }

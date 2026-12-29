@@ -916,6 +916,17 @@
           ],
           "description": "The automation that sent it, as it was named when it fired, so a renamed or deleted one\nstill draws: `from` is then the recipient itself, or on an outcome the automation's run\nsession whose final reply it carries (D422)."
         },
+        "job": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/JobSender"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The detached job whose result this message carries."
+        },
         "body": {
           "type": "string"
         },
@@ -9470,6 +9481,211 @@
         }
       ]
     },
+    "JobAckParams": {
+      "properties": {
+        "app": { "type": ["string", "null"] },
+        "jobId": { "type": "string" }
+      },
+      "required": ["jobId"],
+      "type": "object"
+    },
+    "JobAckResult": {
+      "properties": {
+        "ok": { "type": "boolean" }
+      },
+      "required": ["ok"],
+      "type": "object"
+    },
+    "JobFilesGetParams": {
+      "properties": {
+        "app": { "type": ["string", "null"] },
+        "jobId": { "type": "string" },
+        "maxBytes": { "format": "uint32", "minimum": 0, "type": ["integer", "null"] },
+        "offset": { "default": 0, "format": "uint64", "minimum": 0, "type": "integer" },
+        "path": { "type": "string" }
+      },
+      "required": ["jobId", "path"],
+      "type": "object"
+    },
+    "JobFilesGetResult": {
+      "properties": {
+        "bytesBase64": { "type": "string" },
+        "eof": { "type": "boolean" },
+        "offset": { "format": "uint64", "minimum": 0, "type": "integer" },
+        "sha256": { "type": "string" },
+        "size": { "format": "uint64", "minimum": 0, "type": "integer" }
+      },
+      "required": ["offset", "bytesBase64", "eof", "size", "sha256"],
+      "type": "object"
+    },
+    "JobFilesListParams": {
+      "properties": {
+        "app": { "type": ["string", "null"] },
+        "jobId": { "type": "string" }
+      },
+      "required": ["jobId"],
+      "type": "object"
+    },
+    "JobFilesListResult": {
+      "properties": {
+        "files": { "items": { "$ref": "#/$defs/JobFileEntry" }, "type": "array" }
+      },
+      "required": ["files"],
+      "type": "object"
+    },
+    "JobLogChunk": {
+      "properties": {
+        "dataBase64": { "type": "string" },
+        "droppedBefore": { "format": "uint64", "minimum": 0, "type": "integer" },
+        "eof": { "type": "boolean" },
+        "offset": { "format": "uint64", "minimum": 0, "type": "integer" }
+      },
+      "required": ["offset", "droppedBefore", "dataBase64", "eof"],
+      "type": "object"
+    },
+    "JobLogParams": {
+      "properties": {
+        "app": { "type": ["string", "null"] },
+        "jobId": { "type": "string" },
+        "offset": { "default": 0, "format": "uint64", "minimum": 0, "type": "integer" }
+      },
+      "required": ["jobId"],
+      "type": "object"
+    },
+    "JobLogReadParams": {
+      "properties": {
+        "app": { "type": ["string", "null"] },
+        "jobId": { "type": "string" },
+        "maxBytes": { "format": "uint32", "minimum": 0, "type": ["integer", "null"] },
+        "tailLines": { "format": "uint32", "minimum": 0, "type": ["integer", "null"] }
+      },
+      "required": ["jobId"],
+      "type": "object"
+    },
+    "JobLogReadResult": {
+      "properties": {
+        "droppedBefore": { "format": "uint64", "minimum": 0, "type": "integer" },
+        "text": { "type": "string" },
+        "totalBytes": { "format": "uint64", "minimum": 0, "type": "integer" },
+        "truncated": { "type": "boolean" }
+      },
+      "required": ["text", "droppedBefore", "truncated", "totalBytes"],
+      "type": "object"
+    },
+    "JobProjectGetParams": {
+      "properties": {
+        "app": { "type": ["string", "null"] },
+        "projectId": { "type": "string" }
+      },
+      "required": ["projectId"],
+      "type": "object"
+    },
+    "JobProjectResult": {
+      "properties": {
+        "machines": { "items": { "type": "string" }, "type": "array" },
+        "projectId": { "type": "string" }
+      },
+      "required": ["projectId", "machines"],
+      "type": "object"
+    },
+    "JobProjectSetParams": {
+      "properties": {
+        "app": { "type": ["string", "null"] },
+        "machines": { "items": { "type": "string" }, "type": "array" },
+        "projectId": { "type": "string" }
+      },
+      "required": ["projectId", "machines"],
+      "type": "object"
+    },
+    "JobPurpose": {
+      "enum": ["job", "agent", "unknown"],
+      "type": "string"
+    },
+    "JobSender": {
+      "properties": {
+        "jobId": { "type": "string" },
+        "machine": { "type": "string" },
+        "title": { "type": "string" }
+      },
+      "required": ["jobId", "title", "machine"],
+      "type": "object"
+    },
+    "JobSourceHaveParams": {
+      "properties": {
+        "app": { "type": ["string", "null"] },
+        "purpose": { "$ref": "#/$defs/JobPurpose" },
+        "workspaceKey": { "type": "string" }
+      },
+      "required": ["workspaceKey"],
+      "type": "object"
+    },
+    "JobSourceHaveResult": {
+      "properties": {
+        "commits": { "items": { "type": "string" }, "type": "array" }
+      },
+      "required": ["commits"],
+      "type": "object"
+    },
+    "JobSourcePutParams": {
+      "properties": {
+        "app": { "type": ["string", "null"] },
+        "bytesBase64": { "type": "string" },
+        "jobId": { "type": "string" },
+        "offset": { "format": "uint64", "minimum": 0, "type": "integer" },
+        "part": { "type": "string" }
+      },
+      "required": ["jobId", "part", "offset", "bytesBase64"],
+      "type": "object"
+    },
+    "JobSourcePutResult": {
+      "properties": {
+        "committedOffset": { "format": "uint64", "minimum": 0, "type": "integer" },
+        "queued": { "type": "boolean" },
+        "verified": { "type": "boolean" }
+      },
+      "required": ["committedOffset", "verified", "queued"],
+      "type": "object"
+    },
+    "JobStartParams": {
+      "properties": {
+        "app": { "type": ["string", "null"] },
+        "collect": { "default": [], "items": { "type": "string" }, "type": "array" },
+        "command": { "items": { "type": "string" }, "type": "array" },
+        "commit": { "type": ["string", "null"] },
+        "env": { "additionalProperties": { "type": "string" }, "default": {}, "type": "object" },
+        "fresh": { "default": false, "type": "boolean" },
+        "includes": { "default": [], "items": { "$ref": "#/$defs/TransferPartMeta" }, "type": "array" },
+        "jobId": { "type": "string" },
+        "locks": { "default": [], "items": { "type": "string" }, "type": "array" },
+        "maxWaitMs": { "format": "uint64", "minimum": 0, "type": ["integer", "null"] },
+        "origin": { "type": "string" },
+        "purpose": { "$ref": "#/$defs/JobPurpose" },
+        "relativeCwd": { "type": ["string", "null"] },
+        "source": { "anyOf": [{ "$ref": "#/$defs/TransferPartMeta" }, { "type": "null" }] },
+        "timeoutMs": { "format": "uint64", "minimum": 0, "type": ["integer", "null"] },
+        "title": { "default": "", "type": "string" },
+        "workspaceKey": { "type": "string" }
+      },
+      "required": ["jobId", "origin", "workspaceKey", "command"],
+      "type": "object"
+    },
+    "JobStartResult": {
+      "properties": {
+        "accepted": { "type": "boolean" },
+        "job": { "$ref": "#/$defs/Job" }
+      },
+      "required": ["job", "accepted"],
+      "type": "object"
+    },
+    "TransferPartMeta": {
+      "properties": {
+        "bytes": { "format": "uint64", "minimum": 0, "type": "integer" },
+        "name": { "type": "string" },
+        "sha256": { "type": "string" }
+      },
+      "required": ["name", "bytes", "sha256"],
+      "type": "object"
+    },
     "JobRemoteSpec": {
       "properties": {
         "argv": {
@@ -9501,6 +9717,13 @@
           "type": "boolean"
         },
         "include": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "inlineEnv": {
           "default": [],
           "items": {
             "type": "string"
@@ -9839,6 +10062,12 @@
           "minimum": 0,
           "type": [
             "integer",
+            "null"
+          ]
+        },
+        "slotBlockedReason": {
+          "type": [
+            "string",
             "null"
           ]
         },
@@ -25511,6 +25740,21 @@
         "$ref": "#/$defs/InboxThread"
       }
     },
+    "jobs.ack": {
+      "attrs": { "command": false, "remote": false, "webview": false },
+      "params": { "$ref": "#/$defs/JobAckParams" },
+      "result": { "$ref": "#/$defs/JobAckResult" }
+    },
+    "jobs.files.get": {
+      "attrs": { "command": false, "remote": true, "webview": true },
+      "params": { "$ref": "#/$defs/JobFilesGetParams" },
+      "result": { "$ref": "#/$defs/JobFilesGetResult" }
+    },
+    "jobs.files.list": {
+      "attrs": { "command": false, "remote": true, "webview": true },
+      "params": { "$ref": "#/$defs/JobFilesListParams" },
+      "result": { "$ref": "#/$defs/JobFilesListResult" }
+    },
     "jobs.finished": {
       "attrs": {
         "command": false,
@@ -25549,6 +25793,36 @@
       "result": {
         "$ref": "#/$defs/JobsListResult"
       }
+    },
+    "jobs.log.read": {
+      "attrs": { "command": false, "remote": true, "webview": true },
+      "params": { "$ref": "#/$defs/JobLogReadParams" },
+      "result": { "$ref": "#/$defs/JobLogReadResult" }
+    },
+    "jobs.project.get": {
+      "attrs": { "command": false, "remote": true, "webview": true },
+      "params": { "$ref": "#/$defs/JobProjectGetParams" },
+      "result": { "$ref": "#/$defs/JobProjectResult" }
+    },
+    "jobs.project.set": {
+      "attrs": { "command": false, "remote": true, "webview": true },
+      "params": { "$ref": "#/$defs/JobProjectSetParams" },
+      "result": { "$ref": "#/$defs/JobProjectResult" }
+    },
+    "jobs.source.have": {
+      "attrs": { "command": false, "remote": false, "webview": false },
+      "params": { "$ref": "#/$defs/JobSourceHaveParams" },
+      "result": { "$ref": "#/$defs/JobSourceHaveResult" }
+    },
+    "jobs.source.put": {
+      "attrs": { "command": false, "remote": false, "webview": false },
+      "params": { "$ref": "#/$defs/JobSourcePutParams" },
+      "result": { "$ref": "#/$defs/JobSourcePutResult" }
+    },
+    "jobs.start": {
+      "attrs": { "command": false, "remote": false, "webview": false },
+      "params": { "$ref": "#/$defs/JobStartParams" },
+      "result": { "$ref": "#/$defs/JobStartResult" }
     },
     "jobs.started": {
       "attrs": {
@@ -27265,6 +27539,23 @@
       },
       "snapshot": {
         "$ref": "#/$defs/JobFollowEvent"
+      }
+    },
+    "jobs.log": {
+      "attrs": {
+        "command": false,
+        "remote": true,
+        "webview": true
+      },
+      "event": {
+        "$ref": "#/$defs/JobLogChunk"
+      },
+      "kind": "stream",
+      "params": {
+        "$ref": "#/$defs/JobLogParams"
+      },
+      "snapshot": {
+        "$ref": "#/$defs/JobLogChunk"
       }
     },
     "machines": {

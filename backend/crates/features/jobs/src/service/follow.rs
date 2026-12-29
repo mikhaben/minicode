@@ -160,6 +160,99 @@ impl JobsService {
         };
         Some(follow_snapshot(&job, pos, idle_machines))
     }
+
+    pub(super) async fn notify_queue_positions(&self, all: &[JobRecord]) {
+        let queued: Vec<(String, u32, u32, Option<String>)> = all
+            .iter()
+            .filter(|job| job.role != JobRole::Origin && job.state.status() == JobStatus::Queued)
+            .enumerate()
+            .map(|(index, job)| {
+                let position = (index + 1) as u32;
+                let ahead = index as u32;
+                (job.id.clone(), position, ahead, job.project_id.clone())
+            })
+            .collect();
+        for (id, position, ahead, project_id) in queued {
+            let needs_send = {
+                let live = self.live.lock().await;
+                live.followers
+                    .get(&id)
+                    .is_some_and(|entry| entry.last_queued != Some((position, ahead)))
+            };
+            if !needs_send {
+                continue;
+            }
+            let idle_machines = self.idle_machines_for(project_id.as_deref()).await;
+            let mut live = self.live.lock().await;
+            if let Some(entry) = live.followers.get_mut(&id) {
+                entry.last_queued = Some((position, ahead));
+                let _ = entry.tx.send(JobFollowEvent::Queued {
+                    position,
+                    ahead,
+                    idle_machines,
+                });
+            }
+        }
+    }
+
+    pub(crate) async fn publish_active(&self) -> Result<(), BackendError> {
+        let all = self.store.list_all().await?;
+        self.publish_active_with(&all).await;
+        Ok(())
+    }
+
+    pub(super) async fn publish_active_with(&self, all: &[JobRecord]) {
+        let mut live = self.live.lock().await;
+        live.has_unfinished = all.iter().any(|job| job.state.status().is_active());
+        let apps: Vec<AppId> = live.active_topics.keys().copied().collect();
+        for app in apps {
+            let state = build_active_state(all, &live, app);
+            if live.last_active_state.get(&app) == Some(&state) {
+                continue;
+            }
+            live.revision += 1;
+            let revision = live.revision;
+            let item = active_topic_item(&state, revision);
+            live.last_active_state.insert(app, state);
+            if let Some(sender) = live.active_topics.get(&app) {
+                sender.send_replace(item);
+            }
+        }
+    }
+
+    pub(super) async fn require_owned_job(
+        &self,
+        caller: &Caller,
+        job_id: &str,
+    ) -> Result<JobRecord, BackendError> {
+        let job = self
+            .store
+            .get(job_id)
+            .await?
+            .filter(|job| job.app == caller.app())
+            .ok_or_else(|| not_found(job_id))?;
+        Ok(job)
+    }
+
+    pub(crate) async fn require_visible_job(
+        &self,
+        caller: &Caller,
+        job_id: &str,
+    ) -> Result<JobRecord, BackendError> {
+        let job = self.require_owned_job(caller, job_id).await?;
+        if let Caller::Agent { session_id, .. } = caller {
+            let Some(job_session) = &job.session_id else {
+                return Err(not_found(job_id));
+            };
+            if job_session != session_id {
+                let descendants = self.ports.sessions.descendants(session_id).await?;
+                if !descendants.iter().any(|child| child == job_session) {
+                    return Err(not_found(job_id));
+                }
+            }
+        }
+        Ok(job)
+    }
 }
 
 pub(super) struct FollowStream {
@@ -321,6 +414,7 @@ pub(super) fn build_active_state(
         other_apps_queued,
         battery_blocked: live.battery_blocked.clone(),
         battery: live.battery_state(),
+        slot_blocked_reason: live.slot_blocked_reason(),
         update_reserved: live.update_reserved,
         accept_remote: live.accept_remote,
     }
@@ -335,7 +429,7 @@ pub(super) fn active_topic_item(state: &JobsActiveState, revision: u64) -> Topic
     }
 }
 
-pub(super) fn queue_position_of(all: &[JobRecord], job_id: &str) -> Option<u32> {
+pub(crate) fn queue_position_of(all: &[JobRecord], job_id: &str) -> Option<u32> {
     let mut queued: Vec<&JobRecord> = all
         .iter()
         .filter(|job| job.role != JobRole::Origin && job.state.status() == JobStatus::Queued)
@@ -415,7 +509,7 @@ pub(super) fn validate_submit(params: &JobSubmitParams) -> Result<(), BackendErr
     Ok(())
 }
 
-pub(super) fn submit_fingerprint(params: &JobSubmitParams, locks: &[String]) -> String {
+pub(crate) fn submit_fingerprint(params: &JobSubmitParams, locks: &[String]) -> String {
     let payload = json!({
         "cwd": params.cwd,
         "title": params.title,

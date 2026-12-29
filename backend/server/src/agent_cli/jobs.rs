@@ -1,5 +1,6 @@
 mod commands;
 mod connect;
+mod remote;
 
 use std::ffi::OsString;
 use std::future::poll_fn;
@@ -23,7 +24,9 @@ use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
 
-use self::commands::{get_command, list_command, status_command, stop_command, wait_command};
+use self::commands::{
+    get_command, list_command, logs_command, status_command, stop_command, wait_command,
+};
 pub(super) use self::connect::{ConnectFailure, connect_once, resolve_target};
 use self::connect::{
     connect_until, follow_while_running, print_waiting, report_finished, report_started,
@@ -39,7 +42,7 @@ const INT_GRACE: Duration = Duration::from_secs(1);
 const STOP_GRACE: Duration = Duration::from_secs(5);
 const EXIT_USAGE: u8 = 2;
 pub(super) const EXIT_TEMPFAIL: u8 = 75;
-const EXIT_TIMEOUT: u8 = 124;
+pub(super) const EXIT_TIMEOUT: u8 = 124;
 pub(super) const EXIT_DAEMON: u8 = 125;
 
 pub(super) const JOBS_USAGE: &str =
@@ -61,6 +64,7 @@ pub(super) const JOBS_USAGE: &str =
   minicode-cli jobs status               show slots, running jobs and waiters
   minicode-cli jobs list [--active]      list jobs as JSON
   minicode-cli jobs get --jobId <id>     inspect one job as JSON
+  minicode-cli jobs logs <id> [--tail N] read the tail of a remote job's log
   minicode-cli jobs stop --jobId <id>    stop a queued or running job
   minicode-cli jobs wait --jobId <id>    wait for a job to finish";
 
@@ -79,6 +83,7 @@ pub(super) fn main(args: Vec<OsString>) -> ExitCode {
         "status" => run_async(status_command(rest)),
         "list" => run_async(list_command(rest)),
         "get" => run_async(get_command(rest)),
+        "logs" => run_async(logs_command(rest)),
         "stop" => run_async(stop_command(rest)),
         "wait" => run_async(wait_command(rest)),
         other => {
@@ -369,13 +374,17 @@ async fn run_queued(opts: RunOptions) -> u8 {
     let pid = std::process::id();
     let started_at =
         minicode_platform::process::started_at(pid).unwrap_or_else(|| format!("pid-{pid}"));
+    let mut sent_env_names = Vec::new();
     let remote = opts.on.as_ref().map(|_| {
         let mut env = std::collections::BTreeMap::new();
-        for name in opts.inline_env.iter().chain(opts.env_names.iter()) {
+        for name in &opts.env_names {
             if let Ok(value) = std::env::var(name) {
                 env.insert(name.clone(), value);
+                sent_env_names.push(name.clone());
             }
         }
+        sent_env_names.sort();
+        sent_env_names.dedup();
         JobRemoteSpec {
             argv: opts
                 .command
@@ -383,6 +392,7 @@ async fn run_queued(opts: RunOptions) -> u8 {
                 .map(|arg| arg.to_string_lossy().into_owned())
                 .collect(),
             env,
+            inline_env: opts.inline_env.clone(),
             include: opts.include.clone(),
             collect: opts.collect.clone(),
             fresh: opts.fresh,
@@ -461,18 +471,28 @@ async fn run_queued(opts: RunOptions) -> u8 {
     };
 
     if opts.on.is_some() {
-        let _ = writeln!(
-            io::stderr(),
-            "minicode: remote job {} submitted",
-            submitted.job.id
-        );
-        return EXIT_DAEMON;
+        return remote::follow_remote_job(
+            &target,
+            client,
+            &submitted.job.id,
+            opts.detach,
+            &sent_env_names,
+            &mut sigterm,
+            &mut sigint,
+            &mut sighup,
+        )
+        .await;
     }
 
     if !submitted.admitted {
         let mut last_pos = submitted.position;
         if let Some(pos) = last_pos {
-            print_waiting(pos, submitted.ahead, &submitted.idle_machines);
+            print_waiting(
+                pos,
+                submitted.ahead,
+                &submitted.idle_machines,
+                target.grant.is_some(),
+            );
         }
         let admitted = wait_for_admission(
             &target,

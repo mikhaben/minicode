@@ -7,6 +7,7 @@ mod details;
 mod dialogs;
 pub(crate) mod icons;
 mod identity;
+mod jobs;
 mod monitor;
 mod services;
 mod settings;
@@ -28,7 +29,9 @@ use minicode_connection::minicode_protocol::backend::NoParams;
 use minicode_connection::minicode_protocol::backend::{
     BackendDescription, BackendIdentityParams, BackendIdentitySet,
 };
+use minicode_connection::minicode_protocol::jobs::JobsActiveState;
 use minicode_connection::minicode_protocol::monitor::MachineStats;
+use minicode_connection::minicode_protocol::projects::HostProject;
 use minicode_connection::minicode_protocol::remote::*;
 use minicode_ui::popover::AnchorSlot;
 use minicode_ui::{Field, FieldKind};
@@ -46,6 +49,10 @@ pub struct MachinesPage {
         std::collections::HashMap<minicode_connection::machines::MachineId, BackendDescription>,
     hub_description: Option<BackendDescription>,
     status: Option<BackendStatus>,
+    jobs_state: Option<JobsActiveState>,
+    local_projects: Vec<HostProject>,
+    project_machines: std::collections::BTreeMap<String, Vec<String>>,
+    jobs_load: Option<Task<()>>,
     machine_settings: minicode_app_client::rules::settings::MachineSettings,
     settings_loaded: bool,
     settings_feed: Option<Task<()>>,
@@ -150,6 +157,10 @@ impl MachinesPage {
             descriptions: Default::default(),
             hub_description: None,
             status: None,
+            jobs_state: None,
+            local_projects: Vec::new(),
+            project_machines: std::collections::BTreeMap::new(),
+            jobs_load: None,
             machine_settings: Default::default(),
             settings_loaded: false,
             settings_feed: None,

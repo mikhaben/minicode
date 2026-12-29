@@ -3,25 +3,30 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use futures::FutureExt;
 use futures::future::BoxFuture;
+use futures::{FutureExt, stream};
 use minicode_client::{RawRequest, RawStep, RawSubscribe};
 use minicode_jobs::{
-    AwakeKeeper, BatteryReader, BatteryReading, JobStore, ProjectInfo, Projects, RemoteLinks,
-    RemoteMachineRef, ResultDelivery, SessionAccess, SessionAccessInfo,
+    AwakeKeeper, BatteryReader, BatteryReading, JobResultNotice, JobStore, ProjectInfo, Projects,
+    RemoteLinks, RemoteMachineRef, RemoteTopicStream, ResultDelivery, SessionAccess,
+    SessionAccessInfo,
 };
-use minicode_kernel::SessionId;
 use minicode_kernel::error::{BackendError, ErrorCode};
+use minicode_kernel::{CommandId, SessionId};
 use minicode_platform::process::git::GitRunner;
 use minicode_protocol::jobs::{JOBS_CAPABILITY, JobOutcome, JobsActiveState, JobsActiveTopic};
 use minicode_protocol::remote::Machine;
-use minicode_protocol::sessions::RuntimeMode;
-use minicode_protocol::{AppId, Topic};
+use minicode_protocol::sessions::{
+    Actor, AgentMessage, AgentMessageKind, AgentMessageStatus, JobSender, RuntimeMode,
+    SessionsQueue,
+};
+use minicode_protocol::{AppId, Method, Topic};
 use minicode_remote::gateway::call_failure;
 use minicode_remote::setup::{ConnectedLink, RemoteService};
 use minicode_runtime::backend::BootInfo;
-use minicode_sessions::api::SessionsApi;
+use minicode_sessions::api::{CommandContext, SessionsApi};
 use minicode_sessions::ports::ActiveSessionWork;
+use minicode_transcript::agent_app::agent_turn_text;
 use serde_json::{Value, json};
 use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
@@ -240,6 +245,18 @@ impl Projects for DaemonProjects {
                 }
             }
             Ok(best.map(|(_, info)| info))
+        }
+        .boxed()
+    }
+
+    fn list_roots(&self) -> BoxFuture<'_, Result<Vec<PathBuf>, BackendError>> {
+        async move {
+            let projects = self.sessions.projects().await?;
+            Ok(projects
+                .into_iter()
+                .filter(|p| !p.cwd.starts_with("remote://"))
+                .map(|p| canonical_or_plain(Path::new(&p.cwd)))
+                .collect())
         }
         .boxed()
     }
@@ -470,10 +487,33 @@ impl RemoteLinks for DaemonRemoteLinks {
                 )
                 .with_reason("unknown_machine"));
             };
+            let connected = self
+                .remote
+                .connected_links()
+                .into_iter()
+                .find(|link| link.machine_id == machine.id || link.environment_id == machine.environment_id);
+            let cached = self
+                .cached_jobs
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .get(&machine.environment_id)
+                .map(|entry| entry.state.accept_remote);
+            let (is_connected, capabilities, actual_env) = match connected {
+                Some(link) => (
+                    true,
+                    link.client.welcome().capabilities.clone(),
+                    Some(link.client.welcome().environment_id.clone()),
+                ),
+                None => (false, Vec::new(), None),
+            };
             Ok(RemoteMachineRef {
                 machine_id: machine.id,
                 name: machine.name,
                 environment_id: machine.environment_id,
+                connected: is_connected,
+                capabilities,
+                accept_remote: cached,
+                actual_environment_id: actual_env,
             })
         }
         .boxed()
@@ -511,19 +551,163 @@ impl RemoteLinks for DaemonRemoteLinks {
         }
         .boxed()
     }
+
+    fn subscribe<'a>(
+        &'a self,
+        environment_id: &'a str,
+        app: AppId,
+        topic: &'a str,
+        mut params: Value,
+    ) -> BoxFuture<'a, Result<RemoteTopicStream, BackendError>> {
+        async move {
+            let link = self.remote.link_of(environment_id).await?;
+            if let Some(fields) = params.as_object_mut() {
+                fields.insert("app".to_owned(), json!(app));
+            }
+            let sub = link
+                .client
+                .subscribe_raw(RawSubscribe {
+                    topic: topic.to_owned(),
+                    params,
+                    cursor: None,
+                    env: None,
+                })
+                .await
+                .map_err(|error| {
+                    call_failure(
+                        error,
+                        &link.name,
+                        &format!("subscribed to {topic}"),
+                        &format!("subscribed to {topic} as something"),
+                        None,
+                    )
+                })?;
+            let items = stream::unfold(sub, |mut sub| async move {
+                loop {
+                    match sub.next().await {
+                        Some(RawStep::Snapshot { data, .. } | RawStep::Event { data, .. }) => {
+                            return Some((data, sub));
+                        }
+                        Some(RawStep::End { .. } | RawStep::Error { .. }) | None => return None,
+                        _ => continue,
+                    }
+                }
+            });
+            Ok(Box::pin(items) as RemoteTopicStream)
+        }
+        .boxed()
+    }
+
+    fn on_link_change(&self) -> Option<tokio::sync::watch::Receiver<()>> {
+        Some(self.remote.link_changes())
+    }
 }
 
-pub(crate) struct DaemonResultDelivery;
+pub(crate) struct DaemonResultDelivery {
+    sessions: SessionsApi,
+}
+
+impl DaemonResultDelivery {
+    pub(crate) fn new(sessions: SessionsApi) -> DaemonResultDelivery {
+        DaemonResultDelivery { sessions }
+    }
+}
+
+fn outcome_summary(outcome: &JobOutcome) -> (String, AgentMessageStatus) {
+    match outcome {
+        JobOutcome::Exited { code: 0 } => ("exited 0".to_owned(), AgentMessageStatus::Settled),
+        JobOutcome::Exited { code } => (format!("exited {code}"), AgentMessageStatus::Failed),
+        JobOutcome::Signaled { signal } => (
+            format!("killed by signal {signal}"),
+            AgentMessageStatus::Failed,
+        ),
+        JobOutcome::Stopped { by } => (
+            format!("stopped ({})", by.as_str()),
+            AgentMessageStatus::Stopped,
+        ),
+        JobOutcome::NotStarted { message } => (
+            format!("not started: {message}"),
+            AgentMessageStatus::Failed,
+        ),
+        JobOutcome::Lost { message } => (format!("lost: {message}"), AgentMessageStatus::Failed),
+        JobOutcome::Unknown => ("ended".to_owned(), AgentMessageStatus::Failed),
+    }
+}
 
 impl ResultDelivery for DaemonResultDelivery {
     fn job_ended<'a>(
         &'a self,
-        _session_id: &'a str,
-        _job_id: &'a str,
-        _title: &'a str,
-        _outcome: &'a JobOutcome,
+        notice: JobResultNotice<'a>,
     ) -> BoxFuture<'a, Result<(), BackendError>> {
-        async { Ok(()) }.boxed()
+        let session_id = notice.session_id.to_owned();
+        let job_id = notice.job_id.to_owned();
+        let title = notice.title.to_owned();
+        let machine = notice.machine.to_owned();
+        let outcome = notice.outcome.clone();
+        let commit = notice.commit.map(str::to_owned);
+        let duration_ms = notice.duration_ms;
+        let app = notice.app;
+        async move {
+            let Some(summary) = self
+                .sessions
+                .summary_any_app(&SessionId(session_id.clone()))
+                .await?
+            else {
+                return Ok(());
+            };
+            if summary.archived {
+                return Ok(());
+            }
+            let (outcome_text, status) = outcome_summary(&outcome);
+            let duration = duration_ms
+                .map(|ms| format!("{}s", ms / 1000))
+                .unwrap_or_else(|| "unknown".to_owned());
+            let commit_text = commit
+                .as_deref()
+                .map(|sha| &sha[..sha.len().min(12)])
+                .unwrap_or("unknown");
+            let body = format!(
+                "Remote job `{title}` on {machine} finished: {outcome_text} (commit {commit_text}, duration {duration}). Inspect output with `minicode-cli jobs logs {job_id} --tail 40`."
+            );
+            let message = AgentMessage {
+                version: 1,
+                kind: AgentMessageKind::Outcome,
+                from: session_id.clone(),
+                to: session_id.clone(),
+                origin: Some(Actor::daemon()),
+                status: Some(status),
+                delivery_id: Some(format!("job:{job_id}")),
+                job: Some(JobSender {
+                    job_id: job_id.clone(),
+                    title,
+                    machine,
+                }),
+                body,
+                ..AgentMessage::default()
+            };
+            let params = json!({
+                "sessionId": session_id,
+                "text": agent_turn_text(std::slice::from_ref(&message)),
+                "followUp": "steer",
+            });
+            let sent = CommandContext {
+                messages: vec![message],
+                ..CommandContext::system(CommandId(format!("job-result:{job_id}")), app)
+            };
+            match self.sessions.command(SessionsQueue::NAME, params, sent).await {
+                Ok(_) => Ok(()),
+                Err(error)
+                    if matches!(
+                        error.code,
+                        ErrorCode::NotFound | ErrorCode::Conflict | ErrorCode::Forbidden
+                    ) =>
+                {
+                    Ok(())
+                }
+                Err(error) => Err(error),
+            }
+        }
+        .boxed()
     }
 }
 
@@ -557,9 +741,9 @@ pub(crate) fn ports(
 ) -> minicode_jobs::JobsPorts {
     minicode_jobs::JobsPorts {
         sessions: Arc::new(DaemonSessionAccess::new(sessions.clone())),
-        projects: Arc::new(DaemonProjects::new(sessions, git)),
+        projects: Arc::new(DaemonProjects::new(sessions.clone(), git)),
         remote: Arc::new(DaemonRemoteLinks::new(boot, remote)),
-        delivery: Arc::new(DaemonResultDelivery),
+        delivery: Arc::new(DaemonResultDelivery::new(sessions)),
         battery: Arc::new(PlatformBatteryReader),
         awake: Arc::new(PlatformAwakeKeeper),
         process: Arc::new(minicode_jobs::SystemProcessInspector),

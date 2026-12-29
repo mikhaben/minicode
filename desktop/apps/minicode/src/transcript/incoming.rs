@@ -58,6 +58,7 @@ impl PendingAgentState {
 
 pub(crate) fn is_incoming_message(message: &AgentMessage) -> bool {
     message.automation.is_none()
+        && message.job.is_none()
         && (!is_report(message.kind)
             || matches!(
                 message.coordination,
@@ -282,7 +283,10 @@ impl Transcript {
                 }
                 return self.unplaced_sticky_answer(note_id, paint);
             }
-            if !is_incoming_message(message) && message.automation.is_none() {
+            if !is_incoming_message(message)
+                && message.automation.is_none()
+                && message.job.is_none()
+            {
                 return None;
             }
             if let Some(delivery) = message.delivery_id.as_deref()
@@ -328,10 +332,11 @@ impl Transcript {
         id: &str,
         sender_id: &str,
         automation: Option<(&AutomationSender, bool)>,
+        job: Option<&JobSender>,
         pending_state: Option<PendingAgentState>,
         paint: &Paint,
     ) -> AnyElement {
-        let sender = self.sender_line(id, sender_id, automation, paint);
+        let sender = self.sender_line(id, sender_id, automation, job, paint);
         let Some(state) = pending_state else {
             return sender;
         };
@@ -370,34 +375,46 @@ impl Transcript {
         id: &str,
         sender_id: &str,
         automation: Option<(&AutomationSender, bool)>,
+        job: Option<&JobSender>,
         paint: &Paint,
     ) -> AnyElement {
         let theme = paint.theme;
         let known = self.senders.get(sender_id);
-        let name = match (automation, known) {
-            (Some((automation, _)), _) => automation.name.clone(),
-            (None, Some(known)) if !known.title.is_empty() => {
+        let name = match (job, automation, known) {
+            (Some(job), _, _) => format!("{} · {}", job.title, job.machine),
+            (None, Some((automation, _)), _) => automation.name.clone(),
+            (None, None, Some(known)) if !known.title.is_empty() => {
                 session_display_title(&known.title, &known.harness).to_owned()
             }
-            (None, _) => ANOTHER_SESSION.to_owned(),
+            (None, None, _) => ANOTHER_SESSION.to_owned(),
         };
-        let icon = automation.map(|_| {
-            Icon::new(
-                minicode_ui::icon::AUTOMATION_ICON,
-                px(SIGNATURE_ICON),
-                theme.text_tertiary,
+        let icon = if job.is_some() {
+            Some(
+                Icon::new(HugeIcon::Terminal, px(SIGNATURE_ICON), theme.text_tertiary)
+                    .into_any_element(),
             )
-            .into_any_element()
-        });
-        let opens = match automation {
-            Some((automation, true)) if self.automation_ids.contains(&automation.id) => paint
-                .actions
-                .open_automation
-                .clone()
-                .map(|open| (automation.id.clone(), open)),
-            Some((_, true)) => None,
-            None if sender_id == self.session_id => None,
-            Some((_, false)) | None => {
+        } else {
+            automation.map(|_| {
+                Icon::new(
+                    minicode_ui::icon::AUTOMATION_ICON,
+                    px(SIGNATURE_ICON),
+                    theme.text_tertiary,
+                )
+                .into_any_element()
+            })
+        };
+        let opens = match (job, automation) {
+            (Some(_), _) => None,
+            (None, Some((automation, true))) if self.automation_ids.contains(&automation.id) => {
+                paint
+                    .actions
+                    .open_automation
+                    .clone()
+                    .map(|open| (automation.id.clone(), open))
+            }
+            (None, Some((_, true))) => None,
+            (None, None) if sender_id == self.session_id => None,
+            (None, Some((_, false)) | None) => {
                 known.map(|known| (known.row_id.clone(), paint.actions.open_sender.clone()))
             }
         };

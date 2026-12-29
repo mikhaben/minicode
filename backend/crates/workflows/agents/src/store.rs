@@ -634,7 +634,9 @@ impl<'t> AgentStore<'t> {
         starter: Option<&Actor>,
     ) -> Result<bool, rusqlite::Error> {
         let mut messages = batch.messages.clone();
-        let snapshot = messages.last_mut().filter(|m| m.automation.is_none());
+        let snapshot = messages
+            .last_mut()
+            .filter(|m| m.automation.is_none() && m.job.is_none());
         if let Some(outcome) = snapshot {
             outcome.interim = true;
             outcome.body = interim_body(

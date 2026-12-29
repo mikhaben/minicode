@@ -286,6 +286,16 @@ impl DaemonMachines {
                 "updateReserved": state.update_reserved,
             })
         });
+        let project_allowed = match self.sessions.summary_any_app(&caller.session).await {
+            Ok(Some(summary)) if !summary.project_id.is_empty() => self
+                .jobs
+                .store()
+                .allowed_machines(&summary.project_id)
+                .await
+                .ok()
+                .map(|envs| envs.iter().any(|env| env == &machine.environment_id)),
+            _ => None,
+        };
         let remote_battery = match jobs.as_ref().map(|state| &state.battery) {
             Some(JobBatteryState::Reading { percent, charging }) => {
                 json!({ "percent": percent, "charging": charging })
@@ -304,6 +314,8 @@ impl DaemonMachines {
             "sshCommand": ssh_command(&machine.ssh),
             "stale": stale,
             "ageMs": value_or_unknown(age_ms),
+            "acceptRemote": value_or_unknown(jobs.as_ref().map(|s| s.accept_remote)),
+            "projectAllowed": value_or_unknown(project_allowed),
             "cpu": value_or_unknown(stats.as_ref().map(|s| &s.cpu)),
             "memory": value_or_unknown(stats.as_ref().map(|s| &s.memory)),
             "disk": value_or_unknown(stats.as_ref().and_then(|s| s.disk.as_ref())),

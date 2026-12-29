@@ -1,3 +1,5 @@
+mod remote;
+
 use std::collections::{BTreeMap, BTreeSet};
 
 use minicode_kernel::error::{BackendError, ErrorCode};
@@ -446,12 +448,12 @@ impl JobStore {
                 }
                 let outcome_json = serde_json::to_string(&outcome).map_err(encode_failed)?;
                 tx.execute(
-                    "UPDATE jobs SET state = 'ended', outcome_json = ?2, ended_at = ?3, \
-                     updated_at = ?3 WHERE id = ?1",
+                    "UPDATE jobs SET state = 'ended', command_json = NULL, outcome_json = ?2, \
+                     ended_at = ?3, updated_at = ?3 WHERE id = ?1",
                     params![id, outcome_json, now],
                 )
                 .map_err(sqlite_failed)?;
-                prune_ended_rows(tx).map_err(sqlite_failed)?;
+                let _ = prune_ended_rows(tx).map_err(sqlite_failed)?;
                 Ok((require_row(tx, &id)?, true))
             })
             .await
@@ -511,14 +513,14 @@ impl JobStore {
                 let mut ended = Vec::with_capacity(ids.len());
                 for id in ids {
                     tx.execute(
-                        "UPDATE jobs SET state = 'ended', outcome_json = ?2, ended_at = ?3, \
-                         updated_at = ?3 WHERE id = ?1",
+                        "UPDATE jobs SET state = 'ended', command_json = NULL, outcome_json = ?2, \
+                         ended_at = ?3, updated_at = ?3 WHERE id = ?1",
                         params![id, outcome_json, now],
                     )
                     .map_err(sqlite_failed)?;
                     ended.push(require_row(tx, &id)?);
                 }
-                prune_ended_rows(tx).map_err(sqlite_failed)?;
+                let _ = prune_ended_rows(tx).map_err(sqlite_failed)?;
                 Ok(ended)
             })
             .await
@@ -679,7 +681,7 @@ impl JobStore {
             .map_err(store_failed)
     }
 
-    pub async fn mark_acknowledged(&self, id: &str, now: i64) -> Result<(), BackendError> {
+    pub async fn mark_acknowledged(&self, id: &str, now: i64) -> Result<Vec<String>, BackendError> {
         let id = id.to_owned();
         self.store
             .write(move |tx| {
@@ -687,14 +689,13 @@ impl JobStore {
                     "UPDATE jobs SET acknowledged = 1, updated_at = ?2 WHERE id = ?1",
                     params![id, now],
                 )?;
-                prune_ended_rows(tx)?;
-                Ok(())
+                prune_ended_rows(tx)
             })
             .await
             .map_err(store_failed)
     }
 
-    pub async fn mark_delivered(&self, id: &str, now: i64) -> Result<(), BackendError> {
+    pub async fn mark_delivered(&self, id: &str, now: i64) -> Result<Vec<String>, BackendError> {
         let id = id.to_owned();
         self.store
             .write(move |tx| {
@@ -702,8 +703,7 @@ impl JobStore {
                     "UPDATE jobs SET delivered = 1, updated_at = ?2 WHERE id = ?1",
                     params![id, now],
                 )?;
-                prune_ended_rows(tx)?;
-                Ok(())
+                prune_ended_rows(tx)
             })
             .await
             .map_err(store_failed)
@@ -862,7 +862,7 @@ fn decode_row(row: &Row<'_>) -> Result<JobRecord, rusqlite::Error> {
     })
 }
 
-fn prune_ended_rows(conn: &Connection) -> Result<(), rusqlite::Error> {
+fn prune_ended_rows(conn: &Connection) -> Result<Vec<String>, rusqlite::Error> {
     let mut stmt = conn.prepare_cached(
         "SELECT id, COALESCE(machine_id, '') FROM jobs \
          WHERE state = 'ended' AND acknowledged = 1 AND delivered = 1 \
@@ -882,10 +882,10 @@ fn prune_ended_rows(conn: &Connection) -> Result<(), rusqlite::Error> {
     }
     drop(rows);
     drop(stmt);
-    for id in delete_ids {
+    for id in &delete_ids {
         conn.execute("DELETE FROM jobs WHERE id = ?1", [id])?;
     }
-    Ok(())
+    Ok(delete_ids)
 }
 
 pub fn normalize_locks(locks: Vec<String>) -> Vec<String> {

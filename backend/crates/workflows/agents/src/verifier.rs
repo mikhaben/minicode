@@ -3,7 +3,8 @@ use std::sync::Arc;
 use minicode_kernel::error::{BackendError, ErrorCode};
 use minicode_protocol::agent::AgentCall;
 use minicode_protocol::jobs::{
-    JobsFinished, JobsFollowTopic, JobsGet, JobsList, JobsStarted, JobsStop, JobsSubmit,
+    JobsFilesGet, JobsFilesList, JobsFinished, JobsFollowTopic, JobsGet, JobsList, JobsLogRead,
+    JobsLogTopic, JobsStarted, JobsStop, JobsSubmit,
 };
 use minicode_protocol::{Method, Topic};
 use minicode_runtime::{GrantPolicy, GrantScope, GrantVerifier};
@@ -55,9 +56,9 @@ impl GrantPolicy for AgentPolicy {
                 | JobsStop::NAME
                 | JobsList::NAME
                 | JobsGet::NAME
-                | "jobs.log"
-                | "jobs.files.list"
-                | "jobs.files.read"
+                | JobsLogRead::NAME
+                | JobsFilesList::NAME
+                | JobsFilesGet::NAME
         ) {
             return self.grants.session_of(&self.token).is_some();
         }
@@ -65,6 +66,7 @@ impl GrantPolicy for AgentPolicy {
     }
 
     fn allows_topic(&self, name: &str) -> bool {
-        name == JobsFollowTopic::NAME && self.grants.session_of(&self.token).is_some()
+        matches!(name, JobsFollowTopic::NAME | JobsLogTopic::NAME)
+            && self.grants.session_of(&self.token).is_some()
     }
 }

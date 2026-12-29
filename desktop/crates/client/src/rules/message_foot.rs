@@ -52,7 +52,9 @@ pub fn turn_foot(
 
 fn hides_report(turn: &UserTurnView) -> bool {
     turn.envelope.as_ref().is_some_and(|envelope| {
-        envelope.kind == EnvelopeKind::Report && envelope.automation.is_none()
+        envelope.kind == EnvelopeKind::Report
+            && envelope.automation.is_none()
+            && envelope.job.is_none()
     })
 }
 

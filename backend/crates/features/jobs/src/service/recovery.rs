@@ -10,6 +10,7 @@ use super::{
     BATTERY_POLL_INTERVAL, BATTERY_STOP_GRACE_MS, CachedBattery, JobsService, LiveState,
     OWNER_FINISH_WINDOW, OWNER_RECONNECT_GRACE,
 };
+use crate::policy::CLI_VANISH_STOP_GRACE;
 use crate::store::{JobRecord, JobState};
 
 impl JobsService {
@@ -18,6 +19,7 @@ impl JobsService {
             let live = self.live.lock().await;
             live.has_unfinished
                 || !live.leases.is_empty()
+                || !live.uploads.is_empty()
                 || !live.pending_reconnect_on_boot.is_empty()
         };
         if !needs_work {
@@ -26,8 +28,10 @@ impl JobsService {
         let all = self.store.list_all().await?;
         let boot_cleared = self.check_startup_grace().await;
         let leases_pruned = self.reconcile_leases(&all).await;
+        let uploads_reaped = self.reap_stale_uploads().await;
         let ended_disconnected = self.check_disconnected_owners(&all).await?;
         let ended_abandoned = self.check_abandoned_running(&all).await?;
+        let stopped_vanished_origin = self.check_vanished_origin_owners(&all).await?;
         let ended_max_wait = self.check_max_waits(&all).await?;
         let stopped_battery = self.check_battery_stop(&all).await?;
         let has_queued = all
@@ -35,8 +39,10 @@ impl JobsService {
             .any(|job| job.role != JobRole::Origin && job.state.status() == JobStatus::Queued);
         if boot_cleared
             || has_queued
+            || uploads_reaped
             || ended_disconnected
             || ended_abandoned
+            || stopped_vanished_origin
             || ended_max_wait
             || stopped_battery
         {
@@ -271,6 +277,59 @@ impl JobsService {
                     },
                 )
                 .await;
+        }
+        Ok(changed)
+    }
+
+    async fn check_vanished_origin_owners(&self, all: &[JobRecord]) -> Result<bool, BackendError> {
+        let now_instant = Instant::now();
+        let mut stop_ids = Vec::new();
+        {
+            let mut live = self.live.lock().await;
+            for job in all {
+                if job.role != JobRole::Origin
+                    || job.detached
+                    || !job.state.status().is_active()
+                    || job.stop_requested.is_some()
+                {
+                    if job.role == JobRole::Origin {
+                        live.disconnected_since.remove(&job.id);
+                    }
+                    continue;
+                }
+                let has_subscriber = live
+                    .followers
+                    .get(&job.id)
+                    .is_some_and(|entry| entry.subscribers > 0);
+                let owner_alive = match &job.owner {
+                    Some(owner) => self
+                        .ports
+                        .process
+                        .is_alive(owner.pid, &owner.started_at)
+                        .unwrap_or(true),
+                    None => false,
+                };
+                if has_subscriber && owner_alive {
+                    live.disconnected_since.remove(&job.id);
+                    continue;
+                }
+                let since = *live
+                    .disconnected_since
+                    .entry(job.id.clone())
+                    .or_insert(now_instant);
+                if now_instant.saturating_duration_since(since) >= CLI_VANISH_STOP_GRACE {
+                    stop_ids.push(job.id.clone());
+                }
+            }
+        }
+        let changed = !stop_ids.is_empty();
+        let now = self.clock.now_ms();
+        for id in stop_ids {
+            let _ = self
+                .store
+                .set_stop_requested(&id, JobStopBy::OwnerGone, now)
+                .await;
+            self.spawn_origin_driver(id).await;
         }
         Ok(changed)
     }

@@ -1,8 +1,9 @@
 use std::io;
 use std::path::PathBuf;
+use std::pin::Pin;
 
-use futures::FutureExt;
 use futures::future::BoxFuture;
+use futures::{FutureExt, Stream};
 use minicode_kernel::error::{BackendError, ErrorCode};
 use minicode_protocol::AppId;
 use minicode_protocol::jobs::JobOutcome;
@@ -44,6 +45,10 @@ pub trait Projects: Send + Sync {
         cwd: &'a str,
         session_id: Option<&'a str>,
     ) -> BoxFuture<'a, Result<Option<ProjectInfo>, BackendError>>;
+
+    fn list_roots(&self) -> BoxFuture<'_, Result<Vec<PathBuf>, BackendError>> {
+        async { Ok(Vec::new()) }.boxed()
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -51,7 +56,13 @@ pub struct RemoteMachineRef {
     pub machine_id: String,
     pub name: String,
     pub environment_id: String,
+    pub connected: bool,
+    pub capabilities: Vec<String>,
+    pub accept_remote: Option<bool>,
+    pub actual_environment_id: Option<String>,
 }
+
+pub type RemoteTopicStream = Pin<Box<dyn Stream<Item = Value> + Send>>;
 
 pub trait RemoteLinks: Send + Sync {
     fn local_environment_id(&self) -> String;
@@ -77,15 +88,47 @@ pub trait RemoteLinks: Send + Sync {
         method: &'a str,
         params: Value,
     ) -> BoxFuture<'a, Result<Value, BackendError>>;
+
+    fn subscribe<'a>(
+        &'a self,
+        environment_id: &'a str,
+        app: AppId,
+        topic: &'a str,
+        params: Value,
+    ) -> BoxFuture<'a, Result<RemoteTopicStream, BackendError>> {
+        let env_id = environment_id.to_owned();
+        let _ = (app, topic, params);
+        async move {
+            Err(BackendError::new(
+                ErrorCode::Unavailable,
+                format!("remote machine {env_id} is not connected"),
+            )
+            .with_reason("environment_offline"))
+        }
+        .boxed()
+    }
+
+    fn on_link_change(&self) -> Option<tokio::sync::watch::Receiver<()>> {
+        None
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct JobResultNotice<'a> {
+    pub app: AppId,
+    pub session_id: &'a str,
+    pub job_id: &'a str,
+    pub title: &'a str,
+    pub machine: &'a str,
+    pub outcome: &'a JobOutcome,
+    pub commit: Option<&'a str>,
+    pub duration_ms: Option<i64>,
 }
 
 pub trait ResultDelivery: Send + Sync {
     fn job_ended<'a>(
         &'a self,
-        session_id: &'a str,
-        job_id: &'a str,
-        title: &'a str,
-        outcome: &'a JobOutcome,
+        notice: JobResultNotice<'a>,
     ) -> BoxFuture<'a, Result<(), BackendError>>;
 }
 
@@ -201,10 +244,7 @@ pub struct NoopResultDelivery;
 impl ResultDelivery for NoopResultDelivery {
     fn job_ended<'a>(
         &'a self,
-        _session_id: &'a str,
-        _job_id: &'a str,
-        _title: &'a str,
-        _outcome: &'a JobOutcome,
+        _notice: JobResultNotice<'a>,
     ) -> BoxFuture<'a, Result<(), BackendError>> {
         async { Ok(()) }.boxed()
     }

@@ -1,0 +1,450 @@
+use gpui::{AnyElement, Context, FontWeight, IntoElement, Task, div, prelude::*, px};
+use minicode_connection::minicode_client::Step;
+use minicode_connection::minicode_protocol::jobs::{
+    Job, JobOutcome, JobProjectGetParams, JobProjectSetParams, JobStatus, JobStopParams,
+    JobsActiveParams, JobsActiveTopic, JobsProjectGet, JobsProjectSet, JobsStop,
+};
+use minicode_connection::minicode_protocol::projects::{ProjectsList, ProjectsListParams};
+use minicode_connection::minicode_protocol::settings::{
+    SettingKey, SettingsSet, SettingsSetParams,
+};
+use minicode_theme::RADIUS_DESKTOP;
+use minicode_ui::badge::{Badge, BadgeTone};
+use minicode_ui::controls::{Segmented, SegmentedLook, Toggle, ToggleLook, section_label};
+use minicode_ui::type_scale::{PX_12, PX_13, TypeScaled};
+use minicode_ui::{Button, theme};
+
+use super::{MachinesPage, topology::Selected};
+
+impl MachinesPage {
+    pub(super) fn watch_jobs_active(&mut self, cx: &mut Context<Self>) {
+        let subscribed = self
+            .detail
+            .subscribe::<JobsActiveTopic>(JobsActiveParams { app: None }, cx);
+        let id = self.detail.id.clone();
+        let task: Task<()> = cx.spawn(async move |page, cx| {
+            let mut feed = match subscribed {
+                Ok(feed) => feed,
+                Err(error) => {
+                    let _ = page.update(cx, |page, cx| {
+                        page.stream_errors.insert("Jobs", error.to_string());
+                        cx.notify();
+                    });
+                    return;
+                }
+            };
+            while let Some(step) = feed.next().await {
+                if page
+                    .update(cx, |page, cx| {
+                        if page.detail.id != id {
+                            return;
+                        }
+                        match step {
+                            Ok(Step::Snapshot { data, .. } | Step::Event { data, .. }) => {
+                                page.jobs_state = Some(data);
+                                page.stream_errors.remove("Jobs");
+                            }
+                            Err(error) => {
+                                page.stream_errors.insert("Jobs", error.to_string());
+                            }
+                            Ok(_) => {}
+                        }
+                        cx.notify();
+                    })
+                    .is_err()
+                {
+                    return;
+                }
+            }
+        });
+        self.detail_feeds.push(task);
+    }
+
+    pub(super) fn load_project_permissions(&mut self, cx: &mut Context<Self>) {
+        if self.selected == Selected::Hub || matches!(self.selected, Selected::Device(_)) {
+            return;
+        }
+        let local = self.local.clone();
+        let list_req = local.request::<ProjectsList>(ProjectsListParams { app: None }, cx);
+        self.jobs_load = Some(cx.spawn(async move |page, cx| {
+            let Ok(projects) = list_req.await else {
+                return;
+            };
+            let local_only: Vec<_> = projects
+                .into_iter()
+                .filter(|project| !project.cwd.starts_with("remote://"))
+                .collect();
+            let mut perms = std::collections::BTreeMap::new();
+            for project in &local_only {
+                let req = cx.update(|cx| {
+                    local.request::<JobsProjectGet>(
+                        JobProjectGetParams {
+                            app: None,
+                            project_id: project.id.clone(),
+                        },
+                        cx,
+                    )
+                });
+                if let Ok(req) = req
+                    && let Ok(res) = req.await
+                {
+                    perms.insert(res.project_id, res.machines);
+                }
+            }
+            let _ = page.update(cx, |page, cx| {
+                page.local_projects = local_only;
+                page.project_machines = perms;
+                cx.notify();
+            });
+        }));
+    }
+
+    fn selected_remote_env(&self) -> Option<String> {
+        match &self.selected {
+            Selected::Ssh(id) => self
+                .machines
+                .iter()
+                .find(|machine| &machine.id == id)
+                .map(|machine| machine.environment_id.clone()),
+            Selected::Peer(env) => Some(env.clone()),
+            Selected::Hub | Selected::Device(_) => None,
+        }
+    }
+
+    fn set_accept_remote(&mut self, accept: bool, cx: &mut Context<Self>) {
+        if self.busy {
+            return;
+        }
+        self.busy = true;
+        let request = self.detail.request::<SettingsSet>(
+            SettingsSetParams {
+                key: SettingKey::JobsAcceptRemote,
+                value: serde_json::json!(accept),
+            },
+            cx,
+        );
+        self.work = Some(cx.spawn(async move |page, cx| {
+            let result = request.await;
+            let _ = page.update(cx, |page, cx| {
+                page.busy = false;
+                if let Err(error) = result {
+                    page.error = Some(error.to_string());
+                } else {
+                    page.error = None;
+                }
+                cx.notify();
+            });
+        }));
+        cx.notify();
+    }
+
+    fn set_job_slots(&mut self, slots: Option<u32>, cx: &mut Context<Self>) {
+        if self.busy {
+            return;
+        }
+        self.busy = true;
+        let request = self.detail.request::<SettingsSet>(
+            SettingsSetParams {
+                key: SettingKey::JobsSlots,
+                value: serde_json::json!(slots),
+            },
+            cx,
+        );
+        self.work = Some(cx.spawn(async move |page, cx| {
+            let result = request.await;
+            let _ = page.update(cx, |page, cx| {
+                page.busy = false;
+                if let Err(error) = result {
+                    page.error = Some(error.to_string());
+                } else {
+                    page.error = None;
+                }
+                cx.notify();
+            });
+        }));
+        cx.notify();
+    }
+
+    fn set_project_allowed(
+        &mut self,
+        project_id: String,
+        env_id: String,
+        allowed: bool,
+        cx: &mut Context<Self>,
+    ) {
+        if self.busy {
+            return;
+        }
+        let mut machines = self
+            .project_machines
+            .get(&project_id)
+            .cloned()
+            .unwrap_or_default();
+        if allowed {
+            if !machines.iter().any(|existing| existing == &env_id) {
+                machines.push(env_id);
+            }
+        } else {
+            machines.retain(|existing| existing != &env_id);
+        }
+        self.busy = true;
+        let request = self.local.request::<JobsProjectSet>(
+            JobProjectSetParams {
+                app: None,
+                project_id: project_id.clone(),
+                machines,
+            },
+            cx,
+        );
+        self.work = Some(cx.spawn(async move |page, cx| {
+            let result = request.await;
+            let _ = page.update(cx, |page, cx| {
+                page.busy = false;
+                match result {
+                    Ok(saved) => {
+                        page.project_machines
+                            .insert(saved.project_id, saved.machines);
+                        page.error = None;
+                    }
+                    Err(error) => page.error = Some(error.to_string()),
+                }
+                cx.notify();
+            });
+        }));
+        cx.notify();
+    }
+
+    fn stop_machine_job(&mut self, job_id: String, cx: &mut Context<Self>) {
+        let request = self.detail.request::<JobsStop>(
+            JobStopParams {
+                app: None,
+                job_id,
+                by: None,
+            },
+            cx,
+        );
+        self.work = Some(cx.spawn(async move |page, cx| {
+            if let Err(error) = request.await {
+                let _ = page.update(cx, |page, cx| {
+                    page.error = Some(error.to_string());
+                    cx.notify();
+                });
+            }
+        }));
+    }
+
+    pub(super) fn render_jobs_section(&self, cx: &Context<Self>) -> Option<AnyElement> {
+        let state = self.jobs_state.as_ref()?;
+        let look = *theme(cx);
+        let weak_accept = cx.weak_entity();
+        let accept_toggle = Toggle::new(
+            "machine-accept-jobs",
+            "Accept jobs",
+            state.accept_remote,
+            ToggleLook::minicode(&look),
+        )
+        .on_change(crate::settings::with_switch_sound(move |on, _, cx| {
+            let _ = weak_accept.update(cx, |page, cx| page.set_accept_remote(on, cx));
+        }));
+
+        let weak_slots = cx.weak_entity();
+        let slots_picker = Segmented::new(
+            "machine-job-slots",
+            "Slots",
+            vec![
+                (None, "Auto".into()),
+                (Some(0_u32), "0".into()),
+                (Some(1_u32), "1".into()),
+                (Some(2_u32), "2".into()),
+                (Some(4_u32), "4".into()),
+            ],
+            state.slots_configured,
+            SegmentedLook::minicode(&look),
+        )
+        .on_change(move |value, _, cx| {
+            let _ = weak_slots.update(cx, |page, cx| page.set_job_slots(*value, cx));
+        });
+
+        let mut section = div()
+            .flex()
+            .flex_col()
+            .gap(px(10.))
+            .child(section_label("Jobs", cx))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .gap_4()
+                    .child(
+                        div()
+                            .text_step(PX_13)
+                            .font_weight(FontWeight::MEDIUM)
+                            .text_color(look.text)
+                            .child("Accept jobs"),
+                    )
+                    .child(accept_toggle),
+            )
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .gap_4()
+                    .child(
+                        div()
+                            .text_step(PX_13)
+                            .font_weight(FontWeight::MEDIUM)
+                            .text_color(look.text)
+                            .child(format!("Slots ({} active)", state.slots)),
+                    )
+                    .child(div().w(px(230.)).child(slots_picker)),
+            );
+
+        if let Some(reason) = &state.slot_blocked_reason {
+            section = section.child(minicode_ui::Note::new(
+                "machine-slot-blocked",
+                minicode_ui::NoteTone::Warn,
+                reason.clone(),
+            ));
+        }
+
+        if let Some(env_id) = self.selected_remote_env()
+            && !self.local_projects.is_empty()
+        {
+            let mut project_rows = div().flex().flex_col().gap(px(6.));
+            for project in &self.local_projects {
+                let allowed = self
+                    .project_machines
+                    .get(&project.id)
+                    .is_some_and(|list| list.iter().any(|id| id == &env_id));
+                let title = project.label.as_ref().unwrap_or(&project.name).clone();
+                let pid = project.id.clone();
+                let env = env_id.clone();
+                let weak_proj = cx.weak_entity();
+                let toggle = Toggle::new(
+                    gpui::SharedString::from(format!("machine-project-{}", project.id)),
+                    title.clone(),
+                    allowed,
+                    ToggleLook::minicode(&look),
+                )
+                .on_change(crate::settings::with_switch_sound(move |on, _, cx| {
+                    let pid = pid.clone();
+                    let env = env.clone();
+                    let _ = weak_proj.update(cx, |page, cx| {
+                        page.set_project_allowed(pid, env, on, cx);
+                    });
+                }));
+                project_rows = project_rows.child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .gap_4()
+                        .child(div().text_step(PX_13).text_color(look.text).child(title))
+                        .child(toggle),
+                );
+            }
+            section = section
+                .child(section_label("Allowed projects", cx))
+                .child(minicode_ui::Note::new(
+                    "machine-project-history-note",
+                    minicode_ui::NoteTone::Plain,
+                    "Allowing a project sends its full committed Git history to this machine.",
+                ))
+                .child(project_rows);
+        }
+
+        let mut list_rows = div().flex().flex_col().gap(px(6.));
+        let active_jobs = state.running.iter().chain(state.queued.iter());
+        let mut any_job = false;
+        for job in active_jobs {
+            any_job = true;
+            list_rows = list_rows.child(self.render_job_row(job, true, &look, cx));
+        }
+        for job in state.recent.iter().take(10) {
+            any_job = true;
+            list_rows = list_rows.child(self.render_job_row(job, false, &look, cx));
+        }
+        if any_job {
+            section = section.child(list_rows);
+        }
+        Some(section.into_any_element())
+    }
+
+    fn render_job_row(
+        &self,
+        job: &Job,
+        stoppable: bool,
+        look: &minicode_theme::Theme,
+        cx: &Context<Self>,
+    ) -> AnyElement {
+        let (label, tone) = job_status_badge(job);
+        let job_id = job.id.clone();
+        div()
+            .flex()
+            .items_center()
+            .justify_between()
+            .gap_3()
+            .rounded(RADIUS_DESKTOP.sm)
+            .bg(look.fill_subtle)
+            .px_3()
+            .py_2()
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(8.))
+                    .min_w_0()
+                    .child(
+                        div()
+                            .truncate()
+                            .text_step(PX_12)
+                            .font_weight(FontWeight::MEDIUM)
+                            .text_color(look.text)
+                            .child(job.title.clone()),
+                    )
+                    .child(
+                        Badge::new(
+                            gpui::SharedString::from(format!("job-status-{}", job.id)),
+                            label,
+                        )
+                        .tone(tone),
+                    ),
+            )
+            .children(stoppable.then(|| {
+                Button::ghost(
+                    gpui::SharedString::from(format!("stop-job-{}", job.id)),
+                    "Stop",
+                )
+                .danger(true)
+                .on_click(cx.listener(move |page, _, _, cx| {
+                    page.stop_machine_job(job_id.clone(), cx);
+                }))
+            }))
+            .into_any_element()
+    }
+}
+
+fn job_status_badge(job: &Job) -> (String, BadgeTone) {
+    match job.status {
+        JobStatus::Preparing => ("Preparing".into(), BadgeTone::Neutral),
+        JobStatus::Queued => (
+            job.queue_position
+                .map_or_else(|| "Queued".into(), |pos| format!("Queued #{pos}")),
+            BadgeTone::Neutral,
+        ),
+        JobStatus::Starting => ("Starting".into(), BadgeTone::Ok),
+        JobStatus::Running => ("Running".into(), BadgeTone::Ok),
+        JobStatus::Ended => match &job.outcome {
+            Some(JobOutcome::Exited { code: 0 }) => ("Passed".into(), BadgeTone::Ok),
+            Some(JobOutcome::Exited { code }) => (format!("Exited {code}"), BadgeTone::Bad),
+            Some(JobOutcome::Signaled { signal }) => (format!("Signal {signal}"), BadgeTone::Bad),
+            Some(JobOutcome::Stopped { .. }) => ("Stopped".into(), BadgeTone::Warn),
+            Some(JobOutcome::NotStarted { .. }) => ("Not started".into(), BadgeTone::Bad),
+            Some(JobOutcome::Lost { .. }) => ("Lost".into(), BadgeTone::Bad),
+            _ => ("Ended".into(), BadgeTone::Neutral),
+        },
+        JobStatus::Unknown => ("Unknown".into(), BadgeTone::Neutral),
+    }
+}

@@ -304,7 +304,12 @@ pub(super) async fn wait_for_admission(
                             if *last_pos != Some(position) {
                                 *last_pos = Some(position);
                                 last_notice = Instant::now();
-                                print_waiting(position, ahead, &idle_machines);
+                                print_waiting(
+                                    position,
+                                    ahead,
+                                    &idle_machines,
+                                    target.grant.is_some(),
+                                );
                             }
                         }
                         JobFollowEvent::Admitted => return Ok(()),
@@ -333,7 +338,7 @@ pub(super) async fn wait_for_admission(
                 _ = tokio::time::sleep_until(repeat_at) => {
                     last_notice = Instant::now();
                     if let Some(pos) = *last_pos {
-                        print_waiting(pos, last_ahead, &last_idle);
+                        print_waiting(pos, last_ahead, &last_idle, target.grant.is_some());
                     }
                 }
                 _ = sleep_until_opt(deadline_sleep) => {
@@ -472,17 +477,20 @@ fn ended_before_start(outcome: JobOutcome) -> u8 {
     }
 }
 
-pub(super) fn print_waiting(position: u32, ahead: u32, idle_machines: &[String]) {
-    if idle_machines.is_empty() {
+pub(super) fn print_waiting(
+    position: u32,
+    ahead: u32,
+    idle_machines: &[String],
+    can_offload: bool,
+) {
+    let _ = writeln!(
+        io::stderr(),
+        "minicode: waiting in queue (position {position}, {ahead} ahead)"
+    );
+    if can_offload && let Some(machine) = idle_machines.first() {
         let _ = writeln!(
             io::stderr(),
-            "minicode: waiting in queue (position {position}, {ahead} ahead)"
-        );
-    } else {
-        let _ = writeln!(
-            io::stderr(),
-            "minicode: waiting in queue (position {position}, {ahead} ahead; idle machines: {})",
-            idle_machines.join(", ")
+            "minicode: {machine} is idle, add --on {machine} to run there"
         );
     }
 }

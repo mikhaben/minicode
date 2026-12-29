@@ -7,7 +7,7 @@ use minicode_protocol::agent::{AgentsActive, AgentsWatching};
 use minicode_protocol::automations::AutomationsTopic;
 use minicode_protocol::backend::ClientDocumentTopic;
 use minicode_protocol::history::FoldersTopic;
-use minicode_protocol::jobs::{JobsActiveTopic, JobsFollowTopic};
+use minicode_protocol::jobs::{JobsActiveTopic, JobsFollowTopic, JobsLogTopic};
 use minicode_protocol::notifications::NotificationsTopic;
 use minicode_protocol::organization::PinsTopic;
 use minicode_protocol::presentation::PresentationIntents;
@@ -254,7 +254,10 @@ fn params(method: &str, ids: &Ids) -> Value {
         "sessions.archive" => json!({ "limit": 25 }),
         "sessions.search" => json!({ "query": "hello", "includeArchived": true, "limit": 80 }),
         "sessions.listLinked" | "reminders.list" => json!({}),
-        "jobs.get" | "jobs.stop" => json!({ "jobId": ids.job }),
+        "jobs.get" | "jobs.stop" | "jobs.log.read" | "jobs.files.list" => {
+            json!({ "jobId": ids.job })
+        }
+        "jobs.files.get" => json!({ "jobId": ids.job, "path": "probe.txt", "offset": 0 }),
         "jobs.started" => json!({ "jobId": ids.job, "pid": 1, "startedAt": "t0" }),
         "jobs.finished" => json!({ "jobId": ids.job, "outcome": { "kind": "exited", "code": 0 } }),
         "jobs.list" => json!({}),
@@ -334,6 +337,9 @@ async fn topic(client: &TestClient, name: &str, ids: &Ids) -> Value {
         "agents.active" => opened::<AgentsActive>(client, json!({})).await,
         "jobs.active" => opened::<JobsActiveTopic>(client, json!({})).await,
         "jobs.follow" => opened::<JobsFollowTopic>(client, json!({ "jobId": ids.job })).await,
+        "jobs.log" => {
+            opened::<JobsLogTopic>(client, json!({ "jobId": ids.job, "offset": 0 })).await
+        }
         "presentation.intents" => opened::<PresentationIntents>(client, json!({})).await,
         other => panic!("{other} needs a row in ownership/probes.rs's topics"),
     }

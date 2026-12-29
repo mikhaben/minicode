@@ -650,6 +650,13 @@ pub(crate) async fn modules(deps: &Deps) -> Result<Composed, BackendError> {
             remote_service.clone(),
             deps.git.clone(),
         ),
+        runtime: Some(minicode_jobs::RunnerRuntime::new(
+            deps.data_dir.clone(),
+            deps.git.clone(),
+            deps.guard.clone(),
+            Arc::clone(&deps.login),
+            deps.storage.clone(),
+        )),
         default_slots: None,
     }));
     let jobs_module = JobsModule::new(Arc::clone(&jobs_service));

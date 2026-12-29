@@ -118,6 +118,10 @@ The phone removes an accepted send's local copy when the conversation reaches it
 
 - Return to a Minicode workspace window, Quick Composer popup or MiniBot's main window.
 - Restore a hidden window.
+
+## Remote job consents
+
+On the Connections / Machines page, each machine exposes **Accept jobs**, **Slots**, **Allowed projects** (for remote machines), and a live list of its active and recent jobs with **Stop**. See [Jobs](jobs.md#setting-up-another-mac-to-run-remote-jobs) for the full remote-machine setup checklist.
 - On macOS, reconnect a network that was unavailable while the app was running.
 - Resume after sleep, or wait for a quiet connection to become unresponsive.
 
