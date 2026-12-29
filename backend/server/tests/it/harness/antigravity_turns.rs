@@ -422,3 +422,169 @@ async fn a_terminal_not_found_warning_fails_a_text_run_instead_of_returning_warn
         "{result:?}"
     );
 }
+
+fn init_with_caps(agent_caps: serde_json::Value) -> Vec<String> {
+    vec![
+        json!({"expect_args_contain": ["acp"]}).to_string(),
+        json!({"expect_stdin": {"jsonrpc": "2.0", "method": "initialize", "params": {"protocolVersion": 1}}}).to_string(),
+        json!({"respond": {"jsonrpc": "2.0", "id": "$id", "result": {
+            "protocolVersion": 1,
+            "agentInfo": {"name": "Antigravity ACP Server", "version": "1.6.4"},
+            "agentCapabilities": agent_caps,
+            "authMethods": [{"id": "oauth-personal", "name": "Log in with Google"}]
+        }}}).to_string(),
+    ]
+}
+
+fn session_config_result(session_id: Option<&str>) -> serde_json::Value {
+    let mut result = json!({
+        "configOptions": [
+            {"id": "model", "name": "Model", "category": "model", "type": "select", "currentValue": MODEL, "options": [{"value": MODEL, "name": "Gemini 3.5 Pro"}]},
+            {"id": "mode", "name": "Mode", "category": "mode", "type": "select", "currentValue": "default", "options": [{"value": "default", "name": "Default"}]}
+        ]
+    });
+    if let Some(id) = session_id {
+        result["sessionId"] = serde_json::Value::from(id);
+    }
+    result
+}
+
+#[tokio::test]
+async fn native_system_prompt_append_is_sent_on_session_new_and_resent_after_compact() {
+    const RULES: &str = "Follow the project rules.";
+    let lab = Lab::new();
+    let ends =
+        json!({"respond": {"jsonrpc": "2.0", "id": "$id", "result": {"stopReason": "end_turn"}}})
+            .to_string();
+    let rules = json!({"type": "text", "text": format!("{RULES}\n\n")});
+    let say = |text: &str| json!({"type": "text", "text": text});
+    let expect_prompt = |prompt: serde_json::Value| {
+        json!({"expect_stdin": {"method": "session/prompt", "params": {"sessionId": "agy_1", "prompt": prompt}}})
+            .to_string()
+    };
+    let mut steps = init_with_caps(json!({
+        "loadSession": true,
+        "sessionCapabilities": {"resume": {}},
+        "_meta": {"antigravity": {"systemPrompt": {"append": true}}}
+    }));
+    steps.extend([
+        json!({"expect_stdin": {"method": "session/new", "params": {
+            "mcpServers": [],
+            "_meta": {"antigravity": {"systemPrompt": {"append": RULES}}}
+        }}})
+        .to_string(),
+        json!({"respond": {"jsonrpc": "2.0", "id": "$id", "result": session_config_result(Some("agy_1"))}})
+            .to_string(),
+        expect_prompt(json!([say("One")])),
+        ends.clone(),
+        expect_prompt(json!([say("/compact")])),
+        ends.clone(),
+        expect_prompt(json!([rules, say("Two")])),
+        ends,
+    ]);
+    let scenario = lab.path("native-instructions.jsonl");
+    std::fs::write(&scenario, steps.join("\n")).expect("scenario");
+    let mut run = Run::open(OpenRequest {
+        instructions: Some(RULES.into()),
+        ..lab.request_at("native-instructions", &scenario, model_config(MODEL))
+    })
+    .await
+    .expect("open");
+    for (turn, text) in ["One", "/compact", "Two"].into_iter().enumerate() {
+        let admission = match text {
+            "/compact" => compact(&run).await,
+            text => run.turn(text).await,
+        };
+        assert_eq!(admission, Admission::Accepted, "{text}");
+        let signals = run
+            .until(|signals| settled(signals).len() == turn + 1)
+            .await;
+        assert_eq!(settled(&signals)[turn], &TurnOutcome::Completed, "{text}");
+    }
+    let new_req = lab
+        .stdin("native-instructions")
+        .into_iter()
+        .find(|frame| frame["method"] == "session/new")
+        .expect("session/new");
+    assert!(new_req["params"].get("systemPrompt").is_none(), "{new_req}");
+    run.close().await;
+}
+
+#[tokio::test]
+async fn resume_load_and_dead_session_capability_keep_text_prefix_instructions() {
+    const RULES: &str = "Follow the project rules.";
+    let rules = json!({"type": "text", "text": format!("{RULES}\n\n")});
+    let say = |text: &str| json!({"type": "text", "text": text});
+    let ends =
+        json!({"respond": {"jsonrpc": "2.0", "id": "$id", "result": {"stopReason": "end_turn"}}})
+            .to_string();
+
+    for (name, method, caps, resume) in [
+        (
+            "resume-prefix",
+            "session/resume",
+            json!({
+                "loadSession": true,
+                "sessionCapabilities": {"resume": {}},
+                "_meta": {"antigravity": {"systemPrompt": {"append": true}}}
+            }),
+            Some(minicode_harness::api::ResumeRef("agy_old".into())),
+        ),
+        (
+            "load-prefix",
+            "session/load",
+            json!({
+                "loadSession": true,
+                "sessionCapabilities": {},
+                "_meta": {"antigravity": {"systemPrompt": {"append": true}}}
+            }),
+            Some(minicode_harness::api::ResumeRef("agy_old".into())),
+        ),
+        (
+            "dead-cap-prefix",
+            "session/new",
+            json!({
+                "loadSession": true,
+                "sessionCapabilities": {"resume": {}, "systemPrompt": {}}
+            }),
+            None,
+        ),
+    ] {
+        let lab = Lab::new();
+        let sid = resume.as_ref().map_or("agy_1", |r| r.0.as_str());
+        let mut steps = init_with_caps(caps);
+        steps.extend([
+            json!({"expect_stdin": {"method": method, "params": {"mcpServers": []}}}).to_string(),
+            json!({"respond": {"jsonrpc": "2.0", "id": "$id", "result": session_config_result(resume.is_none().then_some("agy_1"))}})
+                .to_string(),
+            json!({"expect_stdin": {"method": "session/prompt", "params": {"sessionId": sid, "prompt": [rules, say("Continue")]}}})
+                .to_string(),
+            ends.clone(),
+        ]);
+        let scenario = lab.path(&format!("{name}.jsonl"));
+        std::fs::write(&scenario, steps.join("\n")).expect("scenario");
+        let mut run = Run::open(OpenRequest {
+            resume,
+            instructions: Some(RULES.into()),
+            ..lab.request_at(name, &scenario, model_config(MODEL))
+        })
+        .await
+        .expect(name);
+        assert_eq!(run.turn("Continue").await, Admission::Accepted, "{name}");
+        assert_eq!(settled(&run.settled().await), [&TurnOutcome::Completed]);
+        let open_req = lab
+            .stdin(name)
+            .into_iter()
+            .find(|frame| frame["method"] == method)
+            .expect(method);
+        assert!(
+            open_req["params"].get("systemPrompt").is_none(),
+            "{name}: {open_req}"
+        );
+        assert!(
+            open_req["params"].get("_meta").is_none(),
+            "{name}: {open_req}"
+        );
+        run.close().await;
+    }
+}
