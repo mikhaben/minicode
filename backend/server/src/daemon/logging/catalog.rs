@@ -735,6 +735,11 @@ pub const EVENTS: &[EventSpec] = &[
     spec("sessions.recover", Level::ERROR, &["session", "error_kind"]),
     spec("sessions.reopen", Level::WARN, &["session"]),
     spec(
+        "sessions.report_batch",
+        Level::WARN,
+        &["error_kind", "session_id"],
+    ),
+    spec(
         "sessions.report_steer",
         Level::WARN,
         &["error_kind", "session_id"],

@@ -106,7 +106,7 @@ impl BatchKind {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) enum Route {
     Linked,
     Team,
@@ -518,9 +518,8 @@ impl<'t> AgentStore<'t> {
                 let mut captured = Vec::new();
                 changed |= self.retain_findings(member, watcher)? > 0;
                 let open = [BatchState::Held, BatchState::Pending, BatchState::Claimed];
-                for batch in self.batches(&open)? {
+                for batch in self.batches_for_target(member, &open)? {
                     if batch.watcher_id != watcher
-                        || batch.target_id != *member
                         || !matches!(batch.kind, BatchKind::Outcome | BatchKind::Notice)
                     {
                         continue;
@@ -599,11 +598,8 @@ impl<'t> AgentStore<'t> {
             .and_then(|turn| turn.provenance.as_ref())
             .map(|provenance| provenance.initiated_by.clone());
         let mut changed = false;
-        for batch in self.batches(&[BatchState::Held, BatchState::Pending])? {
-            if batch.kind != BatchKind::Outcome
-                || batch.target_id != id
-                || batch.anchor_id.as_deref() == Some(anchor)
-            {
+        for batch in self.batches_for_target(id, &[BatchState::Held, BatchState::Pending])? {
+            if batch.kind != BatchKind::Outcome || batch.anchor_id.as_deref() == Some(anchor) {
                 continue;
             }
             let reported = batch

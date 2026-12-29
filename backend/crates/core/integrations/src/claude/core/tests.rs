@@ -128,7 +128,7 @@ fn duplicate_native_question_text_is_declined_without_showing_a_broken_form() {
 
 #[test]
 fn idle_compaction_waits_for_exact_pending_input_resolution() {
-    for state in ["started", "cancelled", "refused"] {
+    for state in ["started", "cancelled", "refused", "completed", "discarded"] {
         let mut core = Core::new(
             "sess_1",
             &TurnConfig::default(),
@@ -139,11 +139,7 @@ fn idle_compaction_waits_for_exact_pending_input_resolution() {
         core.readiness = Readiness::Ready;
         assert!(core.idle_compaction_ready());
         core.pending_inputs.insert("owned".into());
-        for (id, receipt) in [
-            ("other", state),
-            ("owned", "admitted"),
-            ("owned", "completed"),
-        ] {
+        for (id, receipt) in [("other", state), ("owned", "queued"), ("owned", "admitted")] {
             core.line(
                 &json!({"type":"command_lifecycle", "command_uuid":id, "state":receipt}),
                 Instant::now(),

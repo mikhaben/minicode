@@ -157,7 +157,7 @@ pub(crate) fn start_turn(
         text: prompt,
         attachments,
         config,
-        instructions: Some(app_instructions(&next.session, next.agent_mode)),
+        instructions: Some(app_instructions(&next.session, next.app, next.agent_mode)),
         objectives: minicode_transcript::agent_app::format_objectives(
             &next
                 .objectives

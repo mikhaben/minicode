@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 
 use serde_json::{Map, Value, json};
 
@@ -220,6 +220,10 @@ impl AgentService {
         let owner = grant.app;
         let mut summaries = SessionStore::read(self.sessions.store(), move |conn| {
             let agents = AgentStore::new(conn);
+            let child_ids: Option<HashSet<String>> = match parent.as_deref() {
+                Some(parent_id) => Some(agents.children(parent_id)?.into_iter().collect()),
+                None => None,
+            };
             let mut summaries = Vec::new();
             for listed in SessionStore::projects(conn)? {
                 if project
@@ -229,13 +233,9 @@ impl AgentService {
                     continue;
                 }
                 for summary in SessionStore::summaries(conn, owner, &listed.id, false)? {
-                    let reached = match &parent {
-                        Some(parent) => agents
-                            .creation(&summary.id)?
-                            .and_then(|creation| creation.parent_id)
-                            .is_some_and(|id| id == *parent),
-                        None => true,
-                    };
+                    let reached = child_ids
+                        .as_ref()
+                        .is_none_or(|children| children.contains(&summary.id));
                     if reached {
                         summaries.push(summary);
                     }
@@ -449,5 +449,61 @@ pub(crate) fn settings_of(input: &Map<String, Value>) -> Option<BTreeMap<String,
             .iter()
             .map(|(key, value)| Some((key.clone(), value.as_str()?.to_owned())))
             .collect(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn summary(id: &str, status: &str, updated_at: i64) -> HostSessionSummary {
+        serde_json::from_value(json!({
+            "id": id,
+            "projectId": "p1",
+            "revision": 1,
+            "status": status,
+            "createdAt": 1000,
+            "updatedAt": updated_at,
+            "title": id,
+            "harness": "claude",
+            "cwd": "/repo",
+            "model": "claude:sonnet-5",
+            "runtimeMode": "supervised",
+        }))
+        .unwrap()
+    }
+
+    #[test]
+    fn page_walks_a_thousand_settled_children_with_twenty_live_on_page_one() {
+        let mut all = Vec::with_capacity(1_020);
+        for i in 0..20 {
+            all.push(summary(&format!("live-{i:02}"), "running", 50_000 + i));
+        }
+        for i in 0..1_000 {
+            all.push(summary(&format!("settled-{i:04}"), "idle", 1_000 + (i / 4)));
+        }
+        let mut seen = HashSet::new();
+        let mut pages = 0usize;
+        let mut cursor = None;
+        loop {
+            let (ids, next) = page(all.clone(), cursor.as_ref(), 100);
+            pages += 1;
+            if pages == 1 {
+                assert_eq!(ids.len(), 120);
+                assert!(ids[..20].iter().all(|id| id.starts_with("live-")));
+            } else {
+                assert!(ids.len() <= 100);
+                assert!(ids.iter().all(|id| id.starts_with("settled-")));
+            }
+            for id in ids {
+                assert!(seen.insert(id.clone()), "duplicate paginated session {id}");
+            }
+            match next {
+                Some(token) => cursor = Some(Cursor::parse(&token).unwrap()),
+                None => break,
+            }
+        }
+        assert_eq!(pages, 10);
+        assert_eq!(seen.len(), 1_020);
     }
 }

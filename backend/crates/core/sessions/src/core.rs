@@ -24,6 +24,7 @@ mod native_calls;
 pub(crate) mod preparation;
 mod processes;
 pub(crate) mod queue;
+mod report_batches;
 mod report_dispatch;
 mod reports;
 pub(crate) mod rotation;
@@ -537,6 +538,7 @@ pub(crate) async fn start(
             ..CoreState::default()
         },
         runtime: HashMap::new(),
+        uncertain_pause: HashMap::new(),
         next_id: 0,
         next_prune: ctx.clock.now_ms() + PRUNE_EVERY_MS,
         stopped: Vec::new(),
@@ -603,6 +605,7 @@ struct SessionCore {
     outbox: mpsc::Sender<CoreMsg>,
     state: CoreState,
     runtime: HashMap<String, Runtime>,
+    uncertain_pause: HashMap<String, safe_input::UncertainPause>,
     next_id: u64,
     next_prune: i64,
     stopped: Vec<oneshot::Sender<()>>,

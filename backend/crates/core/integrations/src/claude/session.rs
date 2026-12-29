@@ -545,22 +545,27 @@ impl HarnessSession for ClaudeSession {
         let written = {
             let mut core = process.core();
             if core.exited || !core.settle.is_active() || core.cancelled || core.compacting() {
-                return InputWrite::Refused {
-                    reason: "no running conversation boundary accepts input".into(),
-                };
+                return InputWrite::BoundaryClosed;
             }
             let mut line = wire::user_message(content, Some("next"));
-            core.pending_inputs.insert(id.clone());
-            line["uuid"] = Value::String(id);
-            process.stdin.write(&line)
+            line["uuid"] = Value::String(id.clone());
+            match process.stdin.write(&line) {
+                Ok(written) => {
+                    core.pending_inputs.insert(id);
+                    written
+                }
+                Err(CallError::Closed | CallError::Broken | CallError::Stalled) => {
+                    return InputWrite::BoundaryClosed;
+                }
+                Err(error) => {
+                    return InputWrite::Refused {
+                        reason: error.to_string(),
+                    };
+                }
+            }
         };
-        match written {
-            Ok(written) => match written.await {
-                Ok(()) => InputWrite::Written,
-                Err(error) => InputWrite::Unknown {
-                    reason: error.to_string(),
-                },
-            },
+        match written.await {
+            Ok(()) => InputWrite::Written,
             Err(error) => InputWrite::Unknown {
                 reason: error.to_string(),
             },

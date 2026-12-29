@@ -658,8 +658,9 @@ pub(crate) fn command_help(
                 fields.insert(
                     "--mode".to_owned(),
                     json!(
-                        "passive: Steer a running parent or ride its next turn without waking it \
-                         while idle."
+                        "passive: FYI-only when no parent action is needed; steers a running \
+                         parent or rides its next turn without waking it while idle. Omit --mode \
+                         for milestones or handoffs awaiting review or merge."
                     ),
                 );
             }
@@ -667,9 +668,10 @@ pub(crate) fn command_help(
                 fields.insert(
                     "--mode".to_owned(),
                     json!(
-                        "passive|queue|interrupt: passive steers a running recipient or rides its \
-                         next turn without waking an idle session; queue and interrupt apply only \
-                         to your attached child."
+                        "passive|queue|interrupt: Omit --mode for standard wake-on-handoff \
+                         (milestones or handoffs awaiting review or merge). passive is FYI-only \
+                         when no action is needed (steers running, rides next turn without waking \
+                         idle); queue and interrupt apply only to your attached child."
                     ),
                 );
             }

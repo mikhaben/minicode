@@ -92,7 +92,11 @@ impl SessionCore {
         state.live = true;
         state.native_jobs = 0;
         state.native_agents = 0;
-        let instructions = Some(app_instructions(&session, state.value.agent_mode));
+        let instructions = Some(app_instructions(
+            &session,
+            state.value.app,
+            state.value.agent_mode,
+        ));
         let objectives_delivered = state.objectives_delivered.clone();
         let rotation_target = self.rotations.google_target(&session, &run_id);
         let resume_required = idle_compaction::maintenance(&state.value);
@@ -217,11 +221,13 @@ impl SessionCore {
             self.context_into(session_id, &run_id, input).await;
         }
         self.activate_grant(session_id, &run_id);
-        let instructions = self
-            .state
-            .sessions
-            .get(session_id)
-            .map(|state| app_instructions(&state.value.session, state.value.agent_mode));
+        let instructions = self.state.sessions.get(session_id).map(|state| {
+            app_instructions(
+                &state.value.session,
+                state.value.app,
+                state.value.agent_mode,
+            )
+        });
         let objectives = self.state.sessions.get(session_id).and_then(|state| {
             minicode_transcript::agent_app::format_objectives(
                 &state
@@ -375,7 +381,7 @@ impl SessionCore {
             return Ok(());
         };
         let next = &outcome.next;
-        let instructions = app_instructions(&next.session, next.agent_mode);
+        let instructions = app_instructions(&next.session, next.app, next.agent_mode);
         let in_place = outcome.effects.iter().all(|effect| match effect {
             Effect::Submit(input) | Effect::Rewind { input, .. } => {
                 !harness.replaces_process(&input.config, input.instructions.as_deref())

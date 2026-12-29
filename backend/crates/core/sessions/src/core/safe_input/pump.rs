@@ -289,6 +289,62 @@ impl SessionCore {
                         deliveries[index].phase = Phase::Sent;
                     }
                 }
+                InputWrite::BoundaryClosed => {
+                    if let Some(process) = deliveries[index].process {
+                        self.idle_input_resolved(session_id, id, process);
+                    }
+                    let was_uncertain = deliveries[index].phase == Phase::Uncertain;
+                    let missed = deliveries.remove(index);
+                    let same_run = self
+                        .running(session_id)
+                        .is_some_and(|run| run.id == missed.run_id);
+                    let mut dropped_queue_ids = vec![missed.queue_id.clone()];
+                    if same_run {
+                        if let Some(run) = self.running_mut(session_id) {
+                            run.safe_input_closed = true;
+                        }
+                        deliveries.retain(|delivery| {
+                            let drop_waiting = delivery.run_id == missed.run_id
+                                && matches!(delivery.phase, Phase::Waiting | Phase::Preparing);
+                            if drop_waiting {
+                                dropped_queue_ids.push(delivery.queue_id.clone());
+                            }
+                            !drop_waiting
+                        });
+                    }
+                    let any_uncertain = deliveries.iter().any(|d| d.phase == Phase::Uncertain);
+                    if was_uncertain {
+                        let _ = self.load(session_id).await;
+                        let mut lifted = false;
+                        if !any_uncertain {
+                            lifted = self.lift_uncertain_pause(session_id, Some(&missed.id)).0;
+                        } else if let Some(marker) = self.uncertain_pause.get_mut(session_id)
+                            && marker
+                                .unwritten_notice
+                                .as_ref()
+                                .is_some_and(|(delivery_id, _)| delivery_id == &missed.id)
+                        {
+                            marker.unwritten_notice = None;
+                        }
+                        if self.save_deliveries(session_id, deliveries).await.is_err() {
+                            return;
+                        }
+                        if lifted
+                            && self
+                                .state
+                                .sessions
+                                .get(session_id)
+                                .is_some_and(|state| !state.pending.is_empty())
+                        {
+                            let _ = self.apply(session_id, decide::saves_now()).await;
+                        }
+                    } else if self.save_deliveries(session_id, deliveries).await.is_err() {
+                        return;
+                    }
+                    self.safe_input_boundary_closed(session_id, &dropped_queue_ids, same_run)
+                        .await;
+                    return;
+                }
                 InputWrite::Refused { reason } => {
                     if let Some(process) = deliveries[index].process {
                         self.idle_input_resolved(session_id, id, process);
@@ -312,6 +368,8 @@ impl SessionCore {
             if self.save_deliveries(session_id, deliveries).await.is_err() {
                 return;
             }
+        } else if matches!(outcome, InputWrite::BoundaryClosed) {
+            return;
         }
         self.pump_safe_input(session_id).await;
         super::super::boxed(|| self.drain_safe_inputs(session_id)).await;
@@ -346,18 +404,35 @@ impl SessionCore {
                 let _ = self.save_deliveries(session_id, deliveries).await;
             }
             "started" => {
-                let Some(state) = self.state.sessions.get_mut(session_id) else {
+                if self.load(session_id).await.is_err() {
                     return;
-                };
+                }
+                let was_uncertain = deliveries[index].phase == Phase::Uncertain;
+                let any_other_uncertain = deliveries
+                    .iter()
+                    .enumerate()
+                    .any(|(at, delivery)| at != index && delivery.phase == Phase::Uncertain);
                 let now = self.clock.now_ms();
-                let fact = (!deliveries[index].explicit)
-                    .then(|| queued_user_steer(&state.value.session, &deliveries[index]))
-                    .flatten();
-                state
-                    .pending
-                    .merge(consumed(&mut state.value, &deliveries[index], now));
+                let fact = {
+                    let Some(state) = self.state.sessions.get_mut(session_id) else {
+                        return;
+                    };
+                    let fact = (!deliveries[index].explicit)
+                        .then(|| queued_user_steer(&state.value.session, &deliveries[index]))
+                        .flatten();
+                    state
+                        .pending
+                        .merge(consumed(&mut state.value, &deliveries[index], now));
+                    fact
+                };
+                let lifted = was_uncertain
+                    && !any_other_uncertain
+                    && self.lift_uncertain_pause(session_id, None).1;
                 match (fact, self.agents.clone()) {
                     (Some(fact), Some(agents)) => {
+                        let Some(state) = self.state.sessions.get_mut(session_id) else {
+                            return;
+                        };
                         let mut changed = state.pending.clone();
                         changed.fields = true;
                         let also: effects::AlsoWrite =
@@ -385,6 +460,16 @@ impl SessionCore {
                     }
                 }
                 self.reports_dirty = true;
+                if lifted
+                    && self.running(session_id).is_none()
+                    && self
+                        .state
+                        .sessions
+                        .get(session_id)
+                        .is_some_and(|state| state.value.status == SessionStatus::Idle)
+                {
+                    super::super::boxed(|| self.drain(session_id)).await;
+                }
             }
             "refused" => {
                 let refused = deliveries.remove(index);
@@ -405,7 +490,9 @@ impl SessionCore {
                     super::super::boxed(|| self.drain(session_id)).await;
                 }
             }
-            "cancelled" | "discarded" | "completed" => self.safe_inputs_lost(session_id).await,
+            "cancelled" | "discarded" | "completed" => {
+                self.safe_input_lost(session_id, id).await;
+            }
             _ => {}
         }
         if matches!(lifecycle, "queued" | "admitted" | "started") {
@@ -415,20 +502,54 @@ impl SessionCore {
     }
 
     pub(in crate::core) async fn safe_inputs_lost(&mut self, session_id: &str) {
+        self.mark_safe_inputs_lost(session_id, None).await;
+    }
+
+    async fn safe_input_lost(&mut self, session_id: &str, id: &str) {
+        self.mark_safe_inputs_lost(session_id, Some(id)).await;
+    }
+
+    async fn mark_safe_inputs_lost(&mut self, session_id: &str, only_id: Option<&str>) {
         let Ok(mut deliveries) = self.deliveries(session_id).await else {
             return;
         };
         let mut unknown = false;
-        deliveries.retain_mut(|d| {
-            if matches!(d.phase, Phase::Waiting | Phase::Preparing) {
-                return false;
+        let unwritten_candidate = match only_id {
+            Some(target_id) => {
+                for d in &mut deliveries {
+                    if d.id == target_id && d.phase != Phase::Uncertain {
+                        d.phase = Phase::Uncertain;
+                        unknown = true;
+                    }
+                }
+                None
             }
-            if d.phase != Phase::Uncertain {
-                unknown = true;
+            None => {
+                let remaining_count = deliveries
+                    .iter()
+                    .filter(|d| !matches!(d.phase, Phase::Waiting | Phase::Preparing))
+                    .count();
+                let candidate = (remaining_count == 1)
+                    .then(|| {
+                        deliveries
+                            .iter()
+                            .find(|d| matches!(d.phase, Phase::Writing | Phase::Stopping))
+                            .map(|d| d.id.clone())
+                    })
+                    .flatten();
+                deliveries.retain_mut(|d| {
+                    if matches!(d.phase, Phase::Waiting | Phase::Preparing) {
+                        return false;
+                    }
+                    if d.phase != Phase::Uncertain {
+                        unknown = true;
+                    }
+                    d.phase = Phase::Uncertain;
+                    true
+                });
+                candidate
             }
-            d.phase = Phase::Uncertain;
-            true
-        });
+        };
         if self
             .save_deliveries(session_id, deliveries.clone())
             .await
@@ -437,8 +558,29 @@ impl SessionCore {
             return;
         }
         if unknown && let Some(state) = self.state.sessions.get_mut(session_id) {
+            let was_paused = state.value.session.queue_status == Some(QueueStatus::Paused);
             let changed = notice(&mut state.value, &deliveries);
+            let notice_id = changed.ids.first().cloned();
             state.pending.merge(changed);
+            if !was_paused {
+                self.uncertain_pause.insert(
+                    session_id.to_owned(),
+                    UncertainPause {
+                        auto_paused: true,
+                        unwritten_notice: unwritten_candidate.zip(notice_id),
+                    },
+                );
+            } else if let Some(existing) = self.uncertain_pause.get_mut(session_id) {
+                existing.unwritten_notice = None;
+            } else if let Some(pair) = unwritten_candidate.zip(notice_id) {
+                self.uncertain_pause.insert(
+                    session_id.to_owned(),
+                    UncertainPause {
+                        auto_paused: false,
+                        unwritten_notice: Some(pair),
+                    },
+                );
+            }
             let _ = self.apply(session_id, decide::saves_now()).await;
         }
     }

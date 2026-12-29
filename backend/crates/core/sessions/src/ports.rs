@@ -248,6 +248,7 @@ pub struct PendingReport {
     pub assignment: bool,
     pub queue_after_turn: bool,
     pub prior_findings: Vec<String>,
+    pub messages: Vec<AgentMessage>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -5,7 +5,10 @@ async fn saved_backlog(ids: &[&str]) -> Fixture {
     let fixture = Fixture::with_agents().await;
     let queue = ids
         .iter()
-        .map(|id| queued(id, Some(report(id, AgentMessageKind::Message, false))))
+        .map(|id| {
+            let message = own_packet(report(id, AgentMessageKind::Message, false));
+            queued(id, Some(message))
+        })
         .collect();
     save_paused(&fixture, "root", Some(QueuePause::Stopped), queue, vec![]).await;
     fixture
