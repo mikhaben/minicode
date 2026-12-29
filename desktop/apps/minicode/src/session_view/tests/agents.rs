@@ -556,7 +556,7 @@ fn capture_consistent_agent_counts_and_passive_delivery() {
                     div()
                         .w(px(280.))
                         .h_full()
-                        .bg(look.surface_sidebar)
+                        .bg(look.surface_raise)
                         .border_r_1()
                         .border_color(look.stroke_separator)
                         .p(px(12.))
