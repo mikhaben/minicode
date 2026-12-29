@@ -267,6 +267,15 @@ pub(crate) fn admitted(
     };
     let (state, reason) = match admission {
         NativeAdmission::Accepted => (NativeAdmissionState::Accepted, None),
+        NativeAdmission::Delivered {
+            agent_key,
+            execution_key,
+        } => {
+            last.execution_id = execution_key
+                .as_deref()
+                .map(|key| execution_id(&session.id, agent_key, key));
+            (NativeAdmissionState::Accepted, None)
+        }
         NativeAdmission::Refused { reason, message } => (
             NativeAdmissionState::Refused,
             Some(format!("{}: {message}", reason.reason())),
@@ -283,7 +292,28 @@ pub(crate) fn admitted(
     true
 }
 
-pub(crate) fn daemon_reported_stop(session: &Session, operation: &str) -> Option<ActionFact> {
+pub(crate) fn daemon_notice(
+    session: &Session,
+    operation: &str,
+    admission: &NativeAdmission,
+    policy: NativeAgentPolicy,
+) -> Option<ActionFact> {
+    if let NativeAdmission::Delivered { agent_key, .. } = admission {
+        if policy.reporter != NativeReporter::Daemon {
+            return None;
+        }
+        let id = agent_id(&session.id, agent_key);
+        let agent = session.native_agents.iter().find(|r| r.id == id)?;
+        return Some(ActionFact {
+            subject: session.id.clone(),
+            actor: Actor::user(),
+            operation: operation.to_owned(),
+            action: ActionDetail::NativeMessage {
+                agent_id: id,
+                name: agent.name.clone(),
+            },
+        });
+    }
     let record = session.native_agents.iter().find(|record| {
         record.last_operation.as_ref().is_some_and(|last| {
             last.operation_id == operation
@@ -327,17 +357,8 @@ pub(crate) fn admit_call(
         NativeAction::Steer { .. } => (NativeOperationKind::Steer, record.profile.steers(), true),
         NativeAction::Start { .. } => (NativeOperationKind::Start, record.profile.starts(), false),
     };
-    let reporter = match &action {
-        NativeAction::Stop => policy.reporter,
-        NativeAction::Steer { .. } | NativeAction::Start { .. } => NativeReporter::Harness,
-    };
-    let reported = match &action {
-        NativeAction::Stop => reporter != NativeReporter::Unknown,
-        NativeAction::Steer { .. } | NativeAction::Start { .. } => {
-            policy.reporter == NativeReporter::Harness
-        }
-    };
-    if !offered || !reported {
+    let reporter = policy.reporter;
+    if !offered || reporter == NativeReporter::Unknown {
         return Err(native(
             NativeFailure::Unsupported,
             format!("native subagent {agent_id} doesn't offer this"),

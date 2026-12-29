@@ -67,6 +67,10 @@ pub enum NativeAction {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum NativeAdmission {
     Accepted,
+    Delivered {
+        agent_key: String,
+        execution_key: Option<String>,
+    },
     Refused {
         reason: NativeRefusal,
         message: String,

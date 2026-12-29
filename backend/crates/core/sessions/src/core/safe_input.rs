@@ -25,6 +25,20 @@ use crate::ports::ActionFact;
 use crate::store::SessionStore;
 
 mod pump;
+mod reports;
+pub(crate) use reports::move_reports;
+
+pub(super) fn can_steer(
+    state: &crate::decide::CoreState,
+    harness: minicode_harness::api::HarnessId,
+    id: &str,
+) -> bool {
+    state
+        .harnesses
+        .get(&harness)
+        .is_some_and(|h| h.capabilities.steer)
+        && !(state.receipt_required.contains(&harness) && state.native_safe_disabled.contains(id))
+}
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct UncertainPause {
@@ -142,6 +156,8 @@ pub(crate) fn recover(
     tx: &rusqlite::Transaction<'_>,
     id: &str,
     value: &mut HostSession,
+    ledger: Option<&dyn crate::ports::AgentLedger>,
+    now: i64,
 ) -> Result<ChangedBlocks, SessionError> {
     let mut deliveries = SessionStore::queued_deliveries(tx, id)?;
     let mut unknown = false;
@@ -158,18 +174,25 @@ pub(crate) fn recover(
     });
     SessionStore::set_queued_deliveries(tx, id, &deliveries)?;
     let marked = mark_uncertain(value, &deliveries);
+    let mut moved = ChangedBlocks::default();
+    if let Some(ledger) = ledger {
+        moved = move_reports(tx, value, ledger, now)?;
+        deliveries.retain(|d| value.session.uncertain_queue_ids.contains(&d.queue_id));
+        unknown &= !deliveries.is_empty();
+    }
     unknown |= !deliveries.is_empty()
         && !value.session.blocks.iter().any(
             |block| matches!(&**block, Block::System(system) if is_uncertain_notice(&system.text)),
         );
-    Ok(if unknown {
+    moved.merge(if unknown {
         notice(value, &deliveries)
     } else {
         ChangedBlocks {
             ids: Vec::new(),
             fields: marked,
         }
-    })
+    });
+    Ok(moved)
 }
 
 fn queued_user_steer(session: &Session, delivery: &Delivery) -> Option<ActionFact> {
@@ -316,6 +339,14 @@ impl SessionCore {
     }
 
     async fn agent_steers_wait(&mut self, session_id: &str) -> Vec<String> {
+        let Ok(deliveries) = self.deliveries(session_id).await else {
+            return Vec::new();
+        };
+        let unwritten = |queue_id: &str| {
+            !deliveries.iter().any(|d| {
+                d.queue_id == queue_id && !matches!(d.phase, Phase::Waiting | Phase::Preparing)
+            })
+        };
         let passive: Vec<String> = self
             .state
             .sessions
@@ -328,6 +359,7 @@ impl SessionCore {
                     .iter()
                     .filter(|message| {
                         message.follow_up == Some(FollowUpBehavior::Steer)
+                            && unwritten(&message.id)
                             && super::report_dispatch::waits_for_independent_turn(message)
                     })
                     .map(|message| message.id.clone())
@@ -340,7 +372,12 @@ impl SessionCore {
         };
         let mut ids = Vec::new();
         for message in &mut state.value.session.queued_messages {
-            if !message.agent_messages.is_empty()
+            if unwritten(&message.id)
+                && (!message.agent_messages.is_empty()
+                    || self
+                        .state
+                        .receipt_required
+                        .contains(&state.value.session.harness))
                 && message.follow_up == Some(FollowUpBehavior::Steer)
             {
                 message.follow_up = Some(FollowUpBehavior::Queue);
@@ -896,7 +933,7 @@ mod tests {
             )
             .unwrap();
             SessionStore::set_queued_deliveries(&tx, "safe", &[delivery(phase)]).unwrap();
-            recover(&tx, "safe", &mut value).unwrap();
+            recover(&tx, "safe", &mut value, None, 0).unwrap();
             let pending = SessionStore::queued_deliveries(&tx, "safe").unwrap();
             let unwritten = matches!(phase, Phase::Waiting | Phase::Preparing);
             assert_eq!(pending.is_empty(), unwritten);
@@ -915,7 +952,7 @@ mod tests {
                 }
             }
             let blocks = value.session.blocks.len();
-            recover(&tx, "safe", &mut value).unwrap();
+            recover(&tx, "safe", &mut value, None, 0).unwrap();
             assert_eq!(
                 value.session.blocks.len(),
                 blocks,

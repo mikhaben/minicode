@@ -25,6 +25,7 @@ pub(crate) struct Subagents {
     running: HashMap<String, String>,
     ended: HashSet<(String, String)>,
     interrupted: HashMap<String, String>,
+    allowed: HashSet<String>,
     titles: HashMap<String, String>,
     native: HashMap<String, NativeChild>,
     row_titles: HashMap<String, String>,
@@ -32,6 +33,7 @@ pub(crate) struct Subagents {
 
 #[derive(Debug, Default, Clone)]
 pub(crate) struct NativeChild {
+    pub direct: bool,
     pub parent: Option<String>,
     pub call: Option<String>,
     pub turn: Option<(String, NativeExecutionState)>,
@@ -72,6 +74,24 @@ impl Subagents {
         children
     }
 
+    pub(super) fn addressed(&self, thread: &str) -> Option<&NativeChild> {
+        self.native
+            .get(thread)
+            .filter(|_| self.descendants.contains(thread))
+    }
+
+    pub(super) fn permit_start(&mut self, thread: &str) {
+        self.allowed.insert(thread.to_owned());
+    }
+
+    pub(super) fn revoke(&mut self, thread: &str) {
+        self.allowed.remove(thread);
+    }
+
+    pub(super) fn suppress_all(&mut self) {
+        self.allowed.clear();
+    }
+
     pub(crate) fn row_title(&self, call: &str) -> Option<&str> {
         self.row_titles.get(call).map(String::as_str)
     }
@@ -100,6 +120,13 @@ impl Subagents {
             self.descendants.insert(thread.to_owned());
             let child = self.native.entry(thread.to_owned()).or_default();
             child.parent = (parent != root).then(|| parent.to_owned());
+        }
+        if thread != root
+            && method == "thread/started"
+            && let Some(record) = thread_rec
+        {
+            self.native.entry(thread.to_owned()).or_default().direct =
+                record["canAcceptDirectInput"] == true;
         }
         if (method == "item/started" || method == "item/completed")
             && (thread == root || self.descendants.contains(thread))
@@ -139,6 +166,7 @@ impl Subagents {
                             && previous != turn
                             && self.descendants.contains(thread)
                         {
+                            self.revoke(thread);
                             self.ended.insert((thread.to_owned(), previous));
                         }
                     }
@@ -159,6 +187,7 @@ impl Subagents {
     }
 
     fn end_running(&mut self, thread: &str) {
+        self.revoke(thread);
         self.titles.remove(thread);
         if let Some(ended) = self.running.remove(thread)
             && self.descendants.contains(thread)
@@ -172,7 +201,9 @@ impl Subagents {
             .running
             .iter()
             .filter(|(thread, turn)| {
-                self.descendants.contains(*thread) && self.interrupted.get(*thread) != Some(*turn)
+                self.descendants.contains(*thread)
+                    && !self.allowed.contains(*thread)
+                    && self.interrupted.get(*thread) != Some(*turn)
             })
             .map(|(thread, turn)| (thread.clone(), turn.clone()))
             .collect();

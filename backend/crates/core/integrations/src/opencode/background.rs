@@ -4,10 +4,15 @@ use super::api::describe;
 use super::events::Stream;
 use super::v2::V2;
 
+pub(super) struct Target {
+    child: String,
+    key: String,
+}
+
 pub(super) fn between_turns(
     exited: bool,
     stream: &mut Stream,
-) -> Result<Option<Vec<String>>, HarnessError> {
+) -> Result<Option<Vec<Target>>, HarnessError> {
     if exited {
         return Err(HarnessError::Closed);
     }
@@ -23,18 +28,26 @@ pub(super) fn between_turns(
                 .get(*call)
                 .is_some_and(|(_, agent)| *agent)
         })
-        .map(|(child, call)| (child.clone(), call.clone()))
+        .filter_map(|(child, _)| {
+            stream
+                .child_execution(child)
+                .map(|key| (child.clone(), key))
+        })
         .collect();
     Ok(Some(
         running
             .into_iter()
             .filter(|(child, call)| stream.stop_native(child, call).is_ok())
-            .map(|(child, _)| child)
+            .map(|(child, key)| Target { child, key })
             .collect(),
     ))
 }
 
-pub(super) async fn stop(api: &V2, children: Vec<String>) -> Result<(), HarnessError> {
+pub(super) async fn stop(
+    api: &V2,
+    children: Vec<Target>,
+    refused_stop: impl Fn(&str),
+) -> Result<(), HarnessError> {
     if children.is_empty() {
         return Ok(());
     }
@@ -44,10 +57,13 @@ pub(super) async fn stop(api: &V2, children: Vec<String>) -> Result<(), HarnessE
         });
     }
     let mut refused = Vec::new();
-    for child in &children {
-        if let Err(error) = api.abort(child).await {
-            refused.push(format!("{child}: {}", describe(&error)));
+    for Target { child, key } in &children {
+        match api.abort(child).await {
+            Ok(true) => continue,
+            Ok(false) => refused.push(format!("{child}: no active execution to interrupt")),
+            Err(error) => refused.push(format!("{child}: {}", describe(&error))),
         }
+        refused_stop(key);
     }
     if refused.is_empty() {
         return Ok(());

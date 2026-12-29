@@ -88,6 +88,9 @@ pub trait Harness: Send + Sync + 'static {
     fn safe_input(&self) -> bool {
         false
     }
+    fn steer_requires_receipt(&self) -> bool {
+        false
+    }
     fn retain_steer(&self) -> bool {
         false
     }

@@ -1,6 +1,92 @@
 use super::*;
 
 #[test]
+fn late_frames_cannot_end_or_relabel_a_resumed_claude_run() {
+    let start = |run: &str| {
+        json!({"type":"system","subtype":"task_started","session_id":SID,
+        "task_id":"task","run_id":run,"tool_use_id":"tool","task_type":"local_agent",
+        "is_backgrounded":true,"description":run})
+    };
+    let end = json!({"type":"system","subtype":"task_notification","session_id":SID,"task_id":"task","run_id":"r1","status":"completed"});
+    let patch = json!({"type":"system","subtype":"task_updated","session_id":SID,"task_id":"task","run_id":"r1","patch":{"description":"wrong","status":"failed"}});
+    let progress = json!({"type":"system","subtype":"task_progress","session_id":SID,"task_id":"task","run_id":"r1","description":"wrong"});
+    let old = json!({"type":"system","subtype":"background_tasks_changed","session_id":SID,"tasks":[{"task_id":"task","run_id":"r1","task_type":"local_agent","description":"wrong"}]});
+    let mut stale = [end.clone(), patch, progress, old];
+    for _ in 0..stale.len() {
+        let mut core = running(SID);
+        feed(&mut core, &[start("r1"), end.clone(), start("r2")]);
+        let late = feed(&mut core, &stale);
+        assert!(
+            !late.signals.iter().any(|s| matches!(
+                s,
+                HarnessSignal::NativeAgent(_)
+                    | HarnessSignal::Event(HarnessEvent::ToolUpdated { .. })
+            )),
+            "late frames changed the resumed run: {:?}",
+            late.signals
+        );
+        assert!(core.stop_agent_line("task", "r1").is_none());
+        assert!(core.stop_agent_line("task", "r2").is_some());
+        stale.rotate_left(1);
+    }
+}
+
+#[test]
+fn claude_snapshots_replace_runs_and_merge_starts_without_resurrecting_ended_agents() {
+    let snapshot = |tasks: Value| json!({"type":"system","subtype":"background_tasks_changed","session_id":SID,"tasks":tasks});
+    let row = |id: &str, run: &str| json!({"task_id":id,"run_id":run,"description":run,"task_type":"local_agent"});
+    let mut child = row("task", "a");
+    child["parent_task_id"] = json!("parent");
+    let mut core = running(SID);
+    let first = feed(&mut core, &[snapshot(json!([child, row("parent", "p")]))]);
+    let observed = |fx: &Effects| {
+        fx.signals
+            .iter()
+            .rev()
+            .find_map(|s| match s {
+                HarnessSignal::NativeAgent(a) if a.key == "task" => Some(a.clone()),
+                _ => None,
+            })
+            .unwrap()
+    };
+    let seen = observed(&first);
+    assert_eq!(seen.parent_key.as_deref(), Some("parent"));
+    assert_eq!(seen.execution.unwrap().key, "a");
+    let merged = feed(
+        &mut core,
+        &[
+            json!({"type":"system","subtype":"task_started","session_id":SID,"task_id":"task","task_type":"local_agent","tool_use_id":"tool","run_id":"a","description":"Agent","parent_task_id":"parent"}),
+        ],
+    );
+    let agent = observed(&merged);
+    assert_eq!(agent.call_id.as_deref(), Some("tool"));
+    assert_eq!(agent.execution.unwrap().key, "a");
+    assert!(core.stop_agent_line("task", "a").is_some());
+    let replaced = feed(&mut core, &[snapshot(json!([row("task", "b")]))]);
+    let next = observed(&replaced);
+    assert_eq!(next.execution.unwrap().key, "b");
+    assert_ne!(next.call_id.as_deref(), Some("tool"));
+    assert!(core.stop_agent_line("task", "a").is_none());
+    assert!(core.stop_agent_line("task", "b").is_some());
+    let gone = feed(&mut core, &[snapshot(json!([]))]);
+    assert_eq!(
+        observed(&gone).execution.unwrap().state,
+        NativeExecutionState::Settled
+    );
+    feed(
+        &mut core,
+        &[
+            snapshot(json!([row("task", "a")])),
+            snapshot(json!([row("task", "b")])),
+        ],
+    );
+    assert!(core.settle.agents().is_empty());
+    let mut fresh = running(SID);
+    feed(&mut fresh, &[snapshot(json!([row("task", "a")]))]);
+    assert!(fresh.stop_agent_line("task", "a").is_some());
+}
+
+#[test]
 pub(super) fn a_background_subagent_ends_the_turn_at_its_result_and_wakes_it_with_its_report() {
     let mut core = running(SID);
     let agent = "toolu_01Eip6Pf5yeTsbJV56gw2Rp6";

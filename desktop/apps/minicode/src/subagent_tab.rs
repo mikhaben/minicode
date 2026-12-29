@@ -137,6 +137,8 @@ pub struct SubagentTab {
     viewer_opener: Option<gpui::FocusHandle>,
     pending: bool,
     awaiting: Option<Awaiting>,
+    draft_revision: u64,
+    sent: Option<(String, u64)>,
     cards: Vec<NativeCard>,
     replying: HashSet<String>,
     tickers: Tickers<String, WorkStatus>,
@@ -211,7 +213,10 @@ impl SubagentTab {
         });
         let typed = cx.subscribe_in(&message, window, |tab, _, event, _, cx| match event {
             FieldEvent::Submit => tab.submit(cx),
-            FieldEvent::Changed => cx.notify(),
+            FieldEvent::Changed => {
+                tab.draft_revision += 1;
+                cx.notify();
+            }
             FieldEvent::SubmitSecondary => {}
         });
         let follow = Self::follow(source.session_id.clone(), cx);
@@ -244,6 +249,8 @@ impl SubagentTab {
             viewer_opener: None,
             pending: false,
             awaiting: None,
+            draft_revision: 0,
+            sent: None,
             cards: Vec::new(),
             replying: HashSet::new(),
             tickers: Tickers::new(|status| status.live, MOTION.ease, cx),
@@ -326,10 +333,25 @@ impl SubagentTab {
                 )
             });
         }
-        let native = self
-            .live
-            .value()
-            .and_then(|host| shown_agent(host, &self.source).1.cloned());
+        self.sync_operation(cx);
+        let ticking = self.ticking();
+        let wait = self.tickers.show(ticking, cx);
+        self.wake_tickers(wait, cx);
+        cx.notify();
+    }
+
+    fn sync_operation(&mut self, cx: &mut Context<SubagentTab>) {
+        use minicode_connection::minicode_protocol::sessions::NativeAdmissionState;
+        let native = self.native();
+        if let Some(operation) = native
+            .as_ref()
+            .and_then(|agent| agent.last_operation.as_ref())
+            && operation.admission == NativeAdmissionState::Accepted
+            && let Some((_, revision)) = self.sent.take_if(|(id, _)| *id == operation.operation_id)
+            && self.draft_revision == revision
+        {
+            self.message.update(cx, |field, cx| field.set_text("", cx));
+        }
         if let (Some(awaiting), Some(agent)) = (&self.awaiting, &native)
             && awaiting_settled(
                 agent,
@@ -340,10 +362,6 @@ impl SubagentTab {
             self.awaiting = None;
             self.error = None;
         }
-        let ticking = self.ticking();
-        let wait = self.tickers.show(ticking, cx);
-        self.wake_tickers(wait, cx);
-        cx.notify();
     }
 
     fn runtime_label(
@@ -418,6 +436,7 @@ impl SubagentTab {
             .execution
             .as_ref()
             .map(|execution| execution.id.clone());
+        let submitted = clears_message.then_some(self.draft_revision);
         let request = self.machine.request::<M>(params, cx);
         cx.notify();
         cx.spawn(async move |tab, cx| {
@@ -430,9 +449,6 @@ impl SubagentTab {
                             operation_id: receipt.command_id,
                             execution_id,
                         });
-                        if clears_message {
-                            tab.message.update(cx, |field, cx| field.set_text("", cx));
-                        }
                     }
                     Err(error) => {
                         if let CommandError::Uncertain { command_id } = &error {
@@ -444,6 +460,10 @@ impl SubagentTab {
                         tab.error = Some(error.to_string());
                     }
                 }
+                if let (Some(revision), Some(waiting)) = (submitted, &tab.awaiting) {
+                    tab.sent = Some((waiting.operation_id.clone(), revision));
+                }
+                tab.sync_operation(cx);
                 cx.notify();
             });
         })

@@ -1,6 +1,51 @@
 use super::*;
 
-fn qualify_safe_input_scenario(scenario: &Path) -> Vec<Value> {
+#[tokio::test]
+async fn a_negative_interrupt_receipt_does_not_confirm_a_native_stop() {
+    use minicode_harness::api::{
+        NativeAction, NativeAdmission, NativeAgentOperation, NativeRefusal,
+    };
+    let direct = Direct::new();
+    let path = direct.lab.scenario("43-idle-stop-background");
+    let mut steps = qualify_safe_input_scenario(&path);
+    let response = steps
+        .iter()
+        .position(|v| v.pointer("/http_respond/body/interrupted") == Some(&json!(true)))
+        .unwrap();
+    steps.truncate(response + 1);
+    steps[response]["http_respond"]["body"]["interrupted"] = json!(false);
+    write_safe_input_scenario(&path, &steps);
+    let opened = open(direct.lab.request("negative", &path, model(), Start::Fresh))
+        .await
+        .unwrap();
+    let mut seen = collect(opened.signals);
+    let session = opened.session;
+    assert_eq!(
+        session.submit(prompt("contract turn")).await,
+        Admission::Accepted
+    );
+    wait_for(&mut seen, is_settled).await;
+    let op = NativeAgentOperation {
+        operation_id: "stop".into(),
+        agent_key: "ses_child".into(),
+        execution_key: "ses_1:call_agent".into(),
+        action: NativeAction::Stop,
+    };
+    let result = session.native_agents().unwrap().execute(op).await;
+    assert!(
+        matches!(
+            result,
+            NativeAdmission::Refused {
+                reason: NativeRefusal::Stale,
+                ..
+            }
+        ),
+        "{result:?}"
+    );
+    session.close().await;
+}
+
+pub(super) fn qualify_safe_input_scenario(scenario: &Path) -> Vec<Value> {
     let source = std::fs::read_to_string(scenario).expect("scenario");
     let mut steps: Vec<Value> = source
         .lines()
@@ -9,7 +54,7 @@ fn qualify_safe_input_scenario(scenario: &Path) -> Vec<Value> {
     let mut admission = false;
     for step in &mut steps {
         if step.pointer("/http_respond/body/version").is_some() {
-            step["http_respond"]["body"]["version"] = json!("2.0.32");
+            step["http_respond"]["body"]["version"] = json!("2.6.7");
         }
         if admission && step.get("http_respond").is_some() {
             step["http_respond"]["body"] = json!({"data":{"id":"$inboxId","sessionID":"ses_1","type":"user","delivery":"steer"}});
@@ -26,7 +71,7 @@ fn qualify_safe_input_scenario(scenario: &Path) -> Vec<Value> {
     steps
 }
 
-fn write_safe_input_scenario(path: &Path, steps: &[Value]) {
+pub(super) fn write_safe_input_scenario(path: &Path, steps: &[Value]) {
     std::fs::write(
         path,
         steps

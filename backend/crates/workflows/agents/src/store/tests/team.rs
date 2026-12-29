@@ -3,6 +3,82 @@ use crate::store::team::{TeamReadQuery, TeamReadResult, compute_overlaps, normal
 use minicode_protocol::AppId;
 use minicode_protocol::sessions::Coordination;
 
+#[test]
+fn safe_input_group_remains_readable_only_for_the_permitted_peer_and_stays_uncertain() {
+    use crate::actions::conversation_page;
+    use minicode_protocol::sessions::UserBlock;
+    use serde_json::json;
+    let conn = conn(
+        &[
+            ("root", "orchestrate"),
+            ("a", "off"),
+            ("b", "off"),
+            ("c", "off"),
+        ],
+        &[
+            ("a", "attached", Some("root")),
+            ("b", "attached", Some("root")),
+            ("c", "attached", Some("root")),
+        ],
+    );
+    let mut store = AgentStore::new(&conn);
+    for id in ["a", "b", "c"] {
+        set_team_attr(&conn, id, "team", "same");
+    }
+    let mut group = Vec::new();
+    for from in ["a", "b"] {
+        let id = format!("team:{from}");
+        let msg = AgentMessage {
+            version: 1,
+            kind: AgentMessageKind::Message,
+            coordination: Some(Coordination::Finding),
+            from: from.into(),
+            to: "c".into(),
+            delivery_id: Some(id.clone()),
+            body: format!("private-{from}"),
+            ..Default::default()
+        };
+        store.enqueue_team(&msg, &id, "run").unwrap();
+        group.push(msg);
+    }
+    conn.execute("UPDATE sessions SET archived=1 WHERE id='a'", [])
+        .unwrap();
+    group.retain(|msg| store.uncertain_report("c", msg).unwrap());
+    assert_eq!(group.len(), 1);
+    let mut value:HostSession=serde_json::from_value(json!({"projectId":"p","app":"minicode","revision":1,"status":"idle","createdAt":0,"updatedAt":0,"session":{"id":"c","harness":"claude","model":"claude:sonnet-5","modelSettings":{},"runtimeMode":"supervised","title":"","cwd":"/repo"}})).unwrap();
+    let block = Block::User(UserBlock {
+        id: "receipt".into(),
+        text: minicode_sessions::agents::reports::delivery_text(&group),
+        dispatched_at: Some(1),
+        agent_messages: group,
+        ..Default::default()
+    });
+    conn.execute("INSERT INTO session_blocks(session_id,block_id,ord,revision,body) VALUES ('c','receipt',0,1,?1)",[json!(block).to_string()]).unwrap();
+    value.session.blocks.push(std::sync::Arc::new(block));
+    let get = store
+        .inspect_delivery_by_id("team:b", "b", AppId::MINICODE)
+        .unwrap()
+        .unwrap();
+    assert_eq!(get["deliveryState"], "uncertain");
+    for query in [json!({}), json!({"deliveryId":"team:b"})] {
+        let result = conversation_page(&value.session, query.as_object().unwrap())
+            .unwrap()
+            .to_string();
+        assert!(
+            result.contains("private-b") && !result.contains("private-a"),
+            "{result}"
+        );
+    }
+    assert!(
+        conversation_page(
+            &value.session,
+            json!({"deliveryId":"team:a"}).as_object().unwrap()
+        )
+        .is_err()
+    );
+    assert!(!store.exists("uncertain:team:a").unwrap());
+}
+
 fn set_team_attr(conn: &Connection, session_id: &str, key: &str, value: &str) {
     conn.execute(
         "INSERT OR REPLACE INTO session_attributes (session_id, namespace, key, kind, value) \

@@ -4,6 +4,52 @@ use minicode_harness::shared::background;
 impl Core {
     pub(super) fn task(&mut self, task: TaskEvent, now: Instant, fx: &mut Effects) {
         let first_signal = fx.signals.len();
+        match &task {
+            TaskEvent::Started {
+                task_id, run_id, ..
+            }
+            | TaskEvent::Updated {
+                task_id, run_id, ..
+            }
+            | TaskEvent::Progress {
+                task_id, run_id, ..
+            } => {
+                if !self.settle.enter_run(task_id, run_id.as_deref()) {
+                    return;
+                }
+            }
+            TaskEvent::Notification {
+                task_id, run_id, ..
+            } => {
+                if self.settle.stale(task_id, run_id.as_deref()) {
+                    return;
+                }
+                self.settle.enter_run(task_id, run_id.as_deref());
+            }
+            TaskEvent::Running(_) | TaskEvent::Ambient => {}
+        }
+        if let TaskEvent::Progress {
+            task_id,
+            run_id: Some(run),
+            ..
+        }
+        | TaskEvent::Updated {
+            task_id,
+            run_id: Some(run),
+            ..
+        }
+        | TaskEvent::Notification {
+            task_id,
+            run_id: Some(run),
+            ..
+        } = &task
+            && let Some(agent) = self.settle.agent_mut(task_id)
+            && agent.run_id.as_ref() != Some(run)
+        {
+            agent.run_id = Some(run.clone());
+            fx.signals
+                .push(native_agent(task_id, agent, NativeExecutionState::Running));
+        }
         let activity = match &task {
             TaskEvent::Progress { task_id, .. }
             | TaskEvent::Updated {
@@ -17,6 +63,8 @@ impl Core {
         match task {
             TaskEvent::Started {
                 task_id,
+                run_id,
+                parent_task_id,
                 tool_use_id,
                 agent,
                 backgrounded,
@@ -35,7 +83,16 @@ impl Core {
                 );
                 self.sync_background(fx);
                 if agent {
+                    let parent = parent_task_id
+                        .filter(|p| self.settle.agents().iter().any(|(id, _)| id == p));
+                    let prior = self.settle.agent_mut(&task_id);
+                    let backgrounded = backgrounded
+                        || prior.as_ref().is_some_and(|a| {
+                            run_id.is_some() && a.run_id == run_id && a.backgrounded
+                        });
                     let started = Agent {
+                        run_id,
+                        parent,
                         effort: self.call_effort(tool_use_id.as_deref()),
                         tool_use_id: tool_use_id.clone(),
                         description: description.clone(),
@@ -49,6 +106,7 @@ impl Core {
             }
             TaskEvent::Progress {
                 task_id,
+                run_id: _,
                 tool_use_id,
                 description,
                 subagent_type,
@@ -73,6 +131,7 @@ impl Core {
             }
             TaskEvent::Updated {
                 task_id,
+                run_id: _,
                 terminal,
                 backgrounded,
                 description,
@@ -110,6 +169,7 @@ impl Core {
             }
             TaskEvent::Notification {
                 task_id,
+                run_id: _,
                 tool_use_id,
                 status,
                 summary,
@@ -130,20 +190,35 @@ impl Core {
                 };
                 self.complete_agent(&task_id, status, ended, summary, now, fx);
             }
-            TaskEvent::Running(running) => {
+            TaskEvent::Running(mut running) => {
+                let rows = running.len();
+                running.retain(|task| self.settle.enter_run(&task.task_id, task.run_id.as_deref()));
+                let stale = rows != running.len();
+                if stale && running.is_empty() {
+                    return;
+                }
+                let parents = running
+                    .iter()
+                    .filter(|task| task.agent)
+                    .map(|task| task.task_id.clone())
+                    .collect::<HashSet<_>>();
                 let ended: Vec<String> = self
                     .settle
                     .tasks()
                     .iter()
                     .map(|(id, _)| id.clone())
-                    .filter(|id| !running.iter().any(|task| task.task_id == *id))
+                    .filter(|id| !stale && !running.iter().any(|task| task.task_id == *id))
                     .collect();
                 for id in ended {
                     self.settle_background_row(&id, "completed", None, fx);
                     self.finish_task(&id, now, fx);
                 }
                 for task in &running {
-                    if self.settle.task_mut(&task.task_id).is_none() {
+                    if let Some(known) = self.settle.task_mut(&task.task_id) {
+                        if task.run_id.is_some() {
+                            known.description.clone_from(&task.description);
+                        }
+                    } else {
                         self.settle.add_task(
                             task.task_id.clone(),
                             Task {
@@ -160,18 +235,35 @@ impl Core {
                     .agents()
                     .iter()
                     .map(|(id, _)| id.clone())
-                    .filter(|id| !running.iter().any(|task| task.task_id == *id))
+                    .filter(|id| !stale && !running.iter().any(|task| task.task_id == *id))
                     .collect();
                 for id in gone {
                     let ended = NativeExecutionState::Settled;
                     self.complete_agent(&id, "completed", ended, None, now, fx);
                 }
                 for task in running.into_iter().filter(|task| task.agent) {
-                    if self.settle.agent_mut(&task.task_id).is_some() {
+                    let parent = task.parent_task_id.filter(|p| parents.contains(p));
+                    if let Some(known) = self.settle.agent_mut(&task.task_id) {
+                        if let Some(run) = task.run_id {
+                            let before = known.clone();
+                            known.run_id = Some(run);
+                            known.description = task.description;
+                            known.parent = parent;
+                            known.backgrounded = true;
+                            if *known != before {
+                                fx.signals.push(native_agent(
+                                    &task.task_id,
+                                    known,
+                                    NativeExecutionState::Running,
+                                ));
+                            }
+                        }
                         continue;
                     }
                     let tool_use_id = self.unclaimed_agent_call(&task.description);
                     let found = Agent {
+                        run_id: task.run_id,
+                        parent,
                         effort: self.call_effort(tool_use_id.as_deref()),
                         tool_use_id: tool_use_id.clone(),
                         description: task.description.clone(),

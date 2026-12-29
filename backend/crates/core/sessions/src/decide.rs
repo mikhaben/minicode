@@ -140,6 +140,7 @@ pub(crate) struct CoreState {
     pub projects: HashMap<String, HostProject>,
     pub harnesses: BTreeMap<HarnessId, HarnessDescriptor>,
     pub safe_inputs: HashSet<HarnessId>,
+    pub receipt_required: HashSet<HarnessId>,
     pub retained_steers: HashSet<HarnessId>,
     pub native_safe_ready: HashSet<String>,
     pub native_safe_disabled: HashSet<String>,

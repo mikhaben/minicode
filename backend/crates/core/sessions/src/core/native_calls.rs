@@ -6,6 +6,17 @@ impl SessionCore {
         session_id: &str,
         call: native::NativeCall,
     ) -> Result<(), SessionError> {
+        if call.action != NativeAction::Stop
+            && (self.stopping(session_id)
+                || self.running(session_id).is_some_and(|run| run.cancelled))
+        {
+            let refused = NativeAdmission::Refused {
+                reason: NativeRefusal::Unavailable,
+                message: "The session is stopping. Wait for it to finish before sending.".into(),
+            };
+            boxed(|| self.native_admitted(session_id, &call.operation_id, &refused, None)).await;
+            return Ok(());
+        }
         let target = self
             .runtime
             .get(session_id)
@@ -49,7 +60,7 @@ impl SessionCore {
         record: Option<AnchoredQuestionAnswer>,
     ) {
         let (outcome, reason) = match admission {
-            NativeAdmission::Accepted => ("ok", None),
+            NativeAdmission::Accepted | NativeAdmission::Delivered { .. } => ("ok", None),
             NativeAdmission::Refused { reason, .. } => ("refused", Some(reason.reason())),
             NativeAdmission::Uncertain { .. } => ("uncertain", None),
         };
@@ -102,10 +113,16 @@ impl SessionCore {
                 qa_rollback = Some(snapshot);
             }
         }
-        if !updated_op && qa_rollback.is_none() {
+        let policy = self
+            .state
+            .harnesses
+            .get(&state.value.session.harness)
+            .map(|h| h.native_agents)
+            .unwrap_or_default();
+        let fact = native::daemon_notice(&state.value.session, operation_id, admission, policy);
+        if !updated_op && qa_rollback.is_none() && fact.is_none() {
             return;
         }
-        let fact = native::daemon_reported_stop(&state.value.session, operation_id);
         let (Some(fact), Some(agents)) = (fact, self.agents.clone()) else {
             if let Err(error) = self.apply(session_id, decide::saves_now()).await
                 && let Some((blocks, pending)) = qa_rollback

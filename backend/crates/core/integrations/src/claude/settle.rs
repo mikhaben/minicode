@@ -16,10 +16,18 @@ pub(crate) struct Task {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Agent {
+    pub run_id: Option<String>,
+    pub parent: Option<String>,
     pub tool_use_id: Option<String>,
     pub description: String,
     pub backgrounded: bool,
     pub effort: Option<String>,
+}
+
+#[derive(Debug)]
+struct Run {
+    id: String,
+    ended: bool,
 }
 
 #[derive(Debug)]
@@ -34,6 +42,7 @@ pub(crate) struct Settle {
     awaiting_resume: Option<Instant>,
     tasks: Vec<(String, Task)>,
     agents: Vec<(String, Agent)>,
+    latest: std::collections::HashMap<String, Run>,
     finished: Option<TurnOutcome>,
 }
 
@@ -50,6 +59,7 @@ impl Default for Settle {
             awaiting_resume: None,
             tasks: Vec::new(),
             agents: Vec::new(),
+            latest: Default::default(),
             finished: None,
         }
     }
@@ -62,6 +72,7 @@ impl Settle {
             reports_state: self.reports_state,
             tasks: std::mem::take(&mut self.tasks),
             agents: std::mem::take(&mut self.agents),
+            latest: std::mem::take(&mut self.latest),
             ..Self::default()
         };
     }
@@ -152,6 +163,43 @@ impl Settle {
         }
     }
 
+    pub(crate) fn stale(&self, id: &str, run: Option<&str>) -> bool {
+        run.is_some_and(|run| {
+            self.latest
+                .get(id)
+                .is_some_and(|last| last.id.as_str() > run)
+        })
+    }
+
+    pub(crate) fn enter_run(&mut self, id: &str, run: Option<&str>) -> bool {
+        let Some(run) = run else {
+            return true;
+        };
+        if let Some(last) = self.latest.get(id) {
+            match run.cmp(last.id.as_str()) {
+                std::cmp::Ordering::Less => return false,
+                std::cmp::Ordering::Equal => return !last.ended,
+                std::cmp::Ordering::Greater => {
+                    if let Some(task) = self.task_mut(id) {
+                        task.tool_use_id = None;
+                    }
+                    if let Some(agent) = self.agent_mut(id) {
+                        agent.tool_use_id = None;
+                        agent.effort = None;
+                    }
+                }
+            }
+        }
+        self.latest.insert(
+            id.to_owned(),
+            Run {
+                id: run.to_owned(),
+                ended: false,
+            },
+        );
+        true
+    }
+
     pub(crate) fn tasks(&self) -> &[(String, Task)] {
         &self.tasks
     }
@@ -189,6 +237,9 @@ impl Settle {
     }
 
     pub(crate) fn finish_task(&mut self, task_id: &str, now: Instant) -> bool {
+        if let Some(run) = self.latest.get_mut(task_id) {
+            run.ended = true;
+        }
         let Some(at) = self.tasks.iter().position(|(id, _)| id == task_id) else {
             return false;
         };
@@ -246,6 +297,11 @@ impl Settle {
         self.agents = kept;
         if done.is_empty() {
             return done;
+        }
+        for (id, _) in &done {
+            if let Some(run) = self.latest.get_mut(id) {
+                run.ended = true;
+            }
         }
         self.tasks
             .retain(|(id, _)| !done.iter().any(|(ended, _)| ended == id));
@@ -367,6 +423,8 @@ mod tests {
         let now = Instant::now();
         let mut settle = turn(false);
         let agent = Agent {
+            run_id: None,
+            parent: None,
             tool_use_id: Some("toolu_agent".into()),
             description: "Review".into(),
             backgrounded: false,

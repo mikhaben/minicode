@@ -234,6 +234,15 @@ impl<'t> AgentStore<'t> {
                      what came before."
                 ),
             ),
+            ActionDetail::NativeMessage { agent_id, name } => {
+                let body = format!("The user sent a message to your subagent {name} ({agent_id}).");
+                let sent = AgentMessage {
+                    action: None,
+                    ..notice(id, AgentAction::Unknown, body)
+                };
+                notices.extend(self.notify(fact, id, None, sent, Route::Native)?);
+                return Ok(notices);
+            }
             ActionDetail::NativeStop { agent_id, name } => {
                 let sent = AgentMessage {
                     status: Some(AgentMessageStatus::Stopped),
@@ -267,6 +276,9 @@ impl<'t> AgentStore<'t> {
         route: Route,
     ) -> Result<Option<NoticeChange>, rusqlite::Error> {
         let action = match route {
+            Route::Native if matches!(fact.action, ActionDetail::NativeMessage { .. }) => {
+                "native_message"
+            }
             Route::Native => "native_stop",
             Route::Watch | Route::Deleted | Route::Linked | Route::Team => {
                 message.action.map_or("unknown", action_name)

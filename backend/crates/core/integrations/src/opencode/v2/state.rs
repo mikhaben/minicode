@@ -44,6 +44,14 @@ impl State {
             let mut properties = properties;
             if let Some(session) = &session {
                 properties.insert("sessionID".into(), Value::String(session.clone()));
+                if event
+                    .pointer("/durable/aggregateID")
+                    .and_then(Value::as_str)
+                    == Some(session)
+                    && let Some(seq) = event.pointer("/durable/seq").and_then(Value::as_u64)
+                {
+                    properties.insert("durableSeq".into(), Value::from(seq));
+                }
             }
             json!({"type": name, "properties": properties})
         };
@@ -530,9 +538,16 @@ pub(super) fn text(value: &Value) -> String {
     }
 }
 
-pub(super) fn native_stop_qualified(version: &str) -> bool {
-    let (from, upto) = NATIVE_STOP_RELEASES;
+pub(super) fn reports_direct_runs(version: &str) -> bool {
+    super::super::protocol::parse_version(version).is_some_and(|(_, release)| release >= [2, 3, 0])
+}
+
+pub(super) fn qualified(version: &str, ranges: &[ReleaseRange]) -> bool {
     super::super::protocol::parse_version(version)
         .filter(|(text, _)| text == version)
-        .is_some_and(|(_, release)| from <= release && release <= upto)
+        .is_some_and(|(_, release)| {
+            ranges
+                .iter()
+                .any(|(from, upto)| *from <= release && release <= *upto)
+        })
 }

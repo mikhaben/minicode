@@ -1,0 +1,198 @@
+use super::bounds::publish_findings;
+use super::*;
+
+#[tokio::test]
+async fn an_unconfirmed_group_leaves_one_block_and_only_pointers_on_the_next_input() {
+    for (stopped, late) in [(false, false), (true, false), (false, true)] {
+        let receipt = Gate::default();
+        let settle = Gate::default();
+        let mut steps = vec![
+            submit(),
+            ScriptStep::Emit(HarnessSignal::InputCapability { supported: true }),
+            ScriptStep::Wait(settle.clone()),
+            ScriptStep::SafeInputLifecycle {
+                first: "completed".into(),
+                gate: Some(receipt.clone()),
+                then: late.then(|| "started".into()),
+            },
+        ];
+        if stopped {
+            steps.push(ScriptStep::Interrupt);
+            steps.push(ScriptStep::Emit(HarnessSignal::TurnSettled {
+                outcome: TurnOutcome::Cancelled,
+            }));
+        } else {
+            steps.push(completed());
+        }
+        steps.extend([submit(), completed(), submit(), completed()]);
+        let e = engine(
+            Fixture::with_agents().await,
+            ScriptedHarness::new(steps).with_safe_input(),
+        )
+        .await;
+        let parent = e.create("parent").await;
+        let one = attached(&e, &parent, 1, "first").await;
+        let two = attached(&e, &parent, 1, "second").await;
+        e.send(&parent, "initial", "Coordinate").await.unwrap();
+        e.until(&parent, "running", |s| s.session.busy).await;
+        publish_findings(&e, &parent, &[(&one, "run-a", "a1"), (&two, "run-b", "b1")]).await;
+        e.calls_until("write", |calls| {
+            calls.iter().any(|c| matches!(c, Call::SafeInput { .. }))
+        })
+        .await;
+        if stopped {
+            e.command("sessions.cancel", "stop", json!({"sessionId":parent}))
+                .await
+                .unwrap();
+        } else {
+            e.command(
+                "sessions.queue",
+                "next",
+                json!({"sessionId":parent,"text":"Next","followUp":"queue"}),
+            )
+            .await
+            .unwrap();
+        }
+        settle.release();
+        if stopped {
+            e.until(&parent, "stopped", |s| !s.session.busy).await;
+            e.send(&parent, "next", "Next").await.unwrap();
+        }
+        let calls = e
+            .calls_until("next user input", |calls| submits(calls).len() == 2)
+            .await;
+        let text = &submits(&calls)[1].text;
+        assert!(text.contains("Next"), "{text}");
+        assert_eq!(
+            text.matches("minicode-cli sessions read").count(),
+            2,
+            "{text}"
+        );
+        for id in ["a1", "b1"] {
+            assert!(text.contains(&format!("--deliveryId '{id}'")), "{text}");
+            assert!(!text.contains(&format!("deliveryId=\"{id}\"")), "{text}");
+        }
+        let saved = e
+            .until(&parent, "settled", |s| {
+                !s.session.busy && s.session.queued_messages.is_empty()
+            })
+            .await;
+        let rows = saved
+            .session
+            .blocks
+            .iter()
+            .filter_map(|b| match &**b {
+                Block::User(u)
+                    if u.agent_messages
+                        .iter()
+                        .any(|m| m.delivery_id.as_deref() == Some("a1")) =>
+                {
+                    Some(u)
+                }
+                _ => None,
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(rows.len(), 1);
+        assert!(
+            rows[0].turn.is_none()
+                && rows[0].accepted_at.is_none()
+                && rows[0].dispatched_at.is_some()
+        );
+        assert_eq!(rows[0].agent_messages.len(), 2);
+        if late {
+            receipt.release();
+            e.until(&parent, "late receipt on original block", |s| {
+                s.session.blocks.iter().any(
+                    |b| matches!(&**b,Block::User(u) if u.id==rows[0].id&&u.accepted_at.is_some()),
+                )
+            })
+            .await;
+        }
+        let fixture = e.stop().await;
+        let e = engine(fixture, ScriptedHarness::new(vec![submit(), completed()])).await;
+        let state=e.fixture.rows("SELECT state FROM agent_batches WHERE delivery_id IN ('a1','b1') ORDER BY delivery_id").await;
+        let expected = if late { "accepted" } else { "uncertain" };
+        assert_eq!(state, vec![vec![Some(expected.to_owned())]; 2]);
+        publish_findings(&e, &parent, &[(&one, "run-a", "later")]).await;
+        let calls = e
+            .calls_until("later report", |calls| !submits(calls).is_empty())
+            .await;
+        let text = &submits(&calls)[0].text;
+        assert!(
+            text.contains("later") && !text.contains("minicode-cli sessions read"),
+            "{text}"
+        );
+        e.stop().await;
+    }
+}
+
+#[tokio::test]
+async fn boot_moves_only_authorized_report_members_and_unblocks_queued_work() {
+    use minicode_protocol::sessions::QueuedMessage;
+    let e = engine(Fixture::with_agents().await, ScriptedHarness::new(vec![])).await;
+    let parent = e.create("parent").await;
+    let recipient = attached(&e, &parent, 1, "first").await;
+    let peer = attached(&e, &parent, 1, "second").await;
+    let live = attached(&e, &recipient, 2, "live").await;
+    let fixture = e.stop().await;
+    let make = |from: &str, id: &str| AgentMessage {
+        version: 1,
+        kind: AgentMessageKind::Message,
+        from: from.to_owned(),
+        to: recipient.clone(),
+        attempt_id: Some("turn".into()),
+        delivery_id: Some(id.to_owned()),
+        body: format!("body-{id}"),
+        ..Default::default()
+    };
+    let messages = vec![make(&peer, "revoked"), make(&live, "visible")];
+    let row = QueuedMessage {
+        id: "native".into(),
+        text: minicode_sessions::agents::reports::delivery_text(&messages),
+        agent_messages: messages.clone(),
+        ..Default::default()
+    };
+    let queued = QueuedMessage {
+        id: "owner".into(),
+        text: "Next".into(),
+        ..Default::default()
+    };
+    let watcher = recipient.clone();
+    fixture.store.write(move|tx|{
+        for id in [&watcher,&peer]{
+            tx.execute("INSERT INTO session_attributes(session_id,namespace,key,kind,value) VALUES (?1,'module:agents','team','string','core')",[id])?;
+        }
+        tx.execute("UPDATE sessions SET archived=1 WHERE id=?1",[peer])?;
+        for (msg,route) in messages.into_iter().zip(["team","linked"]) {
+            tx.execute("INSERT INTO agent_batches(delivery_id,watcher_id,target_id,kind,messages,state,policy,route)
+                VALUES (?1,?2,?3,'coordination',?4,'accepted','wake',?5)",rusqlite::params![msg.delivery_id,watcher,msg.from,json!([msg]).to_string(),route])?;
+        }
+        tx.execute("UPDATE sessions SET body=json_set(body,'$.session.queueStatus','active','$.session.queuedMessages',json(?2),'$.queuedDeliveries',json(?3)) WHERE id=?1",rusqlite::params![watcher,json!([row,queued]).to_string(),json!([{"id":"client","blockId":"input","queueId":"native","process":1,"runId":"run","explicit":true,"phase":"queued"}]).to_string()])?;
+        Ok(())
+    }).await.unwrap();
+    let e = engine(fixture, ScriptedHarness::new(vec![submit(), completed()])).await;
+    let calls = e
+        .calls_until("queued user input after restart", |calls| {
+            !submits(calls).is_empty()
+        })
+        .await;
+    let text = &submits(&calls)[0].text;
+    assert!(
+        text.contains("Next")
+            && text.contains("--deliveryId 'visible'")
+            && !text.contains("revoked")
+            && !text.contains("body-visible"),
+        "{text}"
+    );
+    let saved = e
+        .until(&recipient, "queued input settled", |s| {
+            !s.session.busy && s.session.queued_messages.is_empty()
+        })
+        .await;
+    let history = serde_json::to_string(&saved.session.blocks).unwrap();
+    assert!(
+        history.contains("body-visible") && !history.contains("revoked"),
+        "{history}"
+    );
+    e.stop().await;
+}

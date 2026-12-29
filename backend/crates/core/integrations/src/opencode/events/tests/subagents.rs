@@ -1,6 +1,67 @@
 use super::*;
 
 #[test]
+fn a_child_delivery_across_a_gap_never_borrows_a_run_without_a_matching_start() {
+    use minicode_harness::api::{NativeAction, NativeAdmission, NativeAgentOperation};
+    for (delivery, expected) in [
+        (None, None),
+        (Some(49), None),
+        (Some(51), Some("child:execution:50")),
+    ] {
+        let mut stream = Stream::new("s").with_native_stop(true).with_direct(true);
+        let mut out = accepted(&mut stream, settings());
+        feed(&mut stream, vec![subagent_tool("running", true)], &mut out);
+        stream.end(Ending::Idle, &mut out);
+        let op = NativeAgentOperation {
+            operation_id: "op".into(),
+            agent_key: "child".into(),
+            execution_key: "s:call".into(),
+            action: NativeAction::Steer { text: "one".into() },
+        };
+        let mut result = stream.child_input(&op, "msg").unwrap();
+        stream.execution_disconnected(&mut out);
+        stream.execution_recovered(&["child".into()], &mut out);
+        if delivery.is_some() {
+            feed(
+                &mut stream,
+                vec![
+                    (
+                        "session.execution.started",
+                        json!({"sessionID":"child","durableSeq":50}),
+                    ),
+                    (
+                        "session.execution.interrupted",
+                        json!({"sessionID":"child","durableSeq":48}),
+                    ),
+                ],
+                &mut out,
+            );
+        }
+        feed(
+            &mut stream,
+            vec![
+                (
+                    "session.inbox.delivered",
+                    json!({"sessionID":"other","inboxID":"msg"}),
+                ),
+                (
+                    "session.inbox.delivered",
+                    json!({"sessionID":"child","inboxID":"msg","durableSeq":delivery}),
+                ),
+            ],
+            &mut out,
+        );
+        assert_eq!(
+            result.try_recv().unwrap(),
+            NativeAdmission::Delivered {
+                agent_key: "child".into(),
+                execution_key: expected.map(str::to_owned)
+            }
+        );
+    }
+}
+
+#[test]
 pub(super) fn concurrent_children_pair_by_metadata_and_replay_their_latest_parts() {
     let mut stream = Stream::new("session_1");
     let mut out = accepted(&mut stream, settings());

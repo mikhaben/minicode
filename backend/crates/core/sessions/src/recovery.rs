@@ -41,12 +41,15 @@ pub(crate) async fn recover(
     log_invalid_bodies(store).await?;
     for id in SessionStore::read(store, crate::core::safe_input::pending_sessions).await? {
         let key = id.clone();
+        let ledger = agents.clone();
+        let now = clock.now_ms();
         let changed = SessionStore::write(store, move |tx| {
             let Some(mut value) = SessionStore::find(tx, &key)? else {
                 return Ok(None);
             };
             let previous = value.clone();
-            let changed = crate::core::safe_input::recover(tx, &key, &mut value)?;
+            let changed =
+                crate::core::safe_input::recover(tx, &key, &mut value, ledger.as_deref(), now)?;
             if changed.is_empty() {
                 return Ok(None);
             }

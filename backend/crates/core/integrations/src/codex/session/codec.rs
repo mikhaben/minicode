@@ -15,6 +15,7 @@ pub(super) enum Input {
     Tick,
     Notification(String, Value),
     Request(RpcId, String, Value),
+    Response(u64, Result<Value, RpcError>),
 }
 
 impl CodexCodec {
@@ -81,7 +82,7 @@ impl Codec for CodexCodec {
                     }
                     Some(Incoming::Closed { .. }) | None => self.incoming_open = false,
                     Some(Incoming::Failed { error }) => return Some(Input::Failed(error)),
-                    Some(Incoming::Response { .. }) => {}
+                    Some(Incoming::Response { id, result }) => return Some(Input::Response(id,result)),
                 },
                 () = copied(&mut self.copy), if self.copy.is_some() => self.copy = None,
             }
@@ -102,6 +103,7 @@ impl Codec for CodexCodec {
                 return false;
             }
             Input::Wake => shared.core().wake(&mut fx),
+            Input::Response(id, result) => shared.core().input_reply(id, result, &mut fx),
             Input::Tick => shared.core().tick(Instant::now(), &mut fx),
             Input::Notification(method, params) => match (&shared.gates, method.as_str()) {
                 (Some(gates), "turn/diff/updated") => gates.turn_diff(&params),

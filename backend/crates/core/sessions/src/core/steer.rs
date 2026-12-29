@@ -342,7 +342,8 @@ fn steer(
         next.session.queued_messages.insert(1, first);
         return Ok((fields_changed(), Vec::new()));
     }
-    if !message.agent_messages.is_empty()
+    if (!message.agent_messages.is_empty()
+        || state.receipt_required.contains(&next.session.harness))
         && ctx.queued_message_id.is_none()
         && state.safe_inputs.contains(&next.session.harness)
         && state.native_safe_disabled.contains(&next.session.id)

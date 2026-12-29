@@ -384,11 +384,19 @@ impl SessionCore {
                 && (matches!(
                     d.phase,
                     Phase::Writing | Phase::Sent | Phase::Queued | Phase::Stopping
-                ) || (d.phase == Phase::Uncertain && lifecycle == "started"))
+                ) || (d.phase == Phase::Uncertain
+                    && matches!(lifecycle, "started" | "declined")))
         }) else {
+            if lifecycle == "started" {
+                self.late_report(session_id, process, id).await;
+            }
             return;
         };
         match lifecycle {
+            "declined" => {
+                self.safe_input_written(session_id, id, InputWrite::BoundaryClosed)
+                    .await;
+            }
             "queued" | "admitted" => {
                 if deliveries[index].phase != Phase::Stopping {
                     deliveries[index].phase = Phase::Queued;
@@ -531,6 +539,19 @@ impl SessionCore {
         let Some(state) = self.state.sessions.get_mut(session_id) else {
             return;
         };
+        if self.agents.is_some() {
+            unknown.retain(|d| {
+                state
+                    .value
+                    .session
+                    .uncertain_queue_ids
+                    .contains(&d.queue_id)
+                    && !reports::report(&state.value, d)
+            });
+            if unknown.is_empty() {
+                return;
+            }
+        }
         let was_paused = state.value.session.queue_status == Some(QueueStatus::Paused);
         let changed = notice(&mut state.value, &unknown);
         let marker = self

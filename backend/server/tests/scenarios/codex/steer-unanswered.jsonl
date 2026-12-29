@@ -1,6 +1,6 @@
 {"expect_args_contain": ["app-server"]}
 {"expect_stdin": {"method": "initialize", "params": {"clientInfo": {"name": "minicode", "title": "Minicode"}, "capabilities": {"experimentalApi": true}}}}
-{"respond": {"id": "$id", "result": {"userAgent": "fake-codex"}}}
+{"respond": {"id": "$id", "result": {"userAgent": "minicode/0.145.0 (macOS)"}}}
 {"expect_stdin": {"method": "initialized"}}
 {"expect_stdin": {"method": "thread/start", "params": {}}}
 {"respond": {"id": "$id", "result": {"thread": {"id": "thr_1"}, "model": "gpt-5.6"}}}

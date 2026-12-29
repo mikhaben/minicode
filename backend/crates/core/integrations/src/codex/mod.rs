@@ -23,6 +23,7 @@ mod approvals;
 mod catalog;
 mod core;
 mod gates;
+mod inputs;
 mod mcp;
 mod probe;
 mod protocol;
@@ -137,7 +138,10 @@ pub fn harness_with(timings: CodexTimings) -> Box<dyn Harness> {
                 args: UPDATE_ARGS.map(String::from).to_vec(),
             }),
             native_agents: NativeAgentPolicy {
-                profiles: &[NativeControlProfile::StopOnly],
+                profiles: &[
+                    NativeControlProfile::StopOnly,
+                    NativeControlProfile::DirectConversation,
+                ],
                 reporter: minicode_protocol::sessions::NativeReporter::Daemon,
             },
         },
@@ -152,6 +156,14 @@ struct CodexHarness {
 
 #[async_trait]
 impl Harness for CodexHarness {
+    fn safe_input(&self) -> bool {
+        true
+    }
+
+    fn steer_requires_receipt(&self) -> bool {
+        true
+    }
+
     fn idle_compaction_owner(&self) -> minicode_harness::api::IdleCompactionOwner {
         minicode_harness::api::IdleCompactionOwner::Host
     }

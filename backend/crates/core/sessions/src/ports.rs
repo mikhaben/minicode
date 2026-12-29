@@ -294,6 +294,10 @@ pub enum ActionDetail {
         exchange_id: String,
     },
     Reset,
+    NativeMessage {
+        agent_id: String,
+        name: String,
+    },
     NativeStop {
         agent_id: String,
         name: String,
@@ -415,6 +419,13 @@ pub trait AgentLedger: Send + Sync {
         recipient: &str,
         question: &str,
     ) -> Result<bool, rusqlite::Error>;
+
+    fn uncertain_report(
+        &self,
+        tx: &Transaction<'_>,
+        recipient: &str,
+        message: &AgentMessage,
+    ) -> rusqlite::Result<bool>;
 
     fn report_still_deliverable(
         &self,

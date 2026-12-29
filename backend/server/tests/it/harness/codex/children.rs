@@ -1,5 +1,228 @@
 use super::*;
 
+fn child_script(path: &Path, live: bool, tail: &[Value]) {
+    let mut steps = vec![
+        json!({"emit":{"method":"item/started","params":{"threadId":THREAD,"turnId":"turn_1","item":{"id":"spawn","type":"collabAgentToolCall","tool":"spawnAgent","status":"inProgress","receiverThreadIds":["child","other"]}}}}),
+        json!({"emit":{"method":"thread/started","params":{"thread":{"id":"child","parentThreadId":THREAD,"canAcceptDirectInput":true}}}}),
+        json!({"emit":{"method":"thread/started","params":{"thread":{"id":"other","parentThreadId":THREAD,"canAcceptDirectInput":false}}}}),
+        json!({"emit":{"method":"turn/started","params":{"threadId":"child","turn":{"id":"old","status":"inProgress"}}}}),
+    ];
+    if !live {
+        steps.push(json!({"emit":{"method":"turn/completed","params":{"threadId":"child","turn":{"id":"old","status":"completed"}}}}));
+    }
+    steps.push(json!({"emit":{"method":"turn/completed","params":{"threadId":THREAD,"turn":{"id":"turn_1","status":"completed"}}}}));
+    steps.extend_from_slice(tail);
+    steering::steer_script(path, "0.180.0", &steps);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_users_native_message_is_recorded_on_the_child_and_noticed_once_even_if_stop_replaced_it()
+{
+    use minicode_protocol::sessions::{
+        NativeAdmissionState, NativeControlProfile, SessionsNativeAgentsMessage,
+        SessionsNativeAgentsStop,
+    };
+    for displaced in [false, true] {
+        let fake = Fake::new("codex", &[]);
+        let mut tail = vec![
+            json!({"expect_stdin":{"method":"turn/start","params":{"threadId":"child","clientUserMessageId":"child-message","input":[{"type":"text","text":"Check one file"}]}}}),
+            json!({"emit":{"method":"turn/started","params":{"threadId":"child","turn":{"id":"joined","status":"inProgress"}}}}),
+            json!({"pause":"codex.message"}),
+            json!({"respond":{"id":"$id","result":{"turn":{"id":"joined","status":"inProgress"}}}}),
+            json!({"emit":{"method":"item/started","params":{"threadId":"child","turnId":"joined","item":{"type":"userMessage","clientId":"child-message","id":"msg"}}}}),
+            json!({"emit":{"method":"item/completed","params":{"threadId":"child","turnId":"joined","item":{"type":"userMessage","clientId":"child-message","id":"msg"}}}}),
+        ];
+        if displaced {
+            tail.extend([json!({"expect_stdin":{"method":"turn/interrupt","params":{"threadId":"child","turnId":"joined"}}}),json!({"respond":{"id":"$id","result":{}}})]);
+        }
+        tail.push(json!({"emit":{"method":"turn/completed","params":{"threadId":"child","turn":{"id":"joined","status":"completed"}}}}));
+        tail.push(json!({"expect_stdin":{"method":"turn/start","params":{"threadId":THREAD}}}));
+        tail.push(
+            json!({"respond":{"id":"$id","result":{"turn":{"id":"resume","status":"inProgress"}}}}),
+        );
+        tail.push(json!({"emit":{"method":"turn/completed","params":{"threadId":THREAD,"turn":{"id":"resume","status":"completed"}}}}));
+        child_script(&fake.scenario_path(1), false, &tail);
+        let flow = Flow::with_fake(fake, &[(PAUSE_ENV, "codex.message")]);
+        let client = flow.daemon.connect().await;
+        let project = flow.open_project(&client).await;
+        let id=command::<SessionsCreate>(&client,"create",json!({"projectId":project.id,"harness":"codex","model":"codex:gpt-5.6","runtimeMode":"supervised"})).await.unwrap().session_id;
+        let mut follower = Follower::new(&client, &id).await;
+        command::<SessionsSend>(&client, "root", json!({"sessionId":id,"text":"Delegate"}))
+            .await
+            .unwrap();
+        let value = follower
+            .until("child idle", |s| {
+                idle(s) && s.session.native_agents.len() == 2
+            })
+            .await;
+        let agents = &value.session.native_agents;
+        assert!(
+            agents
+                .iter()
+                .any(|a| a.profile == NativeControlProfile::StopOnly)
+        );
+        let child = agents
+            .iter()
+            .find(|a| a.profile == NativeControlProfile::DirectConversation)
+            .unwrap()
+            .clone();
+        let previous = child.execution.unwrap().id;
+        let params = json!({"sessionId":id,"agentId":child.id,"intent":"start","executionId":previous,"text":"Check one file"});
+        command::<SessionsNativeAgentsMessage>(&client, "child-message", params.clone())
+            .await
+            .unwrap();
+        let current = |s: &HostSession| {
+            s.session
+                .native_agents
+                .iter()
+                .find(|a| a.id == child.id)
+                .unwrap()
+                .clone()
+        };
+        let value = follower
+            .until("child started", |s| {
+                current(s).execution.is_some_and(|e| e.id != previous)
+            })
+            .await;
+        let run = current(value).execution.unwrap().id;
+        assert_eq!(
+            current(value).last_operation.unwrap().admission,
+            NativeAdmissionState::Requested
+        );
+        if displaced {
+            command::<SessionsNativeAgentsStop>(
+                &client,
+                "stop-child",
+                json!({"sessionId":id,"agentId":child.id,"executionId":run}),
+            )
+            .await
+            .unwrap();
+            follower
+                .until("stop admitted", |s| {
+                    current(s).last_operation.is_some_and(|op| {
+                        op.operation_id == "stop-child"
+                            && op.admission == NativeAdmissionState::Accepted
+                    })
+                })
+                .await;
+        }
+        crate::flow::agents::reached(&flow, "codex.message");
+        crate::flow::agents::release(&flow, "codex.message");
+        let db = rusqlite::Connection::open(flow.daemon.data("db/host.db")).unwrap();
+        let notices = || {
+            db.query_row(
+                "SELECT count(*) FROM agent_batches WHERE delivery_id LIKE '%:notice:child-message:%'
+                 AND route='native' AND policy='passive'",
+                [],
+                |row| row.get::<_, i64>(0),
+            )
+            .unwrap()
+        };
+        let value = follower
+            .until("message admitted", |s| {
+                let child = current(s);
+                child.execution.is_some_and(|e| !e.state.live())
+                    && child
+                        .last_operation
+                        .is_some_and(|op| op.admission == NativeAdmissionState::Accepted)
+                    && notices() == 1
+            })
+            .await;
+        let op = current(value).last_operation.unwrap();
+        assert_eq!(
+            op.operation_id,
+            if displaced {
+                "stop-child"
+            } else {
+                "child-message"
+            }
+        );
+        assert_eq!(op.execution_id, Some(run));
+        command::<SessionsNativeAgentsMessage>(&client, "child-message", params)
+            .await
+            .unwrap();
+        command::<SessionsSend>(
+            &client,
+            "continue",
+            json!({"sessionId":id,"text":"Continue"}),
+        )
+        .await
+        .unwrap();
+        let log = flow
+            .fake
+            .wait("notice", |log| sent(log, "turn/start").len() >= 3)
+            .await;
+        let starts = sent(&log, "turn/start");
+        assert_eq!(
+            starts.iter().filter(|v| v["threadId"] == "child").count(),
+            1
+        );
+        assert_eq!(starts[2].to_string().matches("child-message").count(), 1);
+    }
+}
+
+#[tokio::test]
+async fn codex_steer_checks_the_child_turn_and_never_resends_on_a_lost_reply() {
+    use minicode_harness::api::{
+        NativeAction, NativeAdmission, NativeAgentOperation, NativeRefusal,
+    };
+    for result in ["accepted", "refused", "lost"] {
+        let lab = Lab::new();
+        let path = lab.path("child.jsonl");
+        let mut tail = vec![
+            json!({"expect_stdin":{"method":"turn/steer","params":{"threadId":"child","expectedTurnId":"old","clientUserMessageId":"steer"}}}),
+        ];
+        match result {
+            "accepted"=>tail.extend([
+                json!({"emit":{"method":"item/completed","params":{"threadId":"child","turnId":"old","item":{"id":"item","type":"userMessage","clientId":"steer"}}}}),
+                json!({"respond":{"id":"$id","result":{"turnId":"old"}}})
+            ]),
+            "refused"=>tail.push(json!({"respond":{"id":"$id","error":{"code":-32600,"message":"expected active turn id old but found none"}}})),
+            _=>tail.push(json!({"exit":3})),
+        }
+        child_script(&path, true, &tail);
+        let mut direct = Direct::open(lab.fixture("turn", &path, Start::Fresh).request).await;
+        direct.turn(prompt("Delegate")).await;
+        let control = direct.session.native_agents().unwrap();
+        let op = |run: &str| NativeAgentOperation {
+            agent_key: "child".into(),
+            execution_key: run.into(),
+            operation_id: "steer".into(),
+            action: NativeAction::Steer { text: "Hi".into() },
+        };
+        assert!(matches!(
+            control.execute(op("stale")).await,
+            NativeAdmission::Refused {
+                reason: NativeRefusal::Stale,
+                ..
+            }
+        ));
+        let answer = control.execute(op("old")).await;
+        match result {
+            "accepted" => assert!(
+                matches!(answer,NativeAdmission::Delivered{execution_key:Some(ref key),..} if key=="old")
+            ),
+            "refused" => assert!(matches!(
+                answer,
+                NativeAdmission::Refused {
+                    reason: NativeRefusal::Stale,
+                    ..
+                }
+            )),
+            _ => assert!(matches!(answer, NativeAdmission::Uncertain { .. })),
+        }
+        direct.close().await;
+        assert_eq!(
+            sent(
+                &scenario::read_log(&lab.path("turn.log")).unwrap(),
+                "turn/steer"
+            )
+            .len(),
+            1
+        );
+    }
+}
+
 #[tokio::test]
 async fn subagent_work_becomes_steps() {
     let run = run_turn("17-subagents", Action::Watch).await;

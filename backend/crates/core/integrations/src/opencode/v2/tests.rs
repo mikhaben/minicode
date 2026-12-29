@@ -2,19 +2,33 @@ use super::*;
 
 #[test]
 fn only_the_checked_releases_stop_a_child_session() {
-    for version in ["2.0.32", "2.1.0", "2.1.3", "2.1.4"] {
-        assert!(native_stop_qualified(version), "{version}");
+    assert!(!reports_direct_runs("2.2.7"));
+    assert!(reports_direct_runs("2.3.0"));
+    for version in [
+        "2.0.32", "2.1.0", "2.1.4", "2.2.0", "2.2.7", "2.3.2", "2.4.6", "2.5.1", "2.6.0", "2.6.1",
+        "2.6.3", "2.6.7", "2.7.0",
+    ] {
+        assert!(qualified(version, NATIVE_STOP_RELEASES), "{version}");
+        assert!(qualified(version, INPUT_RELEASES), "{version}");
     }
     for version in [
         "2.0.31",
         "2.1.5",
-        "2.2.0",
+        "2.0.33",
+        "2.2.8",
+        "2.3.3",
+        "2.4.7",
+        "2.5.2",
+        "2.6.2",
+        "2.6.8",
+        "2.7.1",
         "3.0.0",
         "2.1.4-beta.1",
         "v2.1.4",
         "",
     ] {
-        assert!(!native_stop_qualified(version), "{version}");
+        assert!(!qualified(version, NATIVE_STOP_RELEASES), "{version}");
+        assert!(!qualified(version, INPUT_RELEASES), "{version}");
     }
 }
 

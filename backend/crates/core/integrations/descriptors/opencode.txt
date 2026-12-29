@@ -110,6 +110,7 @@ HarnessDescriptor {
     native_agents: NativeAgentPolicy {
         profiles: [
             StopOnly,
+            DirectConversation,
         ],
         reporter: Harness,
     },
