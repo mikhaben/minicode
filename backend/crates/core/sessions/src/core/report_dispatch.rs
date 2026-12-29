@@ -168,6 +168,15 @@ pub(super) fn batched_report(session: &Session, messages: &[AgentMessage]) -> bo
             .all(|message| reports_to(session, message) && message.automation.is_none())
 }
 
+pub(super) fn remove_report(session: &mut Session, id: &str) {
+    let was_paused = session.queue_status == Some(QueueStatus::Paused);
+    dequeue_queued_message(session, id);
+    if was_paused {
+        session.queue_status = Some(QueueStatus::Paused);
+    }
+    queue::tidy(session);
+}
+
 pub(super) fn pure_queued_report(value: &HostSession, entry: &QueuedMessage) -> bool {
     queued_report_eligible(value, entry) && batched_report(&value.session, &entry.agent_messages)
 }
@@ -354,6 +363,12 @@ impl SessionCore {
         let Some(state) = self.state.sessions.get(watcher) else {
             return false;
         };
+        if self
+            .report_policy(watcher)
+            .waits(reports.iter().flat_map(|report| &report.messages))
+        {
+            return false;
+        }
         let running = state.value.status == SessionStatus::Running;
         let held = self.reports_held(watcher);
         let queue = running && !held && reports.iter().any(|r| r.queue_after_turn);
@@ -417,6 +432,11 @@ impl SessionCore {
         action: queue::DrainAction,
     ) -> Result<Option<queue::DrainAction>, SessionError> {
         use queue::DrainAction::{Nothing, Send, Steer};
+        if self.tree_paused(recipient)
+            && matches!(&action, Send(entry) | Steer(entry) if !entry.agent_messages.is_empty())
+        {
+            return Ok(Some(Nothing));
+        }
         Ok(match action {
             Send(message) => self
                 .refresh_queue_report(recipient, message)
@@ -503,12 +523,7 @@ impl SessionCore {
             .ok_or_else(|| SessionError::SessionNotFound(recipient.to_owned()))?
             .clone();
         let session = &mut next.value.session;
-        let was_paused = session.queue_status == Some(QueueStatus::Paused);
-        dequeue_queued_message(session, &queue_id);
-        if was_paused {
-            session.queue_status = Some(QueueStatus::Paused);
-        }
-        queue::tidy(session);
+        remove_report(session, &queue_id);
         let mut changed = next.pending.clone();
         changed.fields = true;
         let id = recipient.to_owned();
@@ -545,6 +560,14 @@ impl SessionCore {
         else {
             return;
         };
+        if self.tree_paused(session_id) {
+            self.context_waits(
+                session_id,
+                context.reports.into_iter().map(|r| r.delivery_id).collect(),
+            )
+            .await;
+            return;
+        }
         let native = self.state.sessions.get(session_id).is_some_and(|s| {
             super::intents::raw_command(&self.state, &s.value.session, &input.text)
         });
@@ -581,6 +604,11 @@ impl SessionCore {
         let watcher = session_id.to_owned();
         let used = input.text.chars().count() + 2;
         let room = (crate::command::PROMPT_CHARS as usize).saturating_sub(used);
+        let budgeted = self
+            .state
+            .sessions
+            .get(session_id)
+            .is_some_and(|s| s.value.app == AppId::MINICODE);
         let selected = SessionStore::read(&self.store, move |conn| {
             let mut kept: Vec<ClaimedReport> = Vec::new();
             let mut size = minicode_transcript::agent_app::AgentTextSize::default();
@@ -609,7 +637,16 @@ impl SessionCore {
                         && (!kept.is_empty()
                             || delivery_text(&report.messages).chars().count() > room)
                     {
-                        break;
+                        if !budgeted {
+                            break;
+                        }
+                        let mut compact = minicode_transcript::agent_app::AgentTextSize::default();
+                        for entry in kept.iter().chain(std::iter::once(&report)) {
+                            crate::agents::reports::compact_capacity(&mut compact, &entry.messages);
+                        }
+                        if exceeds_packet(&compact, used) {
+                            break;
+                        }
                     }
                     kept.push(report);
                 }
@@ -718,12 +755,19 @@ impl SessionCore {
             }
         };
         let cut = is_partial_batch_text(&shown);
+        let used = input
+            .text
+            .chars()
+            .count()
+            .saturating_sub(shown.chars().count());
         let text = if updated == current {
             shown
         } else {
             delivery_text(&updated)
         };
-        let new_text = self.batch_text(session_id, &updated, &text, 0, cut).await;
+        let new_text = self
+            .batch_text(session_id, &updated, &text, used, cut)
+            .await;
         let Some(state) = self.state.sessions.get(session_id) else {
             return PrimarySubmit::Aborted;
         };
@@ -735,6 +779,11 @@ impl SessionCore {
         let Block::User(user) = &*state.value.session.blocks[index] else {
             return PrimarySubmit::Aborted;
         };
+        if self.tree_paused(session_id) && batched_report(&state.value.session, &current) {
+            let waiting = updated.into_iter().filter_map(|m| m.delivery_id).collect();
+            boxed(|| self.abort_primary_submit(session_id, run_id, index, waiting)).await;
+            return PrimarySubmit::Aborted;
+        }
         if updated == user.agent_messages && new_text == user.text {
             return PrimarySubmit::Ready;
         }

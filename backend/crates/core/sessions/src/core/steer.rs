@@ -51,6 +51,8 @@ impl Pending {
     }
 }
 
+mod pause;
+
 #[derive(Default)]
 pub(crate) struct Steers {
     waiting: VecDeque<Pending>,
@@ -650,6 +652,12 @@ impl SessionCore {
     }
 
     async fn hand_steer(&mut self, session_id: &str, pending: Pending, input: SteerInput) {
+        if self
+            .defer_report_input(session_id, &pending.request.message)
+            .await
+        {
+            return;
+        }
         if pending.is_report() && self.report_handoff_held(session_id) {
             self.runtime
                 .entry(session_id.to_owned())

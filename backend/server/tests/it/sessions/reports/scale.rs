@@ -7,7 +7,7 @@ use tokio::time::{Instant, timeout_at};
 
 use crate::support::test_module::WAIT;
 
-mod batches;
+pub(super) mod batches;
 
 async fn seed_children(fixture: &Fixture, parent: &str, count: usize) {
     let parent = parent.to_owned();
@@ -240,9 +240,15 @@ async fn a_thousand_pending_reports_reach_the_parent_in_bounded_turns_and_steers
     record("scale_pending_large_turns", &packets, started);
     large_engine.stop().await;
 
-    let mut steer_script = vec![submit()];
-    steer_script.extend((0..8).map(|_| ScriptStep::Steer(Admission::Accepted)));
-    steer_script.push(completed());
+    let mut steer_script = Vec::new();
+    for _ in 0..3 {
+        steer_script.extend([
+            submit(),
+            ScriptStep::Steer(Admission::Accepted),
+            ScriptStep::Steer(Admission::Accepted),
+            completed(),
+        ]);
+    }
     let steer_fixture = Fixture::with_agents().await;
     let steer_engine = engine(steer_fixture, ScriptedHarness::new(steer_script)).await;
     let parent = steer_engine.create("create-parent").await;
@@ -254,10 +260,16 @@ async fn a_thousand_pending_reports_reach_the_parent_in_bounded_turns_and_steers
     let done = until_delivered(&steer_engine, &parent, 1_000, settled).await;
     assert_eq!(delivered_ids(&done), expected);
     let calls = steer_engine.harness.calls();
-    assert_eq!(submits(&calls).len(), 1);
-    assert_eq!(taken(&calls).len(), 8);
-    let mut packets = vec![submits(&calls)[0].text.as_str()];
-    packets.extend(taken(&calls));
+    assert_eq!(submits(&calls).len(), 3);
+    assert_eq!(taken(&calls).len(), 6);
+    let packets: Vec<_> = calls
+        .iter()
+        .filter_map(|call| match call {
+            Call::Submit { input, .. } => Some(input.text.as_str()),
+            Call::Steer { input, .. } => Some(input.text.as_str()),
+            _ => None,
+        })
+        .collect();
     assert_batch_closed(&packets);
     record("scale_pending_large_steers", &packets, started);
     steer_engine.stop().await;

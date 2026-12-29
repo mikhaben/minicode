@@ -1,6 +1,27 @@
 use super::*;
 
+pub(crate) fn tree_paused() -> AgentFailure {
+    AgentFailure::new(
+        AgentErrorCode::Busy,
+        "The user must resume the paused tree before assigning work",
+    )
+    .with_data(json!({"reason":"tree_paused"}))
+}
+
 impl AgentService {
+    pub(crate) async fn check_tree(&self, id: &str) -> Result<(), AgentFailure> {
+        let id = id.to_owned();
+        if self
+            .sessions
+            .store()
+            .read(move |conn| Ok(AgentStore::new(conn).tree_paused(&id)?))
+            .await?
+        {
+            return Err(tree_paused());
+        }
+        Ok(())
+    }
+
     pub(super) async fn send(
         &self,
         grant: &TurnGrant,

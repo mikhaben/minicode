@@ -13,6 +13,10 @@ pub(super) struct DeliveryAuth<'a> {
 }
 
 impl AgentStore<'_> {
+    pub(crate) fn tree_paused(&self, id: &str) -> rusqlite::Result<bool> {
+        self.conn.prepare_cached("SELECT 1 FROM sessions WHERE id=?1 AND json_array_length(body,'$.stopHold.pauses')>0")?.exists([id])
+    }
+
     pub(crate) fn confirmed_child_stop(
         &self,
         child: &str,
@@ -153,9 +157,13 @@ impl AgentStore<'_> {
         if !self.attached_pair(receiver, sender)? {
             return Ok(false);
         }
+        self.recipient_ready(receiver)
+    }
+
+    pub(super) fn recipient_ready(&self, receiver: &str) -> rusqlite::Result<bool> {
         self.conn.prepare_cached(
             "SELECT 1 FROM sessions s LEFT JOIN session_blocks t ON t.session_id=s.id AND t.block_id=s.turn_block_id
-             WHERE s.id=?1 AND s.needs_input=0 AND s.is_draft=0
+             WHERE s.id=?1 AND s.archived=0 AND s.needs_input=0 AND s.is_draft=0
              AND (s.turn_state IS NOT 'stopped' OR json_extract(t.body, '$.turn.stoppedBy.kind') IS NOT 'user')",
         )?.exists([receiver])
     }

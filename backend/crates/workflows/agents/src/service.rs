@@ -292,9 +292,20 @@ impl AgentService {
             AgentAction::ArtifactsList => self.list_artifacts(grant).await,
             AgentAction::ArtifactsRead => self.read_artifact(grant, input).await,
             AgentAction::SessionsRead => self.read_session(grant, &caller, input).await,
+            AgentAction::SessionsPause => {
+                let (owner, request) = (grant.session_id.clone(), request_id.to_owned());
+                self.sessions
+                    .pause_tree(grant.clone(), move |tx, result| {
+                        let reply = AgentReply::success(&request, result.clone());
+                        receipts::finish(tx, &owner, &request, &json!(reply).to_string())
+                    })
+                    .await
+                    .map_err(from_backend)
+            }
             AgentAction::SessionsStop => {
                 let target = self.target(grant, input).await?;
                 let id = SessionId(target.session.id.clone());
+                let dropped = self.drop_waiting(grant, &id.0).await?;
                 let stopped = if input.get("agents") == Some(&Value::Bool(true)) {
                     self.stop_all(grant, &id).await?
                 } else {
@@ -304,14 +315,24 @@ impl AgentService {
                         .map_err(from_backend)?
                 };
                 let mut result = json!({ "sessionId": id.0, "stopped": stopped });
-                if !stopped {
+                if let Some(delivery) = dropped {
+                    result["dropped"] = json!([delivery]);
+                } else if !stopped {
                     result["alreadyStopped"] = Value::Bool(true);
                 }
-                Ok(result)
+                self.with_blockers(grant, result, request_id).await
             }
             AgentAction::SessionsArchive | AgentAction::SessionsUnarchive => {
                 let archived = action == AgentAction::SessionsArchive;
-                self.archive(grant, input, archived).await
+                let result = self.archive(grant, input, archived).await?;
+                if archived {
+                    self.with_blockers(grant, result, request_id).await
+                } else {
+                    Ok(result)
+                }
+            }
+            AgentAction::SessionsSend if input.contains_key("after") => {
+                self.send_after(grant, input, request_id).await
             }
             AgentAction::SessionsSend
                 if ["to", "mode"].iter().any(|key| input.contains_key(*key)) =>
@@ -390,6 +411,18 @@ impl AgentService {
                 let target = self.target(grant, input).await?;
                 let mut detail = self.describe(&target, &grant.session_id).await?;
                 detail["coordination"] = self.inspect(&target, &grant.session_id).await?;
+                if detail["workReason"] == "waiting_for_prerequisites" {
+                    let id = target.session.id.clone();
+                    detail["after"] = self
+                        .sessions
+                        .store()
+                        .read(move |conn| {
+                            Ok(AgentStore::new(conn)
+                                .waiting(&id)?
+                                .map_or(Value::Null, |a| json!(a.sessions())))
+                        })
+                        .await?;
+                }
                 Ok(detail)
             }
             AgentAction::SessionsStart => self.start(grant, &caller, input, request_id).await,
@@ -853,6 +886,7 @@ impl From<StoreError> for AgentFailure {
     }
 }
 
+mod after;
 mod commands;
 mod coordination;
 pub(crate) mod team;

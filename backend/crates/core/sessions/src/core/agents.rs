@@ -5,7 +5,7 @@ use std::sync::Arc;
 use tokio::sync::oneshot;
 use uuid::Uuid;
 
-use super::{CoreMsg, SessionCore, SessionCoreHandle};
+use super::{CoreMsg, SessionCore, SessionCoreHandle, report_dispatch::context_report_ids};
 use crate::agents::grants::{GrantResolver, TurnGrant};
 use crate::agents::interactions::pending_interaction;
 use crate::agents::reports::delivery_text;
@@ -33,6 +33,7 @@ use minicode_transcript::turns::last_turn_block;
 
 pub(crate) enum AgentsMsg {
     ReportsReady,
+    Pause(super::pause_tree::Pause),
     Watch {
         grant: TurnGrant,
         target: String,
@@ -75,6 +76,7 @@ impl SessionCoreHandle {
 impl SessionCore {
     pub(super) async fn agents(&mut self, message: AgentsMsg) -> Option<String> {
         match message {
+            AgentsMsg::Pause(request) => self.pause_tree(request).await,
             AgentsMsg::ReportsReady => {
                 self.reports_dirty = true;
                 None
@@ -323,7 +325,8 @@ impl SessionCore {
         let Some(state) = self.state.sessions.get(watcher) else {
             return false;
         };
-        !state.value.archived
+        !self.tree_paused(watcher)
+            && !state.value.archived
             && !state.value.session.worktree_removed
             && state.value.session.usage_limit.is_none()
     }
@@ -387,14 +390,8 @@ impl SessionCore {
                 }
             }
         }
-        let (id, ledger) = (watcher.to_owned(), agents.clone());
         let offered = ids.len();
-        let claimed =
-            SessionStore::write(
-                &self.store,
-                move |tx| Ok(ledger.claim(tx, &id, &ids, None)?),
-            )
-            .await;
+        let claimed = self.claim_packet(watcher, ids, agents.clone()).await;
         let reports = match claimed {
             Ok(reports) if !reports.is_empty() => reports,
             Ok(_) => return false,
@@ -748,6 +745,7 @@ impl SessionCore {
         session_id: &str,
         ctx: &CommandContext,
         effects: Vec<Effect>,
+        released: bool,
     ) -> Vec<Effect> {
         if !ctx.report_batches.is_empty()
             || self.reports_held(session_id)
@@ -789,7 +787,7 @@ impl SessionCore {
             })
             .await;
         let ids: Vec<String> = match waiting {
-            Ok(reports) => super::report_dispatch::context_report_ids(reports, quota_resume),
+            Ok(reports) => context_report_ids(reports, quota_resume || released),
             Err(error) => {
                 report_failed(Some(session_id), &error);
                 return effects;

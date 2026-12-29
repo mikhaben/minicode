@@ -522,6 +522,19 @@ impl AgentStore<'_> {
                     });
                 }
                 BatchState::Held => {
+                    if message.kind == AgentMessageKind::Task
+                        && self.waiting(&message.to)?.is_some()
+                    {
+                        return Ok(DeliveryStatus {
+                            delivery_state: "held",
+                            reason: "waiting_for_prerequisites",
+                            observing_run_id: None,
+                            answered,
+                            answer: answer_summary,
+                            next_action: "Wait for prerequisites, release this task or stop it."
+                                .into(),
+                        });
+                    }
                     let reason = if meta.wake {
                         "waiting_for_harness_wake"
                     } else {

@@ -2,6 +2,10 @@ use super::super::super::fields;
 use super::super::team_revocation::HoldMixedPreparation;
 use super::*;
 
+mod budget;
+mod close;
+mod orchestration;
+
 fn queued_report(message: AgentMessage) -> QueuedMessage {
     QueuedMessage {
         id: format!("entry-{}", message.delivery_id.as_deref().unwrap()),
@@ -58,7 +62,11 @@ fn passive_update(at: usize, to: &str, body: &str) -> AgentMessage {
     }
 }
 
-async fn record_report(fixture: &Fixture, message: &AgentMessage, state: &'static str) {
+pub(in super::super) async fn record_report(
+    fixture: &Fixture,
+    message: &AgentMessage,
+    state: &'static str,
+) {
     let message = message.clone();
     let policy = match message.policy {
         Some(DeliveryPolicy::Passive) => "passive",

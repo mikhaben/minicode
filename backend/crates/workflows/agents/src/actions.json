@@ -384,6 +384,7 @@
           "description": "Other model settings as a JSON object, setting id to option.",
           "type": "object"
         },
+        "after": {"type":"stringArray","app":"minicode","modes":["orchestrate"],"description":"Wait for the current assignments of these attached children, in the order listed. Supply up to 12 session IDs as a JSON array."},
         "allowAgents": {
           "type": "boolean",
           "modes": [
@@ -486,6 +487,7 @@
       "modes": ["own", "operator", "orchestrate"],
       "effectful": true,
       "fields": {
+        "after": {"type":"stringArray","app":"minicode","modes":["orchestrate"],"description":"With --mode queue, wait for the current assignments of up to 12 attached children. Use --after '[]' to release a waiting task with your prompt in front."},
         "to": {"type":"string","modes":["own","orchestrate"],"description":"Attached recipient: parent or an attached child's session id."},
         "mode": {"app":"minicode","type":"string","enum":["passive","queue","interrupt"],"modes":["own","orchestrate"],"description":"Optional. Omit for standard wake-on-handoff (milestones, review/merge handoffs, blockers). passive is FYI-only when no action is needed (steers running, rides next turn without waking idle). For your attached child only, queue schedules a follow-up after active work and interrupt replaces the active turn."},
         "sessionId": {
@@ -506,6 +508,15 @@
       "ownExample": "minicode-cli sessions send --to parent --prompt 'Found the missing input'",
       "returns": {"own":"sessionId, deliveryId, requestId, deliveryState, deliveryReason and nextAction (inspect later with deliveries get --id <deliveryId>).","orchestrate":"Addressed sends return sessionId, deliveryId, requestId, deliveryState, deliveryReason and nextAction (plus queueId for queued child assignments; inspect later with deliveries get --id <deliveryId>). Direct sends return sessionId, submitted, steered and next.","operator":"sessionId, submitted, steered and next."}
     },
+    "sessions.pause": {
+      "app": "minicode",
+      "modes": ["orchestrate"],
+      "effectful": true,
+      "fields": {},
+      "summary": "Stop attached workers and hold reports and assignments across restarts. Your turn continues. A user message or queue Resume here releases this pause.",
+      "example": "minicode-cli sessions pause",
+      "returns": "sessionId, settled, stopping and held."
+    },
     "sessions.stop": {
       "modes": [
         "operator",
@@ -525,7 +536,8 @@
       },
       "summary": "Cancel a session's running turn. Stops this session only; stop its own children first, or pass agents. Its history and checkout stay.",
       "example": "minicode-cli sessions stop --sessionId <id> --agents",
-      "returns": "sessionId, stopped, and alreadyStopped when nothing ran."
+      "returns": "sessionId, stopped, and alreadyStopped when nothing ran.",
+      "minicode": {"returns":"sessionId, stopped, dropped waiting delivery IDs, blocked dependents, and alreadyStopped when nothing ran or waited."}
     },
     "sessions.archive": {
       "modes": [

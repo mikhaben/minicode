@@ -256,6 +256,20 @@ impl SessionsApi {
         self.core.show_visual(grant, show).await
     }
 
+    pub async fn pause_tree(
+        &self,
+        grant: TurnGrant,
+        save: impl FnOnce(
+            &rusqlite::Transaction<'_>,
+            &Value,
+        ) -> Result<(), minicode_platform::store::StoreError>
+        + Send
+        + Sync
+        + 'static,
+    ) -> Result<Value, BackendError> {
+        self.core.pause_tree(grant, Box::new(save)).await
+    }
+
     pub async fn watch(
         &self,
         grant: TurnGrant,

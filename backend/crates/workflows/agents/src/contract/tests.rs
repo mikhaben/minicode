@@ -107,7 +107,10 @@ fn help_lists_what_the_session_may_do_with_an_example_each() {
         ]
     );
     assert!(!operator.iter().any(|name| name.contains("respond")));
-    assert_eq!(orchestrate.len(), 39);
+    assert!(orchestrate.contains(&"sessions pause".to_owned()));
+    assert!(!operator.contains(&"sessions pause".to_owned()));
+    assert!(!names(AgentMode::Orchestrate, MINIBOT_APP).contains(&"sessions pause".to_owned()));
+    assert_eq!(orchestrate.len(), 40);
     assert_eq!(operator.len(), 44);
     for mode in [AgentMode::Orchestrate, AgentMode::Operator, AgentMode::Own] {
         for command in commands(mode, MINICODE).as_array().unwrap() {
@@ -135,6 +138,19 @@ fn command_help_shows_the_fields_of_the_mode_and_refusals_name_the_permission() 
             .starts_with("string, required:")
     );
     assert!(fields.contains_key("--allowAgents"));
+    for action in ["sessions.start", "sessions.send"] {
+        let help = command_help(AgentMode::Orchestrate, MINICODE, action).unwrap();
+        assert!(help["fields"].get("--after").is_some());
+        for (mode, app) in [
+            (AgentMode::Operator, MINICODE),
+            (AgentMode::Orchestrate, MINIBOT_APP),
+        ] {
+            let other = command_help(mode, app, action).unwrap();
+            assert!(other["fields"].get("--after").is_none());
+        }
+    }
+    let pause = command_help(AgentMode::Orchestrate, MINICODE, "sessions.pause").unwrap();
+    assert_eq!(pause["fields"], json!({}));
     for field in ["--projectCwd", "--workspaceMode", "--worktreeBase"] {
         assert!(fields.contains_key(field), "{field}");
     }

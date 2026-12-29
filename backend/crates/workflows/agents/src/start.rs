@@ -129,6 +129,10 @@ impl AgentService {
     ) -> Result<Value, AgentFailure> {
         let invalid = |message: &str| AgentFailure::new(AgentErrorCode::InvalidInput, message);
         let body = actions::prompt(input.get("prompt"))?;
+        if grant.app == AppId::MINICODE {
+            self.check_tree(&grant.session_id).await?;
+            self.check_after(grant, input, &body, request_id).await?;
+        }
         self.storage
             .admit(StorageUse::AgentSession)
             .map_err(from_backend)?;
@@ -369,22 +373,27 @@ impl AgentService {
             failure
         };
         self.guard(grant).map_err(naming_it)?;
-        let (method, params, messages) = if draft {
-            let params = json!({ "sessionId": id, "text": body });
-            (SessionsDraft::NAME, params, Vec::new())
+        let deferred = if input.contains_key("after") {
+            Some(message)
         } else {
-            let text = agent_turn_text(std::slice::from_ref(&message));
-            let params = json!({ "sessionId": id, "text": text });
-            (SessionsSend::NAME, params, vec![message])
+            let (method, params, messages) = if draft {
+                let params = json!({ "sessionId": id, "text": body });
+                (SessionsDraft::NAME, params, Vec::new())
+            } else {
+                let text = agent_turn_text(std::slice::from_ref(&message));
+                let params = json!({ "sessionId": id, "text": text });
+                (SessionsSend::NAME, params, vec![message])
+            };
+            let ctx = CommandContext {
+                messages,
+                ..Self::command_context(grant)
+            };
+            self.sessions
+                .command(method, params, ctx)
+                .await
+                .map_err(|error| naming_it(from_backend(error)))?;
+            None
         };
-        let ctx = CommandContext {
-            messages,
-            ..Self::command_context(grant)
-        };
-        self.sessions
-            .command(method, params, ctx)
-            .await
-            .map_err(|error| naming_it(from_backend(error)))?;
         let checkout = self
             .session(grant.app, &id)
             .await
@@ -429,6 +438,12 @@ impl AgentService {
                 "Working, unwatched. Check on it: minicode-cli sessions get --sessionId {id}"
             ),
         });
+        if let Some(message) = deferred {
+            return self
+                .assign_after(grant, input, request_id, message, result)
+                .await
+                .map_err(naming_it);
+        }
         if !attached {
             result["submitted"] = Value::Bool(!draft);
             result["draft"] = Value::Bool(draft);
