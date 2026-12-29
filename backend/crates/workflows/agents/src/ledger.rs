@@ -253,9 +253,13 @@ impl AgentLedger for Ledger {
         Ok(())
     }
 
-    fn deleted(&self, tx: &Transaction<'_>) -> Result<(), rusqlite::Error> {
+    fn deleted(&self, tx: &Transaction<'_>, affected: &[String]) -> Result<(), rusqlite::Error> {
         self.linked();
-        AgentStore::new(tx).reevaluate()?;
+        let mut store = AgentStore::new(tx);
+        store.reevaluate()?;
+        for id in affected {
+            store.dependency_changed(id)?;
+        }
         Ok(())
     }
 

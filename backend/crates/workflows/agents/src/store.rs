@@ -588,6 +588,9 @@ impl<'t> AgentStore<'t> {
             }
         }
         changed |= self.reevaluate()?;
+        if saved.app == minicode_protocol::AppId::MINICODE {
+            changed |= self.dependency_changed(id)?;
+        }
         Ok(changed)
     }
 
@@ -812,6 +815,7 @@ impl<'t> AgentStore<'t> {
             }
         }
         self.reevaluate()?;
+        self.dependency_changed(id)?;
         Ok(())
     }
 

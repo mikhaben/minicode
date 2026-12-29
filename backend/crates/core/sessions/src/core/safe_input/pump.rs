@@ -321,6 +321,19 @@ impl SessionCore {
                         });
                     }
                     let any_uncertain = deliveries.iter().any(|d| d.phase == Phase::Uncertain);
+                    if !was_uncertain
+                        && self
+                            .return_paused_decline(session_id, &missed.queue_id)
+                            .await
+                    {
+                        if dropped_queue_ids.len() > 1 {
+                            let _ = self.save_deliveries(session_id, deliveries).await;
+                        }
+                        if !same_run {
+                            super::super::boxed(|| self.drain(session_id)).await;
+                        }
+                        return;
+                    }
                     if was_uncertain {
                         let _ = self.load(session_id).await;
                         let changed = self
@@ -351,6 +364,13 @@ impl SessionCore {
                     }
                     let stopping = deliveries[index].phase == Phase::Stopping;
                     let refused = deliveries.remove(index);
+                    if self
+                        .return_paused_decline(session_id, &refused.queue_id)
+                        .await
+                    {
+                        super::super::boxed(|| self.drain(session_id)).await;
+                        return;
+                    }
                     if self.save_deliveries(session_id, deliveries).await.is_ok()
                         && !stopping
                         && !self.running(session_id).is_some_and(|run| run.cancelled)

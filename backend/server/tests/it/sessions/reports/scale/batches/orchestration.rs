@@ -1,6 +1,55 @@
 use super::*;
 
 #[tokio::test]
+async fn mandatory_question_advances_past_oversized_self_stops() {
+    let engine = engine(Fixture::with_agents().await, turns(2)).await;
+    let parent = engine.create("parent").await;
+    seed_children(&engine.fixture, &parent, 3).await;
+    for at in 0..2 {
+        let stopped = AgentMessage {
+            to: parent.clone(),
+            kind: AgentMessageKind::Outcome,
+            coordination: None,
+            stopped_by: Some(minicode_protocol::sessions::Actor::agent(&parent)),
+            status: Some(AgentMessageStatus::Stopped),
+            policy: Some(DeliveryPolicy::Passive),
+            ..child_report(at, &"s".repeat(16_000))
+        };
+        record_report(&engine.fixture, &stopped, "pending").await;
+    }
+    let ask = AgentMessage {
+        to: parent.clone(),
+        ..question(2, &"q".repeat(230_000))
+    };
+    record_report(&engine.fixture, &ask, "pending").await;
+    engine.module.api().reports_ready().await;
+    barrier(&engine).await;
+    let pending = engine
+        .fixture
+        .rows("SELECT delivery_id FROM agent_batches WHERE state='pending' ORDER BY rowid")
+        .await;
+    assert!(
+        !pending.iter().any(|r| r[0].as_deref() == Some("s-0002")),
+        "mandatory question was left behind"
+    );
+    let heard = until_delivered(&engine, &parent, 1, settled).await;
+    let first = delivered_ids(&heard);
+    assert_eq!(first.last().unwrap(), "s-0002");
+    assert_eq!(submits(&engine.harness.calls()).len(), 1);
+    engine.send(&parent, "next", "Next").await.unwrap();
+    let done = until_delivered(&engine, &parent, 3, settled).await;
+    assert_eq!(
+        delivered_ids(&done)
+            .into_iter()
+            .filter(|id| id != "s-0002")
+            .collect::<Vec<_>>(),
+        ["s-0000", "s-0001"]
+    );
+    assert_eq!(submits(&engine.harness.calls()).len(), 2);
+    engine.stop().await;
+}
+
+#[tokio::test]
 async fn withdrawing_a_question_during_preparation_cannot_spend_a_third_routine_steer() {
     for native in [false, true] {
         let done = Gate::default();
@@ -102,7 +151,12 @@ async fn staggered_outcomes_cost_two_steers_and_one_turn() {
             completed(),
         ]);
         let gate = delayed.then(|| harness.gate_controls());
-        let engine = engine(Fixture::with_agents().await, harness).await;
+        let preparation = HoldMixedPreparation::new("s-0033");
+        let engine = if delayed {
+            preparing_engine(Fixture::with_agents().await, preparation.clone(), harness).await
+        } else {
+            engine(Fixture::with_agents().await, harness).await
+        };
         let parent = engine.create("parent").await;
         seed_children(&engine.fixture, &parent, 34).await;
         engine.send(&parent, "start", "Coordinate").await.unwrap();
@@ -131,9 +185,21 @@ async fn staggered_outcomes_cost_two_steers_and_one_turn() {
         if let Some(gate) = gate {
             gate.release();
             until_delivered(&engine, &parent, 34, |_| true).await;
+            tokio::time::timeout(WAIT, preparation.started.released())
+                .await
+                .unwrap();
+            assert_eq!(
+                taken(&engine.harness.calls()).len(),
+                1,
+                "second steer still preparing"
+            );
+            preparation.finish.release();
         }
-        let calls = engine.harness.calls();
-        assert_eq!(taken(&calls).len(), 2);
+        engine
+            .calls_until("second steer at harness", |calls| taken(calls).len() >= 2)
+            .await;
+        barrier(&engine).await;
+        assert_eq!(taken(&engine.harness.calls()).len(), 2, "delayed={delayed}");
         done.release();
         let ended = until_delivered(&engine, &parent, 34, settled).await;
         assert_eq!(
@@ -192,10 +258,7 @@ async fn ten_self_stops_neither_steer_nor_wake_the_parent() {
     let grant = engine.core().grants().resolve(&token).unwrap();
     for at in 0..10 {
         let id = attached(&engine, &parent, 1, &format!("create-{at}")).await;
-        engine
-            .send(&id, &format!("work-{at}"), "Work")
-            .await
-            .unwrap();
+        delegate(&engine, &parent, &id, &format!("work-{at}"), "Work").await;
         engine
             .calls_until("worker started", |calls| submits(calls).len() == at + 2)
             .await;

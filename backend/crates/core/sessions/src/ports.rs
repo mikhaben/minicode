@@ -476,7 +476,7 @@ pub trait AgentLedger: Send + Sync {
         deletion: &Deletion,
     ) -> Result<(), rusqlite::Error>;
 
-    fn deleted(&self, tx: &Transaction<'_>) -> Result<(), rusqlite::Error>;
+    fn deleted(&self, tx: &Transaction<'_>, affected: &[String]) -> Result<(), rusqlite::Error>;
 
     fn reconcile_boot(&self, tx: &Transaction<'_>) -> Result<(), rusqlite::Error>;
 }

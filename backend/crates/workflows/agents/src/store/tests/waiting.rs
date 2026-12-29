@@ -28,6 +28,36 @@ fn family() -> Connection {
     conn
 }
 
+#[test]
+fn unrelated_saves_never_decode_another_prerequisites_history() {
+    check_history_scope("c", "settled");
+}
+
+#[test]
+fn a_running_prerequisite_never_decodes_history_on_progress() {
+    check_history_scope("a", "running");
+}
+
+fn check_history_scope(saved: &str, state: &str) {
+    let conn = family();
+    let mut store = AgentStore::new(&conn);
+    admitted(&mut store, "a", "first", &[]);
+    admitted(&mut store, "b", "dependent", &["a"]);
+    conn.execute(
+        "UPDATE sessions SET body=json_set(body,'$.session.backgroundAgents',1) WHERE id='a'",
+        [],
+    )
+    .unwrap();
+    finish(&mut store, "a", "first", state, 1);
+    let value = SessionStore::find(&conn, saved).unwrap().unwrap();
+    conn.execute("INSERT INTO session_blocks(session_id,block_id,ord,revision,body) VALUES('a','trap',0,1,'{}')",[]).unwrap();
+    assert!(SessionStore::find(&conn, "a").is_err());
+    store
+        .on_session_saved(&value, None, None, false)
+        .expect("a save outside the terminal dependency must not decode its history");
+    assert!(store.waiting("b").unwrap().is_some());
+}
+
 fn task(id: &str, request: &str) -> AgentMessage {
     AgentMessage {
         version: 1,
@@ -86,7 +116,7 @@ fn finish(store: &mut AgentStore<'_>, id: &str, request: &str, state: &str, at: 
         )
         .unwrap();
     store.set_one(request, BatchState::Accepted).unwrap();
-    store.reevaluate().unwrap();
+    store.dependency_changed(id).unwrap();
 }
 
 fn pending(store: &AgentStore<'_>, id: &str) -> Vec<String> {
@@ -152,6 +182,27 @@ fn failure_and_stop_latch_even_if_a_later_attempt_succeeds() {
 }
 
 #[test]
+fn stale_stop_reservation_cannot_consume_a_later_blocker() {
+    let conn = family();
+    let mut store = AgentStore::new(&conn);
+    admitted(&mut store, "a", "first", &[]);
+    admitted(&mut store, "b", "dependent", &["a"]);
+    let signature = crate::receipts::signature(
+        minicode_protocol::AppId::MINICODE,
+        "sessions.stop",
+        json!({"sessionId":"a"}).as_object().unwrap(),
+    );
+    conn.execute(
+        "INSERT INTO agent_receipts(session_id,request_id,signature) VALUES('parent','old',?1)",
+        [signature],
+    )
+    .unwrap();
+    store.reconcile_boot().unwrap();
+    finish(&mut store, "a", "first", "owner-stop", 1);
+    assert_eq!(pending(&store, "parent"), ["blocked:dependent"]);
+}
+
+#[test]
 fn only_a_stop_that_can_return_the_blocker_suppresses_its_wake() {
     for (command, returned) in [
         ("sessions.stop", true),
@@ -173,13 +224,25 @@ fn only_a_stop_that_can_return_the_blocker_suppresses_its_wake() {
             input.as_object().unwrap(),
         );
         conn.execute("INSERT INTO agent_receipts(session_id,request_id,signature) VALUES('parent','request',?1)",[signature]).unwrap();
+        if command == "sessions.stop" {
+            assert!(store.begin_stop("parent", "a", "request").unwrap());
+            assert!(!store.begin_stop("parent", "a", "other").unwrap());
+        }
         finish(&mut store, "a", "first", "owner-stop", 1);
+        assert!(
+            store
+                .finish_stop(Some(("parent", "other")), true)
+                .unwrap()
+                .is_empty()
+        );
         assert_eq!(
             pending(&store, "parent").is_empty(),
             command == "sessions.stop"
         );
         if returned {
-            let blocked = store.take_blocked("parent", "a").unwrap();
+            let blocked = store
+                .finish_stop(Some(("parent", "request")), true)
+                .unwrap();
             assert_eq!(
                 blocked,
                 [json!({"sessionId":"b","deliveryId":"dependent","prerequisite":"a"})]
@@ -196,6 +259,32 @@ fn only_a_stop_that_can_return_the_blocker_suppresses_its_wake() {
 }
 
 #[test]
+fn failed_stop_completion_wakes_the_owner_without_waiting_for_a_restart() {
+    let conn = family();
+    let mut store = AgentStore::new(&conn);
+    admitted(&mut store, "a", "first", &[]);
+    admitted(&mut store, "b", "dependent", &["a"]);
+    assert!(store.begin_stop("parent", "a", "actual").unwrap());
+    finish(&mut store, "a", "first", "owner-stop", 1);
+    assert!(pending(&store, "parent").is_empty());
+    assert!(
+        store
+            .finish_stop(Some(("parent", "other")), true)
+            .unwrap()
+            .is_empty()
+    );
+    assert!(
+        store
+            .finish_stop(Some(("parent", "actual")), false)
+            .unwrap()
+            .is_empty()
+    );
+    assert_eq!(pending(&store, "parent"), ["blocked:dependent"]);
+    store.reconcile_boot().unwrap();
+    assert_eq!(pending(&store, "parent"), ["blocked:dependent"]);
+}
+
+#[test]
 fn quota_then_success_releases_a_chain_or_a_drop_blocks_it_once() {
     for drop_middle in [false, true] {
         let conn = family();
@@ -207,13 +296,19 @@ fn quota_then_success_releases_a_chain_or_a_drop_blocks_it_once() {
         assert!(pending(&store, "b").is_empty());
         assert!(pending(&store, "parent").is_empty());
         if drop_middle {
+            assert!(store.begin_stop("parent", "b", "drop").unwrap());
             assert_eq!(
                 store.drop_waiting("parent", "b").unwrap().as_deref(),
                 Some("middle")
             );
-            let blocked = store.take_blocked("parent", "b").unwrap();
+            let blocked = store.finish_stop(Some(("parent", "drop")), true).unwrap();
             assert_eq!(blocked[0]["deliveryId"], "last");
-            assert!(store.take_blocked("parent", "b").unwrap().is_empty());
+            assert!(
+                store
+                    .finish_stop(Some(("parent", "drop")), true)
+                    .unwrap()
+                    .is_empty()
+            );
         }
         finish(&mut store, "a", "first", "settled", 2);
         if !drop_middle {
@@ -247,6 +342,7 @@ fn discard_archive_or_deletion_of_a_prerequisite_wakes_the_parent_once() {
             _ => {
                 conn.execute("DELETE FROM sessions WHERE id='a'", [])
                     .unwrap();
+                store.dependency_changed("a").unwrap();
             }
         }
         store.reevaluate().unwrap();
@@ -291,7 +387,7 @@ fn unrelated_work_on_a_busy_recipient_neither_releases_nor_replaces_its_wait() {
             [],
         )
         .unwrap();
-    store.reevaluate().unwrap();
+    store.dependency_changed("a").unwrap();
     assert_eq!(pending(&store, "b"), ["later"]);
     assert!(store.drop_waiting("parent", "b").unwrap().is_none());
     store.reconcile_boot().unwrap();

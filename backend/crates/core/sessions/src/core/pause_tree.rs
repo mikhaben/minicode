@@ -116,6 +116,11 @@ impl SessionCore {
                 self.held_reports.insert(id, hold);
             } else {
                 self.held_reports.remove(&id);
+                if let Some(run) = self.running_mut(&id)
+                    && run.cancelled
+                {
+                    run.drain_after_pause = true;
+                }
                 drain.push(id);
             }
         }
@@ -162,20 +167,16 @@ impl SessionCore {
                     settled.push(id.clone());
                 }
             }
-            let refused = self
-                .runtime
-                .get(id)
-                .is_some_and(|runtime| runtime.steers.refused_report());
-            changes.push((next, hold, interrupt, refused));
+            changes.push((next, hold, interrupt));
         }
         let result =
             serde_json::json!({"sessionId":root,"settled":settled,"stopping":stopping,"held":true});
         let agents = self.agents.clone().ok_or(SessionError::NoAgentTurn)?;
         let (changes, result) = SessionStore::write(&self.store, move |tx| {
             let mut committed = Vec::new();
-            for (mut next, hold, interrupt, refused) in changes {
+            for (mut next, hold, interrupt) in changes {
                 let id = next.value.session.id.clone();
-                let forgotten = return_unsent(tx, &mut next, &*agents, refused)?;
+                let forgotten = return_unsent(tx, &mut next, &*agents)?;
                 if !next.pending.is_empty() {
                     next.value.revision += 1;
                     next.stored = Some(SessionStore::save(
@@ -225,7 +226,6 @@ fn return_unsent(
     tx: &Transaction<'_>,
     next: &mut SessionState,
     agents: &dyn crate::ports::AgentLedger,
-    refused: bool,
 ) -> Result<HashSet<String>, SessionError> {
     let session = &mut next.value.session;
     let deliveries = SessionStore::queued_deliveries(tx, &session.id)?;
@@ -258,8 +258,7 @@ fn return_unsent(
     let mut forgotten = HashSet::new();
     let envelopes = SessionStore::steer_envelopes(tx, &session.id)?;
     for block in &session.blocks {
-        if !refused
-            && let Block::User(user) = &**block
+        if let Block::User(user) = &**block
             && user.turn.is_none()
             && user.dispatched_at.is_none()
             && user.accepted_at.is_none()

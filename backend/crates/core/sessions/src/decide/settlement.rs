@@ -162,7 +162,7 @@ pub(crate) fn settle(
     if stopped && !run.forced && !stopped_by_agent {
         queue::pause(&mut next.value.session);
     }
-    let drains = (!stopped || run.forced)
+    let drains = (!stopped || run.forced || (run.drain_after_pause && stopped_by_agent))
         && !state.closing
         && !run.storage_failed
         && !next.value.session.queued_messages.is_empty();

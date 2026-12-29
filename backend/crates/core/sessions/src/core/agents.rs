@@ -378,13 +378,9 @@ impl SessionCore {
             return false;
         }
         let passive_only = reports.iter().all(|report| report.passive);
-        let ids: Vec<String> = reports
-            .into_iter()
-            .map(|report| report.delivery_id)
-            .collect();
-        let mut leases = Vec::with_capacity(ids.len());
-        for delivery in &ids {
-            match self.fence.admit(WORK_REPORT, delivery).await {
+        let mut leases = Vec::with_capacity(reports.len());
+        for report in &reports {
+            match self.fence.admit(WORK_REPORT, &report.delivery_id).await {
                 Ok(lease) => leases.push(lease),
                 Err(_) => {
                     self.reports_dirty = true;
@@ -392,8 +388,8 @@ impl SessionCore {
                 }
             }
         }
-        let offered = ids.len();
-        let claimed = self.claim_packet(watcher, ids, agents.clone()).await;
+        let offered = reports.len();
+        let claimed = self.claim_packet(watcher, reports, agents.clone()).await;
         let reports = match claimed {
             Ok(reports) if !reports.is_empty() => reports,
             Ok(_) => return false,

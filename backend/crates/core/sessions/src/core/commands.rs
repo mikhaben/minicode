@@ -299,9 +299,10 @@ impl SessionCore {
                 "an admitted command's effect failed: {error}"
             );
         }
-        for id in released {
-            boxed(|| self.drain(&id)).await;
+        for id in &released {
+            boxed(|| self.drain(id)).await;
         }
+        boxed(|| self.arm_usage_resumes(released)).await;
         Ok(outcome.receipt)
     }
 

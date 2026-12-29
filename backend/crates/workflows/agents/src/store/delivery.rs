@@ -270,7 +270,7 @@ impl<'t> AgentStore<'t> {
     }
 
     pub(crate) fn reevaluate(&mut self) -> Result<bool, rusqlite::Error> {
-        let mut any = self.reconcile_waiting()?;
+        let mut any = false;
         loop {
             let mut changed = false;
             let mut settled_cache: HashMap<String, bool> = HashMap::new();
@@ -447,7 +447,9 @@ impl<'t> AgentStore<'t> {
             [],
         )?;
         self.reevaluate()?;
-        self.recover_blocked()
+        self.reconcile_waiting(None)?;
+        self.finish_stop(None, false)?;
+        Ok(())
     }
 }
 
