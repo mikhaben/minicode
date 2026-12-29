@@ -175,7 +175,8 @@ impl SessionCore {
                 let (changed, at) = (state.pending.clone(), state.value.updated_at);
                 let event = SaveEvent::Changed;
                 effects::injected_fault(&event)?;
-                effects::persist(&self.store, state, &changed, &event, at, &self.agents).await?;
+                boxed(|| effects::persist(&self.store, state, &changed, &event, at, &self.agents))
+                    .await?;
                 self.reports_dirty = true;
                 self.ring_held_banner(session_id).await;
             }
@@ -187,15 +188,17 @@ impl SessionCore {
                 effects::injected_fault(&SaveEvent::Changed)?;
                 let changed = state.pending.clone();
                 let settled = Arc::clone(&self.settled);
-                effects::persist_requeued(
-                    &self.store,
-                    state,
-                    &changed,
-                    now,
-                    &self.agents,
-                    settled,
-                    anchor,
-                )
+                boxed(|| {
+                    effects::persist_requeued(
+                        &self.store,
+                        state,
+                        &changed,
+                        now,
+                        &self.agents,
+                        settled,
+                        anchor,
+                    )
+                })
                 .await?;
                 self.reports_dirty = true;
                 self.ring_held_banner(session_id).await;
@@ -208,15 +211,17 @@ impl SessionCore {
                 effects::injected_fault(&SaveEvent::Changed)?;
                 let changed = state.pending.clone();
                 let settled = Arc::clone(&self.settled);
-                effects::persist_delivered(
-                    &self.store,
-                    state,
-                    &changed,
-                    now,
-                    &self.agents,
-                    settled,
-                    message_id,
-                )
+                boxed(|| {
+                    effects::persist_delivered(
+                        &self.store,
+                        state,
+                        &changed,
+                        now,
+                        &self.agents,
+                        settled,
+                        message_id,
+                    )
+                })
                 .await?;
                 self.reports_dirty = true;
                 self.ring_held_banner(session_id).await;
@@ -274,15 +279,17 @@ impl SessionCore {
                 };
                 let changed = state.pending.clone();
                 let wakes_again = projections.wakes_again;
-                effects::persist_projected(
-                    &self.store,
-                    state,
-                    &changed,
-                    &event,
-                    now,
-                    projections,
-                    &self.agents,
-                )
+                boxed(|| {
+                    effects::persist_projected(
+                        &self.store,
+                        state,
+                        &changed,
+                        &event,
+                        now,
+                        projections,
+                        &self.agents,
+                    )
+                })
                 .await?;
                 if wakes_again && matches!(event, SaveEvent::Settled { .. }) {
                     self.arm_wake_grace(session_id);
@@ -342,7 +349,7 @@ impl SessionCore {
                     resumes_at_reset,
                     ..Run::new(run_id)
                 };
-                self.start_run(session_id, run).await;
+                boxed(|| self.start_run(session_id, run)).await;
             }
             Effect::AdoptRun {
                 run_id,
@@ -360,7 +367,7 @@ impl SessionCore {
                 if let Some(run) = self.running_mut(session_id) {
                     run.compacting = true;
                 }
-                self.kick(session_id, Kickoff::Compact(config)).await;
+                boxed(|| self.kick(session_id, Kickoff::Compact(config))).await;
             }
             Effect::Rewind {
                 provider_turn_id,
@@ -376,7 +383,7 @@ impl SessionCore {
                     input,
                     original,
                 };
-                self.kick(session_id, rewind).await;
+                boxed(|| self.kick(session_id, rewind)).await;
             }
             Effect::KeepQuestionOpen { request } => self.keep_question_open(session_id, request),
             Effect::Forget => self.forget(session_id),
@@ -446,7 +453,7 @@ impl SessionCore {
                     }
                 }
             }
-            Effect::Native(call) => self.native_call(session_id, *call).await?,
+            Effect::Native(call) => boxed(|| self.native_call(session_id, *call)).await?,
             Effect::Forced => {
                 if let Some(run) = self.running_mut(session_id) {
                     run.forced = true;
@@ -536,7 +543,7 @@ impl SessionCore {
                 }
             }
             Effect::Drain => boxed(|| self.drain(session_id)).await,
-            Effect::Steer(request) => self.steer(session_id, *request).await,
+            Effect::Steer(request) => boxed(|| self.steer(session_id, *request)).await,
             Effect::SafeInput { queue_id, block_id } => {
                 self.begin_safe_input(session_id, &queue_id, Some(block_id))
                     .await

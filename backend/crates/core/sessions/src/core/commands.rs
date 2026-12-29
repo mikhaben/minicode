@@ -23,7 +23,7 @@ impl SessionCore {
         if let ParsedCommand::Cancel(cancel) = &command
             && cancel.agents == Some(true)
         {
-            return self.stop_all(cancel.clone(), ctx, signature).await;
+            return boxed(|| self.stop_all(cancel.clone(), ctx, signature)).await;
         }
         if ctx.sending_id.is_none()
             && let Some(receipt) = self.receipt(&ctx.command_id, &signature).await?
@@ -51,15 +51,15 @@ impl SessionCore {
                 self.load_project(&create.params.project_id).await?;
             }
             (_, Some(session_id)) => {
-                self.load(session_id).await?;
-                self.flush(session_id).await?;
+                boxed(|| self.load(session_id)).await?;
+                boxed(|| self.flush(session_id)).await?;
             }
             (_, None) => {}
         }
         let mut command = self.steer_or_new_turn(command, &ctx);
         if let ParsedCommand::Cancel(cancel) = &command
-            && let Some(revision) = self
-                .settle_left_running(
+            && let Some(revision) = boxed(|| {
+                self.settle_left_running(
                     &cancel.session_id,
                     Some(RecoveredCancel {
                         run_id: cancel.run_id.as_deref(),
@@ -67,7 +67,8 @@ impl SessionCore {
                         signature: signature.clone(),
                     }),
                 )
-                .await?
+            })
+            .await?
         {
             return Ok(CommandReceipt {
                 command_id: ctx.command_id.0,
@@ -125,8 +126,7 @@ impl SessionCore {
             _ => None,
         };
         if let Some((session_id, text)) = queued_text {
-            self.prepare_queued_reports(session_id, text, &mut ctx)
-                .await?;
+            boxed(|| self.prepare_queued_reports(session_id, text, &mut ctx)).await?;
         }
         let steered = match &command {
             ParsedCommand::QueueSteer(entry) | ParsedCommand::QueueForceSteer(entry) => self
@@ -200,19 +200,20 @@ impl SessionCore {
                 Effect::Native(call) => call.action == NativeAction::Stop,
                 _ => false,
             });
-        self.run_effects(&session_id, signals).await?;
+        boxed(|| self.run_effects(&session_id, signals)).await?;
         let clear_unknown_reset_auto_guard =
             ctx.user_origin && matches!(&command, ParsedCommand::UsageLimitUpdate(_));
         let releases = self.pause_releases(&command, &ctx, &outcome);
-        let committed = self
-            .commit(
+        let committed = boxed(|| {
+            self.commit(
                 &ctx,
                 signature,
                 &outcome,
                 clear_unknown_reset_auto_guard,
                 releases.clone(),
             )
-            .await;
+        })
+        .await;
         self.reports_dirty = true;
         if let Committed::Replayed(receipt) = committed? {
             return Ok(receipt);
@@ -233,10 +234,10 @@ impl SessionCore {
                 .iter()
                 .any(|effect| matches!(effect, Effect::StartRun { .. }))
             {
-                self.user_acted(&session_id, UserAct::Turn).await;
+                boxed(|| self.user_acted(&session_id, UserAct::Turn)).await;
                 self.release_stopped_reports(&outcome.next);
             } else if matches!(command, ParsedCommand::Cancel(_)) {
-                self.user_acted(&session_id, UserAct::Stop).await;
+                boxed(|| self.user_acted(&session_id, UserAct::Stop)).await;
             }
         }
         let state = self
@@ -287,10 +288,9 @@ impl SessionCore {
         if ctx.queued_message_id.is_some() {
             testing::pause(QUEUE_AFTER_ADMIT);
         }
-        let effects = self
-            .with_context(&session_id, &ctx, effects, released.contains(&session_id))
-            .await;
-        if let Err(error) = self.run_effects(&session_id, effects).await {
+        let after_release = released.contains(&session_id);
+        let effects = boxed(|| self.with_context(&session_id, &ctx, effects, after_release)).await;
+        if let Err(error) = boxed(|| self.run_effects(&session_id, effects)).await {
             tracing::error!(
                 event = "sessions.admit",
                 subsystem = "sessions",

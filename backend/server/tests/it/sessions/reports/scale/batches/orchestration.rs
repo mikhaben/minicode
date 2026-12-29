@@ -210,7 +210,7 @@ async fn ten_self_stops_neither_steer_nor_wake_the_parent() {
         until_outcomes(&engine, "worker stopped", |rows| rows.len() == at + 1).await;
     }
     barrier(&engine).await;
-    assert_eq!(taken(&engine.harness.calls()).len(), 0);
+    assert_eq!(taken(&engine.harness.calls()), Vec::<&str>::new());
     done.release();
     engine.until(&parent, "parent ended", settled).await;
     barrier(&engine).await;
