@@ -20,12 +20,17 @@ impl<'t> AgentStore<'t> {
         let mut size = minicode_transcript::agent_app::AgentTextSize::default();
         let mut claimed: Vec<ClaimedReport> = Vec::new();
         let mut pending = self.conn.prepare_cached("SELECT messages FROM agent_batches WHERE delivery_id=?1 AND watcher_id=?2 AND state='pending'")?;
-        for id in ids {
+        let mut read = |id: &str| -> rusqlite::Result<Option<Vec<AgentMessage>>> {
             let raw: Option<String> = pending
                 .query_row(params![id, watcher], |r| r.get(0))
                 .optional()?;
-            let Some(mut messages) = raw.and_then(|raw| crate::report_rows::readable(id, &raw))
-            else {
+            Ok(raw.and_then(|raw| crate::report_rows::readable(id, &raw)))
+        };
+        let mut through = None;
+        let mut compact = minicode_transcript::agent_app::AgentTextSize::default();
+        let mut fitting = false;
+        for (index, id) in ids.iter().enumerate() {
+            let Some(mut messages) = read(id)? else {
                 continue;
             };
             identify(id, &mut messages);
@@ -39,15 +44,28 @@ impl<'t> AgentStore<'t> {
                 use minicode_sessions::agents::reports::{
                     compact_capacity, exceeds_packet, routine,
                 };
-                if messages.iter().all(routine)
-                    || SessionStore::app(self.conn, watcher).map_err(engine_failed)?
+                if !fitting {
+                    if SessionStore::app(self.conn, watcher).map_err(engine_failed)?
                         != Some(minicode_protocol::AppId::MINICODE)
-                {
-                    break;
+                    {
+                        break;
+                    }
+                    for prior in &claimed {
+                        compact_capacity(&mut compact, &prior.messages);
+                    }
+                    fitting = true;
                 }
-                let mut compact = minicode_transcript::agent_app::AgentTextSize::default();
-                for prior in &claimed {
-                    compact_capacity(&mut compact, &prior.messages);
+                if messages.iter().all(routine) && through.is_none_or(|last| last < index) {
+                    through = None;
+                    for (at, later) in ids.iter().enumerate().skip(index + 1) {
+                        if read(later)?.is_some_and(|group| group.iter().any(|m| !routine(m))) {
+                            through = Some(at);
+                            break;
+                        }
+                    }
+                    if through.is_none() {
+                        break;
+                    }
                 }
                 compact_capacity(&mut compact, &messages);
                 if exceeds_packet(&compact, 0) {

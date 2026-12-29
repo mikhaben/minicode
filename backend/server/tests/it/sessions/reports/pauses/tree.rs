@@ -182,6 +182,90 @@ async fn pause_returns_no_partial_hold_or_interrupt_on_a_failed_save() {
 }
 
 #[tokio::test]
+async fn a_failed_steer_keeps_the_pause_until_the_user_can_release_it_atomically() {
+    let done = Gate::default();
+    let engine = wired(ScriptedHarness::new(vec![
+        submit(),
+        ScriptStep::Steer(Admission::Accepted),
+        ScriptStep::Steer(Admission::Accepted),
+        ScriptStep::Wait(done.clone()),
+        completed(),
+    ]))
+    .await;
+    let parent = engine.create("parent").await;
+    let child = attached(&engine, &parent, 1, "child").await;
+    let grant = start(&engine, &parent, 1).await;
+    engine
+        .module
+        .api()
+        .pause_tree(grant, |_, _| Ok(()))
+        .await
+        .unwrap();
+    for body in ["FIRST", "SECOND"] {
+        let report = AgentMessage {
+            version: 1,
+            kind: AgentMessageKind::Message,
+            from: child.clone(),
+            to: parent.clone(),
+            attempt_id: Some("run".into()),
+            delivery_id: Some(body.into()),
+            policy: Some(minicode_protocol::sessions::DeliveryPolicy::Wake),
+            body: body.into(),
+            ..Default::default()
+        };
+        scale::batches::record_report(&engine.fixture, &report, "pending").await;
+    }
+    engine.module.api().reports_ready().await;
+    engine.fixture.sql("CREATE TRIGGER reject_release BEFORE UPDATE ON sessions
+        WHEN json_extract(OLD.body,'$.stopHold') IS NOT NULL AND json_extract(NEW.body,'$.stopHold') IS NULL
+        BEGIN SELECT RAISE(ABORT,'release failed'); END").await;
+    let steer = json!({"sessionId":parent,"text":"Resume"});
+    assert!(
+        engine
+            .command("sessions.steer", "failed", steer.clone())
+            .await
+            .is_err()
+    );
+    engine.fixture.sql("DROP TRIGGER reject_release").await;
+    assert_eq!(held(&engine).await.len(), 2);
+    assert!(
+        !engine
+            .harness
+            .calls()
+            .iter()
+            .any(|call| matches!(call, Call::Steer { .. }))
+    );
+    engine
+        .command("sessions.steer", "retry", steer)
+        .await
+        .unwrap();
+    let calls = engine
+        .calls_until("user and reports steered", |calls| {
+            calls
+                .iter()
+                .filter(|call| matches!(call, Call::Steer { .. }))
+                .count()
+                == 2
+        })
+        .await;
+    let inputs: Vec<_> = calls
+        .iter()
+        .filter_map(|call| match call {
+            Call::Steer { input, .. } => Some(input.text.as_str()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(inputs[0], "Resume");
+    assert!(inputs[1].find("FIRST").unwrap() < inputs[1].find("SECOND").unwrap());
+    assert!(held(&engine).await.is_empty());
+    done.release();
+    engine
+        .until(&parent, "caller finished", |v| !v.session.busy)
+        .await;
+    engine.stop().await;
+}
+
+#[tokio::test]
 async fn nested_pauses_release_only_the_root_that_heard_from_the_user() {
     for parent_first in [true, false] {
         let done = Gate::default();

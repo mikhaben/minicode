@@ -62,7 +62,11 @@ fn passive_update(at: usize, to: &str, body: &str) -> AgentMessage {
     }
 }
 
-async fn record_report(fixture: &Fixture, message: &AgentMessage, state: &'static str) {
+pub(in super::super) async fn record_report(
+    fixture: &Fixture,
+    message: &AgentMessage,
+    state: &'static str,
+) {
     let message = message.clone();
     let policy = match message.policy {
         Some(DeliveryPolicy::Passive) => "passive",

@@ -2,7 +2,6 @@ use super::*;
 use crate::agents::reports::{routine, self_stop};
 use crate::ports::ClaimedReport;
 use minicode_protocol::sessions::AgentMessage;
-use minicode_transcript::message_queue::dequeue_queued_message;
 use minicode_transcript::turns::last_turn_block;
 
 const ROUTINE_STEERS: usize = 2;
@@ -98,7 +97,7 @@ impl SessionCore {
         let mut next = state.clone();
         let entry = message.id.clone();
         let session = &mut next.value.session;
-        dequeue_queued_message(session, &entry);
+        report_dispatch::remove_report(session, &entry);
         session.blocks.retain(|block| block.id() != entry);
         let ids: Vec<_> = message
             .agent_messages

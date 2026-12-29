@@ -2,7 +2,6 @@ use super::*;
 use crate::agents::grants::TurnGrant;
 use minicode_platform::store::StoreError;
 use minicode_protocol::sessions::{Actor, AgentMessageKind};
-use minicode_transcript::message_queue::dequeue_queued_message;
 use rusqlite::Transaction;
 
 type Save = Box<dyn FnOnce(&Transaction<'_>, &Value) -> Result<(), StoreError> + Send>;
@@ -163,16 +162,20 @@ impl SessionCore {
                     settled.push(id.clone());
                 }
             }
-            changes.push((next, hold, interrupt));
+            let refused = self
+                .runtime
+                .get(id)
+                .is_some_and(|runtime| runtime.steers.refused_report());
+            changes.push((next, hold, interrupt, refused));
         }
         let result =
             serde_json::json!({"sessionId":root,"settled":settled,"stopping":stopping,"held":true});
         let agents = self.agents.clone().ok_or(SessionError::NoAgentTurn)?;
         let (changes, result) = SessionStore::write(&self.store, move |tx| {
             let mut committed = Vec::new();
-            for (mut next, hold, interrupt) in changes {
+            for (mut next, hold, interrupt, refused) in changes {
                 let id = next.value.session.id.clone();
-                let forgotten = return_unsent(tx, &mut next, &*agents)?;
+                let forgotten = return_unsent(tx, &mut next, &*agents, refused)?;
                 if !next.pending.is_empty() {
                     next.value.revision += 1;
                     next.stored = Some(SessionStore::save(
@@ -222,6 +225,7 @@ fn return_unsent(
     tx: &Transaction<'_>,
     next: &mut SessionState,
     agents: &dyn crate::ports::AgentLedger,
+    refused: bool,
 ) -> Result<HashSet<String>, SessionError> {
     let session = &mut next.value.session;
     let deliveries = SessionStore::queued_deliveries(tx, &session.id)?;
@@ -248,13 +252,14 @@ fn return_unsent(
         }
     }
     for id in queue {
-        dequeue_queued_message(session, &id);
+        report_dispatch::remove_report(session, &id);
         next.pending.fields = true;
     }
     let mut forgotten = HashSet::new();
     let envelopes = SessionStore::steer_envelopes(tx, &session.id)?;
     for block in &session.blocks {
-        if let Block::User(user) = &**block
+        if !refused
+            && let Block::User(user) = &**block
             && user.turn.is_none()
             && user.dispatched_at.is_none()
             && user.accepted_at.is_none()
@@ -284,4 +289,27 @@ fn return_unsent(
         agents.returned(tx, &reports)?;
     }
     Ok(forgotten)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use minicode_protocol::sessions::{QueuePause, QueueStatus};
+
+    #[test]
+    fn returning_the_last_report_preserves_an_independent_queue_pause() {
+        for reason in [QueuePause::Edit, QueuePause::Refused] {
+            let mut session = fixtures::value("parent", vec![]).session;
+            session.queue_status = Some(QueueStatus::Paused);
+            session.queue_pause = Some(reason);
+            session.queued_messages.push(QueuedMessage {
+                id: "report".into(),
+                ..Default::default()
+            });
+            report_dispatch::remove_report(&mut session, "report");
+            assert!(session.queued_messages.is_empty());
+            assert_eq!(session.queue_status, Some(QueueStatus::Paused));
+            assert_eq!(session.queue_pause, Some(reason));
+        }
+    }
 }

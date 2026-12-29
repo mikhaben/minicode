@@ -168,6 +168,15 @@ pub(super) fn batched_report(session: &Session, messages: &[AgentMessage]) -> bo
             .all(|message| reports_to(session, message) && message.automation.is_none())
 }
 
+pub(super) fn remove_report(session: &mut Session, id: &str) {
+    let was_paused = session.queue_status == Some(QueueStatus::Paused);
+    dequeue_queued_message(session, id);
+    if was_paused {
+        session.queue_status = Some(QueueStatus::Paused);
+    }
+    queue::tidy(session);
+}
+
 pub(super) fn pure_queued_report(value: &HostSession, entry: &QueuedMessage) -> bool {
     queued_report_eligible(value, entry) && batched_report(&value.session, &entry.agent_messages)
 }
@@ -514,12 +523,7 @@ impl SessionCore {
             .ok_or_else(|| SessionError::SessionNotFound(recipient.to_owned()))?
             .clone();
         let session = &mut next.value.session;
-        let was_paused = session.queue_status == Some(QueueStatus::Paused);
-        dequeue_queued_message(session, &queue_id);
-        if was_paused {
-            session.queue_status = Some(QueueStatus::Paused);
-        }
-        queue::tidy(session);
+        remove_report(session, &queue_id);
         let mut changed = next.pending.clone();
         changed.fields = true;
         let id = recipient.to_owned();

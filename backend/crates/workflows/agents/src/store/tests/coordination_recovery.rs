@@ -72,6 +72,36 @@ fn a_large_routine_result_makes_room_for_a_question_and_remains_readable_in_full
 }
 
 #[test]
+fn an_overflowing_routine_prefix_shrinks_together_to_reach_the_question() {
+    let conn = watched_child("u", "settled");
+    let mut store = AgentStore::new(&conn);
+    let mut ids = Vec::new();
+    for at in 0..5 {
+        let id = format!("result-{at}");
+        let result = AgentMessage {
+            kind: AgentMessageKind::Outcome,
+            status: Some(AgentMessageStatus::Settled),
+            coordination: None,
+            ..message(&id, Coordination::Question, "&".repeat(15_000))
+        };
+        store.enqueue_coordination(&result, &id, "run").unwrap();
+        ids.push(id);
+    }
+    let ask = message("ask", Coordination::Question, "DECIDE".into());
+    store.enqueue_coordination(&ask, "ask", "run").unwrap();
+    ids.push("ask".into());
+    let packet = store.claim("parent", &ids, None).unwrap();
+    let rendered = minicode_sessions::agents::reports::delivery_text(
+        &packet
+            .into_iter()
+            .flat_map(|report| report.messages)
+            .collect::<Vec<_>>(),
+    );
+    assert!(rendered.contains("DECIDE") && rendered.contains("sessions read"));
+    assert!(rendered.chars().count() <= 256_000);
+}
+
+#[test]
 fn closing_needs_a_waiting_receipt_and_no_real_wake_even_after_restart() {
     use minicode_transcript::agent_app::{BatchPart, agent_batch_text};
     use serde_json::json;

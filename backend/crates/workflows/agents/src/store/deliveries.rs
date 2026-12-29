@@ -463,7 +463,8 @@ impl AgentStore<'_> {
                             observing_run_id: None,
                             answered,
                             answer: answer_summary,
-                            next_action: "Wait for prerequisites, release this task or stop it.".into(),
+                            next_action: "Wait for prerequisites, release this task or stop it."
+                                .into(),
                         });
                     }
                     let reason = if meta.wake {

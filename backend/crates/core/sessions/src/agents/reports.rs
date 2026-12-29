@@ -104,7 +104,7 @@ pub fn delivery_text(messages: &[AgentMessage]) -> String {
     if chars as u64 <= crate::command::PROMPT_CHARS {
         return rendered;
     }
-    if messages.iter().any(|m| m.queue_after_turn)
+    if messages.iter().any(routine)
         && let Some(short) = fit_reports(messages, None, crate::command::PROMPT_CHARS as usize)
         && short.chars().count() as u64 <= crate::command::PROMPT_CHARS
     {
@@ -197,12 +197,12 @@ pub(crate) fn fit_reports(
         .map(|(index, m)| (index, m.body.chars().count()))
         .collect();
     ranked.sort_by_key(|(_, len)| std::cmp::Reverse(*len));
+    let batch =
+        part.is_some() || (messages.len() > 1 && messages.iter().all(|m| m.delivery_id.is_some()));
     let measure = |m: &AgentMessage| {
         let mut size = AgentTextSize::default();
         size.push(m);
-        if part.is_some()
-            || (messages.len() > 1 && messages.iter().all(|m| m.delivery_id.is_some()))
-        {
+        if batch {
             size.batch_chars()
         } else {
             size.single_chars().unwrap_or_default()

@@ -7,7 +7,7 @@ use tokio::time::{Instant, timeout_at};
 
 use crate::support::test_module::WAIT;
 
-mod batches;
+pub(super) mod batches;
 
 async fn seed_children(fixture: &Fixture, parent: &str, count: usize) {
     let parent = parent.to_owned();
