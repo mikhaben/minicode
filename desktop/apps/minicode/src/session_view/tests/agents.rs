@@ -454,6 +454,7 @@ fn overview_and_burst_pending_reports_handle_1000_accumulated_children(
             None,
             cx,
         );
+        view.step(snapshot(json!([])), cx);
         view.stage_agent_delivery(
             |host| {
                 host.session.blocks.clear();

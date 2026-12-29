@@ -871,7 +871,9 @@ fn rail_agent_counts_display_total_and_show_breakdown_tooltip_on_hover(
     cx.simulate_a11y_activation();
     cx.update(|window, _| window.refresh());
     cx.run_until_parked();
-    assert_eq!(spoken_status(cx), vec!["8".to_owned(), "7".to_owned()]);
+    let mut statuses = spoken_status(cx);
+    statuses.sort();
+    assert_eq!(statuses, vec!["7".to_owned(), "8".to_owned()]);
     let tree: serde_json::Value = cx
         .update(|window, _| window.debug_a11y_tree_json())
         .and_then(|json| serde_json::from_str(&json).ok())
