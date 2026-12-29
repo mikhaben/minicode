@@ -37,3 +37,7 @@ filter = 'binary_id(minicode-host::it) & test(/^daemon::service::/)'
 test-group = 'service-install'
 slow-timeout = { period = "60s", terminate-after = 4 }
 threads-required = "num-test-threads"
+
+[[profile.default.overrides]]
+filter = 'binary_id(minicode-host::it) & test(/^sessions::reports::scale::(batches::a_stopped_backlog_of_a_thousand_reaches_the_users_turn_in_bounded_steers|a_thousand_pending_reports_reach_the_parent_in_bounded_turns_and_steers)$/)'
+threads-required = "num-test-threads"
