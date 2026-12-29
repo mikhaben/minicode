@@ -28,7 +28,6 @@ it("does not lose user provenance, stop attribution, or turn boundaries while ex
   await expect(host.call("sessions.cancel", { sessionId }, { commandId: "stale-stop" })).rejects.toMatchObject({ wire: { code: "conflict", reason: "stale_run" } });
 });
 
-// Defect: a message sent just as the turn ends is refused with `not_running` instead of starting the next turn.
 it("starts the next turn with a user's steer once the turn it was meant for ended", async () => {
   const { host, scheduler } = fixture();
   const sessionId = "agent-intervention-user";

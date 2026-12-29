@@ -676,7 +676,7 @@ export const turnMethods = {
     if (edit) { saveSession(ctx, session); startQueued(ctx, sessionId); return receipt(getSession(ctx, sessionId), commandId!); }
     return receipt(start(ctx, session, { text: "Continue" }, commandId!), commandId!);
   },
-  "sessions.steer": (ctx, params, call) => {
+  "sessions.steer": (ctx, params, call): CommandReceipt => {
     const { commandId } = call;
     messageLimits(params);
     const session = getSession(ctx, params.sessionId);
