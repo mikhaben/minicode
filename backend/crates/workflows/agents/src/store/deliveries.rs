@@ -35,6 +35,7 @@ pub(super) struct RecipientSnapshot {
     pub background_agents: i64,
     pub active_sending: bool,
     pub turn_state: Option<String>,
+    pub is_minicode: bool,
 }
 
 struct QueuedMatch {
@@ -63,7 +64,8 @@ impl AgentStore<'_> {
                         COALESCE(CASE WHEN json_valid(s.body) THEN json_extract(s.body, '$.session.backgroundAgents') END, 0), \
                         EXISTS(SELECT 1 FROM json_each(CASE WHEN json_valid(s.body) THEN s.body ELSE '{}' END, '$.session.sending') sm \
                                WHERE json_extract(sm.value, '$.refused') IS NULL), \
-                        s.turn_state \
+                        s.turn_state, \
+                        s.app = 'minicode' \
                  FROM sessions s \
                  LEFT JOIN session_blocks t ON t.session_id = s.id AND t.block_id = s.turn_block_id \
                  WHERE s.id = ?1",
@@ -87,6 +89,7 @@ impl AgentStore<'_> {
                     background_agents: row.get(10)?,
                     active_sending: row.get(11)?,
                     turn_state: row.get(12)?,
+                    is_minicode: row.get(13)?,
                 })
             })
             .optional()
@@ -352,11 +355,24 @@ impl AgentStore<'_> {
                         .to_owned(),
                 )
             } else if message.policy == Some(DeliveryPolicy::Passive) && !running {
-                (
-                    "passive_waiting_for_next_turn",
+                let route = hint.map(|meta| meta.route).or_else(|| {
+                    message
+                        .delivery_id
+                        .as_deref()
+                        .and_then(|id| self.batch_meta(id).ok().flatten())
+                        .map(|meta| meta.route)
+                });
+                let next_action = if route == Some(Route::Linked)
+                    && recipient.as_ref().is_some_and(|r| r.is_minicode)
+                    && message.coordination == Some(Coordination::Finding)
+                {
+                    "Passive FYI queued for the recipient's next turn; the idle recipient will \
+                     not be woken. Omit --mode passive on sessions send if action or review is \
+                     needed now."
+                } else {
                     "Passive update queued to ride the recipient's next turn without waking it."
-                        .to_owned(),
-                )
+                };
+                ("passive_waiting_for_next_turn", next_action.to_owned())
             } else {
                 (
                     "queued_for_next_turn",
@@ -481,16 +497,27 @@ impl AgentStore<'_> {
                             });
                         }
                         if message.policy == Some(DeliveryPolicy::Passive) && !recipient.running {
+                            let next_action = if meta.route == Route::Linked
+                                && recipient.is_minicode
+                                && message.coordination == Some(Coordination::Finding)
+                            {
+                                "Stored as a passive FYI; the idle recipient will not be woken \
+                                 until its next turn. Omit --mode passive on sessions send if \
+                                 action or review is needed now."
+                            } else if meta.route == Route::Team {
+                                "Stored as a passive team update; it will ride the peer's next \
+                                 turn without waking an idle teammate."
+                            } else {
+                                "Stored as a passive update; it will ride the recipient's next \
+                                 turn without waking an idle session."
+                            };
                             return Ok(DeliveryStatus {
                                 delivery_state: "stored",
                                 reason: "passive_waiting_for_next_turn",
                                 observing_run_id: None,
                                 answered,
                                 answer: answer_summary,
-                                next_action: "Stored as a passive update; it will ride the \
-                                              recipient's next turn without waking an idle \
-                                              session."
-                                    .to_owned(),
+                                next_action: next_action.to_owned(),
                             });
                         }
                         if message.queue_after_turn && recipient.running {
@@ -571,6 +598,12 @@ impl AgentStore<'_> {
                          minicode-cli deliveries get --id {delivery_id} or team read --id \
                          {delivery_id}."
                     )
+                } else if route == Route::Linked && recipient.is_minicode {
+                    format!(
+                        "Stored as a passive FYI: the idle recipient will not be woken until its \
+                         next turn (omit --mode passive on sessions send if action or review is \
+                         needed now). Inspect with minicode-cli deliveries get --id {delivery_id}."
+                    )
                 } else {
                     format!(
                         "Stored as a passive update for the recipient's next turn. Inspect with \
@@ -589,21 +622,35 @@ impl AgentStore<'_> {
                 ));
             }
             if recipient.running {
-                return Ok((
-                    "recipient_running",
+                let extra = if policy == DeliveryPolicy::Passive
+                    && route == Route::Linked
+                    && recipient.is_minicode
+                {
+                    format!(
+                        "Stored as a passive FYI for the recipient's running turn (rides next \
+                         turn without waking if idle). Inspect with minicode-cli deliveries get \
+                         --id {delivery_id}."
+                    )
+                } else {
                     format!(
                         "Stored for the recipient's running turn. Inspect with minicode-cli \
                          deliveries get --id {delivery_id}."
-                    ),
-                ));
+                    )
+                };
+                return Ok(("recipient_running", extra));
             }
         }
-        Ok((
-            "pending_delivery",
+        let next_action = if policy == DeliveryPolicy::Wake && route == Route::Linked {
+            format!(
+                "Stored to wake the idle recipient for delivery. Inspect with minicode-cli \
+                 deliveries get --id {delivery_id}."
+            )
+        } else {
             format!(
                 "Stored for delivery. Inspect with minicode-cli deliveries get --id {delivery_id}."
-            ),
-        ))
+            )
+        };
+        Ok(("pending_delivery", next_action))
     }
 
     fn batch_meta(&self, delivery_id: &str) -> rusqlite::Result<Option<BatchMeta>> {

@@ -8,6 +8,7 @@ pub struct EnvironmentBlock<'a> {
     pub session_id: &'a str,
     pub parent: Option<&'a str>,
     pub cli: bool,
+    pub parent_wakes: bool,
 }
 
 pub fn format_environment(block: &EnvironmentBlock<'_>) -> String {
@@ -23,6 +24,15 @@ pub fn format_environment(block: &EnvironmentBlock<'_>) -> String {
              no todo command. Charts and diagrams can show in your reply: minicode-cli help visuals."
                 .to_owned(),
         );
+        if block.parent.is_some() && block.parent_wakes {
+            sentences.push(
+                "Your final turn outcome reports to your parent automatically; for material \
+                 mid-task milestones or handoffs awaiting review or merge use plain minicode-cli \
+                 sessions send --to parent (wakes an idle parent), use sessions ask --to parent \
+                 for a decision, and keep passive updates for FYIs needing no action."
+                    .to_owned(),
+            );
+        }
     }
     format!(
         "<{TAG} kind=\"environment\" session=\"{}\">\n{}\n</{TAG}>",
@@ -299,30 +309,43 @@ mod tests {
 
     #[test]
     fn the_environment_block_carries_identity_only() {
-        let block = |parent, cli| {
+        let block = |parent, cli, parent_wakes| {
             format_environment(&EnvironmentBlock {
                 session_id: "s1",
                 parent,
                 cli,
+                parent_wakes,
             })
         };
         assert_eq!(
-            block(None, true),
+            block(None, true, true),
             "<minicode kind=\"environment\" session=\"s1\">\nYou are Minicode session s1. \
              minicode-cli is on your PATH: minicode-cli whoami shows your current name, \
              folder, capabilities and recovery summary, minicode-cli help what you can do. \
              Use your harness's native progress/todo tools for checklists; minicode-cli has \
              no todo command. Charts and diagrams can show in your reply: minicode-cli help visuals.\n</minicode>"
         );
-        let child = block(Some("p1"), true);
+        let child = block(Some("p1"), true, true);
         assert!(child.contains("Session p1 started you."), "{child}");
-        for text in [block(None, true), child] {
+        assert!(
+            child.contains("sessions send --to parent")
+                && child.contains("wakes an idle parent")
+                && child.contains("sessions ask --to parent"),
+            "{child}"
+        );
+        let minibot_child = block(Some("p1"), true, false);
+        assert!(
+            minibot_child.contains("Session p1 started you.")
+                && !minibot_child.contains("wakes an idle parent"),
+            "{minibot_child}"
+        );
+        for text in [block(None, true, true), child, minibot_child] {
             let lower = text.to_lowercase();
             for word in ["orchestrat", "operator", "access", "mode"] {
                 assert!(!lower.contains(word), "{word} in {text}");
             }
         }
-        let without = block(None, false);
+        let without = block(None, false, true);
         assert!(!without.contains("minicode-cli"), "{without}");
     }
 

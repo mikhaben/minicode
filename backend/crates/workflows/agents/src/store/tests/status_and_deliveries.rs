@@ -334,6 +334,71 @@ fn delivery_lookup_tracks_older_id_distinguishes_answered_and_enforces_direct_re
         .unwrap();
     assert_eq!(passive["deliveryState"], "stored");
     assert_eq!(passive["reason"], "passive_waiting_for_next_turn");
+    let passive_next = passive["nextAction"].as_str().unwrap();
+    assert!(
+        passive_next.contains("will not be woken") && passive_next.contains("--mode passive"),
+        "{passive_next}"
+    );
+
+    let (wake_reason, wake_next) = store
+        .admission_hint_for_route(
+            "parent",
+            "coord:child:milestone",
+            DeliveryPolicy::Wake,
+            false,
+            Route::Linked,
+        )
+        .unwrap();
+    assert_eq!(wake_reason, "pending_delivery");
+    assert!(wake_next.contains("wake the idle recipient"), "{wake_next}");
+
+    let (passive_reason, passive_hint) = store
+        .admission_hint_for_route(
+            "parent",
+            "coord:child:fyi",
+            DeliveryPolicy::Passive,
+            false,
+            Route::Linked,
+        )
+        .unwrap();
+    assert_eq!(passive_reason, "passive_waiting_for_next_turn");
+    assert!(
+        passive_hint.contains("will not be woken") && passive_hint.contains("--mode passive"),
+        "{passive_hint}"
+    );
+
+    let (team_reason, team_hint) = store
+        .admission_hint_for_route(
+            "parent",
+            "team:child:fyi",
+            DeliveryPolicy::Passive,
+            false,
+            Route::Team,
+        )
+        .unwrap();
+    assert_eq!(team_reason, "passive_waiting_for_next_turn");
+    assert!(!team_hint.contains("--mode passive"), "{team_hint}");
+
+    conn.execute(
+        "UPDATE sessions SET app = 'minibot' WHERE id = 'parent'",
+        [],
+    )
+    .unwrap();
+    let (_, minibot_hint) = store
+        .admission_hint_for_route(
+            "parent",
+            "coord:child:bot-fyi",
+            DeliveryPolicy::Passive,
+            false,
+            Route::Linked,
+        )
+        .unwrap();
+    assert!(!minibot_hint.contains("--mode passive"), "{minibot_hint}");
+    conn.execute(
+        "UPDATE sessions SET app = 'minicode' WHERE id = 'parent'",
+        [],
+    )
+    .unwrap();
 
     conn.execute("UPDATE sessions SET archived = 1 WHERE id = 'child'", [])
         .unwrap();

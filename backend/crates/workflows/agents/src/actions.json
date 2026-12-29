@@ -473,7 +473,7 @@
       }
     },
     "sessions.ask": {
-      "modes": ["own", "orchestrate"], "effectful": true, "summary": {"own":"Ask your attached parent. Continue independent work or yield for its answer.","orchestrate":"Ask your parent or an attached child. Continue independent work or yield for its answer."},
+      "modes": ["own", "orchestrate"], "effectful": true, "summary": {"own":"Ask your attached parent for a decision or missing input (wakes an eligible idle parent). Continue independent work or yield for its answer.","orchestrate":"Ask your parent or an attached child for a decision or missing input (wakes an eligible idle recipient). Continue independent work or yield for its answer."},
       "fields": {"sessionId":{"type":"string","modes":["orchestrate"],"description":"An attached child. Omit to ask your parent."},"prompt":{"type":"string","required":true,"description":"The question."}},
       "example": "minicode-cli sessions ask --to parent --prompt 'Which revision should I use?'", "returns": "questionId for the recipient to answer, deliveryId and sessionId."
     },
@@ -487,7 +487,7 @@
       "effectful": true,
       "fields": {
         "to": {"type":"string","modes":["own","orchestrate"],"description":"Attached recipient: parent or an attached child's session id."},
-        "mode": {"app":"minicode","type":"string","enum":["passive","queue","interrupt"],"modes":["own","orchestrate"],"description":"passive steers a running recipient or rides its next turn without waking an idle session (parent or child); for your attached child only, queue starts a separate follow-up after active work and interrupt replaces the active turn."},
+        "mode": {"app":"minicode","type":"string","enum":["passive","queue","interrupt"],"modes":["own","orchestrate"],"description":"Optional. Omit for standard wake-on-handoff (milestones, review/merge handoffs, blockers). passive is FYI-only when no action is needed (steers running, rides next turn without waking idle). For your attached child only, queue schedules a follow-up after active work and interrupt replaces the active turn."},
         "sessionId": {
           "description": "Session id.",
           "type": "string",
@@ -500,7 +500,7 @@
           "required": true
         }
       },
-      "summary": {"own":"Send to your attached parent with --to parent. Steers a running turn or starts an eligible idle turn; add --mode passive for a non-waking update while the parent is idle.","orchestrate":"Send to your parent or an attached child with --to. Steers a running turn or starts an eligible idle turn; add --mode passive to avoid waking an idle session. For your attached child, --mode queue schedules a separate follow-up and --mode interrupt replaces the active turn.","operator":"Send to a session with --to. Starts an idle session's next turn or steers its running turn. A paused queue waits for the user to resume."},
+      "summary": {"own":"Send to your attached parent with --to parent: steers a running parent or wakes an eligible idle parent. Standard choice for material mid-task milestones or handoffs awaiting review or merge; use sessions ask for a decision, and add --mode passive only for FYIs that need no action (your final turn outcome arrives automatically).","orchestrate":"Send to your parent or an attached child with --to: steers a running turn or wakes an eligible idle turn. Standard choice for material mid-task milestones or handoffs awaiting review or merge (use sessions ask for a decision; final turn outcomes arrive automatically). Add --mode passive only for FYIs that need no action; for your attached child, --mode queue schedules a follow-up and --mode interrupt replaces the active turn.","operator":"Send to a session with --to. Starts an idle session's next turn or steers its running turn. A paused queue waits for the user to resume."},
       "example": "minicode-cli sessions send --to <id> --prompt 'Also cover the empty case'",
       "minibot": {"summary":{"own":"Send to your attached parent with --to parent. Waits for the parent's next turn while it is idle.","orchestrate":"Send to your parent with --to parent, or steer a running child or start its next turn with --to <id>.","operator":"Send to a session with --to. Starts an idle session's next turn or steers its running turn. A paused queue waits for the user to resume."},"returns":{"own":"sessionId, deliveryId, requestId, deliveryState, deliveryReason and nextAction.","orchestrate":"Sending to parent returns sessionId, deliveryId, requestId, deliveryState, deliveryReason and nextAction. Sending to a child returns sessionId, submitted, steered and next.","operator":"sessionId, submitted, steered and next."}},
       "ownExample": "minicode-cli sessions send --to parent --prompt 'Found the missing input'",

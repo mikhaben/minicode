@@ -4,8 +4,8 @@ pub mod reports;
 
 use std::path::PathBuf;
 
-use minicode_protocol::HarnessId;
 use minicode_protocol::sessions::{AgentModeSetting, Session};
+use minicode_protocol::{AppId, HarnessId};
 use minicode_transcript::agent_app::{EnvironmentBlock, format_environment};
 
 pub const AGENT_CLI: &str = "minicode-cli";
@@ -135,11 +135,16 @@ pub struct AgentEndpoint {
     pub cli: AgentCli,
 }
 
-pub(crate) fn app_instructions(session: &Session, mode: Option<AgentModeSetting>) -> String {
+pub(crate) fn app_instructions(
+    session: &Session,
+    app: AppId,
+    mode: Option<AgentModeSetting>,
+) -> String {
     format_environment(&EnvironmentBlock {
         session_id: &session.id,
         parent: session.parent_session_id.as_deref(),
         cli: AgentMode::grant(mode).is_some(),
+        parent_wakes: app == AppId::MINICODE,
     })
 }
 
@@ -172,14 +177,20 @@ mod tests {
             "parentSessionId": "p1",
         }))
         .unwrap();
-        let first = app_instructions(&session, None);
+        let first = app_instructions(&session, AppId::MINICODE, None);
         session.title = "Renamed".into();
         session.cwd = "/work/app-worktree".into();
-        assert_eq!(app_instructions(&session, None), first);
+        assert_eq!(app_instructions(&session, AppId::MINICODE, None), first);
         for mode in [AgentModeSetting::Operator, AgentModeSetting::Off] {
-            assert_eq!(app_instructions(&session, Some(mode)), first);
+            assert_eq!(
+                app_instructions(&session, AppId::MINICODE, Some(mode)),
+                first
+            );
         }
         assert!(first.contains("Session p1 started you."), "{first}");
+        assert!(first.contains("wakes an idle parent"), "{first}");
+        let minibot = app_instructions(&session, AppId::new("minibot"), None);
+        assert!(!minibot.contains("wakes an idle parent"), "{minibot}");
     }
 
     #[test]

@@ -58,7 +58,11 @@ fn submitted(outcome: &AdmitOutcome) -> &TurnInput {
 #[test]
 fn the_first_turn_on_the_new_harness_carries_the_handoff_once() {
     let core = handed_to_codex(false);
-    let instructions = app_instructions(&core.sessions["s1"].value.session, None);
+    let instructions = app_instructions(
+        &core.sessions["s1"].value.session,
+        core.sessions["s1"].value.app,
+        None,
+    );
     let first = send(&core, "s1", "next", "Go on", 3_000);
     let input = submitted(&first);
     assert!(
