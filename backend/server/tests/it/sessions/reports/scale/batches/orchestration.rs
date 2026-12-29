@@ -151,7 +151,12 @@ async fn staggered_outcomes_cost_two_steers_and_one_turn() {
             completed(),
         ]);
         let gate = delayed.then(|| harness.gate_controls());
-        let engine = engine(Fixture::with_agents().await, harness).await;
+        let preparation = HoldMixedPreparation::new("s-0033");
+        let engine = if delayed {
+            preparing_engine(Fixture::with_agents().await, preparation.clone(), harness).await
+        } else {
+            engine(Fixture::with_agents().await, harness).await
+        };
         let parent = engine.create("parent").await;
         seed_children(&engine.fixture, &parent, 34).await;
         engine.send(&parent, "start", "Coordinate").await.unwrap();
@@ -180,9 +185,17 @@ async fn staggered_outcomes_cost_two_steers_and_one_turn() {
         if let Some(gate) = gate {
             gate.release();
             until_delivered(&engine, &parent, 34, |_| true).await;
+            tokio::time::timeout(WAIT, preparation.started.released())
+                .await
+                .unwrap();
         }
         let calls = engine.harness.calls();
-        assert_eq!(taken(&calls).len(), 2);
+        assert_eq!(
+            taken(&calls).len(),
+            2,
+            "delayed={delayed} after ledger delivery"
+        );
+        preparation.finish.release();
         done.release();
         let ended = until_delivered(&engine, &parent, 34, settled).await;
         assert_eq!(
