@@ -441,6 +441,31 @@ describe('undo send', () => {
     expect(world.called('sessions.cancel')).toEqual([]);
   });
 
+  test('releasing Undo after expiry does not send a second draft typed during the hold', async () => {
+    const world = await openChat();
+    await send('First message');
+    await flush(world);
+    await fireEvent.changeText(field(), 'Second draft');
+    expect(field()).toHaveDisplayValue('Second draft');
+    const undoButton = screen.getByRole('button', { name: 'Undo send' });
+    await fireEvent(undoButton, 'pressIn');
+    await flush(world, 2600);
+    const sendButton = screen.getByRole('button', { name: 'Send' });
+    expect(sendButton).not.toBe(undoButton);
+    await fireEvent.press(undoButton);
+    await flush(world);
+    expect(field()).toHaveDisplayValue('Second draft');
+    expect(world.called('sessions.send')).toHaveLength(1);
+    expect(world.called('sessions.steer')).toEqual([]);
+    expect(world.called('sessions.queue')).toEqual([]);
+    expect(world.called('sessions.undoSend')).toEqual([]);
+    await fireEvent.press(sendButton);
+    await flush(world);
+    expect(world.called('sessions.steer').map(call => call.params)).toEqual([
+      expect.objectContaining({ text: 'Second draft' }),
+    ]);
+  });
+
   /** Lets Home's placement hold (`WORK_HOLD_MS`) pass, so its rows sit where their status puts them. */
   const placed = async () => { await act(async () => { jest.advanceTimersByTime(WORK_HOLD_MS); }); };
   /** Home's rows of the minicode project, in order, as their labels read. */

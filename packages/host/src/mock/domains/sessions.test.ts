@@ -388,6 +388,56 @@ it("a working session's row counts the latest turn's open subagent calls", () =>
   expect(sessionSummary(backgrounded(0)).backgroundAgents).toBeUndefined();
 });
 
+it("runningSubagents counts distinct running native agents, excludes waits, avoids double counting source calls, and preserves unlinked tools", () => {
+  const base = sessionFixtures("demo")[0];
+  const native = (id: string, patch: Partial<NonNullable<HostSession["session"]["nativeAgents"]>[number]> = {}): NonNullable<HostSession["session"]["nativeAgents"]>[number] => ({
+    id,
+    name: `Agent ${id}`,
+    sourceCallIds: ["call-1"],
+    profile: "stop_only",
+    availability: "addressable",
+    execution: { id: `exec-${id}`, state: "running", startedAt: 10 },
+    ...patch,
+  });
+  const make = (status: HostSession["status"], nativeAgents: NonNullable<HostSession["session"]["nativeAgents"]>, extraBlocks: KnownBlock[] = []): HostSession => ({
+    ...base,
+    status,
+    session: {
+      ...base.session,
+      blocks: [
+        { id: "u1", role: "user", text: "Fan out", startedAt: 5 },
+        { id: "t1", role: "tool", callId: "call-1", kind: "agent", title: "Spawn", status: "in_progress" },
+        ...extraBlocks,
+      ],
+      nativeAgents,
+    },
+  });
+
+  expect(sessionSummary(make("running", [native("na-1"), native("na-2")])).runningSubagents).toBe(2);
+  expect(sessionSummary(make("idle", [native("na-1"), native("na-2")])).runningSubagents).toBe(2);
+  expect(sessionSummary(make("running", [
+    native("na-1"),
+    native("na-2", { interactions: [{ requestId: "req-1", executionId: "exec-na-2", kind: "approval", title: "Approve" }] }),
+  ])).runningSubagents).toBe(1);
+  expect(sessionSummary(make("running", [
+    native("na-1", { execution: { id: "exec-1", state: "waiting" } }),
+  ])).runningSubagents).toBeUndefined();
+  expect(sessionSummary(make("running", [
+    native("na-1", { availability: "process_gone" }),
+  ])).runningSubagents).toBeUndefined();
+  expect(sessionSummary(make("running", [
+    native("na-1", { execution: { id: "exec-1", state: "settled" } }),
+  ])).runningSubagents).toBeUndefined();
+  expect(sessionSummary(make("running", [
+    native("na-1"),
+  ], [
+    { id: "t2", role: "tool", callId: "call-2", kind: "task", title: "Task: audit", status: "in_progress" },
+  ])).runningSubagents).toBe(2);
+  expect(sessionSummary(make("idle", [
+    native("na-detached", { sourceCallIds: [] }),
+  ])).runningSubagents).toBe(1);
+});
+
 // Backend c0aed739: a session cursor is base64url of `[2,"<sessionId>",<revision>]`. Defects: the
 // mock hands out the unversioned cursor, or resumes an unversioned, other-version or malformed one
 // with `unchanged` or a delta instead of a snapshot, or stops resuming its own cursors.

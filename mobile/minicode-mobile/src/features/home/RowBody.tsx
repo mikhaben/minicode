@@ -50,6 +50,9 @@ export function rowIndicator(session: SessionRow, status: SessionRowStatus, agen
   if (status === 'failed' && !(session.runningSubagents ?? 0)) {
     return { kind: 'failed', label: 'Failed' };
   }
+  if (status === 'sending' && !(session.runningSubagents ?? 0)) {
+    return { kind: 'sending', label: 'Sending' };
+  }
   const indicator = sessionRowIndicator(status, agentsRunning + (session.runningSubagents ?? 0), session);
   return indicator.kind === 'time' ? indicator : { ...indicator, label: withoutTrailingDots(indicator.label) };
 }

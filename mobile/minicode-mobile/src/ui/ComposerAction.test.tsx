@@ -54,6 +54,35 @@ test('renders the native ComposerAction view directly with normalized hitSlop, p
   expect(StyleSheet.flatten(disabledButton.props.style)).toEqual({ width: 34 });
 });
 
+test('passes actionKey to the native view and ignores a stale native press from an earlier action', async () => {
+  const onPress = jest.fn();
+  const view = await render(renderComposerAction({
+    accessibilityLabel: 'Undo send',
+    actionKey: 'undo:cmd-1',
+    onPress,
+  }));
+  expect(screen.getByTestId('native-composer-action').props.actionKey).toBe('undo:cmd-1');
+
+  await view.rerender(renderComposerAction({
+    accessibilityLabel: 'Send',
+    actionKey: 'send',
+    onPress,
+  }));
+  const sendButton = screen.getByTestId('native-composer-action');
+  expect(sendButton.props.actionKey).toBe('send');
+
+  await act(async () => {
+    sendButton.props.onActionPress({ nativeEvent: { actionKey: 'undo:cmd-1' } });
+  });
+  expect(onPress).not.toHaveBeenCalled();
+
+  await act(async () => {
+    sendButton.props.onActionPress({ nativeEvent: { actionKey: 'send' } });
+  });
+  expect(onPress).toHaveBeenCalledTimes(1);
+  expect(onPress).toHaveBeenLastCalledWith('send');
+});
+
 test('normalizeHitSlop expands numeric, partial and undefined values', () => {
   expect(normalizeHitSlop(undefined)).toEqual({ top: 0, right: 0, bottom: 0, left: 0 });
   expect(normalizeHitSlop(6)).toEqual({ top: 6, right: 6, bottom: 6, left: 6 });

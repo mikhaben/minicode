@@ -38,18 +38,33 @@ function sessionAttention(session: HostSession["session"], blocks: KnownBlock[])
   return { kind: "question", title: preview((title ?? "").trim()) };
 }
 const OPEN_TOOL = new Set(["pending", "in_progress", "running"]);
-/** The daemon's `turns.rs::running_subagents`: the latest turn's open subagent calls while the session works. */
 function runningSubagents(value: HostSession, blocks: KnownBlock[]): number {
-  if (value.status !== "running" && !value.session.backgroundTasks?.length) return 0;
+  const seenNative = new Set<string>();
+  const claimedCalls = new Set<string>();
+  let count = 0;
+  for (const agent of value.session.nativeAgents ?? []) {
+    for (const callId of agent.sourceCallIds ?? []) claimedCalls.add(callId);
+    if (seenNative.has(agent.id)) continue;
+    seenNative.add(agent.id);
+    const waiting = (agent.interactions ?? []).some(interaction => interaction.kind === "approval" || interaction.kind === "question");
+    const running = agent.availability === "addressable" && !waiting && (agent.execution?.state === "starting" || agent.execution?.state === "running");
+    if (running) count++;
+  }
+  const working = value.status === "running" || !!value.session.backgroundTasks?.length;
   let start = 0;
   blocks.forEach((block, index) => { if (block.role === "user" && !block.draft && block.startedAt != null) start = index; });
-  return blocks.slice(start).filter((block) => {
-    if (block.role !== "tool" || (block.approval && !block.approval.decided)) return false;
+  for (let index = 0; index < blocks.length; index++) {
+    const block = blocks[index]!;
+    if (block.role !== "tool" || (block.approval && !block.approval.decided)) continue;
+    if (block.callId && claimedCalls.has(block.callId)) continue;
+    const inScope = (working && index >= start) || !!value.session.backgroundTasks?.includes(block.title);
+    if (!inScope) continue;
     const kind = block.kind?.trim().toLowerCase() ?? "";
     const delegates = !!block.agentRun || ["agent", "task", "subagent"].includes(kind) ||
       ((kind === "" || kind === "other") && /^(agent|task|subagent)\b/i.test(block.title.trim()));
-    return delegates && (block.streaming || OPEN_TOOL.has(block.status?.toLowerCase() ?? ""));
-  }).length;
+    if (delegates && (block.streaming || OPEN_TOOL.has(block.status?.toLowerCase() ?? ""))) count++;
+  }
+  return count;
 }
 /** BE protocol: the app's own `mascot` attribute, else the agents module's. */
 export function sessionMascot(value: Pick<HostSession, "attributes">): string | undefined {

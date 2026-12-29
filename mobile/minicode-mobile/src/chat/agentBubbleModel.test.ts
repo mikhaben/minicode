@@ -1,4 +1,6 @@
-import { agentsPill, anchorPoint, blockTransform, bubbleFrame, bubbleRowOverDock, clearBesideBubbles, nearestAnchor, orbitLight, orbitSegments, stadiumPoint, type BubbleFrame, type ChatLines } from './agentBubbleModel';
+import { builtinRunsOf } from '@minicode/core';
+import type { HostSession, NativeAgent } from '@minicode/protocol';
+import { agentsPill, anchorPoint, blockTransform, bubbleFrame, bubbleRowOverDock, clearBesideBubbles, crewOf, nearestAnchor, orbitLight, orbitSegments, stadiumPoint, type BubbleFrame, type ChatLines } from './agentBubbleModel';
 
 type Status = 'idle' | 'running';
 const agent = (id: string, updatedAt: number, status: Status = 'idle', needsInput = false) => ({ id, updatedAt, createdAt: 0, status, needsInput });
@@ -29,6 +31,65 @@ test("background commands, background subagents and sending children count as wo
     { ...agent('bg-0', 1), backgroundTasks: 0 },
     { ...agent('bg-1', 2), backgroundTasks: 0 },
   ])).toEqual({ tone: 'quiet', count: 2 });
+});
+
+test('crewOf counts distinct running native agents, excludes waiting ones, and preserves unlinked tool runs', () => {
+  const native = (id: string, patch: Partial<NativeAgent> = {}): NativeAgent => ({
+    id,
+    name: `Agent ${id}`,
+    sourceCallIds: ['call-1'],
+    profile: 'stop_only',
+    availability: 'addressable',
+    execution: { id: `exec-${id}`, state: 'running', startedAt: 10 },
+    ...patch,
+  });
+  const session = (status: HostSession['status'], nativeAgents: NativeAgent[], extraBlocks: NonNullable<HostSession['session']['blocks']> = []): HostSession => ({
+    app: 'minicode',
+    projectId: 'p1',
+    revision: 1,
+    status,
+    createdAt: 1,
+    updatedAt: 20,
+    session: {
+      id: 's1',
+      cwd: '/repo',
+      harness: 'codex',
+      model: 'gpt-5',
+      modelSettings: {},
+      runtimeMode: 'supervised',
+      title: 'Parent',
+      blocks: [
+        { id: 'u1', role: 'user', text: 'Fan out', startedAt: 5 },
+        { id: 't1', role: 'tool', callId: 'call-1', kind: 'agent', title: 'Spawn', status: 'in_progress' },
+        ...extraBlocks,
+      ],
+      nativeAgents,
+    },
+  });
+
+  const twoRunningIdleParent = builtinRunsOf(session('idle', [native('na-1'), native('na-2')]));
+  expect(agentsPill(crewOf([], twoRunningIdleParent))).toEqual({ tone: 'working', count: 2 });
+
+  const oneRunningOneApproval = builtinRunsOf(session('running', [
+    native('na-1'),
+    native('na-2', { interactions: [{ requestId: 'req-1', executionId: 'exec-na-2', kind: 'approval', title: 'Run shell' }] }),
+  ]));
+  expect(agentsPill(crewOf([], oneRunningOneApproval))).toEqual({ tone: 'working', count: 1 });
+
+  const onlyWaiting = builtinRunsOf(session('running', [
+    native('na-2', { interactions: [{ requestId: 'req-1', executionId: 'exec-na-2', kind: 'approval', title: 'Run shell' }] }),
+  ]));
+  expect(agentsPill(crewOf([], onlyWaiting))).toEqual({ tone: 'needs', count: 1 });
+
+  const waitingStateOnly = builtinRunsOf(session('running', [
+    native('na-3', { execution: { id: 'exec-3', state: 'waiting', startedAt: 10 } }),
+  ]));
+  expect(agentsPill(crewOf([], waitingStateOnly))).toEqual({ tone: 'needs', count: 1 });
+
+  const unlinkedToolOnly = builtinRunsOf(session('running', [], [
+    { id: 't2', role: 'tool', callId: 'call-2', kind: 'task', title: 'Task: audit', status: 'in_progress' },
+  ]));
+  expect(agentsPill(crewOf([], unlinkedToolOnly))).toEqual({ tone: 'working', count: 2 });
 });
 
 // The desktop's glass_pill.rs tests. Defects: the light shows outside its 55-90 % window, peaks
