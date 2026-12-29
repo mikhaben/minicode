@@ -454,7 +454,9 @@ impl AgentStore<'_> {
                         .iter()
                         .map(|watch| watch.watcher_id.clone())
                         .collect();
-                    if let Some(parent) = self.creation(child)?.and_then(|c| c.parent_id) {
+                    if let Some(parent) = self.creation(child)?.and_then(|c| c.parent_id)
+                        && !watchers.contains(&parent)
+                    {
                         watchers.push(parent);
                     }
                     for watcher in watchers {
@@ -477,12 +479,9 @@ impl AgentStore<'_> {
         }
         let desc_set: HashSet<String> = live.into_iter().collect();
         for child in &desc_set {
-            if self.has_waking_queued_report(child)? {
-                return Ok(ChildrenStatus::Unsettled);
-            }
-        }
-        for batch in self.batches(&[BatchState::Pending, BatchState::Claimed])? {
-            if desc_set.contains(&batch.watcher_id) && !batch.passive && self.routes(&batch)? {
+            if self.has_waking_queued_report(child)?
+                || self.has_own_pending_routable_batch(child)?
+            {
                 return Ok(ChildrenStatus::Unsettled);
             }
         }
@@ -502,8 +501,8 @@ impl AgentStore<'_> {
     }
 
     pub(super) fn has_own_pending_routable_batch(&self, id: &str) -> Result<bool, rusqlite::Error> {
-        for batch in self.batches(&[BatchState::Pending, BatchState::Claimed])? {
-            if batch.watcher_id == id && !batch.passive && self.routes(&batch)? {
+        for batch in self.batches_for_watcher(id, &[BatchState::Pending, BatchState::Claimed])? {
+            if !batch.passive && self.routes(&batch)? {
                 return Ok(true);
             }
         }
@@ -530,8 +529,8 @@ impl AgentStore<'_> {
         if found != OwnWakeKind::None {
             return Ok(found);
         }
-        for batch in self.batches(&[BatchState::Pending, BatchState::Claimed])? {
-            if batch.watcher_id == id && !batch.passive && self.routes(&batch)? {
+        for batch in self.batches_for_watcher(id, &[BatchState::Pending, BatchState::Claimed])? {
+            if !batch.passive && self.routes(&batch)? {
                 if batch.kind == BatchKind::Assignment {
                     return Ok(OwnWakeKind::Assignment);
                 }

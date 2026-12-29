@@ -81,12 +81,11 @@ impl<'t> AgentStore<'t> {
         exchange: &str,
     ) -> Result<Vec<AgentMessage>, rusqlite::Error> {
         let mut folded = Vec::new();
-        for batch in self.batches(&[BatchState::Held, BatchState::Pending])? {
+        for batch in self.batches_for_target(id, &[BatchState::Held, BatchState::Pending])? {
             let message = batch
                 .report()
                 .filter(|message| message.kind == AgentMessageKind::Notice);
             if batch.kind != BatchKind::Notice
-                || batch.target_id != id
                 || batch.watcher_id != watcher
                 || batch.anchor_id.as_deref() != Some(exchange)
             {
@@ -328,9 +327,8 @@ impl<'t> AgentStore<'t> {
             boundary.as_deref().unwrap_or_default()
         );
         let mut from = change.from.clone();
-        for batch in self.batches(&[BatchState::Pending])? {
+        for batch in self.batches_for_target(id, &[BatchState::Pending])? {
             if batch.kind != BatchKind::Notice
-                || batch.target_id != id
                 || batch.watcher_id != watcher
                 || batch.anchor_id.as_deref() != Some(anchor.as_str())
             {

@@ -515,3 +515,33 @@ fn team_commands_and_start_flag_are_minicode_only_and_excluded_from_operator() {
     coerce("team.update", &mut update);
     validate_agent_input(AgentMode::Own, MINICODE, "team.update", &update).unwrap();
 }
+
+#[test]
+fn minicode_parent_send_help_makes_wake_standard_and_passive_fyi_only() {
+    for mode in [AgentMode::Own, AgentMode::Orchestrate] {
+        let help = command_help(mode, MINICODE, "sessions.send").unwrap();
+        let does = help["does"].as_str().unwrap();
+        let mode_help = help["fields"]["--mode"].as_str().unwrap();
+        assert!(
+            does.contains("milestone") && does.contains("review"),
+            "{mode:?} does: {does}"
+        );
+        assert!(
+            does.contains("sessions ask") && does.contains("outcome"),
+            "{mode:?} does: {does}"
+        );
+        assert!(
+            does.contains("--mode passive") && does.contains("FYI"),
+            "{mode:?} does: {does}"
+        );
+        assert!(
+            mode_help.contains("FYI") && mode_help.contains("Omit --mode"),
+            "{mode:?} --mode: {mode_help}"
+        );
+
+        let minibot_help = command_help(mode, MINIBOT_APP, "sessions.send").unwrap();
+        let minibot_does = minibot_help["does"].as_str().unwrap();
+        assert!(!minibot_does.contains("--mode passive"), "{minibot_does}");
+        assert!(minibot_help["fields"].get("--mode").is_none());
+    }
+}

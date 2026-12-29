@@ -507,3 +507,182 @@ async fn paused_and_quota_status_survive_restart_and_legacy_grants_stay_scoped()
     let _ = SessionsUsageLimitUpdate::NAME;
     release(&flow, "agents.leaf_work");
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn child_passive_send_leaves_idle_parent_asleep_until_default_send_wakes_it() {
+    let flow = Flow::with_fake(
+        Fake::claude(&[
+            "agents/parent-reports.jsonl",
+            "agents/coordination-leaf.jsonl",
+        ])
+        .with_catalog("claude/22-catalog.jsonl"),
+        &[("MINICODE_TEST_PAUSE", "agents.parent_turn,agents.leaf_work")],
+    );
+    let client = flow.daemon.connect_desktop(None).await;
+    let project = flow.open_project(&client).await;
+    let parent = create(&client, "parent", &project).await;
+    let mut parent_feed = Follower::new(&client, &parent).await;
+    send(&client, "begin", &parent, "Coordinate the review")
+        .await
+        .unwrap();
+    reached(&flow, "agents.parent_turn");
+    let captain = flow.fake.starts()[0].env.clone();
+
+    let started = cli_ok(
+        &flow,
+        &captain,
+        "sessions.start",
+        json!({"prompt": "Build two wizards"}),
+        Some("start"),
+    )
+    .await;
+    let child = started["sessionId"].as_str().unwrap();
+    reached(&flow, "agents.leaf_work");
+    let child_start = flow
+        .fake
+        .starts()
+        .into_iter()
+        .find(|s| {
+            s.args
+                .iter()
+                .any(|arg| arg.contains(&format!("session=\"{child}\"")))
+        })
+        .expect("child start");
+    let child_env_block = child_start
+        .args
+        .iter()
+        .find(|arg| arg.starts_with("<minicode kind=\"environment\""))
+        .expect("child environment block");
+    assert!(
+        child_env_block.contains("sessions send --to parent")
+            && child_env_block.contains("wakes an idle parent"),
+        "{child_env_block}"
+    );
+    let leaf = child_start.env;
+
+    release(&flow, "agents.parent_turn");
+    parent_feed
+        .until("parent settled before child reports", |v| {
+            idle(v) && super::super::texts(v, "assistant") == ["Started a reviewer."]
+        })
+        .await;
+    let turns_before = parent_feed
+        .value
+        .session
+        .blocks
+        .iter()
+        .filter(|b| matches!(&***b, Block::User(u) if u.turn.is_some()))
+        .count();
+
+    let passive = cli_ok(
+        &flow,
+        &leaf,
+        "sessions.send",
+        json!({"to": "parent", "mode": "passive", "prompt": "FYI: started wizard 2"}),
+        Some("passive-fyi"),
+    )
+    .await;
+    assert_eq!(
+        passive["deliveryReason"], "passive_waiting_for_next_turn",
+        "{passive}"
+    );
+    let passive_next = passive["nextAction"].as_str().unwrap();
+    assert!(
+        passive_next.contains("will not be woken") && passive_next.contains("--mode passive"),
+        "{passive_next}"
+    );
+    let passive_id = passive["deliveryId"].as_str().unwrap();
+
+    let waiting_parent = parent_feed
+        .until("passive update appears pending on idle parent", |v| {
+            idle(v)
+                && v.session.pending_agent_messages.iter().any(|m| {
+                    m.delivery_id.as_deref() == Some(passive_id)
+                        && m.policy == Some(minicode_protocol::sessions::DeliveryPolicy::Passive)
+                })
+        })
+        .await;
+    assert_eq!(
+        waiting_parent
+            .session
+            .blocks
+            .iter()
+            .filter(|b| matches!(&***b, Block::User(u) if u.turn.is_some()))
+            .count(),
+        turns_before
+    );
+    let passive_status = cli_ok(
+        &flow,
+        &leaf,
+        "deliveries.get",
+        json!({"id": passive_id}),
+        None,
+    )
+    .await;
+    assert_eq!(passive_status["deliveryState"], "stored");
+    assert_eq!(passive_status["reason"], "passive_waiting_for_next_turn");
+    assert!(
+        passive_status["nextAction"]
+            .as_str()
+            .unwrap()
+            .contains("will not be woken"),
+        "{passive_status}"
+    );
+
+    let milestone = cli_ok(
+        &flow,
+        &leaf,
+        "sessions.send",
+        json!({"to": "parent", "prompt": "Wizard 1 ready for review"}),
+        Some("milestone-1"),
+    )
+    .await;
+    assert_eq!(
+        milestone["deliveryReason"], "pending_delivery",
+        "{milestone}"
+    );
+    assert!(
+        milestone["nextAction"]
+            .as_str()
+            .unwrap()
+            .contains("wake the idle recipient"),
+        "{milestone}"
+    );
+    let milestone_id = milestone["deliveryId"].as_str().unwrap();
+
+    let woken = parent_feed
+        .until(
+            "default send wakes idle parent mid-task and delivers both updates",
+            |v| {
+                idle(v)
+                    && agent_blocks(v).iter().any(|u| {
+                        u.agent_messages
+                            .iter()
+                            .any(|m| m.delivery_id.as_deref() == Some(milestone_id))
+                    })
+            },
+        )
+        .await;
+    let blocks = agent_blocks(woken);
+    let delivered_ids: Vec<&str> = blocks
+        .iter()
+        .flat_map(|u| &u.agent_messages)
+        .filter_map(|m| m.delivery_id.as_deref())
+        .collect();
+    assert!(
+        delivered_ids.contains(&passive_id) && delivered_ids.contains(&milestone_id),
+        "{delivered_ids:?}"
+    );
+    assert!(woken.session.pending_agent_messages.is_empty());
+
+    release(&flow, "agents.leaf_work");
+    parent_feed
+        .until("final outcome arrives automatically", |v| {
+            idle(v)
+                && agent_blocks(v)
+                    .iter()
+                    .flat_map(|u| &u.agent_messages)
+                    .any(|m| m.from == child && m.kind == AgentMessageKind::Outcome)
+        })
+        .await;
+}

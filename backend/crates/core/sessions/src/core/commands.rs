@@ -117,8 +117,14 @@ impl SessionCore {
         self.check_safe_input_command(&command).await?;
         self.check_selection(&mut command).await?;
         self.check_reset(&mut command);
-        if let ParsedCommand::Send(send) = &mut command {
-            self.prepare_queued_reports(send, &mut ctx).await?;
+        let queued_text = match &mut command {
+            ParsedCommand::Send(send) => Some((&send.session_id, &mut send.text)),
+            ParsedCommand::Steer(steer) => Some((&steer.session_id, &mut steer.text)),
+            _ => None,
+        };
+        if let Some((session_id, text)) = queued_text {
+            self.prepare_queued_reports(session_id, text, &mut ctx)
+                .await?;
         }
         let steered = match &command {
             ParsedCommand::QueueSteer(entry) | ParsedCommand::QueueForceSteer(entry) => self

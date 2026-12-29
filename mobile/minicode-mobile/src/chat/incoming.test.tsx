@@ -558,6 +558,10 @@ test('pending agent packets show truthful state alongside sender and clear once 
     version: 1, kind: 'notice', coordination: 'finding', policy: 'passive',
     from: 'agent-token-fixer', to: 'agent-parent', deliveryId: 'passive-1', body: 'Passive report.',
   };
+  const queuedPassive: AgentMessage = {
+    version: 1, kind: 'notice', coordination: 'finding', policy: 'passive',
+    from: 'agent-token-fixer', to: 'agent-parent', deliveryId: 'passive-queued-1', body: 'Queued passive report.',
+  };
   const queuedNext: AgentMessage = {
     version: 1, kind: 'message', coordination: 'finding',
     from: 'agent-token-fixer', to: 'agent-parent', deliveryId: 'queued-1', body: 'Queued for later.',
@@ -581,6 +585,7 @@ test('pending agent packets show truthful state alongside sender and clear once 
       queueStatus: 'active',
       queuedMessages: [
         { id: 'q-next', text: 'raw', followUp: 'queue', agentMessages: [queuedNext] },
+        { id: 'q-passive', text: 'raw', followUp: 'queue', agentMessages: [queuedPassive] },
         { id: 'q-steer', text: 'raw', followUp: 'steer', agentMessages: [steering] },
       ],
       pendingAgentMessages: [passive],
@@ -589,7 +594,8 @@ test('pending agent packets show truthful state alongside sender and clear once 
   const world = await launchChat({ 'agent-parent': () => runningState }, { scenario: 'agents' });
   await world.openChat('agent-parent', 'project-atlas');
 
-  expect(within(transcript().getByTestId('agent-message:passive-1')).getByText('Queued for next turn')).toBeOnTheScreen();
+  expect(within(transcript().getByTestId('agent-message:passive-1')).getByText('Passive · next turn')).toBeOnTheScreen();
+  expect(within(transcript().getByTestId('agent-message:passive-queued-1')).getByText('Passive · next turn')).toBeOnTheScreen();
   expect(within(transcript().getByTestId('agent-message:queued-1')).getByText('Queued for next turn')).toBeOnTheScreen();
   expect(within(transcript().getByTestId('agent-message:steer-1')).getByText('Awaiting acceptance')).toBeOnTheScreen();
 
@@ -610,7 +616,7 @@ test('pending agent packets show truthful state alongside sender and clear once 
   await settle(world.scheduler);
 
   expect(within(transcript().getByTestId('agent-message:paused-1')).getByText('Paused')).toBeOnTheScreen();
-  expect(within(transcript().getByTestId('agent-message:passive-1')).getByText('Queued for next turn')).toBeOnTheScreen();
+  expect(within(transcript().getByTestId('agent-message:passive-1')).getByText('Passive · next turn')).toBeOnTheScreen();
 
   const acceptedState: HostSession = {
     ...pausedState,
@@ -631,7 +637,7 @@ test('pending agent packets show truthful state alongside sender and clear once 
 
   const acceptedRow = transcript().getByTestId('agent-message:passive-1');
   expect(within(acceptedRow).queryByTestId('pending-agent-status')).toBeNull();
-  expect(within(acceptedRow).queryByText('Queued for next turn')).toBeNull();
+  expect(within(acceptedRow).queryByText('Passive · next turn')).toBeNull();
 });
 
 test('an unacknowledged block yields to a queued uncertain copy and to a later accepted duplicate', async () => {

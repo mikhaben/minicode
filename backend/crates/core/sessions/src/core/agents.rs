@@ -731,6 +731,7 @@ fn no_ledger() -> SessionError {
 pub(crate) struct TurnContext {
     pub run_id: String,
     pub reports: Vec<ClaimedReport>,
+    pub text: String,
 }
 
 const SPLIT_REPORT_PREFIX: &str = "report-split:";
@@ -823,7 +824,11 @@ impl SessionCore {
         self.runtime
             .entry(session_id.to_owned())
             .or_default()
-            .context = Some(TurnContext { run_id, reports });
+            .context = Some(TurnContext {
+            run_id,
+            reports,
+            text: String::new(),
+        });
         effects
     }
 
@@ -852,7 +857,7 @@ impl SessionCore {
             actor: messages
                 .first()
                 .map(|message| Box::new(Actor::agent(&message.from))),
-            text: delivery_text(&messages),
+            text: context.text,
             agent_messages: messages,
             dispatched_at: Some(now),
             accepted_at: certain.then_some(now),

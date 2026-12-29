@@ -36,7 +36,7 @@ impl Handoff {
     }
 }
 
-fn taken(calls: &[Call]) -> Vec<&str> {
+pub(super) fn taken(calls: &[Call]) -> Vec<&str> {
     calls
         .iter()
         .filter_map(|call| match call {
@@ -98,7 +98,7 @@ async fn the_users_turn_after_stop_all_takes_the_held_reports_and_later_ones_whi
         let done = Gate::default();
         let mut root_script = handoff.ready();
         root_script.push(submit());
-        root_script.extend((0..3).map(|_| handoff.takes()));
+        root_script.extend((0..2).map(|_| handoff.takes()));
         root_script.extend([ScriptStep::Wait(done.clone()), completed()]);
         let harness = handoff.harness().then(worker_script()).then(root_script);
         let engine = engine(Fixture::with_agents().await, harness).await;
@@ -131,7 +131,7 @@ async fn the_users_turn_after_stop_all_takes_the_held_reports_and_later_ones_whi
             .await;
         barrier(&engine).await;
         assert_eq!(requests(&ended).len(), 4);
-        assert_eq!(taken(&engine.harness.calls()).len(), 3);
+        assert_eq!(taken(&engine.harness.calls()).len(), 2);
         engine.stop().await;
     }
 }
@@ -141,9 +141,12 @@ async fn reports_a_second_stop_held_back_reach_the_next_turn_once() {
     for resumes in [false, true] {
         let done = Gate::default();
         let mut root_script = stopped_turn();
-        root_script.extend([submit()]);
-        root_script.extend((0..2).map(|_| Handoff::Steer.takes()));
-        root_script.extend([ScriptStep::Wait(done.clone()), completed()]);
+        root_script.extend([
+            submit(),
+            Handoff::Steer.takes(),
+            ScriptStep::Wait(done.clone()),
+            completed(),
+        ]);
         let harness = Handoff::Steer
             .harness()
             .then(worker_script())
@@ -173,7 +176,14 @@ async fn reports_a_second_stop_held_back_reach_the_next_turn_once() {
         barrier(&engine).await;
         assert_eq!(stopped.session.queue_status, Some(QueueStatus::Paused));
         assert_eq!(stopped.session.queue_pause, Some(QueuePause::Stopped));
-        assert_eq!(stopped.session.queued_messages.len(), 2);
+        let held: Vec<_> = stopped
+            .session
+            .queued_messages
+            .iter()
+            .flat_map(|entry| &entry.agent_messages)
+            .filter_map(|message| message.request_id.as_deref())
+            .collect();
+        assert_eq!(held, ["stopped", "first", "second"]);
         assert!(requests(&stopped).is_empty());
         assert!(taken(&engine.harness.calls()).is_empty());
 
@@ -203,7 +213,7 @@ async fn reports_a_second_stop_held_back_reach_the_next_turn_once() {
             .await;
         barrier(&engine).await;
         let calls = engine.harness.calls();
-        assert_eq!(taken(&calls).len(), 2);
+        assert_eq!(taken(&calls).len(), 1);
         let last = if resumes { CONTINUE_PROMPT } else { "Now go" };
         assert_eq!(submits(&calls).last().unwrap().text, last);
         engine.stop().await;
@@ -226,8 +236,12 @@ async fn a_stop_between_two_reports_keeps_the_second_for_the_next_turn() {
         completed(),
     ]);
     let fixture = Fixture::with_agents().await;
-    let queue = ["first", "second"]
-        .map(|id| queued(id, Some(report(id, AgentMessageKind::Message, false))));
+    let queue = ["first", "second"].map(|id| {
+        queued(
+            id,
+            Some(own_packet(report(id, AgentMessageKind::Message, false))),
+        )
+    });
     save_paused(
         &fixture,
         "root",
@@ -280,6 +294,8 @@ async fn a_stop_between_two_reports_keeps_the_second_for_the_next_turn() {
     let given = taken(&calls);
     assert_eq!(given.len(), 2);
     assert!(given[1].contains("deliveryId=\"second\""));
+    assert!(given[0].ends_with(MORE_PENDING), "{}", tail(given[0]));
+    assert!(given[1].ends_with(BATCH_ENDS), "{}", tail(given[1]));
     engine.stop().await;
 }
 
@@ -298,7 +314,6 @@ async fn held_reports_reach_the_users_first_turn_after_a_restart() {
         Handoff::Steer.harness().then(vec![
             submit(),
             Handoff::Steer.takes(),
-            Handoff::Steer.takes(),
             ScriptStep::Wait(done.clone()),
             completed(),
         ]),
@@ -315,11 +330,15 @@ async fn held_reports_reach_the_users_first_turn_after_a_restart() {
     assert!(running.session.busy);
     assert!(running.session.queued_messages.is_empty());
     again
-        .calls_until("the harness was handed both entries", |calls| {
-            taken(calls).len() == 2
+        .calls_until("the harness was handed both reports", |calls| {
+            taken(calls).len() == 1
         })
         .await;
     done.release();
+    again
+        .until(&root, "the turn ended", |value| !value.session.busy)
+        .await;
+    assert_eq!(taken(&again.harness.calls()).len(), 1);
     again.stop().await;
 }
 
@@ -352,6 +371,13 @@ fn report(id: &str, kind: AgentMessageKind, passive: bool) -> AgentMessage {
         }),
         body: format!("Body of {id}."),
         ..AgentMessage::default()
+    }
+}
+
+fn own_packet(message: AgentMessage) -> AgentMessage {
+    AgentMessage {
+        body: format!("{}{}", message.body, "x".repeat(130_000)),
+        ..message
     }
 }
 
@@ -416,13 +442,13 @@ async fn a_send_after_its_undo_window_takes_a_mixed_backlog_in_order() {
             .flat_map(|entry| &entry.agent_messages)
             .filter_map(|message| message.delivery_id.clone())
             .collect();
-        let entries = queue.len();
+        let steers = 4;
         let fixture = Fixture::with_agents().await;
         save_paused(&fixture, "root", Some(QueuePause::Stopped), queue, vec![]).await;
         let done = Gate::default();
         let mut script = handoff.ready();
         script.push(submit());
-        script.extend((0..entries).map(|_| handoff.takes()));
+        script.extend((0..steers).map(|_| handoff.takes()));
         script.extend([ScriptStep::Wait(done.clone()), completed()]);
         let engine = engine(fixture, handoff.harness().then(script)).await;
         engine
@@ -446,12 +472,13 @@ async fn a_send_after_its_undo_window_takes_a_mixed_backlog_in_order() {
             .collect();
         assert_eq!(shown, order);
         let calls = engine
-            .calls_until("the harness was handed every entry", |calls| {
-                taken(calls).len() >= entries
+            .calls_until("the harness was handed every group", |calls| {
+                taken(calls).len() >= steers
             })
             .await;
         let given = taken(&calls);
-        assert_eq!(given.len(), entries);
+        assert_eq!(given.len(), steers);
+        assert!(given.iter().all(|text| !text.contains(PARTIAL)));
         let given = given.join("\n");
         let mut rest = given.as_str();
         for id in &order {
