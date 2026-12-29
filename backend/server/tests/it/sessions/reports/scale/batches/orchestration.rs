@@ -188,14 +188,18 @@ async fn staggered_outcomes_cost_two_steers_and_one_turn() {
             tokio::time::timeout(WAIT, preparation.started.released())
                 .await
                 .unwrap();
+            assert_eq!(
+                taken(&engine.harness.calls()).len(),
+                1,
+                "second steer still preparing"
+            );
+            preparation.finish.release();
         }
-        let calls = engine.harness.calls();
-        assert_eq!(
-            taken(&calls).len(),
-            2,
-            "delayed={delayed} after ledger delivery"
-        );
-        preparation.finish.release();
+        engine
+            .calls_until("second steer at harness", |calls| taken(calls).len() >= 2)
+            .await;
+        barrier(&engine).await;
+        assert_eq!(taken(&engine.harness.calls()).len(), 2, "delayed={delayed}");
         done.release();
         let ended = until_delivered(&engine, &parent, 34, settled).await;
         assert_eq!(
