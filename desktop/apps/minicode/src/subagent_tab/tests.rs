@@ -9,6 +9,56 @@ mod files;
 #[path = "question_upload_tests.rs"]
 mod question_upload;
 
+#[gpui::test]
+fn a_message_draft_clears_only_on_its_own_acceptance_without_an_edit(
+    cx: &mut gpui::TestAppContext,
+) {
+    let runtime = minicode_connection::runtime().expect("runtime");
+    let (tab, cx) = mounted(source(Some("n1"), "g1"), None, &runtime, cx);
+    for (state, operation, edit) in [
+        ("refused", "mine", false),
+        ("uncertain", "mine", false),
+        ("accepted", "other", false),
+        ("accepted", "mine", true),
+        ("accepted", "mine", false),
+    ] {
+        let snapshot = |admission: &str| {
+            let mut child = agent("n1", "direct_conversation");
+            child["lastOperation"] = json!({"operationId":operation,"admission":admission,"action":"start","actor":{"kind":"user"},"at":1,"reportedBy":"daemon"});
+            host(json!([child]))
+        };
+        tab.update(cx, |tab, cx| {
+            tab.message
+                .update(cx, |field, cx| field.set_text("Draft", cx));
+            tab.sent = Some(("mine".into(), tab.draft_revision));
+            tab.awaiting = Some(Awaiting {
+                operation_id: "mine".into(),
+                execution_id: Some("old".into()),
+            });
+        });
+        cx.update(|_, cx| seed(&tab, snapshot("requested"), cx));
+        if edit {
+            tab.update(cx, |tab, cx| {
+                tab.message
+                    .update(cx, |field, cx| field.insert_text("!", cx))
+            });
+            cx.run_until_parked();
+        }
+        let before = tab.read_with(cx, |tab, cx| tab.message.read(cx).text().to_owned());
+        assert!(!before.is_empty());
+        cx.update(|_, cx| seed(&tab, snapshot(state), cx));
+        let after = tab.read_with(cx, |tab, cx| tab.message.read(cx).text().to_owned());
+        assert_eq!(
+            after,
+            if state == "accepted" && operation == "mine" && !edit {
+                ""
+            } else {
+                &before
+            }
+        );
+    }
+}
+
 pub(crate) fn seed(tab: &Entity<SubagentTab>, value: HostSession, cx: &mut App) {
     tab.update(cx, |tab, cx| {
         tab._follow = Task::ready(());
