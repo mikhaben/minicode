@@ -103,14 +103,16 @@ async fn seed_pending_outcomes(fixture: &Fixture, parent: &str, count: usize, bo
         .unwrap();
 }
 
-async fn saved_deliveries(fixture: &Fixture, session: &str) -> i64 {
+async fn accepted_and_delivered(fixture: &Fixture, session: &str) -> (i64, i64) {
     let session = session.to_owned();
     minicode_sessions::store::SessionStore::read(&fixture.store, move |conn| {
         Ok(conn.query_row(
-            "SELECT coalesce(sum(json_array_length(body, '$.agentMessages')), 0) \
-             FROM session_blocks WHERE session_id = ?1",
+            "SELECT (SELECT count(*) FROM agent_batches \
+                     WHERE watcher_id = ?1 AND state = 'accepted'), \
+                    (SELECT coalesce(sum(json_array_length(body, '$.agentMessages')), 0) \
+                     FROM session_blocks WHERE session_id = ?1)",
             [&session],
-            |row| row.get(0),
+            |row| Ok((row.get(0)?, row.get(1)?)),
         )?)
     })
     .await
@@ -124,12 +126,12 @@ async fn until_delivered(
     done: impl Fn(&HostSession) -> bool,
 ) -> HostSession {
     let mut events = engine.events();
-    let mut delivered = 0;
+    let mut furthest = 0;
     let mut deadline = Instant::now() + WAIT;
     loop {
-        let saved = saved_deliveries(&engine.fixture, session).await;
-        if saved > delivered {
-            delivered = saved;
+        let (accepted, delivered) = accepted_and_delivered(&engine.fixture, session).await;
+        if accepted + delivered > furthest {
+            furthest = accepted + delivered;
             deadline = Instant::now() + WAIT;
         }
         if delivered >= total as i64
@@ -139,9 +141,11 @@ async fn until_delivered(
             return value;
         }
         assert!(
-            timeout_at(deadline, events.recv()).await.is_ok(),
-            "{session} stayed at {delivered} of {total} deliveries for {WAIT:?}"
+            Instant::now() < deadline,
+            "{session} accepted {accepted} reports from the ledger and delivered {delivered} of \
+             {total}; neither count grew for {WAIT:?}"
         );
+        let _ = timeout_at(deadline, events.recv()).await;
     }
 }
 
