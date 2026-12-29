@@ -337,6 +337,87 @@ use minicode_protocol::sessions::SessionsUsageLimitUpdate;
 use minicode_sessions::core::usage_resume::RECHECK;
 
 #[tokio::test]
+async fn pause_stop_all_alone_allows_a_new_explicit_quota_resume() {
+    let start_ms = 1_800_000_000_000;
+    let reset = start_ms + 600_000;
+    let clock = ManualClock::new(start_ms);
+    let harness = ScriptedHarness::new(vec![])
+        .then(vec![
+            submit(),
+            ScriptStep::Emit(HarnessSignal::Event(HarnessEvent::UsageLimited {
+                resets_at: Some(reset),
+                window: None,
+            })),
+            completed(),
+            submit(),
+            completed(),
+        ])
+        .then(stopped_turn());
+    let engine = boot(Fixture::with_agents().await, harness, clock.clock()).await;
+    let parent = engine.create("parent").await;
+    let child = attached(&engine, &parent, 1, "child").await;
+    engine.send(&parent, "start", "Coordinate").await.unwrap();
+    engine
+        .until(&parent, "limited", |v| {
+            !v.session.busy && v.session.usage_limit.is_some()
+        })
+        .await;
+    delegate(&engine, &parent, &child, "task", "Review").await;
+    engine
+        .calls_until("child running", |calls| submits(calls).len() == 2)
+        .await;
+    engine
+        .command(
+            "sessions.cancel",
+            "all",
+            json!({"sessionId":parent, "agents":true}),
+        )
+        .await
+        .unwrap();
+    engine
+        .until(&child, "child stopped", |s| !s.session.busy)
+        .await;
+    engine
+        .command(
+            SessionsUsageLimitUpdate::NAME,
+            "arm",
+            json!({"sessionId":parent,"resumeAtReset":true}),
+        )
+        .await
+        .unwrap();
+    barrier(&engine).await;
+    let roots = engine
+        .fixture
+        .rows("SELECT id FROM sessions WHERE json_extract(body,'$.stopHold.root')=id")
+        .await;
+    assert_eq!(roots, [vec![Some(parent.clone())]]);
+    tokio::time::pause();
+    clock.set_ms(reset + 60_000);
+    tokio::time::advance(RECHECK + Duration::from_millis(1)).await;
+    tokio::task::yield_now().await;
+    barrier(&engine).await;
+    tokio::time::resume();
+    let due = engine.fixture.find(&parent).await.unwrap();
+    assert!(
+        due.session.busy || due.session.usage_limit.is_none(),
+        "Stop all blocked a later explicit quota resume"
+    );
+    engine
+        .until(&parent, "automatic continuation", |s| {
+            !s.session.busy && s.session.usage_limit.is_none()
+        })
+        .await;
+    let calls = engine.harness.calls();
+    assert_eq!(submits(&calls).len(), 3);
+    assert!(
+        submits(&calls)[2]
+            .text
+            .contains("Continue from where you left off.")
+    );
+    engine.stop().await;
+}
+
+#[tokio::test]
 async fn pause_quota_reset_is_unspent_until_release_on_either_side_of_restart() {
     quota_reset(false).await;
 }
