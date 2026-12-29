@@ -14,7 +14,7 @@ use minicode_kernel::Clock;
 use minicode_kernel::error::{BackendError, ErrorCode};
 use minicode_monitor::MonitorModule;
 use minicode_protocol::backend::{BackendStatus, BackendStatusTopic, MachineStorage};
-use minicode_protocol::jobs::{JobBatteryState, JobsActiveState, JobsActiveTopic};
+use minicode_protocol::jobs::{Job, JobBatteryState, JobRole, JobsActiveState, JobsActiveTopic};
 use minicode_protocol::monitor::{MachineStats, MonitorStatsTopic};
 use minicode_protocol::remote::{Machine, MachineConnection};
 use minicode_protocol::{AppId, Topic};
@@ -122,8 +122,20 @@ impl DaemonMachines {
             jobs: jobs.as_ref(),
         });
         let jobs_view = jobs.as_ref().map(|state| {
-            let (own_running, other_running) = filter_jobs_for_session(&state.running, &allowed);
-            let (own_queued, other_queued) = filter_jobs_for_session(&state.queued, &allowed);
+            let local_running: Vec<Job> = state
+                .running
+                .iter()
+                .filter(|job| job.role != JobRole::Origin)
+                .cloned()
+                .collect();
+            let local_queued: Vec<Job> = state
+                .queued
+                .iter()
+                .filter(|job| job.role != JobRole::Origin)
+                .cloned()
+                .collect();
+            let (own_running, other_running) = filter_jobs_for_session(&local_running, &allowed);
+            let (own_queued, other_queued) = filter_jobs_for_session(&local_queued, &allowed);
             json!({
                 "slots": state.slots,
                 "paused": state.paused,
@@ -272,8 +284,20 @@ impl DaemonMachines {
             jobs: jobs.as_ref(),
         });
         let jobs_view = jobs.as_ref().map(|state| {
-            let (own_running, other_running) = filter_jobs_for_session(&state.running, &allowed);
-            let (own_queued, other_queued) = filter_jobs_for_session(&state.queued, &allowed);
+            let local_running: Vec<Job> = state
+                .running
+                .iter()
+                .filter(|job| job.role != JobRole::Origin)
+                .cloned()
+                .collect();
+            let local_queued: Vec<Job> = state
+                .queued
+                .iter()
+                .filter(|job| job.role != JobRole::Origin)
+                .cloned()
+                .collect();
+            let (own_running, other_running) = filter_jobs_for_session(&local_running, &allowed);
+            let (own_queued, other_queued) = filter_jobs_for_session(&local_queued, &allowed);
             json!({
                 "slots": state.slots,
                 "paused": state.paused,
@@ -342,8 +366,14 @@ impl AgentMachines for DaemonMachines {
                 "sshCommand": Value::Null,
                 "version": env!("CARGO_PKG_VERSION"),
                 "slots": value_or_unknown(local_jobs.as_ref().map(|s| s.slots)),
-                "runningCount": value_or_unknown(local_jobs.as_ref().map(|s| s.running.len() as u32 + s.other_apps_running)),
-                "queuedCount": value_or_unknown(local_jobs.as_ref().map(|s| s.queued.len() as u32 + s.other_apps_queued)),
+                "runningCount": value_or_unknown(local_jobs.as_ref().map(|s| {
+                    s.running.iter().filter(|j| j.role != JobRole::Origin).count() as u32
+                        + s.other_apps_running
+                })),
+                "queuedCount": value_or_unknown(local_jobs.as_ref().map(|s| {
+                    s.queued.iter().filter(|j| j.role != JobRole::Origin).count() as u32
+                        + s.other_apps_queued
+                })),
                 "acceptRemote": value_or_unknown(local_jobs.as_ref().map(|s| s.accept_remote)),
             })];
             let connected_links = self.remote.connected_links();
@@ -352,12 +382,14 @@ impl AgentMachines for DaemonMachines {
                     .iter()
                     .find(|link| link.environment_id == machine.environment_id);
                 let remote_jobs = match link {
-                    Some(link) => Self::read_remote_topic::<JobsActiveState>(
-                        link,
-                        JobsActiveTopic::NAME,
-                        json!({ "app": AppId::MINICODE }),
-                    )
-                    .await,
+                    Some(link) => {
+                        Self::read_remote_topic::<JobsActiveState>(
+                            link,
+                            JobsActiveTopic::NAME,
+                            json!({ "app": AppId::MINICODE }),
+                        )
+                        .await
+                    }
                     None => None,
                 };
                 entries.push(json!({
@@ -369,8 +401,14 @@ impl AgentMachines for DaemonMachines {
                     "sshCommand": ssh_command(&machine.ssh),
                     "version": value_or_unknown(machine.version.clone()),
                     "slots": value_or_unknown(remote_jobs.as_ref().map(|s| s.slots)),
-                    "runningCount": value_or_unknown(remote_jobs.as_ref().map(|s| s.running.len() as u32 + s.other_apps_running)),
-                    "queuedCount": value_or_unknown(remote_jobs.as_ref().map(|s| s.queued.len() as u32 + s.other_apps_queued)),
+                    "runningCount": value_or_unknown(remote_jobs.as_ref().map(|s| {
+                        s.running.iter().filter(|j| j.role != JobRole::Origin).count() as u32
+                            + s.other_apps_running
+                    })),
+                    "queuedCount": value_or_unknown(remote_jobs.as_ref().map(|s| {
+                        s.queued.iter().filter(|j| j.role != JobRole::Origin).count() as u32
+                            + s.other_apps_queued
+                    })),
                     "acceptRemote": value_or_unknown(remote_jobs.as_ref().map(|s| s.accept_remote)),
                 }));
             }

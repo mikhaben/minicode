@@ -551,6 +551,8 @@ pub enum JobFollowEvent {
         ahead: u32,
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         idle_machines: Vec<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        wait_reason: Option<String>,
     },
     Admitted,
     #[serde(rename_all = "camelCase")]

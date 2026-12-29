@@ -14,7 +14,9 @@ use minicode_jobs::{
 use minicode_kernel::error::{BackendError, ErrorCode};
 use minicode_kernel::{CommandId, SessionId};
 use minicode_platform::process::git::GitRunner;
-use minicode_protocol::jobs::{JOBS_CAPABILITY, JobOutcome, JobsActiveState, JobsActiveTopic};
+use minicode_protocol::jobs::{
+    JOBS_CAPABILITY, JobOutcome, JobRole, JobsActiveState, JobsActiveTopic,
+};
 use minicode_protocol::remote::Machine;
 use minicode_protocol::sessions::{
     Actor, AgentMessage, AgentMessageKind, AgentMessageStatus, JobSender, RuntimeMode,
@@ -313,8 +315,18 @@ fn is_machine_idle(state: &JobsActiveState) -> bool {
     {
         return false;
     }
-    let running = state.running.len() as u32 + state.other_apps_running;
-    let queued = state.queued.len() as u32 + state.other_apps_queued;
+    let running = state
+        .running
+        .iter()
+        .filter(|job| job.role != JobRole::Origin)
+        .count() as u32
+        + state.other_apps_running;
+    let queued = state
+        .queued
+        .iter()
+        .filter(|job| job.role != JobRole::Origin)
+        .count() as u32
+        + state.other_apps_queued;
     running < state.slots && queued == 0
 }
 
@@ -735,7 +747,25 @@ impl ResultDelivery for DaemonResultDelivery {
             match self.sessions.command(SessionsQueue::NAME, params, sent).await {
                 Ok(_) => Ok(()),
                 Err(error) if error.code == ErrorCode::NotFound => Ok(()),
-                Err(error) => Err(error),
+                Err(error)
+                    if matches!(
+                        error.reason.as_deref(),
+                        Some("session_archived" | "session_deleted" | "session_retiring")
+                    ) =>
+                {
+                    Ok(())
+                }
+                Err(error) => {
+                    if let Ok(latest) = self
+                        .sessions
+                        .summary_any_app(&SessionId(session_id.clone()))
+                        .await
+                        && latest.is_none_or(|summary| summary.archived)
+                    {
+                        return Ok(());
+                    }
+                    Err(error)
+                }
             }
         }
         .boxed()

@@ -191,6 +191,7 @@ impl JobsService {
                     position,
                     ahead,
                     idle_machines,
+                    wait_reason: None,
                 });
             }
         }
@@ -346,6 +347,7 @@ pub(super) fn follow_snapshot(
                 position: pos,
                 ahead: pos.saturating_sub(1),
                 idle_machines,
+                wait_reason: None,
             }
         }
         JobState::Starting { .. } | JobState::Running { .. } => {
@@ -379,18 +381,22 @@ pub(super) fn build_active_state(
     let mut other_apps_running = 0_u32;
     let mut other_apps_queued = 0_u32;
     for job in all {
-        if job.role == JobRole::Origin {
-            continue;
-        }
+        let local_queue = job.role != JobRole::Origin;
         if job.app != app {
-            if job.state.status().holds_slot() {
-                other_apps_running += 1;
-            } else if job.state.status() == JobStatus::Queued {
-                other_apps_queued += 1;
+            if local_queue {
+                if job.state.status().holds_slot() {
+                    other_apps_running += 1;
+                } else if job.state.status() == JobStatus::Queued {
+                    other_apps_queued += 1;
+                }
             }
             continue;
         }
-        let pos = queue_position_of(all, &job.id);
+        let pos = if local_queue {
+            queue_position_of(all, &job.id)
+        } else {
+            None
+        };
         match job.state.status() {
             JobStatus::Preparing | JobStatus::Starting | JobStatus::Running => {
                 running.push(job.to_wire_summary(None));

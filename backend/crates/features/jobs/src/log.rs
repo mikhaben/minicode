@@ -122,6 +122,44 @@ impl JobLog {
         Ok(meta.total_bytes())
     }
 
+    pub fn truncate_to(&self, target_total: u64) -> io::Result<()> {
+        let mut meta = self.load_meta()?;
+        if meta.total_bytes() <= target_total {
+            return Ok(());
+        }
+        let seg1_start = meta.base_offset + meta.seg0_len;
+        if target_total >= seg1_start {
+            let keep = target_total - seg1_start;
+            let seg1 = self.seg1_path();
+            if seg1.exists() {
+                let file = OpenOptions::new().write(true).open(&seg1)?;
+                file.set_len(keep)?;
+            }
+            meta.seg1_len = keep;
+        } else if target_total >= meta.base_offset {
+            let keep = target_total - meta.base_offset;
+            let seg1 = self.seg1_path();
+            if seg1.exists() {
+                let _ = fs::remove_file(&seg1);
+            }
+            meta.seg1_len = 0;
+            let seg0 = self.seg0_path();
+            if seg0.exists() {
+                let file = OpenOptions::new().write(true).open(&seg0)?;
+                file.set_len(keep)?;
+            }
+            meta.seg0_len = keep;
+        } else {
+            let _ = fs::remove_file(self.seg0_path());
+            let _ = fs::remove_file(self.seg1_path());
+            meta.base_offset = target_total;
+            meta.seg0_len = 0;
+            meta.seg1_len = 0;
+        }
+        meta.generation = meta.generation.saturating_add(1);
+        self.save_meta(&meta)
+    }
+
     fn rotate(&self, meta: &mut LogMeta) -> io::Result<()> {
         meta.base_offset += meta.seg0_len;
         let seg0 = self.seg0_path();
@@ -267,5 +305,14 @@ mod tests {
         let chunk = remote_log.read_from(0, 64).unwrap();
         assert_eq!(chunk.dropped_before, 1024);
         assert_eq!(chunk.bytes, b"hello");
+
+        let trunc_dir = tempfile::tempdir().unwrap();
+        let trunc_log = JobLog::with_limit(trunc_dir.path().to_path_buf(), 16).unwrap();
+        trunc_log.append(b"0123456789abcdef").unwrap();
+        trunc_log.append(b"ghijkl").unwrap();
+        trunc_log.truncate_to(18).unwrap();
+        let after = trunc_log.read_from(0, 64).unwrap();
+        assert_eq!(after.bytes, b"0123456789abcdefgh");
+        assert_eq!(after.total_bytes, 18);
     }
 }

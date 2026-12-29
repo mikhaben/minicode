@@ -10,7 +10,7 @@ use super::{
     BATTERY_POLL_INTERVAL, BATTERY_STOP_GRACE_MS, CachedBattery, JobsService, LiveState,
     OWNER_FINISH_WINDOW, OWNER_RECONNECT_GRACE,
 };
-use crate::policy::CLI_VANISH_STOP_GRACE;
+use crate::policy::cli_vanish_stop_grace;
 use crate::store::{JobRecord, JobState};
 
 impl JobsService {
@@ -357,7 +357,7 @@ impl JobsService {
                     .disconnected_since
                     .entry(job.id.clone())
                     .or_insert(now_instant);
-                if now_instant.saturating_duration_since(since) >= CLI_VANISH_STOP_GRACE {
+                if now_instant.saturating_duration_since(since) >= cli_vanish_stop_grace() {
                     stop_ids.push(job.id.clone());
                 }
             }

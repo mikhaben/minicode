@@ -1,7 +1,7 @@
 use gpui::{AnyElement, Context, FontWeight, IntoElement, Task, div, prelude::*, px};
 use minicode_connection::minicode_client::Step;
 use minicode_connection::minicode_protocol::jobs::{
-    Job, JobOutcome, JobProjectGetParams, JobProjectSetParams, JobStatus, JobStopParams,
+    Job, JobOutcome, JobProjectGetParams, JobProjectSetParams, JobRole, JobStatus, JobStopParams,
     JobsActiveParams, JobsActiveTopic, JobsProjectGet, JobsProjectSet, JobsStop,
 };
 use minicode_connection::minicode_protocol::projects::{ProjectsList, ProjectsListParams};
@@ -372,13 +372,22 @@ impl MachinesPage {
         }
 
         let mut list_rows = div().flex().flex_col().gap(px(6.));
-        let active_jobs = state.running.iter().chain(state.queued.iter());
+        let active_jobs = state
+            .running
+            .iter()
+            .chain(state.queued.iter())
+            .filter(|job| job.role != JobRole::Origin);
         let mut any_job = false;
         for job in active_jobs {
             any_job = true;
             list_rows = list_rows.child(self.render_job_row(job, true, &look, cx));
         }
-        for job in state.recent.iter().take(10) {
+        for job in state
+            .recent
+            .iter()
+            .filter(|job| job.role != JobRole::Origin)
+            .take(10)
+        {
             any_job = true;
             list_rows = list_rows.child(self.render_job_row(job, false, &look, cx));
         }

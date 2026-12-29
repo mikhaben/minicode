@@ -480,6 +480,7 @@ async fn lagged_follow_stream_recovers_fresh_snapshot_and_never_loses_admission(
                 position: (idx + 2) as u32,
                 ahead: (idx + 1) as u32,
                 idle_machines: Vec::new(),
+                wait_reason: None,
             });
         }
     }

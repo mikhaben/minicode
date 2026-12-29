@@ -546,12 +546,40 @@ fn replace_path_component(text: &str, needle: &str, replacement: &str) -> String
         let before_ok = start == 0
             || matches!(
                 bytes[start - 1],
-                b' ' | b'\t' | b'\n' | b'"' | b'\'' | b'=' | b':' | b'(' | b';' | b','
+                b' ' | b'\t'
+                    | b'\n'
+                    | b'\r'
+                    | b'"'
+                    | b'\''
+                    | b'='
+                    | b':'
+                    | b'('
+                    | b';'
+                    | b','
+                    | b'>'
+                    | b'<'
+                    | b'|'
+                    | b'&'
+                    | b'`'
             );
         let after_ok = end == bytes.len()
             || matches!(
                 bytes[end],
-                b'/' | b' ' | b'\t' | b'\n' | b'"' | b'\'' | b';' | b')' | b',' | b':'
+                b'/' | b' '
+                    | b'\t'
+                    | b'\n'
+                    | b'\r'
+                    | b'"'
+                    | b'\''
+                    | b';'
+                    | b')'
+                    | b','
+                    | b':'
+                    | b'>'
+                    | b'<'
+                    | b'|'
+                    | b'&'
+                    | b'`'
             );
         if before_ok && after_ok {
             out.push_str(&text[offset..start]);
@@ -573,14 +601,41 @@ fn contains_path_prefix(text: &str, prefix: &str) -> bool {
         let boundary_ok = abs == 0
             || matches!(
                 text.as_bytes()[abs - 1],
-                b' ' | b'\t' | b'\n' | b'"' | b'\'' | b'=' | b':' | b'(' | b';' | b','
+                b' ' | b'\t'
+                    | b'\n'
+                    | b'\r'
+                    | b'"'
+                    | b'\''
+                    | b'='
+                    | b':'
+                    | b'('
+                    | b';'
+                    | b','
+                    | b'>'
+                    | b'<'
+                    | b'|'
+                    | b'&'
+                    | b'`'
             );
         let after = abs + prefix.len();
         let tail_ok = prefix.ends_with('/')
             || after == text.len()
             || matches!(
                 text.as_bytes()[after],
-                b'/' | b' ' | b'\t' | b'\n' | b'"' | b'\'' | b';' | b')' | b','
+                b'/' | b' '
+                    | b'\t'
+                    | b'\n'
+                    | b'\r'
+                    | b'"'
+                    | b'\''
+                    | b';'
+                    | b')'
+                    | b','
+                    | b'>'
+                    | b'<'
+                    | b'|'
+                    | b'&'
+                    | b'`'
             );
         if boundary_ok && tail_ok {
             return true;
@@ -691,6 +746,18 @@ mod tests {
         let bad_env = vec!["CONFIG=/var/custom/file".to_owned(), "cargo".to_owned()];
         let err = rewrite_arguments(&bad_env, &checkout, &[], None, "$WORKSPACE").unwrap_err();
         assert_eq!(err.reason.as_deref(), Some("local_paths"));
+
+        let shell_ops = vec![
+            "/bin/sh".to_owned(),
+            "-c".to_owned(),
+            format!(
+                "cd {}&& make >{}/out.log",
+                checkout.display(),
+                checkout.display()
+            ),
+        ];
+        let rewritten = rewrite_arguments(&shell_ops, &checkout, &[], None, "$WORKSPACE").unwrap();
+        assert_eq!(rewritten[2], "cd $WORKSPACE&& make >$WORKSPACE/out.log");
     }
 
     #[test]

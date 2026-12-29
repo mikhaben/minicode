@@ -3994,6 +3994,7 @@ export type JobFollowEvent = ({
   "position": number;
   "ahead": number;
   "idleMachines"?: (string)[];
+  "waitReason"?: (string | null);
 } | {
   "kind": "admitted";
 } | {

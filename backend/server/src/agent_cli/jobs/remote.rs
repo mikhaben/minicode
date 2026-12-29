@@ -83,6 +83,7 @@ pub(super) async fn follow_remote_job(
         let mut follow_ended: Option<JobOutcome> = None;
         let mut log_eof = false;
         let mut reconnecting = false;
+        let mut last_wait_reason: Option<String> = None;
 
         while !(follow_ended.is_some() && log_eof) {
             tokio::select! {
@@ -90,6 +91,13 @@ pub(super) async fn follow_remote_job(
                     Step::Snapshot { data: JobFollowEvent::Ended { outcome }, .. }
                     | Step::Event { data: JobFollowEvent::Ended { outcome }, .. } => {
                         follow_ended = Some(outcome);
+                    }
+                    Step::Snapshot { data: JobFollowEvent::Queued { wait_reason: Some(reason), .. }, .. }
+                    | Step::Event { data: JobFollowEvent::Queued { wait_reason: Some(reason), .. }, .. } => {
+                        if last_wait_reason.as_deref() != Some(reason.as_str()) {
+                            let _ = writeln!(io::stderr(), "minicode: waiting on remote machine: {reason}");
+                            last_wait_reason = Some(reason);
+                        }
                     }
                     Step::End { .. } => {
                         reconnecting = true;

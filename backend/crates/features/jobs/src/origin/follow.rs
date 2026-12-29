@@ -1,32 +1,141 @@
-use std::fs::{self, OpenOptions};
-use std::io::{Seek, SeekFrom, Write};
+use std::fs::{self, File, OpenOptions};
+use std::io::{Read, Seek, SeekFrom, Write};
+use std::path::Path;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use futures::StreamExt;
 use minicode_kernel::error::{BackendError, ErrorCode};
+use minicode_kernel::testing;
 use minicode_protocol::jobs::{
     Job, JobAckParams, JobFilesGetParams, JobFilesGetResult, JobFilesListParams,
     JobFilesListResult, JobFollowEvent, JobFollowParams, JobLogChunk, JobLogParams, JobOutcome,
-    JobStatus, JobsAck, JobsFilesGet, JobsFilesList, JobsFollowTopic, JobsLogTopic,
+    JobSourcePutParams, JobSourcePutResult, JobStatus, JobStopParams, JobsAck, JobsFilesGet,
+    JobsFilesList, JobsFollowTopic, JobsLogTopic, JobsSourcePut, JobsStop,
 };
 use minicode_protocol::{Method, Topic};
 use serde_json::json;
 use tokio::sync::Notify;
 use tokio::time::Instant;
 
-use super::{
-    ORIGIN_LOG_FLUSH_INTERVAL, ORIGIN_POLL_INTERVAL, OriginStepError, RemoteLookup, pause_if_armed,
-};
+use super::{ORIGIN_LOG_FLUSH_INTERVAL, ORIGIN_POLL_INTERVAL, OriginStepError, RemoteLookup};
 use crate::files::{validate_collected_manifest, validate_relative_path};
 use crate::log::JobLog;
+use crate::policy::UPLOAD_CHUNK_BYTES;
 use crate::ports::JobResultNotice;
 use crate::service::JobsService;
 use crate::snapshot::sha256_file;
 use crate::store::JobRecord;
 
+const DRAIN_LOG_TIMEOUT: Duration = Duration::from_secs(2);
+
+pub(super) enum LinkWait {
+    Changed,
+    Closed,
+}
+
+pub(super) enum LogDrainResult {
+    Eof,
+    TimedOut,
+    Cut,
+}
+
 impl JobsService {
+    pub(super) async fn upload_part(
+        &self,
+        env_id: &str,
+        job: &JobRecord,
+        part_name: &str,
+        path: &Path,
+    ) -> Result<(), OriginStepError> {
+        let mut offset: u64 = 0;
+        loop {
+            if let Ok(Some(current)) = self.store.get(&job.id).await
+                && let Some(by) = current.stop_requested
+            {
+                let _ = self
+                    .ports
+                    .remote
+                    .call(
+                        env_id,
+                        job.app,
+                        JobsStop::NAME,
+                        json!(JobStopParams {
+                            app: Some(job.app),
+                            job_id: job.id.clone(),
+                            by: Some(by),
+                        }),
+                    )
+                    .await;
+                return Ok(());
+            }
+            let read_path = path.to_path_buf();
+            let read_offset = offset;
+            let bytes = tokio::task::spawn_blocking(move || -> Result<Vec<u8>, BackendError> {
+                let mut file = File::open(&read_path).map_err(|error| {
+                    BackendError::new(
+                        ErrorCode::Internal,
+                        format!("cannot open upload part {}: {error}", read_path.display()),
+                    )
+                })?;
+                file.seek(SeekFrom::Start(read_offset)).map_err(|error| {
+                    BackendError::new(ErrorCode::Internal, format!("seek failed: {error}"))
+                })?;
+                let mut buf = vec![0_u8; UPLOAD_CHUNK_BYTES];
+                let n = file.read(&mut buf).map_err(|error| {
+                    BackendError::new(ErrorCode::Internal, format!("read failed: {error}"))
+                })?;
+                buf.truncate(n);
+                Ok(buf)
+            })
+            .await
+            .map_err(|error| {
+                BackendError::new(ErrorCode::Internal, format!("read task failed: {error}"))
+            })??;
+
+            if bytes.is_empty() && offset > 0 {
+                break;
+            }
+            let n = bytes.len();
+            let val = self
+                .ports
+                .remote
+                .call(
+                    env_id,
+                    job.app,
+                    JobsSourcePut::NAME,
+                    json!(JobSourcePutParams {
+                        app: Some(job.app),
+                        job_id: job.id.clone(),
+                        part: part_name.to_owned(),
+                        offset,
+                        bytes_base64: BASE64.encode(&bytes),
+                    }),
+                )
+                .await
+                .map_err(classify_transfer_error)?;
+            let reply: JobSourcePutResult = serde_json::from_value(val).map_err(|error| {
+                BackendError::new(
+                    ErrorCode::Internal,
+                    format!("cannot decode jobs.source.put: {error}"),
+                )
+            })?;
+            offset = reply.committed_offset;
+            let now = self.clock.now_ms();
+            let _ = self
+                .store
+                .update_transfer_progress(&job.id, None, offset, now)
+                .await;
+            if reply.verified || n == 0 {
+                break;
+            }
+        }
+        Ok(())
+    }
+
     pub(super) async fn mirror_active_remote(
         &self,
         local: &JobRecord,
@@ -57,6 +166,7 @@ impl JobsService {
                         position: remote.queue_position.unwrap_or(1),
                         ahead: remote.queue_position.unwrap_or(1).saturating_sub(1),
                         idle_machines: Vec::new(),
+                        wait_reason: None,
                     },
                     JobStatus::Starting | JobStatus::Running => JobFollowEvent::Admitted,
                     _ => JobFollowEvent::Unknown,
@@ -113,6 +223,9 @@ impl JobsService {
 
         let log_dir = self.job_log_dir(&job.id);
         let log = log_dir.and_then(|dir| JobLog::open(dir).ok());
+        if let Some(log) = &log {
+            let _ = log.truncate_to(current.log_bytes);
+        }
         let mut poll = tokio::time::interval(ORIGIN_POLL_INTERVAL);
         poll.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
         poll.tick().await;
@@ -122,11 +235,16 @@ impl JobsService {
         let result: Result<(), OriginStepError> = loop {
             tokio::select! {
                 () = wake.notified() => {
-                    let _ = self.forward_origin_stop_if_needed(&job.id, job.app, env_id).await;
+                    if let Err(OriginStepError::Lost(msg)) =
+                        self.forward_origin_stop_if_needed(&job.id, job.app, env_id).await
+                    {
+                        break Err(OriginStepError::Lost(msg));
+                    }
                 }
-                changed = wait_link_change_opt(link_rx) => {
-                    if changed {
-                        break Ok(());
+                link_state = wait_link_change_opt(link_rx) => {
+                    match link_state {
+                        LinkWait::Changed => break Ok(()),
+                        LinkWait::Closed => break Err(OriginStepError::Shutdown),
                     }
                 }
                 item = log_stream.next() => match item {
@@ -195,6 +313,7 @@ impl JobsService {
                                             position,
                                             ahead,
                                             idle_machines: Vec::new(),
+                                            wait_reason: None,
                                         });
                                     }
                                 }
@@ -207,7 +326,11 @@ impl JobsService {
                     }
                 },
                 _ = poll.tick() => {
-                    let _ = self.forward_origin_stop_if_needed(&job.id, job.app, env_id).await;
+                    if let Err(OriginStepError::Lost(msg)) =
+                        self.forward_origin_stop_if_needed(&job.id, job.app, env_id).await
+                    {
+                        break Err(OriginStepError::Lost(msg));
+                    }
                     match self.fetch_remote_job(env_id, &current).await {
                         Ok(RemoteLookup::MachineRemoved) => {
                             break Err(OriginStepError::Lost(
@@ -244,7 +367,11 @@ impl JobsService {
         result
     }
 
-    pub(super) async fn drain_remote_log_once(&self, env_id: &str, job: &JobRecord) {
+    pub(super) async fn drain_remote_log_once(
+        &self,
+        env_id: &str,
+        job: &JobRecord,
+    ) -> Result<LogDrainResult, BackendError> {
         let current = self
             .store
             .get(&job.id)
@@ -252,7 +379,7 @@ impl JobsService {
             .ok()
             .flatten()
             .unwrap_or_else(|| job.clone());
-        let Ok(mut stream) = self
+        let mut stream = self
             .ports
             .remote
             .subscribe(
@@ -265,14 +392,20 @@ impl JobsService {
                     offset: current.log_offset,
                 }),
             )
-            .await
-        else {
-            return;
-        };
+            .await?;
         let log_dir = self.job_log_dir(&job.id);
         let log = log_dir.and_then(|dir| JobLog::open(dir).ok());
+        if let Some(log) = &log {
+            let _ = log.truncate_to(current.log_bytes);
+        }
         let mut latest: Option<(u64, u64)> = None;
-        while let Some(item) = stream.next().await {
+        let outcome = loop {
+            let next = tokio::time::timeout(DRAIN_LOG_TIMEOUT, stream.next()).await;
+            let item = match next {
+                Ok(Some(item)) => item,
+                Ok(None) => break LogDrainResult::Cut,
+                Err(_) => break LogDrainResult::TimedOut,
+            };
             let Ok(chunk) = serde_json::from_value::<JobLogChunk>(item) else {
                 continue;
             };
@@ -293,9 +426,9 @@ impl JobsService {
                 }
             }
             if chunk.eof {
-                break;
+                break LogDrainResult::Eof;
             }
-        }
+        };
         if let Some((offset, total)) = latest {
             let now = self.clock.now_ms();
             let _ = self
@@ -303,6 +436,7 @@ impl JobsService {
                 .update_log_progress(&job.id, offset, total, now)
                 .await;
         }
+        Ok(outcome)
     }
 
     pub(super) async fn finish_origin_ended(
@@ -353,13 +487,13 @@ impl JobsService {
             )
             .await?;
         self.remove_pruned_artifacts(&pruned);
-        self.finalize_origin_post_end(&updated, env_id, outcome.clone(), skip_remote_calls)
-            .await?;
 
         {
             let mut live = self.live.lock().await;
             if let Some(entry) = live.followers.get(&job.id) {
-                let _ = entry.tx.send(JobFollowEvent::Ended { outcome });
+                let _ = entry.tx.send(JobFollowEvent::Ended {
+                    outcome: outcome.clone(),
+                });
                 if entry.subscribers == 0 {
                     live.followers.remove(&job.id);
                 }
@@ -369,6 +503,9 @@ impl JobsService {
             }
         }
         self.publish_active().await?;
+
+        self.finalize_origin_post_end(&updated, env_id, outcome, skip_remote_calls)
+            .await?;
         Ok(())
     }
 
@@ -600,6 +737,15 @@ impl JobsService {
         if !job.acknowledged {
             pause_if_armed("jobs.origin.before_ack").await;
             if !skip_remote_ack {
+                if testing::fault("jobs.origin.fail_ack_once") {
+                    static FAILED_ONCE: AtomicBool = AtomicBool::new(false);
+                    if !FAILED_ONCE.swap(true, Ordering::SeqCst) {
+                        return Err(BackendError::new(
+                            ErrorCode::Unavailable,
+                            "simulated one-shot ack refusal",
+                        ));
+                    }
+                }
                 match self
                     .ports
                     .remote
@@ -627,12 +773,50 @@ impl JobsService {
     }
 }
 
+pub(super) fn classify_transfer_error(error: BackendError) -> OriginStepError {
+    let fatal = matches!(
+        error.code,
+        ErrorCode::Forbidden | ErrorCode::BadRequest | ErrorCode::LimitExceeded
+    ) || error.reason.as_deref() == Some("runner_disk_low")
+        || (error.code == ErrorCode::Conflict
+            && !matches!(error.reason.as_deref(), Some("upload_offset_gap")));
+    if fatal {
+        OriginStepError::FatalTransfer(error)
+    } else {
+        OriginStepError::Transient(error)
+    }
+}
+
+pub(super) async fn pause_if_armed(point: &'static str) {
+    if testing::pause_armed(point) {
+        let _ = tokio::task::spawn_blocking(move || testing::pause(point)).await;
+    }
+}
+
+pub(super) async fn wait_for_wake_or_link(
+    wake: &Arc<Notify>,
+    link_rx: &mut Option<tokio::sync::watch::Receiver<()>>,
+    delay: Duration,
+) -> bool {
+    tokio::select! {
+        () = wake.notified() => true,
+        state = wait_link_change_opt(link_rx) => matches!(state, LinkWait::Changed),
+        _ = tokio::time::sleep(delay) => true,
+    }
+}
+
 pub(super) async fn wait_link_change_opt(
     link_rx: &mut Option<tokio::sync::watch::Receiver<()>>,
-) -> bool {
+) -> LinkWait {
     match link_rx {
-        Some(rx) => rx.changed().await.is_ok(),
-        None => std::future::pending::<bool>().await,
+        Some(rx) => {
+            if rx.changed().await.is_ok() {
+                LinkWait::Changed
+            } else {
+                LinkWait::Closed
+            }
+        }
+        None => std::future::pending::<LinkWait>().await,
     }
 }
 

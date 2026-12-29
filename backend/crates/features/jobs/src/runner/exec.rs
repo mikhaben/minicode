@@ -8,11 +8,11 @@ use base64::engine::general_purpose::STANDARD as BASE64;
 use minicode_kernel::EnvMap;
 use minicode_kernel::error::{BackendError, ErrorCode};
 use minicode_platform::process::held::JOB_ID_ENV;
-use minicode_platform::process::{CommandSpec, spawn};
+use minicode_platform::process::{CommandSpec, kill_group_if_same, spawn};
 use minicode_protocol::jobs::{
     JobFilesGetParams, JobFilesGetResult, JobFilesListParams, JobFilesListResult, JobLogChunk,
     JobLogParams, JobLogReadParams, JobLogReadResult, JobOutcome, JobProjectGetParams,
-    JobProjectResult, JobProjectSetParams, JobStopBy, JobsLogTopic, ProcessRef,
+    JobProjectResult, JobProjectSetParams, JobStatus, JobStopBy, JobsLogTopic, ProcessRef,
 };
 use minicode_protocol::{ClientKind, EndReason};
 use minicode_runtime::{
@@ -92,7 +92,9 @@ impl TopicStream for LogStream {
                 Ok(_) | Err(broadcast::error::RecvError::Lagged(_)) => continue,
                 Err(broadcast::error::RecvError::Closed) => {
                     if let Some(chunk) = self.read_next().await {
-                        self.done = true;
+                        if chunk.eof {
+                            self.done = true;
+                        }
                         let data = serde_json::to_value(&chunk)
                             .expect("JobLogChunk always serializes")
                             .into();
@@ -148,14 +150,30 @@ impl JobsService {
     ) -> Result<(TopicItem, Box<dyn TopicStream>), BackendError> {
         let caller = self.resolve_caller(ctx, params.app.as_ref())?;
         let job = self.require_visible_job(&caller, &params.job_id).await?;
-        let rx = {
-            let mut live = self.live.lock().await;
-            live.log_notifiers
-                .entry(job.id.clone())
-                .or_insert_with(|| broadcast::channel(64).0)
-                .subscribe()
+        let mut ended = matches!(job.state, JobState::Ended { .. });
+        let rx = if ended {
+            let (tx, rx) = broadcast::channel(1);
+            drop(tx);
+            rx
+        } else {
+            let rx = {
+                let mut live = self.live.lock().await;
+                live.log_notifiers
+                    .entry(job.id.clone())
+                    .or_insert_with(|| broadcast::channel(64).0)
+                    .subscribe()
+            };
+            if let Ok(Some(fresh)) = self.store.get(&job.id).await
+                && matches!(fresh.state, JobState::Ended { .. })
+            {
+                ended = true;
+                let mut live = self.live.lock().await;
+                if let Some(tx) = live.log_notifiers.remove(&job.id) {
+                    let _ = tx.send(u64::MAX);
+                }
+            }
+            rx
         };
-        let ended = matches!(job.state, JobState::Ended { .. });
         let (initial, next_cursor) = if let Some(dir) = self.job_log_dir(&job.id) {
             let log = JobLog::open(dir).map_err(io_failed)?;
             let slice = log
@@ -565,11 +583,15 @@ impl JobsService {
                 &job_id,
                 ProcessRef {
                     pid: identity.pid,
-                    started_at: identity.started_at,
+                    started_at: identity.started_at.clone(),
                 },
                 now,
             )
             .await;
+        if !matches!(marked, Ok(ref rec) if rec.state.status() == JobStatus::Running) {
+            let _ = kill_group_if_same(&identity);
+            return;
+        }
         let _ = self.publish_active().await;
 
         let (_stdin, mut stdout, mut stderr, mut handle) = child.into_parts();

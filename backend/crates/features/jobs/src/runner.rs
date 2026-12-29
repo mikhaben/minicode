@@ -10,7 +10,7 @@ use std::sync::Arc;
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use minicode_kernel::error::{BackendError, ErrorCode};
-use minicode_kernel::{GuardConfig, LimitExceeded};
+use minicode_kernel::{GuardConfig, LimitExceeded, testing};
 use minicode_platform::process::LoginEnvironment;
 use minicode_platform::process::git::GitRunner;
 use minicode_protocol::jobs::{
@@ -23,7 +23,7 @@ use minicode_runtime::storage::Storage;
 use minicode_runtime::{CallContext, WorkLease};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use tokio::sync::Mutex;
+use tokio::sync::{Mutex, watch};
 use tokio::time::Instant;
 
 pub(crate) use self::exec::JobsLogHandler;
@@ -95,6 +95,8 @@ pub(crate) struct ActiveUpload {
     pub last_progress: Instant,
     pub parts: HashMap<String, UploadPartState>,
     pub lease: Option<WorkLease>,
+    pub importing: bool,
+    pub import_done: watch::Sender<bool>,
 }
 
 impl JobsService {
@@ -241,16 +243,25 @@ impl JobsService {
                 .with_reason("job_id_conflict"));
             }
             if matches!(existing.state, JobState::Preparing) && needs_upload {
-                let already_open = self.live.lock().await.uploads.contains_key(&existing.id);
-                if !already_open {
+                let existing_upload = self.live.lock().await.uploads.get(&existing.id).cloned();
+                if let Some(upload_arc) = existing_upload {
+                    let wait_rx = {
+                        let guard = upload_arc.lock().await;
+                        guard.importing.then(|| guard.import_done.subscribe())
+                    };
+                    if let Some(mut rx) = wait_rx {
+                        let _ = rx.wait_for(|done| *done).await;
+                    }
+                } else {
                     self.open_upload_for_job(runtime, &params, incoming_bytes)
                         .await?;
                 }
             }
+            let fresh = self.store.get(&params.job_id).await?.unwrap_or(existing);
             let all = self.store.list_all().await?;
-            let pos = queue_position_of(&all, &existing.id);
+            let pos = queue_position_of(&all, &fresh.id);
             return Ok(JobStartResult {
-                job: existing.to_wire(pos),
+                job: fresh.to_wire(pos),
                 accepted: true,
             });
         }
@@ -426,6 +437,8 @@ impl JobsService {
                 last_progress: Instant::now(),
                 parts,
                 lease: Some(lease),
+                importing: false,
+                import_done: watch::channel(false).0,
             }));
             let mut live = self.live.lock().await;
             live.has_unfinished = true;
@@ -549,6 +562,8 @@ impl JobsService {
             last_progress: Instant::now(),
             parts,
             lease: Some(lease),
+            importing: false,
+            import_done: watch::channel(false).0,
         }));
         let mut live = self.live.lock().await;
         live.has_unfinished = true;
@@ -582,82 +597,109 @@ impl JobsService {
             })?
         };
 
-        let (purpose, committed, verified, ready_to_queue) = {
-            let mut upload = upload_arc.lock().await;
-            let purpose = upload.purpose;
-            self.check_runner_consent(purpose).await?;
-            let part = upload.parts.get_mut(&params.part).ok_or_else(|| {
-                BackendError::new(
-                    ErrorCode::BadRequest,
-                    format!("unknown upload part {:?}", params.part),
-                )
-            })?;
-            if params.offset > part.committed_offset {
-                return Err(BackendError::new(
-                    ErrorCode::Conflict,
-                    format!(
-                        "upload offset {} is ahead of committed offset {}",
-                        params.offset, part.committed_offset
-                    ),
-                )
-                .with_reason("upload_offset_gap"));
-            }
-            if params.offset + (data.len() as u64) > part.expected_bytes {
-                return Err(BackendError::new(
-                    ErrorCode::BadRequest,
-                    "upload chunk exceeds declared part length",
-                )
-                .with_reason("upload_size_exceeded"));
-            }
-            if params.offset == part.committed_offset && !data.is_empty() {
-                let path = part.path.clone();
-                let write_offset = params.offset;
-                let chunk = data.clone();
-                tokio::task::spawn_blocking(move || -> Result<(), BackendError> {
-                    let mut file = OpenOptions::new()
-                        .create(true)
-                        .write(true)
-                        .open(&path)
-                        .map_err(io_failed)?;
-                    file.seek(SeekFrom::Start(write_offset))
-                        .map_err(io_failed)?;
-                    file.write_all(&chunk).map_err(io_failed)?;
-                    Ok(())
-                })
-                .await
-                .map_err(|err| {
+        let (purpose, committed, verified, ready_to_queue, import_wait) = {
+            let mut guard = upload_arc.lock().await;
+            let upload = &mut *guard;
+            if upload.importing {
+                let wait_rx = upload.import_done.subscribe();
+                let committed = upload
+                    .parts
+                    .get(&params.part)
+                    .map_or(params.offset, |p| p.committed_offset);
+                (upload.purpose, committed, true, false, Some(wait_rx))
+            } else {
+                let purpose = upload.purpose;
+                self.check_runner_consent(purpose).await?;
+                let part = upload.parts.get_mut(&params.part).ok_or_else(|| {
                     BackendError::new(
-                        ErrorCode::Internal,
-                        format!("chunk write task failed: {err}"),
-                    )
-                })??;
-                part.hasher.update(&data);
-                part.committed_offset += data.len() as u64;
-            }
-            upload.last_progress = Instant::now();
-            if part.committed_offset == part.expected_bytes && !part.verified {
-                let actual = hex::encode(part.hasher.clone().finalize());
-                if actual != part.expected_sha256 {
-                    let rm_path = part.path.clone();
-                    let _ = tokio::task::spawn_blocking(move || fs::remove_file(rm_path)).await;
-                    part.committed_offset = 0;
-                    part.hasher = Sha256::new();
-                    return Err(BackendError::new(
                         ErrorCode::BadRequest,
+                        format!("unknown upload part {:?}", params.part),
+                    )
+                })?;
+                if params.offset > part.committed_offset {
+                    return Err(BackendError::new(
+                        ErrorCode::Conflict,
                         format!(
-                            "upload digest mismatch for part {}: expected {}, got {}",
-                            params.part, part.expected_sha256, actual
+                            "upload offset {} is ahead of committed offset {}",
+                            params.offset, part.committed_offset
                         ),
                     )
-                    .with_reason("upload_digest_mismatch"));
+                    .with_reason("upload_offset_gap"));
                 }
-                part.verified = true;
+                if params.offset + (data.len() as u64) > part.expected_bytes {
+                    return Err(BackendError::new(
+                        ErrorCode::BadRequest,
+                        "upload chunk exceeds declared part length",
+                    )
+                    .with_reason("upload_size_exceeded"));
+                }
+                if params.offset == part.committed_offset && !data.is_empty() {
+                    let path = part.path.clone();
+                    let write_offset = params.offset;
+                    let chunk = data.clone();
+                    tokio::task::spawn_blocking(move || -> Result<(), BackendError> {
+                        let mut file = OpenOptions::new()
+                            .create(true)
+                            .write(true)
+                            .open(&path)
+                            .map_err(io_failed)?;
+                        file.seek(SeekFrom::Start(write_offset))
+                            .map_err(io_failed)?;
+                        file.write_all(&chunk).map_err(io_failed)?;
+                        Ok(())
+                    })
+                    .await
+                    .map_err(|err| {
+                        BackendError::new(
+                            ErrorCode::Internal,
+                            format!("chunk write task failed: {err}"),
+                        )
+                    })??;
+                    part.hasher.update(&data);
+                    part.committed_offset += data.len() as u64;
+                }
+                upload.last_progress = Instant::now();
+                if part.committed_offset == part.expected_bytes && !part.verified {
+                    let actual = hex::encode(part.hasher.clone().finalize());
+                    if actual != part.expected_sha256 {
+                        let rm_path = part.path.clone();
+                        let _ = tokio::task::spawn_blocking(move || fs::remove_file(rm_path)).await;
+                        part.committed_offset = 0;
+                        part.hasher = Sha256::new();
+                        return Err(BackendError::new(
+                            ErrorCode::BadRequest,
+                            format!(
+                                "upload digest mismatch for part {}: expected {}, got {}",
+                                params.part, part.expected_sha256, actual
+                            ),
+                        )
+                        .with_reason("upload_digest_mismatch"));
+                    }
+                    part.verified = true;
+                }
+                let committed = part.committed_offset;
+                let verified = part.verified;
+                let all_verified = upload.parts.values().all(|p| p.verified);
+                if all_verified {
+                    upload.importing = true;
+                }
+                (purpose, committed, verified, all_verified, None)
             }
-            let committed = part.committed_offset;
-            let verified = part.verified;
-            let all_verified = upload.parts.values().all(|p| p.verified);
-            (purpose, committed, verified, all_verified)
         };
+
+        if let Some(mut rx) = import_wait {
+            let _ = rx.wait_for(|done| *done).await;
+            let queued = self
+                .store
+                .get(&params.job_id)
+                .await?
+                .is_some_and(|job| !matches!(job.state, JobState::Preparing));
+            return Ok(JobSourcePutResult {
+                committed_offset: committed,
+                verified,
+                queued,
+            });
+        }
 
         if !ready_to_queue {
             return Ok(JobSourcePutResult {
@@ -667,29 +709,28 @@ impl JobsService {
             });
         }
 
-        self.check_runner_consent(purpose).await?;
-        let removed_arc = {
-            let mut live = self.live.lock().await;
-            live.upload_reservations.remove(&params.job_id);
-            live.uploads.remove(&params.job_id)
-        };
-        let Some(removed_arc) = removed_arc else {
-            return Ok(JobSourcePutResult {
-                committed_offset: committed,
-                verified,
-                queued: true,
-            });
-        };
-
-        let (workspace_key, commit_opt, bundle_path, lease) = {
-            let mut upload = removed_arc.lock().await;
+        let (workspace_key, commit_opt, bundle_path, lease, import_done) = {
+            let mut guard = upload_arc.lock().await;
             (
-                upload.workspace_key.clone(),
-                upload.commit.clone(),
-                upload.parts.get("bundle").map(|b| b.path.clone()),
-                upload.lease.take(),
+                guard.workspace_key.clone(),
+                guard.commit.clone(),
+                guard.parts.get("bundle").map(|b| b.path.clone()),
+                guard.lease.take(),
+                guard.import_done.clone(),
             )
         };
+
+        if testing::pause_armed("jobs.runner.during_import") {
+            let _ =
+                tokio::task::spawn_blocking(|| testing::pause("jobs.runner.during_import")).await;
+        }
+
+        if let Err(error) = self.check_runner_consent(purpose).await {
+            drop(lease);
+            self.finish_upload_import(&params.job_id, &import_done)
+                .await;
+            return Err(error);
+        }
 
         let resolved_commit = if let Some(bundle_path) = bundle_path {
             match runtime
@@ -705,6 +746,8 @@ impl JobsService {
                 Ok(sha) => sha,
                 Err(error) => {
                     drop(lease);
+                    self.finish_upload_import(&params.job_id, &import_done)
+                        .await;
                     let dir = runtime.workspaces.upload_dir(&params.job_id);
                     let _ = tokio::task::spawn_blocking(move || fs::remove_dir_all(dir)).await;
                     let _ = self
@@ -727,6 +770,8 @@ impl JobsService {
                 Ok(()) => commit.to_owned(),
                 Err(error) => {
                     drop(lease);
+                    self.finish_upload_import(&params.job_id, &import_done)
+                        .await;
                     let dir = runtime.workspaces.upload_dir(&params.job_id);
                     let _ = tokio::task::spawn_blocking(move || fs::remove_dir_all(dir)).await;
                     let _ = self
@@ -742,6 +787,8 @@ impl JobsService {
             }
         } else {
             drop(lease);
+            self.finish_upload_import(&params.job_id, &import_done)
+                .await;
             let error = BackendError::new(
                 ErrorCode::BadRequest,
                 "remote job has neither bundle nor commit",
@@ -758,10 +805,24 @@ impl JobsService {
         };
 
         let now = self.clock.now_ms();
-        self.store
+        if let Err(error) = self
+            .store
             .update_commit_sha(&params.job_id, &resolved_commit, now)
-            .await?;
-        self.store.mark_queued(&params.job_id, now).await?;
+            .await
+        {
+            drop(lease);
+            self.finish_upload_import(&params.job_id, &import_done)
+                .await;
+            return Err(error);
+        }
+        if let Err(error) = self.store.mark_queued(&params.job_id, now).await {
+            drop(lease);
+            self.finish_upload_import(&params.job_id, &import_done)
+                .await;
+            return Err(error);
+        }
+        self.finish_upload_import(&params.job_id, &import_done)
+            .await;
         if let Some(lease) = lease {
             let mut live = self.live.lock().await;
             live.leases.insert(params.job_id.clone(), lease);
@@ -773,6 +834,14 @@ impl JobsService {
             verified,
             queued: true,
         })
+    }
+
+    async fn finish_upload_import(&self, job_id: &str, import_done: &watch::Sender<bool>) {
+        let mut live = self.live.lock().await;
+        live.upload_reservations.remove(job_id);
+        live.uploads.remove(job_id);
+        drop(live);
+        import_done.send_replace(true);
     }
 
     pub async fn ack_remote(

@@ -658,3 +658,118 @@ async fn runner_stop_kills_whole_process_group() {
         );
     }
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn repeated_start_during_bundle_import_preserves_upload_and_queues_job() {
+    let runner = Daemon::start(DaemonOptions {
+        env: vec![(
+            "MINICODE_TEST_PAUSE".to_owned(),
+            "jobs.runner.during_import".to_owned(),
+        )],
+    });
+    let cli = runner.connect().await;
+    let bridge = connect_bridge(&runner).await;
+    cli.call::<SettingsSet>(SettingsSetParams {
+        key: SettingKey::JobsAcceptRemote,
+        value: json!(true),
+    })
+    .await
+    .unwrap();
+    cli.call::<SettingsSet>(SettingsSetParams {
+        key: SettingKey::JobsSlots,
+        value: json!(1),
+    })
+    .await
+    .unwrap();
+
+    let src = runner.sandbox().root().join("import-race-repo");
+    fs::create_dir_all(&src).unwrap();
+    run_git(&src, &["init", "-q"]);
+    fs::write(src.join("a.txt"), "hello\n").unwrap();
+    run_git(&src, &["add", "-A"]);
+    run_git(&src, &["commit", "-q", "-m", "init"]);
+    let b_path = runner.sandbox().root().join("import-race.bundle");
+    let (sha, bytes, digest) = make_bundle(&src, "import-race", &b_path);
+
+    let start_params = JobStartParams {
+        app: Some(AppId::MINICODE),
+        job_id: "import-race".to_owned(),
+        purpose: JobPurpose::Job,
+        origin: "origin-1".to_owned(),
+        workspace_key: "ws_import_race".to_owned(),
+        title: "import race".to_owned(),
+        commit: Some(sha),
+        source: Some(TransferPartMeta {
+            name: "bundle".to_owned(),
+            bytes: bytes.len() as u64,
+            sha256: digest,
+        }),
+        includes: vec![],
+        collect: vec![],
+        relative_cwd: None,
+        command: vec!["/bin/sh".to_owned(), "-c".to_owned(), "exit 0".to_owned()],
+        env: BTreeMap::new(),
+        locks: vec![],
+        timeout_ms: None,
+        max_wait_ms: None,
+        fresh: false,
+    };
+
+    bridge
+        .call::<JobsStart>(start_params.clone())
+        .await
+        .unwrap();
+
+    let bridge_put = connect_bridge(&runner).await;
+    let encoded = BASE64.encode(&bytes);
+    let put_task = tokio::spawn(async move {
+        bridge_put
+            .call::<JobsSourcePut>(JobSourcePutParams {
+                app: Some(AppId::MINICODE),
+                job_id: "import-race".to_owned(),
+                part: "bundle".to_owned(),
+                offset: 0,
+                bytes_base64: encoded,
+            })
+            .await
+    });
+
+    let pause_dir = runner.sandbox().root().join("pause");
+    crate::support::daemon::wait_for_file(&pause_dir.join("jobs.runner.during_import.reached"));
+
+    let bridge_retry = connect_bridge(&runner).await;
+    let retry_start =
+        tokio::spawn(async move { bridge_retry.call::<JobsStart>(start_params).await });
+
+    fs::write(pause_dir.join("jobs.runner.during_import.release"), b"").unwrap();
+
+    let put_res = put_task.await.unwrap().unwrap();
+    assert!(put_res.verified && put_res.queued);
+    let retry_res = retry_start.await.unwrap().unwrap();
+    assert!(retry_res.accepted);
+    assert_ne!(retry_res.job.status, JobStatus::Preparing);
+
+    let mut follow = bridge
+        .subscribe::<JobsFollowTopic>(JobFollowParams {
+            app: Some(AppId::MINICODE),
+            job_id: "import-race".to_owned(),
+        })
+        .await
+        .unwrap();
+    loop {
+        match follow.next().await {
+            Step::Snapshot {
+                data: JobFollowEvent::Ended { outcome },
+                ..
+            }
+            | Step::Event {
+                data: JobFollowEvent::Ended { outcome },
+                ..
+            } => {
+                assert_eq!(outcome, JobOutcome::Exited { code: 0 });
+                break;
+            }
+            _ => {}
+        }
+    }
+}

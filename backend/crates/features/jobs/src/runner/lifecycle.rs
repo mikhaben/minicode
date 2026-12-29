@@ -141,8 +141,13 @@ impl JobsService {
         };
         let mut expired_ids = Vec::new();
         for (id, arc) in candidates {
-            let stale = arc.lock().await.last_progress.elapsed() >= UPLOAD_IDLE_TIMEOUT;
-            if stale {
+            let Ok(guard) = arc.try_lock() else {
+                continue;
+            };
+            if guard.importing {
+                continue;
+            }
+            if guard.last_progress.elapsed() >= UPLOAD_IDLE_TIMEOUT {
                 expired_ids.push(id);
             }
         }

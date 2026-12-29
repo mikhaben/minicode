@@ -8,6 +8,8 @@ use minicode_protocol::jobs::{
 };
 use minicode_protocol::remote::{MachineIdParams, MachinesConnect, MachinesDisconnect};
 use minicode_protocol::sessions::Block;
+use minicode_protocol::settings::{SettingKey, SettingsSet, SettingsSetParams};
+use serde_json::json;
 
 use super::two_daemon::{
     agent_cli_cmd, allow_project, bridged_flow, enable_runner, link_cli, start_held_session,
@@ -251,7 +253,10 @@ async fn stop_while_offline_agent_term_and_killed_cli_stop_remote_jobs() {
         &runner,
         &runner_env,
         &["agents/operator.jsonl", "flow/turn.jsonl"],
-        &[("MINICODE_TEST_PAUSE", HELD_TURNS[0])],
+        &[
+            ("MINICODE_TEST_PAUSE", HELD_TURNS[0]),
+            ("MINICODE_TEST_CLI_VANISH_MS", "200"),
+        ],
     );
     let origin_cli = flow.daemon.connect().await;
     until_connected(&origin_cli).await;
@@ -431,10 +436,10 @@ async fn detached_remote_job_delivers_result_to_session_across_origin_restart() 
     );
 
     reached(&flow, "jobs.origin.before_deliver");
-    release(&flow, HELD_TURNS[0]);
-    release(&flow, "jobs.origin.before_deliver");
     drop(origin_cli);
     flow.daemon.stop();
+    release(&flow, HELD_TURNS[0]);
+    release(&flow, "jobs.origin.before_deliver");
     flow.daemon.restart();
 
     let origin_cli = flow.daemon.connect().await;
@@ -456,4 +461,218 @@ async fn detached_remote_job_delivers_result_to_session_across_origin_restart() 
         .filter(|block| matches!(&**block, Block::User(u) if !u.agent_messages.is_empty()))
         .count();
     assert_eq!(delivered_count, 1, "detached result must be delivered once");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn lost_start_answer_and_ack_refusal_run_once_and_return_exit_code() {
+    let runner = Daemon::start(DaemonOptions::default());
+    let runner_cli = runner.connect().await;
+    let runner_env = runner_cli.welcome().environment_id.clone();
+    enable_runner(&runner_cli, 1).await;
+
+    let (_tools, flow) = bridged_flow(
+        &runner,
+        &runner_env,
+        &["agents/operator.jsonl", "flow/turn.jsonl"],
+        &[
+            ("MINICODE_TEST_PAUSE", HELD_TURNS[0]),
+            (
+                "MINICODE_TEST_FAULT",
+                "jobs.origin.drop_start_answer,jobs.origin.fail_ack_once",
+            ),
+        ],
+    );
+    let origin_cli = flow.daemon.connect().await;
+    until_connected(&origin_cli).await;
+    let project = flow.open_project(&origin_cli).await;
+    allow_project(&origin_cli, &project.id, &runner_env).await;
+    let (_session_id, env) =
+        start_held_session(&flow, &origin_cli, &project, "fullAccess", "create-ack", 0).await;
+
+    let marker = runner.sandbox().root().join("lost-start.marker");
+    let cli = link_cli(flow.daemon.sandbox().root());
+    let out = agent_cli_cmd(&flow, &env, &cli)
+        .args([
+            "jobs",
+            "run",
+            "--on",
+            "box",
+            "--",
+            "/bin/sh",
+            "-c",
+            &format!("echo run >> {}; echo ack-ok; exit 4", marker.display()),
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(
+        out.status.code(),
+        Some(4),
+        "CLI must return exact exit code even when ack fails once: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert!(String::from_utf8_lossy(&out.stdout).contains("ack-ok"));
+    assert_eq!(
+        fs::read_to_string(&marker).unwrap().lines().count(),
+        1,
+        "lost jobs.start answer must still execute command exactly once"
+    );
+    release(&flow, HELD_TURNS[0]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn link_cut_after_command_ended_before_result_read_preserves_exit_code_and_full_log() {
+    let runner = Daemon::start(DaemonOptions::default());
+    let runner_cli = runner.connect().await;
+    let runner_env = runner_cli.welcome().environment_id.clone();
+    enable_runner(&runner_cli, 1).await;
+
+    let (_tools, flow) = bridged_flow(
+        &runner,
+        &runner_env,
+        &["agents/operator.jsonl", "flow/turn.jsonl"],
+        &[(
+            "MINICODE_TEST_PAUSE",
+            &format!("{},jobs.origin.before_result_read", HELD_TURNS[0]),
+        )],
+    );
+    let origin_cli = flow.daemon.connect().await;
+    until_connected(&origin_cli).await;
+    let project = flow.open_project(&origin_cli).await;
+    allow_project(&origin_cli, &project.id, &runner_env).await;
+    let (_session_id, env) =
+        start_held_session(&flow, &origin_cli, &project, "fullAccess", "create-res", 0).await;
+
+    let cli = link_cli(flow.daemon.sandbox().root());
+    let run_cli = cli.clone();
+    let run_env = env.clone();
+    let run_dir = flow.project_dir.clone();
+    let run_home = flow.daemon.sandbox().home().to_path_buf();
+    let run_root = flow.daemon.sandbox().root().to_path_buf();
+    let handle = tokio::task::spawn_blocking(move || {
+        Command::new(&run_cli)
+            .current_dir(&run_dir)
+            .env("HOME", &run_home)
+            .env("MINICODE_CLI_ENDPOINT", &run_env["MINICODE_CLI_ENDPOINT"])
+            .env("MINICODE_CLI_TOKEN", &run_env["MINICODE_CLI_TOKEN"])
+            .env("MINICODE_TEST", "1")
+            .env("MINICODE_TEST_ROOT", &run_root)
+            .env("MINICODE_NAMESPACE", "dev")
+            .args([
+                "jobs",
+                "run",
+                "--on",
+                "box",
+                "--",
+                "/bin/sh",
+                "-c",
+                "echo first-line && echo final-line && exit 5",
+            ])
+            .output()
+            .unwrap()
+    });
+
+    reached(&flow, "jobs.origin.before_result_read");
+    origin_cli
+        .call::<MachinesDisconnect>(MachineIdParams {
+            id: "m1".to_owned(),
+        })
+        .await
+        .unwrap();
+    release(&flow, "jobs.origin.before_result_read");
+    origin_cli
+        .call::<MachinesConnect>(MachineIdParams {
+            id: "m1".to_owned(),
+        })
+        .await
+        .unwrap();
+    until_connected(&origin_cli).await;
+
+    let out = handle.await.unwrap();
+    assert_eq!(out.status.code(), Some(5));
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("first-line"), "{stdout}");
+    assert!(stdout.contains("final-line"), "{stdout}");
+    release(&flow, HELD_TURNS[0]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn agent_term_while_waiting_in_local_queue_withdraws_without_running() {
+    let runner = Daemon::start(DaemonOptions::default());
+    let runner_cli = runner.connect().await;
+    let runner_env = runner_cli.welcome().environment_id.clone();
+
+    let (_tools, flow) = bridged_flow(
+        &runner,
+        &runner_env,
+        &["agents/operator.jsonl", "flow/turn.jsonl"],
+        &[("MINICODE_TEST_PAUSE", HELD_TURNS[0])],
+    );
+    let origin_cli = flow.daemon.connect().await;
+    origin_cli
+        .call::<SettingsSet>(SettingsSetParams {
+            key: SettingKey::JobsSlots,
+            value: json!(0),
+        })
+        .await
+        .unwrap();
+    let project = flow.open_project(&origin_cli).await;
+    let (_session_id, env) = start_held_session(
+        &flow,
+        &origin_cli,
+        &project,
+        "fullAccess",
+        "create-qterm",
+        0,
+    )
+    .await;
+
+    let cli = link_cli(flow.daemon.sandbox().root());
+    let marker = flow
+        .daemon
+        .sandbox()
+        .root()
+        .join("agent-local-queued.marker");
+    let mut active = origin_cli
+        .subscribe::<JobsActiveTopic>(JobsActiveParams { app: None })
+        .await
+        .unwrap();
+    let _ = active.next().await;
+
+    let mut child = agent_cli_cmd(&flow, &env, &cli)
+        .args([
+            "jobs",
+            "run",
+            "--",
+            "/bin/sh",
+            "-c",
+            &format!("touch {}", marker.display()),
+        ])
+        .spawn()
+        .unwrap();
+
+    let job_id = loop {
+        if let Step::Event { data, .. } = active.next().await
+            && let Some(job) = data.queued.first()
+        {
+            break job.id.clone();
+        }
+    };
+    minicode_platform::process::held::send_pid_signal(
+        libc::pid_t::try_from(child.id()).unwrap(),
+        libc::SIGTERM,
+    );
+    let status = child.wait().unwrap();
+    assert_eq!(status.code(), Some(128 + libc::SIGTERM));
+    assert!(!marker.exists(), "withdrawn local agent job must not run");
+    let row = origin_cli
+        .call::<JobsGet>(JobGetParams { app: None, job_id })
+        .await
+        .unwrap();
+    assert_eq!(
+        row.job.outcome,
+        Some(JobOutcome::Stopped {
+            by: JobStopBy::Agent
+        })
+    );
+    release(&flow, HELD_TURNS[0]);
 }

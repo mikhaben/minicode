@@ -303,7 +303,7 @@ pub(super) async fn wait_for_admission(
             tokio::select! {
                 step = sub.next() => match step {
                     Step::Snapshot { data, .. } | Step::Event { data, .. } => match data {
-                        JobFollowEvent::Queued { position, ahead, idle_machines } => {
+                        JobFollowEvent::Queued { position, ahead, idle_machines, .. } => {
                             last_ahead = ahead;
                             last_idle = idle_machines.clone();
                             if *last_pos != Some(position) {

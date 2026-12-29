@@ -121,13 +121,13 @@ The phone removes an accepted send's local copy when the conversation reaches it
 - On macOS, reconnect a network that was unavailable while the app was running.
 - Resume after sleep, or wait for a quiet connection to become unresponsive.
 
-## Remote job consents
-
-On the Connections / Machines page, each machine exposes **Accept jobs**, **Slots**, **Allowed projects** (for remote machines, showing the machine-local files path beside each allowed project), and a live list of its active and recent jobs with **Stop**. See [Jobs](jobs.md#setting-up-another-mac-to-run-remote-jobs) for the full remote-machine setup checklist.
-
 On both phones, a dropped conversation stays stale until its feed answers on the new socket. A fresh session list can release a queued message while the transcript catches up. A message sent after the transcript answers but before the list is fresh queues behind any message still waiting, instead of going ahead of it. On desktop, Minicode holds a text message entered during the first conversation load. Both desktops also hold one ordinary message while the machine is not open, or while its open socket waits for a health probe's answer. The [recovery task](../../desktop/crates/connection/src/recovery.rs) reports the probe, and after two seconds the native grace shows Checking connection. A healthy answer sends the held message once against the conversation already shown. A socket the probe drops waits for the conversation to answer on the new socket. Either way, a message whose conversation changed run or status, or ended, stays in the draft with a notice and is not sent. MiniBot keeps the draft for another decision if its target, run or status changed.
 
 A phone probes its paired daemon on foreground return or a network-path change; on foreground return from under a minute away it races a replacement dial after 150 ms so a live socket keeps its subscriptions while a dead socket reconnects without waiting out the three-second probe deadline. An unanswered probe shows “Checking connection” after two seconds. A reply clears it. A missed deadline starts reconnection, and a send that waited for the probe goes over the recovered socket. The phone checks even if its network disappeared during suspension. An idle foreground socket with no network event still uses ten seconds of silence followed by a six-second probe.
+
+## Remote job consents
+
+On the Connections / Machines page, each machine exposes **Accept jobs**, **Slots**, **Allowed projects** (for remote machines, showing the machine-local files path beside each allowed project), and a live list of its active and recent jobs with **Stop**. See [Jobs](jobs.md#setting-up-another-mac-to-run-remote-jobs) for the full remote-machine setup checklist.
 
 ## Resuming what a client already holds
 

@@ -137,13 +137,23 @@ pub(super) async fn status_command(args: Vec<OsString>) -> u8 {
         );
         return EXIT_DAEMON;
     };
-    let used = state.running.len() as u32 + state.other_apps_running;
+    let used = state
+        .running
+        .iter()
+        .filter(|job| job.role != JobRole::Origin)
+        .count() as u32
+        + state.other_apps_running;
+    let queued_count = state
+        .queued
+        .iter()
+        .filter(|job| job.role != JobRole::Origin)
+        .count() as u32
+        + state.other_apps_queued;
     let paused = if state.paused { " (paused)" } else { "" };
     let _ = writeln!(
         out,
-        "minicode: {used} of {} slots in use{paused}; {} queued",
+        "minicode: {used} of {} slots in use{paused}; {queued_count} queued",
         state.slots,
-        state.queued.len() as u32 + state.other_apps_queued
     );
     if let Some(reason) = &state.battery_blocked {
         let _ = writeln!(out, "minicode: battery hold: {reason}");
