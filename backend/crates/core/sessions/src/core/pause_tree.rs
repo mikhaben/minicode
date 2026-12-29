@@ -116,6 +116,11 @@ impl SessionCore {
                 self.held_reports.insert(id, hold);
             } else {
                 self.held_reports.remove(&id);
+                if let Some(run) = self.running_mut(&id)
+                    && run.cancelled
+                {
+                    run.drain_after_pause = true;
+                }
                 drain.push(id);
             }
         }
