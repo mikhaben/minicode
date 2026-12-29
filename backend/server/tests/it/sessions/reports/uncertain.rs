@@ -3,7 +3,16 @@ use super::*;
 
 #[tokio::test]
 async fn a_context_claim_is_not_a_pointer_handoff_while_preparation_waits() {
-    for late_state in ["started", "declined"] {
+    context_claim(&["started", "declined"]).await;
+}
+
+#[tokio::test]
+async fn pause_late_lifecycle_refusal_withdraws_an_unoffered_pointer() {
+    context_claim(&["refused"]).await;
+}
+
+async fn context_claim(states: &[&str]) {
+    for &late_state in states {
         let late = Gate::default();
         let prep = super::team_revocation::HoldMixedPreparation::new("Independent");
         let harness = ScriptedHarness::new(vec![
@@ -94,7 +103,7 @@ async fn a_context_claim_is_not_a_pointer_handoff_while_preparation_waits() {
                 .text
                 .contains("minicode-cli sessions read")
         );
-        if late_state == "declined" {
+        if late_state != "started" {
             engine
                 .calls_until(
                     "the original finding gets a single fresh handoff",

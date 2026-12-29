@@ -214,15 +214,22 @@ use minicode_harness::api::InputWrite;
 
 #[tokio::test]
 async fn pause_returns_late_steer_refusal_before_the_users_release_turn() {
-    held_refusal(false).await;
+    held_refusal(false, None).await;
 }
 
 #[tokio::test]
 async fn pause_returns_late_safe_boundary_before_the_users_release_turn() {
-    held_refusal(true).await;
+    held_refusal(true, None).await;
 }
 
-async fn held_refusal(safe: bool) {
+#[tokio::test]
+async fn pause_returns_lifecycle_refusal_on_both_sides_of_the_hold() {
+    for early in [false, true] {
+        held_refusal(true, Some(early)).await;
+    }
+}
+
+async fn held_refusal(safe: bool, early: Option<bool>) {
     let done = Gate::default();
     let boundary = Gate::default();
     let mut script = vec![];
@@ -232,7 +239,13 @@ async fn held_refusal(safe: bool) {
         }));
     }
     script.push(submit());
-    script.push(if safe {
+    script.push(if early.is_some() {
+        ScriptStep::SafeInputLifecycle {
+            first: "queued".into(),
+            gate: Some(boundary.clone()),
+            then: Some("refused".into()),
+        }
+    } else if safe {
         ScriptStep::SafeInputDelayed {
             gate: boundary.clone(),
             outcome: InputWrite::BoundaryClosed,
@@ -275,6 +288,17 @@ async fn held_refusal(safe: bool) {
         )
         .await
         .unwrap();
+    if early == Some(true) {
+        boundary.release();
+        engine
+            .until(&parent, "refused before pause", |s| {
+                s.session
+                    .queued_messages
+                    .iter()
+                    .all(|q| q.follow_up != Some(FollowUpBehavior::Steer))
+            })
+            .await;
+    }
     engine
         .module
         .api()
@@ -283,6 +307,15 @@ async fn held_refusal(safe: bool) {
         .unwrap();
     gate.release();
     boundary.release();
+    if early.is_some() {
+        let value = engine
+            .until(&parent, "lifecycle refusal", |s| {
+                s.session.queue_pause.is_some() || s.session.queued_messages.len() == 1
+            })
+            .await;
+        assert_eq!(value.session.queue_pause, None);
+        assert_eq!(value.session.queued_messages[0].text, "Next");
+    }
     until_outcomes(&engine, "refused report returned to ledger", |rows| {
         rows.iter().any(|row| row[3].as_deref() == Some("pending"))
     })
