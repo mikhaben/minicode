@@ -47,11 +47,15 @@ fn eligible(value: &HostSession, row: &QueuedMessage) -> bool {
 }
 
 pub(super) fn report(value: &HostSession, d: &Delivery) -> bool {
+    report_row(value, d).is_some()
+}
+
+pub(super) fn report_row<'a>(value: &'a HostSession, d: &Delivery) -> Option<&'a QueuedMessage> {
     value
         .session
         .queued_messages
         .iter()
-        .any(|row| row.id == d.queue_id && eligible(value, row))
+        .find(|row| row.id == d.queue_id && eligible(value, row))
 }
 
 fn retained_text(offered: &str, count: usize, messages: &[AgentMessage]) -> String {

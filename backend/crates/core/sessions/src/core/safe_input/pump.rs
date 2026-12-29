@@ -179,17 +179,23 @@ impl SessionCore {
         let open = self
             .open_process(session_id)
             .filter(|(process, _)| Some(*process) == delivery.process);
-        if !current
-            || open.is_none()
-            || !self.safe_allowed(session_id, delivery.explicit).await
-            || prepared.is_err()
-        {
+        let text = match prepared {
+            Ok(text) => text,
+            Err(error) => {
+                self.safe_input_written(
+                    session_id,
+                    id,
+                    InputWrite::Refused {
+                        reason: error.message,
+                    },
+                )
+                .await;
+                return;
+            }
+        };
+        if !current || open.is_none() || !self.safe_allowed(session_id, delivery.explicit).await {
             deliveries.remove(index);
             let _ = self.save_deliveries(session_id, deliveries).await;
-            if let Err(error) = prepared {
-                self.safe_input_refused(session_id, &delivery.queue_id, &error.message)
-                    .await;
-            }
             return;
         }
         let Some(message) = self
@@ -257,9 +263,6 @@ impl SessionCore {
         let Some((_, harness)) = open else {
             return;
         };
-        let Ok(text) = prepared else {
-            return;
-        };
         if let Some(process) = delivery.process {
             self.idle_input_sent(session_id, id, process);
             if !message.agent_messages.is_empty() {
@@ -291,6 +294,32 @@ impl SessionCore {
             return;
         };
         if let Some(index) = deliveries.iter().position(|d| d.id == id) {
+            let mut outcome = outcome;
+            if matches!(
+                outcome,
+                InputWrite::BoundaryClosed | InputWrite::Refused { .. }
+            ) && self.agents.is_some()
+                && self.load(session_id).await.is_ok()
+                && let Some(message) =
+                    reports::report_row(&self.state.sessions[session_id].value, &deliveries[index])
+                        .cloned()
+            {
+                if self.tree_paused(session_id) {
+                    if matches!(outcome, InputWrite::BoundaryClosed)
+                        && let Some(run) = self.running_mut(session_id)
+                        && run.id == deliveries[index].run_id
+                    {
+                        run.safe_input_closed = true;
+                    }
+                    if let Some(process) = deliveries[index].process {
+                        self.idle_input_resolved(session_id, id, process);
+                    }
+                    self.return_report_input(session_id, &message).await;
+                    super::super::boxed(|| self.drain(session_id)).await;
+                    return;
+                }
+                outcome = InputWrite::BoundaryClosed;
+            }
             match outcome {
                 InputWrite::Written => {
                     if deliveries[index].phase == Phase::Writing {
@@ -321,19 +350,6 @@ impl SessionCore {
                         });
                     }
                     let any_uncertain = deliveries.iter().any(|d| d.phase == Phase::Uncertain);
-                    if !was_uncertain
-                        && self
-                            .return_paused_decline(session_id, &missed.queue_id)
-                            .await
-                    {
-                        if dropped_queue_ids.len() > 1 {
-                            let _ = self.save_deliveries(session_id, deliveries).await;
-                        }
-                        if !same_run {
-                            super::super::boxed(|| self.drain(session_id)).await;
-                        }
-                        return;
-                    }
                     if was_uncertain {
                         let _ = self.load(session_id).await;
                         let changed = self
@@ -364,13 +380,6 @@ impl SessionCore {
                     }
                     let stopping = deliveries[index].phase == Phase::Stopping;
                     let refused = deliveries.remove(index);
-                    if self
-                        .return_paused_decline(session_id, &refused.queue_id)
-                        .await
-                    {
-                        super::super::boxed(|| self.drain(session_id)).await;
-                        return;
-                    }
                     if self.save_deliveries(session_id, deliveries).await.is_ok()
                         && !stopping
                         && !self.running(session_id).is_some_and(|run| run.cancelled)
@@ -419,9 +428,9 @@ impl SessionCore {
                     d.phase,
                     Phase::Writing | Phase::Sent | Phase::Queued | Phase::Stopping
                 ) || (d.phase == Phase::Uncertain
-                    && matches!(lifecycle, "started" | "declined")))
+                    && matches!(lifecycle, "started" | "declined" | "refused")))
         }) else {
-            if matches!(lifecycle, "started" | "declined") {
+            if matches!(lifecycle, "started" | "declined" | "refused") {
                 self.late_report(session_id, process, id, lifecycle == "started")
                     .await;
             }
@@ -508,12 +517,12 @@ impl SessionCore {
                 }
             }
             "refused" => {
-                let refused = deliveries.remove(index);
-                let _ = self.save_deliveries(session_id, deliveries).await;
-                self.safe_input_refused(
+                self.safe_input_written(
                     session_id,
-                    &refused.queue_id,
-                    "the native receive policy refused the input",
+                    id,
+                    InputWrite::Refused {
+                        reason: "the native receive policy refused the input".into(),
+                    },
                 )
                 .await;
             }
@@ -521,6 +530,16 @@ impl SessionCore {
                 if deliveries[index].phase == Phase::Stopping
                     || self.running(session_id).is_some_and(|r| r.cancelled) =>
             {
+                if self
+                    .state
+                    .sessions
+                    .get(session_id)
+                    .is_some_and(|state| reports::report(&state.value, &deliveries[index]))
+                {
+                    self.safe_input_written(session_id, id, InputWrite::BoundaryClosed)
+                        .await;
+                    return;
+                }
                 deliveries.remove(index);
                 if self.save_deliveries(session_id, deliveries).await.is_ok() {
                     super::super::boxed(|| self.drain(session_id)).await;

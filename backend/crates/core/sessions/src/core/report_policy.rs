@@ -106,14 +106,19 @@ impl SessionCore {
         {
             return false;
         }
+        if !self.state.sessions.get(id).is_some_and(|state| {
+            report_dispatch::plain_report_row(&state.value.session, message)
+                && report_dispatch::batched_report(&state.value.session, &message.agent_messages)
+        }) {
+            return false;
+        }
+        self.return_report_input(id, message).await
+    }
+
+    pub(super) async fn return_report_input(&mut self, id: &str, message: &QueuedMessage) -> bool {
         let (Some(agents), Some(state)) = (self.agents.clone(), self.state.sessions.get(id)) else {
             return true;
         };
-        if !report_dispatch::plain_report_row(&state.value.session, message)
-            || !report_dispatch::batched_report(&state.value.session, &message.agent_messages)
-        {
-            return false;
-        }
         let mut next = state.clone();
         let entry = message.id.clone();
         let session = &mut next.value.session;
