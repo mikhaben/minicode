@@ -1,5 +1,7 @@
 use super::*;
 
+mod reconnect;
+
 const NATIVE_PAUSE: &str = "opencode.native";
 
 #[tokio::test]
