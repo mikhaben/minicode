@@ -632,7 +632,10 @@ impl Core {
                 wire::str_field(rec, "command_uuid"),
                 wire::str_field(rec, "state"),
             ) {
-                if matches!(state, "started" | "cancelled" | "refused") {
+                if matches!(
+                    state,
+                    "started" | "cancelled" | "refused" | "completed" | "discarded"
+                ) {
                     self.pending_inputs.remove(id);
                 }
                 fx.signals.push(HarnessSignal::InputLifecycle {

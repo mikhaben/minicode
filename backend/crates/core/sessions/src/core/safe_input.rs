@@ -26,6 +26,12 @@ use crate::store::SessionStore;
 
 mod pump;
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct UncertainPause {
+    pub auto_paused: bool,
+    pub unwritten_notice: Option<(String, String)>,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Delivery {
@@ -458,6 +464,88 @@ impl SessionCore {
         true
     }
 
+    pub(super) async fn safe_input_boundary_closed(
+        &mut self,
+        session_id: &str,
+        queue_ids: &[String],
+        same_run: bool,
+    ) {
+        if self.load(session_id).await.is_err() {
+            return;
+        }
+        self.return_passive(session_id, queue_ids).await;
+        if let Some(state) = self.state.sessions.get_mut(session_id) {
+            let mut changed = false;
+            for message in &mut state.value.session.queued_messages {
+                if queue_ids.contains(&message.id)
+                    && !message.agent_messages.is_empty()
+                    && message.follow_up == Some(FollowUpBehavior::Steer)
+                {
+                    message.follow_up = Some(FollowUpBehavior::Queue);
+                    changed = true;
+                }
+            }
+            if changed {
+                state.pending.fields = true;
+                let _ = self.apply(session_id, decide::saves_now()).await;
+            }
+        }
+        if same_run {
+            return;
+        }
+        if self.running(session_id).is_some() {
+            self.pump_safe_input(session_id).await;
+            super::boxed(|| self.drain_safe_inputs(session_id)).await;
+        } else if self
+            .state
+            .sessions
+            .get(session_id)
+            .is_some_and(|state| state.value.status == SessionStatus::Idle)
+        {
+            super::boxed(|| self.drain(session_id)).await;
+        }
+    }
+
+    pub(super) fn lift_uncertain_pause(
+        &mut self,
+        session_id: &str,
+        unwritten_delivery_id: Option<&str>,
+    ) -> (bool, bool) {
+        let Some(marker) = self.uncertain_pause.remove(session_id) else {
+            return (false, false);
+        };
+        let Some(state) = self.state.sessions.get_mut(session_id) else {
+            return (false, false);
+        };
+        let mut changed = false;
+        let mut lifted = false;
+        if let (Some(delivery_id), Some((notice_delivery_id, block_id))) =
+            (unwritten_delivery_id, marker.unwritten_notice)
+            && delivery_id == notice_delivery_id
+        {
+            let before = state.value.session.blocks.len();
+            state
+                .value
+                .session
+                .blocks
+                .retain(|block| block.id() != block_id);
+            changed |= state.value.session.blocks.len() != before;
+        }
+        if marker.auto_paused
+            && state.value.session.queue_status == Some(QueueStatus::Paused)
+            && state.value.session.queue_pause.is_none()
+        {
+            state.value.session.queue_status =
+                (!state.value.session.queued_messages.is_empty()).then_some(QueueStatus::Active);
+            changed = true;
+            lifted = true;
+        }
+        if changed {
+            state.pending.fields = true;
+        }
+        (changed, lifted)
+    }
+
     async fn safe_input_refused(&mut self, session_id: &str, queue_id: &str, reason: &str) {
         if self
             .return_passive(session_id, &[queue_id.to_owned()])
@@ -590,7 +678,7 @@ impl SessionCore {
                 ))
             && self
                 .running(session_id)
-                .is_some_and(|run| !run.cancelled && !run.compacting)
+                .is_some_and(|run| !run.cancelled && !run.compacting && !run.safe_input_closed)
             && !self.settle_deferred(session_id)
             && !self.fence.reserved().await
     }

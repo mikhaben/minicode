@@ -209,3 +209,110 @@ async fn interrupt_skips_a_pending_question() {
         .expect("an interrupt");
     assert!(skip < interrupt, "{lines:#?}");
 }
+
+#[tokio::test]
+async fn a_safe_input_after_the_turn_returns_boundary_closed_without_writing_stdin() {
+    use minicode_harness::api::InputWrite;
+    let lab = Lab::new();
+    let fixture = lab.fixture(
+        "turn",
+        &scenario_path("09-fresh-start"),
+        &fake_harness(),
+        Start::Fresh,
+    );
+    let mut direct = Direct::open(fixture.request).await;
+    assert_eq!(
+        direct.session.submit(prompt("go")).await,
+        Admission::Accepted
+    );
+    direct.until(|signals| !settled(signals).is_empty()).await;
+    let late = direct
+        .session
+        .safe_input(
+            "late-id".into(),
+            SteerInput {
+                text: "more".into(),
+                attachments: Vec::new(),
+            },
+        )
+        .await;
+    assert_eq!(late, InputWrite::BoundaryClosed);
+    let empty = direct
+        .session
+        .safe_input(
+            "empty-id".into(),
+            SteerInput {
+                text: "   ".into(),
+                attachments: Vec::new(),
+            },
+        )
+        .await;
+    assert!(matches!(empty, InputWrite::Refused { .. }), "{empty:?}");
+    direct.close().await;
+    let log = scenario::read_log(&lab.path("turn.log")).expect("log");
+    assert!(
+        !stdin(&log).iter().any(|line| line["priority"] == "next"),
+        "{log:?}"
+    );
+}
+
+#[tokio::test]
+async fn a_safe_input_during_compaction_returns_boundary_closed_without_writing_stdin() {
+    use minicode_harness::api::InputWrite;
+    const HELD: &str = "claude.compact.safe_input";
+    let lab = Lab::new();
+    let mut lines = turn_opening()[..2].to_vec();
+    lines.push(json!({"expect_stdin":{"type":"user","message":{"content":[{"type":"text","text":"/compact"}]}}}).to_string());
+    lines.push(json!({"emit":{"type":"system","subtype":"session_state_changed","state":"running","session_id":SESSION_ID}}).to_string());
+    lines.push(json!({"pause":HELD}).to_string());
+    lines.push(
+        json!({"emit":{"type":"system","subtype":"compact_boundary","session_id":SESSION_ID}})
+            .to_string(),
+    );
+    lines.extend(turn_closing());
+    let path = lab.scenario("safe-input-during-compact", &lines);
+    let mut fixture = lab.fixture("turn", &path, &fake_harness(), Start::Fresh);
+    fixture
+        .request
+        .env
+        .0
+        .insert("MINICODE_TEST_PAUSE".into(), HELD.into());
+    let mut direct = Direct::open(fixture.request).await;
+    assert_eq!(
+        direct
+            .session
+            .control(SessionControl::Compact {
+                config: model_config(),
+                instructions: None,
+                objectives: None,
+            })
+            .await
+            .unwrap(),
+        ControlOutcome::Compaction(Admission::Accepted)
+    );
+    let reached = lab.path(&format!("pause/{HELD}.reached"));
+    tokio::task::spawn_blocking(move || crate::support::daemon::wait_for_file(&reached))
+        .await
+        .unwrap();
+    let during = direct
+        .session
+        .safe_input(
+            "compact-id".into(),
+            SteerInput {
+                text: "more".into(),
+                attachments: Vec::new(),
+            },
+        )
+        .await;
+    assert_eq!(during, InputWrite::BoundaryClosed);
+    std::fs::write(lab.path(&format!("pause/{HELD}.release")), b"").unwrap();
+    let signals = direct.until(|signals| !settled(signals).is_empty()).await;
+    assert_eq!(settled(&signals), [&TurnOutcome::Completed], "{signals:#?}");
+    direct.close().await;
+    let log = scenario::read_log(&lab.path("turn.log")).unwrap();
+    let users: Vec<_> = stdin(&log)
+        .into_iter()
+        .filter(|line| line["type"] == "user")
+        .collect();
+    assert_eq!(users.len(), 1, "{users:?}");
+}

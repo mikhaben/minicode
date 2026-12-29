@@ -48,6 +48,11 @@ pub(crate) fn passive_waits(state: &CoreState, value: &HostSession) -> bool {
         || compacting_turn(value)
         || (state.safe_inputs.contains(&value.session.harness)
             && state.native_safe_disabled.contains(&value.session.id))
+        || state
+            .sessions
+            .get(&value.session.id)
+            .and_then(|session| session.run.as_ref())
+            .is_some_and(|run| run.safe_input_closed)
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
