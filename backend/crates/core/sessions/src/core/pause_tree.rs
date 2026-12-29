@@ -132,6 +132,9 @@ impl SessionCore {
         let mut drain = Vec::new();
         let mut timers = Vec::new();
         for (id, hold) in releases {
+            if self.tree_paused(&id) && hold.as_ref().is_none_or(|next| next.pauses.is_empty()) {
+                timers.push(id.clone());
+            }
             if let Some(hold) = hold {
                 self.held_reports.insert(id, hold);
             } else if let Some(previous) = self.held_reports.remove(&id) {
@@ -141,7 +144,6 @@ impl SessionCore {
                 if !previous.pauses.is_empty() {
                     drain.push(id.clone());
                 }
-                timers.push(id);
             }
         }
         (drain, timers)
