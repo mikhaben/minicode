@@ -175,7 +175,14 @@ async fn reports_a_second_stop_held_back_reach_the_next_turn_once() {
         barrier(&engine).await;
         assert_eq!(stopped.session.queue_status, Some(QueueStatus::Paused));
         assert_eq!(stopped.session.queue_pause, Some(QueuePause::Stopped));
-        assert_eq!(stopped.session.queued_messages.len(), 2);
+        let held: Vec<_> = stopped
+            .session
+            .queued_messages
+            .iter()
+            .flat_map(|entry| &entry.agent_messages)
+            .filter_map(|message| message.request_id.as_deref())
+            .collect();
+        assert_eq!(held, ["stopped", "first", "second"]);
         assert!(requests(&stopped).is_empty());
         assert!(taken(&engine.harness.calls()).is_empty());
 

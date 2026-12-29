@@ -183,7 +183,9 @@ mod tests {
         let text = batch_part_text(&lone, &whole, Some(BatchPart::More), 0);
         assert!(text.starts_with("<minicode kind=\"batch\" updates=\"1\""));
         assert!(text.contains("stored the complete 256000-character report"));
-        assert!(text.contains("sessions read --sessionId parent --deliveryId delivery --offset 0"));
+        assert!(
+            text.contains("sessions read --sessionId 'parent' --deliveryId 'delivery' --offset 0")
+        );
         assert!(text.ends_with("do not poll.\n</minicode>"));
     }
 
