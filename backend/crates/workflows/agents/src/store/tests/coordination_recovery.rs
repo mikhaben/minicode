@@ -1,6 +1,29 @@
 use super::*;
 use minicode_protocol::sessions::Coordination;
 
+#[test]
+fn a_stop_still_wakes_the_watcher_that_did_not_request_it() {
+    let conn = watched_child("u", "stopped");
+    conn.execute_batch("INSERT INTO sessions(id,project_id,app,status,revision,created_at,updated_at,title,harness,archived,has_user_message,needs_input,body)
+        VALUES ('other','p','minicode','idle',1,0,0,'','claude',0,0,0,'{\"agentMode\":\"operator\"}');
+        INSERT INTO agent_watches(watcher_id,session_id,creation,revision) VALUES ('other','child',0,1)").unwrap();
+    let mut store = AgentStore::new(&conn);
+    let mut outcome = outcome_message(&child_with_user_turn("stopped"), "u2", TurnState::Stopped);
+    outcome.message.stopped_by = Some(Actor::agent("parent"));
+    store
+        .enqueue_outcome("child", &outcome, "u", false)
+        .unwrap();
+    for (watcher, passive) in [("parent", true), ("other", false)] {
+        let reports = store.deliverable(watcher, &|_| false).unwrap();
+        assert_eq!(reports.len(), 1);
+        assert_eq!(reports[0].passive, passive);
+        assert_eq!(
+            reports[0].messages[0].policy == Some(DeliveryPolicy::Passive),
+            passive
+        );
+    }
+}
+
 fn message(id: &str, kind: Coordination, body: String) -> AgentMessage {
     AgentMessage {
         version: 1,

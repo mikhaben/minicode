@@ -9,6 +9,24 @@ use sha2::{Digest, Sha256};
 
 use crate::{errors::SessionError, store::SessionStore};
 
+pub fn self_stop(message: &AgentMessage) -> bool {
+    use minicode_protocol::sessions::{ActorKind, AgentMessageKind, AgentMessageStatus};
+    message.kind == AgentMessageKind::Outcome
+        && message.status == Some(AgentMessageStatus::Stopped)
+        && message.stopped_by.as_ref().is_some_and(|actor| {
+            actor.kind == ActorKind::Agent && actor.session_id.as_ref() == Some(&message.to)
+        })
+}
+
+pub fn routine(message: &AgentMessage) -> bool {
+    use minicode_protocol::sessions::{AgentMessageKind, AgentMessageStatus};
+    message.kind == AgentMessageKind::Outcome
+        && message.status == Some(AgentMessageStatus::Settled)
+        && message.quota.is_none()
+        && message.coordination.is_none()
+        && message.automation.is_none()
+}
+
 pub fn followup_queue_id(delivery: &str) -> String {
     hex::encode(Sha256::digest(delivery.as_bytes()))
 }

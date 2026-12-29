@@ -236,6 +236,9 @@ impl SessionCore {
             }
             return;
         }
+        if self.defer_report_input(session_id, &message).await {
+            return;
+        }
         let attachments = match decide::turn_attachments(&self.state.uploads, &message.attachments)
         {
             Ok(attachments) => attachments,

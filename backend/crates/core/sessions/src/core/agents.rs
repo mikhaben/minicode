@@ -390,14 +390,8 @@ impl SessionCore {
                 }
             }
         }
-        let (id, ledger) = (watcher.to_owned(), agents.clone());
         let offered = ids.len();
-        let claimed =
-            SessionStore::write(
-                &self.store,
-                move |tx| Ok(ledger.claim(tx, &id, &ids, None)?),
-            )
-            .await;
+        let claimed = self.claim_packet(watcher, ids, agents.clone()).await;
         let reports = match claimed {
             Ok(reports) if !reports.is_empty() => reports,
             Ok(_) => return false,

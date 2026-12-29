@@ -18,7 +18,14 @@ impl<'t> AgentStore<'t> {
             if self.exists(&delivery_id)? {
                 continue;
             }
-            let passive = outcome.message.policy == Some(DeliveryPolicy::Passive);
+            let mut sent = outcome.addressed(&watch.watcher_id);
+            if minicode_sessions::agents::reports::self_stop(&sent)
+                && SessionStore::app(self.conn, id).map_err(engine_failed)?
+                    == Some(minicode_protocol::AppId::MINICODE)
+            {
+                sent.policy = Some(DeliveryPolicy::Passive);
+            }
+            let passive = sent.policy == Some(DeliveryPolicy::Passive);
             let state = if !passive && (wake || !self.subtree_settled(id)?) {
                 BatchState::Held
             } else {
@@ -28,7 +35,6 @@ impl<'t> AgentStore<'t> {
                 Some(exchange) => self.fold_notices(id, &watch.watcher_id, exchange)?,
                 None => Vec::new(),
             };
-            let mut sent = outcome.addressed(&watch.watcher_id);
             sent.delivery_id = Some(delivery_id.clone());
             messages.push(sent);
             changed |= self.insert(ReportBatch {

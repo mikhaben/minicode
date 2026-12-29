@@ -27,6 +27,7 @@ mod processes;
 pub(crate) mod queue;
 mod report_batches;
 mod report_dispatch;
+mod report_policy;
 mod reports;
 pub(crate) mod rotation;
 pub(crate) mod safe_input;

@@ -354,6 +354,12 @@ impl SessionCore {
         let Some(state) = self.state.sessions.get(watcher) else {
             return false;
         };
+        if self
+            .report_policy(watcher)
+            .waits(reports.iter().flat_map(|report| &report.messages))
+        {
+            return false;
+        }
         let running = state.value.status == SessionStatus::Running;
         let held = self.reports_held(watcher);
         let queue = running && !held && reports.iter().any(|r| r.queue_after_turn);

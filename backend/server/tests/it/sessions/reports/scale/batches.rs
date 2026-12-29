@@ -2,6 +2,8 @@ use super::super::super::fields;
 use super::super::team_revocation::HoldMixedPreparation;
 use super::*;
 
+mod orchestration;
+
 fn queued_report(message: AgentMessage) -> QueuedMessage {
     QueuedMessage {
         id: format!("entry-{}", message.delivery_id.as_deref().unwrap()),
