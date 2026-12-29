@@ -1,6 +1,8 @@
 pub(crate) mod automations;
 pub(crate) mod context;
+pub(crate) mod jobs;
 pub(crate) mod links;
+pub(crate) mod machines;
 pub(crate) mod notices;
 pub(crate) mod opencode_keys;
 pub(crate) mod plugins;

@@ -87,7 +87,7 @@ The client's first frame is `hello`. The daemon reads `protocol` before the rest
 | `shutdown` | the daemon is stopping | 1001 |
 | `revoked` | the owner revoked this device; pair again before connecting | 4401 |
 | `unresponsive` | after the handshake: nothing received for 30 s and either no application writes waiting or no bytes accepted by the underlying socket for 30 s. Connect again at once | 4408 |
-| `grant_refused` | an `agent` hello without `grant`, a `grant` over loopback TCP, or a grant that names no running agent turn. The message never repeats the grant | 4403 |
+| `grant_refused` | an `agent` hello without `grant`, a `grant` over loopback TCP, or a grant that names no live agent session process. The message never repeats the grant | 4403 |
 
 After 10 s with nothing from the client the daemon sends a WebSocket ping; any received frame, a pong included, counts. Sending a ping does not count as receiving anything and cannot keep an idle peer attached. A slow reader stays connected while queued application writes make actual socket progress. A daemon paused for over 20 s, as on a laptop's sleep, measures the silence afresh when it runs again.
 

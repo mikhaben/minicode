@@ -114,6 +114,7 @@ minicode-git = { path = "crates/features/git" }
 minicode-harness = { path = "crates/core/harness" }
 minicode-inbox = { path = "crates/workflows/inbox" }
 minicode-integrations = { path = "crates/core/integrations" }
+minicode-jobs = { path = "crates/features/jobs" }
 minicode-kernel = { path = "crates/core/kernel" }
 minicode-minibot = { path = "crates/products/minibot" }
 minicode-monitor = { path = "crates/features/monitor" }

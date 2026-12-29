@@ -57,6 +57,7 @@ minicode-git.workspace = true
 minicode-harness.workspace = true
 minicode-inbox.workspace = true
 minicode-integrations.workspace = true
+minicode-jobs.workspace = true
 minicode-kernel.workspace = true
 minicode-minibot.workspace = true
 minicode-monitor.workspace = true

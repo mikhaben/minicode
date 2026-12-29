@@ -22,6 +22,11 @@ fn main() -> ExitCode {
         enter_guard();
         minicode_host::process::run_guard(args[2..].to_vec());
     }
+    if args.get(1).map(OsString::as_os_str)
+        == Some(OsStr::new(minicode_platform::process::held::HELD_ARG))
+    {
+        return ExitCode::from(minicode_platform::process::held::run_held(&args[2..]));
+    }
     enter_daemon();
     minicode_host::host_cli(args)
 }

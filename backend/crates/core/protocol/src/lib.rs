@@ -19,6 +19,7 @@ pub mod frames;
 pub mod git;
 pub mod history;
 pub mod inbox;
+pub mod jobs;
 pub mod minibot;
 pub mod monitor;
 pub mod notifications;

@@ -1585,6 +1585,7 @@ dependencies = [
  "minicode-harness",
  "minicode-inbox",
  "minicode-integrations",
+ "minicode-jobs",
  "minicode-kernel",
  "minicode-minibot",
  "minicode-monitor",
@@ -1689,6 +1690,30 @@ dependencies = [
  "tracing",
  "unicode-normalization",
  "url",
+ "uuid",
+]
+
+[[package]]
+name = "minicode-jobs"
+version = "0.2.0-dev"
+dependencies = [
+ "async-trait",
+ "futures",
+ "hex",
+ "minicode-kernel",
+ "minicode-platform",
+ "minicode-protocol",
+ "minicode-runtime",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "sha2",
+ "sysinfo",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "tokio-util",
+ "tracing",
  "uuid",
 ]
 

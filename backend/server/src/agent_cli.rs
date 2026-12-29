@@ -1,3 +1,5 @@
+mod jobs;
+
 use std::ffi::OsString;
 use std::fs::File;
 use std::io::{self, Read, Write};
@@ -43,6 +45,13 @@ const REQUEST_ID_CHARS: usize = 128;
 pub const NAME: &str = "minicode-cli";
 
 pub fn main(args: Vec<OsString>) -> ExitCode {
+    if args.first().and_then(|arg| arg.to_str()) == Some(minicode_platform::process::held::HELD_ARG)
+    {
+        return ExitCode::from(minicode_platform::process::held::run_held(&args[1..]));
+    }
+    if args.first().and_then(|arg| arg.to_str()) == Some("jobs") {
+        return jobs::main(args[1..].to_vec());
+    }
     let (output, code) = reply(args);
     let mut out = io::stdout().lock();
     if writeln!(out, "{output}")

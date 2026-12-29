@@ -9,6 +9,7 @@ mod failures;
 mod fixtures;
 mod inventory;
 pub mod ledger;
+pub mod machines;
 mod models;
 mod receipts;
 mod report_rows;
@@ -150,6 +151,16 @@ pub trait AgentAccountUsage: Send + Sync {
     fn launch<'a>(&'a self, model: &'a AgentModel) -> BoxFuture<'a, Value>;
 }
 
+pub trait AgentMachines: Send + Sync {
+    fn list<'a>(&'a self, caller: &'a AgentCaller) -> BoxFuture<'a, Result<Value, BackendError>>;
+
+    fn status<'a>(
+        &'a self,
+        caller: &'a AgentCaller,
+        name: Option<&'a str>,
+    ) -> BoxFuture<'a, Result<Value, BackendError>>;
+}
+
 pub struct AgentsDeps {
     pub sessions: SessionsApi,
     pub organization: Organization,
@@ -164,6 +175,7 @@ pub struct AgentsDeps {
     pub badges: Badges,
     pub automations: Arc<dyn AgentAutomations>,
     pub account_usage: Arc<dyn AgentAccountUsage>,
+    pub machines: Arc<dyn AgentMachines>,
     pub storage: Storage,
     pub blobs: Arc<dyn BlobStore>,
 }

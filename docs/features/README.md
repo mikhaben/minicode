@@ -8,6 +8,7 @@ the running app, and its traps. The tools that drive the app are in
 | --- | --- | --- |
 | Start a Minicode session or use MiniBot's home, send prompts, read the reply | [chat.md](chat.md) | the composer, sending, streaming or the transcript changes |
 | Show an agent's charts, numbers and drawings in its reply | [visuals.md](visuals.md) | `minicode-cli visuals`, the visual catalog, `visual` blocks, their drawing or the Mermaid look change |
+| Queue local and remote builds, inspect machine health, run remote subagents and control remote iOS simulators | [jobs.md](jobs.md) | `minicode-cli jobs`, `minicode-cli machines`, `minicode-jobs`, `minicode-remote-agents` or the Jobs screens change |
 | Show session badges, enable local machine plugins and use their buttons and settings | [plugins.md](plugins.md) | badge commands, composer pills, plugin buttons in the toolbar or composer, plugin manifests, execution or Settings > Plugins changes |
 | Leave sticky notes, async questions and decisions beside a Minicode session, and answer them | [session-notes.md](session-notes.md) | `minicode-cli sticky`, `sessionNotes.*`, the Sticky notes section or how a response reaches the agent changes |
 | Approve a tool call in either native app | [approval.md](approval.md) | approval requests, Allow or Deny, or Stop during a request change |

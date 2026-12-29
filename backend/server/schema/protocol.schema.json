@@ -8974,6 +8974,917 @@
       },
       "type": "object"
     },
+    "Job": {
+      "description": "One job record returned on the wire.",
+      "properties": {
+        "app": {
+          "type": "string"
+        },
+        "commitSha": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "createdAt": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "detached": {
+          "default": false,
+          "type": "boolean"
+        },
+        "endedAt": {
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "files": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/JobFileEntry"
+          },
+          "type": "array"
+        },
+        "id": {
+          "type": "string"
+        },
+        "locks": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "logBytes": {
+          "default": 0,
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "machineId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "machineName": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "maxWaitMs": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "originEnv": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "outcome": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/JobOutcome"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "owner": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProcessRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "process": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProcessRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "projectId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "queuePosition": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "queuedAt": {
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "relDir": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "role": {
+          "$ref": "#/$defs/JobRole"
+        },
+        "seq": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "sessionId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "startedAt": {
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "status": {
+          "$ref": "#/$defs/JobStatus"
+        },
+        "stopRequested": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/JobStopBy"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "timeoutMs": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "format": "int64",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "seq",
+        "role",
+        "app",
+        "cwd",
+        "title",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ],
+      "type": "object"
+    },
+    "JobFileEntry": {
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string"
+        },
+        "size": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "path",
+        "size",
+        "sha256"
+      ],
+      "type": "object"
+    },
+    "JobFinishedParams": {
+      "properties": {
+        "app": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "jobId": {
+          "type": "string"
+        },
+        "outcome": {
+          "$ref": "#/$defs/JobOutcome"
+        }
+      },
+      "required": [
+        "jobId",
+        "outcome"
+      ],
+      "type": "object"
+    },
+    "JobFinishedResult": {
+      "properties": {
+        "ok": {
+          "type": "boolean"
+        },
+        "recorded": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "ok",
+        "recorded"
+      ],
+      "type": "object"
+    },
+    "JobFollowEvent": {
+      "oneOf": [
+        {
+          "properties": {
+            "ahead": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "idleMachines": {
+              "default": [],
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "queued",
+              "type": "string"
+            },
+            "position": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "kind",
+            "position",
+            "ahead"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "admitted",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "by": {
+              "$ref": "#/$defs/JobStopBy"
+            },
+            "graceMs": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "kind": {
+              "const": "stop",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "by",
+            "graceMs"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "ended",
+              "type": "string"
+            },
+            "outcome": {
+              "$ref": "#/$defs/JobOutcome"
+            }
+          },
+          "required": [
+            "kind",
+            "outcome"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "unknown",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "JobFollowParams": {
+      "properties": {
+        "app": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "jobId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "jobId"
+      ],
+      "type": "object"
+    },
+    "JobGetParams": {
+      "properties": {
+        "app": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "jobId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "jobId"
+      ],
+      "type": "object"
+    },
+    "JobGetResult": {
+      "properties": {
+        "job": {
+          "$ref": "#/$defs/Job"
+        }
+      },
+      "required": [
+        "job"
+      ],
+      "type": "object"
+    },
+    "JobOutcome": {
+      "oneOf": [
+        {
+          "properties": {
+            "code": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "kind": {
+              "const": "exited",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "code"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "signaled",
+              "type": "string"
+            },
+            "signal": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "kind",
+            "signal"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "by": {
+              "$ref": "#/$defs/JobStopBy"
+            },
+            "kind": {
+              "const": "stopped",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "by"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "notStarted",
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "message"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "lost",
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "message"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "unknown",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "JobRemoteSpec": {
+      "properties": {
+        "argv": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "collect": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "detach": {
+          "default": false,
+          "type": "boolean"
+        },
+        "env": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "type": "object"
+        },
+        "fresh": {
+          "default": false,
+          "type": "boolean"
+        },
+        "include": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "JobRole": {
+      "enum": [
+        "local",
+        "origin",
+        "runner",
+        "unknown"
+      ],
+      "type": "string"
+    },
+    "JobStartedParams": {
+      "properties": {
+        "app": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "jobId": {
+          "type": "string"
+        },
+        "pid": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "startedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "jobId",
+        "pid",
+        "startedAt"
+      ],
+      "type": "object"
+    },
+    "JobStartedResult": {
+      "properties": {
+        "ok": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "ok"
+      ],
+      "type": "object"
+    },
+    "JobStatus": {
+      "enum": [
+        "preparing",
+        "queued",
+        "starting",
+        "running",
+        "ended",
+        "unknown"
+      ],
+      "type": "string"
+    },
+    "JobStopBy": {
+      "enum": [
+        "user",
+        "agent",
+        "timeout",
+        "battery",
+        "maxWait",
+        "ownerGone",
+        "unknown"
+      ],
+      "type": "string"
+    },
+    "JobStopParams": {
+      "properties": {
+        "app": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "by": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/JobStopBy"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "jobId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "jobId"
+      ],
+      "type": "object"
+    },
+    "JobStopResult": {
+      "properties": {
+        "job": {
+          "$ref": "#/$defs/Job"
+        }
+      },
+      "required": [
+        "job"
+      ],
+      "type": "object"
+    },
+    "JobSubmitParams": {
+      "properties": {
+        "app": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "jobId": {
+          "type": "string"
+        },
+        "locks": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "maxWaitMs": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "on": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "owner": {
+          "$ref": "#/$defs/ProcessRef"
+        },
+        "remote": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/JobRemoteSpec"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "timeoutMs": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "jobId",
+        "cwd",
+        "title",
+        "owner"
+      ],
+      "type": "object"
+    },
+    "JobSubmitResult": {
+      "properties": {
+        "admitted": {
+          "type": "boolean"
+        },
+        "ahead": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "idleMachines": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "job": {
+          "$ref": "#/$defs/Job"
+        },
+        "position": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "job",
+        "admitted",
+        "ahead"
+      ],
+      "type": "object"
+    },
+    "JobsActiveParams": {
+      "properties": {
+        "app": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "JobsActiveState": {
+      "properties": {
+        "acceptRemote": {
+          "type": "boolean"
+        },
+        "batteryBlocked": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "otherAppsQueued": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "otherAppsRunning": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "paused": {
+          "type": "boolean"
+        },
+        "queued": {
+          "items": {
+            "$ref": "#/$defs/Job"
+          },
+          "type": "array"
+        },
+        "recent": {
+          "items": {
+            "$ref": "#/$defs/Job"
+          },
+          "type": "array"
+        },
+        "running": {
+          "items": {
+            "$ref": "#/$defs/Job"
+          },
+          "type": "array"
+        },
+        "slots": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "slotsConfigured": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "updateReserved": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "slots",
+        "paused",
+        "running",
+        "queued",
+        "recent",
+        "otherAppsRunning",
+        "otherAppsQueued",
+        "updateReserved",
+        "acceptRemote"
+      ],
+      "type": "object"
+    },
+    "JobsBatteryPolicy": {
+      "properties": {
+        "start": {
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "stop": {
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "JobsListParams": {
+      "properties": {
+        "app": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "includeEnded": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "limit": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "sessionId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "JobsListResult": {
+      "properties": {
+        "jobs": {
+          "items": {
+            "$ref": "#/$defs/Job"
+          },
+          "type": "array"
+        },
+        "otherAppsQueued": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "otherAppsRunning": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "jobs",
+        "otherAppsRunning",
+        "otherAppsQueued"
+      ],
+      "type": "object"
+    },
     "KnownSession": {
       "description": "A session row a `sessions.list` subscriber holds: its id and the revision it holds it at.",
       "properties": {
@@ -12432,6 +13343,23 @@
         "context"
       ],
       "type": "string"
+    },
+    "ProcessRef": {
+      "properties": {
+        "pid": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "startedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "pid",
+        "startedAt"
+      ],
+      "type": "object"
     },
     "ProjectFiles": {
       "properties": {
@@ -18190,6 +19118,59 @@
             "value"
           ],
           "type": "object"
+        },
+        {
+          "properties": {
+            "key": {
+              "const": "jobs.slots",
+              "type": "string"
+            },
+            "value": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "key",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "key": {
+              "const": "jobs.battery",
+              "type": "string"
+            },
+            "value": {
+              "$ref": "#/$defs/JobsBatteryPolicy"
+            }
+          },
+          "required": [
+            "key",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "key": {
+              "const": "jobs.acceptRemote",
+              "type": "string"
+            },
+            "value": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "key",
+            "value"
+          ],
+          "type": "object"
         }
       ]
     },
@@ -18240,7 +19221,10 @@
             "worktrees.keepUnpushed",
             "accounts.rotationExcluded",
             "plugins.enabled",
-            "plugins.settings"
+            "plugins.settings",
+            "jobs.slots",
+            "jobs.battery",
+            "jobs.acceptRemote"
           ],
           "type": "string"
         },
@@ -18509,6 +19493,21 @@
           },
           "default": {},
           "type": "object"
+        },
+        "jobs.acceptRemote": {
+          "default": false,
+          "type": "boolean"
+        },
+        "jobs.battery": {
+          "$ref": "#/$defs/JobsBatteryPolicy"
+        },
+        "jobs.slots": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
         },
         "providers.binaryPaths": {
           "additionalProperties": false,
@@ -24431,6 +25430,84 @@
         "$ref": "#/$defs/InboxThread"
       }
     },
+    "jobs.finished": {
+      "attrs": {
+        "command": false,
+        "remote": false,
+        "webview": false
+      },
+      "params": {
+        "$ref": "#/$defs/JobFinishedParams"
+      },
+      "result": {
+        "$ref": "#/$defs/JobFinishedResult"
+      }
+    },
+    "jobs.get": {
+      "attrs": {
+        "command": false,
+        "remote": true,
+        "webview": true
+      },
+      "params": {
+        "$ref": "#/$defs/JobGetParams"
+      },
+      "result": {
+        "$ref": "#/$defs/JobGetResult"
+      }
+    },
+    "jobs.list": {
+      "attrs": {
+        "command": false,
+        "remote": true,
+        "webview": true
+      },
+      "params": {
+        "$ref": "#/$defs/JobsListParams"
+      },
+      "result": {
+        "$ref": "#/$defs/JobsListResult"
+      }
+    },
+    "jobs.started": {
+      "attrs": {
+        "command": false,
+        "remote": false,
+        "webview": false
+      },
+      "params": {
+        "$ref": "#/$defs/JobStartedParams"
+      },
+      "result": {
+        "$ref": "#/$defs/JobStartedResult"
+      }
+    },
+    "jobs.stop": {
+      "attrs": {
+        "command": false,
+        "remote": true,
+        "webview": true
+      },
+      "params": {
+        "$ref": "#/$defs/JobStopParams"
+      },
+      "result": {
+        "$ref": "#/$defs/JobStopResult"
+      }
+    },
+    "jobs.submit": {
+      "attrs": {
+        "command": false,
+        "remote": false,
+        "webview": false
+      },
+      "params": {
+        "$ref": "#/$defs/JobSubmitParams"
+      },
+      "result": {
+        "$ref": "#/$defs/JobSubmitResult"
+      }
+    },
     "links.preview": {
       "attrs": {
         "command": false,
@@ -26073,6 +27150,40 @@
       },
       "snapshot": {
         "$ref": "#/$defs/InboxSnapshot"
+      }
+    },
+    "jobs.active": {
+      "attrs": {
+        "command": false,
+        "remote": true,
+        "webview": true
+      },
+      "event": {
+        "$ref": "#/$defs/JobsActiveState"
+      },
+      "kind": "value",
+      "params": {
+        "$ref": "#/$defs/JobsActiveParams"
+      },
+      "snapshot": {
+        "$ref": "#/$defs/JobsActiveState"
+      }
+    },
+    "jobs.follow": {
+      "attrs": {
+        "command": false,
+        "remote": false,
+        "webview": false
+      },
+      "event": {
+        "$ref": "#/$defs/JobFollowEvent"
+      },
+      "kind": "stream",
+      "params": {
+        "$ref": "#/$defs/JobFollowParams"
+      },
+      "snapshot": {
+        "$ref": "#/$defs/JobFollowEvent"
       }
     },
     "machines": {

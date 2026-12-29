@@ -674,7 +674,8 @@ impl SessionCore {
                 "cannot link the agent CLI: {error}"
             );
         }
-        let token = self.grants.token(session_id);
+        let app = self.state.sessions.get(session_id)?.value.app;
+        let token = self.grants.issue_process(session_id, app);
         Some(AgentGrant {
             endpoint: endpoint.socket.to_string_lossy().into_owned(),
             token: token.expose().to_owned(),

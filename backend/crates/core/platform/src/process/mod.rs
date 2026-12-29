@@ -17,6 +17,11 @@ pub mod binaries;
 pub mod command;
 pub mod git;
 mod guard;
+#[allow(
+    unsafe_code,
+    reason = "holder pipe inheritance, signal inspection and execvp are libc calls"
+)]
+pub mod held;
 mod login_env;
 mod owned;
 mod probe;

@@ -218,6 +218,12 @@ impl SessionCore {
         if self.rotation_holds(session_id) {
             return;
         }
+        if let Some(work) = &self.active_jobs
+            && work.has_active_work(session_id).await
+        {
+            self.arm_park(session_id, HARNESS_IDLE_PARK);
+            return;
+        }
         let tasks = self.background_work(session_id);
         if tasks > 0 {
             let silent = self

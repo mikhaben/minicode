@@ -338,7 +338,7 @@ impl RemoteService {
         )
     }
 
-    pub(crate) fn connected_links(&self) -> Vec<ConnectedLink> {
+    pub fn connected_links(&self) -> Vec<ConnectedLink> {
         self.state()
             .links
             .iter()
@@ -378,7 +378,7 @@ impl RemoteService {
         }
     }
 
-    pub(crate) fn link_changes(&self) -> watch::Receiver<()> {
+    pub fn link_changes(&self) -> watch::Receiver<()> {
         self.inner.changed.subscribe()
     }
 

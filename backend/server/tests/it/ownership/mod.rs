@@ -16,6 +16,7 @@ pub enum Record {
     Folder,
     Document,
     SessionNote,
+    Job,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -144,6 +145,12 @@ pub const METHODS: &[(&str, Class)] = &[
     ("inbox.seen.mark", Class::MachineWide),
     ("inbox.status", Class::MachineWide),
     ("inbox.thread", Class::MachineWide),
+    ("jobs.finished", Class::Takes(Record::Job)),
+    ("jobs.get", Class::Takes(Record::Job)),
+    ("jobs.list", Class::ListsOwn),
+    ("jobs.started", Class::Takes(Record::Job)),
+    ("jobs.stop", Class::Takes(Record::Job)),
+    ("jobs.submit", Class::CreatesOwn),
     ("links.preview", Class::MachineWide),
     ("machines.connect", Class::MachineWide),
     ("machines.describe", Class::MachineWide),
@@ -278,6 +285,8 @@ pub const TOPICS: &[(&str, Class)] = &[
     ("client.requests", Class::ConnectionScoped),
     ("folders", Class::ListsOwn),
     ("inbox", Class::MachineWide),
+    ("jobs.active", Class::ListsOwn),
+    ("jobs.follow", Class::Takes(Record::Job)),
     ("machines", Class::MachineWide),
     ("mcp", Class::MachineWide),
     ("minibot.profile", Class::AppSingleton),

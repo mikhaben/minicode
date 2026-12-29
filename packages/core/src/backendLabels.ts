@@ -51,6 +51,7 @@ const WORK: Record<string, [one: string, many: string]> = {
   accountRefresh: ["account refresh", "account refreshes"],
   automationLaunch: ["automation launch", "automation launches"],
   report: ["agent report", "agent reports"],
+  jobs: ["job", "jobs"],
 };
 
 export type RunningItem = { kind: string; count: number; label: string };

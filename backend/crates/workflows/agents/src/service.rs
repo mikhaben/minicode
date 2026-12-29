@@ -11,7 +11,7 @@ use crate::actions::{self, FOLDER_NAME_CHARS, TITLE_CHARS, from_backend};
 use crate::contract::{self, AgentAction, AgentFailure, validate_agent_input};
 use crate::receipts::{self, AgentReceipts};
 use crate::store::AgentStore;
-use crate::{AgentAccountUsage, AgentAutomations, AgentsDeps};
+use crate::{AgentAccountUsage, AgentAutomations, AgentMachines, AgentsDeps};
 use minicode_artifacts::ArtifactsService;
 use minicode_context::notes::NotesService;
 use minicode_git::removal::SessionsOf;
@@ -71,6 +71,7 @@ pub(crate) struct AgentService {
     pub(crate) badges: Badges,
     pub(crate) automations: Arc<dyn AgentAutomations>,
     pub(crate) account_usage: Arc<dyn AgentAccountUsage>,
+    pub(crate) machines: Arc<dyn AgentMachines>,
     pub(crate) storage: Storage,
     pub(crate) blobs: Arc<dyn BlobStore>,
     pub(crate) note_changes: Events<String>,
@@ -92,6 +93,7 @@ impl AgentService {
             badges,
             automations,
             account_usage,
+            machines,
             storage,
             blobs,
         } = deps;
@@ -110,6 +112,7 @@ impl AgentService {
             badges,
             automations,
             account_usage,
+            machines,
             storage,
             blobs,
             note_changes: Events::new(),
@@ -292,6 +295,8 @@ impl AgentService {
                 self.guard(grant)?;
                 Ok(usage)
             }
+            AgentAction::MachinesList => self.machines_list(grant).await,
+            AgentAction::MachinesStatus => self.machines_status(grant, input).await,
             AgentAction::ModelsList => self.models(grant, &caller, input).await,
             AgentAction::ArtifactsWrite => {
                 self.write_artifact(grant, &caller, input, request_id).await

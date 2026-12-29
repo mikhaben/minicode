@@ -643,7 +643,7 @@ impl RemoteService {
             })
     }
 
-    pub(crate) fn machines(&self) -> watch::Receiver<TopicItem> {
+    pub fn machines(&self) -> watch::Receiver<TopicItem> {
         self.inner.topic.subscribe()
     }
 

@@ -59,6 +59,7 @@ use minicode_integrations::claude;
 use minicode_integrations::codex;
 use minicode_integrations::opencode;
 use minicode_integrations::pi;
+use minicode_jobs::{JobStore, JobsDeps, JobsModule, JobsService};
 use minicode_kernel::clock::ZoneSource;
 use minicode_kernel::error::{BackendError, ErrorCode};
 use minicode_kernel::{Clock, EnvMap, GuardConfig, testing};
@@ -130,6 +131,7 @@ pub(crate) const MODULES: &[ModuleType] = &[
     ModuleType::of::<CheckpointsModule>(),
     ModuleType::of::<AutomationsModule>(),
     ModuleType::of::<ArtifactsModule>(),
+    ModuleType::of::<JobsModule>(),
     ModuleType::of::<AgentsModule>(),
     ModuleType::of::<NotificationsModule>(),
     ModuleType::of::<PushModule>(),
@@ -467,6 +469,7 @@ pub(crate) async fn modules(deps: &Deps) -> Result<Composed, BackendError> {
     }
     let organization = Organization::new(deps.store.clone(), &deps.data_dir)
         .with_repository_reader(deps.git.clone());
+    let job_store = JobStore::new(deps.store.clone());
     let sessions = SessionsModule::new(SessionsDeps {
         store: deps.store.clone(),
         launcher,
@@ -494,6 +497,9 @@ pub(crate) async fn modules(deps: &Deps) -> Result<Composed, BackendError> {
                 automation_targets.clone(),
             ]))),
             deliveries: Some(automation_targets),
+            active_jobs: Some(Arc::new(super::adapters::jobs::SessionActiveJobs(
+                job_store.clone(),
+            ))),
             agent_endpoint: Some(AgentEndpoint {
                 socket: deps.socket.clone(),
                 cli: agent_cli,
@@ -633,6 +639,20 @@ pub(crate) async fn modules(deps: &Deps) -> Result<Composed, BackendError> {
         clock: deps.clock.clone(),
         turns: plugin_turns,
     });
+    let jobs_service = Arc::new(JobsService::new(JobsDeps {
+        store: job_store.clone(),
+        settings: settings.clone(),
+        fence: deps.fence.clone(),
+        clock: deps.clock.clone(),
+        ports: super::adapters::jobs::ports(
+            Arc::clone(&deps.boot),
+            sessions.api(),
+            remote_service.clone(),
+            job_store,
+        ),
+        default_slots: None,
+    }));
+    let jobs_module = JobsModule::new(Arc::clone(&jobs_service));
     let agents = AgentsModule::new(AgentsDeps {
         sessions: sessions.api(),
         organization: organization.clone(),
@@ -652,6 +672,16 @@ pub(crate) async fn modules(deps: &Deps) -> Result<Composed, BackendError> {
             sessions: sessions.api(),
         }),
         account_usage: agent_usage,
+        machines: Arc::new(super::adapters::machines::DaemonMachines::new(
+            Arc::clone(&deps.boot),
+            Arc::clone(&monitor),
+            remote_service.clone(),
+            Arc::clone(&jobs_service),
+            sessions.api(),
+            deps.storage.clone(),
+            deps.fence.clone(),
+            deps.clock.clone(),
+        )),
         storage: deps.storage.clone(),
         blobs: Arc::clone(&deps.blobs),
     });
@@ -686,6 +716,7 @@ pub(crate) async fn modules(deps: &Deps) -> Result<Composed, BackendError> {
         CheckpointsModule::new(checkpoints, deps.store.clone()),
         AutomationsModule::new(automations),
         ArtifactsModule::new(artifacts),
+        jobs_module,
         agents,
         NotificationsModule::new(notifications.clone(), sessions_api),
         PushModule::new(

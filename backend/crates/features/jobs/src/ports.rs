@@ -1,0 +1,216 @@
+use std::io;
+use std::path::PathBuf;
+
+use futures::FutureExt;
+use futures::future::BoxFuture;
+use minicode_kernel::error::{BackendError, ErrorCode};
+use minicode_protocol::AppId;
+use minicode_protocol::jobs::JobOutcome;
+use serde_json::Value;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SessionAccessInfo {
+    pub session_id: String,
+    pub app: AppId,
+}
+
+pub trait SessionAccess: Send + Sync {
+    fn session_of(&self, token: &str) -> Option<SessionAccessInfo>;
+
+    fn descendants<'a>(
+        &'a self,
+        session_id: &'a str,
+    ) -> BoxFuture<'a, Result<Vec<String>, BackendError>>;
+
+    fn is_full_access<'a>(
+        &'a self,
+        app: AppId,
+        session_id: &'a str,
+    ) -> BoxFuture<'a, Result<bool, BackendError>>;
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProjectInfo {
+    pub id: String,
+    pub root: PathBuf,
+    pub rel_dir: Option<String>,
+}
+
+pub trait Projects: Send + Sync {
+    fn resolve_cwd<'a>(
+        &'a self,
+        cwd: &'a str,
+    ) -> BoxFuture<'a, Result<Option<ProjectInfo>, BackendError>>;
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RemoteMachineRef {
+    pub machine_id: String,
+    pub name: String,
+    pub environment_id: String,
+}
+
+pub trait RemoteLinks: Send + Sync {
+    fn local_environment_id(&self) -> String;
+
+    fn idle_machines<'a>(&'a self, project_id: Option<&'a str>) -> BoxFuture<'a, Vec<String>>;
+
+    fn resolve_machine<'a>(
+        &'a self,
+        selector: &'a str,
+    ) -> BoxFuture<'a, Result<RemoteMachineRef, BackendError>>;
+
+    fn call<'a>(
+        &'a self,
+        environment_id: &'a str,
+        app: AppId,
+        method: &'a str,
+        params: Value,
+    ) -> BoxFuture<'a, Result<Value, BackendError>>;
+}
+
+pub trait ResultDelivery: Send + Sync {
+    fn job_ended<'a>(
+        &'a self,
+        session_id: &'a str,
+        job_id: &'a str,
+        title: &'a str,
+        outcome: &'a JobOutcome,
+    ) -> BoxFuture<'a, Result<(), BackendError>>;
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BatteryReading {
+    pub percent: u8,
+    pub charging: bool,
+}
+
+pub trait BatteryReader: Send + Sync {
+    fn read(&self) -> io::Result<Option<BatteryReading>>;
+}
+
+pub trait AwakeKeeper: Send + Sync {
+    fn acquire(&self, reason: &str) -> io::Result<Box<dyn Send + Sync>>;
+}
+
+pub trait ProcessInspector: Send + Sync {
+    fn is_alive(&self, pid: u32, started_at: &str) -> io::Result<bool>;
+}
+
+pub struct SystemProcessInspector;
+
+impl ProcessInspector for SystemProcessInspector {
+    fn is_alive(&self, pid: u32, started_at: &str) -> io::Result<bool> {
+        Ok(minicode_platform::process::try_started_at(pid)?
+            .is_some_and(|current| current == started_at))
+    }
+}
+
+pub struct NoopSessionAccess;
+
+impl SessionAccess for NoopSessionAccess {
+    fn session_of(&self, _token: &str) -> Option<SessionAccessInfo> {
+        None
+    }
+
+    fn descendants<'a>(
+        &'a self,
+        _session_id: &'a str,
+    ) -> BoxFuture<'a, Result<Vec<String>, BackendError>> {
+        async { Ok(Vec::new()) }.boxed()
+    }
+
+    fn is_full_access<'a>(
+        &'a self,
+        _app: AppId,
+        _session_id: &'a str,
+    ) -> BoxFuture<'a, Result<bool, BackendError>> {
+        async { Ok(false) }.boxed()
+    }
+}
+
+pub struct NoopProjects;
+
+impl Projects for NoopProjects {
+    fn resolve_cwd<'a>(
+        &'a self,
+        _cwd: &'a str,
+    ) -> BoxFuture<'a, Result<Option<ProjectInfo>, BackendError>> {
+        async { Ok(None) }.boxed()
+    }
+}
+
+pub struct NoopRemoteLinks;
+
+impl RemoteLinks for NoopRemoteLinks {
+    fn local_environment_id(&self) -> String {
+        String::new()
+    }
+
+    fn idle_machines<'a>(&'a self, _project_id: Option<&'a str>) -> BoxFuture<'a, Vec<String>> {
+        async { Vec::new() }.boxed()
+    }
+
+    fn resolve_machine<'a>(
+        &'a self,
+        selector: &'a str,
+    ) -> BoxFuture<'a, Result<RemoteMachineRef, BackendError>> {
+        let selector = selector.to_owned();
+        async move {
+            Err(BackendError::new(
+                ErrorCode::Unavailable,
+                format!("remote machine {selector} is not available"),
+            )
+            .with_reason("environment_offline"))
+        }
+        .boxed()
+    }
+
+    fn call<'a>(
+        &'a self,
+        environment_id: &'a str,
+        _app: AppId,
+        _method: &'a str,
+        _params: Value,
+    ) -> BoxFuture<'a, Result<Value, BackendError>> {
+        let env_id = environment_id.to_owned();
+        async move {
+            Err(BackendError::new(
+                ErrorCode::Unavailable,
+                format!("remote machine {env_id} is not connected"),
+            )
+            .with_reason("environment_offline"))
+        }
+        .boxed()
+    }
+}
+
+pub struct NoopResultDelivery;
+
+impl ResultDelivery for NoopResultDelivery {
+    fn job_ended<'a>(
+        &'a self,
+        _session_id: &'a str,
+        _job_id: &'a str,
+        _title: &'a str,
+        _outcome: &'a JobOutcome,
+    ) -> BoxFuture<'a, Result<(), BackendError>> {
+        async { Ok(()) }.boxed()
+    }
+}
+
+pub struct NoopBatteryReader;
+
+impl BatteryReader for NoopBatteryReader {
+    fn read(&self) -> io::Result<Option<BatteryReading>> {
+        Ok(None)
+    }
+}
+
+pub struct NoopAwakeKeeper;
+
+impl AwakeKeeper for NoopAwakeKeeper {
+    fn acquire(&self, _reason: &str) -> io::Result<Box<dyn Send + Sync>> {
+        Ok(Box::new(()))
+    }
+}

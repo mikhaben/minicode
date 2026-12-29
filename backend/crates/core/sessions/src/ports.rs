@@ -510,3 +510,7 @@ pub trait AutoArchiveKeep: Send + Sync {
         session_ids: &[String],
     ) -> Result<bool, SessionError>;
 }
+
+pub trait ActiveSessionWork: Send + Sync {
+    fn has_active_work<'a>(&'a self, session_id: &'a str) -> BoxFuture<'a, bool>;
+}

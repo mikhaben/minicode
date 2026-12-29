@@ -36,6 +36,7 @@ features = [
     "minicode-artifacts",
     "minicode-push",
     "minicode-plugins",
+    "minicode-jobs",
 ]
 workflows = ["minicode-automations", "minicode-inbox", "minicode-naming", "minicode-agents"]
 # Product modules: one per product, each removable with its wiring and nothing else (D332).
@@ -92,6 +93,7 @@ minicode-inbox = ["schema.sql"]
 minicode-agents = ["schema.sql"]
 minicode-organization = ["schema.sql"]
 minicode-artifacts = ["schema.sql"]
+minicode-jobs = ["schema.sql"]
 minicode-push = ["schema.sql"]
 minicode-minibot = ["schema.sql"]
 

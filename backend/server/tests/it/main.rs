@@ -19,6 +19,7 @@ mod harness;
 mod harness_updates;
 mod inbox;
 mod inventory;
+mod jobs;
 mod minibot;
 mod monitor;
 mod organization;

@@ -1306,6 +1306,36 @@
       "summary": "An automation's unfinished runs and newest 100 finished ones, newest first.",
       "example": "minicode-cli automations runs --id agent-0190c6b2-7d1a-7c3e-9f00-1a2b3c4d5e6f",
       "returns": "runs: each with id, trigger, status, scheduledFor, startedAt, completedAt, path, sessionId, session (title, state live, archived or deleted, archivedBy), messageId on a direct one, error."
+    },
+    "machines.list": {
+      "modes": [
+        "operator",
+        "orchestrate",
+        "own"
+      ],
+      "effectful": false,
+      "fields": {},
+      "summary": "List this machine and every connected or saved remote machine with connection state, version, slots, queue counts and SSH command.",
+      "example": "minicode-cli machines list",
+      "returns": "machines: this machine first, then saved machines, each with id, name, local, connection, sshCommand, slots, runningCount, queuedCount, acceptRemote, version."
+    },
+    "machines.status": {
+      "modes": [
+        "operator",
+        "orchestrate",
+        "own"
+      ],
+      "effectful": false,
+      "fields": {
+        "name": {
+          "type": "string",
+          "required": false,
+          "description": "Machine name, id or environment id. Omit for this machine."
+        }
+      },
+      "summary": "Read health, CPU, memory, disk, GPU, battery, job slots, queue, SSH command and problems for this machine or a named remote machine. Values that cannot be read are 'unknown', never 0. An offline machine returns its last known values with their age.",
+      "example": "minicode-cli machines status",
+      "returns": "Machine health, resources, jobs (titles only for this session and its children; other work as counts), sshCommand, stale, ageMs and problems."
     }
   }
 }
