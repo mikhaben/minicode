@@ -28,6 +28,36 @@ fn family() -> Connection {
     conn
 }
 
+#[test]
+fn unrelated_saves_never_decode_another_prerequisites_history() {
+    check_history_scope("c", "settled");
+}
+
+#[test]
+fn a_running_prerequisite_never_decodes_history_on_progress() {
+    check_history_scope("a", "running");
+}
+
+fn check_history_scope(saved: &str, state: &str) {
+    let conn = family();
+    let mut store = AgentStore::new(&conn);
+    admitted(&mut store, "a", "first", &[]);
+    admitted(&mut store, "b", "dependent", &["a"]);
+    conn.execute(
+        "UPDATE sessions SET body=json_set(body,'$.session.backgroundAgents',1) WHERE id='a'",
+        [],
+    )
+    .unwrap();
+    finish(&mut store, "a", "first", state, 1);
+    let value = SessionStore::find(&conn, saved).unwrap().unwrap();
+    conn.execute("INSERT INTO session_blocks(session_id,block_id,ord,revision,body) VALUES('a','trap',0,1,'{}')",[]).unwrap();
+    assert!(SessionStore::find(&conn, "a").is_err());
+    store
+        .on_session_saved(&value, None, None, false)
+        .expect("a save outside the terminal dependency must not decode its history");
+    assert!(store.waiting("b").unwrap().is_some());
+}
+
 fn task(id: &str, request: &str) -> AgentMessage {
     AgentMessage {
         version: 1,
