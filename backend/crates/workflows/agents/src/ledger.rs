@@ -174,7 +174,15 @@ impl AgentLedger for Ledger {
         recipient: &str,
         message: &minicode_protocol::sessions::AgentMessage,
     ) -> Result<bool, rusqlite::Error> {
-        AgentStore::new(conn).report_still_deliverable(recipient, message)
+        let store = AgentStore::new(conn);
+        if let Some(delivery) = message
+            .delivery_id
+            .as_deref()
+            .filter(|id| id.starts_with("close:"))
+        {
+            return store.close_due(recipient, delivery);
+        }
+        store.report_still_deliverable(recipient, message)
     }
 
     fn deliverable(

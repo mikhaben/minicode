@@ -578,7 +578,7 @@ impl<'t> AgentStore<'t> {
         wake: bool,
     ) -> Result<bool, rusqlite::Error> {
         let id = saved.session.id.as_str();
-        let mut changed = false;
+        let mut changed = self.track_waiting_batch(saved)?;
         if let Some(turn) = turn {
             if previous_anchor != Some(turn.anchor.as_str()) {
                 changed |= self.displace(saved, &turn.anchor)?;
@@ -910,6 +910,7 @@ impl<'t> AgentStore<'t> {
     }
 }
 
+mod closing;
 mod coordination;
 mod deliveries;
 mod inspection;

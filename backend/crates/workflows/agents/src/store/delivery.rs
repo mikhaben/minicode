@@ -283,7 +283,7 @@ impl<'t> AgentStore<'t> {
                 }
             }
             if !changed {
-                return Ok(any);
+                return Ok(self.reconcile_closes()? || any);
             }
             any = true;
         }

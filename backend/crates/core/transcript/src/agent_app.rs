@@ -131,6 +131,13 @@ pub fn is_batch_text(text: &str) -> bool {
     text.starts_with(BATCH_TAG)
 }
 
+pub fn is_waiting_batch_text(text: &str) -> bool {
+    is_partial_batch_text(text)
+        && text
+            .split_once('>')
+            .is_some_and(|(opening, _)| !opening.contains(BatchPart::Later.attributes()))
+}
+
 pub fn is_partial_batch_text(text: &str) -> bool {
     is_batch_text(text)
         && text

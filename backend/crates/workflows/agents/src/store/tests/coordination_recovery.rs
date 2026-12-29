@@ -71,6 +71,73 @@ fn a_large_routine_result_makes_room_for_a_question_and_remains_readable_in_full
     );
 }
 
+#[test]
+fn closing_needs_a_waiting_receipt_and_no_real_wake_even_after_restart() {
+    use minicode_transcript::agent_app::{BatchPart, agent_batch_text};
+    use serde_json::json;
+    for (part, early) in [
+        (BatchPart::More, true),
+        (BatchPart::More, false),
+        (BatchPart::Later, false),
+    ] {
+        let conn = watched_child("u", "settled");
+        let mut store = AgentStore::new(&conn);
+        let first = message("part", Coordination::Question, "First".into());
+        let next = message("next", Coordination::Question, "Next".into());
+        let passive = message("fyi", Coordination::Finding, "FYI".into());
+        let block = json!({"role":"user","id":"start","text":agent_batch_text(std::slice::from_ref(&first),part),"dispatchedAt":1,"agentMessages":[first]});
+        let mut parent = turn("idle", json!([]));
+        parent.session.id = "parent".into();
+        conn.execute(
+            "UPDATE sessions SET body=?1 WHERE id='parent'",
+            [json!(parent).to_string()],
+        )
+        .unwrap();
+        let write = |store: &mut AgentStore<'_>, block: serde_json::Value| {
+            conn.execute("INSERT OR REPLACE INTO session_blocks(session_id,block_id,ord,revision,body) VALUES ('parent',?1,?2,1,?3)", params![block["id"].as_str(),if block["id"]=="start"{1}else{2},block.to_string()]).unwrap();
+            let saved = SessionStore::find(&conn, "parent").unwrap().unwrap();
+            store.on_session_saved(&saved, None, None, false).unwrap();
+        };
+        let closes = |store: &AgentStore<'_>| {
+            store
+                .deliverable("parent", &|_| false)
+                .unwrap()
+                .iter()
+                .filter(|r| r.delivery_id == "close:part")
+                .count()
+        };
+        store.enqueue_coordination(&next, "next", "run").unwrap();
+        store.enqueue_coordination(&passive, "fyi", "run").unwrap();
+        write(&mut store, block.clone());
+        if early {
+            store.set_one("next", BatchState::Closed).unwrap();
+            store.reconcile_boot().unwrap();
+        }
+        assert_eq!(closes(&store), 0);
+        let mut accepted = block;
+        accepted["acceptedAt"] = json!(2);
+        write(&mut store, accepted);
+        if !early {
+            assert_eq!(closes(&store), 0);
+            store.set_one("next", BatchState::Closed).unwrap();
+        }
+        store.reconcile_boot().unwrap();
+        assert_eq!(closes(&store), usize::from(part == BatchPart::More));
+        if part == BatchPart::More {
+            store.claim("parent", &["close:part".into()], None).unwrap();
+            store.reconcile_boot().unwrap();
+            assert_eq!(closes(&store), 1);
+            store.set_one("close:part", BatchState::Accepted).unwrap();
+            assert!(store.close_due("parent", "close:part").unwrap());
+            write(
+                &mut store,
+                json!({"role":"user","id":"owner","text":"Move on","actor":{"kind":"user"},"turn":{"runId":"next","state":"settled"}}),
+            );
+            assert!(!store.close_due("parent", "close:part").unwrap());
+        }
+    }
+}
+
 fn message(id: &str, kind: Coordination, body: String) -> AgentMessage {
     AgentMessage {
         version: 1,
