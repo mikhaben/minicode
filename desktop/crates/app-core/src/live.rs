@@ -4,7 +4,7 @@ use minicode_app_client::rules::session_sync::apply_session_sync_to;
 use minicode_connection::minicode_protocol::sessions::{Block, HostSession, SessionSync};
 use std::sync::Arc;
 
-pub(crate) fn follow_grown_text(
+pub fn follow_grown_text(
     known: &mut HostSession,
     next: &HostSession,
     grown: &[Arc<Block>],

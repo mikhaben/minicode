@@ -230,7 +230,7 @@ pub fn dispatch_file_action(
         }
         return;
     }
-    #[cfg(test)]
+    #[cfg(any(test, feature = "testing"))]
     {
         let _ = url;
         on_failure(
@@ -238,7 +238,7 @@ pub fn dispatch_file_action(
             cx,
         );
     }
-    #[cfg(not(test))]
+    #[cfg(not(any(test, feature = "testing")))]
     {
         use gpui::AppContext;
         let path_owned = path.to_owned();

@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use gpui::{App, AppContext, Entity, TestAppContext};
+use gpui::{AppContext, Entity, TestAppContext};
 use minicode_connection::link::{ConnectInfo, MachineStatus};
 use minicode_connection::machines::Machines;
 

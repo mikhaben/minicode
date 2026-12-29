@@ -1,6 +1,5 @@
 use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
-use std::rc::Rc;
 
 use minicode_app_client::rules::accounts::format_usage_limit_reset_at;
 use minicode_app_client::rules::appearance::{folder_accent, resolve_project_appearance};
@@ -460,8 +459,12 @@ fn listing_with<'a>(
 mod tests {
     mod roots;
     mod status_tests;
+    use std::rc::Rc;
+
+    use jiff::tz::TimeZone;
     use minicode_app_client::rules::navigator::StatusBucket;
     use minicode_app_client::rules::session_list::RowIndicatorKind;
+    use minicode_app_client::rules::time::ClockFormat;
     use minicode_connection::minicode_protocol::history::FoldersState;
     use minicode_connection::minicode_protocol::organization::PinsView;
     use serde_json::{Value, json};

@@ -7,7 +7,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use gpui::{
-    AnyElement, App, Bounds, Context, DispatchPhase, Entity, EventEmitter, Focusable, FontWeight,
+    AnyElement, App, Bounds, Context, DispatchPhase, Entity, EventEmitter, FontWeight,
     HighlightStyle, Hsla, ListOffset, Pixels, ScrollWheelEvent, SharedString, StyledText,
     Subscription, Task, TextRun, TouchPhase, Window, canvas, div, font, list, prelude::*, px,
 };
@@ -26,7 +26,7 @@ use minicode_ui::backdrop::{Backdrop, backdrop};
 use minicode_ui::file_icon::file_type_icon;
 use minicode_ui::icon::{HugeIcon, Icon};
 use minicode_ui::list::{Row, RowList};
-use minicode_ui::popover::{Anchor, AnchorSlot, Popover};
+use minicode_ui::popover::{Anchor, AnchorSlot};
 use minicode_ui::theme::theme;
 use minicode_ui::tooltip::tooltip;
 

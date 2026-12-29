@@ -318,11 +318,12 @@ fn an_index_change_invalidates_shared_file_watches_for_changed_paths(cx: &mut Te
     let path = format!("{cwd}/watched-by-index.txt");
     let watcher = cx.new(|cx| {
         let changed = Rc::new(Cell::new(0));
-        let count = changed.clone();
-        let watch =
-            minicode_files::watch::shared::follow(&fixture.machine, &path, cx, move |_, _| {
-                count.set(count.get() + 1);
-            });
+        let watch = minicode_files::watch::shared::follow(
+            &fixture.machine,
+            &path,
+            cx,
+            |watcher: &mut Watcher, _| watcher.changed.set(watcher.changed.get() + 1),
+        );
         Watcher {
             _watch: watch,
             changed,

@@ -242,13 +242,8 @@ impl ProjectSearch {
         }
     }
 
-    #[cfg(test)]
-    pub(crate) fn show_matches(
-        &mut self,
-        query: &str,
-        matches: Vec<SearchMatch>,
-        cx: &mut Context<Self>,
-    ) {
+    #[cfg(any(test, feature = "testing"))]
+    pub fn show_matches(&mut self, query: &str, matches: Vec<SearchMatch>, cx: &mut Context<Self>) {
         self.active = false;
         self.query.update(cx, |field, cx| field.set_text(query, cx));
         let highlight = SearchQuery {

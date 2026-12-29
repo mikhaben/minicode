@@ -129,10 +129,8 @@ fn every_visible_settings_navigation_button_opens_its_named_page(cx: &mut TestAp
 
 #[gpui::test]
 fn general_visible_switches_save_their_local_or_machine_choice(cx: &mut TestAppContext) {
-    use crate::settings::remaining::{
-        data::Data,
-        local::{Local, NOTES, QUICK_COMPOSER, SOUNDS},
-    };
+    use crate::settings::remaining::local::{Local, NOTES, QUICK_COMPOSER, SOUNDS};
+    use minicode_app_core::machine_settings::Data;
     let (view, cx, fixture) = mount(cx);
     view.update(cx, |view, cx| view.select("general".into(), cx));
     let data = cx.update(|_, cx| Data::shared(fixture.machine.clone(), cx));

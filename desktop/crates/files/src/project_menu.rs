@@ -2,7 +2,8 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use gpui::{
-    App, Context, IntoElement, ParentElement, Pixels, Point, Render, SharedString, Window, div,
+    App, AppContext, Context, IntoElement, ParentElement, Pixels, Point, Render, SharedString,
+    Window, div,
 };
 use minicode_platform::external_editor::ExternalEditor;
 use minicode_ui::icon::HugeIcon;

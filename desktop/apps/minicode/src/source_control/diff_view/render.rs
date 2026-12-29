@@ -1,4 +1,5 @@
 use super::*;
+use minicode_app_core::diff_comment::ADD_HOVER;
 use minicode_ui::focus::{ButtonStop, Reachable, minicode_outline};
 use minicode_ui::type_scale::TypeScaled;
 

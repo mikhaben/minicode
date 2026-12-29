@@ -128,10 +128,10 @@ impl DeviceSettings {
     }
 
     pub fn set(&mut self, key: &str, value: &str) -> Result<(), WriteFailure> {
-        #[cfg(test)]
+        #[cfg(any(test, feature = "testing"))]
         let started = std::time::Instant::now();
         let saved = self.save(key, value);
-        #[cfg(test)]
+        #[cfg(any(test, feature = "testing"))]
         gpui::frame_stats::add(
             "device settings set us",
             started.elapsed().as_micros() as u32,

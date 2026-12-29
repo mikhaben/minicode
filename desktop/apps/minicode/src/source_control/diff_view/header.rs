@@ -1,4 +1,5 @@
 use super::*;
+use minicode_app_core::diff_comment::ADD_HOVER;
 use minicode_ui::focus::{Reachable, minicode_outline};
 
 type Handler = Rc<dyn Fn(&mut Window, &mut App)>;

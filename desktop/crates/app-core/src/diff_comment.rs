@@ -45,7 +45,7 @@ const HINT_TEXT: TextStep = PX_10;
 const ADD_HEIGHT: f32 = 28.;
 const ADD_PAD_X: f32 = 10.;
 const ADD_TEXT: TextStep = PX_12;
-const ADD_HOVER: f32 = 0.8;
+pub const ADD_HOVER: f32 = 0.8;
 
 pub fn comment_location(path: &str, line: &UnifiedLine) -> String {
     diff_comment_location(&DiffCommentTarget { path, line })

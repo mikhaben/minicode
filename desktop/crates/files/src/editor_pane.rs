@@ -471,8 +471,8 @@ impl EditorPane {
         }
     }
 
-    #[cfg(test)]
-    pub(crate) fn show_text(&mut self, text: &str, window: &mut Window, cx: &mut Context<Self>) {
+    #[cfg(any(test, feature = "testing"))]
+    pub fn show_text(&mut self, text: &str, window: &mut Window, cx: &mut Context<Self>) {
         self._loading = None;
         self.ready(
             text,
