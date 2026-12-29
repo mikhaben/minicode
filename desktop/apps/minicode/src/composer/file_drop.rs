@@ -4,7 +4,7 @@ use minicode_ui::drop_light::{Aim, Areas, DropLight, Palette, Payload, Target};
 
 use super::Composer;
 use crate::composer_files::{self, ADD_TO_MESSAGE};
-use crate::files::row_drag::DraggedFile;
+use minicode_files::row_drag::DraggedFile;
 use crate::question_form::QuestionForm;
 
 pub(crate) fn new(cx: &mut App) -> Entity<DropLight> {

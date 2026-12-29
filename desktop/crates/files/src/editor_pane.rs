@@ -1,7 +1,5 @@
 use std::path::Path;
 
-#[cfg(all(test, target_os = "macos"))]
-mod capture_tests;
 mod chrome;
 #[cfg(test)]
 mod control_tests;
@@ -36,12 +34,12 @@ use minicode_ui::file_reveal::{LocalBinaryProbe, probe_local_unsupported_binary}
 use minicode_ui::popover::Anchor;
 use minicode_ui::theme::theme;
 
-use crate::files::document_preview::{
+use crate::document_preview::{
     DocumentPreview, FIND_BAR_HEIGHT, PreviewEvent, PreviewKind, ViewMode, preview_kind,
     remember_mode, remembered_mode,
 };
-use crate::files::file_actions::FileActionFailure;
-use crate::files::saver::{SaveSettings, SaveStatus, Saver, SaverEvent};
+use crate::file_actions::FileActionFailure;
+use crate::saver::{SaveSettings, SaveStatus, Saver, SaverEvent};
 use minicode_app_core::controls::{CONTROLS_RIGHT, CONTROLS_TOP};
 use minicode_app_core::diff_comment::{CommentEvent, DiffComment};
 use minicode_app_core::machine::Machine;

@@ -46,7 +46,7 @@ fn a_projectless_blank_does_not_borrow_another_projects_nonblank_title_tab(
     let file = format!("{cwd}/src/main.ts");
     flow.workspace.update_in(flow.cx, |workspace, window, cx| {
         workspace.tree_event(
-            &crate::files::tree::TreeEvent::Open {
+            &minicode_files::tree::TreeEvent::Open {
                 path: file.clone(),
                 pin: true,
             },

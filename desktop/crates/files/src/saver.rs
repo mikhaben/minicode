@@ -16,8 +16,8 @@ use minicode_connection::minicode_protocol::workspace::{
 use minicode_editor::format::FormatOutcome;
 use minicode_editor::{Document, EditKind, Editor, EditorEvent, Selection};
 
-use crate::machine::Machine;
-use crate::source_control::problem;
+use minicode_app_core::machine::Machine;
+use minicode_app_core::problem::problem;
 
 pub const AUTOSAVE_DELAY: Duration = Duration::from_secs(1);
 pub const DISK_RELOAD_DELAY: Duration = Duration::from_millis(50);

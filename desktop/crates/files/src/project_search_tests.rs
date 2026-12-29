@@ -1,5 +1,5 @@
 use super::*;
-use crate::settings::flow_tests::{Fixture, until};
+use minicode_app_core::testing::{MachineFixture as Fixture, until};
 use gpui::AppContext;
 
 #[gpui::test]
@@ -71,7 +71,7 @@ fn project_search_cancels_inflight_work_on_query_root_hide_and_release(
 
 #[gpui::test]
 fn visible_project_search_fields_options_results_and_back_work(cx: &mut gpui::TestAppContext) {
-    use crate::settings::view::control_tests::click;
+    use minicode_app_core::testing::controls::click;
     let fixture = Fixture::new(cx);
     cx.update(minicode_ui::field::bind_keys);
     let (search, cx) = cx.add_window_view(|window, cx| {
@@ -145,7 +145,7 @@ fn visible_project_search_fields_options_results_and_back_work(cx: &mut gpui::Te
     assert!(closed.get());
 }
 
-pub(crate) fn synthetic_matches(
+fn synthetic_matches(
     files: usize,
     per_file: u64,
 ) -> Vec<minicode_connection::minicode_protocol::search::SearchMatch> {
@@ -180,7 +180,7 @@ impl Render for TabHost {
 
 #[gpui::test]
 fn many_results_are_short_rows_and_tab_reveals_the_focused_result(cx: &mut gpui::TestAppContext) {
-    use crate::settings::view::control_tests::click;
+    use minicode_app_core::testing::controls::click;
     let fixture = Fixture::new(cx);
     cx.update(minicode_ui::field::bind_keys);
     let (host, cx) =

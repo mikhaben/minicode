@@ -17,8 +17,8 @@ use minicode_ui::popover::{Anchor, Dismiss};
 use minicode_ui::type_scale::{PX_11, PX_12, PX_13, TextStep, TypeScaled};
 
 use super::{EditorPane, EditorPaneEvent, FailureKind};
-use crate::files::document_preview::{PreviewKind, ViewMode, mode_label};
-use crate::files::file_actions::{
+use crate::document_preview::{PreviewKind, ViewMode, mode_label};
+use crate::file_actions::{
     REVEAL_ICON, REVEAL_LABEL, dispatch_file_action, file_menu_entries_for,
 };
 

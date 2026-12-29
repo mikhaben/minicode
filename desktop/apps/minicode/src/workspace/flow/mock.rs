@@ -403,8 +403,8 @@ fn the_drafts_project_picker_moves_it_to_another_or_a_newly_added_project(cx: &m
 
 #[gpui::test]
 fn a_text_tab_edits_saves_and_sends_its_selection_to_the_session(cx: &mut TestAppContext) {
-    use crate::files::editor_pane::EditorPaneEvent;
-    use crate::files::saver::SaveStatus;
+    use minicode_files::editor_pane::EditorPaneEvent;
+    use minicode_files::saver::SaveStatus;
     use minicode_connection::minicode_protocol::workspace::{
         FileParams, FilesReadText, FilesWriteText, WriteTextParams,
     };
@@ -430,7 +430,7 @@ fn a_text_tab_edits_saves_and_sends_its_selection_to_the_session(cx: &mut TestAp
     let opened = path.clone();
     flow.workspace.update_in(flow.cx, |workspace, window, cx| {
         workspace.tree_event(
-            &crate::files::tree::TreeEvent::Open {
+            &minicode_files::tree::TreeEvent::Open {
                 path: opened,
                 pin: true,
             },

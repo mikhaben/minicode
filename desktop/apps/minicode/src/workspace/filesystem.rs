@@ -320,9 +320,9 @@ impl Workspace {
     pub(super) fn git_mutated(&mut self, rewritten: &Rewritten, cx: &mut Context<Self>) {
         match rewritten {
             Rewritten::Nothing => {}
-            Rewritten::All => crate::files::watch::shared::invalidate_everywhere(None, cx),
+            Rewritten::All => minicode_files::watch::shared::invalidate_everywhere(None, cx),
             Rewritten::Files(paths) => {
-                crate::files::watch::shared::invalidate_everywhere(Some(paths), cx)
+                minicode_files::watch::shared::invalidate_everywhere(Some(paths), cx)
             }
         }
         if let Some(root) = self.tree_root(cx) {
@@ -502,8 +502,8 @@ impl Workspace {
                             cx,
                         ) {
                             workspace.show_file_action_failure(
-                                crate::files::file_actions::failure(
-                                    crate::files::file_actions::FileAction::Reveal,
+                                minicode_files::file_actions::failure(
+                                    minicode_files::file_actions::FileAction::Reveal,
                                     &host_file,
                                     &error,
                                 ),

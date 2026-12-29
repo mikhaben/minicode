@@ -291,7 +291,7 @@ pub fn run_file_action(
 pub type FileActionDone = Rc<dyn Fn(Option<Box<FileActionFailure>>, &mut App)>;
 
 pub fn file_tab_entries(path: &str, cwd: &str, done: FileActionDone) -> Vec<MenuEntry> {
-    let local = crate::scope::host_path(path).0.is_none();
+    let local = minicode_app_core::scope::host_path(path).0.is_none();
     let (path_owned, cwd_owned) = (path.to_owned(), cwd.to_owned());
     let mut entries = file_menu_entries_for(
         local,

@@ -110,7 +110,7 @@ fn a_new_chat_draft_roots_the_explorer_at_its_project(cx: &mut TestAppContext) {
         let tree = workspace.tree.as_ref()?.view.read(cx);
         tree.lines()
             .iter()
-            .any(|line| matches!(line, crate::files::tree::Line::Entry { entry, .. } if entry.path == readme))
+            .any(|line| matches!(line, minicode_files::tree::Line::Entry { entry, .. } if entry.path == readme))
             .then_some(())
     });
 }

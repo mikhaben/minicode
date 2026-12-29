@@ -24,8 +24,8 @@ use minicode_ui::photos::{Decoded, decoded_image};
 use minicode_ui::popover::{Anchor, Dismiss};
 use minicode_ui::theme::theme;
 
-use crate::files::desktop_os::DesktopOs;
-use crate::machine::Machine;
+use crate::desktop_os::DesktopOs;
+use minicode_app_core::machine::Machine;
 use minicode_ui::type_scale::{PX_11, PX_12, PX_13, TypeScaled};
 
 pub const MIN_ZOOM: f32 = 0.1;
@@ -642,7 +642,7 @@ mod tests {
         let runtime = minicode_connection::runtime().expect("the connection runtime");
         let (file, cx) = cx.add_window_view(move |window, cx| {
             let machines =
-                cx.new(|_| Machines::new(runtime.handle().clone(), crate::app::client_options()));
+                cx.new(|_| Machines::new(runtime.handle().clone(), minicode_app_core::client_options::client_options()));
             let machine = Machine {
                 machines,
                 id: MachineId::local(),

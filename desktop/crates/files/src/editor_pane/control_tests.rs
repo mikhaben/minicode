@@ -1,5 +1,5 @@
 use super::*;
-use crate::settings::flow_tests::{Fixture, until};
+use minicode_app_core::testing::{MachineFixture as Fixture, until};
 use gpui::TestAppContext;
 
 #[gpui::test]
@@ -77,7 +77,7 @@ fn the_visible_source_editor_accepts_real_typing_and_keyboard_selection(cx: &mut
 fn switching_autosave_off_stops_an_open_files_pending_save_and_format_follows_too(
     cx: &mut TestAppContext,
 ) {
-    use crate::files::saver::AUTOSAVE_DELAY;
+    use crate::saver::AUTOSAVE_DELAY;
     use minicode_app_core::machine_settings::Data;
     use minicode_app_client::rules::settings::AppSettingChange;
     let fixture = Fixture::new(cx);
@@ -108,7 +108,7 @@ fn switching_autosave_off_stops_an_open_files_pending_save_and_format_follows_to
     set(cx, AppSettingChange::EditorFormatOnSave(false));
     until(cx, "the open file follows both settings", |cx| {
         saver.read(cx).settings()
-            == crate::files::saver::SaveSettings {
+            == crate::saver::SaveSettings {
                 format_on_save: false,
                 autosave: true,
             }
@@ -188,7 +188,7 @@ fn the_edit_menus_actions_and_its_find_reach_the_focused_file_editor(cx: &mut Te
         "Edit ▸ Copy copies the selection"
     );
 
-    cx.dispatch_action(crate::shortcuts::Invoke {
+    cx.dispatch_action(minicode_app_core::shortcuts::Invoke {
         command: "Editor: Find".into(),
     });
     cx.run_until_parked();
@@ -200,10 +200,10 @@ fn the_edit_menus_actions_and_its_find_reach_the_focused_file_editor(cx: &mut Te
 
 #[gpui::test]
 fn a_customized_find_shortcut_opens_the_file_find_and_the_old_chord_stops(cx: &mut TestAppContext) {
-    use crate::shortcuts::{Shortcuts, default_bindings};
+    use minicode_app_core::shortcuts::{Shortcuts, default_bindings};
     let fixture = Fixture::new(cx);
     let root = tempfile::tempdir().expect("a scratch settings folder");
-    let mut settings = crate::device::DeviceSettings::load(root.path());
+    let mut settings = minicode_app_core::device::DeviceSettings::load(root.path());
     let defaults = Shortcuts::from_defaults(default_bindings());
     let mut custom = defaults.clone();
     custom

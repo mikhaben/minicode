@@ -280,7 +280,7 @@ impl Workspace {
     }
     pub(super) fn show_file_action_failure(
         &mut self,
-        failure: crate::files::file_actions::FileActionFailure,
+        failure: minicode_files::file_actions::FileActionFailure,
         cx: &mut Context<Self>,
     ) {
         let action = failure.offers_copy_path.then(|| {

@@ -26,7 +26,7 @@ use serde_json::Value;
 
 use super::Workspace;
 use crate::device::{DeviceSettings, WriteFailure};
-use crate::files::project_menu::{ProjectMenu, ProjectPick};
+use minicode_files::project_menu::{ProjectMenu, ProjectPick};
 use crate::scope::unscoped;
 use crate::sessions::Project;
 use crate::swatches;

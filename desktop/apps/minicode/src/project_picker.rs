@@ -22,7 +22,7 @@ use std::rc::Rc;
 mod plain;
 mod popover;
 
-use crate::files::project_menu::ProjectMenu;
+use minicode_files::project_menu::ProjectMenu;
 use crate::project_appearance::{MarkPlace, project_mark};
 use crate::rail::ProjectMark;
 use minicode_ui::a11y::Named;

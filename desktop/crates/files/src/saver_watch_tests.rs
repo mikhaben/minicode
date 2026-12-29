@@ -1,5 +1,5 @@
 use super::*;
-use crate::settings::flow_tests::{Fixture, until};
+use minicode_app_core::testing::{MachineFixture as Fixture, until};
 use gpui::TestAppContext;
 use minicode_theme::{DEFAULT_APPEARANCE, derive_theme};
 

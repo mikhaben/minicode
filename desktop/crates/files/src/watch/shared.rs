@@ -8,7 +8,7 @@ use gpui::{
 use minicode_app_client::rules::paths::path_key;
 use minicode_connection::minicode_protocol::workspace::{FilesStat, StatParams};
 
-use crate::machine::Machine;
+use minicode_app_core::machine::Machine;
 
 const MAX_PATHS: usize = 64;
 
@@ -255,7 +255,7 @@ pub fn invalidate_everywhere(paths: Option<&[String]>, cx: &mut App) {
             paths
                 .iter()
                 .filter_map(|path| {
-                    let (env, path) = crate::scope::host_path(path);
+                    let (env, path) = minicode_app_core::scope::host_path(path);
                     let matches = match env {
                         None => local,
                         Some(env) => !local && env == machine.id.0,

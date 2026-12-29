@@ -1,5 +1,4 @@
-#[path = "../../../crates/connection/tests/support/mod.rs"]
-mod support;
+use minicode_app_core::testing::support;
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -24,11 +23,11 @@ use minicode_connection::minicode_protocol::workspace::{
 use minicode_editor::format::FormatOutcome;
 use minicode_editor::{EditKind, Editor, EditorLook, Selection};
 use minicode_markdown::Block;
-use minicode_native::files::document_preview::{PreviewKind, ViewMode, preview_kind};
-use minicode_native::files::editor_pane::{EditorPane, EditorPaneEvent};
-use minicode_native::files::saver::{FormatPort, SaveSettings, SaveStatus, Saver, WritePort};
-use minicode_native::machine::Machine;
 use minicode_app_core::diff_comment::CommentEvent;
+use minicode_app_core::machine::Machine;
+use minicode_files::document_preview::{PreviewKind, ViewMode, preview_kind};
+use minicode_files::editor_pane::{EditorPane, EditorPaneEvent};
+use minicode_files::saver::{FormatPort, SaveSettings, SaveStatus, Saver, WritePort};
 use minicode_theme::{DEFAULT_APPEARANCE, derive_theme};
 
 #[derive(Default)]

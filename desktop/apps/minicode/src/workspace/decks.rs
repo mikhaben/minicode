@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use crate::files::tree::rebase_path;
+use minicode_files::tree::rebase_path;
 use crate::scope::unscoped;
 
 use minicode_app_client::rules::editor_preflight::is_equal_or_inside;

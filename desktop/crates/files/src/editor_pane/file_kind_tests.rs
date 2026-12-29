@@ -1,5 +1,5 @@
 use super::*;
-use crate::settings::flow_tests::{Fixture, until};
+use minicode_app_core::testing::{MachineFixture as Fixture, until};
 use gpui::TestAppContext;
 use minicode_connection::minicode_protocol::workspace::{FilesWriteText, WriteTextParams};
 use minicode_syntax::editor::{EditorCategory, EditorLanguage, categories};
@@ -189,7 +189,7 @@ fn floating_pill_clears_find_bars_scrollbar_rail_and_works_in_narrow_splits(
     let fixture = Fixture::new(cx);
     cx.update(|cx| {
         minicode_editor::element::bind_keys(cx);
-        crate::files::document_preview::bind_keys(cx);
+        crate::document_preview::bind_keys(cx);
     });
     let long_md = format!(
         "# {}\n\n{}\n",
@@ -338,7 +338,7 @@ fn right_clicking_local_html_editor_opens_default_browser_with_encoded_url(
     let opened = Arc::new(Mutex::new(Vec::<String>::new()));
     let sink = opened.clone();
     cx.update(|cx| {
-        cx.set_global(crate::files::file_actions::DefaultBrowserOverride(
+        cx.set_global(crate::file_actions::DefaultBrowserOverride(
             Arc::new(move |url| {
                 sink.lock().expect("opened").push(url.to_owned());
                 Ok(())
@@ -386,7 +386,7 @@ fn right_clicking_local_html_editor_opens_default_browser_with_encoded_url(
         .into_iter()
         .find(|node| {
             node.control.role == "MenuItem"
-                && node.control.name == crate::files::file_actions::OPEN_IN_BROWSER_LABEL
+                && node.control.name == crate::file_actions::OPEN_IN_BROWSER_LABEL
         })
         .expect("Open in Default Browser in editor context menu");
     let [x, y, w, h] = item.bounds;

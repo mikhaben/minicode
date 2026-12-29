@@ -12,7 +12,7 @@ use minicode_ui::markdown::{ImageContent, MarkdownLook};
 use minicode_ui::photos::{ImageLoad, decoded_image};
 
 use super::DocumentPreview;
-use crate::machine::Machine;
+use minicode_app_core::machine::Machine;
 
 #[cfg(test)]
 #[path = "document_images_tests.rs"]

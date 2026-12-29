@@ -20,7 +20,7 @@ fn tree(cx: &mut TestAppContext) -> (Entity<FileTree>, &mut VisualTestContext) {
     let runtime = minicode_connection::runtime().expect("the connection runtime");
     let (tree, cx) = cx.add_window_view(|window, cx| {
         let machines =
-            cx.new(|_| Machines::new(runtime.handle().clone(), crate::app::client_options()));
+            cx.new(|_| Machines::new(runtime.handle().clone(), minicode_app_core::client_options::client_options()));
         let machine = Machine {
             machines,
             id: MachineId::local(),
@@ -204,7 +204,7 @@ fn a_file_row_drags_its_path_into_another_surface_and_a_folder_row_does_not(
     let seen = dropped.clone();
     let (harness, cx) = cx.add_window_view(move |window, cx| {
         let machines =
-            cx.new(|_| Machines::new(runtime.handle().clone(), crate::app::client_options()));
+            cx.new(|_| Machines::new(runtime.handle().clone(), minicode_app_core::client_options::client_options()));
         let machine = Machine {
             machines,
             id: MachineId::local(),
@@ -370,7 +370,7 @@ fn served(
 ) -> (
     Entity<FileTree>,
     &mut VisualTestContext,
-    (crate::support::MockServer, tokio::runtime::Runtime),
+    (minicode_app_core::testing::support::MockServer, tokio::runtime::Runtime),
 ) {
     served_as(cx, true)
 }
@@ -411,7 +411,7 @@ fn served_as(
 ) -> (
     Entity<FileTree>,
     &mut VisualTestContext,
-    (crate::support::MockServer, tokio::runtime::Runtime),
+    (minicode_app_core::testing::support::MockServer, tokio::runtime::Runtime),
 ) {
     cx.executor().allow_parking();
     cx.update(|cx| {
@@ -420,14 +420,14 @@ fn served_as(
         cx.set_global(theme);
     });
     let runtime = minicode_connection::runtime().expect("the connection runtime");
-    let server = crate::support::serve("demo");
+    let server = minicode_app_core::testing::support::serve("demo");
     let source = std::sync::Arc::new(minicode_connection::link::ConnectInfo {
         url: server.url.clone(),
         ticket: server.ticket.clone(),
     });
     let (tree, cx) = cx.add_window_view(|window, cx| {
         let machines =
-            cx.new(|_| Machines::new(runtime.handle().clone(), crate::app::client_options()));
+            cx.new(|_| Machines::new(runtime.handle().clone(), minicode_app_core::client_options::client_options()));
         let machine = Machine::local(machines, source, cx);
         FileTree::new(machine, local, window, cx)
     });
@@ -648,7 +648,7 @@ fn explorer_context_menu_offers_open_in_default_browser_only_for_local_html_file
     let opened = Arc::new(Mutex::new(Vec::<String>::new()));
     let sink = opened.clone();
     cx.update(|cx| {
-        cx.set_global(crate::files::file_actions::DefaultBrowserOverride(
+        cx.set_global(crate::file_actions::DefaultBrowserOverride(
             Arc::new(move |url| {
                 sink.lock().expect("opened").push(url.to_owned());
                 Ok(())
@@ -659,7 +659,7 @@ fn explorer_context_menu_offers_open_in_default_browser_only_for_local_html_file
     let (tree, cx) = tree(cx);
     cx.simulate_resize(gpui::size(px(340.), px(600.)));
     cx.update(|_, cx| minicode_ui::locator::start_locating(cx));
-    let label = Find::Label(crate::files::file_actions::OPEN_IN_BROWSER_LABEL.into());
+    let label = Find::Label(crate::file_actions::OPEN_IN_BROWSER_LABEL.into());
 
     tree.update(cx, |tree, cx| {
         tree.open_menu(

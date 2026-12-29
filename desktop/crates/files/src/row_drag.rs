@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use crate::machine::Machine;
+use minicode_app_core::machine::Machine;
 use gpui::{
     Context, ExternalPaths, IntoElement, ParentElement, Pixels, Point, Render, Styled, Window, div,
     px, relative,

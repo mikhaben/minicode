@@ -255,7 +255,7 @@ fn the_title_bar_reopens_the_hidden_sessions_column(cx: &mut TestAppContext) {
 
 pub(super) fn desktop(cx: &mut TestAppContext) {
     cx.update(|cx| {
-        cx.set_global(crate::files::desktop_os::DesktopOs {
+        cx.set_global(minicode_files::desktop_os::DesktopOs {
             copy_file: std::sync::Arc::new(|_| Ok(())),
             list_editors: std::sync::Arc::new(Vec::new),
             open_editor: std::sync::Arc::new(|_, _| Ok(())),

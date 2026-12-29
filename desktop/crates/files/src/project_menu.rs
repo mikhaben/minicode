@@ -9,8 +9,8 @@ use minicode_ui::icon::HugeIcon;
 use minicode_ui::menu::{ActionMenu, MenuEntry, MenuItem};
 use minicode_ui::popover::{Align, Anchor, Popover};
 
-use crate::files::desktop_os::DesktopOs;
-use crate::files::file_actions::{FileAction, run_file_action};
+use crate::desktop_os::DesktopOs;
+use crate::file_actions::{FileAction, run_file_action};
 
 pub const OPEN_IN_EDITOR: &str = "Open in editor";
 pub const LOOKING_FOR_EDITORS: &str = "Looking for editors…";
@@ -99,7 +99,7 @@ fn local_entries(editors: &Editors, failed: &Failed, pick: &Pick) -> Vec<MenuEnt
 }
 
 fn is_local(path: &str) -> bool {
-    crate::scope::host_path(path).0.is_none()
+    minicode_app_core::scope::host_path(path).0.is_none()
 }
 
 pub struct ProjectMenu {

@@ -1,5 +1,5 @@
 use super::*;
-use crate::settings::flow_tests::{Fixture, until};
+use minicode_app_core::testing::{MachineFixture as Fixture, until};
 use gpui::{IntoElement, Render, TestAppContext, div};
 use minicode_connection::minicode_protocol::workspace::{FilesWriteText, WriteTextParams};
 use std::cell::Cell;
@@ -120,7 +120,7 @@ fn queued_nudges_share_mtimes_and_invalidation_never_notifies_twice(cx: &mut Tes
     write(&fixture, &paths[0], "an external edit");
     faults.send(serde_json::json!({
         "action":"fail", "method":"files.stat", "times":1,
-        "error":crate::support::mock_fault::wire_error("io", "synthetic stat failure")
+        "error":minicode_app_core::testing::support::mock_fault::wire_error("io", "synthetic stat failure")
     }));
     let before = fixture.calls("files.stat").len();
     cx.update(|cx| nudge(&fixture.machine, None, cx));

@@ -23,7 +23,7 @@ use minicode_ui::tooltip::tooltip;
 use minicode_ui::type_scale::{PX_11, PX_12, TextStep, TypeScaled};
 use minicode_ui::{InputLook, TextInput};
 
-use crate::machine::Machine;
+use minicode_app_core::machine::Machine;
 
 const DEBOUNCE: Duration = Duration::from_millis(200);
 const OVERDRAW: f32 = 600.;

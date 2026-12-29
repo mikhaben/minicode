@@ -1,5 +1,5 @@
 use super::*;
-use crate::settings::flow_tests::{Fixture, until};
+use minicode_app_core::testing::{MachineFixture as Fixture, until};
 use gpui::{FileDropEvent, TestAppContext};
 use minicode_connection::minicode_protocol::workspace::FilesCreate;
 
@@ -86,7 +86,7 @@ fn an_external_file_drop_stops_at_the_first_refusal_and_keeps_successful_copies_
         } else {
             format!("{root}/README.md")
         };
-        faults.send(serde_json::json!({"action":"fail", "method":"files.copy", "match":{"from":failing}, "times":1, "error": crate::support::mock_fault::wire_error("unavailable", "synthetic copy refusal")}));
+        faults.send(serde_json::json!({"action":"fail", "method":"files.copy", "match":{"from":failing}, "times":1, "error": minicode_app_core::testing::support::mock_fault::wire_error("unavailable", "synthetic copy refusal")}));
         minicode_launch::testing::render_frame(cx);
         let destination = cx
             .debug_bounds("file-row-/Users/demo/code/minicode/assets")
@@ -196,7 +196,7 @@ fn explorer_name_inputs_do_not_accept_edits_while_their_create_or_rename_is_pend
     let create = cx.debug_bounds("file-tree-new-file").expect("New File");
     cx.simulate_click(create.center(), gpui::Modifiers::none());
     cx.simulate_input("refused.txt");
-    faults.send(serde_json::json!({"action":"fail", "method":"files.create", "times":1, "error":crate::support::mock_fault::wire_error("unavailable", "synthetic name refusal")}));
+    faults.send(serde_json::json!({"action":"fail", "method":"files.create", "times":1, "error":minicode_app_core::testing::support::mock_fault::wire_error("unavailable", "synthetic name refusal")}));
     cx.simulate_keystrokes("enter");
     until(cx, "name refusal is shown", |cx| {
         tree.read(cx).name_error.is_some()

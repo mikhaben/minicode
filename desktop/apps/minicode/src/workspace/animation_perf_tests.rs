@@ -502,7 +502,7 @@ pub(super) fn long_document(sections: usize) -> String {
 pub(super) fn open_document(
     world: &mut World,
     text: &str,
-) -> Entity<crate::files::editor_pane::EditorPane> {
+) -> Entity<minicode_files::editor_pane::EditorPane> {
     let workspace = world
         .window
         .downcast::<Workspace>()
@@ -528,7 +528,7 @@ pub(super) fn open_document(
                 .clone();
             pane.update(cx, |pane, cx| {
                 pane.show_text(text, window, cx);
-                pane.set_mode(crate::files::document_preview::ViewMode::Preview, cx);
+                pane.set_mode(minicode_files::document_preview::ViewMode::Preview, cx);
             });
             cx.notify();
             pane
@@ -843,9 +843,22 @@ fn swipe_through_a_subagent_tab() {
 #[ignore = "optimized off-screen trackpad swipe through 500 project search results; run explicitly with --release --ignored --nocapture"]
 fn swipe_through_project_search_results() {
     let mut solo = solo(|machine, _, cx| {
-        crate::files::project_search::ProjectSearch::new(machine, "/synthetic/project".into(), cx)
+        minicode_files::project_search::ProjectSearch::new(machine, "/synthetic/project".into(), cx)
     });
-    let matches = crate::files::project_search::tests::synthetic_matches(20, 25);
+    let matches: Vec<minicode_connection::minicode_protocol::search::SearchMatch> = (0..20usize)
+        .flat_map(|file| {
+            let relative = format!("src/part_{file}.rs");
+            (1..=25u64).map(move |line| {
+                minicode_connection::minicode_protocol::search::SearchMatch {
+                    path: format!("/synthetic/project/{relative}"),
+                    relative: relative.clone(),
+                    line,
+                    column: 5,
+                    preview: format!("    let greet_{line} = greet(&people[{line}]);"),
+                }
+            })
+        })
+        .collect();
     let search = solo.view.clone();
     solo.capture
         .app()

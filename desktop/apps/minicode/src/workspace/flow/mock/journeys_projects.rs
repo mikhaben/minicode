@@ -176,7 +176,7 @@ fn starts_a_new_session_in_the_visible_file_tabs_project_not_the_first_loaded_se
     let file = format!("{other_cwd}/src/main.ts");
     flow.workspace.update_in(flow.cx, |workspace, window, cx| {
         workspace.tree_event(
-            &crate::files::tree::TreeEvent::Open {
+            &minicode_files::tree::TreeEvent::Open {
                 path: file.clone(),
                 pin: false,
             },

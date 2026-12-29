@@ -22,7 +22,7 @@ fn an_initial_file_stat_reconciles_a_write_after_the_editor_read(cx: &mut TestAp
     control.send(serde_json::json!({ "action": "hold", "method": "files.stat" }));
     flow.workspace.update_in(flow.cx, |workspace, window, cx| {
         workspace.tree_event(
-            &crate::files::tree::TreeEvent::Open {
+            &minicode_files::tree::TreeEvent::Open {
                 path: path.clone(),
                 pin: true,
             },
@@ -48,7 +48,7 @@ fn an_initial_file_stat_reconciles_a_write_after_the_editor_read(cx: &mut TestAp
     loop {
         flow.cx
             .executor()
-            .advance_clock(crate::files::saver::DISK_RELOAD_DELAY);
+            .advance_clock(minicode_files::saver::DISK_RELOAD_DELAY);
         flow.cx.run_until_parked();
         if flow.workspace.read_with(flow.cx, |workspace, cx| {
             text(workspace, cx).as_deref() == Some("changed before first stat")
@@ -126,7 +126,7 @@ fn a_worktree_hold_refuses_a_new_file_and_release_allows_it(cx: &mut TestAppCont
             "the published removal reservation reached the app"
         );
         workspace.tree_event(
-            &crate::files::tree::TreeEvent::Open {
+            &minicode_files::tree::TreeEvent::Open {
                 path: path.clone(),
                 pin: true,
             },
@@ -159,7 +159,7 @@ fn a_worktree_hold_refuses_a_new_file_and_release_allows_it(cx: &mut TestAppCont
             "the release reached the app"
         );
         workspace.tree_event(
-            &crate::files::tree::TreeEvent::Open {
+            &minicode_files::tree::TreeEvent::Open {
                 path: path.clone(),
                 pin: true,
             },
@@ -195,7 +195,7 @@ fn markdown_images_keep_loading_and_refusal_states_in_the_document(cx: &mut Test
     control.send(serde_json::json!({ "action": "hold", "method": "files.readBytes" }));
     flow.workspace.update_in(flow.cx, |workspace, window, cx| {
         workspace.tree_event(
-            &crate::files::tree::TreeEvent::Open { path, pin: true },
+            &minicode_files::tree::TreeEvent::Open { path, pin: true },
             window,
             cx,
         )
@@ -248,7 +248,7 @@ fn markdown_images_keep_loading_and_refusal_states_in_the_document(cx: &mut Test
     });
     flow.workspace.update_in(flow.cx, |workspace, window, cx| {
         workspace.tree_event(
-            &crate::files::tree::TreeEvent::Open { path, pin: true },
+            &minicode_files::tree::TreeEvent::Open { path, pin: true },
             window,
             cx,
         )
@@ -298,7 +298,7 @@ fn a_markdown_document_loads_its_local_image_through_the_daemon(cx: &mut TestApp
     });
     flow.workspace.update_in(flow.cx, |workspace, window, cx| {
         workspace.tree_event(
-            &crate::files::tree::TreeEvent::Open { path, pin: true },
+            &minicode_files::tree::TreeEvent::Open { path, pin: true },
             window,
             cx,
         );

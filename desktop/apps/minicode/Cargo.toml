@@ -20,6 +20,7 @@ minicode-kernel.workspace = true
 minicode-release.workspace = true
 minicode-connection.workspace = true
 minicode-editor.workspace = true
+minicode-files.workspace = true
 minicode-launch.workspace = true
 minicode-markdown.workspace = true
 minicode-desktop-notifications.workspace = true

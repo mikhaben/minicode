@@ -1,10 +1,10 @@
 use super::*;
 
-fn open_image(flow: &mut Flow, path: &str) -> Entity<crate::files::preview::ImageFile> {
+fn open_image(flow: &mut Flow, path: &str) -> Entity<minicode_files::preview::ImageFile> {
     let path = path.to_owned();
     flow.workspace.update_in(flow.cx, |workspace, window, cx| {
         workspace.tree_event(
-            &crate::files::tree::TreeEvent::Open { path, pin: true },
+            &minicode_files::tree::TreeEvent::Open { path, pin: true },
             window,
             cx,
         )
@@ -24,7 +24,7 @@ fn open_image(flow: &mut Flow, path: &str) -> Entity<crate::files::preview::Imag
 
 #[gpui::test]
 fn an_image_tab_decodes_its_bytes_and_names_what_it_cannot_show(cx: &mut TestAppContext) {
-    use crate::files::preview::Load;
+    use minicode_files::preview::Load;
     use minicode_connection::minicode_protocol::workspace::{
         FilesCopy, FilesRename, FilesWriteText, RenameParams, TransferParams, WriteTextParams,
     };

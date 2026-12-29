@@ -59,16 +59,16 @@ read-only previews from chat. Paths belong to the session's machine.
 - [tree_event](../../desktop/apps/minicode/src/workspace/filesystem.rs#L364) routes
   Explorer events into tabs; [sync_preview](../../desktop/apps/minicode/src/workspace/panes.rs#L5)
   selects the image viewer or editor.
-- [EditorPane](../../desktop/apps/minicode/src/files/editor_pane.rs) reads, edits, saves and reports
+- [EditorPane](../../desktop/crates/files/src/editor_pane.rs) reads, edits, saves and reports
   unreadable files, draws the floating top-right Preview/Source pill in
-  [chrome.rs](../../desktop/apps/minicode/src/files/editor_pane/chrome.rs) and serves the editor
-  context menu; [DocumentPreview](../../desktop/apps/minicode/src/files/document_preview.rs)
+  [chrome.rs](../../desktop/crates/files/src/editor_pane/chrome.rs) and serves the editor
+  context menu; [DocumentPreview](../../desktop/crates/files/src/document_preview.rs)
   draws Markdown and SVG, its Markdown as rows of the shared
   [DocumentList](../../desktop/crates/ui/src/document.rs), which the artifact pane also uses.
-- [file_actions](../../desktop/apps/minicode/src/files/file_actions.rs) and
+- [file_actions](../../desktop/crates/files/src/file_actions.rs) and
   [default_browser](../../desktop/crates/platform/src/default_browser.rs) handle explicit local
   `Open in Default Browser` launches with encoded `file://` URLs via `local_file_url`.
-- [ImageFile](../../desktop/apps/minicode/src/files/preview.rs) draws raster images;
+- [ImageFile](../../desktop/crates/files/src/preview.rs) draws raster images;
   [file preview rules](../../desktop/crates/client/src/rules/file_preview.rs) classify their paths
   and sniff their bytes.
 - [Editor language registry](../../desktop/crates/syntax/src/editor.rs) maps file names to bundled

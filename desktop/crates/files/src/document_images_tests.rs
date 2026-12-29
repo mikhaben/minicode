@@ -8,7 +8,7 @@ fn a_failed_document_image_finds_its_alt_and_names_its_resolved_file(cx: &mut Te
     let runtime = minicode_connection::runtime().expect("synthetic runtime");
     let (preview, cx) = super::super::tests::preview(cx);
     let machines =
-        cx.new(|_| Machines::new(runtime.handle().clone(), crate::app::client_options()));
+        cx.new(|_| Machines::new(runtime.handle().clone(), minicode_app_core::client_options::client_options()));
     let failed = cx.new(|cx| DocumentImage::new(None, cx));
     preview.update(cx, |preview, cx| {
         preview.rebuild("![  Logo  ](../assets/logo.png)", cx);

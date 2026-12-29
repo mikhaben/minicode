@@ -491,15 +491,15 @@ struct NotificationProjectMute {
     custom: Option<ProjectMuteCustom>,
 }
 
-pub fn project_mute_menu() -> Box<dyn crate::files::project_menu::ProjectMuteMenu> {
+pub fn project_mute_menu() -> Box<dyn minicode_files::project_menu::ProjectMuteMenu> {
     Box::new(NotificationProjectMute::default())
 }
 
-impl crate::files::project_menu::ProjectMuteMenu for NotificationProjectMute {
+impl minicode_files::project_menu::ProjectMuteMenu for NotificationProjectMute {
     fn entries(
         &self,
         path: &str,
-        pick: crate::files::project_menu::Pick,
+        pick: minicode_files::project_menu::Pick,
         cx: &App,
     ) -> Option<Vec<MenuEntry>> {
         let store = super::prefs::of(cx)?;
@@ -510,8 +510,8 @@ impl crate::files::project_menu::ProjectMuteMenu for NotificationProjectMute {
             &[project.id],
             move |muted, window, cx| {
                 let choice = match muted {
-                    MutePick::Applied => crate::files::project_menu::ProjectPick::Muted,
-                    MutePick::Custom => crate::files::project_menu::ProjectPick::ChooseMuteDate,
+                    MutePick::Applied => minicode_files::project_menu::ProjectPick::Muted,
+                    MutePick::Custom => minicode_files::project_menu::ProjectPick::ChooseMuteDate,
                 };
                 pick(choice, window, cx);
             },
@@ -525,7 +525,7 @@ impl crate::files::project_menu::ProjectMuteMenu for NotificationProjectMute {
         path: &str,
         at: gpui::Point<gpui::Pixels>,
         window: Option<&mut Window>,
-        cx: &mut Context<crate::files::project_menu::ProjectMenu>,
+        cx: &mut Context<minicode_files::project_menu::ProjectMenu>,
     ) {
         let Some(store) = super::prefs::of(cx) else {
             return;
@@ -550,7 +550,7 @@ impl crate::files::project_menu::ProjectMuteMenu for NotificationProjectMute {
 
     fn custom_popover(
         &self,
-        cx: &mut Context<crate::files::project_menu::ProjectMenu>,
+        cx: &mut Context<minicode_files::project_menu::ProjectMenu>,
     ) -> Option<Popover> {
         let custom = self.custom.as_ref()?;
         let menu = cx.entity().downgrade();

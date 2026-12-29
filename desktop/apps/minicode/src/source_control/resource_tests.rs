@@ -165,7 +165,7 @@ fn an_explorer_first_index_keeps_sync_metadata_for_later_changes_readers(cx: &mu
         cx.set_global(theme);
     });
     let (tree, cx) = cx.add_window_view(|window, cx| {
-        crate::files::tree::FileTree::new(fixture.machine.clone(), true, window, cx)
+        minicode_files::tree::FileTree::new(fixture.machine.clone(), true, window, cx)
     });
     tree.update(cx, |tree, cx| {
         tree.set_root("/Users/demo/code/minicode", None, cx)
@@ -309,7 +309,7 @@ fn an_index_change_invalidates_shared_file_watches_for_changed_paths(cx: &mut Te
     use std::rc::Rc;
 
     struct Watcher {
-        _watch: crate::files::watch::shared::Binding,
+        _watch: minicode_files::watch::shared::Binding,
         changed: Rc<Cell<usize>>,
     }
 
@@ -319,7 +319,7 @@ fn an_index_change_invalidates_shared_file_watches_for_changed_paths(cx: &mut Te
     let watcher = cx.new(|cx| {
         let changed = Rc::new(Cell::new(0));
         let count = changed.clone();
-        let watch = crate::files::watch::shared::follow(&fixture.machine, &path, cx, move |_, _| {
+        let watch = minicode_files::watch::shared::follow(&fixture.machine, &path, cx, move |_, _| {
             count.set(count.get() + 1);
         });
         Watcher {

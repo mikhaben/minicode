@@ -26,7 +26,7 @@ use minicode_ui::{
 use crate::composer_files::{self, FileAction, PLUS_VIEWPORT_MARGIN, PLUS_WIDTH};
 use crate::composer_menus::token_highlights;
 use crate::drafts::Draft;
-use crate::files::row_drag::DraggedFile;
+use minicode_files::row_drag::DraggedFile;
 #[path = "inbox/composer_card.rs"]
 mod inbox_card;
 #[path = "notes/composer.rs"]

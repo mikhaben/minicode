@@ -1,4 +1,4 @@
-use minicode_native::files::preview::{MAX_ZOOM, MIN_ZOOM, Zoom};
+use minicode_files::preview::{MAX_ZOOM, MIN_ZOOM, Zoom};
 
 #[test]
 fn zoom_steps_by_half_again_from_actual_size_and_stops_at_its_limits() {

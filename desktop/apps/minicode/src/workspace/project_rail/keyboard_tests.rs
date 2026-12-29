@@ -330,7 +330,7 @@ fn picking_a_mascot_in_the_group_menu_saves_it_on_the_group(cx: &mut TestAppCont
 #[gpui::test]
 fn hiding_or_scrolling_a_rail_closes_the_menus_it_opened(cx: &mut TestAppContext) {
     cx.update(|cx| {
-        cx.set_global(crate::files::desktop_os::DesktopOs {
+        cx.set_global(minicode_files::desktop_os::DesktopOs {
             copy_file: std::sync::Arc::new(|_| Ok(())),
             list_editors: std::sync::Arc::new(Vec::new),
             open_editor: std::sync::Arc::new(|_, _| Ok(())),

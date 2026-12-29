@@ -32,13 +32,13 @@ use minicode_ui::theme::theme;
 
 #[cfg(test)]
 use super::watch::POLL_INTERVAL;
-use crate::files::file_actions::{
+use crate::file_actions::{
     FileAction, FileActionFailure, OPEN_IN_BROWSER_LABEL, REVEAL_ICON, REVEAL_LABEL,
     dispatch_file_action, is_html_file,
 };
-use crate::files::git_status::{StatusMap, status_maps};
-use crate::files::row_drag::{DraggedFile, FileDragPreview};
-use crate::machine::Machine;
+use crate::git_status::{StatusMap, status_maps};
+use crate::row_drag::{DraggedFile, FileDragPreview};
+use minicode_app_core::machine::Machine;
 use minicode_ui::type_scale::{PX_11, PX_12, PX_14, TextStep};
 mod ops;
 mod render;
@@ -258,7 +258,7 @@ pub struct FileTree {
     op_error: Option<String>,
     search: Option<(Entity<super::project_search::ProjectSearch>, Subscription)>,
     statuses: StatusMap,
-    git: Option<crate::source_control::resource::Binding<GitDiffIndex>>,
+    git: Option<minicode_app_core::resource::Binding<GitDiffIndex>>,
     lines: Vec<Line>,
     rows: RowList<LineKey>,
     focus: FocusHandle,
@@ -529,7 +529,7 @@ impl FileTree {
             return;
         }
         let cwd = self.cwd.clone();
-        let source = crate::source_control::resource::index(&self.machine, &cwd, cx);
+        let source = minicode_app_core::resource::index(&self.machine, &cwd, cx);
         self.statuses = source
             .read(cx)
             .snapshot
@@ -537,7 +537,7 @@ impl FileTree {
             .as_ref()
             .map(|index| status_maps(index, &cwd))
             .unwrap_or_default();
-        crate::source_control::resource::follow(
+        minicode_app_core::resource::follow(
             &mut self.git,
             source,
             |tree, snapshot, cx| {

@@ -26,7 +26,7 @@ pub use minicode_app_core::client_options::client_options;
 
 pub fn install_app_hooks(cx: &mut App) {
     crate::source_control::resource::install_file_watch_invalidator(
-        crate::files::watch::shared::invalidate,
+        minicode_files::watch::shared::invalidate,
         cx,
     );
 }
@@ -123,7 +123,7 @@ pub fn run() {
                     badge: std::rc::Rc::new(minicode_platform::set_dock_badge),
                 }
             };
-            cx.set_global(crate::files::desktop_os::DesktopOs::system());
+            cx.set_global(minicode_files::desktop_os::DesktopOs::system());
             cx.set_global(crate::composer_files::clipboard::SeparateItems::system());
             let machine = if let Some(mock) = launch.mock {
                 let machines = cx.new(|_| Machines::new(handle.clone(), client_options()));

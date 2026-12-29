@@ -14,7 +14,11 @@ pub use minicode_app_core::device;
 pub mod drafts;
 pub mod drive;
 pub mod fallback_chain;
-pub mod files;
+pub mod files {
+    pub use minicode_files::{document_preview, editor_pane, file_actions, preview, tree};
+}
+#[cfg(all(test, target_os = "macos"))]
+mod files_capture_tests;
 pub mod glass;
 pub mod inbox;
 pub mod link_preview;

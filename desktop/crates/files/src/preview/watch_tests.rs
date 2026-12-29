@@ -61,7 +61,7 @@ fn aspect_ratio(file: &Entity<ImageFile>, cx: &VisualTestContext) -> Option<f32>
 fn a_local_image_reloads_external_bytes_without_a_focus_change(cx: &mut TestAppContext) {
     cx.executor().allow_parking();
     let runtime = minicode_connection::runtime().expect("mock runtime");
-    let server = crate::support::serve("demo");
+    let server = minicode_app_core::testing::support::serve("demo");
     let source = Arc::new(ConnectInfo {
         url: server.url.clone(),
         ticket: server.ticket.clone(),
@@ -74,7 +74,7 @@ fn a_local_image_reloads_external_bytes_without_a_focus_change(cx: &mut TestAppC
     let path = "/Users/demo/code/minicode/external.svg";
     let (file, cx) = cx.add_window_view(|window, cx| {
         let machines =
-            cx.new(|_| Machines::new(runtime.handle().clone(), crate::app::client_options()));
+            cx.new(|_| Machines::new(runtime.handle().clone(), minicode_app_core::client_options::client_options()));
         let machine = Machine::local(machines, source, cx);
         ImageFile::new(
             path.into(),
@@ -98,7 +98,7 @@ fn a_local_image_reloads_external_bytes_without_a_focus_change(cx: &mut TestAppC
     write(&machine, path, 37, cx);
     assert_eq!(aspect_ratio(&file, cx), Some(1.));
     cx.executor()
-        .advance_clock(crate::files::watch::POLL_INTERVAL);
+        .advance_clock(crate::watch::POLL_INTERVAL);
     until(cx, "external image aspect 37 by 10", |cx| {
         aspect_ratio(&file, cx).is_some_and(|ratio| (ratio - 3.7).abs() <= f32::EPSILON * 3.7)
     });

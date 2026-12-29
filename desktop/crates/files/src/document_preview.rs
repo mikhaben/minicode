@@ -31,8 +31,8 @@ use minicode_ui::focus::{Reachable, minicode_outline};
 use minicode_ui::font::mono_family;
 use minicode_ui::type_scale::{PX_11, PX_12, TextStep, TypeScaled};
 
-use crate::files::editor_pane::{FIND, FIND_NEXT, FIND_PREVIOUS, REPLACE};
-use crate::shortcuts::Invoke;
+use crate::editor_pane::{FIND, FIND_NEXT, FIND_PREVIOUS, REPLACE};
+use minicode_app_core::shortcuts::Invoke;
 
 #[path = "document_images.rs"]
 mod images;
@@ -874,8 +874,10 @@ mod tests {
             cx.set_global(theme);
             minicode_ui::field::bind_keys(cx);
             bind_keys(cx);
-            crate::shortcuts::Shortcuts::from_defaults(crate::shortcuts::default_bindings())
-                .install(&crate::shortcuts::Shortcuts::default(), cx);
+            minicode_app_core::shortcuts::Shortcuts::from_defaults(
+                minicode_app_core::shortcuts::default_bindings(),
+            )
+            .install(&minicode_app_core::shortcuts::Shortcuts::default(), cx);
         });
         let (preview, cx) = cx.add_window_view(|_, cx| {
             let look =

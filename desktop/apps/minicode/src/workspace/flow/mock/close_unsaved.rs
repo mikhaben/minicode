@@ -3,7 +3,7 @@ use minicode_connection::minicode_protocol::workspace::{FilesWriteText, WriteTex
 
 use super::journeys::{demo_flow, until_drawn};
 use super::*;
-use crate::files::tree::TreeEvent;
+use minicode_files::tree::TreeEvent;
 use crate::workspace::session_menu::{DISCARD_NO, DISCARD_YES};
 
 fn written(flow: &mut Flow, name: &str) -> String {

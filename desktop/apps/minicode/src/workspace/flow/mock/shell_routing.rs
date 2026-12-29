@@ -29,7 +29,7 @@ fn file_tab_beside(flow: &mut Flow) -> Option<String> {
         content: "// beside\n".into(),
         expected: None,
     });
-    let event = crate::files::tree::TreeEvent::Open {
+    let event = minicode_files::tree::TreeEvent::Open {
         path: path.clone(),
         pin: true,
     };

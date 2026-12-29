@@ -27,7 +27,7 @@ use minicode_ui::menu::picker::{PickerOption, picker_header, picker_option, pick
 use minicode_ui::tooltip::tooltip;
 
 use crate::composer::FOLDER_NEEDS_LOCAL;
-use crate::files::row_drag::DraggedFile;
+use minicode_files::row_drag::DraggedFile;
 use crate::machine::Machine;
 use minicode_ui::a11y::Named;
 use minicode_ui::type_scale::{PX_11, PX_12, TextStep, TypeScaled};
