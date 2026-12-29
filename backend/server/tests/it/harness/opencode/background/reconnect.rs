@@ -253,8 +253,26 @@ async fn streaming_root_text_does_not_repeat_history_or_hide_another_childs_perm
     let answer = lists.pop().unwrap();
     steps.extend(lists);
     steps.extend([delta("working"), json!({"pause":GATE}), answer]);
-    steps.extend(gap_active(&direct, active));
-    let (session, mut seen) = gap_session(&direct, &steps, GATE).await;
+    let mut status = gap_active(&direct, active);
+    status.insert(1, delta("..."));
+    status.insert(2, json!({"pause":"opencode.status-race"}));
+    steps.extend(status);
+    let mut reply = gap_http(
+        &direct,
+        "/api/session/ses_waiting/permission/per_wait/reply",
+        200,
+        json!(true),
+    );
+    reply[0]["expect_http"]["method"] = json!("POST");
+    reply[0]["expect_http"]["body"] = json!({"decision":"once"});
+    steps.extend(reply);
+    steps.push(live_end());
+    let (session, mut seen) = gap_session(
+        &direct,
+        &steps,
+        "opencode.child-recovery,opencode.status-race",
+    )
+    .await;
     tokio::time::timeout(
         TIMEOUT,
         seen.wait_for(|signals| said(signals) == "Still working"),
@@ -263,10 +281,19 @@ async fn streaming_root_text_does_not_repeat_history_or_hide_another_childs_perm
     .unwrap()
     .unwrap();
     gap_release(&direct, GATE);
-    let signals = tokio::time::timeout(TIMEOUT, seen.wait_for(|signals| {
-        lost_row(signals) && signals.iter().any(|signal| matches!(signal,
-            HarnessSignal::Event(HarnessEvent::ApprovalRequested { request_id, .. }) if request_id.0 == "per_wait"))
-    })).await.expect("unrelated streaming text must not defer settlement or permission replay").unwrap().clone();
+    let signals = tokio::time::timeout(
+        TIMEOUT,
+        seen.wait_for(|signals| said(signals) == "Still working..."),
+    )
+    .await
+    .expect("fresh root text reached the status read")
+    .unwrap()
+    .clone();
+    gap_release(&direct, "opencode.status-race");
+    assert!(lost_row(&signals), "root text deferred the lost child");
+    assert!(signals.iter().any(|signal| matches!(signal,
+        HarnessSignal::Event(HarnessEvent::ApprovalRequested { request_id, .. }) if request_id.0 == "per_wait")),
+        "root text deferred the surviving child's permission");
     assert!(
         native_seen(&signals, "ses_waiting")
             .unwrap()
@@ -276,6 +303,15 @@ async fn streaming_root_text_does_not_repeat_history_or_hide_another_childs_perm
             .state
             .live()
     );
+    session
+        .respond(
+            RequestId("per_wait".into()),
+            InteractionReply::Approval(PermissionDecision::Allow),
+        )
+        .await
+        .unwrap();
+    let ended = gap_settled(&mut seen).await;
+    assert_eq!(settled(&ended), [&TurnOutcome::Completed]);
     let log = direct.log();
     let reads = |route: &str| {
         requests(&log)
@@ -283,6 +319,7 @@ async fn streaming_root_text_does_not_repeat_history_or_hide_another_childs_perm
             .filter(|r| r.path == route)
             .count()
     };
+    assert_eq!(reads("/api/session/active"), 2);
     assert_eq!(reads("/api/session/ses_1/message"), 1);
     assert_eq!(reads("/api/session/ses_waiting/permission"), 1);
     session.close().await;
