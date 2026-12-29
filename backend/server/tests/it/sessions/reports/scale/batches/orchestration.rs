@@ -1,6 +1,55 @@
 use super::*;
 
 #[tokio::test]
+async fn mandatory_question_advances_past_oversized_self_stops() {
+    let engine = engine(Fixture::with_agents().await, turns(2)).await;
+    let parent = engine.create("parent").await;
+    seed_children(&engine.fixture, &parent, 3).await;
+    for at in 0..2 {
+        let stopped = AgentMessage {
+            to: parent.clone(),
+            kind: AgentMessageKind::Outcome,
+            coordination: None,
+            stopped_by: Some(minicode_protocol::sessions::Actor::agent(&parent)),
+            status: Some(AgentMessageStatus::Stopped),
+            policy: Some(DeliveryPolicy::Passive),
+            ..child_report(at, &"s".repeat(16_000))
+        };
+        record_report(&engine.fixture, &stopped, "pending").await;
+    }
+    let ask = AgentMessage {
+        to: parent.clone(),
+        ..question(2, &"q".repeat(230_000))
+    };
+    record_report(&engine.fixture, &ask, "pending").await;
+    engine.module.api().reports_ready().await;
+    barrier(&engine).await;
+    let pending = engine
+        .fixture
+        .rows("SELECT delivery_id FROM agent_batches WHERE state='pending' ORDER BY rowid")
+        .await;
+    assert!(
+        !pending.iter().any(|r| r[0].as_deref() == Some("s-0002")),
+        "mandatory question was left behind"
+    );
+    let heard = until_delivered(&engine, &parent, 1, settled).await;
+    let first = delivered_ids(&heard);
+    assert_eq!(first.last().unwrap(), "s-0002");
+    assert_eq!(submits(&engine.harness.calls()).len(), 1);
+    engine.send(&parent, "next", "Next").await.unwrap();
+    let done = until_delivered(&engine, &parent, 3, settled).await;
+    assert_eq!(
+        delivered_ids(&done)
+            .into_iter()
+            .filter(|id| id != "s-0002")
+            .collect::<Vec<_>>(),
+        ["s-0000", "s-0001"]
+    );
+    assert_eq!(submits(&engine.harness.calls()).len(), 2);
+    engine.stop().await;
+}
+
+#[tokio::test]
 async fn withdrawing_a_question_during_preparation_cannot_spend_a_third_routine_steer() {
     for native in [false, true] {
         let done = Gate::default();
