@@ -9,9 +9,9 @@ fn child_frame(kind: &str, seq: u64, fields: Value) -> Value {
         "durable":{"aggregateID":"ses_child","seq":seq,"version":1}}})
 }
 
-fn child_request(method: &str, suffix: &str, body: Option<Value>) -> Value {
-    let mut request = json!({"method":method, "path":format!("/api/session/ses_child/{suffix}"),
-        "headers":{"x-opencode-directory":"$CWD_ENC"},
+fn child_post(direct: &Direct, suffix: &str, body: Option<Value>) -> Value {
+    let mut request = json!({"method":"POST", "path":format!("/api/session/ses_child/{suffix}"),
+        "headers":{"x-opencode-directory":encode(&direct.lab.cwd().to_string_lossy())},
         "auth":{"basic_user":"opencode","password_env":"OPENCODE_SERVER_PASSWORD"}});
     if let Some(body) = body {
         request["body"] = body;
@@ -19,9 +19,9 @@ fn child_request(method: &str, suffix: &str, body: Option<Value>) -> Value {
     json!({"expect_http":request})
 }
 
-fn child_prompt(id: &str, text: &str) -> Value {
-    child_request(
-        "POST",
+fn child_prompt(direct: &Direct, id: &str, text: &str) -> Value {
+    child_post(
+        direct,
         "prompt",
         Some(json!({"id":id,"text":text,"delivery":"steer"})),
     )
@@ -59,17 +59,17 @@ async fn direct_child_deliveries_share_a_busy_period_with_approval_and_stop_whil
     let second = "msg_minicode_native_62";
     steps.extend([
         end,
-        child_prompt(first, "one"),
+        child_prompt(&direct, first, "one"),
         child_frame("execution.started", 30, json!({})),
         json!({"sse_emit":{"type":"permission.asked","data":{"id":"per_child","sessionID":"ses_child","action":"shell","resources":["npm test"]}}}),
         child_frame("inbox.delivered", 31, json!({"inboxID":first})),
         child_admission(first),
-        child_request("POST","permission/per_child/reply",Some(json!({"decision":"once"}))),
+        child_post(&direct,"permission/per_child/reply",Some(json!({"decision":"once"}))),
         json!({"http_respond":{"status":200,"body":{"data":true}}}),
-        child_prompt(second,"two"),
+        child_prompt(&direct,second,"two"),
         child_admission(second),
         child_frame("inbox.delivered",32,json!({"inboxID":second})),
-        child_request("POST","interrupt",None),
+        child_post(&direct,"interrupt",None),
         json!({"http_respond":{"status":200,"body":{"interrupted":true}}}),
         child_frame("execution.interrupted",33,json!({})),
     ]);
@@ -174,13 +174,17 @@ async fn an_unanswered_child_prompt_is_checked_by_its_original_id_and_never_repo
         steps.truncate(steps.len() - 3);
         let id = "msg_minicode_native_61";
         steps.extend([
-            child_prompt(id,"once"),
+            child_prompt(&direct, id, "once"),
             json!({"http_respond":{"status":500,"body":{}}}),
-            child_request("GET",&format!("message/{id}"),None),
-            json!({"http_respond":{"status":200,"body":{"data":{"type":"user","id":if found {id} else {"msg_other"}}}}}),
         ]);
+        steps.extend(gap_http(
+            &direct,
+            &format!("/api/session/ses_child/message/{id}"),
+            200,
+            json!({"type":"user","id":if found {id} else {"msg_other"}}),
+        ));
         safe_input::write_safe_input_scenario(&path, &steps);
-        let opened = open(direct.lab.request("unknown", &path, model(), Start::Fresh))
+        let opened = open(direct.lab.request("direct", &path, model(), Start::Fresh))
             .await
             .unwrap();
         let session = opened.session;
