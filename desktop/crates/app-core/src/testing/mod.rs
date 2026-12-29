@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use gpui::{App, AppContext, TestAppContext};
+use gpui::{AnyWindowHandle, App, AppContext, TestAppContext};
 use minicode_connection::link::{ConnectInfo, MachineStatus};
 use minicode_connection::machines::{MachineId, Machines};
 
@@ -17,6 +17,29 @@ pub mod support;
 
 use support::flow::{Sent, observed};
 use support::{MockServer, serve};
+
+pub fn init_theme(cx: &mut App) {
+    let theme = minicode_theme::derive_theme(&minicode_theme::DEFAULT_APPEARANCE);
+    cx.set_global(minicode_ui::FieldColors::minicode(&theme));
+    cx.set_global(theme);
+    let shortcuts = Shortcuts::from_defaults(default_bindings());
+    shortcuts.install(&shortcuts, cx);
+}
+
+#[cfg(target_os = "macos")]
+pub fn settle_capture(capture: &mut minicode_launch::headless::Capture, window: AnyWindowHandle) {
+    let frame = Duration::from_nanos(16_666_667);
+    for _ in 0..12 {
+        capture
+            .app()
+            .update_window(window, |_, window, cx| {
+                window.simulate_next_frame(cx);
+            })
+            .expect("headless window");
+        capture.app().advance_clock(frame);
+        capture.app().run_until_parked();
+    }
+}
 
 pub struct MachineFixture {
     pub machine: Machine,
@@ -43,13 +66,7 @@ impl MachineFixture {
             ticket: server.ticket.clone(),
         });
         let root = tempfile::tempdir().expect("synthetic device settings");
-        cx.update(|cx| {
-            let theme = minicode_theme::derive_theme(&minicode_theme::DEFAULT_APPEARANCE);
-            cx.set_global(minicode_ui::FieldColors::minicode(&theme));
-            cx.set_global(theme);
-            let shortcuts = Shortcuts::from_defaults(default_bindings());
-            shortcuts.install(&shortcuts, cx);
-        });
+        cx.update(init_theme);
         let (options, sent) = observed(client_options());
         let machines = cx.new(|_| Machines::new(runtime.handle().clone(), options));
         machines.update(cx, |machines, cx| {

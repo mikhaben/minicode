@@ -466,7 +466,7 @@ mod tests {
             let machines = cx.new(|_| {
                 minicode_connection::machines::Machines::new(
                     runtime.handle().clone(),
-                    crate::app::client_options(),
+                    minicode_app_core::client_options::client_options(),
                 )
             });
             SessionChangesDiff::new(

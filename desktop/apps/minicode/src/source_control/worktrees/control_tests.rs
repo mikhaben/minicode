@@ -1,6 +1,28 @@
 use super::*;
-use crate::settings::flow_tests::{Fixture, until};
 use gpui::{FocusHandle, InteractiveElement, TestAppContext, VisualTestContext};
+use minicode_app_core::testing::{MachineFixture as Fixture, until};
+
+struct EmptyPicker;
+
+impl Render for EmptyPicker {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div()
+    }
+}
+
+fn stub_picker(initial: String, _: Rc<dyn Fn(&str, &mut App)>, cx: &mut App) -> WorktreePicker {
+    let view = cx.new(|_| EmptyPicker).into();
+    let cwd = Rc::new(std::cell::RefCell::new(initial));
+    let set_cwd_slot = cwd.clone();
+    WorktreePicker {
+        view,
+        set_projects: Rc::new(|_, _| {}),
+        set_cwd: Rc::new(move |next, _| *set_cwd_slot.borrow_mut() = next),
+        display_label: Rc::new(move |_| {
+            minicode_app_client::rules::paths::project_name(&cwd.borrow()).to_owned()
+        }),
+    }
+}
 
 struct Host {
     page: Entity<WorktreesPage>,
@@ -12,7 +34,15 @@ fn worktree_creation_time_is_on_the_right_and_unknown_times_have_no_placeholder(
     cx: &mut TestAppContext,
 ) {
     let fixture = Fixture::new(cx);
-    let page = cx.new(|cx| WorktreesPage::new(fixture.machine.clone(), String::new(), true, cx));
+    let page = cx.new(|cx| {
+        WorktreesPage::new(
+            fixture.machine.clone(),
+            String::new(),
+            true,
+            stub_picker,
+            cx,
+        )
+    });
     let (_, cx) = cx.add_window_view(|window, cx| {
         window.activate_window();
         Host {
@@ -49,95 +79,6 @@ fn worktree_creation_time_is_on_the_right_and_unknown_times_have_no_placeholder(
     assert!(
         cx.debug_bounds("worktree-created-time").is_none(),
         "unknown time has no placeholder"
-    );
-}
-
-#[gpui::test]
-fn an_archived_remote_project_can_be_picked_and_routes_worktrees_to_its_owner(
-    cx: &mut TestAppContext,
-) {
-    use minicode_connection::minicode_protocol::sessions::{
-        ProjectUpdateParams, ProjectsList, ProjectsListParams, ProjectsUpdate,
-    };
-    let fixture = Fixture::new(cx);
-    let faults = fixture.faults();
-    let project = faults
-        .call::<ProjectsList>(ProjectsListParams { app: None })
-        .remove(0);
-    faults.call::<ProjectsUpdate>(ProjectUpdateParams {
-        project_id: project.id,
-        archived: Some(true),
-        ..Default::default()
-    });
-    let remote = cx
-        .update(|cx| fixture.machine.bridged("mock-remote", cx))
-        .expect("an SSH machine");
-    let page = cx.new(|cx| WorktreesPage::new(fixture.machine.clone(), String::new(), true, cx));
-    page.update(cx, |page, cx| {
-        page.set_machines(vec![fixture.machine.clone(), remote.clone()], cx)
-    });
-    until(cx, "all machine project choices", |cx| {
-        page.read(cx)
-            .project_sources
-            .keys()
-            .any(|key| key.starts_with("remote://"))
-    });
-    let (key, cwd) = page.read_with(cx, |page, _| {
-        page.project_sources
-            .iter()
-            .find(|(_, (machine, _))| machine.id == remote.id)
-            .map(|(key, (_, cwd))| (key.clone(), cwd.clone()))
-            .expect("remote project")
-    });
-    let (_, cx) = cx.add_window_view(|window, cx| {
-        window.activate_window();
-        Host {
-            page: page.clone(),
-            focus: cx.focus_handle(),
-        }
-    });
-    cx.simulate_a11y_activation();
-    page.update_in(cx, |page, window, cx| {
-        page.picker.update(cx, |picker, cx| picker.open(window, cx))
-    });
-    minicode_launch::testing::render_frame(cx);
-    let archived_label = minicode_app_client::rules::paths::project_name(&project.cwd);
-    assert!(
-        cx.update(|window, _| minicode_ui::a11y::Tree::read(window)
-            .expect("reader")
-            .controls())
-            .iter()
-            .any(|control| control.role == "Button" && control.name == archived_label),
-        "archived projects remain available in the worktree picker"
-    );
-    let label = minicode_app_client::rules::paths::project_name(&cwd);
-    let rows = cx
-        .update(|window, _| {
-            minicode_ui::a11y::Tree::read(window)
-                .expect("reader")
-                .measurements()
-        })
-        .into_iter()
-        .filter(|control| control.control.name == label && control.control.role == "Button")
-        .collect::<Vec<_>>();
-    assert!(!rows.is_empty(), "remote project is visible: {key}");
-    let row = rows.last().expect("remote project row");
-    cx.simulate_click(
-        gpui::point(
-            px((row.bounds[0] + row.bounds[2] / 2.) as f32),
-            px((row.bounds[1] + row.bounds[3] / 2.) as f32),
-        ),
-        gpui::Modifiers::none(),
-    );
-    until(cx, "worktree request uses remote owner", |_| {
-        fixture
-            .calls("worktrees.project")
-            .iter()
-            .any(|call| call["env"] == "mock-remote" && call["params"]["cwd"] == cwd)
-    });
-    assert_eq!(
-        page.read_with(cx, |page, _| page.machine.id.clone()),
-        remote.id
     );
 }
 
@@ -180,7 +121,15 @@ fn keyboard_create_refresh_delete_and_cancel_reach_the_real_worktree_actions(
 ) {
     let fixture = Fixture::new(cx);
     cx.update(minicode_ui::field::bind_keys);
-    let page = cx.new(|cx| WorktreesPage::new(fixture.machine.clone(), String::new(), true, cx));
+    let page = cx.new(|cx| {
+        WorktreesPage::new(
+            fixture.machine.clone(),
+            String::new(),
+            true,
+            stub_picker,
+            cx,
+        )
+    });
     let (host, cx) = cx.add_window_view(|window, cx| {
         window.activate_window();
         Host {
@@ -242,14 +191,36 @@ fn a_non_git_project_explains_how_to_recover_and_a_git_project_still_loads(
     cx: &mut TestAppContext,
 ) {
     let fixture = Fixture::new(cx);
+    let _preflight = cx.update(|cx| {
+        fixture.machine.machines.update(cx, |machines, cx| {
+            machines.on_client_request::<minicode_connection::minicode_protocol::worktrees::EditorPreflight>(
+                fixture.machine.id.clone(),
+                |_, _, _| {
+                    gpui::Task::ready(Ok(
+                        minicode_connection::minicode_protocol::worktrees::EditorPreflightResult {
+                            blockers: Vec::new(),
+                        },
+                    ))
+                },
+                cx,
+            )
+        })
+    });
     let faults = fixture.faults();
     let projects = faults.call::<ProjectsList>(ProjectsListParams { app: None });
     let non_git = projects
         .iter()
         .find(|project| project.id == "project-notes")
         .expect("non-Git fixture");
-    let page =
-        cx.new(|cx| WorktreesPage::new(fixture.machine.clone(), non_git.cwd.clone(), true, cx));
+    let page = cx.new(|cx| {
+        WorktreesPage::new(
+            fixture.machine.clone(),
+            non_git.cwd.clone(),
+            true,
+            stub_picker,
+            cx,
+        )
+    });
     until(cx, "non-Git project finished loading", |cx| {
         page.read(cx).load_error().is_some()
     });
@@ -275,13 +246,28 @@ fn a_non_git_project_explains_how_to_recover_and_a_git_project_still_loads(
 fn remove_all_revalidates_approved_worktrees_across_pages_and_reports_partial_removal(
     cx: &mut TestAppContext,
 ) {
-    use crate::settings::view::control_tests::press;
+    use minicode_app_core::testing::controls::press;
     use minicode_connection::minicode_protocol::workspace::{FilesWriteText, WriteTextParams};
     use minicode_connection::minicode_protocol::worktrees::{
         WorktreesCreate, WorktreesCreateParams,
     };
 
     let fixture = Fixture::new(cx);
+    let _preflight = cx.update(|cx| {
+        fixture.machine.machines.update(cx, |machines, cx| {
+            machines.on_client_request::<minicode_connection::minicode_protocol::worktrees::EditorPreflight>(
+                fixture.machine.id.clone(),
+                |_, _, _| {
+                    gpui::Task::ready(Ok(
+                        minicode_connection::minicode_protocol::worktrees::EditorPreflightResult {
+                            blockers: Vec::new(),
+                        },
+                    ))
+                },
+                cx,
+            )
+        })
+    });
     let faults = fixture.faults();
     let projects = faults.call::<ProjectsList>(ProjectsListParams { app: None });
     let atlas = projects
@@ -305,8 +291,15 @@ fn remove_all_revalidates_approved_worktrees_across_pages_and_reports_partial_re
     let trees = (1..=6)
         .map(|number| create(&atlas.id, format!("bulk-{number}")))
         .collect::<Vec<_>>();
-    let page =
-        cx.new(|cx| WorktreesPage::new(fixture.machine.clone(), atlas.cwd.clone(), true, cx));
+    let page = cx.new(|cx| {
+        WorktreesPage::new(
+            fixture.machine.clone(),
+            atlas.cwd.clone(),
+            true,
+            stub_picker,
+            cx,
+        )
+    });
     let (_, cx) = cx.add_window_view(|window, cx| {
         window.activate_window();
         Host {
@@ -337,7 +330,7 @@ fn remove_all_revalidates_approved_worktrees_across_pages_and_reports_partial_re
     });
     faults.send(serde_json::json!({
         "action": "fail", "method": "worktrees.removeReviewed", "times": 1,
-        "error": crate::support::mock_fault::wire_error("forbidden", "Permission denied")
+        "error": minicode_app_core::testing::support::mock_fault::wire_error("forbidden", "Permission denied")
     }));
     press(cx, "worktrees-remove-all-confirm");
     until(cx, "remaining worktrees are loaded", |cx| {

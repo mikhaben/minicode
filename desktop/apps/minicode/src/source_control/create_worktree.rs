@@ -654,8 +654,8 @@ mod tests {
     fn branch_selectors_search_and_submit_the_selected_existing_branch(
         cx: &mut gpui::TestAppContext,
     ) {
-        use crate::settings::flow_tests::{Fixture, until};
-        use crate::settings::view::control_tests::{click, click_role};
+        use minicode_app_core::testing::controls::{click, click_role};
+        use minicode_app_core::testing::{MachineFixture as Fixture, until};
         let fixture = Fixture::new(cx);
         cx.update(minicode_ui::field::bind_keys);
         cx.update(minicode_ui::locator::start_locating);
@@ -716,8 +716,8 @@ mod tests {
 
     #[gpui::test]
     fn selecting_a_new_worktree_branch_returns_typing_to_its_name(cx: &mut gpui::TestAppContext) {
-        use crate::settings::flow_tests::{Fixture, until};
-        use crate::settings::view::control_tests::click;
+        use minicode_app_core::testing::controls::click;
+        use minicode_app_core::testing::{MachineFixture as Fixture, until};
         let fixture = Fixture::new(cx);
         cx.update(minicode_ui::field::bind_keys);
         let (dialog, cx) = cx.add_window_view(|window, cx| {
@@ -759,8 +759,8 @@ mod tests {
     fn worktree_base_search_accepts_head_and_selection_and_escape_restore_its_trigger(
         cx: &mut gpui::TestAppContext,
     ) {
-        use crate::settings::flow_tests::{Fixture, until};
-        use crate::settings::view::control_tests::click;
+        use minicode_app_core::testing::controls::click;
+        use minicode_app_core::testing::{MachineFixture as Fixture, until};
         let fixture = Fixture::new(cx);
         cx.update(minicode_ui::field::bind_keys);
         let (dialog, cx) = cx.add_window_view(|window, cx| {

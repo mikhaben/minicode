@@ -16,7 +16,15 @@ impl WorktreeSettings {
     pub fn new(machine: Machine, cwd: String, local: bool, cx: &mut Context<Self>) -> Self {
         let policy = cx.new(|cx| super::worktree_policy::WorktreePolicy::new(machine.clone(), cx));
         let policy_watch = cx.observe(&policy, |_, _, cx| cx.notify());
-        let worktrees = cx.new(|cx| WorktreesPage::new(machine.clone(), cwd, local, cx));
+        let worktrees = cx.new(|cx| {
+            WorktreesPage::new(
+                machine.clone(),
+                cwd,
+                local,
+                crate::project_picker::worktree_picker,
+                cx,
+            )
+        });
         let page = cx.observe(&worktrees, |page: &mut Self, worktrees, cx| {
             let machine = worktrees.read(cx).machine().clone();
             if page.policy.read(cx).machine_id(cx) != machine.id {

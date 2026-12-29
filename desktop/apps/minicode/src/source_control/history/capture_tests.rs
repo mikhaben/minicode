@@ -14,7 +14,7 @@ use minicode_launch::headless::Capture;
 use super::card_tests::long_title;
 use super::column_tests::{commit, fixed_now, long_subject, seed, utc_clock};
 use super::*;
-use crate::session_view::scroll_perf_tests::bench;
+use minicode_app_core::testing::settle_capture;
 
 const HEIGHT: f32 = 420.;
 const CARD_HEIGHT: f32 = 720.;
@@ -51,7 +51,7 @@ fn demo_history() -> Vec<GitCommit> {
 fn wait(capture: &mut Capture, window: AnyWindowHandle, what: &str, ready: impl Fn(&App) -> bool) {
     let started = Instant::now();
     loop {
-        bench::settle(capture, window);
+        settle_capture(capture, window);
         if capture.app().update(|cx| ready(cx)) {
             return;
         }
@@ -197,26 +197,28 @@ fn geometry(window: &Window) -> Geometry {
 
 struct Demo {
     machine: Machine,
-    server: crate::support::MockServer,
+    server: minicode_app_core::testing::support::MockServer,
     runtime: tokio::runtime::Runtime,
-    _data: tempfile::TempDir,
 }
 
 fn demo(capture: &mut Capture) -> Demo {
     let runtime = minicode_connection::runtime().expect("isolated runtime");
-    let data = tempfile::tempdir().expect("isolated preferences");
     capture.app().update(|cx| {
-        crate::settings::runtime::init(data.path(), cx);
+        minicode_app_core::testing::init_theme(cx);
         minicode_ui::screenshot::enter_capture_mode(cx);
     });
-    let server = crate::support::serve("demo");
+    let server = minicode_app_core::testing::support::serve("demo");
     let source = Arc::new(ConnectInfo {
         url: server.url.clone(),
         ticket: server.ticket.clone(),
     });
     let machine = capture.app().update(|cx| {
-        let machines =
-            cx.new(|_| Machines::new(runtime.handle().clone(), crate::app::client_options()));
+        let machines = cx.new(|_| {
+            Machines::new(
+                runtime.handle().clone(),
+                minicode_app_core::client_options::client_options(),
+            )
+        });
         Machine::local(machines, source, cx)
     });
     let opening = Instant::now();
@@ -234,7 +236,6 @@ fn demo(capture: &mut Capture) -> Demo {
         machine,
         server,
         runtime,
-        _data: data,
     }
 }
 
@@ -294,7 +295,7 @@ fn capture_history_states() {
                 window.set_content_zoom(zoom, cx)
             })
             .expect("zoom the window");
-        bench::settle(&mut capture, window.into());
+        settle_capture(&mut capture, window.into());
         let (scale, measured, wide) = capture
             .app()
             .update_window(window.into(), |_, window, cx| {
@@ -478,8 +479,10 @@ enum Place {
 fn capture_history_paged_columns() {
     let mut capture = Capture::new(minicode_ui::IconAssets);
     let session = demo(&mut capture);
-    let faults =
-        crate::support::mock_fault::FaultControl::open(session.runtime.handle(), &session.server);
+    let faults = minicode_app_core::testing::support::mock_fault::FaultControl::open(
+        session.runtime.handle(),
+        &session.server,
+    );
     faults.send(serde_json::json!({ "action": "hold", "method": "git.history" }));
     let out = std::env::var_os("HISTORY_CAPTURE_OUT").map(PathBuf::from);
     let commits = paged_history();
@@ -546,8 +549,8 @@ fn capture_history_paged_columns() {
                 )
             });
         }
-        bench::settle(&mut capture, window.into());
-        bench::settle(&mut capture, window.into());
+        settle_capture(&mut capture, window.into());
+        settle_capture(&mut capture, window.into());
         let (column, first) = capture.app().update(|cx| {
             let graph = graph.read(cx);
             (graph.graph_width, graph.rows()[0].graph.width)
@@ -735,8 +738,8 @@ fn capture_history_labels_and_card() {
     let session = demo(&mut capture);
     let out = std::env::var_os("HISTORY_CAPTURE_OUT").map(PathBuf::from);
     let save = |capture: &mut Capture, window: AnyWindowHandle, name: &str| {
-        bench::settle(capture, window);
-        bench::settle(capture, window);
+        settle_capture(capture, window);
+        settle_capture(capture, window);
         let image = capture
             .app()
             .capture_screenshot(window)
@@ -904,7 +907,7 @@ fn capture_history_head_title_keeps_its_width_at_the_label_fit_boundary() {
         })
         .expect("the History window")
         .expect("the History pane");
-    bench::settle(&mut capture, window);
+    settle_capture(&mut capture, window);
     let (semibold, regular) = capture
         .app()
         .update_window(window, |_, window, _| {
@@ -925,7 +928,7 @@ fn capture_history_head_title_keeps_its_width_at_the_label_fit_boundary() {
             pane.width = width as f32;
             cx.notify();
         });
-        bench::settle(&mut capture, window);
+        settle_capture(&mut capture, window);
         let left = first_label_left(&mut capture, window);
         drawn.insert(pills(&mut capture, window));
         assert!(

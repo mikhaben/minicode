@@ -272,7 +272,7 @@ impl WorktreesPage {
     pub(super) fn render_bulk(&self, theme: &Theme, cx: &mut Context<Self>) -> Option<AnyElement> {
         let bulk = self.bulk.as_ref()?;
         let count = plural(bulk.candidates.len(), "worktree", "worktrees");
-        let project = self.picker.read(cx).project_display_label(cx);
+        let project = (self.picker.display_label)(cx);
         let weak = cx.weak_entity();
         let modal = Modal {
             id: "remove-all-worktrees".into(),

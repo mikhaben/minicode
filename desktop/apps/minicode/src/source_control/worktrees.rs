@@ -1,8 +1,10 @@
 use std::collections::HashSet;
+use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, AppContext, ClickEvent, Context, Entity, InteractiveElement, IntoElement,
-    ParentElement, Render, Styled, Subscription, Task, Window, div, prelude::FluentBuilder, px,
+    AnyElement, AnyView, App, AppContext, ClickEvent, Context, Entity, InteractiveElement,
+    IntoElement, ParentElement, Render, Styled, Subscription, Task, Window, div,
+    prelude::FluentBuilder, px,
 };
 use minicode_connection::link::{CommandError, MachineStatus};
 use minicode_connection::minicode_protocol::ErrorCode;
@@ -25,9 +27,9 @@ use minicode_ui::step_dialog::{DialogLook, StepDialog};
 use minicode_ui::theme::theme;
 
 use crate::machine::Machine;
-use crate::project_picker::{PickerLook, PickerProject, ProjectPicker, ProjectPickerEvent};
 use crate::source_control::create_worktree::{CreateWorktree, CreateWorktreeEvent};
 use crate::source_control::problem;
+use minicode_app_core::picker_project::PickerProject;
 use minicode_ui::type_scale::{PX_12, PX_12_5, PX_13, TypeScaled};
 
 mod bulk;
@@ -340,6 +342,13 @@ struct Deleting {
     error: Option<String>,
 }
 
+pub struct WorktreePicker {
+    pub view: AnyView,
+    pub set_projects: Rc<dyn Fn(Vec<PickerProject>, &mut App)>,
+    pub set_cwd: Rc<dyn Fn(String, &mut App)>,
+    pub display_label: Rc<dyn Fn(&App) -> String>,
+}
+
 pub struct WorktreesPage {
     machine: Machine,
     project: String,
@@ -355,30 +364,30 @@ pub struct WorktreesPage {
     session_feed: Option<Task<()>>,
     deleting: Option<Deleting>,
     creating: Option<(Entity<CreateWorktree>, Subscription)>,
-    picker: Entity<ProjectPicker>,
+    picker: WorktreePicker,
     project_sources: std::collections::HashMap<String, (Machine, String)>,
     available_machines: Vec<Machine>,
     project_error: Option<String>,
     focus: minicode_ui::modal::ModalFocus,
     _load: Option<super::resource::Binding<WorktreeList>>,
     _projects: Option<Task<()>>,
-    _picked: Subscription,
     _connection: Subscription,
 }
 
 impl WorktreesPage {
-    pub fn new(machine: Machine, project: String, local: bool, cx: &mut Context<Self>) -> Self {
+    pub fn new(
+        machine: Machine,
+        project: String,
+        local: bool,
+        make_picker: impl FnOnce(String, Rc<dyn Fn(&str, &mut App)>, &mut App) -> WorktreePicker,
+        cx: &mut Context<Self>,
+    ) -> Self {
         let project = first_project(&project, &[]);
-        let picker = cx.new(|cx| {
-            let mut picker = ProjectPicker::new(project_key(&machine, &project), cx);
-            picker.set_look(PickerLook::Filled, false);
-            picker
+        let weak = cx.weak_entity();
+        let on_select: Rc<dyn Fn(&str, &mut App)> = Rc::new(move |path, cx| {
+            let _ = weak.update(cx, |page, cx| page.pick_project(path, cx));
         });
-        let picked = cx.subscribe(&picker, |page, _, event, cx| {
-            if let ProjectPickerEvent::Selected(path) = event {
-                page.pick_project(path, cx);
-            }
-        });
+        let picker = make_picker(project_key(&machine, &project), on_select, cx);
         let connection = cx.observe(&machine.machines, |page: &mut Self, _, cx| {
             cx.notify();
             page.follow_running_sessions(cx);
@@ -405,7 +414,6 @@ impl WorktreesPage {
             focus: minicode_ui::modal::ModalFocus::new(cx),
             _load: None,
             _projects: None,
-            _picked: picked,
             _connection: connection,
         };
         page.set_machines(vec![page.machine.clone()], cx);
@@ -446,8 +454,7 @@ impl WorktreesPage {
             }
             let _ = page.update(cx, |page, cx| {
                 page.project_sources = sources;
-                page.picker
-                    .update(cx, |picker, cx| picker.set_projects(choices.clone(), cx));
+                (page.picker.set_projects)(choices.clone(), cx);
                 if page.project.is_empty()
                     && let Some(first) = choices.iter().find(|choice| choice.listed)
                 {
@@ -461,6 +468,11 @@ impl WorktreesPage {
 
     pub fn machine(&self) -> &Machine {
         &self.machine
+    }
+
+    #[cfg(any(test, feature = "testing"))]
+    pub fn project_sources(&self) -> &std::collections::HashMap<String, (Machine, String)> {
+        &self.project_sources
     }
 
     fn pick_project(&mut self, path: &str, cx: &mut Context<Self>) {
@@ -486,9 +498,7 @@ impl WorktreesPage {
         if self.removal_busy() {
             return;
         }
-        self.picker.update(cx, |picker, cx| {
-            picker.set_cwd(project_key(&self.machine, &path), None, cx)
-        });
+        (self.picker.set_cwd)(project_key(&self.machine, &path), cx);
         self.project = path;
         self.page = 0;
         self.bulk = None;
@@ -795,7 +805,7 @@ impl Render for WorktreesPage {
             .flex()
             .items_center()
             .gap(px(8.))
-            .child(div().flex_none().child(self.picker.clone()))
+            .child(div().flex_none().child(self.picker.view.clone()))
             .child(
                 Button::secondary("worktrees-create", "Create worktree")
                     .icon(HugeIcon::Plus)

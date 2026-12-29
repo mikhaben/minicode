@@ -6,8 +6,8 @@ use serde_json::json;
 use super::column_tests::{fixed_now, utc_clock};
 use super::commit_card::Details;
 use super::*;
-use crate::settings::flow_tests::{Fixture, until};
-use crate::settings::view::control_tests::click;
+use minicode_app_core::testing::controls::click;
+use minicode_app_core::testing::{MachineFixture as Fixture, until};
 
 const DEMO_CWD: &str = "/Users/demo/code/minicode";
 const MERGE_ROW: usize = 0;
@@ -259,7 +259,8 @@ fn copy_puts_the_full_commit_id_on_the_clipboard_and_says_copied(cx: &mut TestAp
         "the copy control did not copy the full commit id"
     );
     assert!(has_control(cx, "Button", "Copied"), "no copied feedback");
-    cx.executor().advance_clock(crate::transcript::COPIED_FOR);
+    cx.executor()
+        .advance_clock(minicode_app_core::controls::COPIED_FOR);
     cx.run_until_parked();
     assert!(
         drawn(cx, "history-author-popup").is_some(),

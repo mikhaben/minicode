@@ -2,62 +2,8 @@ use super::*;
 use crate::settings::flow_tests::{Fixture, until};
 use crate::settings::view::control_tests::{click, click_role};
 use gpui::{Modifiers, TestAppContext, VisualTestContext, px, size};
-
-pub(crate) fn tab_activate(cx: &mut VisualTestContext, role: &str, name: &str, key: &str) {
-    keyboard_activate(cx, Some(role), name, key, "tab");
-}
-
-pub(crate) fn shift_tab_activate(cx: &mut VisualTestContext, role: &str, name: &str, key: &str) {
-    keyboard_activate(cx, Some(role), name, key, "shift-tab");
-}
-
-fn keyboard_activate(
-    cx: &mut VisualTestContext,
-    role: Option<&str>,
-    name: &str,
-    key: &str,
-    step: &str,
-) {
-    minicode_launch::testing::render_frame(cx);
-    let controls = cx.update(|window, _| {
-        minicode_ui::a11y::Tree::read(window)
-            .expect("reader")
-            .controls()
-    });
-    let role = controls
-        .iter()
-        .find(|control| control.name == name && role.is_none_or(|role| control.role == role))
-        .unwrap_or_else(|| panic!("{role:?} {name} must be drawn: {controls:?}"))
-        .role
-        .as_str();
-    let limit = controls.len() * 2 + 1;
-    let mut visited = std::collections::BTreeSet::new();
-    cx.update(|window, cx| {
-        if !window.focus_is_drawn() {
-            window.focus_next(cx);
-        }
-    });
-    for _ in 0..limit {
-        let focused = cx.update(|window, _| {
-            minicode_ui::a11y::Tree::read(window)
-                .expect("reader")
-                .focused()
-        });
-        if let Some(control) = &focused {
-            visited.insert(format!("{} {}", control.role, control.name));
-        }
-        if focused.is_some_and(|control| control.name == name && control.role == role) {
-            cx.simulate_keystrokes(key);
-            cx.simulate_event(gpui::KeyUpEvent {
-                keystroke: gpui::Keystroke::parse(key).expect("activation key"),
-            });
-            cx.run_until_parked();
-            return;
-        }
-        cx.simulate_keystrokes(step);
-    }
-    panic!("{step} must reach {role} {name}; visited {visited:?}");
-}
+use minicode_app_core::testing::keyboard::keyboard_activate;
+pub(crate) use minicode_app_core::testing::keyboard::{shift_tab_activate, tab_activate};
 
 pub(crate) fn mount_shell(
     cx: &mut TestAppContext,

@@ -7,13 +7,17 @@ fn revalidation_failure_keeps_the_last_branch_listing(cx: &mut gpui::TestAppCont
     use std::time::{Duration, Instant};
     cx.executor().allow_parking();
     let runtime = minicode_connection::runtime().expect("runtime");
-    let server = crate::support::serve("demo");
+    let server = minicode_app_core::testing::support::serve("demo");
     let source = Arc::new(ConnectInfo {
         url: server.url.clone(),
         ticket: server.ticket.clone(),
     });
-    let machines =
-        cx.new(|_| Machines::new(runtime.handle().clone(), crate::app::client_options()));
+    let machines = cx.new(|_| {
+        Machines::new(
+            runtime.handle().clone(),
+            minicode_app_core::client_options::client_options(),
+        )
+    });
     let machine = cx.update(|cx| super::Machine::local(machines, source, cx));
     let deadline = Instant::now() + Duration::from_secs(20);
     while !cx.update(|cx| matches!(machine.status(cx), Some(MachineStatus::Open { .. }))) {
@@ -25,8 +29,11 @@ fn revalidation_failure_keeps_the_last_branch_listing(cx: &mut gpui::TestAppCont
         cx.new(|cx| super::BranchPicker::new(machine, "/Users/demo/code/minicode".into(), cx));
     for failure in [false, true] {
         if failure {
-            let control = crate::support::mock_fault::FaultControl::open(runtime.handle(), &server);
-            control.send(serde_json::json!({ "action": "fail", "method": "git.branches", "times": 1, "error": crate::support::mock_fault::wire_error("unavailable", "branch read offline") }));
+            let control = minicode_app_core::testing::support::mock_fault::FaultControl::open(
+                runtime.handle(),
+                &server,
+            );
+            control.send(serde_json::json!({ "action": "fail", "method": "git.branches", "times": 1, "error": minicode_app_core::testing::support::mock_fault::wire_error("unavailable", "branch read offline") }));
             picker.update(cx, |picker, cx| picker.reload(cx));
         }
         while !picker.read_with(cx, |picker, cx| {
@@ -158,7 +165,7 @@ fn a_blocked_switch_says_whether_it_creates_or_switches() {
 fn branch_choices_have_a_two_point_gap_and_keep_their_icon_before_a_trailing_check(
     cx: &mut gpui::TestAppContext,
 ) {
-    use crate::settings::flow_tests::{Fixture, until};
+    use minicode_app_core::testing::{MachineFixture as Fixture, until};
     let fixture = Fixture::new(cx);
     let (picker, cx) = cx.add_window_view(|_, cx| {
         BranchPicker::new(
@@ -185,9 +192,9 @@ fn branch_choices_have_a_two_point_gap_and_keep_their_icon_before_a_trailing_che
 
 #[gpui::test]
 fn the_new_branch_and_blocked_switch_dialogs_work_from_the_keyboard(cx: &mut gpui::TestAppContext) {
-    use crate::settings::flow_tests::until;
     use gpui::AppContext;
     use minicode_app_core::testing::keyboard::{press, tab_to};
+    use minicode_app_core::testing::until;
     use minicode_connection::link::{ConnectInfo, MachineStatus};
     use minicode_connection::machines::Machines;
     use std::sync::Arc;
@@ -199,13 +206,17 @@ fn the_new_branch_and_blocked_switch_dialogs_work_from_the_keyboard(cx: &mut gpu
         minicode_ui::field::bind_keys(cx);
     });
     let runtime = minicode_connection::runtime().expect("runtime");
-    let server = crate::support::serve("demo");
+    let server = minicode_app_core::testing::support::serve("demo");
     let source = Arc::new(ConnectInfo {
         url: server.url.clone(),
         ticket: server.ticket.clone(),
     });
-    let machines =
-        cx.new(|_| Machines::new(runtime.handle().clone(), crate::app::client_options()));
+    let machines = cx.new(|_| {
+        Machines::new(
+            runtime.handle().clone(),
+            minicode_app_core::client_options::client_options(),
+        )
+    });
     let machine = cx.update(|cx| super::Machine::local(machines, source, cx));
     until(cx, "machine opens", |cx| {
         matches!(machine.status(cx), Some(MachineStatus::Open { .. }))
@@ -265,8 +276,8 @@ fn the_new_branch_and_blocked_switch_dialogs_work_from_the_keyboard(cx: &mut gpu
 fn the_blocked_switch_generates_and_cancels_a_message_without_switching_the_branch(
     cx: &mut gpui::TestAppContext,
 ) {
-    use crate::settings::flow_tests::{Fixture, until};
     use minicode_app_core::testing::keyboard::press;
+    use minicode_app_core::testing::{MachineFixture as Fixture, until};
     let fixture = Fixture::new(cx);
     cx.update(minicode_ui::field::bind_keys);
     let (picker, cx) = cx.add_window_view(|window, cx| {
@@ -311,8 +322,8 @@ fn the_blocked_switch_generates_and_cancels_a_message_without_switching_the_bran
 
 #[gpui::test]
 fn a_refused_branch_creation_returns_typing_to_its_name_field(cx: &mut gpui::TestAppContext) {
-    use crate::settings::flow_tests::{Fixture, until};
     use minicode_app_core::testing::keyboard::press;
+    use minicode_app_core::testing::{MachineFixture as Fixture, until};
     let fixture = Fixture::new(cx);
     cx.update(minicode_ui::field::bind_keys);
     let (picker, cx) = cx.add_window_view(|window, cx| {
@@ -331,7 +342,7 @@ fn a_refused_branch_creation_returns_typing_to_its_name_field(cx: &mut gpui::Tes
     cx.simulate_input("bad-name");
     fixture.faults().send(json!({
         "action": "fail", "method": "git.createBranch", "times": 1,
-        "error": crate::support::mock_fault::wire_error("invalid", "Choose another branch name")
+        "error": minicode_app_core::testing::support::mock_fault::wire_error("invalid", "Choose another branch name")
     }));
     press(cx, "Button", "Create branch");
     until(cx, "the refusal is shown", |cx| {
@@ -352,8 +363,8 @@ fn a_refused_branch_creation_returns_typing_to_its_name_field(cx: &mut gpui::Tes
 
 #[gpui::test]
 fn a_refused_picker_create_returns_typing_to_search(cx: &mut gpui::TestAppContext) {
-    use crate::settings::flow_tests::{Fixture, until};
     use minicode_app_core::testing::keyboard::press;
+    use minicode_app_core::testing::{MachineFixture as Fixture, until};
     let fixture = Fixture::new(cx);
     cx.update(minicode_ui::field::bind_keys);
     let (picker, cx) = cx.add_window_view(|window, cx| {
@@ -381,7 +392,7 @@ fn a_refused_picker_create_returns_typing_to_search(cx: &mut gpui::TestAppContex
     cx.simulate_input("mc/will-fail");
     fixture.faults().send(json!({
         "action": "fail", "method": "git.createBranch", "times": 1,
-        "error": crate::support::mock_fault::wire_error("invalid", "Choose another branch name")
+        "error": minicode_app_core::testing::support::mock_fault::wire_error("invalid", "Choose another branch name")
     }));
     press(cx, "Button", "Create and checkout mc/will-fail");
     until(cx, "the refusal is shown", |cx| {
@@ -400,8 +411,8 @@ fn a_refused_picker_create_returns_typing_to_search(cx: &mut gpui::TestAppContex
 fn the_current_branch_row_is_keyboard_reachable_and_closes_without_checkout(
     cx: &mut gpui::TestAppContext,
 ) {
-    use crate::settings::flow_tests::{Fixture, until};
     use minicode_app_core::testing::keyboard::press;
+    use minicode_app_core::testing::{MachineFixture as Fixture, until};
     let fixture = Fixture::new(cx);
     cx.update(minicode_ui::field::bind_keys);
     let (picker, cx) = cx.add_window_view(|window, cx| {
@@ -432,7 +443,7 @@ fn the_current_branch_row_is_keyboard_reachable_and_closes_without_checkout(
 fn a_refused_checkout_names_the_session_the_daemon_says_holds_the_checkout(
     cx: &mut gpui::TestAppContext,
 ) {
-    use crate::settings::flow_tests::{Fixture, until};
+    use minicode_app_core::testing::{MachineFixture as Fixture, until};
     let fixture = Fixture::new(cx);
     cx.update(minicode_ui::field::bind_keys);
     let (picker, cx) = cx.add_window_view(|window, cx| {
@@ -492,7 +503,7 @@ fn new_branch_stays_pinned_at_the_bottom_when_the_branch_list_scrolls(
         cx.set_global(minicode_ui::FieldColors::minicode(&theme));
         cx.set_global(theme);
     });
-    let fixture = crate::settings::flow_tests::Fixture::new(cx);
+    let fixture = minicode_app_core::testing::MachineFixture::new(cx);
     let many = serde_json::from_value(json!({
         "current": "main",
         "detached": false,
@@ -511,7 +522,7 @@ fn new_branch_stays_pinned_at_the_bottom_when_the_branch_list_scrolls(
             cx,
         )
     });
-    crate::settings::flow_tests::until(cx, "branches load", |cx| picker.read(cx).settled);
+    minicode_app_core::testing::until(cx, "branches load", |cx| picker.read(cx).settled);
     picker.update(cx, |picker, cx| {
         picker.branches = Some(many);
         cx.notify();

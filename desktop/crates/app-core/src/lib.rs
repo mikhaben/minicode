@@ -1,3 +1,4 @@
+pub mod avatar;
 pub mod client_options;
 pub mod clock;
 pub mod controls;
@@ -7,6 +8,7 @@ pub mod index_changes;
 pub mod live;
 pub mod machine;
 pub mod machine_settings;
+pub mod picker_project;
 pub mod problem;
 pub mod resource;
 pub mod scope;

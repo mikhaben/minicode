@@ -19,7 +19,7 @@ use minicode_ui::type_scale::{PX_12, PX_13, TypeScaled};
 
 use super::commit_card::{ABOUT_FLOOR, CARD_PAD, Details, about, author_email, committer_value};
 use super::{HistoryGraph, initials};
-use crate::inbox::media::avatar_or_text;
+use minicode_app_core::avatar::avatar_or_text;
 
 const POPUP_WIDTH: f32 = 240.;
 const POPUP_AVATAR: f32 = 32.;

@@ -42,8 +42,8 @@ use minicode_ui::theme::theme;
 use row::AUTHOR_NAME_MIN_PANE;
 pub use row::initials;
 
-use crate::listing::Clock;
 use crate::machine::Machine;
+use minicode_app_core::clock::Clock;
 use minicode_ui::type_scale::{PX_12, PX_13, TextStep, TypeScaled};
 
 const HISTORY_PAGE: u32 = 200;

@@ -11,9 +11,9 @@ use serde_json::json;
 
 use super::column_tests::{commit, fixed_now, utc_clock};
 use super::*;
-use crate::settings::flow_tests::{Fixture, until};
-use crate::settings::view::control_tests::click;
-use crate::support::mock_fault::FaultControl;
+use minicode_app_core::testing::controls::click;
+use minicode_app_core::testing::support::mock_fault::FaultControl;
+use minicode_app_core::testing::{MachineFixture as Fixture, until};
 
 const DEMO_CWD: &str = "/Users/demo/code/minicode";
 const DEMO_WORKTREE: &str = "/Users/demo/code/minicode-worktrees/sidebar-polish";

@@ -1,6 +1,6 @@
 use super::*;
-use crate::settings::flow_tests::{Fixture, until};
 use gpui::{TestAppContext, size};
+use minicode_app_core::testing::{MachineFixture as Fixture, until};
 
 struct PanelHost(Entity<ChangesPanel>);
 
@@ -31,13 +31,10 @@ fn capture_changes_panel_layout() {
         std::env::var("PANEL_LAYOUT_CAPTURE_OUT").expect("output directory"),
     );
     std::fs::create_dir_all(&out).expect("capture directory");
-    let server = crate::support::serve("demo");
+    let server = minicode_app_core::testing::support::serve("demo");
     let runtime = minicode_connection::runtime().expect("mock runtime");
-    let root = tempfile::tempdir().expect("synthetic settings");
     let mut capture = Capture::new(minicode_ui::IconAssets);
-    capture
-        .app()
-        .update(|cx| crate::settings::runtime::init(root.path(), cx));
+    capture.app().update(minicode_app_core::testing::init_theme);
     let staged = Rc::new(RefCell::new(None));
     let slot = staged.clone();
     let handle = runtime.handle().clone();
@@ -46,7 +43,8 @@ fn capture_changes_panel_layout() {
         ticket: server.ticket.clone(),
     });
     capture.open(gpui::WindowAppearance::Dark, move |window, cx| {
-        let machines = cx.new(|_| Machines::new(handle, crate::app::client_options()));
+        let machines =
+            cx.new(|_| Machines::new(handle, minicode_app_core::client_options::client_options()));
         let machine = Machine::local(machines, source, cx);
         let panel = cx.new(|cx| {
             ChangesPanel::new(

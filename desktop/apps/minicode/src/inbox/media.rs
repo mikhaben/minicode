@@ -3,14 +3,14 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use gpui::{
-    AnyElement, App, AppContext, Context, Entity, FontWeight, InteractiveElement, IntoElement,
-    ObjectFit, ParentElement, Role, SharedString, SharedUri, StatefulInteractiveElement, Styled,
-    StyledImage, WeakEntity, div, px,
+    AnyElement, App, AppContext, Context, Entity, InteractiveElement, IntoElement, ObjectFit,
+    ParentElement, Role, SharedString, StatefulInteractiveElement, Styled, StyledImage, WeakEntity,
+    div, px,
 };
 use minicode_app_client::rules::attachments::format_file_size;
 use minicode_app_client::rules::blobs::{Blob, read_blob};
 use minicode_app_client::rules::inbox_media::{
-    MAX_MEDIA_BYTES, MediaKind, initial, is_inbox_media_url, media_key, sniff_media,
+    MAX_MEDIA_BYTES, MediaKind, is_inbox_media_url, media_key, sniff_media,
 };
 use minicode_connection::minicode_protocol::blobs::BlobsRead;
 use minicode_connection::minicode_protocol::inbox::{
@@ -19,7 +19,7 @@ use minicode_connection::minicode_protocol::inbox::{
 use minicode_theme::{RADIUS_DESKTOP, Theme};
 use minicode_ui::a11y::Named;
 use minicode_ui::icon::{HugeIcon, Icon};
-use minicode_ui::photos::{Decoded, decoded_image, decoded_img, resource_img};
+use minicode_ui::photos::{Decoded, decoded_image, decoded_img};
 
 use crate::inbox::state::InboxState;
 use crate::video::Video;
@@ -465,56 +465,14 @@ pub fn media_block(
     }
 }
 
-pub fn avatar(name: &str, url: &str, size: f32, font: f32, theme: &Theme) -> AnyElement {
-    avatar_or_text(initial(name), url, size, font, theme)
-}
-
-pub fn avatar_or_text(
-    initial: String,
-    url: &str,
-    size: f32,
-    font: f32,
-    theme: &Theme,
-) -> AnyElement {
-    let fallback = {
-        let theme = *theme;
-        move || {
-            div()
-                .debug_selector(|| "inbox-avatar-initial".into())
-                .flex()
-                .flex_none()
-                .size(px(size))
-                .items_center()
-                .justify_center()
-                .rounded_full()
-                .bg(theme.fill_selected)
-                .text_size(px(font))
-                .font_weight(FontWeight::MEDIUM)
-                .text_color(theme.text_tertiary)
-                .child(initial.clone())
-                .into_any_element()
-        }
-    };
-    let url = media_key(url);
-    if url.is_empty() {
-        return fallback();
-    }
-    resource_img(gpui::Resource::Uri(SharedUri::from(url.to_owned())))
-        .debug_selector(|| "inbox-avatar-image".into())
-        .size(px(size))
-        .flex_none()
-        .rounded_full()
-        .bg(theme.fill_control)
-        .object_fit(ObjectFit::Cover)
-        .with_fallback(fallback)
-        .into_any_element()
-}
+pub use minicode_app_core::avatar::{avatar, avatar_or_text};
 
 #[cfg(test)]
 mod tests {
     use std::sync::{Arc, Mutex};
 
     use futures::future::BoxFuture;
+    use gpui::SharedUri;
     use gpui::http_client::http::{HeaderValue, Request, Response};
     use gpui::http_client::{AsyncBody, HttpClient, Result, Url, anyhow};
     use gpui::{Render, TestAppContext, Window};

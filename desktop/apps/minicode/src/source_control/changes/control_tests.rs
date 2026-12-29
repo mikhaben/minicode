@@ -1,13 +1,19 @@
 use super::*;
-use crate::settings::flow_tests::{Fixture, until};
-use crate::settings::view::control_tests::{click, click_role, press};
 use gpui::TestAppContext;
+use minicode_app_core::testing::controls::{click, click_role, press};
+use minicode_app_core::testing::{MachineFixture as Fixture, until};
+
+fn fixture(cx: &mut TestAppContext) -> Fixture {
+    let fixture = Fixture::new(cx);
+    cx.update(|cx| minicode_app_core::resource::install_file_watch_invalidator(|_, _, _| {}, cx));
+    fixture
+}
 
 #[gpui::test]
 fn changes_visible_menus_sections_views_bulk_actions_and_commit_reach_their_targets(
     cx: &mut TestAppContext,
 ) {
-    let fixture = Fixture::new(cx);
+    let fixture = fixture(cx);
     cx.update(minicode_ui::field::bind_keys);
     cx.update(minicode_ui::locator::start_locating);
     let (panel, cx) = cx.add_window_view(|window, cx| {
@@ -172,7 +178,7 @@ fn changes_visible_menus_sections_views_bulk_actions_and_commit_reach_their_targ
 fn cancelling_commit_message_generation_sends_text_cancel_before_and_after_admission(
     cx: &mut TestAppContext,
 ) {
-    let fixture = Fixture::new(cx);
+    let fixture = fixture(cx);
     let faults = fixture.faults();
     cx.update(minicode_ui::field::bind_keys);
     cx.update(minicode_ui::locator::start_locating);
@@ -251,7 +257,7 @@ fn cancelling_commit_message_generation_sends_text_cancel_before_and_after_admis
 #[gpui::test]
 fn every_changes_control_works_from_the_keyboard(cx: &mut TestAppContext) {
     use minicode_app_core::testing::keyboard::{key, press, tab_to};
-    let fixture = Fixture::new(cx);
+    let fixture = fixture(cx);
     cx.update(minicode_ui::field::bind_keys);
     let (panel, cx) = cx.add_window_view(|window, cx| {
         window.activate_window();
@@ -363,7 +369,7 @@ fn every_changes_control_works_from_the_keyboard(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn a_long_change_list_pages_down_from_its_scrollbar(cx: &mut TestAppContext) {
-    let fixture = Fixture::new(cx);
+    let fixture = fixture(cx);
     let (panel, cx) = cx.add_window_view(|window, cx| {
         window.activate_window();
         ChangesPanel::new(
@@ -393,7 +399,7 @@ fn a_long_change_list_pages_down_from_its_scrollbar(cx: &mut TestAppContext) {
 fn a_new_changes_panel_keeps_the_view_sections_and_folders_the_last_one_chose(
     cx: &mut TestAppContext,
 ) {
-    let fixture = Fixture::new(cx);
+    let fixture = fixture(cx);
     let open = |cx: &mut TestAppContext| {
         let machine = fixture.machine.clone();
         cx.add_window_view(move |window, cx| {
@@ -439,7 +445,7 @@ fn a_new_changes_panel_keeps_the_view_sections_and_folders_the_last_one_chose(
 
 #[gpui::test]
 fn an_unchanged_refresh_leaves_the_change_list_where_it_was_scrolled(cx: &mut TestAppContext) {
-    let fixture = Fixture::new(cx);
+    let fixture = fixture(cx);
     let (panel, cx) = cx.add_window_view(|window, cx| {
         window.activate_window();
         ChangesPanel::new(

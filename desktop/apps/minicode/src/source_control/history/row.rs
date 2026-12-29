@@ -20,7 +20,7 @@ use minicode_ui::type_scale::{PX_11, TextStep, TypeScaled};
 use super::graph_paint::paint_graph;
 use super::labels::{TITLE_MIN, more_width, named_width, plan, render_labels};
 use super::{HistoryGraph, ROW_TEXT, row_surface, row_title};
-use crate::inbox::media::avatar_or_text;
+use minicode_app_core::avatar::avatar_or_text;
 
 pub(super) const AUTHOR_NAME_MIN_PANE: f32 = 420.;
 const AGE_TEXT: TextStep = PX_11;

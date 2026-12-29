@@ -1,7 +1,7 @@
 use super::*;
-use crate::settings::flow_tests::{Fixture, until};
-use crate::settings::view::control_tests::click;
 use gpui::{TestAppContext, size};
+use minicode_app_core::testing::controls::click;
+use minicode_app_core::testing::{MachineFixture as Fixture, until};
 
 #[gpui::test]
 fn the_header_refreshes_and_each_visible_commit_opens_the_selected_commit(cx: &mut TestAppContext) {

@@ -8,8 +8,7 @@ use minicode_app_client::rules::diff::unified::{
 use minicode_app_client::rules::diff::window::DiffViewRow;
 use minicode_app_client::rules::unified_line::{UnifiedLine, UnifiedLineKind};
 use minicode_app_core::diff_comment::{comment_location, comment_text};
-use minicode_app_core::testing::keyboard;
-use minicode_native::settings::appearance::Preferences;
+use minicode_app_core::testing::{init_theme, keyboard};
 use minicode_native::source_control::diff_view::{
     DiffFileModel, DiffItem, DiffView, MAX_DIFF_HIGHLIGHT_CHARS, diff_tokens,
 };
@@ -140,7 +139,7 @@ fn line_texts(rows: &[DiffViewRow]) -> Vec<String> {
 
 #[gpui::test]
 fn a_20000_line_diff_renders_only_window_rows(cx: &mut TestAppContext) {
-    cx.update(|cx| Preferences::default().apply(cx));
+    cx.update(init_theme);
     let (view, cx) = cx.add_window_view(|_, _| DiffView::new());
     view.update(cx, |view, cx| {
         view.set_files(vec![model("big", "", &numbered(20_000, None))], cx)
@@ -166,7 +165,7 @@ fn a_20000_line_diff_renders_only_window_rows(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn clearing_a_diff_removes_old_rows_and_accepts_new_files(cx: &mut TestAppContext) {
-    cx.update(|cx| Preferences::default().apply(cx));
+    cx.update(init_theme);
     let (view, cx) = cx.add_window_view(|_, _| DiffView::new());
     view.update(cx, |view, cx| {
         view.set_files(vec![model("old", "before\n", "after\n")], cx);
@@ -201,7 +200,7 @@ fn clearing_a_diff_removes_old_rows_and_accepts_new_files(cx: &mut TestAppContex
 
 #[gpui::test]
 fn reordered_diff_files_keep_the_readers_file_at_the_top(cx: &mut TestAppContext) {
-    cx.update(|cx| Preferences::default().apply(cx));
+    cx.update(init_theme);
     let (view, cx) = cx.add_window_view(|_, _| DiffView::new());
     let first = model("first", "", &numbered(1_000, None));
     let second = model("second", "", &numbered(1_000, None));
@@ -232,7 +231,7 @@ fn reordered_diff_files_keep_the_readers_file_at_the_top(cx: &mut TestAppContext
 
 #[gpui::test]
 fn expanding_a_fold_reveals_exactly_its_lines(cx: &mut TestAppContext) {
-    cx.update(|cx| Preferences::default().apply(cx));
+    cx.update(init_theme);
     let (view, cx) = cx.add_window_view(|_, _| DiffView::new());
     let file = model("folded", &numbered(60, None), &numbered(60, Some(40)));
     let (fold, folded) = file
@@ -283,7 +282,7 @@ fn expanding_a_fold_reveals_exactly_its_lines(cx: &mut TestAppContext) {
 fn visible_diff_toolbar_headers_fold_and_file_actions_change_the_real_diff(
     cx: &mut TestAppContext,
 ) {
-    cx.update(|cx| Preferences::default().apply(cx));
+    cx.update(init_theme);
     let (view, cx) = cx.add_window_view(|window, _| {
         window.activate_window();
         DiffView::new()
@@ -371,7 +370,7 @@ fn shows(cx: &mut gpui::VisualTestContext, role: &str, name: &str) -> bool {
 #[gpui::test]
 fn every_diff_control_works_from_the_keyboard(cx: &mut TestAppContext) {
     use minicode_native::source_control::diff_view::DiffEvent;
-    cx.update(|cx| Preferences::default().apply(cx));
+    cx.update(init_theme);
     let (view, cx) = cx.add_window_view(|window, _| {
         window.activate_window();
         DiffView::new()

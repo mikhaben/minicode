@@ -77,7 +77,12 @@ pub(super) fn seed(
 
 fn offline_machine(cx: &mut App, runtime: &tokio::runtime::Runtime) -> Machine {
     Machine {
-        machines: cx.new(|_| Machines::new(runtime.handle().clone(), crate::app::client_options())),
+        machines: cx.new(|_| {
+            Machines::new(
+                runtime.handle().clone(),
+                minicode_app_core::client_options::client_options(),
+            )
+        }),
         id: MachineId("synthetic".into()),
     }
 }
@@ -137,7 +142,6 @@ fn history() -> Vec<GitCommit> {
 pub(super) struct Mounted {
     pub(super) pane: Entity<Pane>,
     pub(super) graph: Entity<HistoryGraph>,
-    _root: tempfile::TempDir,
     _runtime: tokio::runtime::Runtime,
 }
 
@@ -150,8 +154,7 @@ pub(super) fn settle(cx: &mut VisualTestContext) {
 
 pub(super) fn mounted(cx: &mut TestAppContext, width: f32) -> (Mounted, &mut VisualTestContext) {
     let runtime = minicode_connection::runtime().expect("isolated runtime");
-    let root = tempfile::tempdir().expect("synthetic device settings");
-    cx.update(|cx| crate::settings::runtime::init(root.path(), cx));
+    cx.update(minicode_app_core::testing::init_theme);
     let machine = cx.update(|cx| offline_machine(cx, &runtime));
     let (pane, cx) = cx.add_window_view(|_, cx| {
         let graph = cx.new(|cx| {
@@ -175,7 +178,6 @@ pub(super) fn mounted(cx: &mut TestAppContext, width: f32) -> (Mounted, &mut Vis
         Mounted {
             pane,
             graph,
-            _root: root,
             _runtime: runtime,
         },
         cx,

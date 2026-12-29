@@ -17,7 +17,7 @@ use minicode_ui::{IconButton, IconButtonSize};
 use super::HistoryGraph;
 use super::author_popup::UNAVAILABLE;
 use super::labels::{LABEL_GAP, named_label};
-use crate::transcript::COPIED_FOR;
+use minicode_app_core::controls::COPIED_FOR;
 
 pub(super) const CARD_PAD: f32 = 12.;
 const ABOUT_MAX: f32 = 260.;

@@ -1,31 +1,31 @@
 use super::*;
-use crate::inbox::control_tests::{mount_shell, tab_activate};
-use crate::settings::flow_tests::until;
-use gpui::TestAppContext;
-use minicode_connection::minicode_protocol::inbox::InboxKind;
+use gpui::{
+    Context, Entity, IntoElement, ParentElement, Render, Styled, TestAppContext, Window, div, px,
+    size,
+};
+use minicode_app_core::testing::keyboard::tab_activate;
+
+struct Host(Entity<DiffView>);
+
+impl Render for Host {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .size_full()
+            .on_key_down(minicode_ui::focus::traverse)
+            .child(self.0.clone())
+    }
+}
 
 #[gpui::test]
 fn tab_expands_collapses_files_and_reveals_each_fold_direction(cx: &mut TestAppContext) {
-    let (inbox, cx, fixture) = mount_shell(cx);
-    crate::workspace::linked_panels::tests::isolate_surface(
-        fixture.workspace(),
-        inbox.clone().into(),
-        cx,
-    );
-    let item = inbox.read_with(cx, |inbox, cx| {
-        inbox
-            .visible(cx)
-            .into_iter()
-            .find(|item| item.kind == InboxKind::Pr)
-            .expect("PR")
+    cx.update(minicode_app_core::testing::init_theme);
+    let diff = cx.new(|_| DiffView::new());
+    let (_, cx) = cx.add_window_view(|window, _| {
+        window.activate_window();
+        Host(diff.clone())
     });
-    inbox.update(cx, |inbox, cx| inbox.select(&item, cx));
-    let detail = inbox.read_with(cx, |inbox, _| inbox.detail().expect("detail").clone());
-    tab_activate(cx, "Tab", "Code", "enter");
-    until(cx, "diff loaded", |cx| {
-        detail.read(cx).pr().expect("PR").diff.data.is_some()
-    });
-    let diff = detail.read_with(cx, |detail, _| detail.pr().expect("PR").view.clone());
+    cx.simulate_resize(size(px(1440.), px(900.)));
+    cx.simulate_a11y_activation();
     let lines: Vec<_> = (1..=60)
         .map(|number| UnifiedLine {
             kind: UnifiedLineKind::Context,

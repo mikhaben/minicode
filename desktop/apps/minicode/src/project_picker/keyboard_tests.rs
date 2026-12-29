@@ -1,4 +1,5 @@
 use super::*;
+use minicode_connection::minicode_protocol::sessions::HostProject;
 
 fn heading(
     cx: &mut gpui::TestAppContext,

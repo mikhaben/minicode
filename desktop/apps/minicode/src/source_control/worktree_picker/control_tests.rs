@@ -1,30 +1,40 @@
 use super::*;
-use crate::inbox::control_tests::{mount_shell, tab_activate};
-use crate::settings::flow_tests::until;
-use gpui::TestAppContext;
+use gpui::{TestAppContext, size};
+use minicode_app_core::testing::keyboard::tab_activate;
+use minicode_app_core::testing::{MachineFixture as Fixture, until};
 use std::rc::Rc;
+
+struct Host(Entity<WorktreePicker>);
+
+impl Render for Host {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .size_full()
+            .on_key_down(minicode_ui::focus::traverse)
+            .child(self.0.clone())
+    }
+}
 
 #[gpui::test]
 fn the_removed_worktree_picker_exposes_rows_create_and_manage_to_the_keyboard(
     cx: &mut TestAppContext,
 ) {
-    let (_inbox, cx, fixture) = mount_shell(cx);
+    let fixture = Fixture::new(cx);
+    cx.update(minicode_ui::field::bind_keys);
     let events = Rc::new(std::cell::RefCell::new(Vec::new()));
     let output = events.clone();
-    let picker = cx.update(|_, cx| {
-        cx.new(|cx| {
-            let mut picker = WorktreePicker::new(
-                fixture.machine.clone(),
-                "/Users/demo/code/minicode".into(),
-                "/synthetic/gone".into(),
-                true,
-                cx,
-            );
-            picker.offer_manage(true, cx);
-            picker
-        })
+    let picker = cx.new(|cx| {
+        let mut picker = WorktreePicker::new(
+            fixture.machine.clone(),
+            "/Users/demo/code/minicode".into(),
+            "/synthetic/gone".into(),
+            true,
+            cx,
+        );
+        picker.offer_manage(true, cx);
+        picker
     });
-    let _events = cx.update(|_, cx| {
+    let _events = cx.update(|cx| {
         cx.subscribe(&picker, move |picker, event: &WorktreePickerEvent, cx| {
             output.borrow_mut().push(event.clone());
             if matches!(event, WorktreePickerEvent::Select(_)) {
@@ -32,11 +42,12 @@ fn the_removed_worktree_picker_exposes_rows_create_and_manage_to_the_keyboard(
             }
         })
     });
-    crate::workspace::linked_panels::tests::isolate_surface(
-        fixture.workspace(),
-        picker.clone().into(),
-        cx,
-    );
+    let (_, cx) = cx.add_window_view(|window, _| {
+        window.activate_window();
+        Host(picker.clone())
+    });
+    cx.simulate_resize(size(px(1440.), px(900.)));
+    cx.simulate_a11y_activation();
     tab_activate(cx, "Button", NO_BRANCH_LABEL, "enter");
     until(cx, "working copies loaded", |cx| {
         picker.read(cx).data.is_some()
@@ -69,30 +80,30 @@ fn the_removed_worktree_picker_exposes_rows_create_and_manage_to_the_keyboard(
 fn rows_under_a_still_pointer_keep_the_keyboard_selection_when_the_list_shifts(
     cx: &mut TestAppContext,
 ) {
-    let (_inbox, cx, fixture) = mount_shell(cx);
+    let fixture = Fixture::new(cx);
+    cx.update(minicode_ui::field::bind_keys);
     let events = Rc::new(std::cell::RefCell::new(Vec::new()));
     let output = events.clone();
-    let picker = cx.update(|_, cx| {
-        cx.new(|cx| {
-            WorktreePicker::new(
-                fixture.machine.clone(),
-                "/Users/demo/code/minicode".into(),
-                "/synthetic/gone".into(),
-                true,
-                cx,
-            )
-        })
+    let picker = cx.new(|cx| {
+        WorktreePicker::new(
+            fixture.machine.clone(),
+            "/Users/demo/code/minicode".into(),
+            "/synthetic/gone".into(),
+            true,
+            cx,
+        )
     });
-    let _events = cx.update(|_, cx| {
+    let _events = cx.update(|cx| {
         cx.subscribe(&picker, move |_, event: &WorktreePickerEvent, _| {
             output.borrow_mut().push(event.clone());
         })
     });
-    crate::workspace::linked_panels::tests::isolate_surface(
-        fixture.workspace(),
-        picker.clone().into(),
-        cx,
-    );
+    let (_, cx) = cx.add_window_view(|window, _| {
+        window.activate_window();
+        Host(picker.clone())
+    });
+    cx.simulate_resize(size(px(1440.), px(900.)));
+    cx.simulate_a11y_activation();
     tab_activate(cx, "Button", NO_BRANCH_LABEL, "enter");
     until(cx, "working copies loaded", |cx| {
         picker.read(cx).data.is_some()
