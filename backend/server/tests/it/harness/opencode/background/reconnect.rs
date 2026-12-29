@@ -215,3 +215,75 @@ async fn an_idle_root_rereads_a_stale_absence_without_losing_the_new_child_from_
     stopped(&direct, session.as_ref(), &mut seen).await;
     session.close().await;
 }
+
+#[tokio::test]
+async fn streaming_root_text_does_not_repeat_history_or_hide_another_childs_permission() {
+    let direct = Direct::new();
+    let mut frames = background_agent();
+    for mut frame in background_agent() {
+        let data = &mut frame["sse_emit"]["data"];
+        if data["sessionID"] == CHILD {
+            data["sessionID"] = json!("ses_waiting");
+        } else {
+            data["id"] = json!("call_waiting");
+            if let Some(metadata) = data.get_mut("metadata") {
+                metadata["sessionID"] = json!("ses_waiting");
+            }
+        }
+        frames.push(frame);
+    }
+    let mut steps = gap_opening_after(&direct, frames);
+    let active = json!({"ses_1":{"type":"running"},"ses_waiting":{"type":"running"}});
+    steps.extend(gap_active(&direct, active.clone()));
+    let delta = |text| {
+        json!({"sse_emit":{"type":"session.text.delta","data":{
+            "sessionID":"ses_1","assistantMessageID":"msg_a","ordinal":0,"delta":text
+        }}})
+    };
+    let mut page = gap_page(&direct, first_page(), &[the_prompt()], Some("c2"));
+    page.insert(1, delta("Still "));
+    steps.extend(page);
+    steps.extend(gap_none(&direct));
+    let mut lists = gap_lists(
+        &direct,
+        "ses_waiting",
+        json!([permission_asked("ses_waiting", "per_wait")]),
+        json!([]),
+    );
+    let answer = lists.pop().unwrap();
+    steps.extend(lists);
+    steps.extend([delta("working"), json!({"pause":GATE}), answer]);
+    steps.extend(gap_active(&direct, active));
+    let (session, mut seen) = gap_session(&direct, &steps, GATE).await;
+    tokio::time::timeout(
+        TIMEOUT,
+        seen.wait_for(|signals| said(signals) == "Still working"),
+    )
+    .await
+    .unwrap()
+    .unwrap();
+    gap_release(&direct, GATE);
+    let signals = tokio::time::timeout(TIMEOUT, seen.wait_for(|signals| {
+        lost_row(signals) && signals.iter().any(|signal| matches!(signal,
+            HarnessSignal::Event(HarnessEvent::ApprovalRequested { request_id, .. }) if request_id.0 == "per_wait"))
+    })).await.expect("unrelated streaming text must not defer settlement or permission replay").unwrap().clone();
+    assert!(
+        native_seen(&signals, "ses_waiting")
+            .unwrap()
+            .execution
+            .as_ref()
+            .unwrap()
+            .state
+            .live()
+    );
+    let log = direct.log();
+    let reads = |route: &str| {
+        requests(&log)
+            .into_iter()
+            .filter(|r| r.path == route)
+            .count()
+    };
+    assert_eq!(reads("/api/session/ses_1/message"), 1);
+    assert_eq!(reads("/api/session/ses_waiting/permission"), 1);
+    session.close().await;
+}
