@@ -90,6 +90,7 @@ impl SessionCore {
             return;
         };
         state.live = true;
+        state.native_policy = None;
         state.native_jobs = 0;
         state.native_agents = 0;
         let instructions = Some(app_instructions(
@@ -528,6 +529,7 @@ impl SessionCore {
             return false;
         };
         state.live = false;
+        state.native_policy = None;
         state.native_jobs = 0;
         state.native_agents = 0;
         let gone = native::process_gone(&mut state.value.session, now);
