@@ -31,10 +31,10 @@ Minicode gives sessions separate Git checkouts and lets each machine name and cl
 - [cleanup_worktrees](../../backend/crates/features/git/src/cleanup.rs#L167): managed identity, eligibility and the automatic cleanup job.
 - [configured_branch_prompt](../../backend/crates/core/transcript/src/worktrees.rs#L145): naming modes used by the naming workflow.
 - [WorktreePolicy](../../desktop/apps/minicode/src/settings/remaining/worktree_policy.rs): native machine settings and the paginated cleanup preview dialog. The preview uses the kit's [settings table](../../desktop/crates/ui/src/controls/facts.rs).
-- [WorktreesPage](../../desktop/apps/minicode/src/source_control/worktrees.rs): the Project worktrees section under the policy groups, its project picker, Create worktree, Refresh and Remove all in the section header. [Bulk removal](../../desktop/apps/minicode/src/source_control/worktrees/bulk.rs) sends each approved checkout to [the daemon’s reviewed removal](../../backend/crates/features/git/src/reviewed_removal.rs) and reports individual refusals.
+- [WorktreesPage](../../desktop/crates/source-control/src/worktrees.rs): the Project worktrees section under the policy groups, its project picker, Create worktree, Refresh and Remove all in the section header. [Bulk removal](../../desktop/crates/source-control/src/worktrees/bulk.rs) sends each approved checkout to [the daemon’s reviewed removal](../../backend/crates/features/git/src/reviewed_removal.rs) and reports individual refusals.
 - [worktree rules](../../desktop/crates/client/src/rules/worktrees.rs): day validation and defaults, and preview entry names and outcome words.
 - [WorktreesPage](../../mobile/minicode-mobile/src/screens/settings/WorktreesPage.tsx#L24): phone machine settings, using shared core choices and validation.
-- [CheckoutFence for WorktreeService](../../backend/crates/features/git/src/worktrees.rs) and [Switches](../../backend/crates/core/sessions/src/projects.rs): the checkout a branch switch holds and the sessions' folder claims (D416); [BranchPicker](../../desktop/apps/minicode/src/source_control/branch_picker.rs) shows the refusal and the `in worktree` mark.
+- [CheckoutFence for WorktreeService](../../backend/crates/features/git/src/worktrees.rs) and [Switches](../../backend/crates/core/sessions/src/projects.rs): the checkout a branch switch holds and the sessions' folder claims (D416); [BranchPicker](../../desktop/crates/source-control/src/branch_picker.rs) shows the refusal and the `in worktree` mark.
 
 ## How to prove it
 

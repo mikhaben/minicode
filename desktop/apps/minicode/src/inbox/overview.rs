@@ -11,7 +11,7 @@ use minicode_ui::icon::{HugeIcon, Icon};
 
 use crate::inbox::detail::{InboxDetail, NO_DESCRIPTION};
 use crate::inbox::pr::{NO_FILE_CHANGES, PrTab};
-use crate::source_control::changes::spinner;
+use minicode_source_control::changes::spinner;
 use minicode_ui::a11y::Named;
 use minicode_ui::font::mono_family;
 use minicode_ui::type_scale::{PX_11, PX_12, PX_13, TypeScaled};

@@ -14,7 +14,7 @@ use minicode_ui::popover::{Anchor, AnchorSlot, PopoverOptions};
 use minicode_ui::theme::theme;
 
 use crate::machine::Machine;
-use crate::source_control::changes::spinner;
+use minicode_source_control::changes::spinner;
 use minicode_ui::a11y::Named;
 use minicode_ui::type_scale::{PX_11, PX_12, PX_13, TypeScaled};
 

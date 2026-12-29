@@ -21,8 +21,8 @@ use crate::inbox::actions::{PrActions, PrActionsEvent};
 use crate::inbox::checks::{PrChecks, overall_mark};
 use crate::inbox::detail::{CONTENT_WIDTH, DetailEvent, InboxDetail, Read, item_params};
 use crate::machine::Machine;
-use crate::source_control::changes::spinner;
-use crate::source_control::diff_view::{DiffFileModel, DiffSummary, DiffView, FileLayout};
+use minicode_source_control::changes::spinner;
+use minicode_source_control::diff_view::{DiffFileModel, DiffSummary, DiffView, FileLayout};
 use minicode_ui::a11y::Named;
 use minicode_ui::type_scale::{PX_10, PX_11, PX_12, PX_13, TypeScaled};
 

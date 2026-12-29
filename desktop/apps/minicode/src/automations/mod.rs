@@ -46,7 +46,7 @@ use crate::listing::Clock;
 use crate::machine::Machine;
 use crate::project_picker::{PickerProject, plain_mark};
 use crate::rail::ProjectMark;
-use crate::source_control::problem;
+use minicode_app_core::problem::problem;
 use minicode_connection::model_catalogs::ModelCatalogs;
 
 const COPIED_FOR: Duration = Duration::from_millis(1500);

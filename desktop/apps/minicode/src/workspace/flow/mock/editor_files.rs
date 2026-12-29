@@ -176,8 +176,8 @@ fn renaming_an_open_file_moves_its_editor_and_saves_to_the_new_path(cx: &mut Tes
 #[gpui::test]
 fn the_changes_panel_marks_the_diff_open_in_the_active_tab(cx: &mut TestAppContext) {
     use crate::rail::Sidebar;
-    use crate::source_control::changes::ChangesEvent;
     use minicode_app_client::rules::git_rules::working_tree::DiffSide;
+    use minicode_source_control::changes::ChangesEvent;
     let Some((mut flow, root, _served)) = project(cx) else {
         return;
     };
@@ -307,8 +307,8 @@ fn the_changes_view_choice_is_saved_on_the_device_and_restored_on_the_next_launc
     cx: &mut TestAppContext,
 ) {
     use crate::rail::Sidebar;
-    use crate::source_control::actions::{CHANGES_VIEW_SETTING, ChangesView};
-    use crate::source_control::changes::ChangesMemory;
+    use minicode_source_control::actions::{CHANGES_VIEW_SETTING, ChangesView};
+    use minicode_source_control::changes::ChangesMemory;
     let Some((mut flow, _root, _served)) = project(cx) else {
         return;
     };

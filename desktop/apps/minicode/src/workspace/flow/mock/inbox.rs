@@ -410,7 +410,7 @@ fn a_github_pull_request_shows_its_diff_and_checks_and_runs_an_action(cx: &mut T
     assert!(view.read_with(flow.cx, |view, _| view.is_open("src/main.ts")));
     assert_eq!(
         view.read_with(flow.cx, |view, _| view.file_layout()),
-        crate::source_control::diff_view::FileLayout::Cards
+        minicode_source_control::diff_view::FileLayout::Cards
     );
     let actions: Entity<PrActions> = detail
         .read_with(flow.cx, |detail, _| {
@@ -512,7 +512,7 @@ fn a_failing_check_opens_with_its_annotation_and_a_truncated_patch_says_so(
         detail.pr().map(|pr| pr.view.clone()).expect("the PR pane")
     });
     let items = view.read_with(flow.cx, |view, _| view.items().to_vec());
-    assert!(items.contains(&crate::source_control::diff_view::DiffItem::Message(0)));
+    assert!(items.contains(&minicode_source_control::diff_view::DiffItem::Message(0)));
     let truncated = detail.read_with(flow.cx, |detail, _| {
         detail
             .pr()

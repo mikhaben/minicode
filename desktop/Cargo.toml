@@ -105,6 +105,7 @@ minicode-desktop-notifications = { path = "crates/desktop-notifications" }
 minicode-peer-store = { path = "crates/desktop-peers" }
 minicode-platform = { path = "crates/platform" }
 minicode-release = { path = "crates/release" }
+minicode-source-control = { path = "crates/source-control" }
 minicode-theme = { path = "crates/theme" }
 minicode-ui = { path = "crates/ui" }
 

@@ -371,7 +371,7 @@ fn choosing_a_new_worktree_in_the_git_menu_starts_the_session_in_a_fresh_worktre
         .expect("the workspace menu holds the workspace picker");
     assert_eq!(
         picker.read_with(cx, |picker, _| picker.surface()),
-        Some(minicode_native::source_control::workspace_picker::Surface::Mode),
+        Some(minicode_source_control::workspace_picker::Surface::Mode),
         "the menu opens on the workspace choice"
     );
     let mut popup_cx = VisualTestContext::from_window(popup.into(), &cx.cx);

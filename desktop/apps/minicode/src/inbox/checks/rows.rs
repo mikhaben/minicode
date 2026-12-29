@@ -14,7 +14,7 @@ use minicode_ui::focus::{Reachable, minicode_outline};
 use minicode_ui::icon::{HugeIcon, Icon};
 
 use super::{ANNOTATION_LIMIT, PrChecks, mark};
-use crate::source_control::changes::spinner;
+use minicode_source_control::changes::spinner;
 use minicode_ui::font::mono_family;
 use minicode_ui::type_scale::{PX_10, PX_11, PX_12, PX_14, TypeScaled};
 

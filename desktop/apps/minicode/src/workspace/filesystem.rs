@@ -1,6 +1,6 @@
 use super::*;
-use crate::source_control::actions::{CHANGES_VIEW_SETTING, ChangesView};
-use crate::source_control::changes::ChangesMemory;
+use minicode_source_control::actions::{CHANGES_VIEW_SETTING, ChangesView};
+use minicode_source_control::changes::ChangesMemory;
 
 impl Workspace {
     pub(super) fn find_in_files(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -328,7 +328,7 @@ impl Workspace {
         if let Some(root) = self.tree_root(cx) {
             let (env, cwd) = host_path(&root);
             if let Some(machine) = self.machine_of(env.as_deref()) {
-                crate::source_control::resource::refresh(&machine, &cwd, false, cx);
+                minicode_app_core::resource::refresh(&machine, &cwd, false, cx);
             }
         }
         self.reread_diff_stats(cx);

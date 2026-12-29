@@ -234,7 +234,7 @@ fn an_external_git_refresh_rereads_the_open_sessions_changes(cx: &mut gpui::Test
     });
     settle(cx);
     let before = fixture.calls("checkpoints.status").len();
-    cx.update(|_, cx| crate::source_control::resource::refresh(&fixture.machine, &cwd, false, cx));
+    cx.update(|_, cx| minicode_app_core::resource::refresh(&fixture.machine, &cwd, false, cx));
     until(cx, "the external refresh rereads the checkpoint", |_| {
         fixture.calls("checkpoints.status").len() > before
     });
@@ -250,7 +250,7 @@ fn an_external_git_refresh_rereads_the_open_sessions_changes(cx: &mut gpui::Test
     );
     let before = fixture.calls("checkpoints.status").len();
     cx.update(|_, cx| {
-        crate::source_control::resource::refresh(&fixture.machine, "/another/checkout", false, cx)
+        minicode_app_core::resource::refresh(&fixture.machine, "/another/checkout", false, cx)
     });
     settle(cx);
     assert_eq!(
@@ -258,7 +258,7 @@ fn an_external_git_refresh_rereads_the_open_sessions_changes(cx: &mut gpui::Test
         before,
         "another cwd does not reread this session"
     );
-    cx.update(|_, cx| crate::source_control::resource::resume_all(cx));
+    cx.update(|_, cx| minicode_app_core::resource::resume_all(cx));
     until(cx, "resume rereads the checkpoint", |_| {
         fixture.calls("checkpoints.status").len() > before
     });

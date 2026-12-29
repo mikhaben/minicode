@@ -28,7 +28,7 @@ impl Workspace {
             cx.observe_window_activation(window, |workspace, window, cx| {
                 if window.is_window_active() {
                     crate::window::activated(window.window_handle(), cx);
-                    crate::source_control::resource::resume_all(cx);
+                    minicode_app_core::resource::resume_all(cx);
                     workspace.toolbar.refresh(cx);
                 } else {
                     workspace.menu_bar.window_blurred();

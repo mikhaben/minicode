@@ -18,7 +18,7 @@ use crate::inbox::card::label_chip;
 use crate::inbox::comments::TimelineItem;
 use crate::inbox::detail::{CONTENT_WIDTH, InboxDetail, NO_DESCRIPTION, Rendered, body_look};
 use crate::inbox::media::media_block;
-use crate::source_control::changes::spinner;
+use minicode_source_control::changes::spinner;
 
 const OVERDRAW: Pixels = px(600.);
 const ESTIMATED_ROW: Pixels = px(64.);

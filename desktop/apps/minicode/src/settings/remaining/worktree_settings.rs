@@ -1,8 +1,8 @@
 use crate::machine::Machine;
-use crate::source_control::worktrees::WorktreesPage;
 use gpui::{
     AppContext, Context, Entity, IntoElement, Render, Subscription, Window, div, prelude::*,
 };
+use minicode_source_control::worktrees::WorktreesPage;
 
 pub struct WorktreeSettings {
     reveal: crate::settings::search::Reveal,

@@ -4980,6 +4980,7 @@ dependencies = [
  "minicode-notifications",
  "minicode-platform",
  "minicode-release",
+ "minicode-source-control",
  "minicode-syntax",
  "minicode-terminal",
  "minicode-theme",
@@ -5083,6 +5084,28 @@ version = "0.1.0"
 dependencies = [
  "minicode-app-client",
  "minicode-protocol",
+]
+
+[[package]]
+name = "minicode-source-control"
+version = "0.1.0"
+dependencies = [
+ "gpui-pre",
+ "gpui-pre-apple",
+ "gpui-pre-platform",
+ "jiff",
+ "minicode-app-client",
+ "minicode-app-core",
+ "minicode-connection",
+ "minicode-display",
+ "minicode-launch",
+ "minicode-syntax",
+ "minicode-theme",
+ "minicode-ui",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
 ]
 
 [[package]]

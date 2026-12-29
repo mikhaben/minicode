@@ -18,9 +18,9 @@ use minicode_connection::minicode_protocol::sessions::{
 use minicode_connection::minicode_protocol::worktrees::{WorktreesCreate, WorktreesCreateParams};
 use minicode_native::machine::Machine;
 use minicode_native::project_picker::worktree_picker;
-use minicode_native::source_control::worktrees::WorktreesPage;
 use minicode_native::workspace::decks::new_id;
 use minicode_native::workspace::preflight;
+use minicode_source_control::worktrees::WorktreesPage;
 use minicode_theme::{DEFAULT_APPEARANCE, derive_theme};
 
 struct WindowTabs(Vec<FilePaneTab>);

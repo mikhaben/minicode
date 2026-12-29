@@ -88,9 +88,9 @@ fn an_image_tab_decodes_its_bytes_and_names_what_it_cannot_show(cx: &mut TestApp
 #[gpui::test]
 fn the_changes_tab_lists_the_dirty_tree_and_opens_review_tabs(cx: &mut TestAppContext) {
     use crate::rail::Sidebar;
-    use crate::source_control::changes::ChangesEvent;
     use minicode_app_client::rules::git_rules::working_tree::DiffSide;
     use minicode_app_client::rules::workspace_tabs::{ChangeKind, is_changes_tab};
+    use minicode_source_control::changes::ChangesEvent;
     let runtime = minicode_connection::runtime().expect("the connection runtime");
     let server = serve("demo");
     let source = Arc::new(ConnectInfo {
@@ -173,9 +173,9 @@ fn an_outside_edit_reaches_the_open_editor_through_the_visible_windows_index_pol
     cx: &mut TestAppContext,
 ) {
     use crate::rail::Sidebar;
-    use crate::source_control::resource::INDEX_POLL;
     use gpui::WindowVisibility;
     use minicode_app_client::rules::workspace_tabs::new_file_tab;
+    use minicode_app_core::resource::INDEX_POLL;
     use minicode_connection::minicode_protocol::git::GitDiffIndexMethod;
     use minicode_connection::minicode_protocol::workspace::{FilesWriteText, WriteTextParams};
     let runtime = minicode_connection::runtime().expect("the connection runtime");

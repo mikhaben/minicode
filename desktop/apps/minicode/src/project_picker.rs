@@ -119,7 +119,7 @@ pub fn worktree_picker(
     initial: String,
     on_select: Rc<dyn Fn(&str, &mut App)>,
     cx: &mut App,
-) -> crate::source_control::worktrees::WorktreePicker {
+) -> minicode_source_control::worktrees::WorktreePicker {
     let picker = cx.new(|cx| {
         let mut picker = ProjectPicker::new(initial, cx);
         picker.set_look(PickerLook::Filled, false);
@@ -139,7 +139,7 @@ pub fn worktree_picker(
     let projects_picker = picker.clone();
     let cwd_picker = picker.clone();
     let label_picker = picker;
-    crate::source_control::worktrees::WorktreePicker {
+    minicode_source_control::worktrees::WorktreePicker {
         view: host.into(),
         set_projects: Rc::new(move |choices, cx| {
             projects_picker.update(cx, |picker, cx| picker.set_projects(choices, cx));

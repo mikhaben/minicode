@@ -74,7 +74,7 @@ pub(crate) fn write_preview(
                         .text_color(theme.text_secondary)
                         .child(label.to_owned()),
                 )
-                .children(crate::source_control::diff_view::diff_counts(
+                .children(minicode_source_control::diff_view::diff_counts(
                     u64::from(preview.additions.unwrap_or(0)),
                     u64::from(preview.deletions.unwrap_or(0)),
                     theme,

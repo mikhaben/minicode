@@ -13,8 +13,8 @@ use minicode_ui::type_scale::TypeScaled;
 
 use super::workspace::{GitKind, QuickWorkspace};
 use crate::machine::Machine;
-use crate::source_control::branch_picker::{BranchPicker, BranchPickerEvent};
-use crate::source_control::workspace_picker::{Surface, WorkspacePicker, WorkspacePickerEvent};
+use minicode_source_control::branch_picker::{BranchPicker, BranchPickerEvent};
+use minicode_source_control::workspace_picker::{Surface, WorkspacePicker, WorkspacePickerEvent};
 
 pub const WIDTH: f32 = 320.;
 const MAX_HEIGHT: f32 = 520.;

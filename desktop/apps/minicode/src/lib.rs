@@ -58,7 +58,14 @@ pub mod session_view;
 pub mod sessions;
 pub mod settings;
 pub use minicode_app_core::shortcuts;
-pub mod source_control;
+pub mod source_control {
+    pub use minicode_app_core::index_changes;
+    pub(crate) use minicode_app_core::problem::problem;
+    pub(crate) use minicode_app_core::resource;
+    pub use minicode_source_control::{actions, changes, commit_diff, history, working_tree_diff};
+}
+#[cfg(test)]
+mod source_control_resource_tests;
 pub mod subagent_tab;
 pub mod swatches;
 pub mod task_card;

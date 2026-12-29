@@ -26,6 +26,7 @@ minicode-markdown.workspace = true
 minicode-desktop-notifications.workspace = true
 minicode-notifications = { workspace = true, features = ["desktop"] }
 minicode-platform.workspace = true
+minicode-source-control.workspace = true
 minicode-syntax.workspace = true
 minicode-terminal.workspace = true
 minicode-theme.workspace = true
@@ -42,6 +43,7 @@ wry.workspace = true
 [dev-dependencies]
 minicode-app-core = { workspace = true, features = ["testing"] }
 minicode-files = { workspace = true, features = ["testing"] }
+minicode-source-control = { workspace = true, features = ["testing"] }
 minicode-ui = { workspace = true, features = ["testing"] }
 minicode-launch = { workspace = true, features = ["testing"] }
 minicode-connection = { workspace = true, features = ["testing"] }

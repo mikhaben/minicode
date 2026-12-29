@@ -178,7 +178,7 @@ pub struct Composer {
     badges: minicode_app_client::rules::SessionBadges,
     plugin_buttons: plugin_buttons::ButtonRow,
     draft_workspace: Option<draft_workspace::DraftWorkspace>,
-    draft_select: Option<crate::source_control::workspace_picker::SelectWorktree>,
+    draft_select: Option<minicode_source_control::workspace_picker::SelectWorktree>,
     worktree_check: Option<crate::quick_composer::workspace::WorktreeCheck>,
     workspace_preparation: crate::quick_composer::workspace::WorkspacePreparation,
     model_bar: Option<model::ModelBar>,

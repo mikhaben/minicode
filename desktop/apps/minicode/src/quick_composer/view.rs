@@ -21,9 +21,9 @@ use super::{
 };
 use crate::access_picker::{mode_icon, mode_ink};
 use crate::project_appearance::{MarkPlace, project_mark};
-use crate::source_control::branch_picker::{GitTrigger, git_trigger};
-use crate::source_control::workspace_picker::{workspace_icon, workspace_label};
 use minicode_connection::minicode_protocol::sessions::WorkspaceMode;
+use minicode_source_control::branch_picker::{GitTrigger, git_trigger};
+use minicode_source_control::workspace_picker::{workspace_icon, workspace_label};
 use minicode_ui::a11y::Named;
 use minicode_ui::focus::{Reachable, minicode_outline};
 use minicode_ui::type_scale::{PX_10, PX_11, PX_12, PX_13, PX_16, TextStep, TypeScaled};

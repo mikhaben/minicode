@@ -21,7 +21,7 @@ use minicode_theme::{RADIUS_DESKTOP, Theme};
 use minicode_ui::icon::{HugeIcon, Icon};
 
 use crate::machine::Machine;
-use crate::source_control::changes::spinner;
+use minicode_source_control::changes::spinner;
 use minicode_ui::type_scale::{LEADING_SNUG, PX_10, PX_11, PX_12, PX_13, PX_18, TypeScaled};
 
 #[cfg(test)]

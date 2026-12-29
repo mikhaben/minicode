@@ -8,7 +8,7 @@ use minicode_app_client::rules::workspace_tabs::{
 
 use super::{Workspace, decks};
 use crate::scope::unscoped;
-use crate::source_control::session_changes::{SessionChangesDiff, SessionChangesEvent};
+use minicode_source_control::session_changes::{SessionChangesDiff, SessionChangesEvent};
 
 #[derive(Default)]
 pub struct SessionChangesTabs {
