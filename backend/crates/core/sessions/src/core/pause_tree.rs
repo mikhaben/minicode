@@ -116,15 +116,53 @@ impl SessionCore {
                 self.held_reports.insert(id, hold);
             } else {
                 self.held_reports.remove(&id);
-                if let Some(run) = self.running_mut(&id)
-                    && run.cancelled
-                {
-                    run.drain_after_pause = true;
-                }
                 drain.push(id);
             }
         }
         drain
+    }
+
+    pub(super) async fn release_queue(&mut self, id: &str) {
+        if self.load(id).await.is_err() {
+            return;
+        }
+        if let Some(state) = self.state.sessions.get_mut(id)
+            && state.run.as_ref().is_none_or(|run| run.cancelled)
+            && state.value.session.queue_pause.is_none()
+        {
+            state.drain_after_pause = !state.value.session.queued_messages.is_empty()
+                || self
+                    .runtime
+                    .get(id)
+                    .is_some_and(|r| r.steers.offering_report());
+        }
+        boxed(|| self.drain(id)).await;
+    }
+
+    pub(super) async fn resume_released_queue(&mut self, id: &str) {
+        if self.reports_held(id) || self.state.closing {
+            return;
+        }
+        if self.report_answer_due(id) {
+            return;
+        }
+        let Some(state) = self.state.sessions.get_mut(id) else {
+            return;
+        };
+        if !state.drain_after_pause || state.run.is_some() {
+            return;
+        }
+        if state.value.session.queued_messages.is_empty() {
+            if self
+                .runtime
+                .get(id)
+                .is_none_or(|r| !r.steers.offering_report())
+            {
+                state.drain_after_pause = false;
+            }
+            return;
+        }
+        boxed(|| self.drain(id)).await;
     }
 
     pub(super) async fn pause_tree(&mut self, request: Pause) -> Option<String> {

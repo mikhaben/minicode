@@ -150,6 +150,13 @@ impl SessionCore {
             );
         }
         let session_id = outcome.receipt.session_id.clone();
+        let individual_stop = ctx.user_origin
+            && !self.stopping_all
+            && ctx.owner == AppId::MINICODE
+            && matches!(command, ParsedCommand::Cancel(_));
+        if individual_stop && self.running(&session_id).is_some_and(|run| run.cancelled) {
+            queue::pause(&mut outcome.next.session);
+        }
         if let Some((_, harness)) = self.open_process(&session_id) {
             for effect in &outcome.effects {
                 if let Effect::Respond {
@@ -251,6 +258,13 @@ impl SessionCore {
             state.objectives_delivered = None;
         }
         state.saved = outcome.next.clone();
+        if individual_stop
+            || effects
+                .iter()
+                .any(|effect| matches!(effect, Effect::StartRun { .. }))
+        {
+            state.drain_after_pause = false;
+        }
         state.value = outcome.next;
         state.pending = ChangedBlocks::default();
         if clear_unknown_reset_auto_guard
@@ -300,7 +314,7 @@ impl SessionCore {
             );
         }
         for id in &released {
-            boxed(|| self.drain(id)).await;
+            boxed(|| self.release_queue(id)).await;
         }
         boxed(|| self.arm_usage_resumes(released)).await;
         Ok(outcome.receipt)
