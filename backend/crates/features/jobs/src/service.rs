@@ -1,31 +1,29 @@
 mod follow;
 mod recovery;
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
 use std::time::Duration;
 
 use minicode_kernel::Clock;
 use minicode_kernel::error::{BackendError, ErrorCode};
 use minicode_protocol::jobs::{
-    Job, JobFollowEvent, JobFollowParams, JobOutcome, JobRole, JobStartedParams, JobStartedResult,
+    Job, JobBatteryState, JobFollowEvent, JobOutcome, JobRole, JobStartedParams, JobStartedResult,
     JobStatus, JobStopBy, JobStopParams, JobStopResult, JobSubmitParams, JobSubmitResult,
     JobsActiveState, JobsFinished, JobsListParams, JobsListResult, ProcessRef,
 };
 use minicode_protocol::settings::{JobsBatteryPolicy, SettingChange, SettingKey};
 use minicode_protocol::{AppId, ClientKind, Method};
 use minicode_runtime::settings::SettingsService;
-use minicode_runtime::{
-    CallContext, TopicItem, TopicStream, WorkFence, WorkKind, WorkLease, app_mismatch,
-};
+use minicode_runtime::{CallContext, TopicItem, WorkFence, WorkKind, WorkLease, app_mismatch};
 use tokio::sync::{Mutex, broadcast, watch};
 use tokio::time::Instant;
 use tokio_util::sync::CancellationToken;
 
 pub(crate) use self::follow::JobsFollowHandler;
 use self::follow::{
-    FollowStream, active_topic_item, build_active_state, check_local_owner, detect_default_slots,
-    follow_snapshot, not_found, queue_position_of, submit_fingerprint, validate_submit,
+    active_topic_item, build_active_state, check_local_owner, detect_default_slots, not_found,
+    queue_position_of, submit_fingerprint, validate_submit,
 };
 use crate::ports::{
     AwakeKeeper, BatteryReader, NoopAwakeKeeper, NoopBatteryReader, NoopProjects, NoopRemoteLinks,
@@ -37,6 +35,7 @@ use crate::store::{InsertOutcome, JobRecord, JobState, JobStore, NewJob, normali
 
 pub const WORK_JOBS: WorkKind = WorkKind::new("jobs");
 pub const OWNER_RECONNECT_GRACE: Duration = Duration::from_secs(10);
+pub const OWNER_FINISH_WINDOW: Duration = Duration::from_secs(30);
 pub const MONITOR_INTERVAL: Duration = Duration::from_secs(2);
 pub const BATTERY_POLL_INTERVAL: Duration = Duration::from_secs(60);
 pub const BATTERY_STOP_GRACE_MS: u64 = 5_000;
@@ -109,6 +108,12 @@ struct FollowerEntry {
     last_queued: Option<(u32, u32)>,
 }
 
+struct CachedBattery {
+    at: Instant,
+    state: JobBatteryState,
+    error: Option<String>,
+}
+
 struct LiveState {
     default_slots: u32,
     slots_configured: Option<u32>,
@@ -116,15 +121,20 @@ struct LiveState {
     accept_remote: bool,
     battery_blocked: Option<String>,
     battery_warned: bool,
-    last_battery_check: Option<Instant>,
+    cached_battery: Option<CachedBattery>,
+    last_battery_stop_check: Option<Instant>,
     update_reserved: bool,
+    has_unfinished: bool,
+    project_permissions: BTreeMap<String, Vec<String>>,
     startup_grace_until: Option<Instant>,
     pending_reconnect_on_boot: BTreeSet<String>,
     disconnected_since: HashMap<String, Instant>,
+    abandoned_since: HashMap<String, Instant>,
     followers: HashMap<String, FollowerEntry>,
     leases: HashMap<String, WorkLease>,
     awake_guard: Option<Box<dyn Send + Sync>>,
     active_topics: HashMap<AppId, watch::Sender<TopicItem>>,
+    last_active_state: HashMap<AppId, JobsActiveState>,
     revision: u64,
 }
 
@@ -137,21 +147,32 @@ impl LiveState {
             accept_remote: false,
             battery_blocked: None,
             battery_warned: false,
-            last_battery_check: None,
+            cached_battery: None,
+            last_battery_stop_check: None,
             update_reserved: false,
+            has_unfinished: false,
+            project_permissions: BTreeMap::new(),
             startup_grace_until: None,
             pending_reconnect_on_boot: BTreeSet::new(),
             disconnected_since: HashMap::new(),
+            abandoned_since: HashMap::new(),
             followers: HashMap::new(),
             leases: HashMap::new(),
             awake_guard: None,
             active_topics: HashMap::new(),
+            last_active_state: HashMap::new(),
             revision: 0,
         }
     }
 
     fn effective_slots(&self) -> u32 {
         self.slots_configured.unwrap_or(self.default_slots)
+    }
+
+    fn battery_state(&self) -> JobBatteryState {
+        self.cached_battery
+            .as_ref()
+            .map_or(JobBatteryState::Unknown, |cached| cached.state.clone())
     }
 
     fn follower_tx(&mut self, job_id: &str) -> broadcast::Sender<JobFollowEvent> {
@@ -174,6 +195,7 @@ pub struct JobsService {
     fence: WorkFence,
     clock: Clock,
     ports: JobsPorts,
+    schedule_lock: Arc<Mutex<()>>,
     live: Arc<Mutex<LiveState>>,
 }
 
@@ -186,6 +208,7 @@ impl JobsService {
             fence: deps.fence,
             clock: deps.clock,
             ports: deps.ports,
+            schedule_lock: Arc::new(Mutex::new(())),
             live: Arc::new(Mutex::new(LiveState::new(default_slots))),
         }
     }
@@ -206,9 +229,12 @@ impl JobsService {
             .mark_session_local_jobs_lost("Minicode restarted", now)
             .await?;
         let jobs = self.store.list_all().await?;
+        let permissions = self.store.list_project_permissions().await?;
         let reserved = self.fence.reserved().await;
         let mut live = self.live.lock().await;
         live.update_reserved = reserved;
+        live.project_permissions = permissions;
+        live.has_unfinished = jobs.iter().any(|job| job.state.status().is_active());
         for job in &jobs {
             if job.role != JobRole::Local {
                 continue;
@@ -229,18 +255,19 @@ impl JobsService {
         }
         self.sync_awake_guard(&mut live);
         drop(live);
-        self.publish_active().await?;
+        self.publish_active_with(&jobs).await;
         Ok(())
     }
 
     pub async fn run_monitor(self, stop: CancellationToken) {
+        let link_watcher = tokio::spawn(self.ports.remote.watch_links(stop.child_token()));
         let mut settings_rx = self.settings.changes();
         let mut fence_rx = self.fence.changes();
         let mut ticker = tokio::time::interval(MONITOR_INTERVAL);
         ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
         loop {
             tokio::select! {
-                () = stop.cancelled() => return,
+                () = stop.cancelled() => break,
                 changed = settings_rx.recv() => {
                     match changed {
                         Ok(
@@ -253,12 +280,12 @@ impl JobsService {
                             let _ = self.schedule_local().await;
                         }
                         Ok(_) => {}
-                        Err(broadcast::error::RecvError::Closed) => return,
+                        Err(broadcast::error::RecvError::Closed) => break,
                     }
                 }
                 changed = fence_rx.changed() => {
                     if changed.is_err() {
-                        return;
+                        break;
                     }
                     let reserved = self.fence.reserved().await;
                     {
@@ -272,6 +299,7 @@ impl JobsService {
                 }
             }
         }
+        link_watcher.abort();
     }
 
     pub async fn reload_settings(&self) -> Result<(), BackendError> {
@@ -289,7 +317,8 @@ impl JobsService {
                 SettingChange::JobsSlots(slots) => live.slots_configured = slots,
                 SettingChange::JobsBattery(policy) => {
                     live.battery_policy = policy;
-                    live.last_battery_check = None;
+                    live.cached_battery = None;
+                    live.last_battery_stop_check = None;
                 }
                 SettingChange::JobsAcceptRemote(accept) => live.accept_remote = accept,
                 _ => {}
@@ -359,7 +388,11 @@ impl JobsService {
             .with_reason("local_detach_unsupported"));
         }
         let locks = normalize_locks(params.locks.clone());
-        let project = self.ports.projects.resolve_cwd(&params.cwd).await?;
+        let project = self
+            .ports
+            .projects
+            .resolve_cwd(&params.cwd, caller.session_id())
+            .await?;
         let now = self.clock.now_ms();
         let fingerprint = submit_fingerprint(&params, &locks);
         let new_job = NewJob {
@@ -391,16 +424,19 @@ impl JobsService {
         let record = match self.store.insert_or_match(new_job).await? {
             InsertOutcome::Inserted(record) | InsertOutcome::Existing(record) => record,
         };
+        {
+            let mut live = self.live.lock().await;
+            if record.state.status().is_active() {
+                live.has_unfinished = true;
+            }
+        }
         self.schedule_local().await?;
         let current = self.store.get(&record.id).await?.unwrap_or(record);
         let all = self.store.list_all().await?;
         let position = queue_position_of(&all, &current.id);
         let ahead = position.map_or(0, |pos| pos.saturating_sub(1));
         let idle_machines = if current.state.status() == JobStatus::Queued {
-            self.ports
-                .remote
-                .idle_machines(current.project_id.as_deref())
-                .await
+            self.idle_machines_for(current.project_id.as_deref()).await
         } else {
             Vec::new()
         };
@@ -429,17 +465,40 @@ impl JobsService {
             .with_reason("not_local_job"));
         }
         check_local_owner(&caller, &job)?;
+        if let Some(by) = job.stop_requested {
+            let _ = self.finish_job(&job.id, JobOutcome::Stopped { by }).await?;
+            return Err(BackendError::new(
+                ErrorCode::Conflict,
+                format!("job {} was stopped before it started", job.id),
+            )
+            .with_reason("job_stopped"));
+        }
         let process = ProcessRef {
             pid: params.pid,
             started_at: params.started_at,
         };
         let now = self.clock.now_ms();
-        self.store.mark_running(&job.id, process, now).await?;
+        let updated = self.store.mark_running(&job.id, process, now).await?;
+        if let Some(by) = updated.stop_requested {
+            let _ = self.finish_job(&job.id, JobOutcome::Stopped { by }).await?;
+            return Err(BackendError::new(
+                ErrorCode::Conflict,
+                format!("job {} was stopped before it started", job.id),
+            )
+            .with_reason("job_stopped"));
+        }
         {
             let mut live = self.live.lock().await;
             live.disconnected_since.remove(&job.id);
+            live.abandoned_since.remove(&job.id);
             live.pending_reconnect_on_boot.remove(&job.id);
-            if !live.leases.contains_key(&job.id) {
+            if !live.leases.contains_key(&job.id)
+                && self
+                    .store
+                    .get(&job.id)
+                    .await?
+                    .is_some_and(|row| row.state.status().holds_slot())
+            {
                 let lease = self.fence.lease_admitted(WORK_JOBS, &job.id).await;
                 live.leases.insert(job.id.clone(), lease);
             }
@@ -487,6 +546,16 @@ impl JobsService {
                     ErrorCode::BadRequest,
                     "unknown stop reason",
                 ));
+            }
+            (
+                Some(JobStopBy::User | JobStopBy::Battery | JobStopBy::OwnerGone),
+                Caller::Agent { .. },
+            ) => {
+                return Err(BackendError::new(
+                    ErrorCode::Forbidden,
+                    "an agent may stop a job only as agent, timeout or maxWait",
+                )
+                .with_reason("stop_by_refused"));
             }
             (Some(by), _) => by,
             (None, Caller::Agent { .. }) => JobStopBy::Agent,
@@ -554,13 +623,20 @@ impl JobsService {
         let limit = params.limit.map(|value| value as usize);
         let mut other_apps_running = 0_u32;
         let mut other_apps_queued = 0_u32;
+        let mut other_running = 0_u32;
+        let mut other_queued = 0_u32;
         let mut visible = Vec::new();
         for job in &all {
+            let local_queue = job.role != JobRole::Origin;
             if job.app != app {
-                if job.state.status().holds_slot() {
-                    other_apps_running += 1;
-                } else if job.state.status() == JobStatus::Queued {
-                    other_apps_queued += 1;
+                if local_queue {
+                    if job.state.status().holds_slot() {
+                        other_apps_running += 1;
+                        other_running += 1;
+                    } else if job.state.status() == JobStatus::Queued {
+                        other_apps_queued += 1;
+                        other_queued += 1;
+                    }
                 }
                 continue;
             }
@@ -570,6 +646,13 @@ impl JobsService {
                     .as_ref()
                     .is_some_and(|sid| allowed.contains(sid))
             {
+                if local_queue {
+                    if job.state.status().holds_slot() {
+                        other_running += 1;
+                    } else if job.state.status() == JobStatus::Queued {
+                        other_queued += 1;
+                    }
+                }
                 continue;
             }
             if let Some(filter_session) = &params.session_id
@@ -597,101 +680,30 @@ impl JobsService {
         if let Some(limit) = limit {
             visible.truncate(limit);
         }
+        let live = self.live.lock().await;
+        let slots = live.effective_slots();
         Ok(JobsListResult {
             jobs: visible,
+            slots,
+            paused: slots == 0,
+            battery_blocked: live.battery_blocked.clone(),
+            update_reserved: live.update_reserved,
+            other_running,
+            other_queued,
             other_apps_running,
             other_apps_queued,
         })
     }
 
-    pub async fn active_state(&self, app: AppId) -> Result<JobsActiveState, BackendError> {
-        let all = self.store.list_all().await?;
-        let live = self.live.lock().await;
-        Ok(build_active_state(&all, &live, app))
-    }
-
-    pub async fn subscribe_active(
-        &self,
-        ctx: &CallContext,
-        app: Option<&AppId>,
-    ) -> Result<watch::Receiver<TopicItem>, BackendError> {
-        let caller = self.resolve_caller(ctx, app)?;
-        let owner = caller.app();
-        let all = self.store.list_all().await?;
-        let mut live = self.live.lock().await;
-        let state = build_active_state(&all, &live, owner);
-        let revision = live.revision;
-        let item = active_topic_item(&state, revision);
-        let rx = live
-            .active_topics
-            .entry(owner)
-            .or_insert_with(|| watch::channel(item.clone()).0)
-            .subscribe();
-        Ok(rx)
-    }
-
-    pub async fn open_follow(
-        self: &Arc<Self>,
-        ctx: &CallContext,
-        params: JobFollowParams,
-    ) -> Result<(TopicItem, Box<dyn TopicStream>), BackendError> {
-        let caller = self.resolve_caller(ctx, params.app.as_ref())?;
-        let job = self.require_visible_job(&caller, &params.job_id).await?;
-        let all = self.store.list_all().await?;
-        let pos = queue_position_of(&all, &job.id);
-        let idle_machines = if job.state.status() == JobStatus::Queued {
-            self.ports
-                .remote
-                .idle_machines(job.project_id.as_deref())
-                .await
-        } else {
-            Vec::new()
-        };
-        let initial = follow_snapshot(&job, pos, idle_machines);
-        let rx = {
-            let mut live = self.live.lock().await;
-            live.disconnected_since.remove(&job.id);
-            let removed_boot = live.pending_reconnect_on_boot.remove(&job.id);
-            if removed_boot && live.pending_reconnect_on_boot.is_empty() {
-                live.startup_grace_until = None;
-            }
-            let entry = live
-                .followers
-                .entry(job.id.clone())
-                .or_insert_with(|| FollowerEntry {
-                    tx: broadcast::channel(FOLLOW_CHANNEL_CAPACITY).0,
-                    subscribers: 0,
-                    last_queued: None,
-                });
-            entry.subscribers += 1;
-            if let JobFollowEvent::Queued {
-                position, ahead, ..
-            } = &initial
-            {
-                entry.last_queued = Some((*position, *ahead));
-            }
-            entry.tx.subscribe()
-        };
-        let _ = self.schedule_local().await;
-        let item = TopicItem {
-            data: serde_json::to_value(&initial)
-                .expect("JobFollowEvent always serializes")
-                .into(),
-            cursor: job.updated_at.to_string(),
-        };
-        let stream: Box<dyn TopicStream> = Box::new(FollowStream {
-            service: Arc::clone(self),
-            job_id: job.id,
-            rx,
-            ended: matches!(initial, JobFollowEvent::Ended { .. }),
-        });
-        Ok((item, stream))
-    }
-
     pub async fn schedule_local(&self) -> Result<(), BackendError> {
+        let _sched = self.schedule_lock.lock().await;
         let all = self.store.list_all().await?;
+        let has_queued = all
+            .iter()
+            .any(|job| job.role != JobRole::Origin && job.state.status() == JobStatus::Queued);
         let (slots, waiting_on_boot, battery_start) = {
             let mut live = self.live.lock().await;
+            live.has_unfinished = all.iter().any(|job| job.state.status().is_active());
             let waiting_on_boot = if let Some(until) = live.startup_grace_until {
                 if Instant::now() >= until || live.pending_reconnect_on_boot.is_empty() {
                     live.startup_grace_until = None;
@@ -709,8 +721,15 @@ impl JobsService {
                 live.battery_policy.start,
             )
         };
+        if !has_queued {
+            let mut live = self.live.lock().await;
+            live.battery_blocked = None;
+            drop(live);
+            self.publish_active_with(&all).await;
+            return Ok(());
+        }
         if waiting_on_boot {
-            self.publish_active().await?;
+            self.publish_active_with(&all).await;
             return Ok(());
         }
         let reserved = self.fence.reserved().await;
@@ -719,7 +738,7 @@ impl JobsService {
             live.update_reserved = reserved;
         }
         if reserved {
-            self.publish_active().await?;
+            self.publish_active_with(&all).await;
             return Ok(());
         }
         let battery_block = self.check_battery_start(battery_start).await;
@@ -728,7 +747,7 @@ impl JobsService {
             live.battery_blocked = battery_block.clone();
         }
         if battery_block.is_some() {
-            self.publish_active().await?;
+            self.publish_active_with(&all).await;
             return Ok(());
         }
         let mut held = Held::default();
@@ -756,6 +775,7 @@ impl JobsService {
         }
         let admitted_ids = admit(&queued, slots, &held);
         let now = self.clock.now_ms();
+        let mut admitted_any = false;
         for id in admitted_ids {
             let lease = match self.fence.admit(WORK_JOBS, &id).await {
                 Ok(lease) => lease,
@@ -765,16 +785,25 @@ impl JobsService {
                     break;
                 }
             };
-            if self.store.mark_starting(&id, now).await.is_ok() {
-                let mut live = self.live.lock().await;
-                live.leases.insert(id.clone(), lease);
-                self.sync_awake_guard(&mut live);
-                let tx = live.follower_tx(&id);
-                let _ = tx.send(JobFollowEvent::Admitted);
+            match self.store.mark_starting(&id, now).await {
+                Ok(record) if record.state.status() == JobStatus::Starting => {
+                    admitted_any = true;
+                    let mut live = self.live.lock().await;
+                    live.leases.insert(id.clone(), lease);
+                    self.sync_awake_guard(&mut live);
+                    let tx = live.follower_tx(&id);
+                    let _ = tx.send(JobFollowEvent::Admitted);
+                }
+                _ => drop(lease),
             }
         }
-        self.notify_queue_positions().await?;
-        self.publish_active().await?;
+        let updated_all = if admitted_any {
+            self.store.list_all().await?
+        } else {
+            all
+        };
+        self.notify_queue_positions(&updated_all).await;
+        self.publish_active_with(&updated_all).await;
         Ok(())
     }
 
@@ -789,12 +818,16 @@ impl JobsService {
             let mut live = self.live.lock().await;
             live.leases.remove(job_id);
             live.disconnected_since.remove(job_id);
+            live.abandoned_since.remove(job_id);
             live.pending_reconnect_on_boot.remove(job_id);
             self.sync_awake_guard(&mut live);
             if let Some(entry) = live.followers.get(job_id) {
                 let _ = entry.tx.send(JobFollowEvent::Ended {
                     outcome: outcome.clone(),
                 });
+                if entry.subscribers == 0 {
+                    live.followers.remove(job_id);
+                }
             }
             drop(live);
             if let Some(session_id) = &record.session_id {
@@ -807,6 +840,23 @@ impl JobsService {
             self.schedule_local().await?;
         }
         Ok((record, recorded))
+    }
+
+    pub(super) async fn idle_machines_for(&self, project_id: Option<&str>) -> Vec<String> {
+        let Some(project_id) = project_id else {
+            return Vec::new();
+        };
+        let allowed = {
+            let live = self.live.lock().await;
+            live.project_permissions
+                .get(project_id)
+                .cloned()
+                .unwrap_or_default()
+        };
+        if allowed.is_empty() {
+            return Vec::new();
+        }
+        self.ports.remote.idle_machines(&allowed)
     }
 
     fn sync_awake_guard(&self, live: &mut LiveState) {
@@ -824,11 +874,10 @@ impl JobsService {
         }
     }
 
-    async fn notify_queue_positions(&self) -> Result<(), BackendError> {
-        let all = self.store.list_all().await?;
+    async fn notify_queue_positions(&self, all: &[JobRecord]) {
         let queued: Vec<(String, u32, u32, Option<String>)> = all
             .iter()
-            .filter(|job| job.state.status() == JobStatus::Queued)
+            .filter(|job| job.role != JobRole::Origin && job.state.status() == JobStatus::Queued)
             .enumerate()
             .map(|(index, job)| {
                 let position = (index + 1) as u32;
@@ -846,7 +895,7 @@ impl JobsService {
             if !needs_send {
                 continue;
             }
-            let idle_machines = self.ports.remote.idle_machines(project_id.as_deref()).await;
+            let idle_machines = self.idle_machines_for(project_id.as_deref()).await;
             let mut live = self.live.lock().await;
             if let Some(entry) = live.followers.get_mut(&id) {
                 entry.last_queued = Some((position, ahead));
@@ -857,23 +906,31 @@ impl JobsService {
                 });
             }
         }
-        Ok(())
     }
 
     async fn publish_active(&self) -> Result<(), BackendError> {
         let all = self.store.list_all().await?;
+        self.publish_active_with(&all).await;
+        Ok(())
+    }
+
+    async fn publish_active_with(&self, all: &[JobRecord]) {
         let mut live = self.live.lock().await;
-        live.revision += 1;
-        let revision = live.revision;
+        live.has_unfinished = all.iter().any(|job| job.state.status().is_active());
         let apps: Vec<AppId> = live.active_topics.keys().copied().collect();
         for app in apps {
-            let state = build_active_state(&all, &live, app);
+            let state = build_active_state(all, &live, app);
+            if live.last_active_state.get(&app) == Some(&state) {
+                continue;
+            }
+            live.revision += 1;
+            let revision = live.revision;
             let item = active_topic_item(&state, revision);
+            live.last_active_state.insert(app, state);
             if let Some(sender) = live.active_topics.get(&app) {
                 sender.send_replace(item);
             }
         }
-        Ok(())
     }
 
     async fn require_owned_job(

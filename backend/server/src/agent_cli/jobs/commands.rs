@@ -5,12 +5,18 @@ use std::path::Path;
 use minicode_client::{Client, Step};
 use minicode_protocol::Namespace;
 use minicode_protocol::jobs::{
-    JobFollowEvent, JobFollowParams, JobGetParams, JobStopParams, JobsActiveParams,
-    JobsActiveTopic, JobsFollowTopic, JobsGet, JobsList, JobsListParams, JobsStop,
+    JobFollowEvent, JobFollowParams, JobGetParams, JobRole, JobStatus, JobStopParams,
+    JobsActiveParams, JobsActiveTopic, JobsFollowTopic, JobsGet, JobsList, JobsListParams,
+    JobsStop,
 };
 use serde_json::{Value, json};
 
-use super::{ConnectFailure, EXIT_DAEMON, connect_once, resolve_target};
+use super::{ConnectFailure, EXIT_DAEMON, JOBS_USAGE, connect_once, resolve_target};
+
+fn wants_help(args: &[OsString]) -> bool {
+    args.iter()
+        .any(|arg| arg.to_str().is_some_and(|s| matches!(s, "-h" | "--help")))
+}
 
 async fn connect_quick(
     data_dir: Option<&Path>,
@@ -32,7 +38,11 @@ fn print_json(value: Value) -> u8 {
     if ok { 0 } else { 1 }
 }
 
-pub(super) async fn status_command(_args: Vec<OsString>) -> u8 {
+pub(super) async fn status_command(args: Vec<OsString>) -> u8 {
+    if wants_help(&args) {
+        let _ = writeln!(io::stdout(), "{JOBS_USAGE}");
+        return 0;
+    }
     let target = match resolve_target(None, None) {
         Ok(target) => target,
         Err(message) => {
@@ -68,21 +78,27 @@ pub(super) async fn status_command(_args: Vec<OsString>) -> u8 {
         let running: Vec<_> = listed
             .jobs
             .iter()
-            .filter(|job| job.status.holds_slot())
+            .filter(|job| job.role != JobRole::Origin && job.status.holds_slot())
             .collect();
         let queued: Vec<_> = listed
             .jobs
             .iter()
-            .filter(|job| job.status == minicode_protocol::jobs::JobStatus::Queued)
+            .filter(|job| job.role != JobRole::Origin && job.status == JobStatus::Queued)
             .collect();
+        let used = running.len() as u32 + listed.other_running;
+        let total_queued = queued.len() as u32 + listed.other_queued;
+        let paused = if listed.paused { " (paused)" } else { "" };
         let _ = writeln!(
             out,
-            "minicode: {} running ({} other), {} queued ({} other)",
-            running.len(),
-            listed.other_apps_running,
-            queued.len(),
-            listed.other_apps_queued
+            "minicode: {used} of {} slots in use{paused}; {total_queued} queued ({} other running, {} other queued)",
+            listed.slots, listed.other_running, listed.other_queued
         );
+        if let Some(reason) = &listed.battery_blocked {
+            let _ = writeln!(out, "minicode: battery hold: {reason}");
+        }
+        if listed.update_reserved {
+            let _ = writeln!(out, "minicode: update reserved; new admission paused");
+        }
         for job in running {
             let pid = job
                 .process
@@ -158,6 +174,10 @@ pub(super) async fn status_command(_args: Vec<OsString>) -> u8 {
 }
 
 pub(super) async fn list_command(args: Vec<OsString>) -> u8 {
+    if wants_help(&args) {
+        let _ = writeln!(io::stdout(), "{JOBS_USAGE}");
+        return 0;
+    }
     let mut include_ended = true;
     let mut session_id = None;
     let mut limit = None;
@@ -232,6 +252,10 @@ fn parse_job_id_arg(args: &[OsString]) -> Result<String, String> {
 }
 
 pub(super) async fn get_command(args: Vec<OsString>) -> u8 {
+    if wants_help(&args) {
+        let _ = writeln!(io::stdout(), "{JOBS_USAGE}");
+        return 0;
+    }
     let job_id = match parse_job_id_arg(&args) {
         Ok(id) => id,
         Err(error) => {
@@ -256,6 +280,10 @@ pub(super) async fn get_command(args: Vec<OsString>) -> u8 {
 }
 
 pub(super) async fn stop_command(args: Vec<OsString>) -> u8 {
+    if wants_help(&args) {
+        let _ = writeln!(io::stdout(), "{JOBS_USAGE}");
+        return 0;
+    }
     let job_id = match parse_job_id_arg(&args) {
         Ok(id) => id,
         Err(error) => {
@@ -284,6 +312,10 @@ pub(super) async fn stop_command(args: Vec<OsString>) -> u8 {
 }
 
 pub(super) async fn wait_command(args: Vec<OsString>) -> u8 {
+    if wants_help(&args) {
+        let _ = writeln!(io::stdout(), "{JOBS_USAGE}");
+        return 0;
+    }
     let job_id = match parse_job_id_arg(&args) {
         Ok(id) => id,
         Err(error) => {

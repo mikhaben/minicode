@@ -1,21 +1,31 @@
+use std::collections::HashMap;
 use std::io;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
+use futures::FutureExt;
+use futures::future::BoxFuture;
+use minicode_kernel::error::BackendError;
 use minicode_kernel::{ClientId, Clock};
 use minicode_platform::store::{ModuleSchema, Store};
 use minicode_protocol::jobs::{
-    JobFollowEvent, JobFollowParams, JobOutcome, JobStartedParams, JobStatus, JobStopBy,
-    JobSubmitParams, JobsListParams, ProcessRef,
+    JobFinishedParams, JobFollowEvent, JobFollowParams, JobOutcome, JobStartedParams, JobStatus,
+    JobStopBy, JobStopParams, JobSubmitParams, JobsListParams, ProcessRef,
 };
 use minicode_protocol::settings::{JobsBatteryPolicy, SettingChange};
 use minicode_protocol::{AppId, ClientKind};
 use minicode_runtime::settings::{KnownIds, SettingsService};
-use minicode_runtime::{CallContext, ClientInfo, TopicStep, Via, WorkFence};
+use minicode_runtime::{CallContext, ClientInfo, GrantScope, TopicStep, Via, WorkFence};
 use tokio_util::sync::CancellationToken;
 
-use super::{JobsDeps, JobsPorts, JobsService};
-use crate::ports::{AwakeKeeper, BatteryReader, BatteryReading, ProcessInspector};
+use super::{
+    BATTERY_POLL_INTERVAL, FOLLOW_CHANNEL_CAPACITY, JobsDeps, JobsPorts, JobsService,
+    OWNER_FINISH_WINDOW,
+};
+use crate::ports::{
+    AwakeKeeper, BatteryReader, BatteryReading, ProcessInspector, SessionAccess, SessionAccessInfo,
+};
 use crate::store::JobStore;
 
 struct ScriptedBattery(Mutex<io::Result<Option<BatteryReading>>>);
@@ -58,11 +68,44 @@ impl AwakeKeeper for CountingAwake {
     }
 }
 
-struct FixedProcess(Arc<AtomicBool>);
+struct ScriptedProcesses(Mutex<HashMap<u32, bool>>);
 
-impl ProcessInspector for FixedProcess {
-    fn is_alive(&self, _pid: u32, _started_at: &str) -> io::Result<bool> {
-        Ok(self.0.load(Ordering::SeqCst))
+impl ScriptedProcesses {
+    fn all_alive() -> Arc<ScriptedProcesses> {
+        Arc::new(ScriptedProcesses(Mutex::new(HashMap::new())))
+    }
+
+    fn set_alive(&self, pid: u32, alive: bool) {
+        self.0.lock().unwrap().insert(pid, alive);
+    }
+}
+
+impl ProcessInspector for ScriptedProcesses {
+    fn is_alive(&self, pid: u32, _started_at: &str) -> io::Result<bool> {
+        Ok(*self.0.lock().unwrap().get(&pid).unwrap_or(&true))
+    }
+}
+
+struct FixedSessions(HashMap<String, SessionAccessInfo>);
+
+impl SessionAccess for FixedSessions {
+    fn session_of(&self, token: &str) -> Option<SessionAccessInfo> {
+        self.0.get(token).cloned()
+    }
+
+    fn descendants<'a>(
+        &'a self,
+        _session_id: &'a str,
+    ) -> BoxFuture<'a, Result<Vec<String>, BackendError>> {
+        async { Ok(Vec::new()) }.boxed()
+    }
+
+    fn is_full_access<'a>(
+        &'a self,
+        _app: AppId,
+        _session_id: &'a str,
+    ) -> BoxFuture<'a, Result<bool, BackendError>> {
+        async { Ok(true) }.boxed()
     }
 }
 
@@ -88,6 +131,32 @@ fn cli_ctx() -> CallContext {
     }
 }
 
+fn agent_ctx(token: &str) -> CallContext {
+    CallContext {
+        client: ClientInfo {
+            id: ClientId(format!("agent-{token}")),
+            kind: ClientKind::Agent,
+            name: "agent".to_owned(),
+            app: None,
+            features: vec![],
+            connected_at: 0,
+            focused_at: None,
+            window: None,
+            via: Via::Socket,
+            device: None,
+        },
+        connection: 2,
+        env: None,
+        grant: Some(GrantScope {
+            token: token.to_owned(),
+            allowed_methods: Vec::new(),
+            allowed_topics: Vec::new(),
+        }),
+        command_id: None,
+        cancel: CancellationToken::new(),
+    }
+}
+
 fn submit_params(id: &str) -> JobSubmitParams {
     JobSubmitParams {
         app: None,
@@ -106,10 +175,12 @@ fn submit_params(id: &str) -> JobSubmitParams {
     }
 }
 
-async fn harness(
+async fn harness_with(
     battery: Arc<ScriptedBattery>,
     awake_held: Arc<AtomicUsize>,
-    process_alive: Arc<AtomicBool>,
+    processes: Arc<ScriptedProcesses>,
+    sessions: Arc<dyn SessionAccess>,
+    slots: u32,
 ) -> (
     tempfile::TempDir,
     Arc<JobsService>,
@@ -147,22 +218,48 @@ async fn harness(
         fence: fence.clone(),
         clock,
         ports: JobsPorts {
+            sessions,
             battery,
             awake: Arc::new(CountingAwake { held: awake_held }),
-            process: Arc::new(FixedProcess(process_alive)),
+            process: processes,
             ..JobsPorts::default()
         },
-        default_slots: Some(1),
+        default_slots: Some(slots),
     }));
     service.initialize().await.unwrap();
     (dir, service, settings, fence)
 }
 
-#[tokio::test]
-async fn battery_start_floor_blocks_admission_and_unreadable_battery_fails_closed() {
+async fn harness(
+    battery: Arc<ScriptedBattery>,
+    awake_held: Arc<AtomicUsize>,
+    process_alive: Arc<AtomicBool>,
+) -> (
+    tempfile::TempDir,
+    Arc<JobsService>,
+    SettingsService,
+    WorkFence,
+) {
+    let processes = ScriptedProcesses::all_alive();
+    if !process_alive.load(Ordering::SeqCst) {
+        processes.set_alive(99, false);
+        processes.set_alive(100, false);
+    }
+    harness_with(
+        battery,
+        awake_held,
+        processes,
+        Arc::new(FixedSessions(HashMap::new())),
+        1,
+    )
+    .await
+}
+
+#[tokio::test(start_paused = true)]
+async fn battery_start_floor_blocks_charging_and_unreadable_battery_fails_closed() {
     let battery = ScriptedBattery::new(Ok(Some(BatteryReading {
         percent: 25,
-        charging: false,
+        charging: true,
     })));
     let awake = Arc::new(AtomicUsize::new(0));
     let alive = Arc::new(AtomicBool::new(true));
@@ -180,7 +277,7 @@ async fn battery_start_floor_blocks_admission_and_unreadable_battery_fails_close
 
     let ctx = cli_ctx();
     let submitted = service
-        .submit(&ctx, submit_params("low-batt"))
+        .submit(&ctx, submit_params("low-batt-charging"))
         .await
         .unwrap();
     assert!(!submitted.admitted);
@@ -188,6 +285,7 @@ async fn battery_start_floor_blocks_admission_and_unreadable_battery_fails_close
     assert_eq!(awake.load(Ordering::SeqCst), 0);
 
     battery.set(Err(io::Error::other("pmset unavailable")));
+    tokio::time::advance(BATTERY_POLL_INTERVAL).await;
     service.schedule_local().await.unwrap();
     let state = service.active_state(AppId::MINICODE).await.unwrap();
     assert!(
@@ -202,6 +300,7 @@ async fn battery_start_floor_blocks_admission_and_unreadable_battery_fails_close
         percent: 35,
         charging: false,
     })));
+    tokio::time::advance(BATTERY_POLL_INTERVAL).await;
     service.schedule_local().await.unwrap();
     let state = service.active_state(AppId::MINICODE).await.unwrap();
     assert_eq!(state.battery_blocked, None);
@@ -209,8 +308,8 @@ async fn battery_start_floor_blocks_admission_and_unreadable_battery_fails_close
     assert_eq!(awake.load(Ordering::SeqCst), 1);
 }
 
-#[tokio::test]
-async fn battery_stop_floor_signals_running_job_and_no_battery_passes() {
+#[tokio::test(start_paused = true)]
+async fn battery_stop_floor_signals_even_when_charging_and_no_battery_passes() {
     let battery = ScriptedBattery::new(Ok(None));
     let awake = Arc::new(AtomicUsize::new(0));
     let alive = Arc::new(AtomicBool::new(true));
@@ -253,22 +352,16 @@ async fn battery_stop_floor_signals_running_job_and_no_battery_passes() {
         .unwrap();
 
     battery.set(Err(io::Error::other("read glitch")));
+    tokio::time::advance(BATTERY_POLL_INTERVAL).await;
     service.sweep().await.unwrap();
     let current = service.get(&ctx, "run-1", None).await.unwrap();
     assert_eq!(current.stop_requested, None);
 
     battery.set(Ok(Some(BatteryReading {
         percent: 10,
-        charging: false,
+        charging: true,
     })));
-    settings
-        .set(SettingChange::JobsBattery(JobsBatteryPolicy {
-            start: Some(30),
-            stop: Some(20),
-        }))
-        .await
-        .unwrap();
-    service.reload_settings().await.unwrap();
+    tokio::time::advance(BATTERY_POLL_INTERVAL).await;
     service.sweep().await.unwrap();
 
     let step = stream.next().await.unwrap();
@@ -307,7 +400,7 @@ async fn starting_and_running_jobs_block_updates_and_update_reservation_blocks_a
     service
         .finished(
             &ctx,
-            minicode_protocol::jobs::JobFinishedParams {
+            JobFinishedParams {
                 app: None,
                 job_id: "job-1".to_owned(),
                 outcome: JobOutcome::Exited { code: 0 },
@@ -334,4 +427,368 @@ async fn starting_and_running_jobs_block_updates_and_update_reservation_blocks_a
             .iter()
             .any(|job| job.id == "job-2" && job.status == JobStatus::Starting)
     );
+}
+
+#[tokio::test]
+async fn lagged_follow_stream_recovers_fresh_snapshot_and_never_loses_admission() {
+    let battery = ScriptedBattery::new(Ok(None));
+    let awake = Arc::new(AtomicUsize::new(0));
+    let processes = ScriptedProcesses::all_alive();
+    let (_dir, service, _settings, _fence) = harness_with(
+        battery,
+        awake,
+        processes,
+        Arc::new(FixedSessions(HashMap::new())),
+        1,
+    )
+    .await;
+    let ctx = cli_ctx();
+
+    service.submit(&ctx, submit_params("hold")).await.unwrap();
+    service.submit(&ctx, submit_params("waiter")).await.unwrap();
+
+    let (_initial, mut stream) = service
+        .open_follow(
+            &ctx,
+            JobFollowParams {
+                app: None,
+                job_id: "waiter".to_owned(),
+            },
+        )
+        .await
+        .unwrap();
+
+    {
+        let mut live = service.live.lock().await;
+        let tx = live.follower_tx("waiter");
+        for idx in 0..(FOLLOW_CHANNEL_CAPACITY + 10) {
+            let _ = tx.send(JobFollowEvent::Queued {
+                position: (idx + 2) as u32,
+                ahead: (idx + 1) as u32,
+                idle_machines: Vec::new(),
+            });
+        }
+    }
+
+    service
+        .finished(
+            &ctx,
+            JobFinishedParams {
+                app: None,
+                job_id: "hold".to_owned(),
+                outcome: JobOutcome::Exited { code: 0 },
+            },
+        )
+        .await
+        .unwrap();
+
+    let step = stream.next().await.unwrap();
+    let TopicStep::Event(item) = step else {
+        panic!("expected recovered admitted event, got {step:?}");
+    };
+    let event: JobFollowEvent = serde_json::from_value(item.data.to_value()).unwrap();
+    assert_eq!(event, JobFollowEvent::Admitted);
+}
+
+#[tokio::test]
+async fn concurrent_schedule_passes_never_over_admit_slots_across_locks() {
+    let battery = ScriptedBattery::new(Ok(None));
+    let awake = Arc::new(AtomicUsize::new(0));
+    let processes = ScriptedProcesses::all_alive();
+    let (_dir, service, _settings, _fence) = harness_with(
+        battery,
+        awake,
+        processes,
+        Arc::new(FixedSessions(HashMap::new())),
+        2,
+    )
+    .await;
+    let ctx = cli_ctx();
+
+    let mut j0 = submit_params("j0");
+    j0.locks = vec!["L".to_owned(), "M".to_owned()];
+    assert!(service.submit(&ctx, j0).await.unwrap().admitted);
+
+    let mut j1 = submit_params("j1");
+    j1.locks = vec!["L".to_owned()];
+    assert!(!service.submit(&ctx, j1).await.unwrap().admitted);
+
+    let mut j2 = submit_params("j2");
+    j2.locks = vec!["M".to_owned()];
+    assert!(!service.submit(&ctx, j2).await.unwrap().admitted);
+
+    let j3 = submit_params("j3");
+    assert!(service.submit(&ctx, j3).await.unwrap().admitted);
+
+    let (finish_res, sched_a, sched_b) = tokio::join!(
+        service.finished(
+            &ctx,
+            JobFinishedParams {
+                app: None,
+                job_id: "j0".to_owned(),
+                outcome: JobOutcome::Exited { code: 0 },
+            },
+        ),
+        service.schedule_local(),
+        service.schedule_local(),
+    );
+    finish_res.unwrap();
+    sched_a.unwrap();
+    sched_b.unwrap();
+
+    let state = service.active_state(AppId::MINICODE).await.unwrap();
+    assert!(
+        state.running.len() <= 2,
+        "over-admitted {} jobs on 2 slots",
+        state.running.len()
+    );
+}
+
+#[tokio::test(start_paused = true)]
+async fn abandoned_running_job_waits_finish_window_while_owner_lives() {
+    let battery = ScriptedBattery::new(Ok(None));
+    let awake = Arc::new(AtomicUsize::new(0));
+    let processes = ScriptedProcesses::all_alive();
+    let (_dir, service, _settings, _fence) = harness_with(
+        battery,
+        awake,
+        Arc::clone(&processes),
+        Arc::new(FixedSessions(HashMap::new())),
+        1,
+    )
+    .await;
+    let ctx = cli_ctx();
+
+    let mut params = submit_params("short-run");
+    params.owner = ProcessRef {
+        pid: 500,
+        started_at: "owner".to_owned(),
+    };
+    assert!(service.submit(&ctx, params).await.unwrap().admitted);
+    service
+        .started(
+            &ctx,
+            JobStartedParams {
+                app: None,
+                job_id: "short-run".to_owned(),
+                pid: 501,
+                started_at: "child".to_owned(),
+            },
+        )
+        .await
+        .unwrap();
+
+    processes.set_alive(501, false);
+    service.sweep().await.unwrap();
+    let still_running = service.get(&ctx, "short-run", None).await.unwrap();
+    assert_eq!(still_running.status, JobStatus::Running);
+
+    tokio::time::advance(OWNER_FINISH_WINDOW - Duration::from_secs(1)).await;
+    service.sweep().await.unwrap();
+    assert_eq!(
+        service.get(&ctx, "short-run", None).await.unwrap().status,
+        JobStatus::Running
+    );
+
+    tokio::time::advance(Duration::from_secs(2)).await;
+    service.sweep().await.unwrap();
+    let ended = service.get(&ctx, "short-run", None).await.unwrap();
+    assert_eq!(ended.status, JobStatus::Ended);
+    assert!(matches!(ended.outcome, Some(JobOutcome::Lost { .. })));
+}
+
+#[tokio::test]
+async fn jobs_started_refuses_job_with_pending_stop_and_ends_it_stopped() {
+    let battery = ScriptedBattery::new(Ok(None));
+    let awake = Arc::new(AtomicUsize::new(0));
+    let processes = ScriptedProcesses::all_alive();
+    let (_dir, service, _settings, _fence) = harness_with(
+        battery,
+        awake,
+        processes,
+        Arc::new(FixedSessions(HashMap::new())),
+        1,
+    )
+    .await;
+    let ctx = cli_ctx();
+
+    assert!(
+        service
+            .submit(&ctx, submit_params("pre-stopped"))
+            .await
+            .unwrap()
+            .admitted
+    );
+    service
+        .stop(
+            &ctx,
+            JobStopParams {
+                app: None,
+                job_id: "pre-stopped".to_owned(),
+                by: Some(JobStopBy::User),
+            },
+        )
+        .await
+        .unwrap();
+
+    let err = service
+        .started(
+            &ctx,
+            JobStartedParams {
+                app: None,
+                job_id: "pre-stopped".to_owned(),
+                pid: 4242,
+                started_at: "t-start".to_owned(),
+            },
+        )
+        .await
+        .unwrap_err();
+    assert_eq!(err.reason.as_deref(), Some("job_stopped"));
+
+    let row = service.get(&ctx, "pre-stopped", None).await.unwrap();
+    assert_eq!(row.status, JobStatus::Ended);
+    assert_eq!(
+        row.outcome,
+        Some(JobOutcome::Stopped {
+            by: JobStopBy::User,
+        })
+    );
+}
+
+#[tokio::test(start_paused = true)]
+async fn five_hour_wait_without_max_wait_stays_queued_and_admits_when_slot_frees() {
+    let battery = ScriptedBattery::new(Ok(None));
+    let awake = Arc::new(AtomicUsize::new(0));
+    let processes = ScriptedProcesses::all_alive();
+    let (_dir, service, _settings, _fence) = harness_with(
+        battery,
+        awake,
+        processes,
+        Arc::new(FixedSessions(HashMap::new())),
+        1,
+    )
+    .await;
+    let ctx = cli_ctx();
+
+    assert!(
+        service
+            .submit(&ctx, submit_params("long-holder"))
+            .await
+            .unwrap()
+            .admitted
+    );
+    let waiter = service
+        .submit(&ctx, submit_params("patient"))
+        .await
+        .unwrap();
+    assert!(!waiter.admitted);
+
+    let (_initial, mut stream) = service
+        .open_follow(
+            &ctx,
+            JobFollowParams {
+                app: None,
+                job_id: "patient".to_owned(),
+            },
+        )
+        .await
+        .unwrap();
+
+    for _ in 0..5 {
+        tokio::time::advance(Duration::from_secs(3600)).await;
+        service.sweep().await.unwrap();
+    }
+    assert_eq!(
+        service.get(&ctx, "patient", None).await.unwrap().status,
+        JobStatus::Queued
+    );
+
+    service
+        .finished(
+            &ctx,
+            JobFinishedParams {
+                app: None,
+                job_id: "long-holder".to_owned(),
+                outcome: JobOutcome::Exited { code: 0 },
+            },
+        )
+        .await
+        .unwrap();
+
+    let step = stream.next().await.unwrap();
+    let TopicStep::Event(item) = step else {
+        panic!("expected admitted after 5h wait, got {step:?}");
+    };
+    let event: JobFollowEvent = serde_json::from_value(item.data.to_value()).unwrap();
+    assert_eq!(event, JobFollowEvent::Admitted);
+}
+
+#[tokio::test]
+async fn agent_list_reports_slots_and_other_counts_and_stop_rejects_user_by() {
+    let mut sessions = HashMap::new();
+    sessions.insert(
+        "tok-a".to_owned(),
+        SessionAccessInfo {
+            session_id: "sess-a".to_owned(),
+            app: AppId::MINICODE,
+        },
+    );
+    sessions.insert(
+        "tok-b".to_owned(),
+        SessionAccessInfo {
+            session_id: "sess-b".to_owned(),
+            app: AppId::MINICODE,
+        },
+    );
+    let battery = ScriptedBattery::new(Ok(None));
+    let awake = Arc::new(AtomicUsize::new(0));
+    let processes = ScriptedProcesses::all_alive();
+    let (_dir, service, _settings, _fence) = harness_with(
+        battery,
+        awake,
+        processes,
+        Arc::new(FixedSessions(sessions)),
+        1,
+    )
+    .await;
+
+    let ctx_a = agent_ctx("tok-a");
+    let ctx_b = agent_ctx("tok-b");
+
+    let mut job_a = submit_params("job-a");
+    job_a.title = "secret-build-a".to_owned();
+    assert!(service.submit(&ctx_a, job_a).await.unwrap().admitted);
+
+    let mut job_b = submit_params("job-b");
+    job_b.title = "build-b".to_owned();
+    assert!(!service.submit(&ctx_b, job_b).await.unwrap().admitted);
+
+    let list_b = service
+        .list(
+            &ctx_b,
+            JobsListParams {
+                include_ended: Some(false),
+                ..JobsListParams::default()
+            },
+        )
+        .await
+        .unwrap();
+    assert_eq!(list_b.slots, 1);
+    assert_eq!(list_b.other_running, 1);
+    assert_eq!(list_b.other_queued, 0);
+    assert_eq!(list_b.jobs.len(), 1);
+    assert_eq!(list_b.jobs[0].id, "job-b");
+
+    let err = service
+        .stop(
+            &ctx_a,
+            JobStopParams {
+                app: None,
+                job_id: "job-a".to_owned(),
+                by: Some(JobStopBy::User),
+            },
+        )
+        .await
+        .unwrap_err();
+    assert_eq!(err.reason.as_deref(), Some("stop_by_refused"));
 }

@@ -96,6 +96,27 @@ pub fn send_pid_signal(pid: libc::pid_t, sig: i32) {
     }
 }
 
+pub struct ChildTree {
+    tree: super::unix::Tree,
+}
+
+impl ChildTree {
+    pub fn capture(root_pid: u32) -> ChildTree {
+        ChildTree {
+            tree: super::unix::Tree::capture(root_pid, root_pid),
+        }
+    }
+
+    pub fn signal(&mut self, sig: i32) {
+        self.tree.track();
+        self.tree.signal_all(sig);
+    }
+
+    pub fn kill(&mut self) {
+        self.tree.kill_each(None);
+    }
+}
+
 pub fn sighup_is_ignored() -> bool {
     let mut action: libc::sigaction = unsafe { std::mem::zeroed() };
     let rc = unsafe { libc::sigaction(libc::SIGHUP, std::ptr::null(), &raw mut action) };

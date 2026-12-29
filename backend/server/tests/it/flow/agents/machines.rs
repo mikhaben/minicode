@@ -1,7 +1,22 @@
-use minicode_protocol::jobs::{JobSubmitParams, JobsSubmit, ProcessRef};
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+use minicode_protocol::jobs::{
+    JobOutcome, JobSubmitParams, JobsActiveParams, JobsActiveTopic, JobsList, JobsListParams,
+    JobsSubmit, ProcessRef,
+};
 use serde_json::json;
 
 use super::*;
+use crate::support::HOST;
+
+fn link_cli(dir: &Path) -> PathBuf {
+    let cli = dir.join("minicode-cli");
+    if !cli.exists() {
+        std::os::unix::fs::symlink(HOST, &cli).unwrap();
+    }
+    cli
+}
 
 #[tokio::test(flavor = "multi_thread")]
 async fn machines_list_and_status_report_local_health_and_hide_other_sessions_job_titles() {
@@ -69,4 +84,112 @@ async fn machines_list_and_status_report_local_health_and_hide_other_sessions_jo
     assert!(!ok, "{missing}");
 
     release(&flow, HELD_TURNS[0]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn second_chained_job_succeeds_after_turn_ends_and_restart_marks_session_jobs_lost() {
+    let fake = Fake::claude(&["agents/operator.jsonl"]);
+    let mut flow = Flow::with_fake(fake, &[("MINICODE_TEST_PAUSE", HELD_TURNS[0])]);
+    let client = flow.daemon.connect().await;
+    let project = flow.open_project(&client).await;
+
+    let (_session_id, env) = held_turn(
+        &flow,
+        &client,
+        &project,
+        "create-chained-jobs",
+        "orchestrate",
+        1,
+    )
+    .await;
+
+    let cli_bin = link_cli(flow.daemon.sandbox().root());
+    let endpoint = env
+        .get("MINICODE_CLI_ENDPOINT")
+        .expect("CLI endpoint in harness env");
+    let token = env
+        .get("MINICODE_CLI_TOKEN")
+        .expect("CLI token in harness env");
+
+    let first = Command::new(&cli_bin)
+        .env("MINICODE_CLI_ENDPOINT", endpoint)
+        .env("MINICODE_CLI_TOKEN", token)
+        .env("MINICODE_TEST", "1")
+        .env("MINICODE_TEST_ROOT", flow.daemon.sandbox().root())
+        .args(["jobs", "run", "--", "/bin/sh", "-c", "exit 0"])
+        .output()
+        .unwrap();
+    assert_eq!(first.status.code(), Some(0));
+
+    release(&flow, HELD_TURNS[0]);
+
+    let second = Command::new(&cli_bin)
+        .env("MINICODE_CLI_ENDPOINT", endpoint)
+        .env("MINICODE_CLI_TOKEN", token)
+        .env("MINICODE_TEST", "1")
+        .env("MINICODE_TEST_ROOT", flow.daemon.sandbox().root())
+        .args(["jobs", "run", "--", "/bin/sh", "-c", "exit 0"])
+        .output()
+        .unwrap();
+    assert_eq!(
+        second.status.code(),
+        Some(0),
+        "second command in a && b must succeed while session harness process is alive"
+    );
+
+    let mut held_a = Command::new(&cli_bin)
+        .env("MINICODE_CLI_ENDPOINT", endpoint)
+        .env("MINICODE_CLI_TOKEN", token)
+        .env("MINICODE_TEST", "1")
+        .env("MINICODE_TEST_ROOT", flow.daemon.sandbox().root())
+        .args(["jobs", "run", "--", "/bin/sh", "-c", "sleep 30"])
+        .spawn()
+        .unwrap();
+    let mut held_b = Command::new(&cli_bin)
+        .env("MINICODE_CLI_ENDPOINT", endpoint)
+        .env("MINICODE_CLI_TOKEN", token)
+        .env("MINICODE_TEST", "1")
+        .env("MINICODE_TEST_ROOT", flow.daemon.sandbox().root())
+        .args(["jobs", "run", "--", "/bin/sh", "-c", "sleep 30"])
+        .spawn()
+        .unwrap();
+
+    let mut active = client
+        .subscribe::<JobsActiveTopic>(JobsActiveParams { app: None })
+        .await
+        .unwrap();
+    loop {
+        if let Step::Snapshot { data, .. } | Step::Event { data, .. } = active.next().await
+            && data.running.len() + data.queued.len() >= 2
+        {
+            break;
+        }
+    }
+    drop(active);
+    drop(client);
+
+    flow.daemon.stop();
+    let _ = held_a.kill();
+    let _ = held_a.wait();
+    let _ = held_b.kill();
+    let _ = held_b.wait();
+    flow.daemon.restart();
+
+    let client = flow.daemon.connect().await;
+    let listed = client
+        .call::<JobsList>(JobsListParams {
+            include_ended: Some(true),
+            ..Default::default()
+        })
+        .await
+        .unwrap();
+    let lost_count = listed
+        .jobs
+        .iter()
+        .filter(|job| matches!(job.outcome, Some(JobOutcome::Lost { .. })))
+        .count();
+    assert!(
+        lost_count >= 2,
+        "restarting the daemon must mark session-owned local jobs lost"
+    );
 }

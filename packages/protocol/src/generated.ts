@@ -3955,6 +3955,12 @@ export type JobsListParams = {
 
 export type JobsListResult = {
   "jobs": (Job)[];
+  "slots"?: number;
+  "paused"?: boolean;
+  "batteryBlocked"?: (string | null);
+  "updateReserved"?: boolean;
+  "otherRunning"?: number;
+  "otherQueued"?: number;
   "otherAppsRunning": number;
   "otherAppsQueued": number;
 };
@@ -3995,6 +4001,16 @@ export type JobsActiveParams = {
   "app"?: (string | null);
 };
 
+export type JobBatteryState = ({
+  "kind": "reading";
+  "percent": number;
+  "charging": boolean;
+} | {
+  "kind": "none";
+} | {
+  "kind": "unknown";
+});
+
 export type JobsActiveState = {
   "slots": number;
   "slotsConfigured"?: (number | null);
@@ -4005,6 +4021,7 @@ export type JobsActiveState = {
   "otherAppsRunning": number;
   "otherAppsQueued": number;
   "batteryBlocked"?: (string | null);
+  "battery"?: JobBatteryState;
   "updateReserved": boolean;
   "acceptRemote": boolean;
 };

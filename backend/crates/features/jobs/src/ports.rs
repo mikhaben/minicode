@@ -7,6 +7,7 @@ use minicode_kernel::error::{BackendError, ErrorCode};
 use minicode_protocol::AppId;
 use minicode_protocol::jobs::JobOutcome;
 use serde_json::Value;
+use tokio_util::sync::CancellationToken;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SessionAccessInfo {
@@ -33,6 +34,7 @@ pub trait SessionAccess: Send + Sync {
 pub struct ProjectInfo {
     pub id: String,
     pub root: PathBuf,
+    pub checkout_root: PathBuf,
     pub rel_dir: Option<String>,
 }
 
@@ -40,6 +42,7 @@ pub trait Projects: Send + Sync {
     fn resolve_cwd<'a>(
         &'a self,
         cwd: &'a str,
+        session_id: Option<&'a str>,
     ) -> BoxFuture<'a, Result<Option<ProjectInfo>, BackendError>>;
 }
 
@@ -53,7 +56,14 @@ pub struct RemoteMachineRef {
 pub trait RemoteLinks: Send + Sync {
     fn local_environment_id(&self) -> String;
 
-    fn idle_machines<'a>(&'a self, project_id: Option<&'a str>) -> BoxFuture<'a, Vec<String>>;
+    fn idle_machines(&self, allowed_envs: &[String]) -> Vec<String>;
+
+    fn watch_links(&self, stop: CancellationToken) -> BoxFuture<'static, ()> {
+        async move {
+            stop.cancelled().await;
+        }
+        .boxed()
+    }
 
     fn resolve_machine<'a>(
         &'a self,
@@ -135,6 +145,7 @@ impl Projects for NoopProjects {
     fn resolve_cwd<'a>(
         &'a self,
         _cwd: &'a str,
+        _session_id: Option<&'a str>,
     ) -> BoxFuture<'a, Result<Option<ProjectInfo>, BackendError>> {
         async { Ok(None) }.boxed()
     }
@@ -147,8 +158,8 @@ impl RemoteLinks for NoopRemoteLinks {
         String::new()
     }
 
-    fn idle_machines<'a>(&'a self, _project_id: Option<&'a str>) -> BoxFuture<'a, Vec<String>> {
-        async { Vec::new() }.boxed()
+    fn idle_machines(&self, _allowed_envs: &[String]) -> Vec<String> {
+        Vec::new()
     }
 
     fn resolve_machine<'a>(

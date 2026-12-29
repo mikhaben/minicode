@@ -395,6 +395,18 @@ pub struct JobsListParams {
 #[serde(rename_all = "camelCase")]
 pub struct JobsListResult {
     pub jobs: Vec<Job>,
+    #[serde(default)]
+    pub slots: u32,
+    #[serde(default)]
+    pub paused: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub battery_blocked: Option<String>,
+    #[serde(default)]
+    pub update_reserved: bool,
+    #[serde(default)]
+    pub other_running: u32,
+    #[serde(default)]
+    pub other_queued: u32,
     pub other_apps_running: u32,
     pub other_apps_queued: u32,
 }
@@ -452,6 +464,20 @@ pub struct JobsActiveParams {
     pub app: Option<AppId>,
 }
 
+/// Battery reading carried by `jobs.active`.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum JobBatteryState {
+    Reading {
+        percent: u8,
+        charging: bool,
+    },
+    None,
+    #[default]
+    #[serde(other)]
+    Unknown,
+}
+
 /// Snapshot and event payload of `jobs.active`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
@@ -467,6 +493,8 @@ pub struct JobsActiveState {
     pub other_apps_queued: u32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub battery_blocked: Option<String>,
+    #[serde(default)]
+    pub battery: JobBatteryState,
     pub update_reserved: bool,
     pub accept_remote: bool,
 }

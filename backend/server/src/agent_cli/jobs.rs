@@ -1,48 +1,55 @@
 mod commands;
+mod connect;
 
 use std::ffi::OsString;
+use std::future::poll_fn;
 use std::io::{self, Write};
-use std::os::unix::fs::FileTypeExt;
 use std::os::unix::process::ExitStatusExt;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::task::Poll;
 use std::time::{Duration, Instant};
 
-use minicode_client::{CallError, Client, ClientOptions, ConnectError, Endpoint, Step};
-use minicode_harness::api::{CLI_ENDPOINT_ENV, CLI_TOKEN_ENV};
-use minicode_kernel::testing;
-use minicode_platform::process::held::{HeldChild, JOB_ID_ENV, exec_direct, sighup_is_ignored};
-use minicode_protocol::jobs::{
-    JobFinishedParams, JobFollowEvent, JobFollowParams, JobOutcome, JobRemoteSpec,
-    JobStartedParams, JobStopBy, JobStopParams, JobSubmitParams, JobsFinished, JobsFollowTopic,
-    JobsStarted, JobsStop, JobsSubmit, ProcessRef,
+use minicode_client::CallError;
+use minicode_platform::process::held::{
+    ChildTree, HeldChild, JOB_ID_ENV, exec_direct, sighup_is_ignored,
 };
-use minicode_protocol::{AppId, ByeReason, ClientKind, Namespace};
-use tokio::signal::unix::{SignalKind, signal};
+use minicode_protocol::Namespace;
+use minicode_protocol::jobs::{
+    JobOutcome, JobRemoteSpec, JobStartedParams, JobStopBy, JobSubmitParams, JobsSubmit, ProcessRef,
+};
+use tokio::signal::unix::{Signal, SignalKind, signal};
+use tokio::sync::mpsc;
+use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
 
 use self::commands::{get_command, list_command, status_command, stop_command, wait_command};
-use crate::daemon::cli;
+pub(super) use self::connect::{ConnectFailure, connect_once, resolve_target};
+use self::connect::{
+    connect_until, follow_while_running, print_waiting, report_finished, report_started,
+    wait_for_admission, withdraw_job,
+};
 
-const DEFAULT_MAX_WAIT: Duration = Duration::from_secs(20 * 60);
-const CONNECT_TIMEOUT: Duration = Duration::from_secs(3);
-const RETRY_START: Duration = Duration::from_millis(250);
-const RETRY_MAX: Duration = Duration::from_secs(2);
-const FINISH_RETRY_WINDOW: Duration = Duration::from_secs(30);
+pub(super) const CONNECT_TIMEOUT: Duration = Duration::from_secs(3);
+pub(super) const RETRY_START: Duration = Duration::from_millis(250);
+pub(super) const RETRY_MAX: Duration = Duration::from_secs(2);
+pub(super) const NOTICE_REPEAT: Duration = Duration::from_secs(30);
+pub(super) const FINISH_RETRY_WINDOW: Duration = Duration::from_secs(30);
 const INT_GRACE: Duration = Duration::from_secs(1);
 const STOP_GRACE: Duration = Duration::from_secs(5);
 const EXIT_USAGE: u8 = 2;
-const EXIT_TEMPFAIL: u8 = 75;
+pub(super) const EXIT_TEMPFAIL: u8 = 75;
 const EXIT_TIMEOUT: u8 = 124;
-const EXIT_DAEMON: u8 = 125;
+pub(super) const EXIT_DAEMON: u8 = 125;
 
-const JOBS_USAGE: &str = "minicode-cli jobs: queue and run heavy commands through Minicode.
+pub(super) const JOBS_USAGE: &str =
+    "minicode-cli jobs: queue and run heavy commands through Minicode.
 
   minicode-cli jobs run [options] -- <command> [args...]
       --label <text>         short title for the queue (default: program and first word)
       --lock <name>          named lock (repeatable)
       --timeout <duration>   bound the command run after it starts (e.g. 40m, 120s)
-      --max-wait <duration>  bound time spent waiting in the queue (default: 20m)
+      --max-wait <duration>  optional limit on time spent waiting in the queue (e.g. 20m)
       --on <machine>         run on another connected machine
       --inline-env <NAME>    mark an inline environment variable for remote runs
       --env <NAME>           send an environment variable to a remote machine
@@ -102,7 +109,7 @@ struct RunOptions {
     label: Option<String>,
     locks: Vec<String>,
     timeout: Option<Duration>,
-    max_wait: Duration,
+    max_wait: Option<Duration>,
     on: Option<String>,
     inline_env: Vec<String>,
     env_names: Vec<String>,
@@ -115,12 +122,17 @@ struct RunOptions {
     command: Vec<OsString>,
 }
 
-fn parse_run(args: Vec<OsString>) -> Result<RunOptions, String> {
+enum ParseRun {
+    Help,
+    Run(RunOptions),
+}
+
+fn parse_run(args: Vec<OsString>) -> Result<ParseRun, String> {
     let mut opts = RunOptions {
         label: None,
         locks: Vec::new(),
         timeout: None,
-        max_wait: DEFAULT_MAX_WAIT,
+        max_wait: None,
         on: None,
         inline_env: Vec::new(),
         env_names: Vec::new(),
@@ -143,7 +155,7 @@ fn parse_run(args: Vec<OsString>) -> Result<RunOptions, String> {
             break;
         }
         if matches!(flag, "-h" | "--help") {
-            return Err(JOBS_USAGE.to_owned());
+            return Ok(ParseRun::Help);
         }
         let next = |index: &mut usize, name: &str| -> Result<String, String> {
             let value = args
@@ -159,7 +171,7 @@ fn parse_run(args: Vec<OsString>) -> Result<RunOptions, String> {
             "--label" => opts.label = Some(next(&mut index, flag)?),
             "--lock" => opts.locks.push(next(&mut index, flag)?),
             "--timeout" => opts.timeout = Some(parse_duration(&next(&mut index, flag)?)?),
-            "--max-wait" => opts.max_wait = parse_duration(&next(&mut index, flag)?)?,
+            "--max-wait" => opts.max_wait = Some(parse_duration(&next(&mut index, flag)?)?),
             "--on" => opts.on = Some(next(&mut index, flag)?),
             "--inline-env" => opts.inline_env.push(next(&mut index, flag)?),
             "--env" => opts.env_names.push(next(&mut index, flag)?),
@@ -181,7 +193,7 @@ fn parse_run(args: Vec<OsString>) -> Result<RunOptions, String> {
     if opts.command.is_empty() {
         return Err("missing command after `--`".to_owned());
     }
-    Ok(opts)
+    Ok(ParseRun::Run(opts))
 }
 
 fn parse_namespace(value: &str) -> Result<Namespace, String> {
@@ -250,7 +262,11 @@ fn default_title(command: &[OsString]) -> String {
 
 fn run_command(args: Vec<OsString>) -> u8 {
     let opts = match parse_run(args) {
-        Ok(opts) => opts,
+        Ok(ParseRun::Help) => {
+            let _ = writeln!(io::stdout(), "{JOBS_USAGE}");
+            return 0;
+        }
+        Ok(ParseRun::Run(opts)) => opts,
         Err(message) => {
             let _ = writeln!(io::stderr(), "minicode: {message}");
             return EXIT_USAGE;
@@ -276,161 +292,35 @@ fn run_command(args: Vec<OsString>) -> u8 {
     run_async(run_queued(opts))
 }
 
-struct ConnectionTarget {
-    socket: PathBuf,
-    grant: Option<String>,
-}
-
-fn resolve_target(
-    data_dir: Option<&Path>,
-    namespace: Option<Namespace>,
-) -> Result<ConnectionTarget, String> {
-    if let (Some(endpoint), Some(token)) = (
-        std::env::var_os(CLI_ENDPOINT_ENV),
-        std::env::var(CLI_TOKEN_ENV).ok(),
-    ) {
-        let socket = PathBuf::from(endpoint);
-        if !socket.is_absolute() {
-            return Err(format!(
-                "{CLI_ENDPOINT_ENV} must be an absolute socket path, not {}",
-                socket.display()
-            ));
-        }
-        return Ok(ConnectionTarget {
-            socket,
-            grant: Some(token),
-        });
-    }
-    let home = testing::user_home().map_err(|error| error.message)?;
-    let namespace = match namespace {
-        Some(ns) => ns,
-        None => match std::env::var("MINICODE_NAMESPACE").ok().as_deref() {
-            Some("dev") => Namespace::Dev,
-            Some("prod") | None => Namespace::Prod,
-            Some(other) => {
-                return Err(format!(
-                    "invalid MINICODE_NAMESPACE {other:?}; expected dev or prod"
-                ));
-            }
-        },
-    };
-    let place = cli::resolve(namespace, data_dir, None, home.as_deref(), false)?;
-    if testing::test_mode() {
-        testing::require_under_root(place.data.root()).map_err(|error| error.to_string())?;
-    }
-    Ok(ConnectionTarget {
-        socket: place.data.socket(),
-        grant: None,
-    })
-}
-
-async fn connect_once(target: &ConnectionTarget) -> Result<Client, ConnectFailure> {
-    if !std::fs::metadata(&target.socket).is_ok_and(|meta| meta.file_type().is_socket()) {
-        return Err(ConnectFailure::Transient(format!(
-            "socket {} is not listening",
-            target.socket.display()
-        )));
-    }
-    let options = match &target.grant {
-        Some(token) => ClientOptions {
-            id: format!("minicode-cli-job-{}", Uuid::new_v4()),
-            kind: ClientKind::Agent,
-            name: "minicode-cli".to_owned(),
-            app: None,
-            device: None,
-            version: None,
-            stamp: None,
-            grant: Some(token.clone()),
-            features: Vec::new(),
-            observer: None,
-        },
-        None => ClientOptions {
-            id: format!("minicode-cli-job-{}", Uuid::new_v4()),
-            kind: ClientKind::Cli,
-            name: "minicode-cli".to_owned(),
-            app: Some(AppId::MINICODE),
-            device: None,
-            version: None,
-            stamp: None,
-            grant: None,
-            features: Vec::new(),
-            observer: None,
-        },
-    };
-    match tokio::time::timeout(
-        CONNECT_TIMEOUT,
-        Client::connect(Endpoint::Socket(target.socket.clone()), options),
-    )
-    .await
-    {
-        Ok(Ok(client)) => Ok(client),
-        Ok(Err(ConnectError::Refused {
-            reason: ByeReason::GrantRefused,
-            message,
-            ..
-        })) => Err(ConnectFailure::Fatal(message)),
-        Ok(Err(error)) => Err(ConnectFailure::Transient(error.to_string())),
-        Err(_) => Err(ConnectFailure::Transient("timed out".to_owned())),
-    }
-}
-
-enum ConnectFailure {
-    Transient(String),
-    Fatal(String),
-}
-
-async fn connect_until(
-    target: &ConnectionTarget,
-    deadline: Instant,
-    sigterm: &mut tokio::signal::unix::Signal,
-    sigint: &mut tokio::signal::unix::Signal,
-    sighup: &mut Option<tokio::signal::unix::Signal>,
-) -> Result<Client, u8> {
-    let mut backoff = RETRY_START;
-    let mut warned = false;
-    loop {
-        match connect_once(target).await {
-            Ok(client) => return Ok(client),
-            Err(ConnectFailure::Fatal(message)) => {
-                let _ = writeln!(io::stderr(), "minicode: {message}");
-                return Err(EXIT_DAEMON);
-            }
-            Err(ConnectFailure::Transient(message)) => {
-                if !warned {
-                    let _ = writeln!(
-                        io::stderr(),
-                        "minicode: daemon unavailable ({message}); waiting for it to answer"
-                    );
-                    warned = true;
-                }
-                let now = Instant::now();
-                if now >= deadline {
-                    let _ = writeln!(
-                        io::stderr(),
-                        "minicode: timed out waiting for the Minicode daemon"
-                    );
-                    return Err(EXIT_TEMPFAIL);
-                }
-                let sleep_for = backoff.min(deadline.saturating_duration_since(now));
-                tokio::select! {
-                    _ = tokio::time::sleep(sleep_for) => {}
-                    _ = sigterm.recv() => return Err(128 + libc::SIGTERM as u8),
-                    _ = sigint.recv() => return Err(128 + libc::SIGINT as u8),
-                    _ = recv_opt(sighup) => return Err(128 + libc::SIGHUP as u8),
-                }
-                backoff = (backoff * 2).min(RETRY_MAX);
-            }
-        }
-    }
-}
-
-async fn recv_opt(sig: &mut Option<tokio::signal::unix::Signal>) {
+pub(super) async fn recv_opt(sig: &mut Option<Signal>) {
     match sig {
         Some(signal) => {
             let _ = signal.recv().await;
         }
         None => std::future::pending::<()>().await,
     }
+}
+
+async fn poll_pending_signal(
+    sigterm: &mut Signal,
+    sigint: &mut Signal,
+    sighup: &mut Option<Signal>,
+) -> Option<i32> {
+    poll_fn(|cx| {
+        if sigterm.poll_recv(cx).is_ready() {
+            return Poll::Ready(Some(libc::SIGTERM));
+        }
+        if sigint.poll_recv(cx).is_ready() {
+            return Poll::Ready(Some(libc::SIGINT));
+        }
+        if let Some(hup) = sighup.as_mut()
+            && hup.poll_recv(cx).is_ready()
+        {
+            return Poll::Ready(Some(libc::SIGHUP));
+        }
+        Poll::Ready(None)
+    })
+    .await
 }
 
 async fn run_queued(opts: RunOptions) -> u8 {
@@ -508,16 +398,19 @@ async fn run_queued(opts: RunOptions) -> u8 {
         timeout_ms: opts
             .timeout
             .map(|d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX)),
-        max_wait_ms: Some(u64::try_from(opts.max_wait.as_millis()).unwrap_or(u64::MAX)),
+        max_wait_ms: opts
+            .max_wait
+            .map(|d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX)),
         owner: ProcessRef { pid, started_at },
         on: opts.on.clone(),
         remote,
     };
 
-    let wait_deadline = Instant::now() + opts.max_wait;
+    let wait_deadline = opts.max_wait.map(|d| Instant::now() + d);
     let mut client = match connect_until(
         &target,
         wait_deadline,
+        EXIT_TEMPFAIL,
         &mut sigterm,
         &mut sigint,
         &mut sighup,
@@ -529,25 +422,40 @@ async fn run_queued(opts: RunOptions) -> u8 {
     };
 
     let submitted = loop {
-        match client.call::<JobsSubmit>(submit_params.clone()).await {
-            Ok(result) => break result,
-            Err(CallError::Server(error)) => {
-                let _ = writeln!(io::stderr(), "minicode: {}", error.message);
-                return EXIT_DAEMON;
+        tokio::select! {
+            res = client.call::<JobsSubmit>(submit_params.clone()) => match res {
+                Ok(result) => break result,
+                Err(CallError::Server(error)) => {
+                    let _ = writeln!(io::stderr(), "minicode: {}", error.message);
+                    return EXIT_DAEMON;
+                }
+                Err(_) => {
+                    client = match connect_until(
+                        &target,
+                        wait_deadline,
+                        EXIT_TEMPFAIL,
+                        &mut sigterm,
+                        &mut sigint,
+                        &mut sighup,
+                    )
+                    .await
+                    {
+                        Ok(client) => client,
+                        Err(code) => return code,
+                    };
+                }
+            },
+            _ = sigterm.recv() => {
+                let _ = withdraw_job(&client, &job_id, JobStopBy::User).await;
+                return 128 + libc::SIGTERM as u8;
             }
-            Err(_) => {
-                client = match connect_until(
-                    &target,
-                    wait_deadline,
-                    &mut sigterm,
-                    &mut sigint,
-                    &mut sighup,
-                )
-                .await
-                {
-                    Ok(client) => client,
-                    Err(code) => return code,
-                };
+            _ = sigint.recv() => {
+                let _ = withdraw_job(&client, &job_id, JobStopBy::User).await;
+                return 128 + libc::SIGINT as u8;
+            }
+            _ = recv_opt(&mut sighup) => {
+                let _ = withdraw_job(&client, &job_id, JobStopBy::User).await;
+                return 128 + libc::SIGHUP as u8;
             }
         }
     };
@@ -580,6 +488,19 @@ async fn run_queued(opts: RunOptions) -> u8 {
         if let Err(code) = admitted {
             return code;
         }
+    }
+
+    if let Some(sig) = poll_pending_signal(&mut sigterm, &mut sigint, &mut sighup).await {
+        let _ = report_finished(
+            &target,
+            Some(client),
+            &job_id,
+            JobOutcome::Stopped {
+                by: JobStopBy::User,
+            },
+        )
+        .await;
+        return 128 + sig as u8;
     }
 
     let self_exe = match std::env::current_exe() {
@@ -622,7 +543,32 @@ async fn run_queued(opts: RunOptions) -> u8 {
     .await;
     if let Err(code) = started_ok {
         holder.abort();
+        if code > 128 {
+            let _ = report_finished(
+                &target,
+                Some(client),
+                &job_id,
+                JobOutcome::Stopped {
+                    by: JobStopBy::User,
+                },
+            )
+            .await;
+        }
         return code;
+    }
+
+    if let Some(sig) = poll_pending_signal(&mut sigterm, &mut sigint, &mut sighup).await {
+        holder.abort();
+        let _ = report_finished(
+            &target,
+            Some(client),
+            &job_id,
+            JobOutcome::Stopped {
+                by: JobStopBy::User,
+            },
+        )
+        .await;
+        return 128 + sig as u8;
     }
 
     if let Err(error) = holder.release() {
@@ -635,13 +581,16 @@ async fn run_queued(opts: RunOptions) -> u8 {
         return EXIT_DAEMON;
     }
 
-    let mut follow = client
-        .subscribe::<JobsFollowTopic>(JobFollowParams {
-            app: None,
-            job_id: job_id.clone(),
-        })
-        .await
-        .ok();
+    let run_timeout = opts.timeout.map(|d| tokio::time::Instant::now() + d);
+    let follow_cancel = CancellationToken::new();
+    let (stop_tx, mut stop_rx) = mpsc::unbounded_channel();
+    let follow_task = tokio::spawn(follow_while_running(
+        target.clone(),
+        Some(client),
+        job_id.clone(),
+        stop_tx,
+        follow_cancel.clone(),
+    ));
 
     let child_pid = holder.pid();
     let mut child = holder.into_child();
@@ -650,9 +599,9 @@ async fn run_queued(opts: RunOptions) -> u8 {
         let _ = exit_tx.send(child.wait());
     });
 
-    let run_timeout = opts.timeout.map(|d| tokio::time::Instant::now() + d);
     let mut int_deadline: Option<tokio::time::Instant> = None;
     let mut stop_override: Option<(JobStopBy, u8)> = None;
+    let mut stop_tree: Option<ChildTree> = None;
     let mut kill_deadline: Option<tokio::time::Instant> = None;
 
     let exit_status = loop {
@@ -678,40 +627,45 @@ async fn run_queued(opts: RunOptions) -> u8 {
             _ = sleep_until_opt(run_timeout), if stop_override.is_none() => {
                 let _ = writeln!(io::stderr(), "minicode: command exceeded --timeout; stopping");
                 stop_override = Some((JobStopBy::Timeout, EXIT_TIMEOUT));
-                send_signal(child_pid, libc::SIGTERM);
+                let mut tree = ChildTree::capture(child_pid);
+                tree.signal(libc::SIGTERM);
+                stop_tree = Some(tree);
                 kill_deadline = Some(tokio::time::Instant::now() + STOP_GRACE);
             }
             _ = sleep_until_opt(kill_deadline) => {
                 kill_deadline = None;
-                send_signal(child_pid, libc::SIGKILL);
+                if let Some(tree) = stop_tree.as_mut() {
+                    tree.kill();
+                } else {
+                    send_signal(child_pid, libc::SIGKILL);
+                }
             }
-            step = next_follow_opt(&mut follow) => {
-                match step {
-                    Some(Step::Event { data: JobFollowEvent::Stop { by, grace_ms }, .. })
-                    | Some(Step::Snapshot { data: JobFollowEvent::Stop { by, grace_ms }, .. }) => {
-                        if stop_override.is_none() {
-                            let code = if by == JobStopBy::Battery {
-                                let _ = writeln!(io::stderr(), "minicode: stopping command: battery below stop floor");
-                                EXIT_TEMPFAIL
-                            } else {
-                                let _ = writeln!(io::stderr(), "minicode: stopping command (requested by {})", by.as_str());
-                                128 + libc::SIGTERM as u8
-                            };
-                            stop_override = Some((by, code));
-                            send_signal(child_pid, libc::SIGTERM);
-                            kill_deadline = Some(
-                                tokio::time::Instant::now() + Duration::from_millis(grace_ms.max(100))
-                            );
-                        }
-                    }
-                    Some(Step::End { .. }) | None => {
-                        follow = None;
-                    }
-                    _ => {}
+            stop = stop_rx.recv() => {
+                if let Some((by, grace_ms)) = stop && stop_override.is_none() {
+                    let code = if by == JobStopBy::Battery {
+                        let _ = writeln!(io::stderr(), "minicode: stopping command: battery below stop floor");
+                        EXIT_TEMPFAIL
+                    } else {
+                        let _ = writeln!(io::stderr(), "minicode: stopping command (requested by {})", by.as_str());
+                        128 + libc::SIGTERM as u8
+                    };
+                    stop_override = Some((by, code));
+                    let mut tree = ChildTree::capture(child_pid);
+                    tree.signal(libc::SIGTERM);
+                    stop_tree = Some(tree);
+                    kill_deadline = Some(
+                        tokio::time::Instant::now() + Duration::from_millis(grace_ms.max(100))
+                    );
                 }
             }
         }
     };
+
+    if let Some(mut tree) = stop_tree {
+        tree.kill();
+    }
+    follow_cancel.cancel();
+    let recovered_client = follow_task.await.ok().flatten();
 
     let (outcome, exit_code) = match (stop_override, exit_status) {
         (Some((by, code)), _) => (JobOutcome::Stopped { by }, code),
@@ -740,200 +694,8 @@ async fn run_queued(opts: RunOptions) -> u8 {
         ),
     };
 
-    let _ = report_finished(&target, Some(client), &job_id, outcome).await;
+    let _ = report_finished(&target, recovered_client, &job_id, outcome).await;
     exit_code
-}
-
-#[allow(
-    clippy::too_many_arguments,
-    reason = "signal channels and queue state belong to the wait loop"
-)]
-async fn wait_for_admission(
-    target: &ConnectionTarget,
-    client: &mut Client,
-    job_id: &str,
-    deadline: Instant,
-    last_pos: &mut Option<u32>,
-    sigterm: &mut tokio::signal::unix::Signal,
-    sigint: &mut tokio::signal::unix::Signal,
-    sighup: &mut Option<tokio::signal::unix::Signal>,
-) -> Result<(), u8> {
-    loop {
-        let mut sub = match client
-            .subscribe::<JobsFollowTopic>(JobFollowParams {
-                app: None,
-                job_id: job_id.to_owned(),
-            })
-            .await
-        {
-            Ok(sub) => sub,
-            Err(_) => {
-                *client = connect_until(target, deadline, sigterm, sigint, sighup).await?;
-                continue;
-            }
-        };
-        loop {
-            let remaining = deadline.saturating_duration_since(Instant::now());
-            tokio::select! {
-                step = sub.next() => match step {
-                    Step::Snapshot { data, .. } | Step::Event { data, .. } => match data {
-                        JobFollowEvent::Queued { position, ahead, idle_machines } => {
-                            if *last_pos != Some(position) {
-                                *last_pos = Some(position);
-                                print_waiting(position, ahead, &idle_machines);
-                            }
-                        }
-                        JobFollowEvent::Admitted => return Ok(()),
-                        JobFollowEvent::Stop { by, .. } => {
-                            return Err(ended_before_start(JobOutcome::Stopped { by }));
-                        }
-                        JobFollowEvent::Ended { outcome } => {
-                            return Err(ended_before_start(outcome));
-                        }
-                        JobFollowEvent::Unknown => {}
-                    },
-                    Step::End { .. } => {
-                        *client = connect_until(target, deadline, sigterm, sigint, sighup).await?;
-                        break;
-                    }
-                    Step::Bytes { .. } | Step::Replay { .. } => {}
-                },
-                _ = tokio::time::sleep(remaining) => {
-                    let _ = withdraw_job(client, job_id, JobStopBy::MaxWait).await;
-                    let _ = writeln!(io::stderr(), "minicode: --max-wait expired in queue");
-                    return Err(EXIT_TEMPFAIL);
-                }
-                _ = sigterm.recv() => {
-                    let _ = withdraw_job(client, job_id, JobStopBy::User).await;
-                    let _ = writeln!(io::stderr(), "minicode: SIGTERM before start; command did not run");
-                    return Err(128 + libc::SIGTERM as u8);
-                }
-                _ = sigint.recv() => {
-                    let _ = withdraw_job(client, job_id, JobStopBy::User).await;
-                    let _ = writeln!(io::stderr(), "minicode: SIGINT before start; command did not run");
-                    return Err(128 + libc::SIGINT as u8);
-                }
-                _ = recv_opt(sighup) => {
-                    let _ = withdraw_job(client, job_id, JobStopBy::User).await;
-                    let _ = writeln!(io::stderr(), "minicode: SIGHUP before start; command did not run");
-                    return Err(128 + libc::SIGHUP as u8);
-                }
-            }
-        }
-    }
-}
-
-async fn report_started(
-    target: &ConnectionTarget,
-    client: &mut Client,
-    params: &JobStartedParams,
-    sigterm: &mut tokio::signal::unix::Signal,
-    sigint: &mut tokio::signal::unix::Signal,
-    sighup: &mut Option<tokio::signal::unix::Signal>,
-) -> Result<(), u8> {
-    let deadline = Instant::now() + Duration::from_secs(10);
-    loop {
-        match client.call::<JobsStarted>(params.clone()).await {
-            Ok(_) => return Ok(()),
-            Err(CallError::Server(error)) => {
-                let _ = writeln!(io::stderr(), "minicode: {}", error.message);
-                return Err(EXIT_DAEMON);
-            }
-            Err(_) => {
-                *client = connect_until(target, deadline, sigterm, sigint, sighup).await?;
-            }
-        }
-    }
-}
-
-async fn report_finished(
-    target: &ConnectionTarget,
-    mut client: Option<Client>,
-    job_id: &str,
-    outcome: JobOutcome,
-) {
-    let deadline = Instant::now() + FINISH_RETRY_WINDOW;
-    let mut backoff = RETRY_START;
-    let params = JobFinishedParams {
-        app: None,
-        job_id: job_id.to_owned(),
-        outcome,
-    };
-    while Instant::now() < deadline {
-        if client.is_none() {
-            client = connect_once(target).await.ok();
-        }
-        if let Some(conn) = client.as_ref() {
-            match conn.call::<JobsFinished>(params.clone()).await {
-                Ok(_) | Err(CallError::Server(_)) => return,
-                Err(_) => client = None,
-            }
-        }
-        tokio::time::sleep(backoff).await;
-        backoff = (backoff * 2).min(RETRY_MAX);
-    }
-}
-
-async fn withdraw_job(client: &Client, job_id: &str, by: JobStopBy) {
-    let _ = tokio::time::timeout(
-        Duration::from_secs(2),
-        client.call::<JobsStop>(JobStopParams {
-            app: None,
-            job_id: job_id.to_owned(),
-            by: Some(by),
-        }),
-    )
-    .await;
-}
-
-fn ended_before_start(outcome: JobOutcome) -> u8 {
-    match outcome {
-        JobOutcome::Stopped {
-            by: JobStopBy::Battery,
-        } => {
-            let _ = writeln!(
-                io::stderr(),
-                "minicode: stopped before start (battery floor)"
-            );
-            EXIT_TEMPFAIL
-        }
-        JobOutcome::Stopped {
-            by: JobStopBy::MaxWait,
-        } => {
-            let _ = writeln!(
-                io::stderr(),
-                "minicode: stopped before start (--max-wait expired)"
-            );
-            EXIT_TEMPFAIL
-        }
-        JobOutcome::Stopped { by } => {
-            let _ = writeln!(
-                io::stderr(),
-                "minicode: stopped before start ({})",
-                by.as_str()
-            );
-            EXIT_DAEMON
-        }
-        other => {
-            let _ = writeln!(io::stderr(), "minicode: job ended before start ({other:?})");
-            EXIT_DAEMON
-        }
-    }
-}
-
-fn print_waiting(position: u32, ahead: u32, idle_machines: &[String]) {
-    if idle_machines.is_empty() {
-        let _ = writeln!(
-            io::stderr(),
-            "minicode: waiting in queue (position {position}, {ahead} ahead)"
-        );
-    } else {
-        let _ = writeln!(
-            io::stderr(),
-            "minicode: waiting in queue (position {position}, {ahead} ahead; idle machines: {})",
-            idle_machines.join(", ")
-        );
-    }
 }
 
 fn send_signal(pid: u32, sig: i32) {
@@ -941,22 +703,13 @@ fn send_signal(pid: u32, sig: i32) {
         return;
     };
     if pid > 0 {
-        let _ = minicode_platform::process::held::send_pid_signal(pid, sig);
+        minicode_platform::process::held::send_pid_signal(pid, sig);
     }
 }
 
-async fn sleep_until_opt(deadline: Option<tokio::time::Instant>) {
+pub(super) async fn sleep_until_opt(deadline: Option<tokio::time::Instant>) {
     match deadline {
         Some(at) => tokio::time::sleep_until(at).await,
         None => std::future::pending::<()>().await,
-    }
-}
-
-async fn next_follow_opt(
-    follow: &mut Option<minicode_client::Subscription<JobsFollowTopic>>,
-) -> Option<Step<JobsFollowTopic>> {
-    match follow {
-        Some(sub) => Some(sub.next().await),
-        None => std::future::pending().await,
     }
 }

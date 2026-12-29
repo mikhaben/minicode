@@ -4,7 +4,8 @@ use async_trait::async_trait;
 use minicode_kernel::LimitExceeded;
 use minicode_kernel::error::{BackendError, ErrorCode};
 use minicode_protocol::jobs::{
-    JobFollowEvent, JobStatus, JobStopBy, JobSubmitParams, JobsActiveState, JobsFollowTopic,
+    JobFollowEvent, JobFollowParams, JobRole, JobStatus, JobStopBy, JobSubmitParams,
+    JobsActiveState, JobsFollowTopic,
 };
 use minicode_protocol::{AppId, EndReason};
 use minicode_runtime::{
@@ -13,11 +14,12 @@ use minicode_runtime::{
 use serde_json::json;
 use sha2::{Digest, Sha256};
 use sysinfo::{MemoryRefreshKind, RefreshKind, System};
-use tokio::sync::broadcast;
+use tokio::sync::{broadcast, watch};
 
 use super::{
-    BATTERY_STOP_GRACE_MS, Caller, JOB_ID_MAX_CHARS, JobsService, LOCK_NAME_MAX_CHARS,
-    LOCKS_MAX_COUNT, LiveState, RECENT_ACTIVE_LIMIT, TITLE_MAX_CHARS, USER_STOP_GRACE_MS,
+    BATTERY_STOP_GRACE_MS, Caller, FOLLOW_CHANNEL_CAPACITY, FollowerEntry, JOB_ID_MAX_CHARS,
+    JobsService, LOCK_NAME_MAX_CHARS, LOCKS_MAX_COUNT, LiveState, RECENT_ACTIVE_LIMIT,
+    TITLE_MAX_CHARS, USER_STOP_GRACE_MS,
 };
 use crate::queue::default_slots_for_memory;
 use crate::store::{JobRecord, JobState};
@@ -42,6 +44,121 @@ impl TopicHandler for JobsFollowHandler {
     ) -> Result<(TopicItem, Box<dyn TopicStream>), BackendError> {
         let params = topic_params::<JobsFollowTopic>(params)?;
         self.service.open_follow(&ctx, params).await
+    }
+}
+
+impl JobsService {
+    pub async fn active_state(&self, app: AppId) -> Result<JobsActiveState, BackendError> {
+        let all = self.store.list_all().await?;
+        let mut live = self.live.lock().await;
+        self.refresh_battery_if_stale(&mut live);
+        Ok(build_active_state(&all, &live, app))
+    }
+
+    pub async fn subscribe_active(
+        &self,
+        ctx: &CallContext,
+        app: Option<&AppId>,
+    ) -> Result<watch::Receiver<TopicItem>, BackendError> {
+        let caller = self.resolve_caller(ctx, app)?;
+        let owner = caller.app();
+        let all = self.store.list_all().await?;
+        let mut live = self.live.lock().await;
+        self.refresh_battery_if_stale(&mut live);
+        let state = build_active_state(&all, &live, owner);
+        let revision = live.revision;
+        let item = active_topic_item(&state, revision);
+        live.last_active_state.insert(owner, state);
+        let rx = live
+            .active_topics
+            .entry(owner)
+            .or_insert_with(|| watch::channel(item.clone()).0)
+            .subscribe();
+        Ok(rx)
+    }
+
+    pub async fn open_follow(
+        self: &Arc<Self>,
+        ctx: &CallContext,
+        params: JobFollowParams,
+    ) -> Result<(TopicItem, Box<dyn TopicStream>), BackendError> {
+        let caller = self.resolve_caller(ctx, params.app.as_ref())?;
+        let _ = self.require_visible_job(&caller, &params.job_id).await?;
+        let (rx, removed_boot) = {
+            let mut live = self.live.lock().await;
+            live.disconnected_since.remove(&params.job_id);
+            let removed_boot = live.pending_reconnect_on_boot.remove(&params.job_id);
+            if removed_boot && live.pending_reconnect_on_boot.is_empty() {
+                live.startup_grace_until = None;
+            }
+            let entry = live
+                .followers
+                .entry(params.job_id.clone())
+                .or_insert_with(|| FollowerEntry {
+                    tx: broadcast::channel(FOLLOW_CHANNEL_CAPACITY).0,
+                    subscribers: 0,
+                    last_queued: None,
+                });
+            entry.subscribers += 1;
+            (entry.tx.subscribe(), removed_boot)
+        };
+        let loaded = async {
+            let job = self.require_visible_job(&caller, &params.job_id).await?;
+            let all = self.store.list_all().await?;
+            Ok::<_, BackendError>((job, all))
+        }
+        .await;
+        let (job, all) = match loaded {
+            Ok(pair) => pair,
+            Err(error) => {
+                self.follower_disconnected(&params.job_id).await;
+                return Err(error);
+            }
+        };
+        let pos = queue_position_of(&all, &job.id);
+        let idle_machines = if job.state.status() == JobStatus::Queued {
+            self.idle_machines_for(job.project_id.as_deref()).await
+        } else {
+            Vec::new()
+        };
+        let initial = follow_snapshot(&job, pos, idle_machines);
+        if let JobFollowEvent::Queued {
+            position, ahead, ..
+        } = &initial
+        {
+            let mut live = self.live.lock().await;
+            if let Some(entry) = live.followers.get_mut(&job.id) {
+                entry.last_queued = Some((*position, *ahead));
+            }
+        }
+        if removed_boot {
+            let _ = self.schedule_local().await;
+        }
+        let item = TopicItem {
+            data: serde_json::to_value(&initial)
+                .expect("JobFollowEvent always serializes")
+                .into(),
+            cursor: job.updated_at.to_string(),
+        };
+        let stream: Box<dyn TopicStream> = Box::new(FollowStream {
+            service: Arc::clone(self),
+            job_id: job.id,
+            rx,
+            ended: matches!(initial, JobFollowEvent::Ended { .. }),
+        });
+        Ok((item, stream))
+    }
+
+    pub(super) async fn fresh_follow_event(&self, job_id: &str) -> Option<JobFollowEvent> {
+        let job = self.store.get(job_id).await.ok()??;
+        let all = self.store.list_all().await.ok()?;
+        let pos = queue_position_of(&all, &job.id);
+        let idle_machines = if job.state.status() == JobStatus::Queued {
+            self.idle_machines_for(job.project_id.as_deref()).await
+        } else {
+            Vec::new()
+        };
+        Some(follow_snapshot(&job, pos, idle_machines))
     }
 }
 
@@ -75,7 +192,21 @@ impl TopicStream for FollowStream {
                         cursor: String::new(),
                     }));
                 }
-                Err(broadcast::error::RecvError::Lagged(_)) => continue,
+                Err(broadcast::error::RecvError::Lagged(_)) => {
+                    let Some(event) = self.service.fresh_follow_event(&self.job_id).await else {
+                        return None;
+                    };
+                    if matches!(event, JobFollowEvent::Ended { .. }) {
+                        self.ended = true;
+                    }
+                    let data = serde_json::to_value(&event)
+                        .expect("JobFollowEvent always serializes")
+                        .into();
+                    return Some(TopicStep::Event(TopicItem {
+                        data,
+                        cursor: String::new(),
+                    }));
+                }
                 Err(broadcast::error::RecvError::Closed) => return None,
             }
         }
@@ -154,6 +285,9 @@ pub(super) fn build_active_state(
     let mut other_apps_running = 0_u32;
     let mut other_apps_queued = 0_u32;
     for job in all {
+        if job.role == JobRole::Origin {
+            continue;
+        }
         if job.app != app {
             if job.state.status().holds_slot() {
                 other_apps_running += 1;
@@ -186,6 +320,7 @@ pub(super) fn build_active_state(
         other_apps_running,
         other_apps_queued,
         battery_blocked: live.battery_blocked.clone(),
+        battery: live.battery_state(),
         update_reserved: live.update_reserved,
         accept_remote: live.accept_remote,
     }
@@ -203,7 +338,7 @@ pub(super) fn active_topic_item(state: &JobsActiveState, revision: u64) -> Topic
 pub(super) fn queue_position_of(all: &[JobRecord], job_id: &str) -> Option<u32> {
     let mut queued: Vec<&JobRecord> = all
         .iter()
-        .filter(|job| job.state.status() == JobStatus::Queued)
+        .filter(|job| job.role != JobRole::Origin && job.state.status() == JobStatus::Queued)
         .collect();
     queued.sort_by(|a, b| a.seq.cmp(&b.seq).then_with(|| a.id.cmp(&b.id)));
     queued

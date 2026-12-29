@@ -9733,10 +9733,64 @@
       },
       "type": "object"
     },
+    "JobBatteryState": {
+      "oneOf": [
+        {
+          "properties": {
+            "charging": {
+              "type": "boolean"
+            },
+            "kind": {
+              "const": "reading",
+              "type": "string"
+            },
+            "percent": {
+              "format": "uint8",
+              "maximum": 255,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "kind",
+            "percent",
+            "charging"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "none",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "unknown",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "JobsActiveState": {
       "properties": {
         "acceptRemote": {
           "type": "boolean"
+        },
+        "battery": {
+          "$ref": "#/$defs/JobBatteryState"
         },
         "batteryBlocked": {
           "type": [
@@ -9861,6 +9915,12 @@
     },
     "JobsListResult": {
       "properties": {
+        "batteryBlocked": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "jobs": {
           "items": {
             "$ref": "#/$defs/Job"
@@ -9876,6 +9936,27 @@
           "format": "uint32",
           "minimum": 0,
           "type": "integer"
+        },
+        "otherQueued": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "otherRunning": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "paused": {
+          "type": "boolean"
+        },
+        "slots": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "updateReserved": {
+          "type": "boolean"
         }
       },
       "required": [

@@ -640,7 +640,7 @@ pub(crate) async fn modules(deps: &Deps) -> Result<Composed, BackendError> {
         turns: plugin_turns,
     });
     let jobs_service = Arc::new(JobsService::new(JobsDeps {
-        store: job_store.clone(),
+        store: job_store,
         settings: settings.clone(),
         fence: deps.fence.clone(),
         clock: deps.clock.clone(),
@@ -648,7 +648,7 @@ pub(crate) async fn modules(deps: &Deps) -> Result<Composed, BackendError> {
             Arc::clone(&deps.boot),
             sessions.api(),
             remote_service.clone(),
-            job_store,
+            deps.git.clone(),
         ),
         default_slots: None,
     }));

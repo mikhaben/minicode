@@ -1,3 +1,6 @@
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
 use minicode_client::Step;
 use minicode_protocol::jobs::{
     JobFinishedParams, JobFollowParams, JobGetParams, JobOutcome, JobStartedParams, JobStatus,
@@ -7,7 +10,16 @@ use minicode_protocol::jobs::{
 use minicode_protocol::settings::{SettingKey, SettingsSet, SettingsSetParams};
 use serde_json::json;
 
+use crate::support::HOST;
 use crate::support::daemon::{Daemon, DaemonOptions};
+
+fn link_cli(dir: &Path) -> PathBuf {
+    let cli = dir.join("minicode-cli");
+    if !cli.exists() {
+        std::os::unix::fs::symlink(HOST, &cli).unwrap();
+    }
+    cli
+}
 
 #[tokio::test(flavor = "multi_thread")]
 async fn dead_owner_before_started_frees_slot_for_next_waiter() {
@@ -101,6 +113,160 @@ async fn dead_owner_before_started_frees_slot_for_next_waiter() {
         .await
         .unwrap();
     assert_eq!(first_row.job.status, JobStatus::Ended);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn cli_killed_before_release_never_runs_command_and_frees_slot() {
+    let daemon = Daemon::start(DaemonOptions::default());
+    let client = daemon.connect().await;
+    client
+        .call::<SettingsSet>(SettingsSetParams {
+            key: SettingKey::JobsSlots,
+            value: json!(1),
+        })
+        .await
+        .unwrap();
+
+    let cli = link_cli(daemon.sandbox().root());
+    let marker = daemon.sandbox().root().join("must-not-run");
+    let mut holder = minicode_platform::process::held::HeldChild::spawn(
+        &cli,
+        "pre-release-job",
+        &[
+            "/bin/sh".into(),
+            "-c".into(),
+            format!("touch {}", marker.display()).into(),
+        ],
+    )
+    .unwrap();
+
+    let cwd = daemon.sandbox().home().display().to_string();
+    let dead_owner = ProcessRef {
+        pid: u32::MAX / 2,
+        started_at: "gone".to_owned(),
+    };
+    let submitted = client
+        .call::<JobsSubmit>(JobSubmitParams {
+            app: None,
+            job_id: "pre-release-job".to_owned(),
+            cwd,
+            title: "pre-release".to_owned(),
+            locks: vec![],
+            timeout_ms: None,
+            max_wait_ms: None,
+            owner: dead_owner,
+            on: None,
+            remote: None,
+        })
+        .await
+        .unwrap();
+    assert!(submitted.admitted);
+
+    client
+        .call::<JobsStarted>(JobStartedParams {
+            app: None,
+            job_id: "pre-release-job".to_owned(),
+            pid: holder.pid(),
+            started_at: holder.started_at().to_owned(),
+        })
+        .await
+        .unwrap();
+
+    holder.abort();
+    assert!(!marker.exists(), "command ran even though holder aborted");
+
+    let mut active = client
+        .subscribe::<JobsActiveTopic>(JobsActiveParams { app: None })
+        .await
+        .unwrap();
+    loop {
+        match active.next().await {
+            Step::Snapshot { data, .. } | Step::Event { data, .. } => {
+                if data.running.is_empty() {
+                    break;
+                }
+            }
+            other => panic!("unexpected step {other:?}"),
+        }
+    }
+    let row = client
+        .call::<JobsGet>(JobGetParams {
+            app: None,
+            job_id: "pre-release-job".to_owned(),
+        })
+        .await
+        .unwrap();
+    assert_eq!(row.job.status, JobStatus::Ended);
+    assert!(matches!(row.job.outcome, Some(JobOutcome::Lost { .. })));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn cli_killed_while_running_frees_slot_as_lost() {
+    let daemon = Daemon::start(DaemonOptions::default());
+    let client = daemon.connect().await;
+    client
+        .call::<SettingsSet>(SettingsSetParams {
+            key: SettingKey::JobsSlots,
+            value: json!(1),
+        })
+        .await
+        .unwrap();
+
+    let cli = link_cli(daemon.sandbox().root());
+    let data_dir = daemon.data_dir();
+    let mut active = client
+        .subscribe::<JobsActiveTopic>(JobsActiveParams { app: None })
+        .await
+        .unwrap();
+    let _ = active.next().await;
+
+    let mut child = Command::new(&cli)
+        .env("HOME", daemon.sandbox().home())
+        .env("MINICODE_TEST", "1")
+        .env("MINICODE_TEST_ROOT", daemon.sandbox().root())
+        .env("MINICODE_NAMESPACE", "dev")
+        .args([
+            "jobs",
+            "run",
+            "--data-dir",
+            &data_dir.display().to_string(),
+            "--",
+            "/bin/sh",
+            "-c",
+            "sleep 0.2",
+        ])
+        .spawn()
+        .unwrap();
+
+    let job_id = loop {
+        if let Step::Event { data, .. } = active.next().await
+            && let Some(job) = data
+                .running
+                .iter()
+                .find(|job| job.status == JobStatus::Running)
+        {
+            break job.id.clone();
+        }
+    };
+    minicode_platform::process::held::send_pid_signal(
+        libc::pid_t::try_from(child.id()).unwrap(),
+        libc::SIGKILL,
+    );
+    let _ = child.wait();
+
+    loop {
+        if let Step::Event { data, .. } = active.next().await
+            && data.running.is_empty()
+        {
+            break;
+        }
+    }
+    let row = client
+        .call::<JobsGet>(JobGetParams { app: None, job_id })
+        .await
+        .unwrap();
+    assert_eq!(row.job.status, JobStatus::Ended);
+    assert!(matches!(row.job.outcome, Some(JobOutcome::Lost { .. })));
 }
 
 #[tokio::test(flavor = "multi_thread")]

@@ -14,7 +14,7 @@ use minicode_kernel::Clock;
 use minicode_kernel::error::{BackendError, ErrorCode};
 use minicode_monitor::MonitorModule;
 use minicode_protocol::backend::{BackendStatus, BackendStatusTopic, MachineStorage};
-use minicode_protocol::jobs::{JobsActiveState, JobsActiveTopic};
+use minicode_protocol::jobs::{JobBatteryState, JobsActiveState, JobsActiveTopic};
 use minicode_protocol::monitor::{MachineStats, MonitorStatsTopic};
 use minicode_protocol::remote::{Machine, MachineConnection};
 use minicode_protocol::{AppId, Topic};
@@ -112,7 +112,7 @@ impl DaemonMachines {
         let storage = self.storage.current();
         let jobs = self.jobs.active_state(caller.app).await.ok();
         let running_work = self.fence.running().await.ok().map(|counts| counts.total());
-        let battery = minicode_platform::power::battery().ok().flatten();
+        let battery = minicode_platform::power::battery();
         let allowed = self.allowed_sessions(caller).await;
         let problems = build_problems(&MachineProblemInput {
             local: true,
@@ -152,8 +152,9 @@ impl DaemonMachines {
             "storage": value_or_unknown(storage),
             "gpus": value_or_unknown(stats.as_ref().map(|s| &s.gpus)),
             "battery": match battery {
-                Some(b) => json!({ "percent": b.percent, "charging": b.charging }),
-                None => json!("none"),
+                Ok(Some(b)) => json!({ "percent": b.percent, "charging": b.charging }),
+                Ok(None) => json!("none"),
+                Err(_) => json!("unknown"),
             },
             "runningWork": value_or_unknown(running_work),
             "jobs": value_or_unknown(jobs_view),
@@ -234,7 +235,15 @@ impl DaemonMachines {
                 .lock()
                 .unwrap_or_else(PoisonError::into_inner)
                 .insert(machine.environment_id.clone(), cached);
-            (stats, storage, jobs, running_work, version, false, 0_i64)
+            (
+                stats,
+                storage,
+                jobs,
+                running_work,
+                version,
+                false,
+                Some(0_i64),
+            )
         } else {
             let cached = self
                 .cache
@@ -250,17 +259,9 @@ impl DaemonMachines {
                     cached.running_work,
                     cached.version.or_else(|| machine.version.clone()),
                     true,
-                    now.saturating_sub(cached.observed_at),
+                    Some(now.saturating_sub(cached.observed_at)),
                 ),
-                None => (
-                    None,
-                    None,
-                    None,
-                    None,
-                    machine.version.clone(),
-                    true,
-                    now.saturating_sub(machine.created_at),
-                ),
+                None => (None, None, None, None, machine.version.clone(), true, None),
             }
         };
         let problems = build_problems(&MachineProblemInput {
@@ -285,6 +286,13 @@ impl DaemonMachines {
                 "updateReserved": state.update_reserved,
             })
         });
+        let remote_battery = match jobs.as_ref().map(|state| &state.battery) {
+            Some(JobBatteryState::Reading { percent, charging }) => {
+                json!({ "percent": percent, "charging": charging })
+            }
+            Some(JobBatteryState::None) => json!("none"),
+            Some(JobBatteryState::Unknown) | None => json!("unknown"),
+        };
         Ok(json!({
             "local": false,
             "id": machine.id,
@@ -295,12 +303,13 @@ impl DaemonMachines {
             "system": machine.target,
             "sshCommand": ssh_command(&machine.ssh),
             "stale": stale,
-            "ageMs": age_ms,
+            "ageMs": value_or_unknown(age_ms),
             "cpu": value_or_unknown(stats.as_ref().map(|s| &s.cpu)),
             "memory": value_or_unknown(stats.as_ref().map(|s| &s.memory)),
             "disk": value_or_unknown(stats.as_ref().and_then(|s| s.disk.as_ref())),
             "storage": value_or_unknown(storage),
             "gpus": value_or_unknown(stats.as_ref().map(|s| &s.gpus)),
+            "battery": remote_battery,
             "runningWork": value_or_unknown(running_work),
             "jobs": value_or_unknown(jobs_view),
             "problems": problems,
