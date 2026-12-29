@@ -9,8 +9,6 @@ pub(crate) struct Prerequisite {
     pub session_id: String,
     request_id: String,
     result: Option<Completion>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    stop_request: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -127,7 +125,6 @@ impl AgentStore<'_> {
             session_id: id.into(),
             request_id,
             result: None,
-            stop_request: None,
         };
         reference.result = self.completion(owner, &reference)?;
         Ok(Some(reference))
@@ -167,14 +164,9 @@ impl AgentStore<'_> {
              AND json_extract(body,'$.turn.provenance.task.senderSessionId')=?2
              AND json_extract(body,'$.turn.provenance.task.requestId')=?3
              AND (json_extract(body,'$.turn.state') IN ('settled','failed','stopped')
-               OR (?4 AND json_extract(body,'$.turn.stoppedBy.sessionId')=?2))",
+               OR json_extract(body,'$.turn.stoppedBy.sessionId')=?2)",
             )?
-            .exists(params![
-                id,
-                owner,
-                request,
-                reference.stop_request.is_some()
-            ])?;
+            .exists(params![id, owner, request])?;
         if !terminal {
             return Ok(None);
         }
@@ -201,11 +193,10 @@ impl AgentStore<'_> {
                 continue;
             }
             if (turn.state == TurnState::Stopped && turn.stopped_by.is_some())
-                || (reference.stop_request.is_some()
-                    && turn
-                        .stopped_by
-                        .as_deref()
-                        .is_some_and(|actor| actor.session_id.as_deref() == Some(owner)))
+                || turn
+                    .stopped_by
+                    .as_deref()
+                    .is_some_and(|actor| actor.session_id.as_deref() == Some(owner))
             {
                 return Ok(blocked);
             }
@@ -386,7 +377,6 @@ impl AgentStore<'_> {
                     owner.clone(),
                     reference.session_id.clone(),
                     reference.request_id.clone(),
-                    reference.stop_request.is_some(),
                 );
                 let result = match completions.entry(key) {
                     std::collections::hash_map::Entry::Occupied(entry) => entry.into_mut(),
@@ -399,26 +389,7 @@ impl AgentStore<'_> {
                 if reference.blocked() && assignment.waiting.blocked_on.is_none() {
                     let source = &reference.session_id;
                     assignment.waiting.blocked_on = Some(source.clone());
-                    let by_owner = self.conn.prepare_cached(
-                        "SELECT 1 FROM sessions s LEFT JOIN session_blocks t ON s.id=t.session_id AND s.turn_block_id=t.block_id
-                         WHERE s.id=?1 AND (json_extract(s.body,'$.archivedBy.sessionId')=?2 OR json_extract(t.body,'$.turn.stoppedBy.sessionId')=?2)"
-                    )?.exists(params![source,owner])?;
-                    let dropped = self.conn.prepare_cached(
-                        "SELECT 1 FROM agent_batches WHERE watcher_id=?1 AND target_id=?2 AND state='superseded' AND kind='assignment'
-                         AND json_extract(messages,'$[0].dropped')=1 AND json_extract(messages,'$[0].requestId')=?3"
-                    )?.exists(params![source,owner,reference.request_id])?;
-                    if (dropped || by_owner)
-                        && let Some(request) = &reference.stop_request
-                    {
-                        assignment.waiting.direct = Some(request.clone());
-                    } else {
-                        self.notify_blocked(
-                            owner,
-                            &assignment.task.to,
-                            source,
-                            &assignment.delivery,
-                        )?;
-                    }
+                    self.notify_blocked(owner, &assignment.task.to, source, &assignment.delivery)?;
                 }
             }
             if !dirty {
@@ -434,41 +405,72 @@ impl AgentStore<'_> {
         Ok(changed)
     }
 
-    pub(crate) fn begin_stop(
+    pub(crate) fn stop_committed(
+        &self,
+        previous: &HostSession,
+        next: &HostSession,
+        request: &str,
+    ) -> rusqlite::Result<()> {
+        fn turn(value: &HostSession) -> Option<&TurnRecord> {
+            let blocks = &value.session.blocks;
+            let at =
+                minicode_transcript::turns::recorded_turn_block(blocks, value.run_id.as_deref()?)?;
+            let Block::User(user) = &*blocks[at] else {
+                return None;
+            };
+            user.turn.as_ref()
+        }
+
+        if next.archived && !previous.archived {
+            if let Some(owner) = next
+                .archived_by
+                .as_ref()
+                .and_then(|a| a.session_id.as_deref())
+            {
+                self.block_references(owner, &next.session.id, request, None)?;
+            }
+        } else if let Some(current) = turn(next)
+            && turn(previous)
+                .is_some_and(|old| old.run_id == current.run_id && old.stopped_by.is_none())
+            && let Some(owner) = current
+                .stopped_by
+                .as_ref()
+                .and_then(|a| a.session_id.as_deref())
+            && let Some(task) = current.provenance.as_ref().and_then(|p| p.task.as_ref())
+            && task.sender_session_id == owner
+        {
+            self.block_references(owner, &next.session.id, request, Some(&task.request_id))?;
+        }
+        Ok(())
+    }
+
+    pub(super) fn block_references(
         &self,
         owner: &str,
         source: &str,
         request: &str,
-    ) -> rusqlite::Result<bool> {
-        let mut assignments = self.held_assignments(Some(&HashSet::from([source.to_owned()])))?;
-        for assignment in &mut assignments {
-            if assignment.task.from != owner || assignment.waiting.blocked_on.is_some() {
+        task: Option<&str>,
+    ) -> rusqlite::Result<()> {
+        let sources = HashSet::from([source.to_owned()]);
+        for mut assignment in self.held_assignments(Some(&sources))? {
+            if assignment.task.from != owner {
                 continue;
             }
-            if let Some(reference) = assignment
-                .waiting
-                .bound
-                .iter_mut()
-                .find(|r| r.session_id == source && r.result.is_none())
-            {
-                if reference.stop_request.is_some() {
-                    return Ok(false);
-                }
-                reference.stop_request = Some(request.into());
+            let Some(reference) = assignment.waiting.bound.iter_mut().find(|reference| {
+                reference.session_id == source
+                    && reference.result.is_none()
+                    && task.is_none_or(|id| id == reference.request_id)
+            }) else {
+                continue;
+            };
+            reference.result = Some(Completion::Blocked);
+            if assignment.waiting.blocked_on.is_none() {
+                assignment.waiting.blocked_on = Some(source.into());
+                assignment.waiting.direct = Some(request.into());
             }
+            self.save_waiting(&assignment)?;
         }
-        for assignment in assignments {
-            if assignment.task.from == owner
-                && assignment
-                    .waiting
-                    .bound
-                    .iter()
-                    .any(|r| r.stop_request.as_deref() == Some(request))
-            {
-                self.save_waiting(&assignment)?;
-            }
-        }
-        Ok(true)
+        Ok(())
     }
 
     pub(crate) fn finish_stop(
@@ -483,25 +485,15 @@ impl AgentStore<'_> {
                 continue;
             }
             let applies = |key: &str| call.is_none_or(|(_, req)| req == key);
-            let mut changed = false;
-            for reference in &mut assignment.waiting.bound {
-                if reference.stop_request.as_deref().is_some_and(applies) {
-                    reference.stop_request = None;
-                    changed = true;
-                }
-            }
             if assignment.waiting.direct.as_deref().is_some_and(applies)
                 && let Some(source) = &assignment.waiting.blocked_on
             {
                 assignment.waiting.direct = None;
-                changed = true;
                 if success {
                     blocked.push(json!({"sessionId":assignment.task.to,"deliveryId":assignment.delivery,"prerequisite":source}));
                 } else {
                     self.notify_blocked(owner, &assignment.task.to, source, &assignment.delivery)?;
                 }
-            }
-            if changed {
                 self.save_waiting(&assignment)?;
             }
         }
@@ -547,12 +539,23 @@ impl AgentStore<'_> {
         &mut self,
         owner: &str,
         recipient: &str,
+        expected: &str,
+        request: &str,
     ) -> rusqlite::Result<Option<String>> {
-        let Some(assignment) = self.waiting(recipient)?.filter(|a| a.task.from == owner) else {
+        let Some(assignment) = self
+            .waiting(recipient)?
+            .filter(|a| a.task.from == owner && a.delivery == expected)
+        else {
             return Ok(None);
         };
+        let task = assignment
+            .task
+            .request_id
+            .as_deref()
+            .ok_or(rusqlite::Error::InvalidQuery)?;
         self.conn.execute("UPDATE agent_batches SET state='superseded', messages=json_set(messages,'$[0].dropped',1) WHERE delivery_id=?1 AND state='held'",[&assignment.delivery])?;
         self.conn.execute("UPDATE agent_batches SET state='superseded' WHERE delivery_id='blocked:'||?1 AND state IN ('pending','claimed')",[&assignment.delivery])?;
+        self.block_references(owner, recipient, request, Some(task))?;
         self.dependency_changed(recipient)?;
         Ok(Some(assignment.delivery))
     }

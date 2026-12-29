@@ -463,6 +463,7 @@ impl SessionCore {
             .collect();
         let settled = Arc::clone(&self.settled);
         let user_stop = outcome.effects.contains(&Effect::Interrupt);
+        let stop_request = ctx.stop_request.clone();
         let blobs = Arc::clone(&self.blobs);
         let command_id = ctx.command_id.clone();
         let now = self.clock.now_ms();
@@ -493,6 +494,12 @@ impl SessionCore {
             if !uploads.is_empty() {
                 let owner = BlobOwner::Session(SessionId(next.session.id.clone()));
                 blobs.bind(tx, &uploads, &owner, Some(next.app))?;
+            }
+            if user_stop
+                && let (Some(ledger), Some(previous), Some(request)) =
+                    (&agents, &previous, &stop_request)
+            {
+                ledger.stopped(tx, previous, &next, request)?;
             }
             SessionStore::save(
                 tx,

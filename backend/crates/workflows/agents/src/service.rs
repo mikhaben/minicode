@@ -231,11 +231,18 @@ impl AgentService {
         })
     }
 
-    async fn stop_all(&self, grant: &TurnGrant, id: &SessionId) -> Result<bool, AgentFailure> {
+    async fn stop_all(
+        &self,
+        grant: &TurnGrant,
+        id: &SessionId,
+        request: Option<String>,
+    ) -> Result<bool, AgentFailure> {
         let params = json!({ "sessionId": id.0, "agents": true });
+        let mut context = Self::command_context(grant);
+        context.stop_request = request;
         let cancelled = self
             .sessions
-            .command(SessionsCancel::NAME, params, Self::command_context(grant))
+            .command(SessionsCancel::NAME, params, context)
             .await;
         match cancelled {
             Ok(_) => Ok(true),
@@ -311,7 +318,7 @@ impl AgentService {
                 )
                 .await
             }
-            AgentAction::SessionsUnarchive => self.archive(grant, input, false).await,
+            AgentAction::SessionsUnarchive => self.archive(grant, input, false, None).await,
             AgentAction::SessionsSend if input.contains_key("after") => {
                 self.send_after(grant, input, request_id).await
             }

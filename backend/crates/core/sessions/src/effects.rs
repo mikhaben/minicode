@@ -182,6 +182,7 @@ pub(crate) type AlsoWrite =
 
 pub(crate) enum ExtraWrite {
     After(AlsoWrite),
+    AgentStop(String),
     Report { key: String, delivered: bool },
 }
 
@@ -319,6 +320,11 @@ pub(crate) async fn persist_and(
     let (saved, stored, after, notices, moved) = SessionStore::write(store, move |tx| {
         let mut changed = changed;
         let mut moved = false;
+        if let Some(ExtraWrite::AgentStop(request)) = &also
+            && let Some(ledger) = agents.as_deref()
+        {
+            ledger.stopped(tx, &previous, &value, request)?;
+        }
         if let Some(ExtraWrite::Report { key, delivered }) = &also
             && let Some(ledger) = agents.as_deref()
         {
@@ -364,6 +370,12 @@ pub(crate) async fn persist_and(
         }
         let notices = match also {
             Some(ExtraWrite::After(also)) => also(tx)?,
+            Some(ExtraWrite::AgentStop(_)) => {
+                if let Some(run) = &value.run_id {
+                    SessionStore::request_user_stop(tx, &value.session.id, run)?;
+                }
+                Vec::new()
+            }
             _ => Vec::new(),
         };
         let after = match &event {

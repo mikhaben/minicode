@@ -225,8 +225,12 @@ fn only_a_stop_that_can_return_the_blocker_suppresses_its_wake() {
         );
         conn.execute("INSERT INTO agent_receipts(session_id,request_id,signature) VALUES('parent','request',?1)",[signature]).unwrap();
         if command == "sessions.stop" {
-            assert!(store.begin_stop("parent", "a", "request").unwrap());
-            assert!(!store.begin_stop("parent", "a", "other").unwrap());
+            store
+                .block_references("parent", "a", "request", Some("first"))
+                .unwrap();
+            store
+                .block_references("parent", "a", "other", Some("first"))
+                .unwrap();
         }
         finish(&mut store, "a", "first", "owner-stop", 1);
         assert!(
@@ -264,7 +268,9 @@ fn failed_stop_completion_wakes_the_owner_without_waiting_for_a_restart() {
     let mut store = AgentStore::new(&conn);
     admitted(&mut store, "a", "first", &[]);
     admitted(&mut store, "b", "dependent", &["a"]);
-    assert!(store.begin_stop("parent", "a", "actual").unwrap());
+    store
+        .block_references("parent", "a", "actual", Some("first"))
+        .unwrap();
     finish(&mut store, "a", "first", "owner-stop", 1);
     assert!(pending(&store, "parent").is_empty());
     assert!(
@@ -296,9 +302,11 @@ fn quota_then_success_releases_a_chain_or_a_drop_blocks_it_once() {
         assert!(pending(&store, "b").is_empty());
         assert!(pending(&store, "parent").is_empty());
         if drop_middle {
-            assert!(store.begin_stop("parent", "b", "drop").unwrap());
             assert_eq!(
-                store.drop_waiting("parent", "b").unwrap().as_deref(),
+                store
+                    .drop_waiting("parent", "b", "middle", "drop")
+                    .unwrap()
+                    .as_deref(),
                 Some("middle")
             );
             let blocked = store.finish_stop(Some(("parent", "drop")), true).unwrap();
@@ -389,7 +397,12 @@ fn unrelated_work_on_a_busy_recipient_neither_releases_nor_replaces_its_wait() {
         .unwrap();
     store.dependency_changed("a").unwrap();
     assert_eq!(pending(&store, "b"), ["later"]);
-    assert!(store.drop_waiting("parent", "b").unwrap().is_none());
+    assert!(
+        store
+            .drop_waiting("parent", "b", "later", "drop")
+            .unwrap()
+            .is_none()
+    );
     store.reconcile_boot().unwrap();
     assert_eq!(pending(&store, "b"), ["later"]);
 }

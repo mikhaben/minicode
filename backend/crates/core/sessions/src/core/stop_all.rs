@@ -151,6 +151,7 @@ impl SessionCore {
                 client: ctx.client.clone(),
                 user_origin: ctx.user_origin,
                 grant: ctx.grant.clone(),
+                stop_request: ctx.stop_request.clone(),
                 ..CommandContext::system(member_command_id(&ctx.command_id, &member), ctx.owner)
             };
             let cancel = ParsedCommand::Cancel(cancel);

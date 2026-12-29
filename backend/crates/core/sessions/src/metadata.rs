@@ -114,6 +114,7 @@ pub(crate) async fn admit(
         expected_revision: params.expected_revision,
         unless_kept: false,
         unless_held: false,
+        stop_request: None,
     };
     if params.archived == Some(true) && params.stop_working == Some(true) {
         let summary = core

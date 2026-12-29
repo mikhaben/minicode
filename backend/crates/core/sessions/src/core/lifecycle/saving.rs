@@ -267,6 +267,7 @@ impl SessionCore {
             .filter(|_| change.unless_kept);
         let (unless_held, user_unarchive) = (change.unless_held, change.user_unarchive);
         let archiving = patch.archived == Some(true);
+        let stop_request = change.stop_request.clone();
         let deliveries = self.lifecycle.deliveries.clone().filter(|_| archiving);
         let confirmed = actor.is_user();
         let subtree: Vec<String> = std::iter::once(session_id.to_owned())
@@ -300,6 +301,9 @@ impl SessionCore {
                 false => Vec::new(),
             };
             for (next, previous) in &saved {
+                if let (Some(ledger), Some(request)) = (&agents, &stop_request) {
+                    ledger.stopped(tx, previous, next, request)?;
+                }
                 SessionStore::save(
                     tx,
                     next,

@@ -39,6 +39,16 @@ impl Default for Ledger {
 }
 
 impl AgentLedger for Ledger {
+    fn stopped(
+        &self,
+        tx: &Transaction<'_>,
+        previous: &HostSession,
+        next: &HostSession,
+        request: &str,
+    ) -> Result<(), rusqlite::Error> {
+        AgentStore::new(tx).stop_committed(previous, next, request)
+    }
+
     fn saved(
         &self,
         tx: &Transaction<'_>,

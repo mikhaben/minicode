@@ -68,13 +68,14 @@ impl AgentService {
         grant: &TurnGrant,
         input: &Map<String, Value>,
         archived: bool,
+        request: Option<String>,
     ) -> Result<Value, AgentFailure> {
         let target = self.archive_target(grant, input, archived).await?;
         self.guard(grant)?;
         let id = SessionId(target.session.id.clone());
         let (updated, affected) = self
             .sessions
-            .archive_session_as(&id, archived, grant.clone())
+            .archive_for_request(&id, archived, grant.clone(), request)
             .await
             .map_err(from_backend)?;
         let mut reply = json!({ "sessionId": id.0, "archived": archived, "affected": affected });
