@@ -8,6 +8,8 @@ use minicode_app_client::rules::navigator::{NavigatorBucket, STATUS_SECTIONS};
 use minicode_connection::minicode_protocol::settings::{FavoriteModel, FollowUpBehavior};
 
 pub const FILE: &str = "device-settings.json";
+pub const APPEARANCE_STORAGE_KEY: &str = "minicode.appearance";
+pub const PREFERENCES_DIR: &str = "preferences";
 pub const FOLLOW_UP: &str = "minicode.followUp.v1";
 pub const UNDO_SEND: &str = "minicode.undoSend.v1";
 pub const RECENT_MODELS: &str = "monocode.recentModels";
@@ -20,9 +22,8 @@ pub fn seed_parity_settings(
     data_root: &Path,
     storage: &BTreeMap<String, String>,
 ) -> Result<(), String> {
-    let appearance = crate::settings::appearance::STORAGE_KEY;
-    let mut preferences =
-        DeviceSettings::load(&data_root.join(crate::settings::runtime::PREFERENCES_DIR));
+    let appearance = APPEARANCE_STORAGE_KEY;
+    let mut preferences = DeviceSettings::load(&data_root.join(PREFERENCES_DIR));
     preferences.set(
         appearance,
         storage.get(appearance).map_or(REACT_LAYOUT, String::as_str),

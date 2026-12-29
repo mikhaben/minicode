@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use gpui::{Action, App, KeyBinding, NoAction};
+use gpui::{Action, App, Global, KeyBinding, NoAction};
 use minicode_app_client::rules::app_shortcuts as rules;
 use serde::Deserialize;
 
@@ -157,6 +157,8 @@ pub struct Shortcuts {
     defaults: Vec<(String, String)>,
     overrides: BTreeMap<String, Option<String>>,
 }
+
+impl Global for Shortcuts {}
 
 impl Shortcuts {
     pub fn from_defaults(defaults: Vec<(String, String)>) -> Self {
@@ -412,6 +414,7 @@ impl Shortcuts {
         });
         cx.bind_keys(cleared);
         cx.bind_keys(self.bindings());
+        cx.set_global(self.clone());
     }
 }
 
@@ -423,8 +426,8 @@ pub const EMPTY_COMPOSER_COMMANDS: [&str; 4] = [
 ];
 
 pub fn empty_composer_command(keystroke: &gpui::Keystroke, cx: &App) -> Option<String> {
-    let runtime = cx.try_global::<crate::settings::runtime::SettingsRuntime>()?;
-    let command = runtime.shortcuts.resolve(&keystroke.unparse())?;
+    let shortcuts = cx.try_global::<Shortcuts>()?;
+    let command = shortcuts.resolve(&keystroke.unparse())?;
     EMPTY_COMPOSER_COMMANDS
         .contains(&command)
         .then(|| command.to_owned())
@@ -442,8 +445,8 @@ fn context(id: &str) -> Option<&'static str> {
 
 pub fn with_shortcut(name: &str, command: &str, cx: &App) -> String {
     let shortcut = cx
-        .try_global::<crate::settings::runtime::SettingsRuntime>()
-        .and_then(|runtime| runtime.shortcuts.chord(command))
+        .try_global::<Shortcuts>()
+        .and_then(|shortcuts| shortcuts.chord(command))
         .map(shortcut_label);
     match shortcut {
         Some(shortcut) => format!("{name} ({shortcut})"),
@@ -452,8 +455,8 @@ pub fn with_shortcut(name: &str, command: &str, cx: &App) -> String {
 }
 
 pub fn focus_chat_placeholder(cx: &App) -> Option<gpui::SharedString> {
-    let runtime = cx.try_global::<crate::settings::runtime::SettingsRuntime>()?;
-    let chord = runtime.shortcuts.display_chord(FOCUS_CHAT_COMMAND)?;
+    let shortcuts = cx.try_global::<Shortcuts>()?;
+    let chord = shortcuts.display_chord(FOCUS_CHAT_COMMAND)?;
     Some(format!("{} to focus chat", shortcut_label(&chord)).into())
 }
 

@@ -24,7 +24,7 @@ pub struct SettingsRuntime {
 
 impl Global for SettingsRuntime {}
 
-pub const PREFERENCES_DIR: &str = "preferences";
+pub use crate::device::PREFERENCES_DIR;
 
 pub fn init(data_root: &Path, cx: &mut App) {
     if cx.has_global::<SettingsRuntime>() {

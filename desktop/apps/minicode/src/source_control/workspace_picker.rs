@@ -20,8 +20,7 @@ use minicode_ui::theme::theme;
 use minicode_ui::tooltip::tooltip;
 
 use crate::machine::Machine;
-use crate::settings::runtime::SettingsRuntime;
-use crate::shortcuts::shortcut_label;
+use crate::shortcuts::{Shortcuts, shortcut_label};
 use crate::source_control::branch_picker::{GitTrigger, git_trigger};
 use crate::source_control::changes::spinner;
 use crate::source_control::worktrees::list;
@@ -532,8 +531,8 @@ impl WorkspacePicker {
     }
 
     fn shortcut(cx: &App) -> Option<String> {
-        cx.try_global::<SettingsRuntime>()
-            .and_then(|runtime| runtime.shortcuts.chord(TOGGLE_WORKSPACE_COMMAND))
+        cx.try_global::<Shortcuts>()
+            .and_then(|shortcuts| shortcuts.chord(TOGGLE_WORKSPACE_COMMAND))
             .map(shortcut_label)
     }
 
