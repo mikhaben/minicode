@@ -102,10 +102,10 @@ impl Render for Queue {
                         "Resume",
                         Some(HugeIcon::Play),
                         false,
-                        !online || self.pending.contains("resume"),
+                        !online || self.resume_blocked() || self.pending.contains("resume"),
                         cx,
                     )
-                    .tooltip("Send the queued messages again, in order")
+                    .tooltip(self.resume_tooltip())
                     .on_click(cx.listener(|queue, _, window, cx| {
                         queue.act(Action::Resume, window.window_handle(), cx)
                     })),

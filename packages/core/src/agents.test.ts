@@ -123,6 +123,34 @@ describe("agentCountsByParent", () => {
     ]);
     expect(counts.get("root")).toEqual({ running: 3, waiting: 1 });
   });
+
+  it("handles 1000 accumulated children with mixed activity and transitions without truncation or quadratic blowup", () => {
+    const children: HostSessionSummary[] = Array.from({ length: 1000 }, (_, i) =>
+      row(`c-${i}`, {
+        parentSessionId: "root",
+        createdAt: i + 2,
+        ...(i === 0
+          ? { status: "running" as const, latestTurn: { runId: "r0", state: "running" as const } }
+          : i < 8
+            ? { backgroundTasks: 1 }
+            : i === 8
+              ? { sending: true }
+              : i === 9
+                ? { status: "running" as const, needsInput: true, attention: { kind: "question" as const, title: "Pick?" } }
+                : {}),
+      }),
+    );
+    const all = [row("root"), ...children];
+    expect(descendantsOf(all, "root")).toHaveLength(1000);
+    expect(aggregateRowStatus(all, "root")).toBe("needs");
+    expect(firstWaiting(all, "root")).toEqual({ sessionId: "c-9", label: "c-9", title: "Pick?" });
+    expect(agentCountsByParent(all).get("root")).toEqual({ running: 9, waiting: 1 });
+
+    const settled = all.map((item) => (item.id === "root" ? item : { ...item, status: "idle" as const, needsInput: false, sending: false, backgroundTasks: 0, attention: undefined }));
+    expect(descendantsOf(settled, "root")).toHaveLength(1000);
+    expect(aggregateRowStatus(settled, "root")).toBe("idle");
+    expect(agentCountsByParent(settled).has("root")).toBe(false);
+  });
 });
 
 describe("firstWaiting", () => {

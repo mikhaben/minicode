@@ -125,13 +125,26 @@ export function agentCountsByParent(rows: readonly (CountedAgent & Partial<Pick<
 
 /** Every agent below `rootId`, level by level, at most three levels deep; a cycle ends the walk. */
 export function descendantsOf<T extends AgentRow>(rows: readonly T[], rootId: string): T[] {
+  const byParent = new Map<string, T[]>();
+  for (const row of rows) {
+    if (!row.parentSessionId) continue;
+    const list = byParent.get(row.parentSessionId);
+    if (list) list.push(row);
+    else byParent.set(row.parentSessionId, [row]);
+  }
   const seen = new Set([rootId]), found: T[] = [];
   let level = [rootId];
   for (let depth = 0; depth < MAX_AGENT_DEPTH && level.length; depth++) {
     const next: T[] = [];
-    for (const id of level) for (const child of childrenOf(rows, id)) {
-      if (seen.has(child.id)) continue;
-      seen.add(child.id); next.push(child);
+    for (const id of level) {
+      const children = byParent.get(id);
+      if (!children) continue;
+      if (children.length > 1) children.sort(byCreation);
+      for (const child of children) {
+        if (seen.has(child.id)) continue;
+        seen.add(child.id);
+        next.push(child);
+      }
     }
     found.push(...next);
     level = next.map((row) => row.id);
@@ -206,9 +219,12 @@ export function chainLabel(rows: readonly AgentRow[], rootId: string, sessionId:
 
 /** The agents below `rootId` and the `extra` sessions (an Operator's), in that order, each once. */
 function members<T extends AgentRow>(rows: readonly T[], rootId: string, extra: readonly string[]): T[] {
-  const list = descendantsOf(rows, rootId), seen = new Set([rootId, ...list.map((row) => row.id)]);
+  const list = descendantsOf(rows, rootId);
+  if (!extra.length) return list;
+  const seen = new Set([rootId, ...list.map((row) => row.id)]);
+  const byId = new Map(rows.map((item) => [item.id, item]));
   for (const id of extra) {
-    const row = rows.find((item) => item.id === id);
+    const row = byId.get(id);
     if (row && !seen.has(id)) { seen.add(id); list.push(row); }
   }
   return list;

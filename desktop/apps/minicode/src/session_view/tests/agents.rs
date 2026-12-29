@@ -406,6 +406,104 @@ fn overview_pill_and_tab_show_8_with_breakdown_tooltip_and_keep_idle_total(
     );
 }
 
+#[gpui::test]
+fn overview_and_burst_pending_reports_handle_1000_accumulated_children(
+    cx: &mut gpui::TestAppContext,
+) {
+    use minicode_connection::minicode_protocol::sessions::{AgentMessage, QueueStatus};
+    let opened = opened(cx);
+    opened.cx.update(|_, cx| cx.set_reduce_motion(true));
+    opened.cx.simulate_a11y_activation();
+    let watched: Vec<serde_json::Value> = (0..1000)
+        .map(|index| {
+            let extra = match index {
+                0 => json!({ "status": "running" }),
+                1..=7 => json!({ "backgroundTasks": 1 }),
+                8 => json!({ "sending": true }),
+                9 => json!({ "status": "running", "needsInput": true }),
+                _ => json!({}),
+            };
+            child(&format!("worker-{index}"), index + 1, extra)
+        })
+        .collect();
+    let burst: Vec<AgentMessage> = (0..40)
+        .map(|index| {
+            serde_json::from_value(json!({
+                "version": 1,
+                "kind": "notice",
+                "coordination": "finding",
+                "deliveryId": format!("burst-passive-{}", index / 2),
+                "policy": "passive",
+                "from": format!("worker-{}", index / 2),
+                "to": "s-1",
+                "body": format!("Burst finding {}", index / 2)
+            }))
+            .expect("burst passive finding")
+        })
+        .collect();
+    opened.view.update(opened.cx, |view, cx| {
+        view.set_agent_listing(
+            AgentListing {
+                paths: HashMap::from([("p".to_owned(), "/work/atlas".to_owned())]),
+                ..AgentListing::default()
+            },
+            cx,
+        );
+        view.take_agent_feeds(
+            Some(serde_json::from_value(json!(watched)).expect("1000 watched children")),
+            None,
+            cx,
+        );
+        view.stage_agent_delivery(
+            |host| {
+                host.session.blocks.clear();
+                host.session.queued_messages.clear();
+                host.session.busy = false;
+                host.session.queue_status = Some(QueueStatus::Paused);
+                host.session.pending_agent_messages = burst;
+            },
+            cx,
+        );
+        assert_eq!(SessionOverview::counts(view, cx).agents, 1000);
+        assert_eq!(
+            SessionOverview::active_agents(view),
+            minicode_app_client::rules::agent_tree::ActiveAgentCounts {
+                running: 1,
+                sending: 1,
+                background: 7,
+            }
+        );
+        assert_eq!(SessionOverview::active_agents(view).total(), 9);
+    });
+    redraw(opened.cx);
+    let controls = opened
+        .cx
+        .update(|window, _| minicode_ui::a11y::Tree::read(window))
+        .expect("a11y tree")
+        .controls();
+    assert_eq!(
+        controls
+            .iter()
+            .filter(|c| c.role == "Status" && c.name == "Passive \u{b7} next turn")
+            .count(),
+        20,
+        "40 duplicate-paired burst deliveries deduplicate to 20 passive rows"
+    );
+
+    let settled: Vec<serde_json::Value> = (0..1000)
+        .map(|index| child(&format!("worker-{index}"), index + 1, json!({})))
+        .collect();
+    opened.view.update(opened.cx, |view, cx| {
+        view.take_agent_feeds(
+            Some(serde_json::from_value(json!(settled)).expect("1000 settled children")),
+            None,
+            cx,
+        );
+        assert_eq!(SessionOverview::counts(view, cx).agents, 1000);
+        assert_eq!(SessionOverview::active_agents(view).total(), 0);
+    });
+}
+
 #[cfg(target_os = "macos")]
 #[test]
 #[ignore = "off-screen capture of consistent sidebar/overview 8 counts and passive delivery label"]

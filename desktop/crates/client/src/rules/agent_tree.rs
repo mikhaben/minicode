@@ -244,13 +244,12 @@ pub fn chain_label(rows: &[AgentTreeRow], root_id: &str, session_id: &str) -> St
 }
 
 pub fn descendants_of<'a>(rows: &'a [AgentTreeRow], root_id: &str) -> Vec<&'a AgentTreeRow> {
-    descendants_by(root_id, |id| children_of(rows, id, None))
-}
-
-fn descendants_by<'a>(
-    root_id: &str,
-    children: impl Fn(&str) -> Vec<&'a AgentTreeRow>,
-) -> Vec<&'a AgentTreeRow> {
+    let mut by_parent: HashMap<&str, Vec<&AgentTreeRow>> = HashMap::new();
+    for row in rows {
+        if let Some(parent) = row.parent_session_id.as_deref() {
+            by_parent.entry(parent).or_default().push(row);
+        }
+    }
     let mut seen: HashSet<&str> = HashSet::from([root_id]);
     let mut found = Vec::new();
     let mut level = vec![root_id];
@@ -260,7 +259,13 @@ fn descendants_by<'a>(
         }
         let mut next = Vec::new();
         for id in level {
-            for child in children(id) {
+            let Some(children) = by_parent.get_mut(id) else {
+                continue;
+            };
+            if children.len() > 1 {
+                children.sort_by(|a, b| by_creation(a, b));
+            }
+            for &child in children.iter() {
                 if seen.insert(child.id.as_str()) {
                     next.push(child.id.as_str());
                     found.push(child);
@@ -500,11 +505,44 @@ pub struct SessionAgents {
     pub tree: Vec<AgentTreeRow>,
     pub children: Vec<AgentTreeRow>,
     pub extra: Vec<String>,
+    children_by_parent: HashMap<String, Vec<usize>>,
 }
 
 impl SessionAgents {
     pub fn below(&self, agent_id: &str) -> Vec<&AgentTreeRow> {
-        descendants_of(&self.tree, agent_id)
+        let Some(first) = self.children_by_parent.get(agent_id) else {
+            return Vec::new();
+        };
+        let mut seen: HashSet<&str> = HashSet::from([agent_id]);
+        let mut found = Vec::with_capacity(first.len());
+        let mut level: Vec<&str> = Vec::with_capacity(first.len());
+        for &index in first {
+            let child = &self.tree[index];
+            if seen.insert(child.id.as_str()) {
+                level.push(child.id.as_str());
+                found.push(child);
+            }
+        }
+        for _ in 1..MAX_AGENT_DEPTH {
+            if level.is_empty() {
+                break;
+            }
+            let mut next = Vec::new();
+            for id in level {
+                let Some(kids) = self.children_by_parent.get(id) else {
+                    continue;
+                };
+                for &index in kids {
+                    let child = &self.tree[index];
+                    if seen.insert(child.id.as_str()) {
+                        next.push(child.id.as_str());
+                        found.push(child);
+                    }
+                }
+            }
+            level = next;
+        }
+        found
     }
 }
 
@@ -582,10 +620,15 @@ pub fn session_agents(sources: AgentSources) -> SessionAgents {
         .chain(feed.iter())
         .cloned()
         .collect();
+    let feed_index: HashMap<&str, usize> = feed
+        .iter()
+        .enumerate()
+        .map(|(index, entry)| (entry.id.as_str(), index))
+        .collect();
     let deeper: Vec<AgentTreeRow> = descendants_of(&everything, session_id)
         .into_iter()
         .filter(|row| !known.contains(row.id.as_str()))
-        .filter_map(|row| feed.iter().find(|entry| entry.id == row.id).cloned())
+        .filter_map(|row| feed_index.get(row.id.as_str()).map(|&i| feed[i].clone()))
         .collect();
     let mut seen: HashSet<String> = HashSet::new();
     let tree: Vec<AgentTreeRow> = own_rows
@@ -595,6 +638,20 @@ pub fn session_agents(sources: AgentSources) -> SessionAgents {
         .chain(extra_rows)
         .filter(|row| seen.insert(row.id.clone()))
         .collect();
+    let mut children_by_parent: HashMap<String, Vec<usize>> = HashMap::new();
+    for (index, row) in tree.iter().enumerate() {
+        if let Some(parent) = &row.parent_session_id {
+            children_by_parent
+                .entry(parent.clone())
+                .or_default()
+                .push(index);
+        }
+    }
+    for kids in children_by_parent.values_mut() {
+        if kids.len() > 1 {
+            kids.sort_by(|&a, &b| by_creation(&tree[a], &tree[b]));
+        }
+    }
     let order: Vec<String> = watched
         .iter()
         .map(|entry| entry.session_id.clone())
@@ -616,6 +673,7 @@ pub fn session_agents(sources: AgentSources) -> SessionAgents {
         tree,
         children,
         extra,
+        children_by_parent,
     }
 }
 
@@ -842,5 +900,51 @@ mod tests {
             .expect("a running turn's work");
         assert_eq!(turn.key, "t2", "{turn:?}");
         assert!(turn.live);
+    }
+
+    #[test]
+    fn session_agents_handles_1000_children_and_below_matches_descendants_of() {
+        let list = watched(json!(
+            (0..1000)
+                .map(|index| {
+                    let extra = match index {
+                        0 => json!({ "createdAt": index + 1, "status": "running" }),
+                        1..=7 => json!({ "createdAt": index + 1, "backgroundTasks": 1 }),
+                        8 => json!({ "createdAt": index + 1, "sending": true }),
+                        9 => json!({ "createdAt": index + 1, "status": "running", "needsInput": true }),
+                        _ => json!({ "createdAt": index + 1 }),
+                    };
+                    json!({
+                        "sessionId": format!("c-{index}"),
+                        "relation": "child",
+                        "reports": true,
+                        "row": row(&format!("Child {index}"), "p", Some("root"), extra)
+                    })
+                })
+                .collect::<Vec<_>>()
+        ));
+        let active: Vec<ActiveSession> = serde_json::from_value(json!([{
+            "id": "deep-0", "revision": 1,
+            "row": row("Deep", "p", Some("c-500"), json!({ "needsInput": true }))
+        }]))
+        .expect("active");
+        let path_of = |project: &str| (project == "p").then(|| "/work/p".to_owned());
+        let agents = session_agents(sources(&list, &active, false, &path_of));
+        assert_eq!(agents.children.len(), 1000);
+        assert_eq!(agents.tree.len(), 1001);
+        let child_refs: Vec<&AgentTreeRow> = agents.children.iter().collect();
+        assert_eq!(
+            count_active_agents(&child_refs),
+            ActiveAgentCounts {
+                running: 1,
+                sending: 1,
+                background: 7,
+            }
+        );
+        assert_eq!(agents.below("c-0").len(), 0);
+        let below_500 = agents.below("c-500");
+        assert_eq!(below_500.len(), 1);
+        assert_eq!(below_500[0].id, "deep-0");
+        assert_eq!(below_500, descendants_of(&agents.tree, "c-500"));
     }
 }

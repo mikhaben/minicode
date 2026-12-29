@@ -53,11 +53,17 @@ impl SessionView {
             appear: minicode_ui::motion::still(cx).is_none(),
             shown_tasks: None,
         };
+        let uncertain_ids: HashSet<&str> = host
+            .session
+            .uncertain_queue_ids
+            .iter()
+            .map(String::as_str)
+            .collect();
         let mut seen = HashSet::new();
         let mut rows = Vec::new();
         for message in host.session.queued_messages.iter() {
             let id = message.id.clone();
-            let uncertain = host.session.uncertain_queue_ids.contains(&id);
+            let uncertain = uncertain_ids.contains(id.as_str());
             let steering = is_agent_steer(
                 message.follow_up,
                 &message.agent_messages,

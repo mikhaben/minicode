@@ -223,6 +223,86 @@ fn row_status_tree_and_batch_agree_on_running_sending_and_background_breakdown()
 }
 
 #[test]
+fn row_status_tree_and_batch_handle_1000_children_under_one_parent_across_transitions() {
+    let make = |id: &str, parent: Option<&str>, extra: serde_json::Value| -> HostSessionSummary {
+        let mut value = json!({
+            "id": id, "projectId": "p0", "revision": 1, "status": "idle",
+            "createdAt": 1, "updatedAt": 2, "title": id, "harness": "claude",
+            "cwd": "/synthetic", "model": "claude:opus", "runtimeMode": "supervised"
+        });
+        if let Some(parent) = parent {
+            value["parentSessionId"] = json!(parent);
+        }
+        value
+            .as_object_mut()
+            .expect("object")
+            .extend(extra.as_object().expect("extra").clone());
+        serde_json::from_value(value).expect("summary")
+    };
+    let mut rows = Vec::with_capacity(1001);
+    rows.push(make("parent", None, json!({})));
+    for index in 0..1000 {
+        let extra = match index {
+            0 => json!({"status": "running"}),
+            1..=7 => json!({"backgroundTasks": 1}),
+            8 => json!({"sending": true}),
+            9 => json!({"status": "running", "needsInput": true}),
+            _ => json!({}),
+        };
+        rows.push(make(&format!("c-{index}"), Some("parent"), extra));
+    }
+    let shown: Vec<&HostSessionSummary> = rows.iter().collect();
+    let extras = HashMap::new();
+    let tree = RowStatusTree::new(&shown, &[], &extras);
+    let batch = row_statuses(&shown, &[], &extras);
+    let expected = RowAgentStatus {
+        status: minicode_app_client::rules::session_list::SessionRowStatus::Needs,
+        running: 9,
+        counts: ActiveAgentCounts {
+            running: 1,
+            sending: 1,
+            background: 7,
+        },
+    };
+    assert_eq!(tree.row_status(&rows[0]), expected);
+    assert_eq!(batch[0], expected);
+
+    rows[10].needs_input = false;
+    rows[10].status = minicode_protocol::sessions::SessionStatus::Idle;
+    let shown: Vec<&HostSessionSummary> = rows.iter().collect();
+    let tree = RowStatusTree::new(&shown, &[], &extras);
+    let batch = row_statuses(&shown, &[], &extras);
+    assert_eq!(
+        tree.row_status(&rows[0]),
+        RowAgentStatus {
+            status: minicode_app_client::rules::session_list::SessionRowStatus::Working,
+            running: 9,
+            counts: expected.counts,
+        }
+    );
+    assert_eq!(batch[0], tree.row_status(&rows[0]));
+
+    for row in &mut rows[1..] {
+        row.status = minicode_protocol::sessions::SessionStatus::Idle;
+        row.sending = false;
+        row.background_tasks = None;
+        row.needs_input = false;
+    }
+    let shown: Vec<&HostSessionSummary> = rows.iter().collect();
+    let tree = RowStatusTree::new(&shown, &[], &extras);
+    let batch = row_statuses(&shown, &[], &extras);
+    assert_eq!(
+        tree.row_status(&rows[0]),
+        RowAgentStatus {
+            status: minicode_app_client::rules::session_list::SessionRowStatus::Idle,
+            running: 0,
+            counts: ActiveAgentCounts::default(),
+        }
+    );
+    assert_eq!(batch[0], tree.row_status(&rows[0]));
+}
+
+#[test]
 #[ignore = "release-mode timing of a rail's status pass; run explicitly with --release --ignored --nocapture"]
 fn status_pass_over_a_long_session_list() {
     for count in [100, 300, 1000] {

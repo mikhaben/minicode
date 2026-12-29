@@ -139,7 +139,25 @@ pub fn problem_first(
 }
 
 pub fn natural_width(agents: &[HeadAgent], measure: impl Fn(&str) -> Pixels) -> Pixels {
-    fit(agents, px(f32::INFINITY), measure).1
+    let mut items = 0usize;
+    let mut total = px(0.);
+    let mut working_width = px(0.);
+    let mut working_count = 0usize;
+    for agent in agents {
+        if agent.is_problem() {
+            items += 1;
+            total += px(ORB + ORB_GAP) + measure(&agent.label());
+        } else {
+            working_count += 1;
+            working_width += px(NAME_PAD_X * 2.) + measure(&agent.name);
+        }
+    }
+    if working_count > 0 {
+        items += 1;
+        let commas = measure(COMMA) * working_count.saturating_sub(1) as f32;
+        total += px(ORB + ORB_GAP) + working_width + commas;
+    }
+    total + px(ENTRY_GAP) * items.saturating_sub(1) as f32
 }
 
 fn fit(

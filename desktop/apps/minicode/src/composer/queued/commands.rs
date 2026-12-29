@@ -3,8 +3,8 @@ use gpui::{Task, prelude::*};
 use minicode_connection::link::CommandError;
 use minicode_connection::minicode_protocol::sessions::{
     CommandReceipt, SessionQueueEntryParams, SessionQueueMoveParams, SessionQueueRemoveParams,
-    SessionQueueResumeParams, SessionsQueueForceSteer, SessionsQueueMove, SessionsQueueRemove,
-    SessionsQueueResume, SessionsQueueSteer,
+    SessionQueueResumeParams, SessionStatus, SessionsQueueForceSteer, SessionsQueueMove,
+    SessionsQueueRemove, SessionsQueueResume, SessionsQueueSteer,
 };
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -88,6 +88,18 @@ impl Action {
 }
 
 impl Queue {
+    pub(super) fn resume_blocked(&self) -> bool {
+        self.source.status == SessionStatus::Running || self.source.session.busy
+    }
+
+    pub(super) fn resume_tooltip(&self) -> &'static str {
+        if self.resume_blocked() {
+            "Available once the current turn finishes"
+        } else {
+            "Send the queued messages again, in order"
+        }
+    }
+
     pub(super) fn act(
         &mut self,
         action: Action,
@@ -95,7 +107,10 @@ impl Queue {
         cx: &mut Context<Self>,
     ) {
         let key = action.key().to_owned();
-        if !self.online(cx) || self.pending.contains(&key) {
+        if !self.online(cx)
+            || self.pending.contains(&key)
+            || (matches!(action, Action::Resume) && self.resume_blocked())
+        {
             return;
         }
         if self

@@ -7,6 +7,8 @@ mod incoming;
 mod input;
 #[cfg(test)]
 mod queue_drag_tests;
+#[cfg(test)]
+mod resume_tests;
 mod send;
 mod sending;
 mod view;
