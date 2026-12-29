@@ -30,7 +30,7 @@ mod tty;
 mod unix;
 
 pub use binaries::{BinaryError, BinaryQuery, binary_version, resolve_binary};
-pub use guard::run_guard;
+pub use guard::{enter_guard, run_guard};
 pub use login_env::{
     LoginCancelled, LoginEnvironment, PasswdEntry, binary_dir_first, gui_environment, install_dirs,
     passwd_entry,
