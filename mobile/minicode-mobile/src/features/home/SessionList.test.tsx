@@ -4,10 +4,14 @@ import { type ContextType } from 'react';
 import { StyleSheet, Text, type ViewStyle } from 'react-native';
 import { NavigationContext } from '@react-navigation/native';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import type { HostDataSource, SubscriptionHandlers, TopicParams } from '@minicode/host';
 import { configureHost } from '@minicode/host';
 import { createManualScheduler, createMockHost } from '@minicode/host/mock';
 import { projectGroupKey } from '@minicode/core';
-import { homeItems, type HomeItem, type HomeRow, type SessionIndex } from '../../data/sessionIndex';
+import type { HostProject, HostSessionSummary } from '@minicode/protocol';
+import { disposeSessionIndexes, getSessionIndex, homeItems, type HomeItem, type HomeRow, type SessionIndex } from '../../data/sessionIndex';
+import { disposeSessionStore } from '../../data/sessionStore';
+import { serveMachines } from '../../testing/machines';
 import { MotionProvider } from '../../motion/MotionProvider';
 import { AppearanceTheme, ThemeProvider } from '../../theme/ThemeProvider';
 import { APPEARANCE_RANGES, DEFAULT_APPEARANCE, deriveTheme } from '@minicode/theme';
@@ -196,6 +200,64 @@ test('a row with a status shows it in place of its time, worded as on the deskto
       await view.unmount();
     }
   } finally { jest.useRealTimers(); }
+});
+
+test('SessionIndex through SessionList preserves Failed and Sending on a parent with an idle background-command child', async () => {
+  jest.useFakeTimers({ now: 10_000_000 });
+  try {
+    const scheduler = createManualScheduler();
+    const source = createMockHost({ scenario: 'empty', scheduler });
+    scheduler.advance(0);
+    let projects!: SubscriptionHandlers<'projects'>;
+    const lists = new Map<string, SubscriptionHandlers<'sessions.list'>>();
+    const served: HostDataSource = Object.assign(Object.create(source) as HostDataSource, {
+      subscribe: ((topic, params, handlers, options) => {
+        if (topic === 'projects') projects = handlers as SubscriptionHandlers<'projects'>;
+        else if (topic === 'sessions.list') {
+          lists.set((params as TopicParams<'sessions.list'>).projectId, handlers as SubscriptionHandlers<'sessions.list'>);
+          return { close() {}, restart() {}, input() {} };
+        } else return source.subscribe(topic, params, handlers, options);
+        return { close() {}, restart() {}, input() {} };
+      }) as HostDataSource['subscribe'],
+    });
+    serveMachines({ [M]: served });
+    const index = getSessionIndex(M);
+    const project: HostProject = { id: 'p1', name: 'minicode', cwd: '/repo' };
+    const summary = (id: string, extra: Partial<HostSessionSummary> = {}): HostSessionSummary => ({
+      id, projectId: project.id, title: id, cwd: project.cwd, harness: 'claude', model: 'claude:opus-5-5',
+      runtimeMode: 'supervised', status: 'idle', revision: 1, createdAt: 1, updatedAt: 1,
+      latestTurn: { runId: id, state: 'settled' }, ...extra,
+    });
+    const child = summary('bg-child', { title: 'Background worker', parentSessionId: 'parent', createdAt: 2, backgroundTasks: 1 });
+    const actions = { open: jest.fn(), menu: jest.fn(), archive: jest.fn(async () => true) };
+
+    projects.snapshot([project], 'p');
+    lists.get(project.id)!.snapshot([
+      summary('parent', { title: 'Failed parent', latestTurn: { runId: 'r-fail', state: 'failed', error: 'Build broke' } }),
+      child,
+    ], 'c1');
+    jest.advanceTimersByTime(16);
+    const view = await render(<ThemeProvider><MotionProvider><SessionList projects={new Map([[`${M}\n${project.id}`, project]])} actions={actions} contentStyle={{}}
+      items={index.selectHomeItems('projects', new Set(), '')} /></MotionProvider></ThemeProvider>);
+    const failedRow = screen.getByRole('button', { name: 'Failed parent, Failed' });
+    expect(within(failedRow).getByText('Failed')).toBeOnTheScreen();
+
+    lists.get(project.id)!.snapshot([
+      summary('parent', { revision: 2, title: 'Sending parent', sending: true }),
+      child,
+    ], 'c2');
+    jest.advanceTimersByTime(16);
+    await view.rerender(<ThemeProvider><MotionProvider><SessionList projects={new Map([[`${M}\n${project.id}`, project]])} actions={actions} contentStyle={{}}
+      items={index.selectHomeItems('projects', new Set(), '')} /></MotionProvider></ThemeProvider>);
+    const sendingRow = screen.getByRole('button', { name: 'Sending parent, Sending' });
+    expect(within(sendingRow).getByText('Sending')).toBeOnTheScreen();
+    await view.unmount();
+  } finally {
+    disposeSessionIndexes();
+    disposeSessionStore();
+    jest.runOnlyPendingTimers();
+    jest.useRealTimers();
+  }
 });
 
 // Defect: Pinned cannot fold or adds a visible count to the priority list.

@@ -78,6 +78,20 @@ describe("aggregateRowStatus", () => {
     expect(aggregateRowStatus(own, "root")).toBe("background");
   });
 
+  it("keeps failed and sending on a parent whose only active child has background commands", () => {
+    const failedParent = [
+      row("root", { latestTurn: { runId: "r-fail", state: "failed", error: "Boom" } }),
+      row("bg", { parentSessionId: "root", backgroundTasks: 1 }),
+    ];
+    expect(aggregateRowStatus(failedParent, "root")).toBe("failed");
+
+    const sendingParent = [
+      row("root", { sending: true }),
+      row("bg", { parentSessionId: "root", backgroundTasks: 1 }),
+    ];
+    expect(aggregateRowStatus(sendingParent, "root")).toBe("sending");
+  });
+
   // Backend D276. Defect: a parent reads Finished while the user's message to its idle agent waits out its Undo window.
   it("is working when an idle agent holds a message about to start its turn", () => {
     const settled = tree.filter((item) => ["root", "docs"].includes(item.id)).map((item) => item.id === "root" ? { ...item, updatedAt: 200, seenAt: 100 } : { ...item, sending: true });

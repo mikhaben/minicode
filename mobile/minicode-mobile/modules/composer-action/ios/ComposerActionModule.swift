@@ -31,6 +31,10 @@ public final class ComposerActionModule: Module {
       Prop("pressedScale") { (view: ComposerActionView, value: Double) in
         view.setPressedScale(CGFloat(value))
       }
+
+      Prop("actionKey") { (view: ComposerActionView, value: String) in
+        view.setActionKey(value)
+      }
     }
   }
 }
@@ -46,6 +50,8 @@ final class ComposerActionView: ExpoView {
   private var disabled = false
   private var pressed = false
   private var pressedScale: CGFloat = 1
+  private var actionKey = ""
+  private var touchActionKey: String?
   private weak var activeTouch: UITouch?
 
   required init(appContext: AppContext? = nil) {
@@ -58,6 +64,17 @@ final class ComposerActionView: ExpoView {
     disabled = value
     if value {
       activeTouch = nil
+      touchActionKey = nil
+      setPressed(false)
+    }
+  }
+
+  func setActionKey(_ value: String) {
+    guard actionKey != value else { return }
+    actionKey = value
+    if activeTouch != nil {
+      activeTouch = nil
+      touchActionKey = nil
       setPressed(false)
     }
   }
@@ -95,10 +112,10 @@ final class ComposerActionView: ExpoView {
     applyPressedTransform()
   }
 
-  private func dispatchOrderedPress() {
+  private func dispatchOrderedPress(for expectedKey: String) {
     DispatchQueue.main.async { [weak self] in
-      guard let self, !self.disabled else { return }
-      self.onActionPress([:])
+      guard let self, !self.disabled, self.actionKey == expectedKey else { return }
+      self.onActionPress(["actionKey": expectedKey])
     }
   }
 
@@ -115,6 +132,7 @@ final class ComposerActionView: ExpoView {
     super.touchesBegan(touches, with: event)
     guard !disabled, activeTouch == nil, let touch = touches.first else { return }
     activeTouch = touch
+    touchActionKey = actionKey
     setPressed(true)
   }
 
@@ -128,6 +146,7 @@ final class ComposerActionView: ExpoView {
     super.touchesCancelled(touches, with: event)
     guard let touch = activeTouch, touches.contains(touch) else { return }
     activeTouch = nil
+    touchActionKey = nil
     setPressed(false)
   }
 
@@ -135,15 +154,17 @@ final class ComposerActionView: ExpoView {
     super.touchesEnded(touches, with: event)
     guard let touch = activeTouch, touches.contains(touch) else { return }
     let inside = pressRetentionBounds().contains(touch.location(in: self))
+    let expectedKey = touchActionKey ?? actionKey
     activeTouch = nil
+    touchActionKey = nil
     setPressed(false)
     guard inside, !disabled else { return }
-    dispatchOrderedPress()
+    dispatchOrderedPress(for: expectedKey)
   }
 
   override func accessibilityActivate() -> Bool {
     guard !disabled else { return false }
-    dispatchOrderedPress()
+    dispatchOrderedPress(for: actionKey)
     return true
   }
 }

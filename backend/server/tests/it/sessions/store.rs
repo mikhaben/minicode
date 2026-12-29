@@ -3,7 +3,9 @@ use std::sync::Arc;
 use minicode_platform::store::StoreError;
 use minicode_protocol::AppId;
 use minicode_protocol::sessions::{
-    ApprovalBlock, Block, LatestTurn, RequestId, SessionStatus, ToolBlock, TurnState,
+    ApprovalBlock, Block, LatestTurn, NativeAgent, NativeAvailability, NativeControlProfile,
+    NativeExecution, NativeExecutionState, NativeInteraction, NativeInteractionKind, RequestId,
+    SessionStatus, ToolBlock, TurnState,
 };
 use minicode_sessions::errors::SessionError;
 use minicode_sessions::store::SaveEvent;
@@ -463,6 +465,116 @@ async fn a_row_counts_the_subagents_a_working_session_runs() {
     let previous = value.clone();
     value.status = SessionStatus::Idle;
     value.revision += 1;
+    f.save(&value, Some(&previous), fields(), SaveEvent::Changed)
+        .await;
+    assert_eq!(row(&f).await.running_subagents, None);
+}
+
+#[tokio::test]
+async fn saved_summary_running_subagents_matches_detailed_native_agents_and_unlinked_tools() {
+    let f = Fixture::new().await;
+    let spawn = Block::Tool(ToolBlock {
+        id: "t-spawn".into(),
+        call_id: Some("call-1".into()),
+        title: "Spawn".into(),
+        kind: Some("agent".into()),
+        status: Some("in_progress".into()),
+        detail: None,
+        preview: None,
+        background: false,
+        streaming: false,
+        approval: None,
+        agent_run: None,
+    });
+    let unlinked = Block::Tool(ToolBlock {
+        id: "t-unlinked".into(),
+        call_id: Some("call-2".into()),
+        title: "Task: audit".into(),
+        kind: Some("task".into()),
+        status: Some("in_progress".into()),
+        detail: None,
+        preview: None,
+        background: false,
+        streaming: false,
+        approval: None,
+        agent_run: None,
+    });
+    let native = |id: &str, interactions: Vec<NativeInteraction>| NativeAgent {
+        id: id.into(),
+        parent_agent_id: None,
+        source_call_ids: vec!["call-1".into()],
+        name: format!("Agent {id}"),
+        agent_type: None,
+        model: None,
+        effort: None,
+        profile: NativeControlProfile::StopOnly,
+        availability: NativeAvailability::Addressable,
+        execution: Some(NativeExecution {
+            id: format!("exec-{id}"),
+            state: NativeExecutionState::Running,
+            started_at: Some(10),
+            ended_at: None,
+            stopped_by: None,
+        }),
+        interactions,
+        last_operation: None,
+    };
+
+    let mut value = f.session("s-native", vec![user("u", "fan out"), spawn]);
+    value.status = SessionStatus::Idle;
+    value.session.native_agents = vec![native("na-1", Vec::new()), native("na-2", Vec::new())];
+    f.save(&value, None, fields(), SaveEvent::Changed).await;
+
+    let row = |f: &Fixture| {
+        let project_id = f.project.id.clone();
+        let store = f.store.clone();
+        async move {
+            SessionStore::read(&store, move |conn| {
+                SessionStore::summaries(conn, AppId::MINICODE, &project_id, false)
+            })
+            .await
+            .unwrap()
+            .remove(0)
+        }
+    };
+    assert_eq!(row(&f).await.running_subagents, Some(2));
+
+    let previous = value.clone();
+    value.status = SessionStatus::Running;
+    value.revision += 1;
+    value.session.blocks.push(Arc::new(unlinked));
+    value.session.native_agents = vec![
+        native("na-1", Vec::new()),
+        native(
+            "na-2",
+            vec![NativeInteraction {
+                request_id: RequestId("req-1".into()),
+                kind: NativeInteractionKind::Approval,
+                title: "Approve".into(),
+                command: None,
+                questions: Vec::new(),
+                execution_id: "exec-na-2".into(),
+            }],
+        ),
+    ];
+    f.save(&value, Some(&previous), fields(), SaveEvent::Changed)
+        .await;
+    assert_eq!(row(&f).await.running_subagents, Some(2));
+
+    let previous = value.clone();
+    value.status = SessionStatus::Idle;
+    value.revision += 1;
+    value.session.native_agents = vec![native(
+        "na-2",
+        vec![NativeInteraction {
+            request_id: RequestId("req-1".into()),
+            kind: NativeInteractionKind::Approval,
+            title: "Approve".into(),
+            command: None,
+            questions: Vec::new(),
+            execution_id: "exec-na-2".into(),
+        }],
+    )];
     f.save(&value, Some(&previous), fields(), SaveEvent::Changed)
         .await;
     assert_eq!(row(&f).await.running_subagents, None);

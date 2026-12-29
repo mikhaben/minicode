@@ -11,7 +11,8 @@ type NativeComposerActionProps = ViewProps & {
   hitSlopBottom: number;
   hitSlopLeft: number;
   pressedScale: number;
-  onActionPress: () => void;
+  actionKey: string;
+  onActionPress: (event?: { nativeEvent?: { actionKey?: string } }) => void;
 };
 
 const NativeComposerAction: ComponentType<NativeComposerActionProps> | null = Platform.OS === 'ios' && requireOptionalNativeModule('ComposerAction')
@@ -35,6 +36,7 @@ export function renderComposerAction({
   disabled = false,
   hitSlop,
   pressedScale = 1,
+  actionKey,
   onPress,
   style,
   children,
@@ -45,18 +47,20 @@ export function renderComposerAction({
   disabled?: boolean;
   hitSlop?: ActionHitSlop;
   pressedScale?: number;
-  onPress: () => void;
+  actionKey?: string;
+  onPress: (actionKey?: string) => void;
   style?: StyleProp<ViewStyle> | ((state: { pressed: boolean }) => StyleProp<ViewStyle>);
   children?: ReactNode;
 }) {
   if (!NativeComposerAction) {
     return <Pressable
+      key={actionKey}
       accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel}
       accessibilityState={accessibilityState ?? { disabled }}
       disabled={disabled}
       hitSlop={hitSlop}
-      onPress={onPress}
+      onPress={() => onPress(actionKey)}
       style={style}>
       {children}
     </Pressable>;
@@ -74,7 +78,12 @@ export function renderComposerAction({
     hitSlopBottom={slop.bottom}
     hitSlopLeft={slop.left}
     pressedScale={pressedScale}
-    onActionPress={onPress}
+    actionKey={actionKey ?? ''}
+    onActionPress={event => {
+      const emitted = event?.nativeEvent?.actionKey;
+      if (actionKey !== undefined && emitted !== undefined && emitted !== actionKey) return;
+      onPress(emitted ?? actionKey);
+    }}
     style={resolvedStyle}>
     {children}
   </NativeComposerAction>;

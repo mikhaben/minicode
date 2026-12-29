@@ -369,7 +369,16 @@ export function Composer({ editing, listed = false, onEditDone, onAccepted, shee
     const fallback = queuedEditOf(machineKey, sessionId)?.sending === message.id ? undefined : { text: message.text, attachments: sentUploads(message.attachments ?? []) };
     void client.undoSending(machineKey, sessionId, message.id, fallback, value && firstMessageOf(value, message), true);
   }
-  function submit() {
+  function submit(expectedAction?: string) {
+    if (expectedAction !== undefined) {
+      if (expectedAction.startsWith('undo:')) {
+        const targetId = expectedAction.slice(5);
+        if (!holding || holding.id !== targetId) return;
+        undo(holding);
+        return;
+      }
+      if (expectedAction === 'send' && holding) return;
+    }
     if (holding && mode === 'undo') { undo(holding); return; }
     if (inFlight) return;
     const submitted = client.getSnapshot().drafts.get(key) ?? emptyDraft;
@@ -906,17 +915,24 @@ export function Composer({ editing, listed = false, onEditDone, onAccepted, shee
         <FrostedPill tone="edit" icon="cancel" label={editGone ? 'Discard' : 'Cancel edit'} accessibilityLabel={editGone ? 'Discard' : 'Cancel edit'} disabled={fieldEdit.saving} onPress={cancelFieldEdit} style={styles.cancelEdit} />
       </View>
       <ComposerField text={fieldEdit.text} attached={fieldEdit.kept.length > 0 || editUploads.items.length > 0} placeholder="Queued message" editable={!editLocked && (online || queueable)}
-        mode={editUndo ? 'undo' : 'send'} deadlineAt={editUndo ? deadlineAt : undefined}
+        mode={editUndo ? 'undo' : 'send'} actionKey={editUndo ? `undo:${editUndo.id}` : editAction ? `edit:${editAction.label}` : 'send'} deadlineAt={editUndo ? deadlineAt : undefined}
         sendDisabled={editUndo ? !online : !online || fieldEdit.saving || (!editGone && !!fieldEdit.conflict) || (editGone && !editContent) || editUploads.pending || attaching}
         attachDisabled={!available || editLocked || attaching} operator={operator} operatorToggled={reached.asked}
         onStop={working ? stop : undefined} stopDisabled={stopDisabled}
         onChangeText={value => patchQueuedEdit(machineKey, sessionId, fieldEdit.queueId, current => ({ ...current, text: value }))} onSelectionChange={() => {}}
-        onAttach={attachFieldEdit} onSend={editUndo ? () => undo(editUndo) : decideFieldEdit} onFocusChange={setFocused} {...(editAction ? { edit: editAction } : {})} />
+        onAttach={attachFieldEdit} onSend={expectedAction => {
+          if (expectedAction?.startsWith('undo:')) {
+            if (editUndo && expectedAction === `undo:${editUndo.id}`) undo(editUndo);
+            return;
+          }
+          if (editUndo) undo(editUndo);
+          else decideFieldEdit();
+        }} onFocusChange={setFocused} {...(editAction ? { edit: editAction } : {})} />
     </>}
     {/* Direct children rather than a Fragment: a Fragment here costs a render as the chat opens (journeys.perf J3, 573 against 572). */}
     {!answer && !fieldEdit && <AttachmentRow items={shownItems} noteCard={shownNote} onRemove={uploads.remove} onRetry={uploads.retry} onRemoveNote={() => client.setNoteCard(key, undefined)}
       end={clearing && clearFit.fits && <ClearInput ordered onClear={() => changeText('')} />} onRoom={clearFit.onRoom} />}
-    {!answer && !fieldEdit && <ComposerField text={shownText} attached={shownItems.length > 0 || !!shownNote} placeholder={placeholder} editable={online || queueable} mode={mode} deadlineAt={deadlineAt} selection={draft.selection} sendDisabled={disabled} attachDisabled={!available || locked} operator={operator} operatorToggled={reached.asked}
+    {!answer && !fieldEdit && <ComposerField text={shownText} attached={shownItems.length > 0 || !!shownNote} placeholder={placeholder} editable={online || queueable} mode={mode} actionKey={holding ? `undo:${holding.id}` : mode} deadlineAt={deadlineAt} selection={draft.selection} sendDisabled={disabled} attachDisabled={!available || locked} operator={operator} operatorToggled={reached.asked}
         onStop={!locked && working && mode !== 'stop' ? stop : undefined} stopDisabled={stopDisabled}
         onChangeText={changeText} onSelectionChange={onSelectionChange}
         onAttach={() => { void attach(); }} onSend={submit} onFocusChange={setFocused} />}
