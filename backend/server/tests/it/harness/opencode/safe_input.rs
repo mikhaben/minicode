@@ -45,7 +45,7 @@ async fn a_negative_interrupt_receipt_does_not_confirm_a_native_stop() {
     session.close().await;
 }
 
-fn qualify_safe_input_scenario(scenario: &Path) -> Vec<Value> {
+pub(super) fn qualify_safe_input_scenario(scenario: &Path) -> Vec<Value> {
     let source = std::fs::read_to_string(scenario).expect("scenario");
     let mut steps: Vec<Value> = source
         .lines()
@@ -71,7 +71,7 @@ fn qualify_safe_input_scenario(scenario: &Path) -> Vec<Value> {
     steps
 }
 
-fn write_safe_input_scenario(path: &Path, steps: &[Value]) {
+pub(super) fn write_safe_input_scenario(path: &Path, steps: &[Value]) {
     std::fs::write(
         path,
         steps

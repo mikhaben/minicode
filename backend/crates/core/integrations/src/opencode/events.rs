@@ -142,6 +142,9 @@ impl Turn {
 #[derive(Debug, Clone)]
 struct NativeChild {
     call: String,
+    key: String,
+    started: Option<u64>,
+    continuous: bool,
     name: Option<String>,
     agent_type: Option<String>,
     state: NativeExecutionState,
@@ -190,6 +193,7 @@ pub(crate) struct Stream {
     native_sent: HashMap<String, NativeAgentObservation>,
     stopping: HashSet<String>,
     native_profile: NativeControlProfile,
+    direct_inputs: HashMap<String, direct::Input>,
 }
 
 impl Stream {
@@ -223,6 +227,7 @@ impl Stream {
             native_sent: HashMap::new(),
             stopping: HashSet::new(),
             native_profile: NativeControlProfile::ReadOnly,
+            direct_inputs: HashMap::new(),
         }
     }
 
@@ -405,7 +410,7 @@ impl Stream {
             self.background.remove(call);
             lost = true;
             if let Some(native) = child.and_then(|child| self.natives.get_mut(&child)) {
-                native.state = if self.stopping.contains(call) {
+                native.state = if self.stopping.contains(&native.key) {
                     NativeExecutionState::Stopped
                 } else {
                     NativeExecutionState::Interrupted
@@ -590,6 +595,7 @@ impl Stream {
         self.questions.clear();
         self.shown = None;
         self.natives.clear();
+        self.direct_inputs.clear();
         self.native_requests.clear();
         self.native_sent.clear();
         self.stopping.clear();
@@ -667,6 +673,9 @@ impl Stream {
 
     pub(crate) fn execution_disconnected(&mut self, out: &mut Out) {
         self.execution_known = false;
+        for native in self.natives.values_mut() {
+            native.continuous = false;
+        }
         out.signals.push(HarnessSignal::ExecutionState {
             running: self.reported_execution.clone(),
             agents: self.background_agents(),
@@ -819,6 +828,7 @@ fn tool_update(part: &Part, call: &str) -> HarnessEvent {
     }
 }
 
+mod direct;
 mod frames;
 mod refusals;
 

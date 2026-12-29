@@ -1,6 +1,12 @@
 use super::*;
 
 impl Stream {
+    fn interaction_owner(&self, session: Option<&str>) -> Option<String> {
+        let owner = self.native_owner(session?)?;
+        let native = self.natives.get(&owner)?;
+        (self.turn.is_none() || native.key != native.call).then_some(owner)
+    }
+
     pub(super) fn step(&mut self, call: &str, session: &str, part: &Part, out: &mut Out) {
         if part
             .message
@@ -79,9 +85,10 @@ impl Stream {
         if !self.requests.insert(id.clone()) {
             return;
         }
+        let owner = self.interaction_owner(session);
         let (mode, native) = match &self.turn {
-            Some(turn) => (turn.settings.mode, None),
-            None => match session.and_then(|session| self.native_owner(session)) {
+            Some(turn) if owner.is_none() => (turn.settings.mode, None),
+            _ => match owner {
                 Some(child) => (
                     self.last_settings
                         .as_ref()
@@ -220,8 +227,9 @@ impl Stream {
             );
             return;
         }
-        if self.turn.is_none() {
-            match session.and_then(|session| self.native_owner(session)) {
+        let owner = self.interaction_owner(session);
+        if self.turn.is_none() || owner.is_some() {
+            match owner {
                 Some(child) => {
                     let asked = questions::parse(props);
                     let title = questions::title(&asked);

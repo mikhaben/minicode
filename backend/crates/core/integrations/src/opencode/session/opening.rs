@@ -96,7 +96,8 @@ pub(crate) async fn open(
             objectives,
             stream: Stream::new(&ready.session)
                 .with_windows(windows)
-                .with_native_stop(client.native_stop_supported()),
+                .with_native_stop(client.native_stop_supported())
+                .with_direct(client.direct_supported()),
             queue: VecDeque::new(),
             exited: false,
             resync_on_accept: None,

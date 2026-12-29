@@ -2,6 +2,8 @@ use super::*;
 
 #[test]
 fn only_the_checked_releases_stop_a_child_session() {
+    assert!(!reports_direct_runs("2.2.7"));
+    assert!(reports_direct_runs("2.3.0"));
     for version in [
         "2.0.32", "2.1.0", "2.1.4", "2.2.0", "2.2.7", "2.3.2", "2.4.6", "2.5.1", "2.6.0", "2.6.1",
         "2.6.3", "2.6.7", "2.7.0",

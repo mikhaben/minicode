@@ -2,6 +2,230 @@ use super::*;
 
 const NATIVE_PAUSE: &str = "opencode.native";
 
+fn child_frame(kind: &str, seq: u64, fields: Value) -> Value {
+    let mut data = fields;
+    data["sessionID"] = json!("ses_child");
+    json!({"sse_emit":{"type":format!("session.{kind}"), "data":data,
+        "durable":{"aggregateID":"ses_child","seq":seq,"version":1}}})
+}
+
+fn child_request(method: &str, suffix: &str, body: Option<Value>) -> Value {
+    let mut request = json!({"method":method, "path":format!("/api/session/ses_child/{suffix}"),
+        "headers":{"x-opencode-directory":"$CWD_ENC"},
+        "auth":{"basic_user":"opencode","password_env":"OPENCODE_SERVER_PASSWORD"}});
+    if let Some(body) = body {
+        request["body"] = body;
+    }
+    json!({"expect_http":request})
+}
+
+fn child_prompt(id: &str, text: &str) -> Value {
+    child_request(
+        "POST",
+        "prompt",
+        Some(json!({"id":id,"text":text,"delivery":"steer"})),
+    )
+}
+
+fn child_admission(id: &str) -> Value {
+    json!({"http_respond":{"status":200,"body":{"data":{
+        "sessionID":"ses_child","id":id,"type":"user","delivery":"steer"}}}})
+}
+
+fn child_op(
+    id: &str,
+    run: &str,
+    action: minicode_harness::api::NativeAction,
+) -> minicode_harness::api::NativeAgentOperation {
+    minicode_harness::api::NativeAgentOperation {
+        operation_id: id.into(),
+        agent_key: "ses_child".into(),
+        execution_key: run.into(),
+        action,
+    }
+}
+
+#[tokio::test]
+async fn direct_child_deliveries_share_a_busy_period_with_approval_and_stop_while_the_root_is_idle()
+{
+    use minicode_harness::api::{NativeAction, NativeAdmission};
+    use minicode_protocol::sessions::{NativeControlProfile, NativeExecutionState};
+    let direct = Direct::new();
+    let path = direct.lab.scenario("43-idle-stop-background");
+    let mut steps = safe_input::qualify_safe_input_scenario(&path);
+    let end = steps.pop().unwrap();
+    steps.truncate(steps.len() - 2);
+    let first = "msg_minicode_native_61";
+    let second = "msg_minicode_native_62";
+    steps.extend([
+        end,
+        child_prompt(first, "one"),
+        child_frame("execution.started", 30, json!({})),
+        json!({"sse_emit":{"type":"permission.asked","data":{"id":"per_child","sessionID":"ses_child","action":"shell","resources":["npm test"]}}}),
+        child_frame("inbox.delivered", 31, json!({"inboxID":first})),
+        child_admission(first),
+        child_request("POST","permission/per_child/reply",Some(json!({"decision":"once"}))),
+        json!({"http_respond":{"status":200,"body":{"data":true}}}),
+        child_prompt(second,"two"),
+        child_admission(second),
+        child_frame("inbox.delivered",32,json!({"inboxID":second})),
+        child_request("POST","interrupt",None),
+        json!({"http_respond":{"status":200,"body":{"interrupted":true}}}),
+        child_frame("execution.interrupted",33,json!({})),
+    ]);
+    safe_input::write_safe_input_scenario(&path, &steps);
+    let opened = open(direct.lab.request("direct", &path, model(), Start::Fresh))
+        .await
+        .unwrap();
+    let session = opened.session;
+    let mut seen = collect(opened.signals);
+    assert_eq!(
+        session.submit(prompt("contract turn")).await,
+        Admission::Accepted
+    );
+    let initial = seen
+        .wait_for(|signals| {
+            native_seen(signals, "ses_child")
+                .and_then(|obs| obs.execution.as_ref())
+                .is_some_and(|run| !run.state.live())
+        })
+        .await
+        .unwrap()
+        .clone();
+    let child = native_seen(&initial, "ses_child").unwrap();
+    assert_eq!(child.profile, NativeControlProfile::DirectConversation);
+    let control = session.native_agents().unwrap();
+    let result = control
+        .execute(child_op(
+            "a",
+            &child.execution.as_ref().unwrap().key,
+            NativeAction::Start { text: "one".into() },
+        ))
+        .await;
+    let key = "ses_child:execution:30";
+    let delivered = NativeAdmission::Delivered {
+        agent_key: "ses_child".into(),
+        execution_key: Some(key.into()),
+    };
+    assert_eq!(result, delivered);
+    let running = seen
+        .wait_for(|signals| {
+            native_seen(signals, "ses_child").is_some_and(|obs| !obs.interactions.is_empty())
+        })
+        .await
+        .unwrap()
+        .clone();
+    let child = native_seen(&running, "ses_child").unwrap();
+    assert_eq!(child.execution.as_ref().unwrap().key, key);
+    assert!(running.iter().any(
+        |signal| matches!(signal,HarnessSignal::ExecutionState{agents,..} if !agents.is_empty())
+    ));
+    session
+        .respond(
+            child.interactions[0].request_id.clone(),
+            InteractionReply::Approval(PermissionDecision::Allow),
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        control
+            .execute(child_op(
+                "b",
+                key,
+                NativeAction::Steer { text: "two".into() }
+            ))
+            .await,
+        delivered
+    );
+    session.interrupt().await.unwrap();
+    let ended = seen
+        .wait_for(|signals| {
+            native_seen(signals, "ses_child")
+                .and_then(|obs| obs.execution.as_ref())
+                .is_some_and(|run| run.key == key && run.state == NativeExecutionState::Stopped)
+        })
+        .await
+        .unwrap()
+        .clone();
+    assert_eq!(settled(&ended), [&TurnOutcome::Completed]);
+    assert!(
+        native_seen(&ended, "ses_child")
+            .unwrap()
+            .interactions
+            .is_empty()
+    );
+    assert_eq!(
+        requests(&direct.log())
+            .iter()
+            .filter(|request| request.path == "/api/session/ses_child/prompt")
+            .count(),
+        2
+    );
+    session.close().await;
+}
+
+#[tokio::test]
+async fn an_unanswered_child_prompt_is_checked_by_its_original_id_and_never_reposted() {
+    use minicode_harness::api::{NativeAction, NativeAdmission};
+    for found in [true, false] {
+        let direct = Direct::new();
+        let path = direct.lab.scenario("43-idle-stop-background");
+        let mut steps = safe_input::qualify_safe_input_scenario(&path);
+        steps.truncate(steps.len() - 3);
+        let id = "msg_minicode_native_61";
+        steps.extend([
+            child_prompt(id,"once"),
+            json!({"http_respond":{"status":500,"body":{}}}),
+            child_request("GET",&format!("message/{id}"),None),
+            json!({"http_respond":{"status":200,"body":{"data":{"type":"user","id":if found {id} else {"msg_other"}}}}}),
+        ]);
+        safe_input::write_safe_input_scenario(&path, &steps);
+        let opened = open(direct.lab.request("unknown", &path, model(), Start::Fresh))
+            .await
+            .unwrap();
+        let session = opened.session;
+        let mut seen = collect(opened.signals);
+        assert_eq!(
+            session.submit(prompt("contract turn")).await,
+            Admission::Accepted
+        );
+        wait_for(&mut seen, is_settled).await;
+        let admission = session
+            .native_agents()
+            .unwrap()
+            .execute(child_op(
+                "a",
+                "ses_1:call_agent",
+                NativeAction::Steer {
+                    text: "once".into(),
+                },
+            ))
+            .await;
+        if found {
+            assert_eq!(
+                admission,
+                NativeAdmission::Delivered {
+                    agent_key: "ses_child".into(),
+                    execution_key: None
+                }
+            );
+        } else {
+            assert!(
+                matches!(admission, NativeAdmission::Uncertain { .. }),
+                "{admission:?}"
+            );
+        }
+        assert_eq!(
+            requests(&direct.log())
+                .iter()
+                .filter(|request| request.path == "/api/session/ses_child/prompt")
+                .count(),
+            1
+        );
+        session.close().await;
+    }
+}
+
 #[tokio::test]
 async fn a_native_stop_and_approval_reach_one_background_subagent() {
     use minicode_harness::api::{

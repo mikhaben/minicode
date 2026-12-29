@@ -33,6 +33,7 @@ impl Stream {
                 self.subagent_event(&session, kind, props, out);
                 return;
             }
+            self.child_event(&session, kind, props, out);
             if !matches!(kind, "permission.asked" | "question.asked") {
                 return;
             }
@@ -257,6 +258,12 @@ impl Stream {
 
     pub(super) fn tool(&mut self, part: &Part, out: &mut Out) {
         let call = part.call.clone().unwrap_or_else(|| part.id.clone());
+        if child_session(part)
+            .and_then(|child| self.natives.get(&child))
+            .is_some_and(|native| native.call == call && native.key != call)
+        {
+            return;
+        }
         if self.turn.is_none() {
             if self.background.contains_key(&call) && part.status() != "running" {
                 let update = tool_update(part, &call);
@@ -339,11 +346,19 @@ impl Stream {
             .entry(child.to_owned())
             .or_insert_with(|| NativeChild {
                 call: call.to_owned(),
+                key: call.to_owned(),
+                started: None,
+                continuous: true,
                 name: None,
                 agent_type: None,
                 state,
             });
-        native.call = call.to_owned();
+        if native.call != call {
+            native.call = call.to_owned();
+            native.key = call.to_owned();
+            native.started = None;
+            native.continuous = true;
+        }
         native.state = state;
         native.name = field("description").or(native.name.take());
         native.agent_type = field("agent").or(native.agent_type.take());
@@ -354,7 +369,7 @@ impl Stream {
         let mut visited = HashSet::new();
         let mut current = session.to_owned();
         loop {
-            if self.natives.contains_key(&current) {
+            if self.natives.get(&current).is_some_and(|n| n.state.live()) {
                 return Some(current);
             }
             if current == self.root || !visited.insert(current.clone()) {
@@ -372,7 +387,7 @@ impl Stream {
         let interactions = self
             .native_requests
             .iter()
-            .filter(|(_, request)| request.child == child)
+            .filter(|(_, request)| native.state.live() && request.child == child)
             .map(|(id, request)| NativeInteractionObservation {
                 request_id: RequestId(id.clone()),
                 kind: match request.pending {
@@ -397,7 +412,7 @@ impl Stream {
             effort: None,
             profile: self.native_profile,
             execution: Some(NativeExecutionObservation {
-                key: native.call.clone(),
+                key: native.key.clone(),
                 state: native.state,
             }),
             interactions,
@@ -412,7 +427,7 @@ impl Stream {
             .collect();
         for observation in observations {
             let key = observation.key.clone();
-            let call = observation.call_id.clone();
+            let execution = observation.execution.as_ref().map(|run| run.key.clone());
             let ended = !observation
                 .execution
                 .as_ref()
@@ -422,11 +437,13 @@ impl Stream {
                 out.signals.push(HarnessSignal::NativeAgent(observation));
             }
             if ended {
-                if let Some(call) = call {
-                    self.stopping.remove(&call);
+                if let Some(execution) = execution {
+                    self.stopping.remove(&execution);
                 }
-                self.natives.remove(&key);
-                self.native_sent.remove(&key);
+                if self.native_profile != NativeControlProfile::DirectConversation {
+                    self.natives.remove(&key);
+                    self.native_sent.remove(&key);
+                }
                 self.native_requests
                     .retain(|_, request| request.child != key);
             }
@@ -437,7 +454,7 @@ impl Stream {
         let Some(native) = self.natives.get(child) else {
             return Err(NativeRefusal::Unavailable);
         };
-        if native.call != call || !native.state.live() || !self.stopping.insert(call.to_owned()) {
+        if native.key != call || !native.state.live() || !self.stopping.insert(call.to_owned()) {
             return Err(NativeRefusal::Stale);
         }
         Ok(())

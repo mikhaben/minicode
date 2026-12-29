@@ -49,6 +49,7 @@ pub(crate) struct V2 {
 struct State {
     safe_input: bool,
     native_stop: bool,
+    direct: bool,
     texts: HashMap<String, String>,
     tools: HashMap<String, Value>,
     models: HashMap<String, Value>,
@@ -331,6 +332,8 @@ impl V2 {
         let mut state = self.state();
         state.safe_input = version.is_some_and(|v| qualified(v, INPUT_RELEASES));
         state.native_stop = version.is_some_and(|v| qualified(v, NATIVE_STOP_RELEASES));
+        state.direct =
+            state.safe_input && state.native_stop && version.is_some_and(reports_direct_runs);
         Ok(())
     }
 
@@ -340,6 +343,10 @@ impl V2 {
 
     pub(crate) fn native_stop_supported(&self) -> bool {
         self.state().native_stop
+    }
+
+    pub(crate) fn direct_supported(&self) -> bool {
+        self.state().direct
     }
 
     pub(crate) async fn get_session(&self, id: &str) -> Result<Value, HttpError> {
@@ -453,9 +460,41 @@ impl V2 {
         let path = format!("/api/session/{}/prompt", encode(&prompt.session));
         let mut body = Self::prompt_json(&prompt, Some("steer"));
         body["id"] = Value::String(inbox_id.to_owned());
-        let receipt = self.post(&path, Some(body)).await?;
+        self.admit(&prompt.session, &path, body, inbox_id).await
+    }
+
+    pub(crate) async fn child_prompt(
+        &self,
+        child: &str,
+        id: &str,
+        text: &str,
+    ) -> Result<(), HttpError> {
+        let path = format!("/api/session/{}/prompt", encode(child));
+        let body = json!({"id":id,"text":text,"delivery":"steer"});
+        self.admit(child, &path, body, id).await
+    }
+
+    pub(crate) async fn child_delivered(&self, child: &str, id: &str) -> bool {
+        let path = format!("/api/session/{}/message/{}", encode(child), encode(id));
+        self.call(Method::GET, &path, None, REQUEST_TIMEOUT, true)
+            .await
+            .is_ok_and(|msg| {
+                msg.get("id").and_then(Value::as_str) == Some(id)
+                    && msg.get("type").and_then(Value::as_str) == Some("user")
+                    && msg.get("sessionID").is_none_or(|session| session == child)
+            })
+    }
+
+    async fn admit(
+        &self,
+        session: &str,
+        path: &str,
+        body: Value,
+        inbox_id: &str,
+    ) -> Result<(), HttpError> {
+        let receipt = self.post(path, Some(body)).await?;
         if receipt.get("id").and_then(Value::as_str) != Some(inbox_id)
-            || receipt.get("sessionID").and_then(Value::as_str) != Some(&prompt.session)
+            || receipt.get("sessionID").and_then(Value::as_str) != Some(session)
             || receipt.get("type").and_then(Value::as_str) != Some("user")
             || receipt.get("delivery").and_then(Value::as_str) != Some("steer")
         {

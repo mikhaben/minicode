@@ -627,62 +627,7 @@ pub(crate) struct OpenCodeSession {
     _stop_on_drop: DropGuard,
 }
 
-#[async_trait]
-impl NativeAgentControl for OpenCodeSession {
-    async fn execute(&self, op: NativeAgentOperation) -> NativeAdmission {
-        if op.action != NativeAction::Stop {
-            return NativeAdmission::Refused {
-                reason: NativeRefusal::Unsupported,
-                message: "OpenCode offers no direct input to this subagent".into(),
-            };
-        }
-        let shared = &self.shared;
-        if !shared.client.native_stop_supported() {
-            return NativeAdmission::Refused {
-                reason: NativeRefusal::Unsupported,
-                message: "this OpenCode version has no qualified subagent Stop".into(),
-            };
-        }
-        {
-            let mut core = shared.core();
-            let taken = if core.exited || shared.stop.is_cancelled() {
-                Err(NativeRefusal::Unavailable)
-            } else {
-                core.stream.stop_native(&op.agent_key, &op.execution_key)
-            };
-            if let Err(reason) = taken {
-                let message = match reason {
-                    NativeRefusal::Stale => "the subagent no longer runs that task",
-                    _ => "OpenCode no longer runs that subagent",
-                };
-                return NativeAdmission::Refused {
-                    reason,
-                    message: message.into(),
-                };
-            }
-        }
-        match shared.client.abort(&op.agent_key).await {
-            Ok(true) => NativeAdmission::Accepted,
-            Ok(false) => {
-                shared.core().stream.stop_refused(&op.execution_key);
-                NativeAdmission::Refused {
-                    reason: NativeRefusal::Stale,
-                    message: "OpenCode reported no active execution to interrupt.".into(),
-                }
-            }
-            Err(error) if is_definite(&error) => {
-                shared.core().stream.stop_refused(&op.execution_key);
-                NativeAdmission::Refused {
-                    reason: NativeRefusal::Unavailable,
-                    message: format!("OpenCode didn't take the Stop: {}", describe(&error)),
-                }
-            }
-            Err(error) => NativeAdmission::Uncertain {
-                message: format!("OpenCode didn't answer the Stop: {}", describe(&error)),
-            },
-        }
-    }
-}
+mod direct;
 
 #[async_trait]
 impl HarnessSession for OpenCodeSession {
@@ -854,7 +799,10 @@ impl HarnessSession for OpenCodeSession {
             super::background::between_turns(core.exited, &mut core.stream)?
         };
         if let Some(children) = children {
-            return super::background::stop(&shared.client, children).await;
+            return super::background::stop(&shared.client, children, |key| {
+                shared.core().stream.stop_refused(key)
+            })
+            .await;
         }
         let (waiting, withdrawn) = shared.act(|stream, out| {
             let waiting = stream.refuse_waiting(out);
