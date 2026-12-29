@@ -1597,6 +1597,7 @@ dependencies = [
  "minicode-protocol",
  "minicode-push",
  "minicode-remote",
+ "minicode-remote-agents",
  "minicode-runtime",
  "minicode-sessions",
  "minicode-terminal",
@@ -1939,6 +1940,34 @@ dependencies = [
  "rusqlite",
  "serde_json",
  "subtle",
+ "tokio",
+ "tokio-util",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
+name = "minicode-remote-agents"
+version = "0.2.0-dev"
+dependencies = [
+ "async-trait",
+ "base64 0.23.1",
+ "futures",
+ "hex",
+ "minicode-harness",
+ "minicode-jobs",
+ "minicode-kernel",
+ "minicode-organization",
+ "minicode-platform",
+ "minicode-protocol",
+ "minicode-runtime",
+ "minicode-sessions",
+ "minicode-transcript",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
  "tokio",
  "tokio-util",
  "tracing",

@@ -9,6 +9,7 @@
     "jobs.log.read": "Temporary until the Jobs screens wire log inspection in Part 4.",
     "machines.describe": "Native remote project and machine screens call BackendDescribe on the selected Machine bridge in desktop/apps/minicode/src/remote_project.rs and desktop/apps/minicode/src/settings/view/permissions_target.rs; MachinesTopic supplies connection state, so the React machines.describe envelope is unnecessary.",
     "projects.browse": "The phone's folder browser calls it; neither native desktop uses that folder-browser method.",
+    "remoteAgents.list": "Temporary until desktop/phone remote child surfaces subscribe or list directly in Part 4.",
     "sessionNotes.list": "Minicode iOS refreshes a refused response through listSessionPins in features/pins/feed.ts. Desktop reads the initial snapshot and updates through sessionNotes.changed.",
     "sessions.archive": "The phone's Archive pages archived sessions through it; both native desktops derive archived rows from SessionsListTopic and do not page the archive.",
     "sessions.list": "Both native desktops follow SessionsListTopic instead of the one-shot history method, in desktop/apps/minicode/src/workspace/connection.rs::follow_project and desktop/apps/minibot/src/side_data.rs::project_feed.",
@@ -16,7 +17,8 @@
     "sessions.reset": "Backend capability with no UI caller yet (platform-core plan, Ceiling)."
   },
   "topics": {
-    "jobs.log": "Temporary until the Jobs screens subscribe to jobs.log in Part 4."
+    "jobs.log": "Temporary until the Jobs screens subscribe to jobs.log in Part 4.",
+    "remoteAgents.active": "Temporary until desktop/phone remote child surfaces subscribe in Part 4."
   },
   "clientRequests": {}
 }

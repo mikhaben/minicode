@@ -22,6 +22,8 @@ const FALLBACK_MODELS: u64 = 5;
 
 const JOBS_SLOTS_MAX: u64 = 16;
 
+const AGENTS_REMOTE_LIMIT_MAX: u64 = 8;
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct KnownIds {
     pub harnesses: BTreeSet<HarnessId>,
@@ -222,8 +224,10 @@ pub(super) fn first_unknown(change: &SettingChange, known_ids: &KnownIds) -> Opt
                 "less than or equal to start",
             )
         }),
+        SettingChange::AgentsRemoteLimit(limit) => known(*limit == 0, "", "1 to 8"),
         SettingChange::JobsSlots(_)
         | SettingChange::JobsAcceptRemote(_)
+        | SettingChange::AgentsAcceptRemote(_)
         | SettingChange::SessionsIdleCompaction(_)
         | SettingChange::SessionsAutoResumeAtReset(_)
         | SettingChange::ProvidersClaudeHooks(_)
@@ -273,6 +277,17 @@ pub(super) fn limit_over(change: &SettingChange) -> Option<(LimitExceeded, &'sta
                     actual: count,
                 };
                 (limit, "job slots")
+            })
+        }
+        SettingChange::AgentsRemoteLimit(limit) => {
+            let count = u64::from(*limit);
+            (count > AGENTS_REMOTE_LIMIT_MAX).then(|| {
+                let limit = LimitExceeded {
+                    name: "agents_remote_limit",
+                    limit: AGENTS_REMOTE_LIMIT_MAX,
+                    actual: count,
+                };
+                (limit, "remote agents")
             })
         }
         _ => None,
@@ -701,6 +716,25 @@ mod tests {
                     actual: 17,
                 },
                 "job slots"
+            ))
+        );
+        assert_eq!(unknown_in(SettingKey::AgentsRemoteLimit, json!(1)), None);
+        assert_eq!(
+            unknown_in(SettingKey::AgentsRemoteLimit, json!(0))
+                .unwrap()
+                .path,
+            ""
+        );
+        assert_eq!(limit_over(&SettingChange::AgentsRemoteLimit(8)), None);
+        assert_eq!(
+            limit_over(&SettingChange::AgentsRemoteLimit(9)),
+            Some((
+                LimitExceeded {
+                    name: "agents_remote_limit",
+                    limit: 8,
+                    actual: 9,
+                },
+                "remote agents"
             ))
         );
     }

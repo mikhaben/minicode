@@ -22,7 +22,7 @@ pub fn is_background_wake_command(id: &str) -> bool {
 
 pub const MAX_AGENT_DEPTH: u32 = 3;
 
-pub(crate) const MAX_LIVE_CHILDREN: usize = 20;
+pub const MAX_LIVE_CHILDREN: usize = 20;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum AgentMode {

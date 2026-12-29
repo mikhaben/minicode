@@ -8,6 +8,7 @@ pub(crate) mod opencode_keys;
 pub(crate) mod plugins;
 mod project_files;
 pub(crate) mod push;
+pub(crate) mod remote_agents;
 pub(crate) mod rotation;
 pub(crate) mod session_hooks;
 mod usage;

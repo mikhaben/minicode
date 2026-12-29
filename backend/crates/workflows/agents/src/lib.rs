@@ -44,7 +44,7 @@ use minicode_kernel::SessionId;
 use minicode_kernel::error::BackendError;
 use minicode_organization::Organization;
 use minicode_plugins::Badges;
-use minicode_protocol::agent::{AgentCall, AgentsActive, AgentsWatching};
+use minicode_protocol::agent::{AgentCall, AgentsActive, AgentsWatching, WatchedSession};
 use minicode_protocol::automations::{
     Automation, AutomationRun, AutomationScheduleKind, AutomationTrigger, AutomationWorkspaceMode,
 };
@@ -161,6 +161,109 @@ pub trait AgentMachines: Send + Sync {
     ) -> BoxFuture<'a, Result<Value, BackendError>>;
 }
 
+pub trait RemoteChildrenDb: Send + Sync {
+    fn has_link(
+        &self,
+        conn: &rusqlite::Connection,
+        watcher_id: &str,
+        child_id: &str,
+    ) -> rusqlite::Result<bool>;
+
+    fn has_working_child(
+        &self,
+        conn: &rusqlite::Connection,
+        parent_id: &str,
+    ) -> rusqlite::Result<bool>;
+
+    fn live_child_count(
+        &self,
+        conn: &rusqlite::Connection,
+        parent_id: &str,
+    ) -> rusqlite::Result<usize>;
+
+    fn watching_for(
+        &self,
+        conn: &rusqlite::Connection,
+        parent_id: &str,
+    ) -> rusqlite::Result<Vec<WatchedSession>>;
+
+    fn on_parent_archived(
+        &self,
+        tx: &rusqlite::Transaction<'_>,
+        parent_id: &str,
+    ) -> rusqlite::Result<()>;
+}
+
+#[derive(Debug, Clone)]
+pub struct RemoteStartInput {
+    pub app: AppId,
+    pub parent_session_id: String,
+    pub project_id: String,
+    pub checkout_root: PathBuf,
+    pub repository_key: Option<String>,
+    pub machine: String,
+    pub title: String,
+    pub prompt: String,
+    pub harness: HarnessId,
+    pub model: Option<String>,
+    pub model_settings: BTreeMap<String, String>,
+    pub runtime_mode: RuntimeMode,
+    pub caller_is_remote_child: bool,
+}
+
+pub trait AgentRemoteChildren: Send + Sync {
+    fn start<'a>(&'a self, input: RemoteStartInput) -> BoxFuture<'a, Result<Value, BackendError>>;
+
+    fn list<'a>(
+        &'a self,
+        caller: &'a AgentCaller,
+        include_archived: bool,
+    ) -> BoxFuture<'a, Result<Vec<Value>, BackendError>>;
+
+    fn get<'a>(
+        &'a self,
+        caller: &'a AgentCaller,
+        child_id: &'a str,
+    ) -> BoxFuture<'a, Result<Option<Value>, BackendError>>;
+
+    fn read<'a>(
+        &'a self,
+        caller: &'a AgentCaller,
+        child_id: &'a str,
+        limit: usize,
+        max_chars: usize,
+    ) -> BoxFuture<'a, Result<Option<Value>, BackendError>>;
+
+    fn send<'a>(
+        &'a self,
+        caller: &'a AgentCaller,
+        child_id: &'a str,
+        command_id: &'a str,
+        prompt: &'a str,
+        steer: bool,
+    ) -> BoxFuture<'a, Result<Option<Value>, BackendError>>;
+
+    fn stop<'a>(
+        &'a self,
+        caller: &'a AgentCaller,
+        child_id: &'a str,
+        command_id: &'a str,
+    ) -> BoxFuture<'a, Result<Option<Value>, BackendError>>;
+
+    fn archive<'a>(
+        &'a self,
+        caller: &'a AgentCaller,
+        child_id: &'a str,
+        force: bool,
+    ) -> BoxFuture<'a, Result<Option<Value>, BackendError>>;
+
+    fn is_remote_child<'a>(
+        &'a self,
+        caller: &'a AgentCaller,
+        child_id: &'a str,
+    ) -> BoxFuture<'a, Result<bool, BackendError>>;
+}
+
 pub struct AgentsDeps {
     pub sessions: SessionsApi,
     pub organization: Organization,
@@ -176,6 +279,8 @@ pub struct AgentsDeps {
     pub automations: Arc<dyn AgentAutomations>,
     pub account_usage: Arc<dyn AgentAccountUsage>,
     pub machines: Arc<dyn AgentMachines>,
+    pub remote_children: Option<Arc<dyn AgentRemoteChildren>>,
+    pub remote_db: Option<Arc<dyn RemoteChildrenDb>>,
     pub storage: Storage,
     pub blobs: Arc<dyn BlobStore>,
 }
@@ -189,7 +294,10 @@ pub struct AgentsModule {
 
 impl AgentsModule {
     pub fn new(deps: AgentsDeps) -> Arc<AgentsModule> {
-        let watching = Watching::new(deps.sessions.events());
+        let watching = match deps.remote_db.clone() {
+            Some(remote_db) => Watching::with_remote(deps.sessions.events(), remote_db),
+            None => Watching::new(deps.sessions.events()),
+        };
         let active = Active::new(deps.sessions.store().clone(), deps.sessions.events());
         let links = deps.links.clone();
         Arc::new(AgentsModule {

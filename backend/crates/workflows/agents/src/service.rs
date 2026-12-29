@@ -11,7 +11,10 @@ use crate::actions::{self, FOLDER_NAME_CHARS, TITLE_CHARS, from_backend};
 use crate::contract::{self, AgentAction, AgentFailure, validate_agent_input};
 use crate::receipts::{self, AgentReceipts};
 use crate::store::AgentStore;
-use crate::{AgentAccountUsage, AgentAutomations, AgentMachines, AgentsDeps};
+use crate::{
+    AgentAccountUsage, AgentAutomations, AgentCaller, AgentMachines, AgentRemoteChildren,
+    AgentsDeps, RemoteChildrenDb,
+};
 use minicode_artifacts::ArtifactsService;
 use minicode_context::notes::NotesService;
 use minicode_git::removal::SessionsOf;
@@ -72,6 +75,8 @@ pub(crate) struct AgentService {
     pub(crate) automations: Arc<dyn AgentAutomations>,
     pub(crate) account_usage: Arc<dyn AgentAccountUsage>,
     pub(crate) machines: Arc<dyn AgentMachines>,
+    pub(crate) remote_children: Option<Arc<dyn AgentRemoteChildren>>,
+    pub(crate) remote_db: Option<Arc<dyn RemoteChildrenDb>>,
     pub(crate) storage: Storage,
     pub(crate) blobs: Arc<dyn BlobStore>,
     pub(crate) note_changes: Events<String>,
@@ -94,6 +99,8 @@ impl AgentService {
             automations,
             account_usage,
             machines,
+            remote_children,
+            remote_db,
             storage,
             blobs,
         } = deps;
@@ -113,10 +120,39 @@ impl AgentService {
             automations,
             account_usage,
             machines,
+            remote_children,
+            remote_db,
             storage,
             blobs,
             note_changes: Events::new(),
         }
+    }
+
+    pub(crate) fn caller_of(grant: &TurnGrant) -> AgentCaller {
+        AgentCaller {
+            app: grant.app,
+            session: SessionId(grant.session_id.clone()),
+            mode: grant.mode,
+        }
+    }
+
+    async fn stop_remote(
+        &self,
+        grant: &TurnGrant,
+        input: &Map<String, Value>,
+        request_id: &str,
+    ) -> Result<Option<Value>, AgentFailure> {
+        let Some(remote) = &self.remote_children else {
+            return Ok(None);
+        };
+        remote
+            .stop(
+                &Self::caller_of(grant),
+                &text(input, "sessionId"),
+                &format!("stop:{}:{request_id}", grant.session_id),
+            )
+            .await
+            .map_err(from_backend)
     }
 
     pub(crate) async fn drain(&self) {
@@ -315,6 +351,11 @@ impl AgentService {
                     .map_err(from_backend)
             }
             AgentAction::SessionsStop | AgentAction::SessionsArchive => {
+                if action == AgentAction::SessionsStop
+                    && let Some(stopped) = self.stop_remote(grant, input, request_id).await?
+                {
+                    return Ok(stopped);
+                }
                 self.stop_or_archive(
                     grant,
                     input,
@@ -401,6 +442,13 @@ impl AgentService {
             }
             AgentAction::SessionsList => self.list(grant, input, &caller).await,
             AgentAction::SessionsGet => {
+                if let Some(remote) = &self.remote_children {
+                    let caller = Self::caller_of(grant);
+                    let id = text(input, "sessionId");
+                    if let Some(detail) = remote.get(&caller, &id).await.map_err(from_backend)? {
+                        return Ok(detail);
+                    }
+                }
                 let target = self.target(grant, input).await?;
                 let mut detail = self.describe(&target, &grant.session_id).await?;
                 detail["coordination"] = self.inspect(&target, &grant.session_id).await?;
@@ -646,6 +694,26 @@ impl AgentService {
                 ),
             )
             .with_data(json!({ "reason": "not_your_child" })));
+        }
+        if let Some(remote) = &self.remote_children {
+            let caller = Self::caller_of(grant);
+            let limit = input
+                .get("limit")
+                .and_then(Value::as_i64)
+                .unwrap_or(3)
+                .clamp(1, 3) as usize;
+            let max_chars = input
+                .get("maxChars")
+                .and_then(Value::as_i64)
+                .unwrap_or(1_200)
+                .clamp(200, 6_000) as usize;
+            if let Some(page) = remote
+                .read(&caller, &id, limit, max_chars)
+                .await
+                .map_err(from_backend)?
+            {
+                return Ok(page);
+            }
         }
         let target = self.target(grant, input).await?;
         let target = self.sanitize_unread_session(target.session).await?;

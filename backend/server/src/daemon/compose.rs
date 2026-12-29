@@ -85,6 +85,10 @@ use minicode_remote::askpass::Askpass;
 use minicode_remote::machines::Machines;
 use minicode_remote::setup::RemoteService;
 use minicode_remote::ssh::SshRunner;
+use minicode_remote_agents::{
+    RemoteAgentsAutoArchiveKeep, RemoteAgentsDeletions, RemoteAgentsDeps, RemoteAgentsModule,
+    RemoteAgentsService, RemoteAgentsStore,
+};
 use minicode_runtime::backend::blobs::Blobs;
 use minicode_runtime::backend::presentation::Presentation;
 use minicode_runtime::backend::{Backend, BootInfo};
@@ -132,6 +136,7 @@ pub(crate) const MODULES: &[ModuleType] = &[
     ModuleType::of::<AutomationsModule>(),
     ModuleType::of::<ArtifactsModule>(),
     ModuleType::of::<JobsModule>(),
+    ModuleType::of::<RemoteAgentsModule>(),
     ModuleType::of::<AgentsModule>(),
     ModuleType::of::<NotificationsModule>(),
     ModuleType::of::<PushModule>(),
@@ -447,8 +452,14 @@ pub(crate) async fn modules(deps: &Deps) -> Result<Composed, BackendError> {
     ]);
     let (forges, github_client) = forges(deps, home.clone(), deps.login.inherited());
     let (naming_queue, naming_requests) = minicode_naming::queue();
-    let ledger = Arc::new(minicode_agents::ledger::Ledger::new());
+    let remote_children_db: Arc<dyn minicode_agents::RemoteChildrenDb> = Arc::new(
+        super::adapters::remote_agents::DaemonRemoteChildrenDb::new(deps.clock.clone()),
+    );
+    let ledger = Arc::new(minicode_agents::ledger::Ledger::with_remote(Arc::clone(
+        &remote_children_db,
+    )));
     let links = ledger.links();
+    let links_tx = ledger.links_sender();
     let artifacts = ArtifactsService::new(
         deps.store.clone(),
         deps.clock.clone(),
@@ -490,11 +501,13 @@ pub(crate) async fn modules(deps: &Deps) -> Result<Composed, BackendError> {
             deletions: Some(Arc::new(EveryDeletion(vec![
                 organization.deletions(),
                 automation_targets.clone(),
+                Arc::new(RemoteAgentsDeletions::new(deps.clock.clone())),
             ]))),
             auto_archive: vec![MINICODE_AUTO_ARCHIVE, minicode_minibot::AUTO_ARCHIVE],
             auto_archive_keep: Some(Arc::new(KeptByAny(vec![
                 organization.auto_archive_keep(),
                 automation_targets.clone(),
+                Arc::new(RemoteAgentsAutoArchiveKeep),
             ]))),
             deliveries: Some(automation_targets),
             active_jobs: Some(Arc::new(super::adapters::jobs::SessionActiveJobs(
@@ -660,6 +673,32 @@ pub(crate) async fn modules(deps: &Deps) -> Result<Composed, BackendError> {
         default_slots: None,
     }));
     let jobs_module = JobsModule::new(Arc::clone(&jobs_service));
+    let remote_agents_service = Arc::new(RemoteAgentsService::new(RemoteAgentsDeps {
+        store: RemoteAgentsStore::new(deps.store.clone()),
+        sessions: sessions.api(),
+        settings: settings.clone(),
+        fence: deps.fence.clone(),
+        clock: deps.clock.clone(),
+        git: deps.git.clone(),
+        data_dir: deps.data_dir.clone(),
+        storage: deps.storage.clone(),
+        attributes: sessions
+            .api()
+            .attributes_for(<RemoteAgentsModule as minicode_runtime::Module>::ID),
+        remote: Arc::new(super::adapters::jobs::DaemonRemoteLinks::new(
+            Arc::clone(&deps.boot),
+            remote_service.clone(),
+        )),
+        awake: Arc::new(super::adapters::jobs::PlatformAwakeKeeper),
+        project_access: Arc::new(
+            super::adapters::remote_agents::DaemonProjectMachineAccess::new(
+                jobs_service.store().clone(),
+            ),
+        ),
+        outcomes: Arc::new(super::adapters::remote_agents::DaemonRemoteOutcomeWriter),
+        links_notify: links_tx,
+    }));
+    let remote_agents_module = RemoteAgentsModule::new(Arc::clone(&remote_agents_service));
     let agents = AgentsModule::new(AgentsDeps {
         sessions: sessions.api(),
         organization: organization.clone(),
@@ -684,11 +723,18 @@ pub(crate) async fn modules(deps: &Deps) -> Result<Composed, BackendError> {
             Arc::clone(&monitor),
             remote_service.clone(),
             Arc::clone(&jobs_service),
+            Arc::clone(&remote_agents_service),
             sessions.api(),
             deps.storage.clone(),
             deps.fence.clone(),
             deps.clock.clone(),
         )),
+        remote_children: Some(Arc::new(
+            super::adapters::remote_agents::DaemonAgentRemoteChildren::new(Arc::clone(
+                &remote_agents_service,
+            )),
+        )),
+        remote_db: Some(remote_children_db),
         storage: deps.storage.clone(),
         blobs: Arc::clone(&deps.blobs),
     });
@@ -724,6 +770,7 @@ pub(crate) async fn modules(deps: &Deps) -> Result<Composed, BackendError> {
         AutomationsModule::new(automations),
         ArtifactsModule::new(artifacts),
         jobs_module,
+        remote_agents_module,
         agents,
         NotificationsModule::new(notifications.clone(), sessions_api),
         PushModule::new(

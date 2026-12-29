@@ -11,6 +11,7 @@ use minicode_protocol::jobs::{JobsActiveTopic, JobsFollowTopic, JobsLogTopic};
 use minicode_protocol::notifications::NotificationsTopic;
 use minicode_protocol::organization::PinsTopic;
 use minicode_protocol::presentation::PresentationIntents;
+use minicode_protocol::remote_agents::RemoteAgentsActiveTopic;
 use minicode_protocol::session_notes::SessionNotesChangedTopic;
 use minicode_protocol::sessions::{HostSession, SessionTopic, SessionsListTopic};
 use minicode_protocol::terminals::{TerminalTopic, TerminalsTopic};
@@ -260,7 +261,7 @@ fn params(method: &str, ids: &Ids) -> Value {
         "jobs.files.get" => json!({ "jobId": ids.job, "path": "probe.txt", "offset": 0 }),
         "jobs.started" => json!({ "jobId": ids.job, "pid": 1, "startedAt": "t0" }),
         "jobs.finished" => json!({ "jobId": ids.job, "outcome": { "kind": "exited", "code": 0 } }),
-        "jobs.list" => json!({}),
+        "jobs.list" | "remoteAgents.list" => json!({}),
         other => panic!("{other} needs a row in ownership/probes.rs's params"),
     }
 }
@@ -335,6 +336,7 @@ async fn topic(client: &TestClient, name: &str, ids: &Ids) -> Value {
         }
         "sessions.list" => opened::<SessionsListTopic>(client, project).await,
         "agents.active" => opened::<AgentsActive>(client, json!({})).await,
+        "remoteAgents.active" => opened::<RemoteAgentsActiveTopic>(client, json!({})).await,
         "jobs.active" => opened::<JobsActiveTopic>(client, json!({})).await,
         "jobs.follow" => opened::<JobsFollowTopic>(client, json!({ "jobId": ids.job })).await,
         "jobs.log" => {

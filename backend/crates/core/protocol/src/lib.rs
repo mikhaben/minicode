@@ -32,6 +32,7 @@ pub mod providers;
 pub mod push;
 pub mod relay;
 pub mod remote;
+pub mod remote_agents;
 pub mod schema;
 pub mod search;
 pub mod session_notes;

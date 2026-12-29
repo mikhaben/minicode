@@ -28,6 +28,25 @@ impl AgentService {
         input: &Map<String, Value>,
         request_id: &str,
     ) -> Result<Value, AgentFailure> {
+        if let Some(remote) = &self.remote_children {
+            let id = text(input, "sessionId");
+            let caller = Self::caller_of(grant);
+            if remote
+                .is_remote_child(&caller, &id)
+                .await
+                .map_err(from_backend)?
+            {
+                let body = actions::prompt(input.get("prompt"))?;
+                let cmd = format!("send:{}:{request_id}", grant.session_id);
+                if let Some(result) = remote
+                    .send(&caller, &id, &cmd, &body, true)
+                    .await
+                    .map_err(from_backend)?
+                {
+                    return Ok(result);
+                }
+            }
+        }
         let target = self.target(grant, input).await?;
         let session = &target.session;
         if session.id == grant.session_id {

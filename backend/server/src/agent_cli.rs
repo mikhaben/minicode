@@ -466,7 +466,7 @@ async fn send(
         Ok(Err(error)) => return Err(unreachable(error.to_string())),
         Ok(Ok(client)) => client,
     };
-    let patience = patience(&action);
+    let patience = patience_for(&action, &input);
     let params = AgentCallParams {
         action,
         input,
@@ -553,6 +553,13 @@ pub fn patience(action: &str) -> Duration {
         "worktrees.create" | "worktrees.remove" => WORKTREE_READ,
         _ => READ,
     }
+}
+
+pub fn patience_for(action: &str, input: &Map<String, Value>) -> Duration {
+    if action == "sessions.start" && input.contains_key("on") {
+        return WORKTREE_READ;
+    }
+    patience(action)
 }
 
 fn is_agent_call(text: &str) -> bool {

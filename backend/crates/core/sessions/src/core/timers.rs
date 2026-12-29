@@ -1,7 +1,12 @@
 use super::*;
 
 pub(super) fn is_leaf(value: &minicode_protocol::sessions::HostSession) -> bool {
-    value.session.parent_session_id.is_some()
+    let remote_child = value
+        .attributes
+        .get("module:remote-agents")
+        .and_then(|attrs| attrs.get("remote_child"))
+        == Some(&minicode_protocol::sessions::AttrValue::Bool(true));
+    (value.session.parent_session_id.is_some() || remote_child)
         && !matches!(
             value.agent_mode,
             Some(AgentModeSetting::Orchestrate | AgentModeSetting::Operator)

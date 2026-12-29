@@ -60,6 +60,42 @@ impl AgentService {
             ));
         }
         let wake = (addressed && !passive) || kind != Coordination::Finding;
+        if let (Some(id), Some(remote)) = (named.as_deref(), self.remote_children.as_ref()) {
+            let caller = Self::caller_of(grant);
+            if remote
+                .is_remote_child(&caller, id)
+                .await
+                .map_err(from_backend)?
+            {
+                if matches!(
+                    action,
+                    AgentAction::SessionsAsk | AgentAction::SessionsAnswer
+                ) {
+                    return Err(AgentFailure::new(
+                        AgentErrorCode::Unsupported,
+                        "sessions ask and sessions answer are not supported for a remote child; \
+                         use sessions send --to <id> --prompt <text>",
+                    )
+                    .with_data(json!({ "reason": "remote_child_use_send" })));
+                }
+                if force {
+                    let stop_cmd = format!("stop:{}:{request}", grant.session_id);
+                    let _ = remote
+                        .stop(&caller, id, &stop_cmd)
+                        .await
+                        .map_err(from_backend)?;
+                }
+                let steer = !queued && !force;
+                let send_cmd = format!("send:{}:{request}", grant.session_id);
+                if let Some(result) = remote
+                    .send(&caller, id, &send_cmd, &body, steer)
+                    .await
+                    .map_err(from_backend)?
+                {
+                    return Ok(result);
+                }
+            }
+        }
         let mut child = None;
         if let Some(id) = &named {
             let mut target_input = Map::new();

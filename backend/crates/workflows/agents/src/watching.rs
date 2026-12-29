@@ -6,6 +6,9 @@ use tokio::sync::broadcast::Receiver;
 use tokio::sync::{Mutex, watch};
 use tokio_util::sync::CancellationToken;
 
+use std::sync::Arc;
+
+use crate::RemoteChildrenDb;
 use crate::failures::Failures;
 use crate::store::AgentStore;
 use crate::{Changes, changes};
@@ -83,6 +86,7 @@ impl State {
 pub(crate) struct Watching {
     state: Mutex<State>,
     events: Mutex<Receiver<SessionEvent>>,
+    remote: Option<Arc<dyn RemoteChildrenDb>>,
 }
 
 impl Watching {
@@ -90,6 +94,18 @@ impl Watching {
         Watching {
             state: Mutex::new(State::default()),
             events: Mutex::new(events),
+            remote: None,
+        }
+    }
+
+    pub(crate) fn with_remote(
+        events: Receiver<SessionEvent>,
+        remote: Arc<dyn RemoteChildrenDb>,
+    ) -> Watching {
+        Watching {
+            state: Mutex::new(State::default()),
+            events: Mutex::new(events),
+            remote: Some(remote),
         }
     }
 
@@ -107,7 +123,14 @@ impl Watching {
             Some(failures) => failures,
             None => SessionStore::read(store, Failures::load).await?,
         };
-        let read = read(store, id.clone(), HashMap::new(), false).await;
+        let read = read(
+            store,
+            id.clone(),
+            HashMap::new(),
+            false,
+            self.remote.clone(),
+        )
+        .await;
         let mut list = match read {
             Ok(list) => list,
             Err(error) => {
@@ -159,7 +182,7 @@ impl Watching {
                 .get(&id)
                 .map(Channel::rows)
                 .unwrap_or_default();
-            let mut list = match read(store, id.clone(), held, rows).await {
+            let mut list = match read(store, id.clone(), held, rows, self.remote.clone()).await {
                 Ok(list) => list,
                 Err(error) => {
                     warn(&id, &error);
@@ -288,13 +311,16 @@ async fn read(
     id: String,
     held: HashMap<String, Option<WatchedRow>>,
     again: bool,
+    remote: Option<Arc<dyn RemoteChildrenDb>>,
 ) -> Result<WatchedSessions, BackendError> {
-    let mut sessions = SessionStore::write(store, move |tx| Ok(AgentStore::new(tx).watching(&id)?))
-        .await
-        .map_err(BackendError::from)?;
+    let mut sessions = SessionStore::write(store, move |tx| {
+        Ok(AgentStore::with_remote(tx, remote.as_deref()).watching(&id)?)
+    })
+    .await
+    .map_err(BackendError::from)?;
     let missing: Vec<String> = sessions
         .iter()
-        .filter(|entry| again || !held.contains_key(&entry.session_id))
+        .filter(|entry| entry.remote.is_none() && (again || !held.contains_key(&entry.session_id)))
         .map(|entry| entry.session_id.clone())
         .collect();
     let mut read: HashMap<String, Result<Option<WatchedRow>, SessionError>> = if missing.is_empty()

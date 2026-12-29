@@ -5,6 +5,7 @@ import * as empty from "../fixtures/empty/settings";
 import * as stress from "../fixtures/stress/settings";
 import * as remote from "../fixtures/demo/remote";
 import type { MockContext, MockDomain } from "../state";
+import { publishJobsActive } from "./jobs";
 
 declare module "../state" {
   interface MockSlices { settings: SettingsState }
@@ -88,6 +89,9 @@ export function writeSetting(ctx: MockContext, key: SettingKey, value: Settings[
   state.revision++;
   state.invalid = state.invalid?.filter((item) => item.key !== key);
   ctx.publish("settings", () => true, { kind: "event", data: structuredClone(state), cursor: String(state.revision) });
+  if (key === "jobs.slots" || key === "jobs.acceptRemote" || key === "jobs.battery") {
+    publishJobsActive(ctx);
+  }
   return { saved: read(state, key), revision: state.revision };
 }
 

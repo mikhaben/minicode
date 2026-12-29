@@ -24,7 +24,7 @@ use crate::support::fake::Fake;
 use crate::support::sandbox::Sandbox;
 use crate::support::{FAKE, HOST};
 
-pub(super) fn run_git(dir: &Path, args: &[&str]) -> String {
+pub(crate) fn run_git(dir: &Path, args: &[&str]) -> String {
     let out = Command::new("git")
         .current_dir(dir)
         .env("GIT_AUTHOR_NAME", "Tester")
@@ -43,7 +43,7 @@ pub(super) fn run_git(dir: &Path, args: &[&str]) -> String {
     String::from_utf8_lossy(&out.stdout).into_owned()
 }
 
-pub(super) fn init_git_repo(dir: &Path) {
+pub(crate) fn init_git_repo(dir: &Path) {
     run_git(dir, &["init", "-q"]);
     fs::write(dir.join(".gitignore"), "target/\n").unwrap();
     fs::write(dir.join("hello.txt"), "hello\n").unwrap();
@@ -51,7 +51,7 @@ pub(super) fn init_git_repo(dir: &Path) {
     run_git(dir, &["commit", "-q", "-m", "initial"]);
 }
 
-pub(super) fn link_cli(dir: &Path) -> PathBuf {
+pub(crate) fn link_cli(dir: &Path) -> PathBuf {
     let cli = dir.join("minicode-cli");
     if !cli.exists() {
         std::os::unix::fs::symlink(HOST, &cli).unwrap();
@@ -59,7 +59,7 @@ pub(super) fn link_cli(dir: &Path) -> PathBuf {
     cli
 }
 
-pub(super) fn bridged_flow(
+pub(crate) fn bridged_flow(
     runner: &Daemon,
     runner_env: &str,
     scenarios: &[&str],
@@ -93,7 +93,7 @@ pub(super) fn bridged_flow(
     (tools, flow)
 }
 
-pub(super) async fn start_held_session(
+pub(crate) async fn start_held_session(
     flow: &Flow,
     client: &TestClient,
     project: &HostProject,
@@ -117,7 +117,7 @@ pub(super) async fn start_held_session(
     (session, flow.fake.starts()[start_idx].env.clone())
 }
 
-pub(super) fn agent_cli_cmd(flow: &Flow, env: &BTreeMap<String, String>, cli: &Path) -> Command {
+pub(crate) fn agent_cli_cmd(flow: &Flow, env: &BTreeMap<String, String>, cli: &Path) -> Command {
     let mut cmd = Command::new(cli);
     cmd.current_dir(&flow.project_dir)
         .env("HOME", flow.daemon.sandbox().home())
@@ -129,7 +129,7 @@ pub(super) fn agent_cli_cmd(flow: &Flow, env: &BTreeMap<String, String>, cli: &P
     cmd
 }
 
-pub(super) async fn enable_runner(runner_cli: &TestClient, slots: u32) {
+pub(crate) async fn enable_runner(runner_cli: &TestClient, slots: u32) {
     runner_cli
         .call::<SettingsSet>(SettingsSetParams {
             key: SettingKey::JobsAcceptRemote,
@@ -146,7 +146,7 @@ pub(super) async fn enable_runner(runner_cli: &TestClient, slots: u32) {
         .unwrap();
 }
 
-pub(super) async fn allow_project(origin_cli: &TestClient, project_id: &str, runner_env: &str) {
+pub(crate) async fn allow_project(origin_cli: &TestClient, project_id: &str, runner_env: &str) {
     origin_cli
         .call::<JobsProjectSet>(JobProjectSetParams {
             app: None,

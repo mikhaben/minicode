@@ -294,7 +294,7 @@
         "operator": "Every session on this machine and child ones too, newest first. Sessions at work always come on the first page, beside its settled ones."
       },
       "example": "minicode-cli sessions list --limit 10",
-      "returns": "sessions: sessionId, name, harness, model, effort, state, workState (waiting_for_input, working, paused, quota_limited, queued, waiting_for_children, waiting_for_parent, background, stopped, or idle), workReason, nextAction, pending, parentId; nextBefore when more settled sessions follow; archived true on an archived one; archivedOmitted, how many archived sessions were left out."
+      "returns": "sessions: sessionId, name, machine (for remote children), harness, model, effort, state, workState (waiting_for_input, working, paused, quota_limited, queued, waiting_for_children, waiting_for_parent, background, stopped, or idle), workReason, nextAction, pending, parentId; nextBefore when more settled sessions follow; archived true on an archived one; archivedOmitted, how many archived sessions were left out."
     },
     "sessions.get": {
       "modes": [
@@ -314,7 +314,7 @@
         "operator": "One session: its state and what it waits on."
       },
       "example": "minicode-cli sessions get --sessionId <id>",
-      "returns": "sessionId, name, harness, model, effort, state, workState, workReason, nextAction, pending human interaction, parentId, cwd, and coordination: assignment, latest attempt and material message, open questions, previous result, delivery evidence, recoverySummary and quota recovery."
+      "returns": "sessionId, name, machine (for remote children), harness, model, effort, state, workState, workReason, nextAction, pending human interaction, parentId, cwd, and coordination: assignment, latest attempt and material message, open questions, previous result, delivery evidence, recoverySummary and quota recovery."
     },
     "sessions.read": {
       "modes": [
@@ -359,6 +359,10 @@
       ],
       "effectful": true,
       "fields": {
+        "on": {
+          "description": "Run on another connected machine by name or id. Only prompt, name, harness, model, effort and modelSettings are allowed with --on.",
+          "type": "string"
+        },
         "prompt": {
           "description": "The original task. Use --prompt-file <path> for long briefs. Include the source revision and the verified readable absolute path to each original screenshot on this host.",
           "type": "string",
@@ -550,6 +554,10 @@
           "description": "Session id.",
           "type": "string",
           "required": true
+        },
+        "force": {
+          "description": "For remote children, user-only force release of unreturned worktree changes (refused for agents).",
+          "type": "boolean"
         }
       },
       "summary": "Put an idle session and the attached sessions below it away. Nobody watches them any more and they run nothing until a new message brings one back, alone, or sessions unarchive brings them all back. Refused while the user is sending one of them a message, and while any of them works (reason session_working): sessions stop each working one first, and only if your task calls for ending that work.",

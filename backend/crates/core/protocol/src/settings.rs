@@ -333,6 +333,12 @@ settings! {
     /// Whether this machine accepts remote jobs from other connected machines.
     "jobs.acceptRemote" => JobsAcceptRemote,
         jobs_accept_remote: bool = false;
+    /// Whether this machine accepts remote subagent sessions from other connected machines.
+    "agents.acceptRemote" => AgentsAcceptRemote,
+        agents_accept_remote: bool = false;
+    /// Maximum concurrent working remote subagent sessions on this machine (1 to 8).
+    "agents.remoteLimit" => AgentsRemoteLimit,
+        agents_remote_limit: u32 = 1;
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]

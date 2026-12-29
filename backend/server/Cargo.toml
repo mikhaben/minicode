@@ -58,6 +58,7 @@ minicode-harness.workspace = true
 minicode-inbox.workspace = true
 minicode-integrations.workspace = true
 minicode-jobs.workspace = true
+minicode-remote-agents.workspace = true
 minicode-kernel.workspace = true
 minicode-minibot.workspace = true
 minicode-monitor.workspace = true

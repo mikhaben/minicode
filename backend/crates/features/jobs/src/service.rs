@@ -317,7 +317,8 @@ impl JobsService {
                         Ok(
                             SettingKey::JobsSlots
                             | SettingKey::JobsBattery
-                            | SettingKey::JobsAcceptRemote,
+                            | SettingKey::JobsAcceptRemote
+                            | SettingKey::AgentsAcceptRemote,
                         )
                         | Err(broadcast::error::RecvError::Lagged(_)) => {
                             let _ = self.reload_settings().await;
@@ -353,6 +354,7 @@ impl JobsService {
                 SettingKey::JobsSlots,
                 SettingKey::JobsBattery,
                 SettingKey::JobsAcceptRemote,
+                SettingKey::AgentsAcceptRemote,
             ])
             .await?;
         let disabled_remote = {
@@ -367,6 +369,7 @@ impl JobsService {
                         live.last_battery_stop_check = None;
                     }
                     SettingChange::JobsAcceptRemote(accept) => live.accept_remote = accept,
+                    SettingChange::AgentsAcceptRemote(accept) => live.accept_agents = accept,
                     _ => {}
                 }
             }

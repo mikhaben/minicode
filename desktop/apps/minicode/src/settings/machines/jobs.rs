@@ -5,6 +5,9 @@ use minicode_connection::minicode_protocol::jobs::{
     JobsActiveParams, JobsActiveTopic, JobsProjectGet, JobsProjectSet, JobsStop,
 };
 use minicode_connection::minicode_protocol::projects::{ProjectsList, ProjectsListParams};
+use minicode_connection::minicode_protocol::remote_agents::{
+    RemoteAgentStatusParams, RemoteAgentsStatus,
+};
 use minicode_connection::minicode_protocol::settings::{
     SettingKey, SettingsSet, SettingsSetParams,
 };
@@ -58,6 +61,25 @@ impl MachinesPage {
             }
         });
         self.detail_feeds.push(task);
+    }
+
+    pub(super) fn load_remote_agents_status(&mut self, cx: &mut Context<Self>) {
+        let id = self.detail.id.clone();
+        let req = self
+            .detail
+            .request::<RemoteAgentsStatus>(RemoteAgentStatusParams { app: None }, cx);
+        self.remote_agents_load = Some(cx.spawn(async move |page, cx| {
+            let result = req.await;
+            let _ = page.update(cx, |page, cx| {
+                if page.detail.id != id {
+                    return;
+                }
+                if let Ok(status) = result {
+                    page.remote_agents_status = Some(status);
+                    cx.notify();
+                }
+            });
+        }));
     }
 
     pub(super) fn load_project_permissions(&mut self, cx: &mut Context<Self>) {
@@ -136,6 +158,67 @@ impl MachinesPage {
                     page.error = Some(error.to_string());
                 } else {
                     page.error = None;
+                }
+                cx.notify();
+            });
+        }));
+        cx.notify();
+    }
+
+    fn set_accept_agents(&mut self, accept: bool, cx: &mut Context<Self>) {
+        if self.busy {
+            return;
+        }
+        self.busy = true;
+        let request = self.detail.request::<SettingsSet>(
+            SettingsSetParams {
+                key: SettingKey::AgentsAcceptRemote,
+                value: serde_json::json!(accept),
+            },
+            cx,
+        );
+        self.work = Some(cx.spawn(async move |page, cx| {
+            let result = request.await;
+            let _ = page.update(cx, |page, cx| {
+                page.busy = false;
+                if let Err(error) = result {
+                    page.error = Some(error.to_string());
+                } else {
+                    page.error = None;
+                    if let Some(status) = &mut page.remote_agents_status {
+                        status.accept_remote = accept;
+                    }
+                    page.load_remote_agents_status(cx);
+                }
+                cx.notify();
+            });
+        }));
+        cx.notify();
+    }
+
+    pub(super) fn set_agent_limit(&mut self, limit: u32, cx: &mut Context<Self>) {
+        if self.busy {
+            return;
+        }
+        self.busy = true;
+        let request = self.detail.request::<SettingsSet>(
+            SettingsSetParams {
+                key: SettingKey::AgentsRemoteLimit,
+                value: serde_json::json!(limit),
+            },
+            cx,
+        );
+        self.work = Some(cx.spawn(async move |page, cx| {
+            let result = request.await;
+            let _ = page.update(cx, |page, cx| {
+                page.busy = false;
+                if let Err(error) = result {
+                    page.error = Some(error.to_string());
+                } else {
+                    page.error = None;
+                    if let Some(status) = &mut page.remote_agents_status {
+                        status.limit = limit;
+                    }
                 }
                 cx.notify();
             });
@@ -310,6 +393,81 @@ impl MachinesPage {
                 "machine-slot-blocked",
                 minicode_ui::NoteTone::Warn,
                 reason.clone(),
+            ));
+        }
+
+        let accept_agents = self
+            .remote_agents_status
+            .as_ref()
+            .is_some_and(|status| status.accept_remote);
+        let agent_limit = self
+            .remote_agents_status
+            .as_ref()
+            .map_or(1_u32, |status| status.limit.clamp(1, 8));
+        let active_agents = self
+            .remote_agents_status
+            .as_ref()
+            .map_or(0_u32, |status| status.active_count);
+        let weak_accept_agents = cx.weak_entity();
+        let accept_agents_toggle = Toggle::new(
+            "machine-accept-agents",
+            "Accept agents",
+            accept_agents,
+            ToggleLook::minicode(&look),
+        )
+        .disabled(self.remote_agents_status.is_none() || self.busy)
+        .on_change(crate::settings::with_switch_sound(move |on, _, cx| {
+            let _ = weak_accept_agents.update(cx, |page, cx| page.set_accept_agents(on, cx));
+        }));
+        let weak_agent_limit = cx.weak_entity();
+        let agent_limit_picker = Segmented::new(
+            "machine-agent-limit",
+            "Agent limit",
+            (1_u32..=8)
+                .map(|n| (n, n.to_string().into()))
+                .collect::<Vec<_>>(),
+            agent_limit,
+            SegmentedLook::minicode(&look),
+        )
+        .on_change(move |value, _, cx| {
+            let _ = weak_agent_limit.update(cx, |page, cx| page.set_agent_limit(*value, cx));
+        });
+        section = section
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .gap_4()
+                    .child(
+                        div()
+                            .text_step(PX_13)
+                            .font_weight(FontWeight::MEDIUM)
+                            .text_color(look.text)
+                            .child("Accept agents"),
+                    )
+                    .child(accept_agents_toggle),
+            )
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .gap_4()
+                    .child(
+                        div()
+                            .text_step(PX_13)
+                            .font_weight(FontWeight::MEDIUM)
+                            .text_color(look.text)
+                            .child(format!("Agent limit ({active_agents} active)")),
+                    )
+                    .child(div().w(px(230.)).child(agent_limit_picker)),
+            );
+        if self.selected_remote_env().is_some() {
+            section = section.child(minicode_ui::Note::new(
+                "machine-remote-agents-setup-note",
+                minicode_ui::NoteTone::Plain,
+                "Install and sign in to harnesses on this machine yourself. Minicode copies no login, skill or setting; a remote child uses this machine's own.",
             ));
         }
 

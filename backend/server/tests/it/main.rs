@@ -31,6 +31,7 @@ mod protocol;
 mod providers;
 mod pty;
 mod remote;
+mod remote_agents;
 mod sessions;
 mod settings;
 mod storage;

@@ -8016,6 +8016,12 @@ export type SettingChange = ({
 } | {
   "key": "jobs.acceptRemote";
   "value": boolean;
+} | {
+  "key": "agents.acceptRemote";
+  "value": boolean;
+} | {
+  "key": "agents.remoteLimit";
+  "value": number;
 });
 
 /**
@@ -8109,7 +8115,7 @@ export type SettingKey = (("worktrees.branchNamingMode" | "worktrees.branchPrefi
  * Whether a machine this daemon reconnects to gets this build when it is strictly newer than
  * the machine's, by release version and then commit time.
  */
-"machines.updateMode" | "jobs.slots" | "jobs.battery" | "jobs.acceptRemote");
+"machines.updateMode" | "jobs.slots" | "jobs.battery" | "jobs.acceptRemote" | "agents.acceptRemote" | "agents.remoteLimit");
 
 /**
  * A setting of a session's next turn.
@@ -8193,6 +8199,8 @@ export type Settings = {
   "jobs.slots"?: (number | null);
   "jobs.battery"?: JobsBatteryPolicy;
   "jobs.acceptRemote"?: boolean;
+  "agents.acceptRemote"?: boolean;
+  "agents.remoteLimit"?: number;
   /**
    * Binary paths that replace lookup, per harness.
    */
@@ -8450,6 +8458,12 @@ export type SettingsSetParams = ({
 } | {
   "key": "jobs.acceptRemote";
   "value": boolean;
+} | {
+  "key": "agents.acceptRemote";
+  "value": boolean;
+} | {
+  "key": "agents.remoteLimit";
+  "value": number;
 });
 
 export type SettingsSetResult = {
@@ -9815,8 +9829,226 @@ export type WatchedRow = {
   "title": string;
 };
 
+export type RemoteAgentActiveChild = {
+  "childId": string;
+  "sessionId": string;
+  "title": string;
+};
+
+export type RemoteAgentActiveParams = {
+  "app"?: (AppId | null);
+};
+
+export type RemoteAgentArchiveParams = {
+  "app"?: (AppId | null);
+  "callerIsUser"?: boolean;
+  "childId": string;
+  "force"?: boolean;
+};
+
+export type RemoteAgentArchiveResult = {
+  "archived": boolean;
+  "checkoutReleased": boolean;
+  "keptReason"?: (string | null);
+};
+
+export type RemoteAgentBundleGetParams = {
+  "app"?: (AppId | null);
+  "childId": string;
+  "limit"?: (number | null);
+  "offset": number;
+  "turnId": string;
+};
+
+export type RemoteAgentBundleGetResult = {
+  "dataBase64": string;
+  "eof": boolean;
+  "nextOffset": number;
+};
+
+export type RemoteAgentLink = {
+  "app": AppId;
+  "childId": string;
+  "createdAt": number;
+  "dirtyStart": boolean;
+  "harness": HarnessId;
+  "lastObservedTurn"?: (string | null);
+  "lastReturnedCommit"?: (string | null);
+  "lastSeenAt"?: (number | null);
+  "machineName": string;
+  "model": string;
+  "originEnv": string;
+  "parentSessionId": string;
+  "remoteEnv": string;
+  "remoteSessionId"?: (string | null);
+  "returnBranch"?: (string | null);
+  "startCommit": string;
+  "state": RemoteChildState;
+  "title": string;
+  "updatedAt": number;
+};
+
+export type RemoteAgentListParams = {
+  "app"?: (AppId | null);
+  "includeArchived"?: boolean;
+  "parentSessionId"?: (string | null);
+};
+
+export type RemoteAgentListResult = {
+  "children": (RemoteAgentLink)[];
+};
+
+export type RemoteAgentPreflightParams = {
+  "app"?: (AppId | null);
+  "bundleBytes"?: (number | null);
+  "harness": HarnessId;
+  "model"?: (string | null);
+  "workspaceKey": string;
+};
+
+export type RemoteAgentPreflightResult = {
+  "activeCount": number;
+  "limit": number;
+  "ok": boolean;
+  "readyHarnesses": (HarnessId)[];
+  "resolvedModel": string;
+};
+
+export type RemoteAgentPrepareParams = {
+  "app"?: (AppId | null);
+  "branchName": string;
+  "childId": string;
+  "createCommandId": string;
+  "harness": HarnessId;
+  "model": string;
+  "modelSettings"?: Record<string, string>;
+  "originEnv": string;
+  "prompt": string;
+  "repositoryKey"?: (string | null);
+  "runtimeMode": RuntimeMode;
+  "sendCommandId": string;
+  "startCommit": string;
+  "title": string;
+  "workspaceKey": string;
+};
+
+export type RemoteAgentPrepareResult = {
+  "branchName": string;
+  "projectId": string;
+  "sessionId": string;
+  "worktreeCwd": string;
+};
+
+export type RemoteAgentReturnAckParams = {
+  "app"?: (AppId | null);
+  "childId": string;
+  "commit": string;
+  "turnId": string;
+};
+
+export type RemoteAgentReturnAckResult = {
+  "ok": boolean;
+};
+
+export type RemoteAgentSnapshotParams = {
+  "app"?: (AppId | null);
+  "childId": string;
+  "have"?: (string)[];
+  "startCommit": string;
+  "turnId": string;
+};
+
+export type RemoteAgentSnapshotResult = {
+  "bundleBytes"?: (number | null);
+  "bundleSha256"?: (string | null);
+  "changedFiles"?: number;
+  "commit"?: (string | null);
+  "dirty"?: boolean;
+  "message"?: (string | null);
+  "reason"?: (string | null);
+  "status": RemoteSnapshotStatus;
+  "worktreePath"?: (string | null);
+};
+
+export type RemoteAgentSourceHaveParams = {
+  "app"?: (AppId | null);
+  "workspaceKey": string;
+};
+
+export type RemoteAgentSourceHaveResult = {
+  "commits": (string)[];
+};
+
+export type RemoteAgentSourcePutParams = {
+  "app"?: (AppId | null);
+  "childId": string;
+  "dataBase64": string;
+  "eof": boolean;
+  "offset": number;
+  "source": TransferPartMeta;
+  "workspaceKey": string;
+};
+
+export type RemoteAgentSourcePutResult = {
+  "done": boolean;
+  "nextOffset": number;
+};
+
+export type RemoteAgentStatusParams = {
+  "app"?: (AppId | null);
+};
+
+export type RemoteAgentStatusResult = {
+  "acceptRemote": boolean;
+  "activeChildren": (RemoteAgentActiveChild)[];
+  "activeCount": number;
+  "limit": number;
+  "readyHarnesses": (HarnessId)[];
+};
+
+export type RemoteAgentTurnSendParams = {
+  "app"?: (AppId | null);
+  "childId": string;
+  "commandId": string;
+  "sessionId": string;
+  "steer"?: boolean;
+  "text": string;
+};
+
+export type RemoteAgentTurnSendResult = {
+  "sessionId": string;
+  "steered": boolean;
+};
+
+export type RemoteAgentTurnStopParams = {
+  "app"?: (AppId | null);
+  "childId": string;
+  "sessionId": string;
+  "targetTurn"?: (string | null);
+};
+
+export type RemoteAgentTurnStopResult = {
+  "sessionId": string;
+  "stopped": boolean;
+};
+
+export type RemoteChildState = ("preparing" | "running" | "idle" | "waiting_for_user" | "offline" | "stopped" | "failed" | "archiving" | "archived" | "unknown");
+
+export type RemoteSnapshotStatus = ("ready" | "no_changes" | "refused" | "unknown");
+
+export type WatchedRemote = {
+  "lastSeenAt"?: (number | null);
+  "machineName": string;
+  "remoteEnvironmentId": string;
+  "remoteSessionId"?: (string | null);
+  "returnBranch"?: (string | null);
+  "state": string;
+  "title": string;
+};
+
 export type WatchedSession = {
   "relation": WatchRelation;
+  "remote"?: (WatchedRemote | null);
   /**
    * Its outcomes and attention reach the watching session as reports.
    */
@@ -10864,8 +11096,38 @@ export interface Defs {
   WakeReason: WakeReason;
   WatchRelation: WatchRelation;
   WatchedRow: WatchedRow;
+  WatchedRemote: WatchedRemote;
   WatchedSession: WatchedSession;
   WatchedSessions: WatchedSessions;
+  RemoteAgentActiveChild: RemoteAgentActiveChild;
+  RemoteAgentActiveParams: RemoteAgentActiveParams;
+  RemoteAgentArchiveParams: RemoteAgentArchiveParams;
+  RemoteAgentArchiveResult: RemoteAgentArchiveResult;
+  RemoteAgentBundleGetParams: RemoteAgentBundleGetParams;
+  RemoteAgentBundleGetResult: RemoteAgentBundleGetResult;
+  RemoteAgentLink: RemoteAgentLink;
+  RemoteAgentListParams: RemoteAgentListParams;
+  RemoteAgentListResult: RemoteAgentListResult;
+  RemoteAgentPreflightParams: RemoteAgentPreflightParams;
+  RemoteAgentPreflightResult: RemoteAgentPreflightResult;
+  RemoteAgentPrepareParams: RemoteAgentPrepareParams;
+  RemoteAgentPrepareResult: RemoteAgentPrepareResult;
+  RemoteAgentReturnAckParams: RemoteAgentReturnAckParams;
+  RemoteAgentReturnAckResult: RemoteAgentReturnAckResult;
+  RemoteAgentSnapshotParams: RemoteAgentSnapshotParams;
+  RemoteAgentSnapshotResult: RemoteAgentSnapshotResult;
+  RemoteAgentSourceHaveParams: RemoteAgentSourceHaveParams;
+  RemoteAgentSourceHaveResult: RemoteAgentSourceHaveResult;
+  RemoteAgentSourcePutParams: RemoteAgentSourcePutParams;
+  RemoteAgentSourcePutResult: RemoteAgentSourcePutResult;
+  RemoteAgentStatusParams: RemoteAgentStatusParams;
+  RemoteAgentStatusResult: RemoteAgentStatusResult;
+  RemoteAgentTurnSendParams: RemoteAgentTurnSendParams;
+  RemoteAgentTurnSendResult: RemoteAgentTurnSendResult;
+  RemoteAgentTurnStopParams: RemoteAgentTurnStopParams;
+  RemoteAgentTurnStopResult: RemoteAgentTurnStopResult;
+  RemoteChildState: RemoteChildState;
+  RemoteSnapshotStatus: RemoteSnapshotStatus;
   WatchedTombstone: WatchedTombstone;
   WebviewTicket: WebviewTicket;
   Welcome: Welcome;
@@ -11058,6 +11320,18 @@ export interface Methods {
   "reminders.clear": { params: RemindersClearParams; result: Acknowledged; };
   "reminders.list": { params: RemindersListParams; result: (SessionReminder)[]; };
   "reminders.set": { params: RemindersSetParams; result: Acknowledged; };
+  "remoteAgents.archive": { params: RemoteAgentArchiveParams; result: RemoteAgentArchiveResult; };
+  "remoteAgents.bundle.get": { params: RemoteAgentBundleGetParams; result: RemoteAgentBundleGetResult; };
+  "remoteAgents.list": { params: RemoteAgentListParams; result: RemoteAgentListResult; };
+  "remoteAgents.preflight": { params: RemoteAgentPreflightParams; result: RemoteAgentPreflightResult; };
+  "remoteAgents.prepare": { params: RemoteAgentPrepareParams; result: RemoteAgentPrepareResult; };
+  "remoteAgents.return.ack": { params: RemoteAgentReturnAckParams; result: RemoteAgentReturnAckResult; };
+  "remoteAgents.snapshot": { params: RemoteAgentSnapshotParams; result: RemoteAgentSnapshotResult; };
+  "remoteAgents.source.have": { params: RemoteAgentSourceHaveParams; result: RemoteAgentSourceHaveResult; };
+  "remoteAgents.source.put": { params: RemoteAgentSourcePutParams; result: RemoteAgentSourcePutResult; };
+  "remoteAgents.status": { params: RemoteAgentStatusParams; result: RemoteAgentStatusResult; };
+  "remoteAgents.turn.send": { params: RemoteAgentTurnSendParams; result: RemoteAgentTurnSendResult; };
+  "remoteAgents.turn.stop": { params: RemoteAgentTurnStopParams; result: RemoteAgentTurnStopResult; };
   "search.project": { params: SearchParams; result: SearchState; };
   "sessionNotes.dismiss": { params: SessionNoteIdParams; result: SessionNote; };
   "sessionNotes.list": { params: SessionNotesParams; result: SessionNotesView; };
@@ -11151,6 +11425,7 @@ export interface Topics {
   "pins": { params: PinsTopicParams; snapshot: PinsView; event: PinsView; kind: "value"; };
   "presentation.intents": { params: PresentationIntentsParams; snapshot: PresentationIntentsSnapshot; event: PresentationIntent; kind: "stream"; };
   "projects": { params: ProjectsTopicParams; snapshot: (HostProject)[]; event: (HostProject)[]; kind: "value"; };
+  "remoteAgents.active": { params: RemoteAgentActiveParams; snapshot: RemoteAgentListResult; event: RemoteAgentListResult; kind: "value"; };
   "search": { params: SearchRef; snapshot: SearchState; event: SearchState; kind: "value"; };
   "session": { params: SessionTopicParams; snapshot: SessionSync; event: SessionSync; kind: "delta"; };
   "sessionNotes.changed": { params: SessionNotesParams; snapshot: SessionNotesView; event: SessionNotesView; kind: "value"; };
@@ -11965,6 +12240,18 @@ export const METHOD_ATTRS = {
     "remote": false,
     "webview": true
   },
+  "remoteAgents.archive": { "command": false, "remote": false, "webview": false },
+  "remoteAgents.bundle.get": { "command": false, "remote": false, "webview": false },
+  "remoteAgents.list": { "command": false, "remote": true, "webview": true },
+  "remoteAgents.preflight": { "command": false, "remote": false, "webview": false },
+  "remoteAgents.prepare": { "command": false, "remote": false, "webview": false },
+  "remoteAgents.return.ack": { "command": false, "remote": false, "webview": false },
+  "remoteAgents.snapshot": { "command": false, "remote": false, "webview": false },
+  "remoteAgents.source.have": { "command": false, "remote": false, "webview": false },
+  "remoteAgents.source.put": { "command": false, "remote": false, "webview": false },
+  "remoteAgents.status": { "command": false, "remote": true, "webview": true },
+  "remoteAgents.turn.send": { "command": false, "remote": false, "webview": false },
+  "remoteAgents.turn.stop": { "command": false, "remote": false, "webview": false },
   "search.project": {
     "command": false,
     "remote": true,
@@ -12414,6 +12701,11 @@ export const TOPIC_ATTRS = {
     "remote": true
   },
   "projects": {
+    "kind": "value",
+    "webview": true,
+    "remote": true
+  },
+  "remoteAgents.active": {
     "kind": "value",
     "webview": true,
     "remote": true

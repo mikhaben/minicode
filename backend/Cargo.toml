@@ -126,6 +126,7 @@ minicode-plugins = { path = "crates/features/plugins" }
 minicode-protocol = { path = "crates/core/protocol" }
 minicode-push = { path = "crates/features/push" }
 minicode-remote = { path = "crates/features/remote" }
+minicode-remote-agents = { path = "crates/workflows/remote-agents" }
 minicode-runtime = { path = "crates/core/runtime" }
 minicode-sessions = { path = "crates/core/sessions" }
 minicode-terminal = { path = "crates/features/terminal" }

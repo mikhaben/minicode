@@ -8,7 +8,7 @@ use minicode_agents::machines::{
     MachineProblemInput, build_problems, filter_jobs_for_session, ssh_command, value_or_unknown,
 };
 use minicode_agents::{AgentCaller, AgentMachines};
-use minicode_client::{RawStep, RawSubscribe};
+use minicode_client::{RawRequest, RawStep, RawSubscribe};
 use minicode_jobs::JobsService;
 use minicode_kernel::Clock;
 use minicode_kernel::error::{BackendError, ErrorCode};
@@ -17,8 +17,10 @@ use minicode_protocol::backend::{BackendStatus, BackendStatusTopic, MachineStora
 use minicode_protocol::jobs::{Job, JobBatteryState, JobRole, JobsActiveState, JobsActiveTopic};
 use minicode_protocol::monitor::{MachineStats, MonitorStatsTopic};
 use minicode_protocol::remote::{Machine, MachineConnection};
-use minicode_protocol::{AppId, Topic};
+use minicode_protocol::remote_agents::{RemoteAgentStatusResult, RemoteAgentsStatus};
+use minicode_protocol::{AppId, Method, Topic};
 use minicode_remote::setup::{ConnectedLink, RemoteService};
+use minicode_remote_agents::RemoteAgentsService;
 use minicode_runtime::WorkFence;
 use minicode_runtime::backend::BootInfo;
 use minicode_runtime::storage::Storage;
@@ -33,6 +35,7 @@ struct CachedStatus {
     stats: Option<MachineStats>,
     storage: Option<MachineStorage>,
     jobs: Option<JobsActiveState>,
+    remote_agents: Option<RemoteAgentStatusResult>,
     running_work: Option<u32>,
     version: Option<String>,
 }
@@ -42,6 +45,7 @@ pub(crate) struct DaemonMachines {
     monitor: Arc<MonitorModule>,
     remote: RemoteService,
     jobs: Arc<JobsService>,
+    remote_agents: Arc<RemoteAgentsService>,
     sessions: SessionsApi,
     storage: Storage,
     fence: WorkFence,
@@ -59,6 +63,7 @@ impl DaemonMachines {
         monitor: Arc<MonitorModule>,
         remote: RemoteService,
         jobs: Arc<JobsService>,
+        remote_agents: Arc<RemoteAgentsService>,
         sessions: SessionsApi,
         storage: Storage,
         fence: WorkFence,
@@ -69,6 +74,7 @@ impl DaemonMachines {
             monitor,
             remote,
             jobs,
+            remote_agents,
             sessions,
             storage,
             fence,
@@ -111,6 +117,7 @@ impl DaemonMachines {
         let stats = self.read_local_stats().await;
         let storage = self.storage.current();
         let jobs = self.jobs.active_state(caller.app).await.ok();
+        let remote_agents = self.remote_agents.local_status().await.ok();
         let running_work = self.fence.running().await.ok().map(|counts| counts.total());
         let battery = minicode_platform::power::battery();
         let allowed = self.allowed_sessions(caller).await;
@@ -170,6 +177,13 @@ impl DaemonMachines {
             },
             "runningWork": value_or_unknown(running_work),
             "jobs": value_or_unknown(jobs_view),
+            "readyHarnesses": value_or_unknown(remote_agents.as_ref().map(|s| &s.ready_harnesses)),
+            "remoteAgents": value_or_unknown(remote_agents.as_ref().map(|s| json!({
+                "acceptRemote": s.accept_remote,
+                "limit": s.limit,
+                "activeCount": s.active_count,
+                "activeChildren": s.active_children,
+            }))),
             "problems": problems,
         }))
     }
@@ -214,68 +228,95 @@ impl DaemonMachines {
             .connected_links()
             .into_iter()
             .find(|link| link.environment_id == machine.environment_id);
-        let (stats, storage, jobs, running_work, version, stale, age_ms) = if let Some(link) =
-            connected
-        {
-            let stats =
-                Self::read_remote_topic::<MachineStats>(&link, MonitorStatsTopic::NAME, json!({}))
-                    .await;
-            let backend = Self::read_remote_topic::<BackendStatus>(
-                &link,
-                BackendStatusTopic::NAME,
-                json!({}),
-            )
-            .await;
-            let jobs = Self::read_remote_topic::<JobsActiveState>(
-                &link,
-                JobsActiveTopic::NAME,
-                json!({ "app": caller.app }),
-            )
-            .await;
-            let storage = backend.as_ref().and_then(|status| status.storage);
-            let running_work = backend.as_ref().map(|status| status.running.total);
-            let version = machine.version.clone();
-            let cached = CachedStatus {
-                observed_at: now,
-                stats: stats.clone(),
-                storage,
-                jobs: jobs.clone(),
-                running_work,
-                version: version.clone(),
+        let (stats, storage, jobs, remote_agents, running_work, version, stale, age_ms) =
+            if let Some(link) = connected {
+                let stats = Self::read_remote_topic::<MachineStats>(
+                    &link,
+                    MonitorStatsTopic::NAME,
+                    json!({}),
+                )
+                .await;
+                let backend = Self::read_remote_topic::<BackendStatus>(
+                    &link,
+                    BackendStatusTopic::NAME,
+                    json!({}),
+                )
+                .await;
+                let jobs = Self::read_remote_topic::<JobsActiveState>(
+                    &link,
+                    JobsActiveTopic::NAME,
+                    json!({ "app": caller.app }),
+                )
+                .await;
+                let remote_agents = tokio::time::timeout(
+                    SAMPLE_TIMEOUT,
+                    link.client.request(RawRequest {
+                        method: RemoteAgentsStatus::NAME.to_owned(),
+                        params: json!({ "app": caller.app }),
+                        command_id: None,
+                        env: None,
+                    }),
+                )
+                .await
+                .ok()
+                .and_then(Result::ok)
+                .and_then(|val| serde_json::from_value::<RemoteAgentStatusResult>(val).ok());
+                let storage = backend.as_ref().and_then(|status| status.storage);
+                let running_work = backend.as_ref().map(|status| status.running.total);
+                let version = machine.version.clone();
+                let cached = CachedStatus {
+                    observed_at: now,
+                    stats: stats.clone(),
+                    storage,
+                    jobs: jobs.clone(),
+                    remote_agents: remote_agents.clone(),
+                    running_work,
+                    version: version.clone(),
+                };
+                self.cache
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .insert(machine.environment_id.clone(), cached);
+                (
+                    stats,
+                    storage,
+                    jobs,
+                    remote_agents,
+                    running_work,
+                    version,
+                    false,
+                    Some(0_i64),
+                )
+            } else {
+                let cached = self
+                    .cache
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .get(&machine.environment_id)
+                    .cloned();
+                match cached {
+                    Some(cached) => (
+                        cached.stats,
+                        cached.storage,
+                        cached.jobs,
+                        cached.remote_agents,
+                        cached.running_work,
+                        cached.version.or_else(|| machine.version.clone()),
+                        true,
+                        Some(now.saturating_sub(cached.observed_at)),
+                    ),
+                    None => (
+                        None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        machine.version.clone(),
+                        true,
+                        None,
+                    ),
+                }
             };
-            self.cache
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .insert(machine.environment_id.clone(), cached);
-            (
-                stats,
-                storage,
-                jobs,
-                running_work,
-                version,
-                false,
-                Some(0_i64),
-            )
-        } else {
-            let cached = self
-                .cache
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .get(&machine.environment_id)
-                .cloned();
-            match cached {
-                Some(cached) => (
-                    cached.stats,
-                    cached.storage,
-                    cached.jobs,
-                    cached.running_work,
-                    cached.version.or_else(|| machine.version.clone()),
-                    true,
-                    Some(now.saturating_sub(cached.observed_at)),
-                ),
-                None => (None, None, None, None, machine.version.clone(), true, None),
-            }
-        };
         let problems = build_problems(&MachineProblemInput {
             local: false,
             connection: machine.connection,
@@ -348,6 +389,13 @@ impl DaemonMachines {
             "battery": remote_battery,
             "runningWork": value_or_unknown(running_work),
             "jobs": value_or_unknown(jobs_view),
+            "readyHarnesses": value_or_unknown(remote_agents.as_ref().map(|s| &s.ready_harnesses)),
+            "remoteAgents": value_or_unknown(remote_agents.as_ref().map(|s| json!({
+                "acceptRemote": s.accept_remote,
+                "limit": s.limit,
+                "activeCount": s.active_count,
+                "activeChildren": s.active_children,
+            }))),
             "problems": problems,
         }))
     }

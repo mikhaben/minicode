@@ -2,7 +2,7 @@ mod reconnect;
 mod recovery;
 mod remote;
 mod run;
-mod two_daemon;
+pub(crate) mod two_daemon;
 mod two_daemon_faults;
 
 use minicode_client::Step;

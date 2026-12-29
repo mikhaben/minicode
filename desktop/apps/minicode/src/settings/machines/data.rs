@@ -88,6 +88,8 @@ impl MachinesPage {
         self.description = None;
         self.status = None;
         self.jobs_state = None;
+        self.remote_agents_status = None;
+        self.remote_agents_load = None;
         self.stats = None;
         self.monitor_received = false;
         self.cpu_samples.clear();
@@ -181,6 +183,7 @@ impl MachinesPage {
             cx,
         );
         self.watch_jobs_active(cx);
+        self.load_remote_agents_status(cx);
         self.load_project_permissions(cx);
         cx.notify();
     }

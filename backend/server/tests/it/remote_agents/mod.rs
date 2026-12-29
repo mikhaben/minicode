@@ -1,0 +1,334 @@
+mod changes;
+mod follow;
+
+use std::fs;
+use std::time::Duration;
+
+use minicode_protocol::remote_agents::{
+    RemoteAgentListParams, RemoteAgentStatusParams, RemoteAgentsList, RemoteAgentsStatus,
+    RemoteChildState,
+};
+use minicode_protocol::settings::{SettingKey, SettingsSet, SettingsSetParams};
+use serde_json::{Value, json};
+
+use crate::flow::agents::{HELD_TURNS, release};
+use crate::jobs::two_daemon::{
+    agent_cli_cmd, allow_project, bridged_flow, link_cli, start_held_session,
+};
+use crate::remote::gateway::until_connected;
+use crate::support::daemon::{Daemon, TestClient};
+use crate::support::fake::Fake;
+
+pub(super) fn release_daemon(daemon: &Daemon, point: &str) {
+    let pause = daemon.sandbox().root().join("pause");
+    let _ = fs::create_dir_all(&pause);
+    fs::write(pause.join(format!("{point}.release")), b"").unwrap();
+}
+
+pub(super) fn find_remote_checkout(runner: &Daemon) -> std::path::PathBuf {
+    let root = runner.data_dir().join("agents").join("checkouts");
+    for key_entry in fs::read_dir(&root).unwrap().flatten() {
+        if key_entry.path().is_dir() {
+            for slot_entry in fs::read_dir(key_entry.path()).unwrap().flatten() {
+                if slot_entry.path().is_dir() {
+                    return slot_entry.path();
+                }
+            }
+        }
+    }
+    panic!("no remote agent checkout found under {}", root.display());
+}
+
+pub(super) async fn enable_remote_agents(runner_cli: &TestClient, limit: u32) {
+    runner_cli
+        .call::<SettingsSet>(SettingsSetParams {
+            key: SettingKey::AgentsAcceptRemote,
+            value: json!(true),
+        })
+        .await
+        .unwrap();
+    runner_cli
+        .call::<SettingsSet>(SettingsSetParams {
+            key: SettingKey::AgentsRemoteLimit,
+            value: json!(limit),
+        })
+        .await
+        .unwrap();
+}
+
+pub(super) fn run_agent_cli_json(
+    flow: &crate::flow::Flow,
+    env: &std::collections::BTreeMap<String, String>,
+    args: &[&str],
+) -> (bool, Value, String) {
+    let cli = link_cli(flow.daemon.sandbox().root());
+    let out = agent_cli_cmd(flow, env, &cli).args(args).output().unwrap();
+    let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
+    let stderr = String::from_utf8_lossy(&out.stderr).into_owned();
+    let parsed = serde_json::from_str::<Value>(&stdout).unwrap_or(Value::Null);
+    (out.status.success(), parsed, stderr)
+}
+
+pub(super) async fn wait_for_link_state(
+    origin_cli: &TestClient,
+    child_id: &str,
+    want: impl Fn(RemoteChildState) -> bool,
+) -> minicode_protocol::remote_agents::RemoteAgentLink {
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(15);
+    loop {
+        let listed = origin_cli
+            .call::<RemoteAgentsList>(RemoteAgentListParams {
+                app: None,
+                parent_session_id: None,
+                include_archived: true,
+            })
+            .await
+            .unwrap();
+        if let Some(link) = listed.children.into_iter().find(|c| c.child_id == child_id)
+            && want(link.state)
+        {
+            return link;
+        }
+        assert!(
+            tokio::time::Instant::now() < deadline,
+            "timed out waiting for remote child {child_id} state"
+        );
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn remote_start_refuses_disallowed_fields_consents_and_access_modes() {
+    let runner_fake = Fake::claude(&["flow/turn.jsonl"]);
+    let runner = Daemon::start(runner_fake.options());
+    let runner_cli = runner.connect().await;
+    let runner_env = runner_cli.welcome().environment_id.clone();
+
+    let (_tools, flow) = bridged_flow(
+        &runner,
+        &runner_env,
+        &["agents/operator.jsonl", "agents/operator.jsonl"],
+        &[("MINICODE_TEST_PAUSE", HELD_TURNS[0])],
+    );
+    let origin_cli = flow.daemon.connect().await;
+    until_connected(&origin_cli).await;
+    let project = flow.open_project(&origin_cli).await;
+    let (_session_id, env) = start_held_session(
+        &flow,
+        &origin_cli,
+        &project,
+        "fullAccess",
+        "create-refuse",
+        0,
+    )
+    .await;
+
+    let (ok, _, stderr) = run_agent_cli_json(
+        &flow,
+        &env,
+        &[
+            "sessions",
+            "start",
+            "--on",
+            "box",
+            "--prompt",
+            "work",
+            "--workspaceMode",
+            "worktree",
+        ],
+    );
+    assert!(!ok);
+    assert!(
+        stderr.contains("workspaceMode"),
+        "disallowed field must be named: {stderr}"
+    );
+
+    let (ok, _, stderr) = run_agent_cli_json(
+        &flow,
+        &env,
+        &["sessions", "start", "--on", "box", "--prompt", "work"],
+    );
+    assert!(!ok);
+    assert!(
+        stderr.contains("project") || stderr.contains("allow"),
+        "missing project consent must refuse: {stderr}"
+    );
+
+    allow_project(&origin_cli, &project.id, &runner_env).await;
+    runner_cli
+        .call::<SettingsSet>(SettingsSetParams {
+            key: SettingKey::JobsAcceptRemote,
+            value: json!(true),
+        })
+        .await
+        .unwrap();
+
+    let (ok, _, stderr) = run_agent_cli_json(
+        &flow,
+        &env,
+        &["sessions", "start", "--on", "box", "--prompt", "work"],
+    );
+    assert!(!ok);
+    assert!(
+        stderr.contains("Accept agents") || stderr.contains("accept remote agents"),
+        "jobs on with agents off must still refuse agents: {stderr}"
+    );
+
+    runner_cli
+        .call::<SettingsSet>(SettingsSetParams {
+            key: SettingKey::JobsAcceptRemote,
+            value: json!(false),
+        })
+        .await
+        .unwrap();
+    enable_remote_agents(&runner_cli, 1).await;
+
+    let (ok, _, stderr) = run_agent_cli_json(
+        &flow,
+        &env,
+        &[
+            "sessions",
+            "start",
+            "--on",
+            "box",
+            "--prompt",
+            "work",
+            "--harness",
+            "codex",
+        ],
+    );
+    assert!(!ok);
+    assert!(
+        stderr.contains("claude") || stderr.contains("unavailable"),
+        "unavailable harness must name ready harnesses: {stderr}"
+    );
+
+    let (ok, started, stderr) = run_agent_cli_json(
+        &flow,
+        &env,
+        &[
+            "sessions",
+            "start",
+            "--on",
+            "box",
+            "--prompt",
+            "say hello",
+            "--request-id",
+            "remote-start-once-1",
+        ],
+    );
+    assert!(ok, "agents on with jobs off must allow agents: {stderr}");
+    let child_id = started["sessionId"].as_str().unwrap().to_owned();
+    assert_eq!(started["machine"].as_str(), Some("box"));
+
+    let (ok_replay, replayed, _) = run_agent_cli_json(
+        &flow,
+        &env,
+        &[
+            "sessions",
+            "start",
+            "--on",
+            "box",
+            "--prompt",
+            "say hello",
+            "--request-id",
+            "remote-start-once-1",
+        ],
+    );
+    assert!(ok_replay);
+    assert_eq!(replayed["sessionId"].as_str(), Some(child_id.as_str()));
+
+    let done = wait_for_link_state(&origin_cli, &child_id, |s| s == RemoteChildState::Idle).await;
+    assert!(done.remote_session_id.is_some());
+    assert_eq!(
+        runner_fake.starts().len(),
+        1,
+        "replayed start must create exactly one remote session"
+    );
+
+    let status = runner_cli
+        .call::<RemoteAgentsStatus>(RemoteAgentStatusParams { app: None })
+        .await
+        .unwrap();
+    assert!(status.accept_remote);
+    assert_eq!(status.limit, 1);
+
+    let (ok_status, mstatus, stderr) =
+        run_agent_cli_json(&flow, &env, &["machines", "status", "--name", "box"]);
+    assert!(ok_status, "{stderr}");
+    assert_eq!(mstatus["remoteAgents"]["acceptRemote"], json!(true));
+    assert_eq!(mstatus["remoteAgents"]["limit"], json!(1));
+    assert!(mstatus["readyHarnesses"].is_array());
+
+    release(&flow, HELD_TURNS[0]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn remote_child_sees_uncommitted_change_and_enforces_limit_one() {
+    let runner_fake = Fake::claude(&["agents/operator.jsonl", "flow/turn.jsonl"]);
+    let mut runner_opts = runner_fake.options();
+    runner_opts
+        .env
+        .push(("MINICODE_TEST_PAUSE".to_owned(), HELD_TURNS[0].to_owned()));
+    let runner = Daemon::start(runner_opts);
+    let runner_cli = runner.connect().await;
+    let runner_env = runner_cli.welcome().environment_id.clone();
+    enable_remote_agents(&runner_cli, 1).await;
+
+    let (_tools, flow) = bridged_flow(
+        &runner,
+        &runner_env,
+        &["agents/operator.jsonl"],
+        &[("MINICODE_TEST_PAUSE", HELD_TURNS[0])],
+    );
+    let origin_cli = flow.daemon.connect().await;
+    until_connected(&origin_cli).await;
+    let project = flow.open_project(&origin_cli).await;
+    allow_project(&origin_cli, &project.id, &runner_env).await;
+
+    fs::write(flow.project_dir.join("dirty.txt"), "uncommitted-work\n").unwrap();
+
+    let (_session_id, env) =
+        start_held_session(&flow, &origin_cli, &project, "fullAccess", "create-lim", 0).await;
+
+    let (ok, first, stderr) = run_agent_cli_json(
+        &flow,
+        &env,
+        &["sessions", "start", "--on", "box", "--prompt", "first task"],
+    );
+    assert!(ok, "{stderr}");
+    let first_id = first["sessionId"].as_str().unwrap().to_owned();
+
+    let running =
+        wait_for_link_state(&origin_cli, &first_id, |s| s == RemoteChildState::Running).await;
+    assert!(running.remote_session_id.is_some());
+
+    let child_cwd = find_remote_checkout(&runner);
+    assert_eq!(
+        fs::read_to_string(child_cwd.join("dirty.txt")).unwrap(),
+        "uncommitted-work\n",
+        "remote child worktree must receive caller's uncommitted change"
+    );
+
+    let (ok_second, _, stderr_second) = run_agent_cli_json(
+        &flow,
+        &env,
+        &[
+            "sessions",
+            "start",
+            "--on",
+            "box",
+            "--prompt",
+            "second task",
+        ],
+    );
+    assert!(!ok_second);
+    assert!(
+        stderr_second.contains("limit") || stderr_second.contains(&first_id),
+        "second start at limit 1 must refuse and name running child: {stderr_second}"
+    );
+
+    release_daemon(&runner, HELD_TURNS[0]);
+    let _ = wait_for_link_state(&origin_cli, &first_id, |s| s == RemoteChildState::Idle).await;
+    release(&flow, HELD_TURNS[0]);
+}

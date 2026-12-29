@@ -139,10 +139,14 @@ impl AgentService {
         };
         let session = session.clone();
         let viewer = viewer.to_owned();
+        let remote_db = self.remote_db.clone();
         let mut detail = self
             .sessions
             .store()
-            .read(move |conn| Ok(AgentStore::new(conn).inspection(&session, &viewer)?))
+            .read(move |conn| {
+                Ok(AgentStore::with_remote(conn, remote_db.as_deref())
+                    .inspection(&session, &viewer)?)
+            })
             .await?;
         detail["recovery"]["effectiveFallbackModels"] = models;
         detail["recovery"]["accountRotationEnabled"] = json!(rotation);
@@ -246,15 +250,34 @@ impl AgentService {
         .await
         .map_err(|error| from_backend(error.into()))?;
         let total = summaries.len();
-        if input.get("archived") != Some(&Value::Bool(true)) {
+        let include_archived = input.get("archived") == Some(&Value::Bool(true));
+        if !include_archived {
             summaries.retain(|summary| !summary.archived);
         }
-        let archived_omitted = total - summaries.len();
+        let mut archived_omitted = total - summaries.len();
         let (ids, next_before) = page(summaries, before.as_ref(), limit);
         let mut sessions = Vec::with_capacity(ids.len());
         for id in ids {
             if let Ok(value) = self.session(grant.app, &id).await {
                 sessions.push(self.describe(&value, &grant.session_id).await?);
+            }
+        }
+        if before.is_none()
+            && project.is_none()
+            && let Some(remote) = &self.remote_children
+        {
+            let caller = Self::caller_of(grant);
+            let listed = remote.list(&caller, true).await.map_err(from_backend)?;
+            for item in listed {
+                let is_archived = item
+                    .get("archived")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false);
+                if is_archived && !include_archived {
+                    archived_omitted += 1;
+                    continue;
+                }
+                sessions.push(item);
             }
         }
         let mut reply = json!({ "sessions": sessions, "archivedOmitted": archived_omitted });
@@ -272,10 +295,11 @@ impl AgentService {
         let (id, project_id) = (value.session.id.clone(), value.project_id.clone());
         let read = value.clone();
         let viewer = viewer.to_owned();
+        let remote_db = self.remote_db.clone();
         let (project_cwd, created, turn, work, team) =
             SessionStore::read(self.sessions.store(), move |conn| {
                 let project = SessionStore::project(conn, &project_id)?;
-                let agents = AgentStore::new(conn);
+                let agents = AgentStore::with_remote(conn, remote_db.as_deref());
                 let created = agents.creation(&id)?;
                 let turn = agents.latest_turn(&id)?;
                 let work =

@@ -265,6 +265,11 @@ impl MachinesPage {
                         .child(self.target.clone())
                         .child(self.name.clone())
                         .child(self.port.clone())
+                        .child(minicode_ui::Note::new(
+                            "ssh-setup-harness-note",
+                            minicode_ui::NoteTone::Plain,
+                            "Install and sign in to harnesses on that machine yourself. Minicode copies no login, skill or setting; a remote child uses that machine's own.",
+                        ))
                         .children(
                             self.setup_state
                                 .as_ref()
