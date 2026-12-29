@@ -1,0 +1,134 @@
+import ExpoModulesCore
+import UIKit
+
+public final class ComposerActionModule: Module {
+  public func definition() -> ModuleDefinition {
+    Name("ComposerAction")
+
+    View(ComposerActionView.self) {
+      Events("onActionPress", "onPressStateChange")
+
+      Prop("disabled") { (view: ComposerActionView, disabled: Bool) in
+        view.setDisabled(disabled)
+      }
+
+      Prop("hitSlopTop") { (view: ComposerActionView, value: Double) in
+        view.hitSlopTop = CGFloat(value)
+      }
+
+      Prop("hitSlopRight") { (view: ComposerActionView, value: Double) in
+        view.hitSlopRight = CGFloat(value)
+      }
+
+      Prop("hitSlopBottom") { (view: ComposerActionView, value: Double) in
+        view.hitSlopBottom = CGFloat(value)
+      }
+
+      Prop("hitSlopLeft") { (view: ComposerActionView, value: Double) in
+        view.hitSlopLeft = CGFloat(value)
+      }
+    }
+  }
+}
+
+final class ComposerActionView: ExpoView {
+  let onActionPress = EventDispatcher()
+  let onPressStateChange = EventDispatcher()
+
+  var hitSlopTop: CGFloat = 0
+  var hitSlopRight: CGFloat = 0
+  var hitSlopBottom: CGFloat = 0
+  var hitSlopLeft: CGFloat = 0
+
+  private var disabled = false
+  private var pressed = false
+  private weak var activeTouch: UITouch?
+
+  required init(appContext: AppContext? = nil) {
+    super.init(appContext: appContext)
+    isUserInteractionEnabled = true
+    isMultipleTouchEnabled = false
+  }
+
+  func setDisabled(_ value: Bool) {
+    disabled = value
+    if value {
+      activeTouch = nil
+      setPressed(false)
+    }
+  }
+
+  private func expandedBounds() -> CGRect {
+    if disabled {
+      return bounds
+    }
+    return bounds.inset(by: UIEdgeInsets(
+      top: -hitSlopTop,
+      left: -hitSlopLeft,
+      bottom: -hitSlopBottom,
+      right: -hitSlopRight
+    ))
+  }
+
+  private func pressRetentionBounds() -> CGRect {
+    return expandedBounds().insetBy(dx: -20, dy: -20)
+  }
+
+  private func setPressed(_ next: Bool) {
+    guard pressed != next else { return }
+    pressed = next
+    onPressStateChange(["pressed": next])
+  }
+
+  private func dispatchOrderedPress() {
+    DispatchQueue.main.async { [weak self] in
+      guard let self, !self.disabled else { return }
+      self.onActionPress([:])
+    }
+  }
+
+  override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+    return expandedBounds().contains(point)
+  }
+
+  override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+    guard !isHidden, isUserInteractionEnabled, alpha > 0.01 else { return nil }
+    return self.point(inside: point, with: event) ? self : nil
+  }
+
+  override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+    super.touchesBegan(touches, with: event)
+    guard !disabled, activeTouch == nil, let touch = touches.first else { return }
+    activeTouch = touch
+    setPressed(true)
+  }
+
+  override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+    super.touchesMoved(touches, with: event)
+    guard let touch = activeTouch, touches.contains(touch) else { return }
+    setPressed(pressRetentionBounds().contains(touch.location(in: self)))
+  }
+
+  override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+    super.touchesCancelled(touches, with: event)
+    guard let touch = activeTouch, touches.contains(touch) else { return }
+    activeTouch = nil
+    setPressed(false)
+  }
+
+  override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+    super.touchesEnded(touches, with: event)
+    guard let touch = activeTouch, touches.contains(touch) else { return }
+    let inside = pressRetentionBounds().contains(touch.location(in: self))
+    activeTouch = nil
+    setPressed(false)
+    guard inside, !disabled else { return }
+    dispatchOrderedPress()
+  }
+
+  override func accessibilityActivate() -> Bool {
+    guard !disabled else { return false }
+    dispatchOrderedPress()
+    return true
+  }
+}

@@ -915,7 +915,7 @@ export function Composer({ editing, listed = false, onEditDone, onAccepted, shee
     </>}
     {/* Direct children rather than a Fragment: a Fragment here costs a render as the chat opens (journeys.perf J3, 573 against 572). */}
     {!answer && !fieldEdit && <AttachmentRow items={shownItems} noteCard={shownNote} onRemove={uploads.remove} onRetry={uploads.retry} onRemoveNote={() => client.setNoteCard(key, undefined)}
-      end={clearing && clearFit.fits && <ClearInput onClear={() => changeText('')} />} onRoom={clearFit.onRoom} />}
+      end={clearing && clearFit.fits && <ClearInput ordered onClear={() => changeText('')} />} onRoom={clearFit.onRoom} />}
     {!answer && !fieldEdit && <ComposerField text={shownText} attached={shownItems.length > 0 || !!shownNote} placeholder={placeholder} editable={online || queueable} mode={mode} deadlineAt={deadlineAt} selection={draft.selection} sendDisabled={disabled} attachDisabled={!available || locked} operator={operator} operatorToggled={reached.asked}
         onStop={!locked && working && mode !== 'stop' ? stop : undefined} stopDisabled={stopDisabled}
         onChangeText={changeText} onSelectionChange={onSelectionChange}

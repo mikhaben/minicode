@@ -11,8 +11,8 @@ import { FrostedPill } from './FrostedPill';
  * empties the input it belongs to and leaves the keyboard up and the focus where it is; a tap on free
  * space hides the keyboard instead. Callers show it only while their input holds text.
  */
-export function ClearInput({ onClear, style }: { onClear: () => void; style?: StyleProp<ViewStyle> }) {
-  return <FrostedPill label="Clear" accessibilityLabel="Clear" onPress={onClear} style={style} />;
+export function ClearInput({ onClear, ordered = false, style }: { onClear: () => void; ordered?: boolean; style?: StyleProp<ViewStyle> }) {
+  return <FrostedPill label="Clear" accessibilityLabel="Clear" ordered={ordered} onPress={onClear} style={style} />;
 }
 
 /**

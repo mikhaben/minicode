@@ -415,7 +415,7 @@ function NewSession({ project, machineKey, prefill, onProject, onMachine, onCrea
           <Icon name="cancel" size={font.meta} />
         </Pressable>}
         <AttachmentRow items={away ? [] : uploads.items} noteCard={away ? undefined : draft.noteCard} onRemove={uploads.remove} onRetry={uploads.retry} onRemoveNote={() => client.setNoteCard(key, undefined)}
-          end={clearing && clearFit.fits && <ClearInput onClear={() => client.edit(key, '')} />} onRoom={clearFit.onRoom} />
+          end={clearing && clearFit.fits && <ClearInput ordered onClear={() => client.edit(key, '')} />} onRoom={clearFit.onRoom} />
         <ComposerField text={away ? '' : draft.text} attached={!away && (uploads.items.length > 0 || !!draft.noteCard)} placeholder={online || returning ? 'Ask, build, / for commands' : 'Offline. Your draft stays here.'} editable={(online || returning) && !away}
           mode={!away && filled ? 'send' : 'idle'} selection={away ? { start: 0, end: 0 } : draft.selection} sendDisabled={sendDisabled} attachDisabled={!online || away} operator={operator} operatorToggled
           onChangeText={value => client.edit(key, value)} onSelectionChange={onSelectionChange} onAttach={() => { void attach(); }} onSend={() => { void create(); }} onFocusChange={setFocused} />
@@ -426,7 +426,7 @@ function NewSession({ project, machineKey, prefill, onProject, onMachine, onCrea
       </View>
       {slashing && <SlashSuggestions draftKey={key} text={draft.text} selection={draft.selection} catalog={{ machine: machineKey, projectId: project.id }} style={styles.slash} />}
       {clearing && !clearFit.fits && <View testID="new-session-clear" style={styles.clear} onLayout={event => clearFit.onWidth(event.nativeEvent.layout.width)}>
-        <ClearInput onClear={() => client.edit(key, '')} />
+        <ClearInput ordered onClear={() => client.edit(key, '')} />
       </View>}
     </KeyboardStickyView>
   </View></CommandKindsContext.Provider>;

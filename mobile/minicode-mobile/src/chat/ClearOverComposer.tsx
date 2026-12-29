@@ -17,7 +17,7 @@ export function ClearOverComposer({ composer, bubbleRow, onClear, onWidth }: {
   });
   return <Animated.View testID="composer-clear" pointerEvents="box-none" style={[styles.clear, beside]}
     onLayout={event => { setBox(event.nativeEvent.layout); onWidth(event.nativeEvent.layout.width); }}>
-    <ClearInput onClear={onClear} />
+    <ClearInput ordered onClear={onClear} />
   </Animated.View>;
 }
 
