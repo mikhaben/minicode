@@ -241,6 +241,37 @@ pub(crate) fn due_command(
     }
 }
 
+impl super::SessionCore {
+    pub(super) fn steer_or_new_turn(
+        &self,
+        command: ParsedCommand,
+        ctx: &CommandContext,
+    ) -> ParsedCommand {
+        let ParsedCommand::Steer(steer) = command else {
+            return command;
+        };
+        let idle = self
+            .state
+            .sessions
+            .get(&steer.session_id)
+            .is_some_and(|state| state.value.status != SessionStatus::Running);
+        if !idle || !ctx.user_origin || ctx.grant.is_some() || ctx.queued_message_id.is_some() {
+            return ParsedCommand::Steer(steer);
+        }
+        ParsedCommand::Send(Box::new(SessionSendParams {
+            app: steer.app,
+            session_id: steer.session_id,
+            text: steer.text,
+            attachments: steer.attachments,
+            draft_block_id: None,
+            presentation: steer.presentation,
+            refresh_title: false,
+            follow_up: Some(FollowUpBehavior::Steer),
+            undo_ms: steer.undo_ms,
+        }))
+    }
+}
+
 pub(crate) fn undo(
     current: &HostSession,
     next: &mut HostSession,

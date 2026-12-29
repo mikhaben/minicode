@@ -426,7 +426,6 @@ function hold(ctx: MockContext, session: HostSession, method: SendingMethod, par
   if (ms < 1) ctx.fail("bad_request", "invalid_params", "undoMs must be at least 1");
   checkLimit("undo_ms", UNDO_MS, ms);
   messageLimits(params);
-  if (method === "steer" && session.status !== "running") ctx.fail("conflict", "not_running", "There is no running turn to steer");
   if (method === "send" && !params.draftBlockId) {
     running(ctx, session);
     if (!params.text.trim() && !params.attachments?.length && !params.presentation?.noteCard) ctx.fail("bad_request", "empty_message", "A message needs text, an attachment or a note");
@@ -677,12 +676,13 @@ export const turnMethods = {
     if (edit) { saveSession(ctx, session); startQueued(ctx, sessionId); return receipt(getSession(ctx, sessionId), commandId!); }
     return receipt(start(ctx, session, { text: "Continue" }, commandId!), commandId!);
   },
-  "sessions.steer": (ctx, params, { commandId }) => {
+  "sessions.steer": (ctx, params, call) => {
+    const { commandId } = call;
     messageLimits(params);
     const session = getSession(ctx, params.sessionId);
+    if (session.status !== "running") return turnMethods["sessions.send"](ctx, { ...params, followUp: "steer" }, call);
     params = { ...params, attachments: attachmentOrigins(ctx, params.attachments) };
     if (params.undoMs != null) return receipt(hold(ctx, session, "steer", params, commandId!), commandId!);
-    if (session.status !== "running") ctx.fail("conflict", "not_running", "There is no running turn to steer");
     bringBack(session);
     bindSessionBlobs(ctx, (params.attachments ?? []).map(file => file.blobId), params.sessionId);
     // A steer during a switched turn waits first in the queue for the new harness (D243).

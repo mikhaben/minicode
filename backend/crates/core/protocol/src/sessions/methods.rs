@@ -513,7 +513,8 @@ pub struct SessionUndoSendParams {
 /// confirm shows as an error the turn goes on after. While a turn still runs on a harness the
 /// session has since switched from, the message goes first in the queue and that turn is stopped
 /// instead. Fails `unsupported` with reason `steer_unsupported` for a harness that takes no input
-/// mid-turn, `conflict` with `not_running` without a running turn, `bad_request` for a message that
+/// mid-turn, `conflict` with `not_running` for a caller other than the user without a running turn
+/// (a user's message then starts the next turn, as `sessions.send`), `bad_request` for a message that
 /// starts with an agent mode command, which starts a turn of its own, and `busy` with
 /// `update_reserved` or `branch_switch_in_progress` and `conflict` with `block_id_in_use` as
 /// `sessions.send` does.

@@ -5,16 +5,17 @@ use std::time::Duration;
 use minicode_agents::ledger::Ledger;
 use minicode_harness::api::Admission;
 use minicode_kernel::error::ErrorCode;
-use minicode_kernel::{ManualClock, SessionId};
+use minicode_kernel::{CommandId, ManualClock, SessionId};
 use minicode_protocol::AppId;
 use minicode_protocol::Method;
 use minicode_protocol::sessions::{
     Block, HostSession, HostSessionSummary, SessionStatus, SessionsCreate, SessionsQueue,
-    SessionsSend, SessionsUndoSend,
+    SessionsSend, SessionsSteer, SessionsUndoSend,
 };
 use minicode_protocol::settings::{FollowUpBehavior, SettingChange};
 use minicode_runtime::ReserveOutcome;
 use minicode_sessions::agents::{AgentCli, AgentEndpoint};
+use minicode_sessions::decide::CommandContext;
 use minicode_sessions::metadata::SessionPatch;
 use minicode_sessions::ports::{AfterCommit, SettledTurn, SettledTurns};
 use minicode_sessions::store::SessionStore;
@@ -325,6 +326,46 @@ async fn an_agents_archive_refused_over_a_held_message_lets_it_go() {
     assert_eq!(affected, 0);
     assert!(engine.fixture.find(&below).await.unwrap().archived);
     working.release();
+}
+
+#[tokio::test]
+async fn a_users_steer_that_finds_its_turn_ended_starts_the_next_turn_once() {
+    let harness = ScriptedHarness::new([harness_steps(), harness_steps()].concat());
+    let calls = harness.clone();
+    let engine = Engine::start(harness).await;
+    let id = engine.create("create").await;
+    let send = |text: &str| json!({ "sessionId": id, "text": text });
+    engine
+        .command(SessionsSend::NAME, "first", send("Start"))
+        .await
+        .expect("the first turn");
+    let idle = |value: &HostSession| value.status != SessionStatus::Running && !value.session.busy;
+    engine.until(&id, "the first turn ended", idle).await;
+
+    let steered = engine
+        .command(SessionsSteer::NAME, "late", send("One more thing"))
+        .await
+        .expect("the message starts a turn");
+    let again = engine
+        .command(SessionsSteer::NAME, "late", send("One more thing"))
+        .await
+        .expect("the same command answers its first receipt");
+    assert_eq!(again.revision, steered.revision);
+    let ended = engine
+        .until(&id, "the second turn ended", |value| {
+            idle(value) && users(value).len() == 2
+        })
+        .await;
+    assert_eq!(users(&ended), ["first", "late"]);
+    assert_eq!(turns(&calls.calls()), 2);
+
+    let machine = CommandContext::system(CommandId("machine".into()), AppId::MINICODE);
+    let refused = engine
+        .core()
+        .command(SessionsSteer::NAME, send("From the daemon"), machine)
+        .await
+        .expect_err("only a user's message starts a turn this way");
+    assert_eq!(refused.reason.as_deref(), Some("not_running"));
 }
 
 #[tokio::test]

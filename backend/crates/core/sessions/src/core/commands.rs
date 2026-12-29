@@ -10,7 +10,7 @@ pub(super) struct RecoveredCancel<'a> {
 impl SessionCore {
     pub(super) async fn command(
         &mut self,
-        mut command: ParsedCommand,
+        command: ParsedCommand,
         mut ctx: CommandContext,
     ) -> Result<CommandReceipt, SessionError> {
         if self.state.closing {
@@ -55,6 +55,7 @@ impl SessionCore {
             }
             (_, None) => {}
         }
+        let mut command = self.steer_or_new_turn(command, &ctx);
         if let ParsedCommand::Cancel(cancel) = &command
             && let Some(revision) = self
                 .settle_left_running(

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import type { ActiveSessions, WatchedSessions } from "@minicode/protocol";
+import type { ActiveSessions, HostSession, WatchedSessions } from "@minicode/protocol";
 import { createMockHost, createManualScheduler } from "./index";
 import { createWireValidator } from "./validate.testHelpers";
 import { domains } from "./registry";
@@ -26,6 +26,20 @@ it("does not lose user provenance, stop attribution, or turn boundaries while ex
   await host.call("sessions.cancel", { sessionId }, { commandId: "own-stop" });
   expect(entry(sessionId)?.row?.latestTurn).toMatchObject({ state: "stopped", startedAt: 0, endedAt: 25, stoppedBy: { kind: "user" }, provenance: { initiatedBy: { kind: "user" }, exchangeId: "own-turn" } });
   await expect(host.call("sessions.cancel", { sessionId }, { commandId: "stale-stop" })).rejects.toMatchObject({ wire: { code: "conflict", reason: "stale_run" } });
+});
+
+// Defect: a message sent just as the turn ends is refused with `not_running` instead of starting the next turn.
+it("starts the next turn with a user's steer once the turn it was meant for ended", async () => {
+  const { host, scheduler } = fixture();
+  const sessionId = "agent-intervention-user";
+  await host.call("sessions.send", { sessionId, text: "User request" }, { commandId: "own-turn" });
+  await host.call("sessions.cancel", { sessionId }, { commandId: "own-stop" });
+  await host.call("sessions.steer", { sessionId, text: "One more thing" }, { commandId: "late-steer" });
+  let value: HostSession | undefined;
+  host.subscribe("session", { sessionId }, { snapshot(sync) { if (sync.kind === "snapshot") value = sync.value; }, event() {} });
+  scheduler.advance(0);
+  expect(value?.status).toBe("running");
+  expect(value?.session.blocks.filter(block => block.role === "user").at(-1)).toMatchObject({ id: "late-steer", text: "One more thing" });
 });
 
 it("does not mutate a parent's initiator when the user steers into its running child", async () => {
