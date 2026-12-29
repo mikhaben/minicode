@@ -186,7 +186,11 @@ impl RemoteAgentsService {
             .storage
             .current()
             .map(|s| s.available_bytes)
-            .or_else(|| minicode_platform::disk_usage(&self.data_dir).ok().map(|(_, a)| a));
+            .or_else(|| {
+                minicode_platform::disk_usage(&self.data_dir)
+                    .ok()
+                    .map(|(_, a)| a)
+            });
         let min_free = REMOTE_DISK_MIN_FREE_BYTES.saturating_add(needed);
         if let Some(free) = free
             && free < min_free

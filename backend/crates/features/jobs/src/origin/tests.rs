@@ -608,7 +608,15 @@ async fn runner_reported_lost_retries_ack_until_runner_acknowledges() {
         message: "runner daemon restarted".to_owned(),
     };
     let first = service
-        .finish_origin_ended(&job, "env-runner", lost.clone(), Vec::new(), Vec::new(), false, true)
+        .finish_origin_ended(
+            &job,
+            "env-runner",
+            lost.clone(),
+            Vec::new(),
+            Vec::new(),
+            false,
+            true,
+        )
         .await;
     assert!(first.is_err(), "first ack fails transiently");
     assert_eq!(ack_calls.load(Ordering::SeqCst), 1);

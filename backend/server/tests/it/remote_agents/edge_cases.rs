@@ -1,7 +1,7 @@
 use std::fs;
 use std::time::Duration;
 
-use minicode_client::RawRequest;
+use minicode_client::{RawRequest, Step};
 use minicode_protocol::Method;
 use minicode_protocol::remote::{
     MachineIdParams, MachinesConnect, MachinesDisconnect, MachinesRemove,
@@ -22,9 +22,12 @@ use super::{
 use crate::flow::agents::{HELD_TURNS, release};
 use crate::jobs::two_daemon::{allow_project, bridged_flow, run_git, start_held_session};
 use crate::remote::gateway::until_connected;
-use crate::support::client::Step;
 use crate::support::daemon::Daemon;
 use crate::support::fake::Fake;
+
+async fn settle_monitor_ticks(ms: u64) {
+    tokio::time::sleep(Duration::from_millis(ms)).await;
+}
 
 #[tokio::test(flavor = "multi_thread")]
 async fn refused_archive_ends_then_user_discard_releases_slot() {
@@ -202,7 +205,7 @@ async fn runner_direct_edit_archived_while_origin_offline_keeps_checkout() {
                     "sessionId": sid,
                     "archived": true
                 }),
-                command_id: Some(format!("runner-arch-{idx}")),
+                command_id: Some(minicode_kernel::CommandId(format!("runner-arch-{idx}"))),
                 env: None,
             })
             .await
@@ -331,7 +334,7 @@ async fn session_deleted_on_runner_collects_uncollected_branch_and_reports_once(
                 "projectId": runner_project_id,
                 "sessionId": remote_sid
             }),
-            command_id: Some("del-remote-session".to_owned()),
+            command_id: Some(minicode_kernel::CommandId("del-remote-session".to_owned())),
             env: None,
         })
         .await
@@ -353,7 +356,7 @@ async fn session_deleted_on_runner_collects_uncollected_branch_and_reports_once(
     );
     let first_updated_at = failed.updated_at;
 
-    tokio::time::sleep(Duration::from_millis(350)).await;
+    settle_monitor_ticks(350).await;
     let listed = origin_cli
         .call::<RemoteAgentsList>(RemoteAgentListParams {
             app: None,
@@ -486,7 +489,7 @@ async fn removed_machine_reported_once_and_refuses_sends_and_allows_archive() {
     );
     let first_updated_at = failed.updated_at;
 
-    tokio::time::sleep(Duration::from_millis(350)).await;
+    settle_monitor_ticks(350).await;
     let listed = origin_cli
         .call::<RemoteAgentsList>(RemoteAgentListParams {
             app: None,
@@ -584,7 +587,9 @@ async fn archive_during_prepare_after_lost_answer_returns_branch() {
                 "archived": true,
                 "stopWorking": true
             }),
-            command_id: Some("arch-parent-during-prep".to_owned()),
+            command_id: Some(minicode_kernel::CommandId(
+                "arch-parent-during-prep".to_owned(),
+            )),
             env: None,
         })
         .await
@@ -679,7 +684,9 @@ async fn idle_child_deleted_on_runner_stays_idle_without_waking_parent() {
                 "projectId": runner_project_id,
                 "sessionId": remote_sid
             }),
-            command_id: Some("del-idle-remote-session".to_owned()),
+            command_id: Some(minicode_kernel::CommandId(
+                "del-idle-remote-session".to_owned(),
+            )),
             env: None,
         })
         .await
@@ -698,7 +705,7 @@ async fn idle_child_deleted_on_runner_stays_idle_without_waking_parent() {
     );
     let first_updated_at = noticed.updated_at;
 
-    tokio::time::sleep(Duration::from_millis(350)).await;
+    settle_monitor_ticks(350).await;
     let listed = origin_cli
         .call::<RemoteAgentsList>(RemoteAgentListParams {
             app: None,
@@ -716,7 +723,7 @@ async fn idle_child_deleted_on_runner_stays_idle_without_waking_parent() {
     assert_eq!(after.updated_at, first_updated_at);
 
     release(&flow, HELD_TURNS[0]);
-    tokio::time::sleep(Duration::from_millis(250)).await;
+    settle_monitor_ticks(250).await;
     let mut sub = origin_cli
         .subscribe::<SessionTopic>(SessionTopicParams {
             app: None,

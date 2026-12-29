@@ -309,7 +309,7 @@ async fn parent_archived_and_deleted_while_child_works_return_branches_and_free_
                 "archived": true,
                 "stopWorking": true
             }),
-            command_id: Some("archive-parent-a".to_owned()),
+            command_id: Some(minicode_kernel::CommandId("archive-parent-a".to_owned())),
             env: None,
         })
         .await
@@ -349,7 +349,7 @@ async fn parent_archived_and_deleted_while_child_works_return_branches_and_free_
                 "projectId": project.id,
                 "sessionId": parent_b
             }),
-            command_id: Some("delete-parent-b".to_owned()),
+            command_id: Some(minicode_kernel::CommandId("delete-parent-b".to_owned())),
             env: None,
         })
         .await

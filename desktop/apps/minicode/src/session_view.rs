@@ -460,6 +460,9 @@ impl SessionView {
         let entity_id = cx.entity_id();
         crate::overview::changes::retain(row_id.clone(), entity_id, cx);
         Self {
+            agent_feeds: agents::AgentFeeds::follow(&machine, &key.session_id, cx),
+            session_jobs: jobs_line::SessionJobs::follow(&machine, &key.session_id, cx),
+            empty_project: projects::EmptyProject::new(&machine, cx),
             key,
             row_id,
             machine,
@@ -528,12 +531,9 @@ impl SessionView {
             overview_open: false,
             artifacts: Vec::new(),
             artifacts_latest: 0,
-            agent_feeds: agents::AgentFeeds::follow(&machine, &key.session_id, cx),
-            session_jobs: jobs_line::SessionJobs::follow(&machine, &key.session_id, cx),
             _artifacts: artifacts,
             automations,
             file_menu: None,
-            empty_project: projects::EmptyProject::new(&machine, cx),
             _checkpoint_refresh: checkpoint_refresh,
             checkpoint_read: None,
         }

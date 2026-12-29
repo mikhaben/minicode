@@ -120,7 +120,7 @@ test('Jobs page navigates to JobDetail and back, grows running log, routes via p
 
   let logVersion = 0;
   const activeListeners = new Set<(next: JobsActiveState) => void>();
-  const pairedCalls: Array<{ method: string; params: unknown; env?: string }> = [];
+  const pairedCalls: { method: string; params: unknown; env?: string }[] = [];
 
   const wrapped = Object.assign(Object.create(base) as HostDataSource, {
     subscribe: ((topic, params, handlers, options) => {
@@ -156,11 +156,16 @@ test('Jobs page navigates to JobDetail and back, grows running log, routes via p
         return { job: found ?? endedRemote, filesDir: null, fileWarnings: [] } as never;
       }
       if (method === 'jobs.log.read') {
-        logVersion += 1;
+        const jobId = (params as { jobId: string }).jobId;
+        if (jobId === remoteRunning.id) {
+          logVersion += 1;
+        }
         const text =
-          logVersion === 1
-            ? 'step 1 building...\n'
-            : 'step 1 building...\nstep 2 linked!\n';
+          jobId !== remoteRunning.id
+            ? 'finished output\n'
+            : logVersion === 1
+              ? 'step 1 building...\n'
+              : 'step 1 building...\nstep 2 linked!\n';
         return {
           text,
           droppedBefore: 0,
@@ -228,7 +233,7 @@ test('Jobs page navigates to JobDetail and back, grows running log, routes via p
     jest.advanceTimersByTime(2000);
     await Promise.resolve();
   });
-  expect(screen.getByTestId('job-log-output')).toHaveTextContent('step 2 linked!');
+  expect(screen.getByTestId('job-log-output')).toHaveTextContent(/step 2 linked!/);
   expect(screen.getByRole('button', { name: 'Stop' })).toBeOnTheScreen();
 
   await fireEvent.press(screen.getByRole('button', { name: 'Stop' }));

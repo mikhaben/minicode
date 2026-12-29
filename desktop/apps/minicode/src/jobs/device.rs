@@ -127,13 +127,11 @@ impl DevicePreview {
                     return;
                 }
 
-                let active_fut = cx.update(|cx| {
-                    machine.request::<DevicesActive>(DeviceActiveParams { app: None }, cx)
-                });
-                let active_res = match active_fut {
-                    Ok(fut) => fut.await,
-                    Err(_) => return,
-                };
+                let active_res = cx
+                    .update(|cx| {
+                        machine.request::<DevicesActive>(DeviceActiveParams { app: None }, cx)
+                    })
+                    .await;
                 let handles_to_capture: Vec<String> =
                     match view.update(cx, |view, cx| match active_res {
                         Ok(res) => {
@@ -167,20 +165,18 @@ impl DevicePreview {
                         });
                         return;
                     }
-                    let shot_fut = cx.update(|cx| {
-                        machine.request::<DevicesAction>(
-                            DeviceActionParams {
-                                app: None,
-                                device: handle.clone(),
-                                action: DeviceActionKind::Screenshot,
-                            },
-                            cx,
-                        )
-                    });
-                    let shot_res = match shot_fut {
-                        Ok(fut) => fut.await,
-                        Err(_) => return,
-                    };
+                    let shot_res = cx
+                        .update(|cx| {
+                            machine.request::<DevicesAction>(
+                                DeviceActionParams {
+                                    app: None,
+                                    device: handle.clone(),
+                                    action: DeviceActionKind::Screenshot,
+                                },
+                                cx,
+                            )
+                        })
+                        .await;
                     match shot_res {
                         Ok(res) => {
                             if let Some(b64) = res.png_base64 {

@@ -129,6 +129,8 @@ export function remoteChildStateLabel(state: RemoteChildState): string {
       return "Waiting for you";
     case "idle":
       return "Idle";
+    case "offline":
+      return "Offline";
     case "stopped":
       return "Stopped";
     case "failed":

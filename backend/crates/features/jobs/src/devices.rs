@@ -283,7 +283,7 @@ impl JobsService {
     }
 
     async fn list_local_devices(&self) -> Result<DeviceListResult, BackendError> {
-        let env = self.device_tool_env().await;
+        let env = self.device_tool_env().await?;
         let devices = simctl_list_available(&env).await?;
         let active = self
             .devices

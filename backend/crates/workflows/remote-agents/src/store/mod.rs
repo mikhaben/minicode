@@ -818,7 +818,16 @@ fn decode_link(row: &Row<'_>) -> rusqlite::Result<LinkRecord> {
     let mode_str: String = row.get(17)?;
     let state_raw: String = row.get(29)?;
     let app = app_str.parse::<AppId>().unwrap_or(AppId::MINICODE);
-    let harness = harness_str.parse().unwrap_or_else(|_| HarnessId::new("claude"));
+    let harness = harness_str.parse::<HarnessId>().map_err(|err| {
+        rusqlite::Error::FromSqlConversionFailure(
+            14,
+            rusqlite::types::Type::Text,
+            Box::new(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                err.to_string(),
+            )),
+        )
+    })?;
     let model_settings = serde_json::from_str(&settings_str).unwrap_or_default();
     let runtime_mode = serde_json::from_value(serde_json::Value::String(mode_str))
         .unwrap_or(RuntimeMode::FullAccess);

@@ -4,12 +4,12 @@ use std::process::{Command, Stdio};
 use std::time::Duration;
 
 use minicode_client::Step;
-use minicode_protocol::NoParams;
 use minicode_protocol::backend::BackendStatusTopic;
+use minicode_protocol::backend::NoParams;
 use minicode_protocol::jobs::{
-    JobFinishedParams, JobGetParams, JobOutcome, JobStartedParams, JobStatus, JobStopBy,
-    JobStopParams, JobsFinished, JobsGet, JobsList, JobsListParams, JobsStarted, JobsStop,
-    JobsSubmit,
+    JobFinishedParams, JobFollowEvent, JobFollowParams, JobGetParams, JobOutcome, JobStartedParams,
+    JobStatus, JobStopBy, JobStopParams, JobsActiveParams, JobsActiveTopic, JobsFinished,
+    JobsFollowTopic, JobsGet, JobsStarted, JobsStop, JobsSubmit,
 };
 use minicode_protocol::remote::{MachineIdParams, MachinesConnect, MachinesDisconnect};
 use minicode_protocol::settings::{SettingKey, SettingsSet, SettingsSetParams};
@@ -38,20 +38,13 @@ async fn wait_for_pause_reached(daemon: &Daemon, point: &str) {
         .root()
         .join("pause")
         .join(format!("{point}.reached"));
-    let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
-    while !marker.exists() {
-        assert!(
-            tokio::time::Instant::now() < deadline,
-            "pause point {point} was not reached"
-        );
-        tokio::time::sleep(Duration::from_millis(20)).await;
-    }
+    crate::support::pause::wait_for(&marker, true).await;
 }
 
 fn release_pause(daemon: &Daemon, point: &str) {
     let dir = daemon.sandbox().root().join("pause");
     let _ = fs::create_dir_all(&dir);
-    let _ = fs::write(dir.join(format!("{point}.go")), b"");
+    let _ = fs::write(dir.join(format!("{point}.release")), b"");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -160,6 +153,10 @@ async fn observer_wait_cannot_hold_dead_cli_slot() {
         .await
         .unwrap();
 
+    let mut active = client
+        .subscribe::<JobsActiveTopic>(JobsActiveParams { app: None })
+        .await
+        .unwrap();
     let cli = link_cli(daemon.sandbox().root());
     let mut holder = local_cli_cmd(&daemon, &cli)
         .args(["jobs", "run", "--", "/bin/sh", "-c", "sleep 20"])
@@ -168,22 +165,12 @@ async fn observer_wait_cannot_hold_dead_cli_slot() {
         .spawn()
         .unwrap();
 
-    let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
     loop {
-        let listed = client
-            .call::<JobsList>(JobsListParams {
-                app: None,
-                session_id: None,
-                include_ended: Some(false),
-                limit: Some(10),
-            })
-            .await
-            .unwrap();
-        if listed.jobs.iter().any(|j| j.status == JobStatus::Running) {
+        if let Step::Snapshot { data, .. } | Step::Event { data, .. } = active.next().await
+            && data.running.iter().any(|j| j.status == JobStatus::Running)
+        {
             break;
         }
-        assert!(tokio::time::Instant::now() < deadline);
-        tokio::time::sleep(Duration::from_millis(50)).await;
     }
 
     let mut queued_cli = local_cli_cmd(&daemon, &cli)
@@ -194,21 +181,21 @@ async fn observer_wait_cannot_hold_dead_cli_slot() {
         .unwrap();
 
     let queued_id = loop {
-        let listed = client
-            .call::<JobsList>(JobsListParams {
-                app: None,
-                session_id: None,
-                include_ended: Some(false),
-                limit: Some(10),
-            })
-            .await
-            .unwrap();
-        if let Some(q) = listed.jobs.iter().find(|j| j.status == JobStatus::Queued) {
+        if let Step::Snapshot { data, .. } | Step::Event { data, .. } = active.next().await
+            && let Some(q) = data.queued.iter().find(|j| j.status == JobStatus::Queued)
+        {
             break q.id.clone();
         }
-        assert!(tokio::time::Instant::now() < deadline);
-        tokio::time::sleep(Duration::from_millis(50)).await;
     };
+
+    let mut follow = client
+        .subscribe::<JobsFollowTopic>(JobFollowParams {
+            app: None,
+            job_id: queued_id.clone(),
+        })
+        .await
+        .unwrap();
+    let _ = follow.next().await;
 
     let mut observer = local_cli_cmd(&daemon, &cli)
         .args(["jobs", "wait", &queued_id])
@@ -221,30 +208,21 @@ async fn observer_wait_cannot_hold_dead_cli_slot() {
     let _ = queued_cli.kill();
     let _ = queued_cli.wait();
 
-    let end_deadline = tokio::time::Instant::now() + Duration::from_secs(10);
     loop {
-        let got = client
-            .call::<JobsGet>(JobGetParams {
-                app: None,
-                job_id: queued_id.clone(),
-            })
-            .await
-            .unwrap();
-        if got.job.status == JobStatus::Ended {
+        if let Step::Event {
+            data: JobFollowEvent::Ended { outcome },
+            ..
+        } = follow.next().await
+        {
             assert_eq!(
-                got.job.outcome,
-                Some(JobOutcome::Stopped {
+                outcome,
+                JobOutcome::Stopped {
                     by: JobStopBy::OwnerGone,
-                }),
+                },
                 "dead submitting CLI must end as OwnerGone even while jobs wait observes"
             );
             break;
         }
-        assert!(
-            tokio::time::Instant::now() < end_deadline,
-            "observer jobs wait must not keep a dead CLI's queued job alive"
-        );
-        tokio::time::sleep(Duration::from_millis(100)).await;
     }
 
     let _ = observer.wait();
@@ -258,8 +236,11 @@ async fn forwarded_sigterm_cleans_up_descendant_worker_before_reporting_exit() {
     let _client = daemon.connect().await;
     let cli = link_cli(daemon.sandbox().root());
     let pid_file = daemon.sandbox().root().join("worker.pid");
+    let pid_tmp = daemon.sandbox().root().join("worker.pid.tmp");
     let script = format!(
-        "sleep 30 & echo $! > '{}'; trap 'exit 0' TERM; wait",
+        "sleep 30 & echo $! > '{}' && mv '{}' '{}'; trap 'exit 0' TERM; wait",
+        pid_tmp.display(),
+        pid_tmp.display(),
         pid_file.display()
     );
     let mut child = local_cli_cmd(&daemon, &cli)
@@ -269,20 +250,12 @@ async fn forwarded_sigterm_cleans_up_descendant_worker_before_reporting_exit() {
         .spawn()
         .unwrap();
 
-    let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
-    let worker_pid: u32 = loop {
-        if let Ok(raw) = fs::read_to_string(&pid_file)
-            && let Ok(pid) = raw.trim().parse::<u32>()
-            && pid > 0
-        {
-            break pid;
-        }
-        assert!(
-            tokio::time::Instant::now() < deadline,
-            "worker pid file was never written"
-        );
-        tokio::time::sleep(Duration::from_millis(50)).await;
-    };
+    crate::support::pause::wait_for(&pid_file, true).await;
+    let worker_pid: u32 = fs::read_to_string(&pid_file)
+        .unwrap()
+        .trim()
+        .parse()
+        .unwrap();
 
     let cli_pid = libc::pid_t::try_from(child.id()).unwrap();
     minicode_platform::process::held::send_pid_signal(cli_pid, libc::SIGTERM);
@@ -425,32 +398,38 @@ async fn missing_staged_include_fails_fast_as_not_started() {
         .unwrap();
     until_connected(&origin_cli).await;
 
-    let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
+    let mut follow = origin_cli
+        .subscribe::<JobsFollowTopic>(JobFollowParams {
+            app: None,
+            job_id: job_id.clone(),
+        })
+        .await
+        .unwrap();
     loop {
-        let got = origin_cli
-            .call::<JobsGet>(JobGetParams {
-                app: None,
-                job_id: job_id.clone(),
-            })
-            .await
-            .unwrap();
-        if got.job.status == JobStatus::Ended {
-            match got.job.outcome {
-                Some(JobOutcome::NotStarted { message }) => {
-                    assert!(
-                        message.contains("missing") || message.contains("inc-0"),
-                        "failure must name the missing staged include: {message}"
-                    );
-                }
-                other => panic!("expected NotStarted for missing staged include, got {other:?}"),
+        match follow.next().await {
+            Step::Snapshot {
+                data: JobFollowEvent::Ended { outcome },
+                ..
             }
-            break;
+            | Step::Event {
+                data: JobFollowEvent::Ended { outcome },
+                ..
+            } => {
+                match outcome {
+                    JobOutcome::NotStarted { message } => {
+                        assert!(
+                            message.contains("missing") || message.contains("inc-0"),
+                            "failure must name the missing staged include: {message}"
+                        );
+                    }
+                    other => {
+                        panic!("expected NotStarted for missing staged include, got {other:?}")
+                    }
+                }
+                break;
+            }
+            _ => {}
         }
-        assert!(
-            tokio::time::Instant::now() < deadline,
-            "missing staged include must fail fast instead of retrying forever"
-        );
-        tokio::time::sleep(Duration::from_millis(100)).await;
     }
 
     release(&flow, HELD_TURNS[0]);
@@ -508,29 +487,43 @@ async fn detached_remote_job_propagates_unmatched_collect_warning() {
     let parsed: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
     let job_id = parsed["jobId"].as_str().unwrap().to_owned();
 
-    let deadline = tokio::time::Instant::now() + Duration::from_secs(15);
+    let mut follow = origin_cli
+        .subscribe::<JobsFollowTopic>(JobFollowParams {
+            app: None,
+            job_id: job_id.clone(),
+        })
+        .await
+        .unwrap();
     loop {
-        let got = origin_cli
-            .call::<JobsGet>(JobGetParams {
-                app: None,
-                job_id: job_id.clone(),
-            })
-            .await
-            .unwrap();
-        if got.job.status == JobStatus::Ended {
-            assert_eq!(got.job.outcome, Some(JobOutcome::Exited { code: 0 }));
-            assert!(
-                got.file_warnings
-                    .iter()
-                    .any(|w| w.contains("missing-dir/*.bin")),
-                "unmatched runner --collect pattern must propagate to origin warnings: {:?}",
-                got.file_warnings
-            );
-            break;
+        match follow.next().await {
+            Step::Snapshot {
+                data: JobFollowEvent::Ended { outcome },
+                ..
+            }
+            | Step::Event {
+                data: JobFollowEvent::Ended { outcome },
+                ..
+            } => {
+                assert_eq!(outcome, JobOutcome::Exited { code: 0 });
+                break;
+            }
+            _ => {}
         }
-        assert!(tokio::time::Instant::now() < deadline);
-        tokio::time::sleep(Duration::from_millis(100)).await;
     }
+    let got = origin_cli
+        .call::<JobsGet>(JobGetParams {
+            app: None,
+            job_id: job_id.clone(),
+        })
+        .await
+        .unwrap();
+    assert!(
+        got.file_warnings
+            .iter()
+            .any(|w| w.contains("missing-dir/*.bin")),
+        "unmatched runner --collect pattern must propagate to origin warnings: {:?}",
+        got.file_warnings
+    );
 
     release(&flow, HELD_TURNS[0]);
 }
@@ -546,8 +539,8 @@ async fn paused_sweep_reconcile_preserves_concurrently_admitted_lease() {
     let client = daemon.connect().await;
     client
         .call::<SettingsSet>(SettingsSetParams {
-            key: SettingKey::JobsPaused,
-            value: json!(true),
+            key: SettingKey::JobsSlots,
+            value: json!(0),
         })
         .await
         .unwrap();
@@ -563,8 +556,8 @@ async fn paused_sweep_reconcile_preserves_concurrently_admitted_lease() {
 
     client
         .call::<SettingsSet>(SettingsSetParams {
-            key: SettingKey::JobsPaused,
-            value: json!(false),
+            key: SettingKey::JobsSlots,
+            value: json!(1),
         })
         .await
         .unwrap();
@@ -593,5 +586,29 @@ async fn paused_sweep_reconcile_preserves_concurrently_admitted_lease() {
     assert!(
         snap.running.total >= 1,
         "stale sweep must not drop the fence lease of a concurrently admitted job"
+    );
+}
+
+#[test]
+fn decode_saved_machines_reads_top_level_array_and_rejects_object_wrapper() {
+    let valid = json!([{
+        "id": "m1",
+        "name": "box",
+        "environmentId": "env-box",
+        "target": "aarch64-apple-darwin",
+        "createdAt": 1,
+        "ssh": { "target": "user@box" },
+        "connection": "connected"
+    }]);
+    let decoded = minicode_host::internals::compose::decode_saved_machines(valid)
+        .expect("top-level array must decode");
+    assert_eq!(decoded.len(), 1);
+    assert_eq!(decoded[0].id, "m1");
+    assert_eq!(decoded[0].name, "box");
+
+    let wrapped = json!({ "machines": [] });
+    assert!(
+        minicode_host::internals::compose::decode_saved_machines(wrapped).is_err(),
+        "wrapped object must fail loudly instead of returning an empty list"
     );
 }

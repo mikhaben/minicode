@@ -22,9 +22,9 @@ pub(super) enum BootOutcome {
 
 use crate::files::validate_relative_path;
 use crate::policy::{
-    DEVICE_ACTION_TIMEOUT, DEVICE_LAUNCH_TIMEOUT, DEVICE_MAX_PRESS_HOLD_MS,
-    DEVICE_MAX_SCREENSHOT_BYTES, DEVICE_MAX_SWIPE_DURATION_MS, DEVICE_MAX_TREE_BYTES,
-    DEVICE_MAX_TYPE_CHARS,
+    DEVICE_ACTION_TIMEOUT, DEVICE_LAUNCH_TIMEOUT, DEVICE_LAUNCH_TOOL_TIMEOUT,
+    DEVICE_MAX_PRESS_HOLD_MS, DEVICE_MAX_SCREENSHOT_BYTES, DEVICE_MAX_SWIPE_DURATION_MS,
+    DEVICE_MAX_TREE_BYTES, DEVICE_MAX_TYPE_CHARS,
 };
 use crate::service::follow::validate_job_id;
 
@@ -157,13 +157,6 @@ pub(crate) fn validate_device_action(action: &DeviceActionKind) -> Result<(), Ba
                     "type text must be non-empty without NUL bytes",
                 ));
             }
-            if text.starts_with('-') {
-                return Err(BackendError::new(
-                    ErrorCode::BadRequest,
-                    "type text cannot start with '-' because agent-device may parse it as a flag",
-                )
-                .with_reason("text_leading_dash"));
-            }
             let char_count = text.chars().count();
             if char_count > DEVICE_MAX_TYPE_CHARS {
                 return Err(BackendError::limit(
@@ -209,16 +202,9 @@ pub(crate) fn validate_device_action(action: &DeviceActionKind) -> Result<(), Ba
             }
             Ok(())
         }
-        DeviceActionKind::Install {
-            job_id,
-            path,
-            app_bundle_id,
-        } => {
+        DeviceActionKind::Install { job_id, path } => {
             validate_job_id(job_id)?;
             validate_relative_path(path)?;
-            if let Some(bundle) = app_bundle_id.as_deref() {
-                validate_bundle_id(bundle)?;
-            }
             Ok(())
         }
         DeviceActionKind::Launch { app_bundle_id, .. } => validate_bundle_id(app_bundle_id),
@@ -369,6 +355,43 @@ fn tool_error_detail(stdout: &[u8], stderr: &str) -> String {
     String::from_utf8_lossy(stdout).trim().to_owned()
 }
 
+const DEVICE_MESSAGE_MAX_BYTES: usize = 256 * 1024;
+
+fn truncate_utf8(s: &str, max_bytes: usize) -> &str {
+    if s.len() <= max_bytes {
+        return s;
+    }
+    let mut end = max_bytes;
+    while end > 0 && !s.is_char_boundary(end) {
+        end -= 1;
+    }
+    &s[..end]
+}
+
+fn combine_tool_streams(stdout: &[u8], stderr: &str) -> Option<String> {
+    let out = String::from_utf8_lossy(stdout).trim().to_owned();
+    let err = stderr.trim();
+    match (out.is_empty(), err.is_empty()) {
+        (true, true) => None,
+        (false, true) => Some(truncate_utf8(&out, DEVICE_MESSAGE_MAX_BYTES).to_owned()),
+        (true, false) => Some(truncate_utf8(err, DEVICE_MESSAGE_MAX_BYTES).to_owned()),
+        (false, false) => {
+            if out.len() + 1 + err.len() <= DEVICE_MESSAGE_MAX_BYTES {
+                Some(format!("{out}\n{err}"))
+            } else {
+                let err_kept = truncate_utf8(err, DEVICE_MESSAGE_MAX_BYTES);
+                let out_budget = DEVICE_MESSAGE_MAX_BYTES.saturating_sub(err_kept.len() + 1);
+                let out_kept = truncate_utf8(&out, out_budget);
+                if out_kept.is_empty() {
+                    Some(err_kept.to_owned())
+                } else {
+                    Some(format!("{out_kept}\n{err_kept}"))
+                }
+            }
+        }
+    }
+}
+
 async fn run_checked_tool(
     prog: &str,
     args: &[String],
@@ -377,8 +400,15 @@ async fn run_checked_tool(
     op: &str,
     timeout: Duration,
 ) -> Result<DeviceActionResult, BackendError> {
-    let (code, stdout, _, stderr) =
-        run_tool_with_timeout(prog, args, env, timeout, cancel, Some(256 * 1024)).await?;
+    let (code, stdout, _, stderr) = run_tool_with_timeout(
+        prog,
+        args,
+        env,
+        timeout,
+        cancel,
+        Some(DEVICE_MESSAGE_MAX_BYTES),
+    )
+    .await?;
     if code != 0 {
         let detail = tool_error_detail(&stdout, &stderr);
         return Err(BackendError::new(
@@ -387,13 +417,13 @@ async fn run_checked_tool(
         )
         .with_reason("device_action_failed"));
     }
-    let out = String::from_utf8_lossy(&stdout).trim().to_owned();
+    let message = combine_tool_streams(&stdout, &stderr);
     Ok(DeviceActionResult {
         ok: true,
         png_base64: None,
         bytes: None,
         tree: None,
-        message: (!out.is_empty()).then_some(out),
+        message,
     })
 }
 
@@ -624,6 +654,8 @@ pub(super) async fn execute_device_action(
             if relaunch {
                 args.push("--relaunch".to_owned());
             }
+            args.push("--timeout".to_owned());
+            args.push(DEVICE_LAUNCH_TOOL_TIMEOUT.as_millis().to_string());
             args.extend(flags);
             run_checked_tool(&prog, &args, env, cancel, "open", DEVICE_LAUNCH_TIMEOUT).await
         }
@@ -661,12 +693,21 @@ pub(super) async fn execute_device_action(
             run_checked_tool(&prog, &args, env, cancel, "press", DEVICE_ACTION_TIMEOUT).await
         }
         DeviceActionKind::Type { target, text } => {
-            let mut args = if let Some(t) = target {
-                vec!["fill".to_owned(), t, text, "--settle".to_owned()]
+            let args = if let Some(t) = target {
+                let mut v = vec!["fill".to_owned()];
+                v.extend(flags);
+                v.push("--settle".to_owned());
+                v.push("--".to_owned());
+                v.push(t);
+                v.push(text);
+                v
             } else {
-                vec!["type".to_owned(), text]
+                let mut v = vec!["type".to_owned()];
+                v.extend(flags);
+                v.push("--".to_owned());
+                v.push(text);
+                v
             };
-            args.extend(flags);
             run_checked_tool(&prog, &args, env, cancel, "type", DEVICE_ACTION_TIMEOUT).await
         }
         DeviceActionKind::Swipe {
@@ -676,17 +717,29 @@ pub(super) async fn execute_device_action(
             to_y,
             duration_ms,
         } => {
-            let mut args = vec![
-                "swipe".to_owned(),
-                format!("{from_x}"),
-                format!("{from_y}"),
-                format!("{to_x}"),
-                format!("{to_y}"),
-            ];
-            if let Some(ms) = duration_ms {
-                args.push("--duration-ms".to_owned());
-                args.push(ms.to_string());
-            }
+            let mut args = if let Some(ms) = duration_ms {
+                let raw_dx = to_x - from_x;
+                let raw_dy = to_y - from_y;
+                let dx = if raw_dx == 0.0 { 0.0 } else { raw_dx };
+                let dy = if raw_dy == 0.0 { 0.0 } else { raw_dy };
+                vec![
+                    "gesture".to_owned(),
+                    "pan".to_owned(),
+                    format!("{from_x}"),
+                    format!("{from_y}"),
+                    format!("{dx}"),
+                    format!("{dy}"),
+                    ms.to_string(),
+                ]
+            } else {
+                vec![
+                    "swipe".to_owned(),
+                    format!("{from_x}"),
+                    format!("{from_y}"),
+                    format!("{to_x}"),
+                    format!("{to_y}"),
+                ]
+            };
             args.extend(flags);
             run_checked_tool(&prog, &args, env, cancel, "swipe", DEVICE_ACTION_TIMEOUT).await
         }
@@ -728,35 +781,25 @@ pub(super) async fn execute_device_action(
                 message: None,
             })
         }
-        DeviceActionKind::Install { app_bundle_id, .. } => {
+        DeviceActionKind::Install { .. } => {
             let install_path = resolved_install.ok_or_else(|| {
                 BackendError::new(ErrorCode::Internal, "missing resolved install path")
             })?;
-            if let Some(bundle_id) = app_bundle_id {
-                let mut args = vec![
-                    "install".to_owned(),
-                    bundle_id,
-                    install_path.display().to_string(),
-                ];
-                args.extend(flags);
-                run_checked_tool(&prog, &args, env, cancel, "install", DEVICE_ACTION_TIMEOUT).await
-            } else {
-                let (sim_prog, mut args) = simctl_program_and_prefix();
-                args.extend([
-                    "install".to_owned(),
-                    udid.to_owned(),
-                    install_path.display().to_string(),
-                ]);
-                run_checked_tool(
-                    &sim_prog,
-                    &args,
-                    env,
-                    cancel,
-                    "install",
-                    DEVICE_ACTION_TIMEOUT,
-                )
-                .await
-            }
+            let (sim_prog, mut args) = simctl_program_and_prefix();
+            args.extend([
+                "install".to_owned(),
+                udid.to_owned(),
+                install_path.display().to_string(),
+            ]);
+            run_checked_tool(
+                &sim_prog,
+                &args,
+                env,
+                cancel,
+                "install",
+                DEVICE_ACTION_TIMEOUT,
+            )
+            .await
         }
     }
 }

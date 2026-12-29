@@ -177,6 +177,7 @@ pub fn remote_child_state_label(state: RemoteChildState) -> &'static str {
         RemoteChildState::Running => "Running",
         RemoteChildState::WaitingForUser => "Waiting for you",
         RemoteChildState::Idle => "Idle",
+        RemoteChildState::Offline => "Offline",
         RemoteChildState::Stopped => "Stopped",
         RemoteChildState::Failed => "Failed",
         RemoteChildState::Archiving => "Archiving",
@@ -191,6 +192,7 @@ pub fn remote_state_str_label(state: &str) -> &'static str {
         "running" => "Running",
         "waiting_for_user" | "waitingForUser" => "Waiting for you",
         "idle" => "Idle",
+        "offline" => "Offline",
         "stopped" => "Stopped",
         "failed" => "Failed",
         "archiving" => "Archiving",
@@ -406,13 +408,12 @@ impl LogBuffer {
             let sealed = ended || take < segment.len() || piece.len() >= limit;
             cursor += take;
             self.total_bytes = self.total_bytes.saturating_add(take);
+            let rev = self.bump_rev();
             if can_append && let Some(last) = self.lines.back_mut() {
-                let rev = self.bump_rev();
                 last.append(piece, ended, sealed, rev);
             } else {
                 let id = self.next_line_id;
                 self.next_line_id += 1;
-                let rev = self.bump_rev();
                 self.lines
                     .push_back(LogLine::new(id, piece.to_vec(), ended, sealed, rev));
             }

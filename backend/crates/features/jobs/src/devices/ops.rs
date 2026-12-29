@@ -178,7 +178,7 @@ impl JobsService {
                 .with_reason("device_held"));
             }
         }
-        let env = self.device_tool_env().await;
+        let env = self.device_tool_env().await?;
         self.retry_persisted_device_shutdown(&env).await?;
         let available = simctl_list_available(&env).await?;
         let Some(sim) = available.into_iter().find(|d| d.udid == udid) else {
@@ -517,7 +517,7 @@ impl JobsService {
             .as_ref()
             .map(|rt| rt.data_dir.join("jobs").join("device-shots"))
             .unwrap_or_else(std::env::temp_dir);
-        let env = self.device_tool_env().await;
+        let env = self.device_tool_env().await?;
         execute_device_action(
             &lease.udid,
             &lease.agent_session,

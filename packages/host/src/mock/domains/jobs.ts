@@ -104,18 +104,16 @@ export const jobsDomain = {
       };
     },
     "jobs.get": (ctx, params) => {
-      const job = ctx.slice("jobs").jobs.find((entry) => entry.id === params.jobId);
-      if (!job) {
+      const job =
+        ctx.slice("jobs").jobs.find((entry) => entry.id === params.jobId) ??
         ctx.fail("not_found", "job_not_found", `Unknown job ${params.jobId}`);
-      }
       return { job: structuredClone(job), filesDir: null, fileWarnings: [] };
     },
     "jobs.stop": (ctx, params) => {
       const slice = ctx.slice("jobs");
-      const job = slice.jobs.find((entry) => entry.id === params.jobId);
-      if (!job) {
+      const job =
+        slice.jobs.find((entry) => entry.id === params.jobId) ??
         ctx.fail("not_found", "job_not_found", `Unknown job ${params.jobId}`);
-      }
       if (job.status !== "ended") {
         job.status = "ended";
         job.outcome = { kind: "stopped", by: params.by ?? "user" };
@@ -130,10 +128,9 @@ export const jobsDomain = {
       return { text, droppedBefore: 0, truncated: false, totalBytes: text.length };
     },
     "jobs.files.list": (ctx, params) => {
-      const job = ctx.slice("jobs").jobs.find((entry) => entry.id === params.jobId);
-      if (!job) {
+      const job =
+        ctx.slice("jobs").jobs.find((entry) => entry.id === params.jobId) ??
         ctx.fail("not_found", "job_not_found", `Unknown job ${params.jobId}`);
-      }
       return { files: structuredClone(job.files ?? []), filesDir: null };
     },
     "jobs.files.get": (_ctx, params) => ({
@@ -191,10 +188,9 @@ export const jobsDomain = {
     },
     "remoteAgents.discardCheckout": (ctx, params) => {
       const slice = ctx.slice("jobs");
-      const child = slice.remoteChildren.find((entry) => entry.childId === params.childId);
-      if (!child) {
+      const child =
+        slice.remoteChildren.find((entry) => entry.childId === params.childId) ??
         ctx.fail("not_found", "not_found", `Unknown remote child ${params.childId}`);
-      }
       child.keptOnRemote = false;
       child.state = "archived";
       child.lastError = null;

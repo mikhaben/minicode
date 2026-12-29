@@ -1,17 +1,18 @@
 use std::collections::BTreeMap;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
 
 use minicode_protocol::jobs::{
     DeviceActionKind, DeviceActionParams, DeviceCloseParams, DeviceOpenParams, DevicesAction,
-    DevicesClose, DevicesOpen,
+    DevicesClose, DevicesOpen, JobGetParams, JobsGet, JobsList, JobsListParams,
 };
 use minicode_protocol::settings::{SettingKey, SettingsSet, SettingsSetParams};
 use serde_json::{Value, json};
 
+use super::devices::{FakeDeviceTools, runner_options_with_tools, set_remote_simulators};
 use super::two_daemon::{allow_project, bridged_flow, enable_runner, link_cli, start_held_session};
 use crate::flow::Flow;
 use crate::flow::agents::{HELD_TURNS, release};
@@ -239,14 +240,7 @@ async fn h8_ui_screenshot_skips_while_action_runs_and_close_cancels_in_flight_ac
             .unwrap()
     });
 
-    let wait_deadline = tokio::time::Instant::now() + Duration::from_secs(10);
-    while !tools.action_started_file.exists() {
-        assert!(
-            tokio::time::Instant::now() < wait_deadline,
-            "slow agent action should start"
-        );
-        tokio::time::sleep(Duration::from_millis(25)).await;
-    }
+    crate::support::pause::wait_for(&tools.action_started_file, true).await;
 
     let shot_err = cli
         .call::<DevicesAction>(DeviceActionParams {
@@ -392,18 +386,56 @@ async fn h9_boot_ownership_handles_transitional_already_booted_failed_boot_and_f
         "active_device.json must not be overwritten while shutdown still fails"
     );
 
+    fs::write(
+        &persisted,
+        json!({
+            "handle": "dev-deleted",
+            "udid": "SIM-DELETED",
+            "name": "Deleted Simulator",
+            "runtime": "com.apple.CoreSimulator.SimRuntime.iOS-18-0",
+            "agent_session": "mc-dev-deleted",
+            "booted_by_us": true,
+            "boot_state": "confirmed"
+        })
+        .to_string(),
+    )
+    .unwrap();
+    let opened_after_deleted = cli
+        .call::<DevicesOpen>(DeviceOpenParams {
+            app: None,
+            on: None,
+            cwd: None,
+            udid: "SIM-BOOTED".to_owned(),
+        })
+        .await
+        .expect("a kept record for a deleted simulator must be dropped instead of blocking open");
+    let _ = cli
+        .call::<DevicesClose>(DeviceCloseParams {
+            app: None,
+            device: opened_after_deleted.device,
+        })
+        .await
+        .unwrap();
+
+    fs::write(
+        &persisted,
+        json!({
+            "handle": "dev-retry",
+            "udid": "SIM-SHUTDOWN",
+            "name": "iPhone 16",
+            "runtime": "com.apple.CoreSimulator.SimRuntime.iOS-18-0",
+            "agent_session": "mc-dev-retry",
+            "booted_by_us": true,
+            "boot_state": "confirmed"
+        })
+        .to_string(),
+    )
+    .unwrap();
     fs::write(&tools.shutdown_mode_file, b"ok").unwrap();
     daemon.stop();
     daemon.restart();
     let _ = daemon.connect().await;
-    let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
-    while persisted.exists() {
-        assert!(
-            tokio::time::Instant::now() < deadline,
-            "next daemon start must retry shutdown and clear active_device.json"
-        );
-        tokio::time::sleep(Duration::from_millis(50)).await;
-    }
+    crate::support::pause::wait_for(&persisted, false).await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -598,5 +630,181 @@ async fn point_c_and_m11_keep_remote_caps_file_lines_and_jobs_status_prints_batt
         "must print the job id exactly once:\n{run_err}"
     );
 
+    release(&flow, HELD_TURNS[0]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn keep_remote_collect_installs_specific_job_build_and_rejects_path_escape() {
+    let tools = FakeDeviceTools::create();
+    let runner = Daemon::start(runner_options_with_tools(&tools, &[]));
+    let runner_cli = runner.connect().await;
+    let runner_env = runner_cli.welcome().environment_id.clone();
+    enable_runner(&runner_cli, 1).await;
+    set_remote_simulators(&runner_cli, true).await;
+
+    let (_bridge_tools, flow) = bridged_flow(
+        &runner,
+        &runner_env,
+        &["agents/operator.jsonl"],
+        &[("MINICODE_TEST_PAUSE", HELD_TURNS[0])],
+    );
+    let origin_cli = flow.daemon.connect().await;
+    until_connected(&origin_cli).await;
+    let project = flow.open_project(&origin_cli).await;
+    allow_project(&origin_cli, &project.id, &runner_env).await;
+    let (_s1, env1) =
+        start_held_session(&flow, &origin_cli, &project, "fullAccess", "dev-inst-1", 0).await;
+
+    let (ok1, out1, err1) = run_cli_args(
+        &flow,
+        &env1,
+        &[
+            "jobs",
+            "run",
+            "--on",
+            "box",
+            "--collect",
+            "build/MyApp.app/**",
+            "--keep-remote",
+            "--",
+            "/bin/sh",
+            "-c",
+            "mkdir -p build/MyApp.app && printf 'v1' > build/MyApp.app/version.txt",
+        ],
+    );
+    assert!(ok1, "{out1} {err1}");
+
+    let (ok2, out2, err2) = run_cli_args(
+        &flow,
+        &env1,
+        &[
+            "jobs",
+            "run",
+            "--on",
+            "box",
+            "--collect",
+            "build/MyApp.app/**",
+            "--keep-remote",
+            "--",
+            "/bin/sh",
+            "-c",
+            "mkdir -p build/MyApp.app && printf 'v2' > build/MyApp.app/version.txt",
+        ],
+    );
+    assert!(ok2, "{out2} {err2}");
+
+    let listed = origin_cli
+        .call::<JobsList>(JobsListParams {
+            app: None,
+            session_id: None,
+            include_ended: Some(true),
+            limit: Some(10),
+        })
+        .await
+        .unwrap();
+    let mut job_ids: Vec<(u64, String)> =
+        listed.jobs.iter().map(|j| (j.seq, j.id.clone())).collect();
+    job_ids.sort_by_key(|(seq, _)| *seq);
+    assert_eq!(job_ids.len(), 2);
+    let first_job_id = &job_ids[0].1;
+
+    assert!(
+        err1.contains("kept on box:") && err1.contains(first_job_id),
+        "--keep-remote CLI must name the runner and job id for devices install: {err1}"
+    );
+    let got = origin_cli
+        .call::<JobsGet>(JobGetParams {
+            app: None,
+            job_id: first_job_id.clone(),
+        })
+        .await
+        .unwrap();
+    assert!(
+        got.files_dir.is_none(),
+        "--keep-remote job must not return a local files_dir: {:?}",
+        got.files_dir
+    );
+
+    assert!(
+        !Path::new(&flow.daemon.data_dir().join("jobs/files").join(first_job_id)).exists(),
+        "--keep-remote must not copy collected app bundle back to origin"
+    );
+
+    let (ok_open, open_json, stderr) = run_cli_json(
+        &flow,
+        &env1,
+        &["devices", "open", "--on", "box", "--id", "SIM-BOOTED"],
+    );
+    assert!(ok_open, "{stderr} {open_json}");
+    let handle = open_json["device"].as_str().unwrap().to_owned();
+
+    let (ok_escape, escape_json, _) = run_cli_json(
+        &flow,
+        &env1,
+        &[
+            "devices",
+            "install",
+            "--device",
+            &handle,
+            "--job",
+            first_job_id,
+            "--path",
+            "../../outside",
+        ],
+    );
+    assert!(
+        !ok_escape,
+        "path outside job files must be rejected: {escape_json}"
+    );
+
+    let (ok_app_flag, _, app_flag_err) = run_cli_args(
+        &flow,
+        &env1,
+        &[
+            "devices",
+            "install",
+            "--device",
+            &handle,
+            "--job",
+            first_job_id,
+            "--path",
+            "build/MyApp.app",
+            "--app",
+            "com.example.demo",
+        ],
+    );
+    assert!(
+        !ok_app_flag && app_flag_err.contains("--app"),
+        "devices install must reject removed --app flag: {app_flag_err}"
+    );
+
+    let (ok_install, install_json, stderr) = run_cli_json(
+        &flow,
+        &env1,
+        &[
+            "devices",
+            "install",
+            "--device",
+            &handle,
+            "--job",
+            first_job_id,
+            "--path",
+            "build/MyApp.app",
+        ],
+    );
+    assert!(ok_install, "{stderr} {install_json}");
+
+    let log = tools.read_log();
+    assert!(
+        log.contains("install-version v1"),
+        "must install build from first job, never later job's build: {log}"
+    );
+    assert!(!log.contains("install-version v2"));
+    assert!(
+        !log.contains("args=install|"),
+        "install must use simctl install, never agent-device install: {log}"
+    );
+
+    let _ = run_cli_json(&flow, &env1, &["devices", "close", "--device", &handle]);
     release(&flow, HELD_TURNS[0]);
 }

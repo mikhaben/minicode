@@ -42,12 +42,12 @@ Minicode owns one job queue per machine. Local jobs run as leases under `minicod
   - `minicode-cli devices open [--on <machine>] --id <udid>` (reuses an existing simulator; never creates one; reopening the same UDID by the same session returns the existing lease)
   - `minicode-cli devices launch --device <handle> --app <bundleId> [--relaunch]` (runs `agent-device open <bundleId>` before tree or input; 5 min timeout for first-run XCTest build)
   - `minicode-cli devices screenshot --device <handle> [--out <path>]` (uses `xcrun simctl io <udid> screenshot --type=png`, always writes a PNG file and returns path and size)
-  - `minicode-cli devices tap|press|type|swipe|tree --device <handle> ...` (`type` refuses text starting with `-` with `text_leading_dash`)
-  - `minicode-cli devices install --device <handle> --job <jobId> --path <collected path> [--app <bundleId>]` (installs strictly from the runner's stored collected files of `<jobId>`, never the workspace; pairs with `jobs run --on <machine> --collect <glob> --keep-remote`)
+  - `minicode-cli devices tap|press|type|swipe|tree --device <handle> ...`
+  - `minicode-cli devices install --device <handle> --job <jobId> --path <collected path>` (installs strictly from the runner's stored collected files of `<jobId>` via `simctl install`, never the workspace; pairs with `jobs run --on <machine> --collect <glob> --keep-remote`)
   - `minicode-cli devices close --device <handle>`
 - Consents: remote simulator control requires `simulators.acceptRemote` enabled on the runner (off by default; toggle in **Settings → Connections**), a `full-access` session, and project permission for that machine. Full-access and project permission are re-checked on every agent action; `close` stays allowed even if consent or the switch is later turned off.
 - Exclusivity and release: one simulator is open per runner at a time (`device_held` names the holder); it takes no job slot so the holder can run builds concurrently. A lease releases on `close`, when the owning session is archived or deleted (idle sessions between turns keep it), after 30 minutes of owner inactivity (UI screenshots do not extend inactivity), or when the runner daemon starts. Release shuts the simulator down only if `open` booted it.
-- Tool installation: `agent-device` must be installed on the machine that runs simulators; Minicode does not install it and resolves it from the user's login-shell `PATH` with `AGENT_DEVICE_NO_UPDATE_NOTIFIER=1`.
+- Tool installation: `agent-device` must be installed on the machine that runs simulators; Minicode does not install it and resolves it from the user's login-shell `PATH` with `AGENT_DEVICE_NO_UPDATE_NOTIFIER=1` and a private `AGENT_DEVICE_STATE_DIR` (`0700`) under `<data>/jobs/agent-device-state`.
 - Desktop preview (`desktop/apps/minicode/src/jobs/device.rs`): shows the open device's latest screenshot beside its machine and in its holding session's job detail, polling 2 s after each screenshot completes (never overlapping) and stopping when hidden.
 
 ## Using a remote subagent

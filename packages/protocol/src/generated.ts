@@ -398,7 +398,6 @@ export type AgentMessage = {
    * session whose final reply it carries (D422).
    */
   "automation"?: (AutomationSender | null);
-  "job"?: (JobSender | null);
   "body": string;
   /**
    * The setting a configure notice reports.
@@ -431,6 +430,10 @@ export type AgentMessage = {
    * the session first (D307).
    */
   "interim"?: boolean;
+  /**
+   * The detached job whose result this message carries.
+   */
+  "job"?: (JobSender | null);
   "kind": AgentMessageKind;
   "newerAttemptId"?: (string | null);
   "newerAttemptState"?: (TurnState | null);
@@ -1159,12 +1162,6 @@ export type AutomationScheduleKind = (("unknown") | /**
 export type AutomationSender = {
   "id": string;
   "name": string;
-};
-
-export type JobSender = {
-  "jobId": string;
-  "title": string;
-  "machine": string;
 };
 
 /**
@@ -2242,7 +2239,76 @@ export type CredentialManagerView = {
  */
 export type DeliveryPolicy = ("wake" | "passive" | "unknown");
 
+export type DeviceActionKind = ({
+  "kind": "screenshot";
+} | {
+  "kind": "tap";
+  "target"?: (string | null);
+  "x"?: (number | null);
+  "y"?: (number | null);
+} | {
+  "holdMs": number;
+  "kind": "press";
+  "target"?: (string | null);
+  "x"?: (number | null);
+  "y"?: (number | null);
+} | {
+  "kind": "type";
+  "target"?: (string | null);
+  "text": string;
+} | {
+  "durationMs"?: (number | null);
+  "fromX": number;
+  "fromY": number;
+  "kind": "swipe";
+  "toX": number;
+  "toY": number;
+} | {
+  "kind": "tree";
+} | {
+  "jobId": string;
+  "kind": "install";
+  "path": string;
+} | {
+  "appBundleId": string;
+  "kind": "launch";
+  "relaunch"?: boolean;
+});
+
+export type DeviceActionParams = {
+  "action": DeviceActionKind;
+  "app"?: (string | null);
+  "device": string;
+};
+
+export type DeviceActionResult = {
+  "bytes"?: (number | null);
+  "message"?: (string | null);
+  "ok": boolean;
+  "pngBase64"?: (string | null);
+  "tree"?: (string | null);
+};
+
+export type DeviceActiveParams = {
+  "app"?: (string | null);
+};
+
+export type DeviceActiveResult = {
+  "devices": (DeviceLeaseInfo)[];
+};
+
 export type DeviceActor = ("machine" | "device" | "unknown");
+
+export type DeviceCloseParams = {
+  "app"?: (string | null);
+  "device": string;
+};
+
+export type DeviceCloseResult = {
+  "closed": boolean;
+  "message"?: (string | null);
+  "shutDown": boolean;
+};
 
 /**
  * One event of a device's pairing history.
@@ -2271,10 +2337,80 @@ export type DeviceIdentity = {
   "updatedAt"?: number;
 };
 
+export type DeviceInfo = {
+  "booted": boolean;
+  "name": string;
+  "runtime": string;
+  "state": string;
+  "udid": string;
+};
+
 export type DeviceKind = ("desktop" | "mobile" | "web" | "unknown");
+
+export type DeviceLeaseInfo = {
+  "bootedByUs": boolean;
+  "handle": string;
+  "lastActivityAt": number;
+  "machineId"?: (string | null);
+  "machineName"?: (string | null);
+  "name": string;
+  "openedAt": number;
+  "runtime": string;
+  "sessionId": string;
+  "udid": string;
+};
+
+export type DeviceListParams = {
+  "app"?: (string | null);
+  "cwd"?: (string | null);
+  "on"?: (string | null);
+};
+
+export type DeviceListResult = {
+  "active"?: (DeviceLeaseInfo | null);
+  "devices": (DeviceInfo)[];
+};
+
+export type DeviceOpenParams = {
+  "app"?: (string | null);
+  "cwd"?: (string | null);
+  "on"?: (string | null);
+  "udid": string;
+};
+
+export type DeviceOpenResult = {
+  "device": string;
+  "info": DeviceLeaseInfo;
+};
 
 export type DeviceRevokeParams = {
   "deviceId": string;
+};
+
+export type DeviceRunnerActionParams = {
+  "action": DeviceActionKind;
+  "app"?: (string | null);
+  "device": string;
+  "originEnv": string;
+  "sessionId"?: (string | null);
+};
+
+export type DeviceRunnerCloseParams = {
+  "app"?: (string | null);
+  "device": string;
+  "originEnv": string;
+  "sessionId"?: (string | null);
+};
+
+export type DeviceRunnerListParams = {
+  "app"?: (string | null);
+};
+
+export type DeviceRunnerOpenParams = {
+  "app"?: (string | null);
+  "originEnv": string;
+  "sessionId": string;
+  "udid": string;
 };
 
 export type DeviceUpdateParams = {
@@ -3822,117 +3958,97 @@ export type ItemRef = {
   "repo"?: (string | null);
 };
 
-export type JobRole = ("local" | "origin" | "runner" | "unknown");
-
-export type JobStatus = ("preparing" | "queued" | "starting" | "running" | "ended" | "unknown");
-
-export type JobStopBy = ("user" | "agent" | "timeout" | "battery" | "maxWait" | "ownerGone" | "unknown");
-
-export type ProcessRef = {
-  "pid": number;
-  "startedAt": string;
+/**
+ * One job record returned on the wire.
+ */
+export type Job = {
+  "app": string;
+  "commitSha"?: (string | null);
+  "createdAt": number;
+  "cwd": string;
+  "detached"?: boolean;
+  "endedAt"?: (number | null);
+  "files"?: (JobFileEntry)[];
+  "filesCount"?: number;
+  "id": string;
+  "locks"?: (string)[];
+  "logBytes"?: number;
+  "machineId"?: (string | null);
+  "machineName"?: (string | null);
+  "maxWaitMs"?: (number | null);
+  "originEnv"?: (string | null);
+  "outcome"?: (JobOutcome | null);
+  "owner"?: (ProcessRef | null);
+  "process"?: (ProcessRef | null);
+  "projectId"?: (string | null);
+  "queuePosition"?: (number | null);
+  "queuedAt"?: (number | null);
+  "relDir"?: (string | null);
+  "role": JobRole;
+  "seq": number;
+  "sessionId"?: (string | null);
+  "startedAt"?: (number | null);
+  "status": JobStatus;
+  "stopRequested"?: (JobStopBy | null);
+  "timeoutMs"?: (number | null);
+  "title": string;
+  "updatedAt": number;
 };
 
-export type JobFileEntry = {
-  "path": string;
-  "size": number;
-  "sha256": string;
+export type JobAckParams = {
+  "app"?: (string | null);
+  "jobId": string;
 };
 
-export type JobOutcome = ({
-  "kind": "exited";
-  "code": number;
+export type JobAckResult = {
+  "ok": boolean;
+};
+
+/**
+ * Battery reading carried by `jobs.active`.
+ */
+export type JobBatteryState = ({
+  "charging": boolean;
+  "kind": "reading";
+  "percent": number;
 } | {
-  "kind": "signaled";
-  "signal": number;
-} | {
-  "kind": "stopped";
-  "by": JobStopBy;
-} | {
-  "kind": "notStarted";
-  "message": string;
-} | {
-  "kind": "lost";
-  "message": string;
+  "kind": "none";
 } | {
   "kind": "unknown";
 });
 
-export type JobRemoteSpec = {
-  "argv"?: (string)[];
-  "env"?: Record<string, string>;
-  "inlineEnv"?: (string)[];
-  "include"?: (string)[];
-  "collect"?: (string)[];
-  "fresh"?: boolean;
-  "detach"?: boolean;
-  "keepRemote"?: boolean;
+/**
+ * A collected output file produced by a remote job.
+ */
+export type JobFileEntry = {
+  "path": string;
+  "sha256": string;
+  "size": number;
 };
 
-export type Job = {
-  "id": string;
-  "seq": number;
-  "role": JobRole;
-  "app": string;
-  "machineId"?: (string | null);
-  "machineName"?: (string | null);
-  "originEnv"?: (string | null);
-  "sessionId"?: (string | null);
-  "projectId"?: (string | null);
-  "cwd": string;
-  "relDir"?: (string | null);
-  "title": string;
-  "locks"?: (string)[];
-  "timeoutMs"?: (number | null);
-  "maxWaitMs"?: (number | null);
-  "commitSha"?: (string | null);
-  "status": JobStatus;
-  "queuePosition"?: (number | null);
-  "outcome"?: (JobOutcome | null);
-  "owner"?: (ProcessRef | null);
-  "process"?: (ProcessRef | null);
-  "detached"?: boolean;
-  "stopRequested"?: (JobStopBy | null);
-  "logBytes"?: number;
-  "filesCount"?: number;
-  "files"?: (JobFileEntry)[];
-  "createdAt": number;
-  "queuedAt"?: (number | null);
-  "startedAt"?: (number | null);
-  "endedAt"?: (number | null);
-  "updatedAt": number;
-};
-
-export type JobSubmitParams = {
+export type JobFilesGetParams = {
   "app"?: (string | null);
   "jobId": string;
-  "cwd": string;
-  "title": string;
-  "locks"?: (string)[];
-  "timeoutMs"?: (number | null);
-  "maxWaitMs"?: (number | null);
-  "owner": ProcessRef;
-  "on"?: (string | null);
-  "remote"?: (JobRemoteSpec | null);
+  "maxBytes"?: (number | null);
+  "offset"?: number;
+  "path": string;
 };
 
-export type JobSubmitResult = {
-  "job": Job;
-  "admitted": boolean;
-  "position"?: (number | null);
-  "ahead": number;
-  "idleMachines"?: (string)[];
+export type JobFilesGetResult = {
+  "bytesBase64": string;
+  "eof": boolean;
+  "offset": number;
+  "size": number;
 };
 
-export type JobStartedParams = {
+export type JobFilesListParams = {
   "app"?: (string | null);
   "jobId": string;
-  "pid": number;
-  "startedAt": string;
 };
 
-export type JobStartedResult = {
-  "ok": boolean;
+export type JobFilesListResult = {
+  "files": (JobFileEntry)[];
+  "filesDir"?: (string | null);
 };
 
 export type JobFinishedParams = {
@@ -3946,35 +4062,31 @@ export type JobFinishedResult = {
   "recorded": boolean;
 };
 
-export type JobStopParams = {
+/**
+ * One event emitted on the `jobs.follow` topic.
+ */
+export type JobFollowEvent = ({
+  "ahead": number;
+  "idleMachines"?: (string)[];
+  "kind": "queued";
+  "position": number;
+  "waitReason"?: (string | null);
+} | {
+  "kind": "admitted";
+} | {
+  "by": JobStopBy;
+  "graceMs": number;
+  "kind": "stop";
+} | {
+  "kind": "ended";
+  "outcome": JobOutcome;
+} | {
+  "kind": "unknown";
+});
+
+export type JobFollowParams = {
   "app"?: (string | null);
   "jobId": string;
-  "by"?: (JobStopBy | null);
-};
-
-export type JobStopResult = {
-  "job": Job;
-};
-
-export type JobsListParams = {
-  "app"?: (string | null);
-  "sessionId"?: (string | null);
-  "includeEnded"?: (boolean | null);
-  "limit"?: (number | null);
-};
-
-export type JobsListResult = {
-  "jobs": (Job)[];
-  "slots"?: number;
-  "paused"?: boolean;
-  "batteryBlocked"?: (string | null);
-  "batteryStartFloor"?: (number | null);
-  "batteryStopFloor"?: (number | null);
-  "updateReserved"?: boolean;
-  "otherRunning"?: number;
-  "otherQueued"?: number;
-  "otherAppsRunning": number;
-  "otherAppsQueued": number;
 };
 
 export type JobGetParams = {
@@ -3983,286 +4095,19 @@ export type JobGetParams = {
 };
 
 export type JobGetResult = {
-  "job": Job;
-  "filesDir"?: (string | null);
   "fileWarnings"?: (string)[];
-};
-
-export type JobFollowParams = {
-  "app"?: (string | null);
-  "jobId": string;
-};
-
-export type JobFollowEvent = ({
-  "kind": "queued";
-  "position": number;
-  "ahead": number;
-  "idleMachines"?: (string)[];
-  "waitReason"?: (string | null);
-} | {
-  "kind": "admitted";
-} | {
-  "kind": "stop";
-  "by": JobStopBy;
-  "graceMs": number;
-} | {
-  "kind": "ended";
-  "outcome": JobOutcome;
-} | {
-  "kind": "unknown";
-});
-
-export type JobsActiveParams = {
-  "app"?: (string | null);
-};
-
-export type JobBatteryState = ({
-  "kind": "reading";
-  "percent": number;
-  "charging": boolean;
-} | {
-  "kind": "none";
-} | {
-  "kind": "unknown";
-});
-
-export type RemoteMachineJobsStatus = {
-  "environmentId": string;
-  "name": string;
-  "online": boolean;
-  "slots"?: (number | null);
-  "running": number;
-  "queued": number;
-  "paused": boolean;
-  "acceptRemote": boolean;
-  "battery"?: JobBatteryState;
-  "lastContactAt"?: (number | null);
-};
-
-export type JobsActiveState = {
-  "slots": number;
-  "slotsConfigured"?: (number | null);
-  "paused": boolean;
-  "running": (Job)[];
-  "queued": (Job)[];
-  "recent": (Job)[];
-  "otherAppsRunning": number;
-  "otherAppsQueued": number;
-  "batteryBlocked"?: (string | null);
-  "batteryStartFloor"?: (number | null);
-  "batteryStopFloor"?: (number | null);
-  "battery"?: JobBatteryState;
-  "slotBlockedReason"?: (string | null);
-  "updateReserved": boolean;
-  "acceptRemote": boolean;
-  "acceptSimulators"?: boolean;
-  "remoteMachines"?: (RemoteMachineJobsStatus)[];
-};
-
-export type DeviceInfo = {
-  "udid": string;
-  "name": string;
-  "runtime": string;
-  "state": string;
-  "booted": boolean;
-};
-
-export type DeviceLeaseInfo = {
-  "handle": string;
-  "udid": string;
-  "name": string;
-  "runtime": string;
-  "machineId"?: (string | null);
-  "machineName"?: (string | null);
-  "sessionId": string;
-  "bootedByUs": boolean;
-  "openedAt": number;
-  "lastActivityAt": number;
-};
-
-export type DeviceListParams = {
-  "app"?: (string | null);
-  "on"?: (string | null);
-  "cwd"?: (string | null);
-};
-
-export type DeviceListResult = {
-  "devices": (DeviceInfo)[];
-  "active"?: (DeviceLeaseInfo | null);
-};
-
-export type DeviceOpenParams = {
-  "app"?: (string | null);
-  "on"?: (string | null);
-  "cwd"?: (string | null);
-  "udid": string;
-};
-
-export type DeviceOpenResult = {
-  "device": string;
-  "info": DeviceLeaseInfo;
-};
-
-export type DeviceActionKind = ({
-  "kind": "screenshot";
-} | {
-  "kind": "tap";
-  "target"?: (string | null);
-  "x"?: (number | null);
-  "y"?: (number | null);
-} | {
-  "kind": "press";
-  "target"?: (string | null);
-  "x"?: (number | null);
-  "y"?: (number | null);
-  "holdMs": number;
-} | {
-  "kind": "type";
-  "target"?: (string | null);
-  "text": string;
-} | {
-  "kind": "swipe";
-  "fromX": number;
-  "fromY": number;
-  "toX": number;
-  "toY": number;
-  "durationMs"?: (number | null);
-} | {
-  "kind": "tree";
-} | {
-  "kind": "install";
-  "jobId": string;
-  "path": string;
-  "appBundleId"?: (string | null);
-} | {
-  "kind": "launch";
-  "appBundleId": string;
-  "relaunch"?: boolean;
-});
-
-export type DeviceActionParams = {
-  "app"?: (string | null);
-  "device": string;
-  "action": DeviceActionKind;
-};
-
-export type DeviceActionResult = {
-  "ok": boolean;
-  "pngBase64"?: (string | null);
-  "bytes"?: (number | null);
-  "tree"?: (string | null);
-  "message"?: (string | null);
-};
-
-export type DeviceCloseParams = {
-  "app"?: (string | null);
-  "device": string;
-};
-
-export type DeviceCloseResult = {
-  "closed": boolean;
-  "shutDown": boolean;
-  "message"?: (string | null);
-};
-
-export type DeviceActiveParams = {
-  "app"?: (string | null);
-};
-
-export type DeviceActiveResult = {
-  "devices": (DeviceLeaseInfo)[];
-};
-
-export type DeviceRunnerListParams = {
-  "app"?: (string | null);
-};
-
-export type DeviceRunnerOpenParams = {
-  "app"?: (string | null);
-  "originEnv": string;
-  "sessionId": string;
-  "udid": string;
-};
-
-export type DeviceRunnerActionParams = {
-  "app"?: (string | null);
-  "originEnv": string;
-  "sessionId"?: (string | null);
-  "device": string;
-  "action": DeviceActionKind;
-};
-
-export type DeviceRunnerCloseParams = {
-  "app"?: (string | null);
-  "originEnv": string;
-  "sessionId"?: (string | null);
-  "device": string;
-};
-
-export type JobPurpose = ("job" | "agent" | "unknown");
-
-export type TransferPartMeta = {
-  "name": string;
-  "bytes": number;
-  "sha256": string;
-};
-
-export type JobSourceHaveParams = {
-  "app"?: (string | null);
-  "workspaceKey": string;
-  "purpose"?: JobPurpose;
-};
-
-export type JobSourceHaveResult = {
-  "commits": (string)[];
-};
-
-export type JobStartParams = {
-  "app"?: (string | null);
-  "jobId": string;
-  "purpose"?: JobPurpose;
-  "origin": string;
-  "workspaceKey": string;
-  "title"?: string;
-  "commit"?: (string | null);
-  "source"?: (TransferPartMeta | null);
-  "includes"?: (TransferPartMeta)[];
-  "collect"?: (string)[];
-  "relativeCwd"?: (string | null);
-  "command": (string)[];
-  "env"?: Record<string, string>;
-  "locks"?: (string)[];
-  "timeoutMs"?: (number | null);
-  "maxWaitMs"?: (number | null);
-  "fresh"?: boolean;
-};
-
-export type JobStartResult = {
+  "filesDir"?: (string | null);
   "job": Job;
-  "accepted": boolean;
 };
 
-export type JobSourcePutParams = {
-  "app"?: (string | null);
-  "jobId": string;
-  "part": string;
+/**
+ * One chunk emitted on `jobs.log`.
+ */
+export type JobLogChunk = {
+  "dataBase64": string;
+  "droppedBefore": number;
+  "eof": boolean;
   "offset": number;
-  "bytesBase64": string;
-};
-
-export type JobSourcePutResult = {
-  "committedOffset": number;
-  "verified": boolean;
-  "queued": boolean;
-};
-
-export type JobAckParams = {
-  "app"?: (string | null);
-  "jobId": string;
-};
-
-export type JobAckResult = {
-  "ok": boolean;
 };
 
 export type JobLogParams = {
@@ -4271,73 +4116,293 @@ export type JobLogParams = {
   "offset"?: number;
 };
 
-export type JobLogChunk = {
-  "offset": number;
-  "droppedBefore": number;
-  "dataBase64": string;
-  "eof": boolean;
-};
-
 export type JobLogReadParams = {
   "app"?: (string | null);
   "jobId": string;
-  "tailLines"?: (number | null);
   "maxBytes"?: (number | null);
+  "tailLines"?: (number | null);
 };
 
 export type JobLogReadResult = {
-  "text": string;
   "droppedBefore": number;
-  "truncated": boolean;
+  "text": string;
   "totalBytes": number;
+  "truncated": boolean;
 };
 
-export type JobFilesListParams = {
-  "app"?: (string | null);
-  "jobId": string;
-};
-
-export type JobFilesListResult = {
-  "files": (JobFileEntry)[];
-  "filesDir"?: (string | null);
-};
-
-export type JobFilesGetParams = {
-  "app"?: (string | null);
-  "jobId": string;
-  "path": string;
-  "offset"?: number;
-  "maxBytes"?: (number | null);
-};
-
-export type JobFilesGetResult = {
-  "offset": number;
-  "bytesBase64": string;
-  "eof": boolean;
-  "size": number;
-};
+/**
+ * Terminal outcome of an ended job.
+ */
+export type JobOutcome = (/**
+ * Command exited normally with `code`.
+ */
+{
+  "code": number;
+  "kind": "exited";
+} | /**
+ * Command was terminated by OS signal `signal`.
+ */
+{
+  "kind": "signaled";
+  "signal": number;
+} | /**
+ * Job was stopped before or during execution.
+ */
+{
+  "by": JobStopBy;
+  "kind": "stopped";
+} | /**
+ * Command failed to spawn.
+ */
+{
+  "kind": "notStarted";
+  "message": string;
+} | /**
+ * Owning daemon or CLI was lost before the result could be read.
+ */
+{
+  "kind": "lost";
+  "message": string;
+} | {
+  "kind": "unknown";
+});
 
 export type JobProjectGetParams = {
   "app"?: (string | null);
   "projectId": string;
 };
 
+export type JobProjectResult = {
+  "localFilesDir"?: (string | null);
+  "machines": (string)[];
+  "projectId": string;
+  "workspaceKey"?: (string | null);
+};
+
 export type JobProjectSetParams = {
   "app"?: (string | null);
-  "projectId": string;
   "machines": (string)[];
+  "projectId": string;
 };
 
-export type JobProjectResult = {
-  "projectId": string;
-  "machines": (string)[];
-  "workspaceKey"?: (string | null);
-  "localFilesDir"?: (string | null);
+/**
+ * Purpose of a source transfer to a remote runner: a queued job or a remote subagent.
+ */
+export type JobPurpose = ("job" | "agent" | "unknown");
+
+/**
+ * Remote execution specification attached to `jobs.submit` when targeting another machine.
+ */
+export type JobRemoteSpec = {
+  "argv"?: (string)[];
+  "collect"?: (string)[];
+  "detach"?: boolean;
+  "env"?: Record<string, string>;
+  "fresh"?: boolean;
+  "include"?: (string)[];
+  "inlineEnv"?: (string)[];
+  "keepRemote"?: boolean;
 };
 
+/**
+ * Which side of a job this daemon owns.
+ */
+export type JobRole = (("unknown") | /**
+ * A local lease whose command runs under the caller's CLI process.
+ */
+"local" | /**
+ * A remote job submitted from this machine and mirrored from its runner.
+ */
+"origin" | /**
+ * A remote job executing on this machine on behalf of another machine.
+ */
+"runner");
+
+/**
+ * A detached job as a result message it sent names it.
+ */
+export type JobSender = {
+  "jobId": string;
+  "machine": string;
+  "title": string;
+};
+
+export type JobSourceHaveParams = {
+  "app"?: (string | null);
+  "purpose"?: JobPurpose;
+  "workspaceKey": string;
+};
+
+export type JobSourceHaveResult = {
+  "commits": (string)[];
+};
+
+export type JobSourcePutParams = {
+  "app"?: (string | null);
+  "bytesBase64": string;
+  "jobId": string;
+  "offset": number;
+  "part": string;
+};
+
+export type JobSourcePutResult = {
+  "committedOffset": number;
+  "queued": boolean;
+  "verified": boolean;
+};
+
+export type JobStartParams = {
+  "app"?: (string | null);
+  "collect"?: (string)[];
+  "command": (string)[];
+  "commit"?: (string | null);
+  "env"?: Record<string, string>;
+  "fresh"?: boolean;
+  "includes"?: (TransferPartMeta)[];
+  "jobId": string;
+  "locks"?: (string)[];
+  "maxWaitMs"?: (number | null);
+  "origin": string;
+  "purpose"?: JobPurpose;
+  "relativeCwd"?: (string | null);
+  "source"?: (TransferPartMeta | null);
+  "timeoutMs"?: (number | null);
+  "title"?: string;
+  "workspaceKey": string;
+};
+
+export type JobStartResult = {
+  "accepted": boolean;
+  "job": Job;
+};
+
+export type JobStartedParams = {
+  "app"?: (string | null);
+  "jobId": string;
+  "pid": number;
+  "startedAt": string;
+};
+
+export type JobStartedResult = {
+  "ok": boolean;
+};
+
+/**
+ * Current lifecycle state of a job.
+ */
+export type JobStatus = (("unknown") | /**
+ * Snapshot or source transfer is in progress before queueing.
+ */
+"preparing" | /**
+ * Waiting in the queue for a slot and locks.
+ */
+"queued" | /**
+ * Admitted to a slot; waiting for the process to start.
+ */
+"starting" | /**
+ * Command process is running.
+ */
+"running" | /**
+ * Job has finished with an outcome.
+ */
+"ended");
+
+/**
+ * Who or what requested a job to stop.
+ */
+export type JobStopBy = ("user" | "agent" | "timeout" | "battery" | "maxWait" | "ownerGone" | "unknown");
+
+export type JobStopParams = {
+  "app"?: (string | null);
+  "by"?: (JobStopBy | null);
+  "jobId": string;
+};
+
+export type JobStopResult = {
+  "job": Job;
+};
+
+export type JobSubmitParams = {
+  "app"?: (string | null);
+  "cwd": string;
+  "jobId": string;
+  "locks"?: (string)[];
+  "maxWaitMs"?: (number | null);
+  "on"?: (string | null);
+  "owner": ProcessRef;
+  "remote"?: (JobRemoteSpec | null);
+  "timeoutMs"?: (number | null);
+  "title": string;
+};
+
+export type JobSubmitResult = {
+  "admitted": boolean;
+  "ahead": number;
+  "idleMachines"?: (string)[];
+  "job": Job;
+  "position"?: (number | null);
+};
+
+export type JobsActiveParams = {
+  "app"?: (string | null);
+};
+
+/**
+ * Snapshot and event payload of `jobs.active`.
+ */
+export type JobsActiveState = {
+  "acceptRemote": boolean;
+  "acceptSimulators"?: boolean;
+  "battery"?: JobBatteryState;
+  "batteryBlocked"?: (string | null);
+  "batteryStartFloor"?: (number | null);
+  "batteryStopFloor"?: (number | null);
+  "otherAppsQueued": number;
+  "otherAppsRunning": number;
+  "paused": boolean;
+  "queued": (Job)[];
+  "recent": (Job)[];
+  "remoteMachines"?: (RemoteMachineJobsStatus)[];
+  "running": (Job)[];
+  "slotBlockedReason"?: (string | null);
+  "slots": number;
+  "slotsConfigured"?: (number | null);
+  "updateReserved": boolean;
+};
+
+/**
+ * Battery floors for jobs on this machine: `stop` must not exceed `start`.
+ */
 export type JobsBatteryPolicy = {
+  /**
+   * Minimum battery percentage (0-100) to admit a job when unplugged.
+   */
   "start"?: (number | null);
+  /**
+   * Battery percentage (0-100) below which running jobs are stopped when unplugged.
+   */
   "stop"?: (number | null);
+};
+
+export type JobsListParams = {
+  "app"?: (string | null);
+  "includeEnded"?: (boolean | null);
+  "limit"?: (number | null);
+  "sessionId"?: (string | null);
+};
+
+export type JobsListResult = {
+  "batteryBlocked"?: (string | null);
+  "batteryStartFloor"?: (number | null);
+  "batteryStopFloor"?: (number | null);
+  "jobs": (Job)[];
+  "otherAppsQueued": number;
+  "otherAppsRunning": number;
+  "otherQueued"?: number;
+  "otherRunning"?: number;
+  "paused"?: boolean;
+  "slots"?: number;
+  "updateReserved"?: boolean;
 };
 
 /**
@@ -5795,6 +5860,14 @@ export type PreviewLine = {
  */
 export type PreviewLineKind = ("add" | "del" | "context");
 
+/**
+ * Live OS process identity: pid paired with its start timestamp.
+ */
+export type ProcessRef = {
+  "pid": number;
+  "startedAt": string;
+};
+
 export type ProjectFiles = {
   /**
    * Paths relative to `root`, `/`-separated.
@@ -6265,6 +6338,243 @@ export type RemindersSetParams = {
   "dueAt": number;
   "sessionId": string;
 };
+
+export type RemoteAgentActiveChild = {
+  "childId": string;
+  "sessionId": string;
+  "title": string;
+};
+
+export type RemoteAgentActiveParams = {
+  "app"?: (string | null);
+};
+
+export type RemoteAgentArchiveParams = {
+  "app"?: (string | null);
+  "callerIsUser"?: boolean;
+  "childId": string;
+  "force"?: boolean;
+};
+
+export type RemoteAgentArchiveResult = {
+  "archived": boolean;
+  "checkoutReleased": boolean;
+  "keptReason"?: (string | null);
+  "sessionId"?: (string | null);
+};
+
+export type RemoteAgentBundleGetParams = {
+  "app"?: (string | null);
+  "childId": string;
+  "limit"?: (number | null);
+  "offset": number;
+  "turnId": string;
+};
+
+export type RemoteAgentBundleGetResult = {
+  "dataBase64": string;
+  "eof": boolean;
+  "nextOffset": number;
+};
+
+export type RemoteAgentDiscardCheckoutParams = {
+  "app"?: (string | null);
+  "childId": string;
+};
+
+export type RemoteAgentDiscardCheckoutResult = {
+  "childId": string;
+  "discardRequested": boolean;
+};
+
+export type RemoteAgentLink = {
+  "app": string;
+  "childId": string;
+  "createdAt": number;
+  "dirtyStart": boolean;
+  "harness": string;
+  "keptOnRemote"?: boolean;
+  "lastError"?: (string | null);
+  "lastObservedTurn"?: (string | null);
+  "lastReturnedCommit"?: (string | null);
+  "lastSeenAt"?: (number | null);
+  "machineName": string;
+  "model": string;
+  "offline"?: boolean;
+  "originEnv": string;
+  "parentSessionId": string;
+  "remoteEnv": string;
+  "remoteSessionId"?: (string | null);
+  "returnBranch"?: (string | null);
+  "startCommit": string;
+  "state": RemoteChildState;
+  "title": string;
+  "updatedAt": number;
+};
+
+export type RemoteAgentListParams = {
+  "app"?: (string | null);
+  "includeArchived"?: boolean;
+  "parentSessionId"?: (string | null);
+};
+
+export type RemoteAgentListResult = {
+  "children": (RemoteAgentLink)[];
+};
+
+export type RemoteAgentPreflightParams = {
+  "app"?: (string | null);
+  "bundleBytes"?: (number | null);
+  "harness": string;
+  "model"?: (string | null);
+  "workspaceKey": string;
+};
+
+export type RemoteAgentPreflightResult = {
+  "activeCount": number;
+  "limit": number;
+  "ok": boolean;
+  "readyHarnesses": (string)[];
+  "resolvedModel": string;
+};
+
+export type RemoteAgentPrepareParams = {
+  "app"?: (string | null);
+  "branchName": string;
+  "childId": string;
+  "createCommandId": string;
+  "harness": string;
+  "model": string;
+  "modelSettings"?: Record<string, string>;
+  "originEnv": string;
+  "prompt": string;
+  "repositoryKey"?: (string | null);
+  "runtimeMode": RuntimeMode;
+  "sendCommandId": string;
+  "startCommit": string;
+  "title": string;
+  "workspaceKey": string;
+};
+
+export type RemoteAgentPrepareResult = {
+  "branchName": string;
+  "projectId": string;
+  "sessionId": string;
+  "worktreeCwd": string;
+};
+
+export type RemoteAgentReturnAckParams = {
+  "app"?: (string | null);
+  "childId": string;
+  "commit": string;
+  "turnId": string;
+};
+
+export type RemoteAgentReturnAckResult = {
+  "ok": boolean;
+};
+
+export type RemoteAgentSnapshotParams = {
+  "app"?: (string | null);
+  "childId": string;
+  "have"?: (string)[];
+  "startCommit": string;
+  "turnId": string;
+};
+
+export type RemoteAgentSnapshotResult = {
+  "bundleBytes"?: (number | null);
+  "bundleSha256"?: (string | null);
+  "changedFiles"?: number;
+  "commit"?: (string | null);
+  "dirty"?: boolean;
+  "message"?: (string | null);
+  "reason"?: (string | null);
+  "status": RemoteSnapshotStatus;
+  "worktreePath"?: (string | null);
+};
+
+export type RemoteAgentSourceHaveParams = {
+  "app"?: (string | null);
+  "workspaceKey": string;
+};
+
+export type RemoteAgentSourceHaveResult = {
+  "commits": (string)[];
+};
+
+export type RemoteAgentSourcePutParams = {
+  "app"?: (string | null);
+  "childId": string;
+  "dataBase64": string;
+  "eof": boolean;
+  "offset": number;
+  "source": TransferPartMeta;
+  "workspaceKey": string;
+};
+
+export type RemoteAgentSourcePutResult = {
+  "done": boolean;
+  "nextOffset": number;
+};
+
+export type RemoteAgentStatusParams = {
+  "app"?: (string | null);
+};
+
+export type RemoteAgentStatusResult = {
+  "acceptRemote": boolean;
+  "activeChildren": (RemoteAgentActiveChild)[];
+  "activeCount": number;
+  "limit": number;
+  "readyHarnesses": (string)[];
+};
+
+export type RemoteAgentTurnSendParams = {
+  "app"?: (string | null);
+  "childId": string;
+  "commandId": string;
+  "sessionId": string;
+  "steer"?: boolean;
+  "text": string;
+};
+
+export type RemoteAgentTurnSendResult = {
+  "sessionId": string;
+  "steered": boolean;
+};
+
+export type RemoteAgentTurnStopParams = {
+  "app"?: (string | null);
+  "childId": string;
+  "sessionId": string;
+  "targetTurn"?: (string | null);
+};
+
+export type RemoteAgentTurnStopResult = {
+  "sessionId": string;
+  "stopped": boolean;
+};
+
+export type RemoteChildState = ("preparing" | "running" | "idle" | "offline" | "waiting_for_user" | "stopped" | "failed" | "archiving" | "archived" | "unknown");
+
+/**
+ * Summary of one connected remote machine carried inside `jobs.active`.
+ */
+export type RemoteMachineJobsStatus = {
+  "acceptRemote": boolean;
+  "battery"?: JobBatteryState;
+  "environmentId": string;
+  "lastContactAt"?: (number | null);
+  "name": string;
+  "online": boolean;
+  "paused": boolean;
+  "queued": number;
+  "running": number;
+  "slots"?: (number | null);
+};
+
+export type RemoteSnapshotStatus = ("ready" | "no_changes" | "refused" | "unknown");
 
 /**
  * `worktrees.checkRemove`'s answer.
@@ -8167,22 +8477,40 @@ export type SettingChange = ({
 } | {
   "key": "plugins.settings";
   "value": Record<string, Record<string, PluginSettingValue>>;
-} | {
+} | /**
+ * Maximum concurrent local jobs on this machine (0 pauses admission; null derives from memory).
+ */
+{
   "key": "jobs.slots";
   "value": (number | null);
-} | {
+} | /**
+ * Battery start and stop floors for jobs on this machine.
+ */
+{
   "key": "jobs.battery";
   "value": JobsBatteryPolicy;
-} | {
+} | /**
+ * Whether this machine accepts remote jobs from other connected machines.
+ */
+{
   "key": "jobs.acceptRemote";
   "value": boolean;
-} | {
+} | /**
+ * Whether this machine accepts remote subagent sessions from other connected machines.
+ */
+{
   "key": "agents.acceptRemote";
   "value": boolean;
-} | {
+} | /**
+ * Maximum concurrent working remote subagent sessions on this machine (1 to 8).
+ */
+{
   "key": "agents.remoteLimit";
   "value": number;
-} | {
+} | /**
+ * Whether this machine accepts remote simulator control from other connected machines.
+ */
+{
   "key": "simulators.acceptRemote";
   "value": boolean;
 });
@@ -8278,7 +8606,25 @@ export type SettingKey = (("worktrees.branchNamingMode" | "worktrees.branchPrefi
  * Whether a machine this daemon reconnects to gets this build when it is strictly newer than
  * the machine's, by release version and then commit time.
  */
-"machines.updateMode" | "jobs.slots" | "jobs.battery" | "jobs.acceptRemote" | "agents.acceptRemote" | "agents.remoteLimit" | "simulators.acceptRemote");
+"machines.updateMode" | /**
+ * Maximum concurrent local jobs on this machine (0 pauses admission; null derives from memory).
+ */
+"jobs.slots" | /**
+ * Battery start and stop floors for jobs on this machine.
+ */
+"jobs.battery" | /**
+ * Whether this machine accepts remote jobs from other connected machines.
+ */
+"jobs.acceptRemote" | /**
+ * Whether this machine accepts remote subagent sessions from other connected machines.
+ */
+"agents.acceptRemote" | /**
+ * Maximum concurrent working remote subagent sessions on this machine (1 to 8).
+ */
+"agents.remoteLimit" | /**
+ * Whether this machine accepts remote simulator control from other connected machines.
+ */
+"simulators.acceptRemote");
 
 /**
  * A setting of a session's next turn.
@@ -8307,6 +8653,10 @@ export type Settings = {
   "accounts.manageCredentials"?: boolean;
   "accounts.rotationExcluded"?: (string)[];
   /**
+   * Whether this machine accepts remote subagent sessions from other connected machines.
+   */
+  "agents.acceptRemote"?: boolean;
+  /**
    * Whether each harness launches without its built-in subagent tools (Claude's `Agent` and
    * `Workflow`, Codex's multi-agent tools, OpenCode's `subagent`), so agents start other
    * agents through `minicode-cli`. Pi has none. Antigravity's stay on: `agy acp` has no switch.
@@ -8314,9 +8664,25 @@ export type Settings = {
    */
   "agents.disableBuiltinSubagents"?: boolean;
   /**
+   * Maximum concurrent working remote subagent sessions on this machine (1 to 8).
+   */
+  "agents.remoteLimit"?: number;
+  /**
    * What the inbox shows; `null` until the user picks.
    */
   "inbox.scope"?: (InboxScope | null);
+  /**
+   * Whether this machine accepts remote jobs from other connected machines.
+   */
+  "jobs.acceptRemote"?: boolean;
+  /**
+   * Battery start and stop floors for jobs on this machine.
+   */
+  "jobs.battery"?: JobsBatteryPolicy;
+  /**
+   * Maximum concurrent local jobs on this machine (0 pauses admission; null derives from memory).
+   */
+  "jobs.slots"?: (number | null);
   /**
    * Whether a machine this daemon reconnects to gets this build when it is strictly newer than
    * the machine's, by release version and then commit time.
@@ -8359,12 +8725,6 @@ export type Settings = {
   "notifications.push"?: boolean;
   "plugins.enabled"?: (EnabledPlugin)[];
   "plugins.settings"?: Record<string, Record<string, PluginSettingValue>>;
-  "jobs.slots"?: (number | null);
-  "jobs.battery"?: JobsBatteryPolicy;
-  "jobs.acceptRemote"?: boolean;
-  "agents.acceptRemote"?: boolean;
-  "agents.remoteLimit"?: number;
-  "simulators.acceptRemote"?: boolean;
   /**
    * Binary paths that replace lookup, per harness.
    */
@@ -8400,6 +8760,10 @@ export type Settings = {
    * Whether this machine opportunistically compacts quiescent conversations after 50 minutes.
    */
   "sessions.idleCompaction"?: boolean;
+  /**
+   * Whether this machine accepts remote simulator control from other connected machines.
+   */
+  "simulators.acceptRemote"?: boolean;
   "worktrees.branchInstructions"?: string;
   "worktrees.branchNamingMode"?: BranchNamingMode;
   "worktrees.branchPrefix"?: string;
@@ -8613,22 +8977,40 @@ export type SettingsSetParams = ({
 } | {
   "key": "plugins.settings";
   "value": Record<string, Record<string, PluginSettingValue>>;
-} | {
+} | /**
+ * Maximum concurrent local jobs on this machine (0 pauses admission; null derives from memory).
+ */
+{
   "key": "jobs.slots";
   "value": (number | null);
-} | {
+} | /**
+ * Battery start and stop floors for jobs on this machine.
+ */
+{
   "key": "jobs.battery";
   "value": JobsBatteryPolicy;
-} | {
+} | /**
+ * Whether this machine accepts remote jobs from other connected machines.
+ */
+{
   "key": "jobs.acceptRemote";
   "value": boolean;
-} | {
+} | /**
+ * Whether this machine accepts remote subagent sessions from other connected machines.
+ */
+{
   "key": "agents.acceptRemote";
   "value": boolean;
-} | {
+} | /**
+ * Maximum concurrent working remote subagent sessions on this machine (1 to 8).
+ */
+{
   "key": "agents.remoteLimit";
   "value": number;
-} | {
+} | /**
+ * Whether this machine accepts remote simulator control from other connected machines.
+ */
+{
   "key": "simulators.acceptRemote";
   "value": boolean;
 });
@@ -9364,6 +9746,15 @@ export type TransferParams = {
 };
 
 /**
+ * Size and digest of one transfer part (the Git bundle or one included archive).
+ */
+export type TransferPartMeta = {
+  "bytes": number;
+  "name": string;
+  "sha256": string;
+};
+
+/**
  * Which way a value changed.
  */
 export type Trend = ("up" | "down" | "flat" | "unknown");
@@ -9945,6 +10336,21 @@ export type WatchRelation = (("unknown") | /**
 "watched");
 
 /**
+ * Remote machine routing metadata for a child running on another machine.
+ */
+export type WatchedRemote = {
+  "environmentId": string;
+  "harness"?: (string | null);
+  "lastSeenAt"?: (number | null);
+  "machineName": string;
+  "model"?: (string | null);
+  "offline"?: boolean;
+  "remoteSessionId"?: (string | null);
+  "state": string;
+  "title": string;
+};
+
+/**
  * A watched session's row: the fields of its [`HostSessionSummary`] a row shows, each with the
  * summary's meaning. It leaves out what changes with every save (`updatedAt`, `revision`,
  * `context`, `seenAt`), so the list goes out again only when a row would look different.
@@ -9996,241 +10402,11 @@ export type WatchedRow = {
   "title": string;
 };
 
-export type RemoteAgentActiveChild = {
-  "childId": string;
-  "sessionId": string;
-  "title": string;
-};
-
-export type RemoteAgentActiveParams = {
-  "app"?: (AppId | null);
-};
-
-export type RemoteAgentArchiveParams = {
-  "app"?: (AppId | null);
-  "callerIsUser"?: boolean;
-  "childId": string;
-  "force"?: boolean;
-};
-
-export type RemoteAgentArchiveResult = {
-  "archived": boolean;
-  "checkoutReleased": boolean;
-  "keptReason"?: (string | null);
-  "sessionId"?: (string | null);
-};
-
-export type RemoteAgentBundleGetParams = {
-  "app"?: (AppId | null);
-  "childId": string;
-  "limit"?: (number | null);
-  "offset": number;
-  "turnId": string;
-};
-
-export type RemoteAgentBundleGetResult = {
-  "dataBase64": string;
-  "eof": boolean;
-  "nextOffset": number;
-};
-
-export type RemoteAgentDiscardCheckoutParams = {
-  "app"?: (AppId | null);
-  "childId": string;
-};
-
-export type RemoteAgentDiscardCheckoutResult = {
-  "childId": string;
-  "discardRequested": boolean;
-};
-
-export type RemoteAgentLink = {
-  "app": AppId;
-  "childId": string;
-  "createdAt": number;
-  "dirtyStart": boolean;
-  "harness": HarnessId;
-  "keptOnRemote"?: boolean;
-  "lastError"?: (string | null);
-  "lastObservedTurn"?: (string | null);
-  "lastReturnedCommit"?: (string | null);
-  "lastSeenAt"?: (number | null);
-  "machineName": string;
-  "model": string;
-  "offline"?: boolean;
-  "originEnv": string;
-  "parentSessionId": string;
-  "remoteEnv": string;
-  "remoteSessionId"?: (string | null);
-  "returnBranch"?: (string | null);
-  "startCommit": string;
-  "state": RemoteChildState;
-  "title": string;
-  "updatedAt": number;
-};
-
-export type RemoteAgentListParams = {
-  "app"?: (AppId | null);
-  "includeArchived"?: boolean;
-  "parentSessionId"?: (string | null);
-};
-
-export type RemoteAgentListResult = {
-  "children": (RemoteAgentLink)[];
-};
-
-export type RemoteAgentPreflightParams = {
-  "app"?: (AppId | null);
-  "bundleBytes"?: (number | null);
-  "harness": HarnessId;
-  "model"?: (string | null);
-  "workspaceKey": string;
-};
-
-export type RemoteAgentPreflightResult = {
-  "activeCount": number;
-  "limit": number;
-  "ok": boolean;
-  "readyHarnesses": (HarnessId)[];
-  "resolvedModel": string;
-};
-
-export type RemoteAgentPrepareParams = {
-  "app"?: (AppId | null);
-  "branchName": string;
-  "childId": string;
-  "createCommandId": string;
-  "harness": HarnessId;
-  "model": string;
-  "modelSettings"?: Record<string, string>;
-  "originEnv": string;
-  "prompt": string;
-  "repositoryKey"?: (string | null);
-  "runtimeMode": RuntimeMode;
-  "sendCommandId": string;
-  "startCommit": string;
-  "title": string;
-  "workspaceKey": string;
-};
-
-export type RemoteAgentPrepareResult = {
-  "branchName": string;
-  "projectId": string;
-  "sessionId": string;
-  "worktreeCwd": string;
-};
-
-export type RemoteAgentReturnAckParams = {
-  "app"?: (AppId | null);
-  "childId": string;
-  "commit": string;
-  "turnId": string;
-};
-
-export type RemoteAgentReturnAckResult = {
-  "ok": boolean;
-};
-
-export type RemoteAgentSnapshotParams = {
-  "app"?: (AppId | null);
-  "childId": string;
-  "have"?: (string)[];
-  "startCommit": string;
-  "turnId": string;
-};
-
-export type RemoteAgentSnapshotResult = {
-  "bundleBytes"?: (number | null);
-  "bundleSha256"?: (string | null);
-  "changedFiles"?: number;
-  "commit"?: (string | null);
-  "dirty"?: boolean;
-  "message"?: (string | null);
-  "reason"?: (string | null);
-  "status": RemoteSnapshotStatus;
-  "worktreePath"?: (string | null);
-};
-
-export type RemoteAgentSourceHaveParams = {
-  "app"?: (AppId | null);
-  "workspaceKey": string;
-};
-
-export type RemoteAgentSourceHaveResult = {
-  "commits": (string)[];
-};
-
-export type RemoteAgentSourcePutParams = {
-  "app"?: (AppId | null);
-  "childId": string;
-  "dataBase64": string;
-  "eof": boolean;
-  "offset": number;
-  "source": TransferPartMeta;
-  "workspaceKey": string;
-};
-
-export type RemoteAgentSourcePutResult = {
-  "done": boolean;
-  "nextOffset": number;
-};
-
-export type RemoteAgentStatusParams = {
-  "app"?: (AppId | null);
-};
-
-export type RemoteAgentStatusResult = {
-  "acceptRemote": boolean;
-  "activeChildren": (RemoteAgentActiveChild)[];
-  "activeCount": number;
-  "limit": number;
-  "readyHarnesses": (HarnessId)[];
-};
-
-export type RemoteAgentTurnSendParams = {
-  "app"?: (AppId | null);
-  "childId": string;
-  "commandId": string;
-  "sessionId": string;
-  "steer"?: boolean;
-  "text": string;
-};
-
-export type RemoteAgentTurnSendResult = {
-  "sessionId": string;
-  "steered": boolean;
-};
-
-export type RemoteAgentTurnStopParams = {
-  "app"?: (AppId | null);
-  "childId": string;
-  "sessionId": string;
-  "targetTurn"?: (string | null);
-};
-
-export type RemoteAgentTurnStopResult = {
-  "sessionId": string;
-  "stopped": boolean;
-};
-
-export type RemoteChildState = ("preparing" | "running" | "idle" | "waiting_for_user" | "offline" | "stopped" | "failed" | "archiving" | "archived" | "unknown");
-
-export type RemoteSnapshotStatus = ("ready" | "no_changes" | "refused" | "unknown");
-
-export type WatchedRemote = {
-  "environmentId": string;
-  "harness"?: (HarnessId | null);
-  "lastSeenAt"?: (number | null);
-  "machineName": string;
-  "model"?: (string | null);
-  "offline"?: boolean;
-  "remoteSessionId"?: (string | null);
-  "state": string;
-  "title": string;
-};
-
 export type WatchedSession = {
   "relation": WatchRelation;
+  /**
+   * Present when this child session runs on another connected machine.
+   */
   "remote"?: (WatchedRemote | null);
   /**
    * Its outcomes and attention reach the watching session as reports.
@@ -10762,12 +10938,29 @@ export interface Defs {
   CreatedWorktree: CreatedWorktree;
   CredentialManagerView: CredentialManagerView;
   DeliveryPolicy: DeliveryPolicy;
+  DeviceActionKind: DeviceActionKind;
+  DeviceActionParams: DeviceActionParams;
+  DeviceActionResult: DeviceActionResult;
+  DeviceActiveParams: DeviceActiveParams;
+  DeviceActiveResult: DeviceActiveResult;
   DeviceActor: DeviceActor;
+  DeviceCloseParams: DeviceCloseParams;
+  DeviceCloseResult: DeviceCloseResult;
   DeviceEvent: DeviceEvent;
   DeviceEventKind: DeviceEventKind;
   DeviceIdentity: DeviceIdentity;
+  DeviceInfo: DeviceInfo;
   DeviceKind: DeviceKind;
+  DeviceLeaseInfo: DeviceLeaseInfo;
+  DeviceListParams: DeviceListParams;
+  DeviceListResult: DeviceListResult;
+  DeviceOpenParams: DeviceOpenParams;
+  DeviceOpenResult: DeviceOpenResult;
   DeviceRevokeParams: DeviceRevokeParams;
+  DeviceRunnerActionParams: DeviceRunnerActionParams;
+  DeviceRunnerCloseParams: DeviceRunnerCloseParams;
+  DeviceRunnerListParams: DeviceRunnerListParams;
+  DeviceRunnerOpenParams: DeviceRunnerOpenParams;
   DeviceUpdateParams: DeviceUpdateParams;
   DeviceView: DeviceView;
   DevicesListed: DevicesListed;
@@ -10911,6 +11104,52 @@ export interface Defs {
   InvalidSetting: InvalidSetting;
   ItemDetails: ItemDetails;
   ItemRef: ItemRef;
+  Job: Job;
+  JobAckParams: JobAckParams;
+  JobAckResult: JobAckResult;
+  JobBatteryState: JobBatteryState;
+  JobFileEntry: JobFileEntry;
+  JobFilesGetParams: JobFilesGetParams;
+  JobFilesGetResult: JobFilesGetResult;
+  JobFilesListParams: JobFilesListParams;
+  JobFilesListResult: JobFilesListResult;
+  JobFinishedParams: JobFinishedParams;
+  JobFinishedResult: JobFinishedResult;
+  JobFollowEvent: JobFollowEvent;
+  JobFollowParams: JobFollowParams;
+  JobGetParams: JobGetParams;
+  JobGetResult: JobGetResult;
+  JobLogChunk: JobLogChunk;
+  JobLogParams: JobLogParams;
+  JobLogReadParams: JobLogReadParams;
+  JobLogReadResult: JobLogReadResult;
+  JobOutcome: JobOutcome;
+  JobProjectGetParams: JobProjectGetParams;
+  JobProjectResult: JobProjectResult;
+  JobProjectSetParams: JobProjectSetParams;
+  JobPurpose: JobPurpose;
+  JobRemoteSpec: JobRemoteSpec;
+  JobRole: JobRole;
+  JobSender: JobSender;
+  JobSourceHaveParams: JobSourceHaveParams;
+  JobSourceHaveResult: JobSourceHaveResult;
+  JobSourcePutParams: JobSourcePutParams;
+  JobSourcePutResult: JobSourcePutResult;
+  JobStartParams: JobStartParams;
+  JobStartResult: JobStartResult;
+  JobStartedParams: JobStartedParams;
+  JobStartedResult: JobStartedResult;
+  JobStatus: JobStatus;
+  JobStopBy: JobStopBy;
+  JobStopParams: JobStopParams;
+  JobStopResult: JobStopResult;
+  JobSubmitParams: JobSubmitParams;
+  JobSubmitResult: JobSubmitResult;
+  JobsActiveParams: JobsActiveParams;
+  JobsActiveState: JobsActiveState;
+  JobsBatteryPolicy: JobsBatteryPolicy;
+  JobsListParams: JobsListParams;
+  JobsListResult: JobsListResult;
   KnownSession: KnownSession;
   LastUsedModel: LastUsedModel;
   LastUserChange: LastUserChange;
@@ -11038,6 +11277,7 @@ export interface Defs {
   PreviewKind: PreviewKind;
   PreviewLine: PreviewLine;
   PreviewLineKind: PreviewLineKind;
+  ProcessRef: ProcessRef;
   ProjectFiles: ProjectFiles;
   ProjectFilesParams: ProjectFilesParams;
   ProjectIdentity: ProjectIdentity;
@@ -11081,6 +11321,38 @@ export interface Defs {
   RemindersClearParams: RemindersClearParams;
   RemindersListParams: RemindersListParams;
   RemindersSetParams: RemindersSetParams;
+  RemoteAgentActiveChild: RemoteAgentActiveChild;
+  RemoteAgentActiveParams: RemoteAgentActiveParams;
+  RemoteAgentArchiveParams: RemoteAgentArchiveParams;
+  RemoteAgentArchiveResult: RemoteAgentArchiveResult;
+  RemoteAgentBundleGetParams: RemoteAgentBundleGetParams;
+  RemoteAgentBundleGetResult: RemoteAgentBundleGetResult;
+  RemoteAgentDiscardCheckoutParams: RemoteAgentDiscardCheckoutParams;
+  RemoteAgentDiscardCheckoutResult: RemoteAgentDiscardCheckoutResult;
+  RemoteAgentLink: RemoteAgentLink;
+  RemoteAgentListParams: RemoteAgentListParams;
+  RemoteAgentListResult: RemoteAgentListResult;
+  RemoteAgentPreflightParams: RemoteAgentPreflightParams;
+  RemoteAgentPreflightResult: RemoteAgentPreflightResult;
+  RemoteAgentPrepareParams: RemoteAgentPrepareParams;
+  RemoteAgentPrepareResult: RemoteAgentPrepareResult;
+  RemoteAgentReturnAckParams: RemoteAgentReturnAckParams;
+  RemoteAgentReturnAckResult: RemoteAgentReturnAckResult;
+  RemoteAgentSnapshotParams: RemoteAgentSnapshotParams;
+  RemoteAgentSnapshotResult: RemoteAgentSnapshotResult;
+  RemoteAgentSourceHaveParams: RemoteAgentSourceHaveParams;
+  RemoteAgentSourceHaveResult: RemoteAgentSourceHaveResult;
+  RemoteAgentSourcePutParams: RemoteAgentSourcePutParams;
+  RemoteAgentSourcePutResult: RemoteAgentSourcePutResult;
+  RemoteAgentStatusParams: RemoteAgentStatusParams;
+  RemoteAgentStatusResult: RemoteAgentStatusResult;
+  RemoteAgentTurnSendParams: RemoteAgentTurnSendParams;
+  RemoteAgentTurnSendResult: RemoteAgentTurnSendResult;
+  RemoteAgentTurnStopParams: RemoteAgentTurnStopParams;
+  RemoteAgentTurnStopResult: RemoteAgentTurnStopResult;
+  RemoteChildState: RemoteChildState;
+  RemoteMachineJobsStatus: RemoteMachineJobsStatus;
+  RemoteSnapshotStatus: RemoteSnapshotStatus;
   RemovalCheck: RemovalCheck;
   RemovalReason: RemovalReason;
   RenameParams: RenameParams;
@@ -11246,6 +11518,7 @@ export interface Defs {
   ToolBlock: ToolBlock;
   ToolPreview: ToolPreview;
   TransferParams: TransferParams;
+  TransferPartMeta: TransferPartMeta;
   Trend: Trend;
   TurnFallback: TurnFallback;
   TurnHandoff: TurnHandoff;
@@ -11278,41 +11551,10 @@ export interface Defs {
   Wake: Wake;
   WakeReason: WakeReason;
   WatchRelation: WatchRelation;
-  WatchedRow: WatchedRow;
   WatchedRemote: WatchedRemote;
+  WatchedRow: WatchedRow;
   WatchedSession: WatchedSession;
   WatchedSessions: WatchedSessions;
-  RemoteAgentActiveChild: RemoteAgentActiveChild;
-  RemoteAgentActiveParams: RemoteAgentActiveParams;
-  RemoteAgentArchiveParams: RemoteAgentArchiveParams;
-  RemoteAgentArchiveResult: RemoteAgentArchiveResult;
-  RemoteAgentBundleGetParams: RemoteAgentBundleGetParams;
-  RemoteAgentBundleGetResult: RemoteAgentBundleGetResult;
-  RemoteAgentDiscardCheckoutParams: RemoteAgentDiscardCheckoutParams;
-  RemoteAgentDiscardCheckoutResult: RemoteAgentDiscardCheckoutResult;
-  RemoteAgentLink: RemoteAgentLink;
-  RemoteAgentListParams: RemoteAgentListParams;
-  RemoteAgentListResult: RemoteAgentListResult;
-  RemoteAgentPreflightParams: RemoteAgentPreflightParams;
-  RemoteAgentPreflightResult: RemoteAgentPreflightResult;
-  RemoteAgentPrepareParams: RemoteAgentPrepareParams;
-  RemoteAgentPrepareResult: RemoteAgentPrepareResult;
-  RemoteAgentReturnAckParams: RemoteAgentReturnAckParams;
-  RemoteAgentReturnAckResult: RemoteAgentReturnAckResult;
-  RemoteAgentSnapshotParams: RemoteAgentSnapshotParams;
-  RemoteAgentSnapshotResult: RemoteAgentSnapshotResult;
-  RemoteAgentSourceHaveParams: RemoteAgentSourceHaveParams;
-  RemoteAgentSourceHaveResult: RemoteAgentSourceHaveResult;
-  RemoteAgentSourcePutParams: RemoteAgentSourcePutParams;
-  RemoteAgentSourcePutResult: RemoteAgentSourcePutResult;
-  RemoteAgentStatusParams: RemoteAgentStatusParams;
-  RemoteAgentStatusResult: RemoteAgentStatusResult;
-  RemoteAgentTurnSendParams: RemoteAgentTurnSendParams;
-  RemoteAgentTurnSendResult: RemoteAgentTurnSendResult;
-  RemoteAgentTurnStopParams: RemoteAgentTurnStopParams;
-  RemoteAgentTurnStopResult: RemoteAgentTurnStopResult;
-  RemoteChildState: RemoteChildState;
-  RemoteSnapshotStatus: RemoteSnapshotStatus;
   WatchedTombstone: WatchedTombstone;
   WebviewTicket: WebviewTicket;
   Welcome: Welcome;
@@ -11388,6 +11630,16 @@ export interface Methods {
   "client.focus": { params: ClientFocusParams; result: ClientFocusResult; };
   "client.respond": { params: ClientRespondParams; result: ClientRespondResult; };
   "commands.list": { params: CommandsListParams; result: (Command)[]; };
+  "devices.action": { params: DeviceActionParams; result: DeviceActionResult; };
+  "devices.active": { params: DeviceActiveParams; result: DeviceActiveResult; };
+  "devices.close": { params: DeviceCloseParams; result: DeviceCloseResult; };
+  "devices.list": { params: DeviceListParams; result: DeviceListResult; };
+  "devices.open": { params: DeviceOpenParams; result: DeviceOpenResult; };
+  "devices.runner.action": { params: DeviceRunnerActionParams; result: DeviceActionResult; };
+  "devices.runner.active": { params: DeviceActiveParams; result: DeviceActiveResult; };
+  "devices.runner.close": { params: DeviceRunnerCloseParams; result: DeviceCloseResult; };
+  "devices.runner.list": { params: DeviceRunnerListParams; result: DeviceListResult; };
+  "devices.runner.open": { params: DeviceRunnerOpenParams; result: DeviceOpenResult; };
   "files.copy": { params: TransferParams; result: FilePath; };
   "files.create": { params: CreateParams; result: FilePath; };
   "files.delete": { params: FileParams; result: FilePath; };
@@ -11448,16 +11700,6 @@ export interface Methods {
   "inbox.seen.mark": { params: InboxSeenMarkParams; result: InboxSeen; };
   "inbox.status": { params: InboxForgeParams; result: ProviderStatus; };
   "inbox.thread": { params: InboxThreadParams; result: InboxThread; };
-  "devices.action": { params: DeviceActionParams; result: DeviceActionResult; };
-  "devices.active": { params: DeviceActiveParams; result: DeviceActiveResult; };
-  "devices.close": { params: DeviceCloseParams; result: DeviceCloseResult; };
-  "devices.list": { params: DeviceListParams; result: DeviceListResult; };
-  "devices.open": { params: DeviceOpenParams; result: DeviceOpenResult; };
-  "devices.runner.action": { params: DeviceRunnerActionParams; result: DeviceActionResult; };
-  "devices.runner.active": { params: DeviceActiveParams; result: DeviceActiveResult; };
-  "devices.runner.close": { params: DeviceRunnerCloseParams; result: DeviceCloseResult; };
-  "devices.runner.list": { params: DeviceRunnerListParams; result: DeviceListResult; };
-  "devices.runner.open": { params: DeviceRunnerOpenParams; result: DeviceOpenResult; };
   "jobs.ack": { params: JobAckParams; result: JobAckResult; };
   "jobs.files.get": { params: JobFilesGetParams; result: JobFilesGetResult; };
   "jobs.files.list": { params: JobFilesListParams; result: JobFilesListResult; };
@@ -11887,6 +12129,56 @@ export const METHOD_ATTRS = {
     "remote": true,
     "webview": true
   },
+  "devices.action": {
+    "command": false,
+    "remote": true,
+    "webview": true
+  },
+  "devices.active": {
+    "command": false,
+    "remote": true,
+    "webview": true
+  },
+  "devices.close": {
+    "command": false,
+    "remote": true,
+    "webview": true
+  },
+  "devices.list": {
+    "command": false,
+    "remote": true,
+    "webview": true
+  },
+  "devices.open": {
+    "command": false,
+    "remote": true,
+    "webview": true
+  },
+  "devices.runner.action": {
+    "command": false,
+    "remote": false,
+    "webview": false
+  },
+  "devices.runner.active": {
+    "command": false,
+    "remote": false,
+    "webview": false
+  },
+  "devices.runner.close": {
+    "command": false,
+    "remote": false,
+    "webview": false
+  },
+  "devices.runner.list": {
+    "command": false,
+    "remote": false,
+    "webview": false
+  },
+  "devices.runner.open": {
+    "command": false,
+    "remote": false,
+    "webview": false
+  },
   "files.copy": {
     "command": true,
     "remote": true,
@@ -12187,19 +12479,21 @@ export const METHOD_ATTRS = {
     "remote": false,
     "webview": true
   },
-  "devices.action": { "command": false, "remote": true, "webview": true },
-  "devices.active": { "command": false, "remote": true, "webview": true },
-  "devices.close": { "command": false, "remote": true, "webview": true },
-  "devices.list": { "command": false, "remote": true, "webview": true },
-  "devices.open": { "command": false, "remote": true, "webview": true },
-  "devices.runner.action": { "command": false, "remote": false, "webview": false },
-  "devices.runner.active": { "command": false, "remote": false, "webview": false },
-  "devices.runner.close": { "command": false, "remote": false, "webview": false },
-  "devices.runner.list": { "command": false, "remote": false, "webview": false },
-  "devices.runner.open": { "command": false, "remote": false, "webview": false },
-  "jobs.ack": { "command": false, "remote": false, "webview": false },
-  "jobs.files.get": { "command": false, "remote": true, "webview": true },
-  "jobs.files.list": { "command": false, "remote": true, "webview": true },
+  "jobs.ack": {
+    "command": false,
+    "remote": false,
+    "webview": false
+  },
+  "jobs.files.get": {
+    "command": false,
+    "remote": true,
+    "webview": true
+  },
+  "jobs.files.list": {
+    "command": false,
+    "remote": true,
+    "webview": true
+  },
   "jobs.finished": {
     "command": false,
     "remote": false,
@@ -12215,12 +12509,36 @@ export const METHOD_ATTRS = {
     "remote": true,
     "webview": true
   },
-  "jobs.log.read": { "command": false, "remote": true, "webview": true },
-  "jobs.project.get": { "command": false, "remote": true, "webview": true },
-  "jobs.project.set": { "command": false, "remote": true, "webview": true },
-  "jobs.source.have": { "command": false, "remote": false, "webview": false },
-  "jobs.source.put": { "command": false, "remote": false, "webview": false },
-  "jobs.start": { "command": false, "remote": false, "webview": false },
+  "jobs.log.read": {
+    "command": false,
+    "remote": true,
+    "webview": true
+  },
+  "jobs.project.get": {
+    "command": false,
+    "remote": true,
+    "webview": true
+  },
+  "jobs.project.set": {
+    "command": false,
+    "remote": true,
+    "webview": true
+  },
+  "jobs.source.have": {
+    "command": false,
+    "remote": false,
+    "webview": false
+  },
+  "jobs.source.put": {
+    "command": false,
+    "remote": false,
+    "webview": false
+  },
+  "jobs.start": {
+    "command": false,
+    "remote": false,
+    "webview": false
+  },
   "jobs.started": {
     "command": false,
     "remote": false,
@@ -12446,19 +12764,71 @@ export const METHOD_ATTRS = {
     "remote": false,
     "webview": true
   },
-  "remoteAgents.archive": { "command": false, "remote": false, "webview": false },
-  "remoteAgents.bundle.get": { "command": false, "remote": false, "webview": false },
-  "remoteAgents.discardCheckout": { "command": false, "remote": true, "webview": true },
-  "remoteAgents.list": { "command": false, "remote": true, "webview": true },
-  "remoteAgents.preflight": { "command": false, "remote": false, "webview": false },
-  "remoteAgents.prepare": { "command": false, "remote": false, "webview": false },
-  "remoteAgents.return.ack": { "command": false, "remote": false, "webview": false },
-  "remoteAgents.snapshot": { "command": false, "remote": false, "webview": false },
-  "remoteAgents.source.have": { "command": false, "remote": false, "webview": false },
-  "remoteAgents.source.put": { "command": false, "remote": false, "webview": false },
-  "remoteAgents.status": { "command": false, "remote": true, "webview": true },
-  "remoteAgents.turn.send": { "command": false, "remote": false, "webview": false },
-  "remoteAgents.turn.stop": { "command": false, "remote": false, "webview": false },
+  "remoteAgents.archive": {
+    "command": false,
+    "remote": false,
+    "webview": false
+  },
+  "remoteAgents.bundle.get": {
+    "command": false,
+    "remote": false,
+    "webview": false
+  },
+  "remoteAgents.discardCheckout": {
+    "command": false,
+    "remote": true,
+    "webview": true
+  },
+  "remoteAgents.list": {
+    "command": false,
+    "remote": true,
+    "webview": true
+  },
+  "remoteAgents.preflight": {
+    "command": false,
+    "remote": false,
+    "webview": false
+  },
+  "remoteAgents.prepare": {
+    "command": false,
+    "remote": false,
+    "webview": false
+  },
+  "remoteAgents.return.ack": {
+    "command": false,
+    "remote": false,
+    "webview": false
+  },
+  "remoteAgents.snapshot": {
+    "command": false,
+    "remote": false,
+    "webview": false
+  },
+  "remoteAgents.source.have": {
+    "command": false,
+    "remote": false,
+    "webview": false
+  },
+  "remoteAgents.source.put": {
+    "command": false,
+    "remote": false,
+    "webview": false
+  },
+  "remoteAgents.status": {
+    "command": false,
+    "remote": true,
+    "webview": true
+  },
+  "remoteAgents.turn.send": {
+    "command": false,
+    "remote": false,
+    "webview": false
+  },
+  "remoteAgents.turn.stop": {
+    "command": false,
+    "remote": false,
+    "webview": false
+  },
   "search.project": {
     "command": false,
     "remote": true,

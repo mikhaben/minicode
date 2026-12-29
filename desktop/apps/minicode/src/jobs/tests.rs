@@ -58,7 +58,7 @@ fn sample_remote_agent(id: &str, state: RemoteChildState, kept: bool) -> RemoteA
         machine_name: "Other Mac".to_owned(),
         remote_session_id: Some("rs-1".to_owned()),
         title: format!("child {id}"),
-        harness: HarnessId::Claude,
+        harness: HarnessId::new("claude"),
         model: "claude-sonnet".to_owned(),
         start_commit: "1111111".to_owned(),
         dirty_start: false,

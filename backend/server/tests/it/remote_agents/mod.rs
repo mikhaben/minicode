@@ -33,14 +33,7 @@ pub(super) async fn reached_daemon(daemon: &Daemon, point: &str) {
         .root()
         .join("pause")
         .join(format!("{point}.reached"));
-    let deadline = tokio::time::Instant::now() + Duration::from_secs(15);
-    while !reached.exists() {
-        assert!(
-            tokio::time::Instant::now() < deadline,
-            "timed out waiting for pause point {point}"
-        );
-        tokio::time::sleep(Duration::from_millis(25)).await;
-    }
+    crate::support::pause::wait_for(&reached, true).await;
 }
 
 pub(super) fn find_remote_checkout(runner: &Daemon) -> std::path::PathBuf {

@@ -123,9 +123,7 @@ impl MachinesPage {
                         cx,
                     )
                 });
-                if let Ok(req) = req
-                    && let Ok(res) = req.await
-                {
+                if let Ok(res) = req.await {
                     if let Some(dir) = res.local_files_dir {
                         local_dirs.insert(res.project_id.clone(), dir);
                     }
@@ -643,7 +641,7 @@ impl MachinesPage {
                     .children((allowed && local_dir.is_some()).then(|| {
                         div()
                             .text_step(PX_12)
-                            .text_color(look.text_muted)
+                            .text_color(look.text_tertiary)
                             .child(local_dir.unwrap_or_default())
                     }));
                 project_rows = project_rows.child(

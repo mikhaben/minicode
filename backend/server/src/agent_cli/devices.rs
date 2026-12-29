@@ -31,7 +31,7 @@ const DEVICES_USAGE: &str =
   minicode-cli devices type --device <handle> [--target <ref>] --text <text>
   minicode-cli devices swipe --device <handle> --from-x <n> --from-y <n> --to-x <n> --to-y <n> [--duration-ms <ms>]
   minicode-cli devices tree --device <handle>
-  minicode-cli devices install --device <handle> --job <jobId> --path <collected path> [--app <bundleId>]
+  minicode-cli devices install --device <handle> --job <jobId> --path <collected path>
   minicode-cli devices close --device <handle>";
 
 pub(super) fn main(args: Vec<OsString>) -> ExitCode {
@@ -332,19 +332,20 @@ async fn run_subcommand(sub: &str, args: Vec<OsString>) -> u8 {
                         );
                     }
                 },
-                "install" => match (job_id, install_path) {
-                    (Some(job_id), Some(path)) => DeviceActionKind::Install {
-                        job_id,
-                        path,
-                        app_bundle_id,
-                    },
-                    _ => {
-                        return usage_err(
-                            "devices install requires --job <jobId> and --path <collected path>"
-                                .to_owned(),
-                        );
+                "install" => {
+                    if app_bundle_id.is_some() {
+                        return usage_err("devices install does not accept --app".to_owned());
                     }
-                },
+                    match (job_id, install_path) {
+                        (Some(job_id), Some(path)) => DeviceActionKind::Install { job_id, path },
+                        _ => {
+                            return usage_err(
+                                "devices install requires --job <jobId> and --path <collected path>"
+                                    .to_owned(),
+                            );
+                        }
+                    }
+                }
                 _ => unreachable!(),
             };
             let client = match connect_cli(data_dir.as_ref(), namespace).await {

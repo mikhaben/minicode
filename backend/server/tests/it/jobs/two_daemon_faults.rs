@@ -458,7 +458,7 @@ async fn detached_remote_job_delivers_result_to_session_across_origin_restart() 
         .session
         .blocks
         .iter()
-        .filter(|block| matches!(&**block, Block::User(u) if !u.agent_messages.is_empty()))
+        .filter(|block| matches!(&***block, Block::User(u) if !u.agent_messages.is_empty()))
         .count();
     assert_eq!(delivered_count, 1, "detached result must be delivered once");
 }

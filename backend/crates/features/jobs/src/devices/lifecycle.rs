@@ -1,5 +1,5 @@
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 
 use minicode_kernel::EnvMap;
@@ -8,13 +8,103 @@ use minicode_protocol::Method;
 use minicode_protocol::jobs::{DeviceCloseResult, DeviceRunnerCloseParams, DevicesRunnerClose};
 use serde_json::json;
 
-use super::tool::{agent_device_close, simctl_shutdown};
+use super::tool::{agent_device_close, simctl_list_available, simctl_shutdown};
 use super::{BootOwnership, OriginDeviceBinding, PersistedDeviceLease, RunnerDeviceLease};
 use crate::policy::{DEVICE_ACTION_TIMEOUT, device_idle_timeout};
 use crate::service::JobsService;
 
+fn ensure_agent_device_state_dir(data_dir: &Path) -> Result<PathBuf, BackendError> {
+    let jobs_dir = data_dir.join("jobs");
+    fs::create_dir_all(&jobs_dir).map_err(|error| {
+        BackendError::new(
+            ErrorCode::Internal,
+            format!(
+                "cannot create jobs data dir {}: {error}",
+                jobs_dir.display()
+            ),
+        )
+    })?;
+    let state_dir = jobs_dir.join("agent-device-state");
+    let created = match fs::symlink_metadata(&state_dir) {
+        Ok(_) => false,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            #[cfg(unix)]
+            let res = {
+                use std::os::unix::fs::DirBuilderExt;
+                let mut builder = fs::DirBuilder::new();
+                builder.mode(0o700);
+                builder.create(&state_dir)
+            };
+            #[cfg(not(unix))]
+            let res = fs::create_dir(&state_dir);
+            match res {
+                Ok(()) => true,
+                Err(create_err) if create_err.kind() == std::io::ErrorKind::AlreadyExists => false,
+                Err(create_err) => {
+                    return Err(BackendError::new(
+                        ErrorCode::Internal,
+                        format!(
+                            "cannot create agent-device state dir {}: {create_err}",
+                            state_dir.display()
+                        ),
+                    ));
+                }
+            }
+        }
+        Err(error) => {
+            return Err(BackendError::new(
+                ErrorCode::Internal,
+                format!(
+                    "cannot inspect agent-device state dir {}: {error}",
+                    state_dir.display()
+                ),
+            ));
+        }
+    };
+    let meta = fs::symlink_metadata(&state_dir).map_err(|error| {
+        BackendError::new(
+            ErrorCode::Internal,
+            format!(
+                "cannot inspect agent-device state dir {}: {error}",
+                state_dir.display()
+            ),
+        )
+    })?;
+    if meta.file_type().is_symlink() || !meta.is_dir() {
+        return Err(BackendError::new(
+            ErrorCode::Internal,
+            format!(
+                "agent-device state path {} must be a private directory",
+                state_dir.display()
+            ),
+        )
+        .with_reason("invalid_device_state_dir"));
+    }
+    #[cfg(unix)]
+    if !created {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&state_dir, fs::Permissions::from_mode(0o700)).map_err(|error| {
+            BackendError::new(
+                ErrorCode::Internal,
+                format!("cannot set permissions on {}: {error}", state_dir.display()),
+            )
+        })?;
+    }
+    #[cfg(not(unix))]
+    let _ = created;
+    fs::canonicalize(&state_dir).map_err(|error| {
+        BackendError::new(
+            ErrorCode::Internal,
+            format!(
+                "cannot resolve agent-device state dir {}: {error}",
+                state_dir.display()
+            ),
+        )
+    })
+}
+
 impl JobsService {
-    pub(super) async fn device_tool_env(&self) -> EnvMap {
+    pub(super) async fn device_tool_env(&self) -> Result<EnvMap, BackendError> {
         let mut env = if let Some(rt) = &self.runtime {
             rt.login.get().await
         } else {
@@ -22,7 +112,12 @@ impl JobsService {
         };
         env.0
             .insert("AGENT_DEVICE_NO_UPDATE_NOTIFIER".into(), "1".into());
-        env
+        if let Some(rt) = &self.runtime {
+            let state_dir = ensure_agent_device_state_dir(&rt.data_dir)?;
+            env.0
+                .insert("AGENT_DEVICE_STATE_DIR".into(), state_dir.into_os_string());
+        }
+        Ok(env)
     }
 
     fn persisted_device_path(&self) -> Option<PathBuf> {
@@ -103,14 +198,19 @@ impl JobsService {
         {
             agent_device_close(&persisted.udid, &persisted.agent_session, env).await;
             if let Err(error) = simctl_shutdown(&persisted.udid, env).await {
-                return Err(BackendError::new(
-                    ErrorCode::Unavailable,
-                    format!(
-                        "previous simulator {} still failed to shut down: {error}",
-                        persisted.udid
-                    ),
-                )
-                .with_reason("device_shutdown_pending"));
+                let vanished = simctl_list_available(env)
+                    .await
+                    .is_ok_and(|devices| !devices.iter().any(|d| d.udid == persisted.udid));
+                if !vanished {
+                    return Err(BackendError::new(
+                        ErrorCode::Unavailable,
+                        format!(
+                            "previous simulator {} still failed to shut down: {error}",
+                            persisted.udid
+                        ),
+                    )
+                    .with_reason("device_shutdown_pending"));
+                }
             }
         }
         let _ = fs::remove_file(&path);
@@ -141,19 +241,30 @@ impl JobsService {
         let Ok(raw) = fs::read(&path) else {
             return;
         };
-        let env = self.device_tool_env().await;
+        let env = match self.device_tool_env().await {
+            Ok(env) => env,
+            Err(error) => {
+                tracing::warn!(%error, "cannot prepare device tool environment during boot recovery");
+                return;
+            }
+        };
         let mut keep_record = false;
         if let Ok(persisted) = serde_json::from_slice::<PersistedDeviceLease>(&raw) {
             agent_device_close(&persisted.udid, &persisted.agent_session, &env).await;
             if persisted.should_shut_down()
                 && let Err(error) = simctl_shutdown(&persisted.udid, &env).await
             {
-                tracing::warn!(
-                    udid = %persisted.udid,
-                    %error,
-                    "boot recovery simulator shutdown failed; keeping lease record for next restart"
-                );
-                keep_record = true;
+                let vanished = simctl_list_available(&env)
+                    .await
+                    .is_ok_and(|devices| !devices.iter().any(|d| d.udid == persisted.udid));
+                if !vanished {
+                    tracing::warn!(
+                        udid = %persisted.udid,
+                        %error,
+                        "boot recovery simulator shutdown failed; keeping lease record for next restart"
+                    );
+                    keep_record = true;
+                }
             }
         }
         if !keep_record {
@@ -167,7 +278,7 @@ impl JobsService {
     ) -> Result<DeviceCloseResult, BackendError> {
         lease.cancel.cancel();
         let _ = tokio::time::timeout(DEVICE_ACTION_TIMEOUT, lease.action_lock.lock()).await;
-        let env = self.device_tool_env().await;
+        let env = self.device_tool_env().await?;
         agent_device_close(&lease.udid, &lease.agent_session, &env).await;
         let (shut_down, message, keep_record) = if lease.booted_by_us {
             match simctl_shutdown(&lease.udid, &env).await {

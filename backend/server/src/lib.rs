@@ -40,6 +40,7 @@ pub mod internals {
     }
 
     pub mod compose {
+        pub use crate::daemon::adapters::decode_saved_machines;
         pub use crate::daemon::adapters::rotation::SessionRotation;
         pub use crate::daemon::compose::{composed_module_ids, module_ids};
     }

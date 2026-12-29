@@ -79,10 +79,7 @@ pub async fn snapshot_and_validate_turn(
     if diff_out.code != Some(0) {
         return Ok(refused(
             "diff_failed".to_owned(),
-            format!(
-                "cannot diff child changes: {}",
-                diff_out.stderr.trim()
-            ),
+            format!("cannot diff child changes: {}", diff_out.stderr.trim()),
             wt_display,
         ));
     }
@@ -370,10 +367,7 @@ pub async fn fetch_return_bundle_into_branch(
         cleanup_tmp_refs(git, repo_dir, &tmp_ref).await;
         return Err(BackendError::new(
             ErrorCode::Internal,
-            format!(
-                "git fetch return bundle failed: {}",
-                fetch.stderr.trim()
-            ),
+            format!("git fetch return bundle failed: {}", fetch.stderr.trim()),
         ));
     }
     let check = git

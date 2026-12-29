@@ -118,6 +118,7 @@ mod tests {
                 id: "a1".into(),
                 name: "Nightly".into(),
             }),
+            job: None,
             body: "Done".into(),
         })
     }

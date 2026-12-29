@@ -346,14 +346,11 @@ async fn queued_message_waits_for_running_turn_then_starts_next_turn() {
     assert!(ok_q, "{stderr_q}");
 
     release_daemon(&runner, HELD_TURNS[0]);
-    let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(15);
-    while runner_fake.starts().len() < 2 {
-        assert!(
-            tokio::time::Instant::now() < deadline,
-            "queued follow-up message must start a second turn after turn 1 settles"
-        );
-        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
-    }
+    runner_fake
+        .wait("queued follow-up message starts second turn", |log| {
+            crate::support::fake::starts(log).len() >= 2
+        })
+        .await;
     let _ = wait_for_link_state(&origin_cli, &child_id, |s| s == RemoteChildState::Idle).await;
     release(&flow, HELD_TURNS[0]);
 }

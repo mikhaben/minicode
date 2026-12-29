@@ -330,7 +330,6 @@ async fn old_session_woken_after_worktree_reuse_is_refused_with_checkout_release
     )
     .await;
 
-    let mut first_remote_sid = String::new();
     for idx in 0..4 {
         let (ok, started, stderr) = run_agent_cli_json(
             &flow,
@@ -348,7 +347,7 @@ async fn old_session_woken_after_worktree_reuse_is_refused_with_checkout_release
         let id = started["sessionId"].as_str().unwrap().to_owned();
         let done = wait_for_link_state(&origin_cli, &id, |s| s == RemoteChildState::Idle).await;
         if idx == 0 {
-            first_remote_sid = done.remote_session_id.clone().unwrap();
+            let first_remote_sid = done.remote_session_id.clone().unwrap();
             let (ok_arch, _, stderr_arch) =
                 run_agent_cli_json(&flow, &env, &["sessions", "archive", "--sessionId", &id]);
             assert!(ok_arch, "{stderr_arch}");
@@ -805,22 +804,16 @@ async fn hard_snapshot_failure_once_does_not_loop_and_runs_queued_followup_once(
     );
     assert!(ok_send, "{stderr_send}");
 
-    let deadline = tokio::time::Instant::now() + Duration::from_secs(15);
-    loop {
-        if runner_fake.starts().len() >= 2 {
-            let link =
-                wait_for_link_state(&origin_cli, &child_id, |s| s == RemoteChildState::Idle).await;
-            if link.last_observed_turn != first_turn_id {
-                break;
-            }
-        }
-        assert!(
-            tokio::time::Instant::now() < deadline,
-            "queued follow-up after hard snapshot failure must run and settle (starts={})",
-            runner_fake.starts().len()
-        );
-        tokio::time::sleep(Duration::from_millis(50)).await;
-    }
+    runner_fake
+        .wait(
+            "queued follow-up after hard snapshot failure starts",
+            |log| crate::support::fake::starts(log).len() >= 2,
+        )
+        .await;
+    let _ = wait_for_link(&origin_cli, &child_id, |l| {
+        l.state == RemoteChildState::Idle && l.last_observed_turn != first_turn_id
+    })
+    .await;
     assert_eq!(
         runner_fake.starts().len(),
         2,

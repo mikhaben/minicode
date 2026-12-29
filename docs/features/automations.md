@@ -147,7 +147,7 @@ full page; MiniBot calls them routines; agents manage them with `minicode-cli au
 - Wire and shared presentation: [AutomationStatus](../../backend/crates/core/protocol/src/automations.rs#L390), [Rust status rules](../../desktop/crates/client/src/rules/automation_status.rs#L139) and [phone status rules](../../packages/core/src/automationStatus.ts) keep status and run-place semantics aligned across apps.
 - Minicode desktop: [AutomationsView](../../desktop/apps/minicode/src/automations/mod.rs#L276) owns the page and editor; [workspace automation feed](../../desktop/apps/minicode/src/workspace/automations.rs#L206) joins the rail issue dot and other entry points. The feature's sibling modules own cards, confirmations, mentions and search.
 - Other apps: [AutomationScreen](../../mobile/minicode-mobile/src/screens/AutomationScreen.tsx#L44) and its [AutomationRunsScreen](../../mobile/minicode-mobile/src/screens/AutomationRunsScreen.tsx#L28), [RoutinePage](../../mobile/minibot-mobile/src/live/RoutinePage.tsx#L55) and [MiniBot routines](../../desktop/apps/minibot/src/routines.rs) supply their own controls over the shared contract.
-- Agent commands: [within_caller_access](../../backend/crates/workflows/agents/src/automations.rs#L347) enforces the caller's access ceiling; [actions.json](../../backend/crates/workflows/agents/src/actions.json#L10) owns the command/help contract.
+- Agent commands: [within_caller_access](../../backend/crates/workflows/agents/src/automations.rs#L368) enforces the caller's access ceiling; [actions.json](../../backend/crates/workflows/agents/src/actions.json#L10) owns the command/help contract.
 
 ## How to prove it
 

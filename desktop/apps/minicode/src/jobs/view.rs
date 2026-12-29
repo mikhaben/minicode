@@ -351,12 +351,9 @@ impl JobsView {
                             cx,
                         )
                     });
-                    match req {
-                        Ok(fut) => match fut.await {
-                            Ok(meta) => meta.total_bytes.saturating_sub(LOG_VIEW_MAX_BYTES as u64),
-                            Err(_) => 0,
-                        },
-                        Err(_) => return,
+                    match req.await {
+                        Ok(meta) => meta.total_bytes.saturating_sub(LOG_VIEW_MAX_BYTES as u64),
+                        Err(_) => 0,
                     }
                 };
                 loop {
@@ -370,7 +367,7 @@ impl JobsView {
                             cx,
                         )
                     });
-                    let Ok(Ok(mut stream)) = subscribed else {
+                    let Ok(mut stream) = subscribed else {
                         cx.background_executor().timer(LOG_RECONNECT_DELAY).await;
                         let still_selected = view
                             .update(cx, |view, _| {

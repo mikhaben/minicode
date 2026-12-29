@@ -1,14 +1,13 @@
 use std::collections::BTreeMap;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::Command;
 use std::time::Duration;
 
 use minicode_protocol::jobs::{
     DeviceActionKind, DeviceActionParams, DeviceActiveParams, DeviceCloseParams, DeviceOpenParams,
-    DevicesAction, DevicesActive, DevicesClose, DevicesOpen, JobGetParams, JobProjectSetParams,
-    JobsGet, JobsList, JobsListParams, JobsProjectSet,
+    DevicesAction, DevicesActive, DevicesClose, DevicesOpen, JobProjectSetParams, JobsProjectSet,
 };
 use minicode_protocol::sessions::SessionsUpdate;
 use minicode_protocol::settings::{SettingKey, SettingsSet, SettingsSetParams};
@@ -25,7 +24,7 @@ use crate::support::sandbox::Sandbox;
 const TINY_PNG_B64: &str =
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2ZkAAAAASUVORK5CYII=";
 
-struct FakeDeviceTools {
+pub(super) struct FakeDeviceTools {
     _sandbox: Sandbox,
     simctl: PathBuf,
     agent_device: PathBuf,
@@ -35,7 +34,7 @@ struct FakeDeviceTools {
 }
 
 impl FakeDeviceTools {
-    fn create() -> Self {
+    pub(super) fn create() -> Self {
         let sandbox = Sandbox::new();
         let log_file = sandbox.root().join("device-tool.log");
         let simctl = sandbox.root().join("fake-simctl");
@@ -81,9 +80,61 @@ exit 0\n",
 
         let agent_script = format!(
             "#!/bin/sh\n\
-printf 'agent-device notifier=%s %s\\n' \"$AGENT_DEVICE_NO_UPDATE_NOTIFIER\" \"$*\" >> '{log}'\n\
-if [ \"$1\" = \"snapshot\" ]; then\n\
+sub=\"$1\"\n\
+shift || exit 1\n\
+case \"$sub\" in\n\
+  open|press|type|fill|swipe|gesture|snapshot|close) ;;\n\
+  *) echo \"unknown subcommand: $sub\" >&2; exit 1 ;;\n\
+esac\n\
+joined=\"$sub\"\n\
+for a in \"$@\"; do joined=\"$joined|$a\"; done\n\
+printf 'agent-device notifier=%s state_dir=%s args=%s\\n' \"$AGENT_DEVICE_NO_UPDATE_NOTIFIER\" \"$AGENT_DEVICE_STATE_DIR\" \"$joined\" >> '{log}'\n\
+has_session=0\n\
+after_dd=0\n\
+expect_val=0\n\
+for a in \"$@\"; do\n\
+  if [ \"$after_dd\" = \"1\" ]; then\n\
+    continue\n\
+  fi\n\
+  if [ \"$expect_val\" = \"1\" ]; then\n\
+    expect_val=0\n\
+    continue\n\
+  fi\n\
+  if [ \"$a\" = \"--\" ]; then\n\
+    after_dd=1\n\
+    continue\n\
+  fi\n\
+  case \"$a\" in\n\
+    --platform|--udid) expect_val=1 ;;\n\
+    --session) has_session=1; expect_val=1 ;;\n\
+    --relaunch) [ \"$sub\" = \"open\" ] || {{ echo \"unexpected --relaunch\" >&2; exit 1; }} ;;\n\
+    --timeout) [ \"$sub\" = \"open\" ] || {{ echo \"unexpected --timeout\" >&2; exit 1; }}; expect_val=1 ;;\n\
+    --settle) [ \"$sub\" = \"press\" ] || [ \"$sub\" = \"fill\" ] || {{ echo \"unexpected --settle\" >&2; exit 1; }} ;;\n\
+    --hold-ms) [ \"$sub\" = \"press\" ] || {{ echo \"unexpected --hold-ms\" >&2; exit 1; }}; expect_val=1 ;;\n\
+    -i) [ \"$sub\" = \"snapshot\" ] || {{ echo \"unexpected -i\" >&2; exit 1; }} ;;\n\
+    -*) \n\
+      if [ \"$sub\" = \"gesture\" ]; then\n\
+        case \"$a\" in\n\
+          -[0-9]*) ;;\n\
+          *) echo \"unknown flag before --: $a\" >&2; exit 1 ;;\n\
+        esac\n\
+      else\n\
+        echo \"dash-led arg or unknown flag before --: $a\" >&2\n\
+        exit 1\n\
+      fi ;;\n\
+  esac\n\
+done\n\
+if [ \"$has_session\" != \"1\" ]; then\n\
+  echo \"missing --session\" >&2\n\
+  exit 1\n\
+fi\n\
+if [ \"$sub\" = \"snapshot\" ]; then\n\
   printf '@e1 Button \"Undo\"\\n@e2 TextField \"Message\"\\n'\n\
+  exit 0\n\
+fi\n\
+if [ \"$sub\" = \"open\" ] && [ \"$1\" = \"com.example.crash\" ]; then\n\
+  printf 'Opened: com.example.crash\\n'\n\
+  printf 'Warning: The session is open, but the initial interactive snapshot failed (COMMAND_FAILED: app com.example.crash is not running)\\n' >&2\n\
   exit 0\n\
 fi\n\
 exit 0\n",
@@ -102,12 +153,27 @@ exit 0\n",
         }
     }
 
-    fn read_log(&self) -> String {
+    pub(super) fn read_log(&self) -> String {
         fs::read_to_string(&self.log_file).unwrap_or_default()
     }
 }
 
-async fn set_remote_simulators(runner_cli: &TestClient, enabled: bool) {
+async fn wait_no_active_devices(cli: &TestClient, msg: &str) {
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
+    loop {
+        let active = cli
+            .call::<DevicesActive>(DeviceActiveParams { app: None })
+            .await
+            .unwrap();
+        if active.devices.is_empty() {
+            return;
+        }
+        assert!(tokio::time::Instant::now() < deadline, "{msg}");
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+}
+
+pub(super) async fn set_remote_simulators(runner_cli: &TestClient, enabled: bool) {
     runner_cli
         .call::<SettingsSet>(SettingsSetParams {
             key: SettingKey::SimulatorsAcceptRemote,
@@ -151,7 +217,10 @@ fn run_cli_json(
     (ok, parsed, stderr)
 }
 
-fn runner_options_with_tools(tools: &FakeDeviceTools, extra: &[(&str, &str)]) -> DaemonOptions {
+pub(super) fn runner_options_with_tools(
+    tools: &FakeDeviceTools,
+    extra: &[(&str, &str)],
+) -> DaemonOptions {
     let mut opts = DaemonOptions::default();
     opts.env.push((
         "MINICODE_TEST_SIMCTL_BIN".to_owned(),
@@ -272,12 +341,46 @@ async fn remote_device_lifecycle_enforces_consent_owner_exclusivity_and_slot_ind
     );
     assert!(ok_launch, "{stderr} {launch_json}");
 
+    let (ok_launch_warn, warn_json, stderr) = run_cli_json(
+        &flow,
+        &env1,
+        &[
+            "devices",
+            "launch",
+            "--device",
+            &handle,
+            "--app",
+            "com.example.crash",
+        ],
+    );
+    assert!(ok_launch_warn, "{stderr} {warn_json}");
+    let warn_msg = warn_json["result"]["message"].as_str().unwrap_or("");
+    let opened_pos = warn_msg
+        .find("Opened: com.example.crash")
+        .expect("stdout must be in launch message");
+    let warning_pos = warn_msg
+        .find("Warning: The session is open, but the initial interactive snapshot failed")
+        .expect("stderr launch warning must be in launch message");
+    assert!(
+        opened_pos < warning_pos,
+        "stderr warning must come after stdout in message: {warn_msg}"
+    );
+
     let (ok_tap, _, stderr) = run_cli_json(
         &flow,
         &env1,
         &["devices", "tap", "--device", &handle, "--target", "@e1"],
     );
     assert!(ok_tap, "{stderr}");
+
+    let (ok_tap_xy, _, stderr) = run_cli_json(
+        &flow,
+        &env1,
+        &[
+            "devices", "tap", "--device", &handle, "--x", "140", "--y", "242",
+        ],
+    );
+    assert!(ok_tap_xy, "{stderr}");
 
     let (ok_press, _, stderr) = run_cli_json(
         &flow,
@@ -295,54 +398,55 @@ async fn remote_device_lifecycle_enforces_consent_owner_exclusivity_and_slot_ind
     );
     assert!(ok_press, "{stderr}");
 
-    let (ok_dash_no_target, dash1_json, _) = run_cli_json(
+    let (ok_press_xy, _, stderr) = run_cli_json(
         &flow,
         &env1,
         &[
             "devices",
-            "type",
+            "press",
             "--device",
             &handle,
-            "--text",
-            "--platform",
+            "--x",
+            "140",
+            "--y",
+            "242",
+            "--hold-ms",
+            "1200",
         ],
     );
-    assert!(
-        !ok_dash_no_target,
-        "leading dash text without target must be refused"
-    );
-    assert_eq!(dash1_json["code"], "text_leading_dash");
+    assert!(ok_press_xy, "{stderr}");
 
-    let (ok_dash_target, dash2_json, _) = run_cli_json(
+    for sample in ["-dash one", "--platform", "héllo 日本 ✓"] {
+        let (ok_type, type_json, stderr) = run_cli_json(
+            &flow,
+            &env1,
+            &["devices", "type", "--device", &handle, "--text", sample],
+        );
+        assert!(ok_type, "type {sample:?} failed: {stderr} {type_json}");
+    }
+
+    for sample in ["-lead fill", "hello"] {
+        let (ok_fill, fill_json, stderr) = run_cli_json(
+            &flow,
+            &env1,
+            &[
+                "devices", "type", "--device", &handle, "--target", "@e2", "--text", sample,
+            ],
+        );
+        assert!(ok_fill, "fill {sample:?} failed: {stderr} {fill_json}");
+    }
+
+    let (ok_swipe_plain, _, stderr) = run_cli_json(
         &flow,
         &env1,
         &[
-            "devices",
-            "type",
-            "--device",
-            &handle,
-            "--target",
-            "@e2",
-            "--text",
-            "--platform",
+            "devices", "swipe", "--device", &handle, "--from-x", "100", "--from-y", "400",
+            "--to-x", "100", "--to-y", "120",
         ],
     );
-    assert!(
-        !ok_dash_target,
-        "leading dash text with target must be refused"
-    );
-    assert_eq!(dash2_json["code"], "text_leading_dash");
+    assert!(ok_swipe_plain, "{stderr}");
 
-    let (ok_type, _, stderr) = run_cli_json(
-        &flow,
-        &env1,
-        &[
-            "devices", "type", "--device", &handle, "--target", "@e2", "--text", "hello",
-        ],
-    );
-    assert!(ok_type, "{stderr}");
-
-    let (ok_swipe, _, stderr) = run_cli_json(
+    let (ok_swipe_pan, _, stderr) = run_cli_json(
         &flow,
         &env1,
         &[
@@ -351,18 +455,18 @@ async fn remote_device_lifecycle_enforces_consent_owner_exclusivity_and_slot_ind
             "--device",
             &handle,
             "--from-x",
-            "100",
+            "300.5",
             "--from-y",
-            "400",
+            "700",
             "--to-x",
-            "100",
+            "300.5",
             "--to-y",
-            "120",
+            "599.5",
             "--duration-ms",
             "250",
         ],
     );
-    assert!(ok_swipe, "{stderr}");
+    assert!(ok_swipe_pan, "{stderr}");
 
     let (ok_tree, tree_json, stderr) =
         run_cli_json(&flow, &env1, &["devices", "tree", "--device", &handle]);
@@ -472,19 +576,66 @@ async fn remote_device_lifecycle_enforces_consent_owner_exclusivity_and_slot_ind
         "closing a simulator that was already booted must not shut it down"
     );
 
+    let expected_state_dir =
+        fs::canonicalize(runner.data_dir().join("jobs/agent-device-state")).unwrap();
+    let state_mode = fs::metadata(&expected_state_dir)
+        .unwrap()
+        .permissions()
+        .mode()
+        & 0o777;
+    assert_eq!(
+        state_mode, 0o700,
+        "agent-device state dir must be 0700, got {:o}",
+        state_mode
+    );
     let log = tools.read_log();
+    let prefix = format!(
+        "agent-device notifier=1 state_dir={} args=",
+        expected_state_dir.display()
+    );
+    let agent_lines: Vec<&str> = log
+        .lines()
+        .filter_map(|line| line.strip_prefix(&prefix))
+        .collect();
+    let session = agent_lines
+        .first()
+        .and_then(|line| {
+            let parts: Vec<&str> = line.split('|').collect();
+            parts
+                .windows(2)
+                .find(|w| w[0] == "--session")
+                .map(|w| w[1].to_owned())
+        })
+        .expect("agent-device calls must pass --session");
+    let flags = format!("--platform|ios|--udid|SIM-SHUTDOWN|--session|{session}");
     assert!(log.contains("simctl boot SIM-SHUTDOWN"));
     assert!(log.contains("simctl shutdown SIM-SHUTDOWN"));
     assert!(!log.contains("simctl shutdown SIM-BOOTED"));
     assert!(log.contains("simctl io SIM-SHUTDOWN screenshot --type=png "));
-    assert!(
-        log.contains(
-            "agent-device notifier=1 open com.example.demo --relaunch --platform ios --udid SIM-SHUTDOWN"
-        ),
-        "launch must invoke agent-device open with --relaunch and notifier=1: {log}"
-    );
-    assert!(log.contains("agent-device notifier=1 press @e1 --hold-ms 750 --settle"));
-    assert!(log.contains("agent-device notifier=1 fill @e2 hello --settle"));
+    let expected_calls = [
+        format!("open|com.example.demo|--relaunch|--timeout|285000|{flags}"),
+        format!("open|com.example.crash|--timeout|285000|{flags}"),
+        format!("press|@e1|--settle|{flags}"),
+        format!("press|140|242|{flags}"),
+        format!("press|@e1|--hold-ms|750|--settle|{flags}"),
+        format!("press|140|242|--hold-ms|1200|{flags}"),
+        format!("type|{flags}|--|-dash one"),
+        format!("type|{flags}|--|--platform"),
+        format!("type|{flags}|--|héllo 日本 ✓"),
+        format!("fill|{flags}|--settle|--|@e2|-lead fill"),
+        format!("fill|{flags}|--settle|--|@e2|hello"),
+        format!("swipe|100|400|100|120|{flags}"),
+        format!("gesture|pan|300.5|700|0|-100.5|250|{flags}"),
+        format!("snapshot|-i|{flags}"),
+        format!("close|{flags}"),
+    ];
+    for expected in &expected_calls {
+        assert!(
+            agent_lines.iter().any(|line| line == expected),
+            "missing exact agent-device call {expected:?} in:\n{}",
+            agent_lines.join("\n")
+        );
+    }
 
     release(&flow, HELD_TURNS[0]);
     release(&flow, HELD_TURNS[1]);
@@ -541,21 +692,11 @@ async fn idle_session_keeps_simulator_until_archived_and_runner_restart_clears_l
     .await
     .unwrap();
 
-    let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
-    loop {
-        let active = origin_cli
-            .call::<DevicesActive>(DeviceActiveParams { app: None })
-            .await
-            .unwrap();
-        if active.devices.is_empty() {
-            break;
-        }
-        assert!(
-            tokio::time::Instant::now() < deadline,
-            "archiving the holding session must release its open simulator"
-        );
-        tokio::time::sleep(Duration::from_millis(200)).await;
-    }
+    wait_no_active_devices(
+        &origin_cli,
+        "archiving the holding session must release its open simulator",
+    )
+    .await;
     assert!(tools.read_log().contains("simctl shutdown SIM-SHUTDOWN"));
 
     let persisted = runner.data_dir().join("jobs/active_device.json");
@@ -576,17 +717,11 @@ async fn idle_session_keeps_simulator_until_archived_and_runner_restart_clears_l
     runner.stop();
     runner.restart();
     let _ = runner.connect().await;
-    let boot_deadline = tokio::time::Instant::now() + Duration::from_secs(10);
-    loop {
-        if !persisted.exists() && tools.read_log().contains("simctl shutdown SIM-BOOTED") {
-            break;
-        }
-        assert!(
-            tokio::time::Instant::now() < boot_deadline,
-            "background boot recovery must shut down and clear persisted device lease"
-        );
-        tokio::time::sleep(Duration::from_millis(100)).await;
-    }
+    crate::support::pause::wait_for(&persisted, false).await;
+    assert!(
+        tools.read_log().contains("simctl shutdown SIM-BOOTED"),
+        "background boot recovery must shut down persisted device lease"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -691,21 +826,11 @@ async fn turning_remote_simulators_off_releases_remote_lease_and_keeps_local_lea
 
     set_remote_simulators(&runner_cli, false).await;
 
-    let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
-    loop {
-        let active = runner_cli
-            .call::<DevicesActive>(DeviceActiveParams { app: None })
-            .await
-            .unwrap();
-        if active.devices.is_empty() {
-            break;
-        }
-        assert!(
-            tokio::time::Instant::now() < deadline,
-            "turning remote simulators off must release a remote lease"
-        );
-        tokio::time::sleep(Duration::from_millis(100)).await;
-    }
+    wait_no_active_devices(
+        &runner_cli,
+        "turning remote simulators off must release a remote lease",
+    )
+    .await;
     assert!(tools.read_log().contains("simctl shutdown SIM-SHUTDOWN"));
 
     set_remote_simulators(&runner_cli, true).await;
@@ -773,14 +898,7 @@ async fn slow_device_tool_does_not_block_local_job_scheduling() {
         .unwrap();
 
     fs::write(&tools.slow_shutdown_flag, b"1").unwrap();
-    let wait_deadline = tokio::time::Instant::now() + Duration::from_secs(10);
-    while !tools.shutdown_started_flag.exists() {
-        assert!(
-            tokio::time::Instant::now() < wait_deadline,
-            "idle sweep should invoke slow simctl shutdown"
-        );
-        tokio::time::sleep(Duration::from_millis(50)).await;
-    }
+    crate::support::pause::wait_for(&tools.shutdown_started_flag, true).await;
 
     let job_start = tokio::time::Instant::now();
     let (ok_job, job_out, job_err) = run_cli_args(
@@ -795,156 +913,5 @@ async fn slow_device_tool_does_not_block_local_job_scheduling() {
         "local job should start without waiting for a 3s device shutdown (took {:?})",
         job_start.elapsed()
     );
-    release(&flow, HELD_TURNS[0]);
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn keep_remote_collect_installs_specific_job_build_and_rejects_path_escape() {
-    let tools = FakeDeviceTools::create();
-    let runner = Daemon::start(runner_options_with_tools(&tools, &[]));
-    let runner_cli = runner.connect().await;
-    let runner_env = runner_cli.welcome().environment_id.clone();
-    enable_runner(&runner_cli, 1).await;
-    set_remote_simulators(&runner_cli, true).await;
-
-    let (_bridge_tools, flow) = bridged_flow(
-        &runner,
-        &runner_env,
-        &["agents/operator.jsonl"],
-        &[("MINICODE_TEST_PAUSE", HELD_TURNS[0])],
-    );
-    let origin_cli = flow.daemon.connect().await;
-    until_connected(&origin_cli).await;
-    let project = flow.open_project(&origin_cli).await;
-    allow_project(&origin_cli, &project.id, &runner_env).await;
-    let (_s1, env1) =
-        start_held_session(&flow, &origin_cli, &project, "fullAccess", "dev-inst-1", 0).await;
-
-    let (ok1, out1, err1) = run_cli_args(
-        &flow,
-        &env1,
-        &[
-            "jobs",
-            "run",
-            "--on",
-            "box",
-            "--collect",
-            "build/MyApp.app/**",
-            "--keep-remote",
-            "--",
-            "/bin/sh",
-            "-c",
-            "mkdir -p build/MyApp.app && printf 'v1' > build/MyApp.app/version.txt",
-        ],
-    );
-    assert!(ok1, "{out1} {err1}");
-
-    let (ok2, out2, err2) = run_cli_args(
-        &flow,
-        &env1,
-        &[
-            "jobs",
-            "run",
-            "--on",
-            "box",
-            "--collect",
-            "build/MyApp.app/**",
-            "--keep-remote",
-            "--",
-            "/bin/sh",
-            "-c",
-            "mkdir -p build/MyApp.app && printf 'v2' > build/MyApp.app/version.txt",
-        ],
-    );
-    assert!(ok2, "{out2} {err2}");
-
-    let listed = origin_cli
-        .call::<JobsList>(JobsListParams {
-            app: None,
-            session_id: None,
-            include_ended: Some(true),
-            limit: Some(10),
-        })
-        .await
-        .unwrap();
-    let mut job_ids: Vec<(u64, String)> =
-        listed.jobs.iter().map(|j| (j.seq, j.id.clone())).collect();
-    job_ids.sort_by_key(|(seq, _)| *seq);
-    assert_eq!(job_ids.len(), 2);
-    let first_job_id = &job_ids[0].1;
-
-    assert!(
-        err1.contains("kept on box:") && err1.contains(first_job_id),
-        "--keep-remote CLI must name the runner and job id for devices install: {err1}"
-    );
-    let got = origin_cli
-        .call::<JobsGet>(JobGetParams {
-            app: None,
-            job_id: first_job_id.clone(),
-        })
-        .await
-        .unwrap();
-    assert!(
-        got.files_dir.is_none(),
-        "--keep-remote job must not return a local files_dir: {:?}",
-        got.files_dir
-    );
-
-    assert!(
-        !Path::new(&flow.daemon.data_dir().join("jobs/files").join(first_job_id)).exists(),
-        "--keep-remote must not copy collected app bundle back to origin"
-    );
-
-    let (ok_open, open_json, stderr) = run_cli_json(
-        &flow,
-        &env1,
-        &["devices", "open", "--on", "box", "--id", "SIM-BOOTED"],
-    );
-    assert!(ok_open, "{stderr} {open_json}");
-    let handle = open_json["device"].as_str().unwrap().to_owned();
-
-    let (ok_escape, escape_json, _) = run_cli_json(
-        &flow,
-        &env1,
-        &[
-            "devices",
-            "install",
-            "--device",
-            &handle,
-            "--job",
-            first_job_id,
-            "--path",
-            "../../outside",
-        ],
-    );
-    assert!(
-        !ok_escape,
-        "path outside job files must be rejected: {escape_json}"
-    );
-
-    let (ok_install, install_json, stderr) = run_cli_json(
-        &flow,
-        &env1,
-        &[
-            "devices",
-            "install",
-            "--device",
-            &handle,
-            "--job",
-            first_job_id,
-            "--path",
-            "build/MyApp.app",
-        ],
-    );
-    assert!(ok_install, "{stderr} {install_json}");
-
-    let log = tools.read_log();
-    assert!(
-        log.contains("install-version v1"),
-        "must install build from first job, never later job's build: {log}"
-    );
-    assert!(!log.contains("install-version v2"));
-
-    let _ = run_cli_json(&flow, &env1, &["devices", "close", "--device", &handle]);
     release(&flow, HELD_TURNS[0]);
 }

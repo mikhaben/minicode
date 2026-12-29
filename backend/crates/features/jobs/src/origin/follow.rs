@@ -43,8 +43,7 @@ pub(super) const LOG_STILL_ARRIVING_WARNING: &str =
     "remote log still arriving; check job log again shortly";
 
 pub(crate) fn is_log_complete(job: &JobRecord) -> bool {
-    matches!(job.state, JobState::Ended { .. })
-        && (job.role != JobRole::Origin || job.acknowledged)
+    matches!(job.state, JobState::Ended { .. }) && (job.role != JobRole::Origin || job.acknowledged)
 }
 
 pub(super) enum LinkWait {

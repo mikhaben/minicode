@@ -219,12 +219,6 @@ pub enum DeviceActionKind {
         #[serde(rename = "jobId")]
         job_id: String,
         path: String,
-        #[serde(
-            default,
-            skip_serializing_if = "Option::is_none",
-            rename = "appBundleId"
-        )]
-        app_bundle_id: Option<String>,
     },
     Launch {
         #[serde(rename = "appBundleId")]

@@ -375,15 +375,30 @@ export function JobDetailScreen({ machine, jobId }: { machine: string; jobId: st
   const { active } = useJobsFeed(machine);
   useConnectionBanner(unreachable && active ? [machine] : []);
 
-  const [fetchedJob, setFetchedJob] = useState<Job | null>(null);
-  const [fileWarnings, setFileWarnings] = useState<string[]>([]);
-  const [fetchError, setFetchError] = useState<string | undefined>();
-  const [logText, setLogText] = useState<string>('');
-  const [logTruncated, setLogTruncated] = useState(false);
-  const [logLoaded, setLogLoaded] = useState(false);
-  const [logError, setLogError] = useState<string | undefined>();
+  const detailKey = `${machine}:${jobId}`;
+  const [fetched, setFetched] = useState<{
+    key: string;
+    job: Job | null;
+    fileWarnings: string[];
+    error?: string;
+  }>({ key: detailKey, job: null, fileWarnings: [] });
+  const [logState, setLogState] = useState<{
+    key: string;
+    text: string;
+    truncated: boolean;
+    loaded: boolean;
+    error?: string;
+  }>({ key: detailKey, text: '', truncated: false, loaded: false });
   const [actionError, setActionError] = useState<string | undefined>();
   const [stopping, setStopping] = useState(false);
+
+  const fetchedJob = fetched.key === detailKey ? fetched.job : null;
+  const fileWarnings = fetched.key === detailKey ? fetched.fileWarnings : [];
+  const fetchError = fetched.key === detailKey ? fetched.error : undefined;
+  const logText = logState.key === detailKey ? logState.text : '';
+  const logTruncated = logState.key === detailKey ? logState.truncated : false;
+  const logLoaded = logState.key === detailKey ? logState.loaded : false;
+  const logError = logState.key === detailKey ? logState.error : undefined;
 
   const liveJob = active
     ? [...active.running, ...active.queued, ...active.recent].find((job) => job.id === jobId) ??
@@ -392,30 +407,32 @@ export function JobDetailScreen({ machine, jobId }: { machine: string; jobId: st
   const job = liveJob ?? fetchedJob;
 
   useEffect(() => {
-    setFileWarnings([]);
-    setFetchedJob(null);
-  }, [machine, jobId]);
-
-  useEffect(() => {
     let cancelled = false;
     const feed = activeFeeds.get(machine)?.feed;
     const req = feed ? feed.getJob(jobId) : host.call('jobs.get', { jobId }, { env: machine });
     void req.then(
       (result) => {
         if (cancelled) return;
-        setFetchedJob(result.job);
-        setFileWarnings(result.fileWarnings ?? []);
-        setFetchError(undefined);
+        setFetched({
+          key: detailKey,
+          job: result.job,
+          fileWarnings: result.fileWarnings ?? [],
+        });
       },
       (failure) => {
         if (cancelled) return;
-        setFetchError(errorMessage(failure));
+        setFetched({
+          key: detailKey,
+          job: null,
+          fileWarnings: [],
+          error: errorMessage(failure),
+        });
       },
     );
     return () => {
       cancelled = true;
     };
-  }, [machine, jobId, liveJob?.status]);
+  }, [detailKey, machine, jobId, liveJob?.status]);
 
   const jobRole = job?.role;
   const jobStatus = job?.status;
@@ -425,44 +442,48 @@ export function JobDetailScreen({ machine, jobId }: { machine: string; jobId: st
       return;
     }
     let cancelled = false;
-    let inFlight = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const scheduleNext = () => {
+      if (cancelled || jobStatus === 'ended') return;
+      timer = setTimeout(readOnce, LOG_POLL_MS);
+    };
     const readOnce = () => {
-      if (cancelled || inFlight) return;
-      inFlight = true;
+      if (cancelled) return;
       const feed = activeFeeds.get(machine)?.feed;
       const req = feed
         ? feed.readLog(jobId, 200)
         : host.call('jobs.log.read', { jobId, tailLines: 200 }, { env: machine });
       void req.then(
         (result) => {
-          inFlight = false;
           if (cancelled) return;
           const capped = capLogText(result.text);
-          setLogText(capped.text);
-          setLogTruncated(capped.truncated || result.truncated || result.droppedBefore > 0);
-          setLogError(undefined);
-          setLogLoaded(true);
+          setLogState({
+            key: detailKey,
+            text: capped.text,
+            truncated: capped.truncated || result.truncated || result.droppedBefore > 0,
+            loaded: true,
+          });
+          scheduleNext();
         },
         (failure) => {
-          inFlight = false;
           if (cancelled) return;
-          setLogError(errorMessage(failure));
-          setLogLoaded(true);
+          setLogState({
+            key: detailKey,
+            text: '',
+            truncated: false,
+            loaded: true,
+            error: errorMessage(failure),
+          });
+          scheduleNext();
         },
       );
     };
     readOnce();
-    if (jobStatus === 'ended') {
-      return () => {
-        cancelled = true;
-      };
-    }
-    const timer = setInterval(readOnce, LOG_POLL_MS);
     return () => {
       cancelled = true;
-      clearInterval(timer);
+      if (timer !== undefined) clearTimeout(timer);
     };
-  }, [isFocused, machine, jobId, jobRole, jobStatus]);
+  }, [detailKey, isFocused, machine, jobId, jobRole, jobStatus]);
 
   async function stopThisJob(target: Job) {
     setStopping(true);
@@ -472,7 +493,11 @@ export function JobDetailScreen({ machine, jobId }: { machine: string; jobId: st
       const res = feed
         ? await feed.stopJob(target.id)
         : await host.call('jobs.stop', { jobId: target.id }, { env: machine });
-      setFetchedJob(res.job);
+      setFetched((prev) => ({
+        key: detailKey,
+        job: res.job,
+        fileWarnings: prev.key === detailKey ? prev.fileWarnings : [],
+      }));
     } catch (failure) {
       setActionError(errorMessage(failure));
     } finally {
