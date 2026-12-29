@@ -265,113 +265,6 @@ impl Shared {
         });
     }
 
-    async fn recover(&self, point: &ResyncPoint) -> Result<Reconciliation, HttpError> {
-        let deadline = Instant::now() + RECOVERY_BUDGET;
-        match tokio::time::timeout_at(deadline, self.recovery_reads(point)).await {
-            Ok(result) => {
-                let mut found = result?;
-                if point.full {
-                    let children = self.core().stream.disconnected_children(&found.active);
-                    let until = deadline.min(Instant::now() + super::api::ABORT_TIMEOUT);
-                    found.recovery.child_starts =
-                        futures::future::join_all(children.into_iter().map(|child| async move {
-                            let start =
-                                tokio::time::timeout_at(until, self.client.child_start(&child))
-                                    .await
-                                    .ok()
-                                    .flatten();
-                            (child, start)
-                        }))
-                        .await;
-                }
-                Ok(found)
-            }
-            Err(_) => {
-                let ms = RECOVERY_BUDGET.as_millis();
-                Err(HttpError::Io(format!(
-                    "OpenCode's recovery reads didn't finish: opencode_recovery_ms={ms}, asked for {ms}"
-                )))
-            }
-        }
-    }
-
-    async fn recovery_reads(&self, point: &ResyncPoint) -> Result<Reconciliation, HttpError> {
-        let mut failures = 0;
-        let api = &self.client;
-        let mut found = if point.steers.is_empty() {
-            self.retrying(&mut failures, || {
-                api.reconcile(&self.session, &point.steers)
-            })
-            .await?
-        } else {
-            api.reconcile(&self.session, &point.steers).await?
-        };
-        let idle = found.status.get("type").and_then(Value::as_str) == Some("idle");
-        if !point.full && !idle {
-            return Ok(found);
-        }
-        let (descendants, placed) = self
-            .retrying(&mut failures, || self.descendants(&found.active))
-            .await?;
-        found.active = descendants;
-        let start = point.start.as_deref();
-        found.recovery = self
-            .retrying(&mut failures, || {
-                api.recover(&self.session, start, &found.active)
-            })
-            .await?;
-        found.recovery.complete &= placed;
-        Ok(found)
-    }
-
-    async fn retrying<T, F: Future<Output = Result<T, HttpError>>>(
-        &self,
-        failures: &mut u32,
-        read: impl Fn() -> F,
-    ) -> Result<T, HttpError> {
-        loop {
-            let error = match read().await {
-                Ok(value) => return Ok(value),
-                Err(error) => error,
-            };
-            *failures += 1;
-            tracing::warn!(
-                event = "harness.status_resync_failed",
-                subsystem = "opencode",
-                outcome = "retrying",
-            );
-            if *failures >= RECOVERY_ATTEMPTS {
-                return Err(HttpError::Io(format!(
-                    "{}: opencode_recovery_attempts={RECOVERY_ATTEMPTS}, asked for {}",
-                    describe(&error),
-                    RECOVERY_ATTEMPTS + 1
-                )));
-            }
-            tokio::time::sleep(RECONNECT_DELAY).await;
-        }
-    }
-
-    async fn descendants(&self, active: &[String]) -> Result<(Vec<String>, bool), HttpError> {
-        let mut placed = true;
-        for session in active {
-            if self.core().stream.knows(session) {
-                continue;
-            }
-            match self.ancestors(session.clone()).await {
-                Ok(parents) => self.core().stream.record_parents(parents),
-                Err(error) if is_unsupported(&error) => placed = false,
-                Err(error) => return Err(error),
-            }
-        }
-        let core = self.core();
-        let descendants = active
-            .iter()
-            .filter(|session| core.stream.maybe_descendant(session))
-            .cloned()
-            .collect();
-        Ok((descendants, placed))
-    }
-
     fn resynced(
         self: &Arc<Self>,
         point: &ResyncPoint,
@@ -385,7 +278,7 @@ impl Shared {
             }
             let current = core.stream.current();
             if current != point.seq {
-                return !core.recovered && (point.seq.is_none() || current.is_none());
+                return !core.recovered;
             }
             let again = core.revision != point.revision;
             match result {
@@ -437,8 +330,9 @@ impl Shared {
         found: &mut Reconciliation,
         out: &mut Out,
     ) {
-        for (child, start) in std::mem::take(&mut found.recovery.child_starts) {
-            core.stream.recover_child(&child, start, out);
+        if core.revision != point.revision && core.stream.missing_background_agent(&found.active) {
+            core.recovered = false;
+            return;
         }
         for frame in std::mem::take(&mut found.recovery.frames) {
             for mapped in self.client.normalize_recovered(frame) {
@@ -649,6 +543,7 @@ pub(crate) struct OpenCodeSession {
 }
 
 mod direct;
+mod recovery;
 
 #[async_trait]
 impl HarnessSession for OpenCodeSession {

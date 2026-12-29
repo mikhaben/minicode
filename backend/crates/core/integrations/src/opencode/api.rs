@@ -67,7 +67,6 @@ pub(crate) struct Reconciliation {
 
 #[derive(Default)]
 pub(crate) struct Recovery {
-    pub child_starts: Vec<(String, Option<u64>)>,
     pub frames: Vec<Value>,
     pub outcome: Option<Value>,
     pub unmarked: Option<Value>,

@@ -438,18 +438,21 @@ impl Stream {
         let untracked = descendants.iter().any(|session| {
             !self.subagents.contains_key(session) && self.native_owner(session).is_none()
         });
-        let lost = self.background.iter().any(|(call, (_, agent))| {
-            *agent
-                && !self
-                    .subagents
-                    .iter()
-                    .any(|(child, owner)| owner == call && descendants.contains(child))
-        });
-        if untracked || lost {
+        if untracked || self.missing_background_agent(descendants) {
             return;
         }
         self.execution_known = true;
         out.signals.push(self.execution_snapshot(true));
+    }
+
+    pub(crate) fn missing_background_agent(&self, active: &[String]) -> bool {
+        self.background.iter().any(|(call, (_, agent))| {
+            *agent
+                && !self
+                    .subagents
+                    .iter()
+                    .any(|(child, owner)| owner == call && active.contains(child))
+        })
     }
 
     pub(crate) fn refuse(&mut self, seq: u64) {
