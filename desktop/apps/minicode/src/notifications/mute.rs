@@ -479,3 +479,96 @@ impl Render for MuteControl {
             .children(custom)
     }
 }
+
+struct ProjectMuteCustom {
+    form: Entity<MuteDateForm>,
+    at: gpui::Point<gpui::Pixels>,
+    _done: Subscription,
+}
+
+#[derive(Default)]
+struct NotificationProjectMute {
+    custom: Option<ProjectMuteCustom>,
+}
+
+pub fn project_mute_menu() -> Box<dyn crate::files::project_menu::ProjectMuteMenu> {
+    Box::new(NotificationProjectMute::default())
+}
+
+impl crate::files::project_menu::ProjectMuteMenu for NotificationProjectMute {
+    fn entries(
+        &self,
+        path: &str,
+        pick: crate::files::project_menu::Pick,
+        cx: &App,
+    ) -> Option<Vec<MenuEntry>> {
+        let store = super::prefs::of(cx)?;
+        let loaded = store.read(cx).loaded();
+        let project = store.read(cx).project_for(path)?;
+        let entries = mute_entries(
+            &store,
+            &[project.id],
+            move |muted, window, cx| {
+                let choice = match muted {
+                    MutePick::Applied => crate::files::project_menu::ProjectPick::Muted,
+                    MutePick::Custom => crate::files::project_menu::ProjectPick::ChooseMuteDate,
+                };
+                pick(choice, window, cx);
+            },
+            cx,
+        );
+        Some(if loaded { entries } else { Vec::new() })
+    }
+
+    fn open_custom(
+        &mut self,
+        path: &str,
+        at: gpui::Point<gpui::Pixels>,
+        window: Option<&mut Window>,
+        cx: &mut Context<crate::files::project_menu::ProjectMenu>,
+    ) {
+        let Some(store) = super::prefs::of(cx) else {
+            return;
+        };
+        let Some(project) = store.read(cx).project_for(path) else {
+            return;
+        };
+        let form = cx.new(|cx| MuteDateForm::new(store, vec![project.id], cx));
+        if let Some(window) = window {
+            let grid = form.read(cx).grid(cx);
+            grid.focus(window, cx);
+        }
+        let done = cx.subscribe(&form, |menu, _, _: &FormEvent, cx| {
+            menu.clear_custom(cx);
+        });
+        self.custom = Some(ProjectMuteCustom {
+            form,
+            at,
+            _done: done,
+        });
+    }
+
+    fn custom_popover(
+        &self,
+        cx: &mut Context<crate::files::project_menu::ProjectMenu>,
+    ) -> Option<Popover> {
+        let custom = self.custom.as_ref()?;
+        let menu = cx.entity().downgrade();
+        Some(custom_popover(
+            "project-mute-custom",
+            Anchor::Point(custom.at),
+            &custom.form,
+            move |_, _, cx| {
+                let _ = menu.update(cx, |menu, cx| menu.clear_custom(cx));
+            },
+        ))
+    }
+
+    fn has_custom(&self) -> bool {
+        self.custom.is_some()
+    }
+
+    fn clear_custom(&mut self) {
+        self.custom = None;
+    }
+}

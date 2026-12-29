@@ -727,7 +727,9 @@ impl Workspace {
             .projects_ui
             .actions
             .get_or_insert_with(|| {
-                let actions = cx.new(|_| ProjectMenu::new());
+                let actions = cx.new(|_| {
+                    ProjectMenu::with_mute(crate::notifications::mute::project_mute_menu())
+                });
                 cx.observe(&actions, |workspace, actions, cx| {
                     if !actions.read(cx).is_open()
                         && matches!(workspace.projects_ui.menu, Some(RailMenu::Project { .. }))

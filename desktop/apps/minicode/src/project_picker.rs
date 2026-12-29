@@ -249,7 +249,8 @@ impl ProjectPicker {
             anchor: AnchorSlot::default(),
             focus: cx.focus_handle(),
             trigger_focus: ButtonFocus::new(cx),
-            project_menu: cx.new(|_| ProjectMenu::new()),
+            project_menu: cx
+                .new(|_| ProjectMenu::with_mute(crate::notifications::mute::project_mute_menu())),
             context_menu: None,
             row_anchors: RefCell::new(HashMap::new()),
             menu_observer: None,

@@ -2,8 +2,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use gpui::{
-    App, AppContext, Context, Entity, IntoElement, ParentElement, Pixels, Point, Render,
-    SharedString, Subscription, Window, div,
+    App, Context, IntoElement, ParentElement, Pixels, Point, Render, SharedString, Window, div,
 };
 use minicode_platform::external_editor::ExternalEditor;
 use minicode_ui::icon::HugeIcon;
@@ -12,8 +11,6 @@ use minicode_ui::popover::{Align, Anchor, Popover};
 
 use crate::files::desktop_os::DesktopOs;
 use crate::files::file_actions::{FileAction, run_file_action};
-use crate::notifications::mute::{FormEvent, MuteDateForm, MutePick, custom_popover, mute_entries};
-use crate::notifications::prefs;
 
 pub const OPEN_IN_EDITOR: &str = "Open in editor";
 pub const LOOKING_FOR_EDITORS: &str = "Looking for editors…";
@@ -32,7 +29,21 @@ pub struct Failed {
     pub editor: Option<(String, String)>,
 }
 
-type Pick = Rc<dyn Fn(ProjectPick, &mut Window, &mut App)>;
+pub type Pick = Rc<dyn Fn(ProjectPick, &mut Window, &mut App)>;
+
+pub trait ProjectMuteMenu: 'static {
+    fn entries(&self, path: &str, pick: Pick, cx: &App) -> Option<Vec<MenuEntry>>;
+    fn open_custom(
+        &mut self,
+        path: &str,
+        at: Point<Pixels>,
+        window: Option<&mut Window>,
+        cx: &mut Context<ProjectMenu>,
+    );
+    fn custom_popover(&self, cx: &mut Context<ProjectMenu>) -> Option<Popover>;
+    fn has_custom(&self) -> bool;
+    fn clear_custom(&mut self);
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ProjectPick {
@@ -91,17 +102,11 @@ fn is_local(path: &str) -> bool {
     crate::scope::host_path(path).0.is_none()
 }
 
-struct Custom {
-    form: Entity<MuteDateForm>,
-    at: Point<Pixels>,
-    _done: Subscription,
-}
-
 pub struct ProjectMenu {
     target: Option<(String, Point<Pixels>)>,
     editors: Option<Editors>,
     failed: Failed,
-    custom: Option<Custom>,
+    mute: Option<Box<dyn ProjectMuteMenu>>,
 }
 
 impl ProjectMenu {
@@ -133,44 +138,31 @@ impl ProjectMenu {
             target: None,
             editors: None,
             failed: Failed::default(),
-            custom: None,
+            mute: None,
+        }
+    }
+
+    pub fn with_mute(mute: Box<dyn ProjectMuteMenu>) -> Self {
+        Self {
+            mute: Some(mute),
+            ..Self::new()
+        }
+    }
+
+    pub fn clear_custom(&mut self, cx: &mut Context<Self>) {
+        if let Some(mute) = &mut self.mute {
+            mute.clear_custom();
+            cx.notify();
         }
     }
 
     fn mute_entries(&self, pick: Pick, cx: &App) -> Option<Vec<MenuEntry>> {
         let (path, _) = self.target.as_ref()?;
-        let store = prefs::of(cx)?;
-        let loaded = store.read(cx).loaded();
-        let project = store.read(cx).project_for(path)?;
-        let entries = mute_entries(
-            &store,
-            &[project.id],
-            move |muted, window, cx| {
-                let choice = match muted {
-                    MutePick::Applied => ProjectPick::Muted,
-                    MutePick::Custom => ProjectPick::ChooseMuteDate,
-                };
-                pick(choice, window, cx);
-            },
-            cx,
-        );
-        Some(if loaded { entries } else { Vec::new() })
+        self.mute.as_ref()?.entries(path, pick, cx)
     }
 
     pub fn custom_popover(&self, cx: &mut Context<Self>) -> Option<Popover> {
-        let custom = self.custom.as_ref()?;
-        let menu = cx.entity().downgrade();
-        Some(custom_popover(
-            "project-mute-custom",
-            Anchor::Point(custom.at),
-            &custom.form,
-            move |_, _, cx| {
-                let _ = menu.update(cx, |menu, cx| {
-                    menu.custom = None;
-                    cx.notify();
-                });
-            },
-        ))
+        self.mute.as_ref()?.custom_popover(cx)
     }
 
     fn choose_mute_date(
@@ -180,26 +172,11 @@ impl ProjectMenu {
         window: Option<&mut Window>,
         cx: &mut Context<Self>,
     ) {
-        let Some(store) = prefs::of(cx) else {
+        let Some(mut mute) = self.mute.take() else {
             return;
         };
-        let Some(project) = store.read(cx).project_for(path) else {
-            return;
-        };
-        let form = cx.new(|cx| MuteDateForm::new(store, vec![project.id], cx));
-        if let Some(window) = window {
-            let grid = form.read(cx).grid(cx);
-            grid.focus(window, cx);
-        }
-        let done = cx.subscribe(&form, |menu: &mut Self, _, _: &FormEvent, cx| {
-            menu.custom = None;
-            cx.notify();
-        });
-        self.custom = Some(Custom {
-            form,
-            at,
-            _done: done,
-        });
+        mute.open_custom(path, at, window, cx);
+        self.mute = Some(mute);
         self.close(cx);
     }
 
@@ -208,7 +185,7 @@ impl ProjectMenu {
     }
 
     pub fn is_active(&self) -> bool {
-        self.target.is_some() || self.custom.is_some()
+        self.target.is_some() || self.mute.as_ref().is_some_and(|mute| mute.has_custom())
     }
 
     pub fn editors(&self) -> Option<&Editors> {
@@ -221,7 +198,9 @@ impl ProjectMenu {
 
     pub fn open(&mut self, path: &str, at: Point<Pixels>, cx: &mut Context<Self>) {
         self.target = Some((path.to_owned(), at));
-        self.custom = None;
+        if let Some(mute) = &mut self.mute {
+            mute.clear_custom();
+        }
         self.failed = Failed::default();
         if self.editors.is_none() && is_local(path) {
             self.editors = Some(Editors::Looking);

@@ -532,7 +532,8 @@ fn the_project_menu_mutes_its_project_and_opens_the_date_form_for_a_custom_time(
             open_editor: Arc::new(|_, _| Ok(())),
         });
     });
-    let (menu, cx) = cx.add_window_view(|_, _| ProjectMenu::new());
+    let (menu, cx) =
+        cx.add_window_view(|_, _| ProjectMenu::with_mute(super::mute::project_mute_menu()));
     let open = |cx: &mut VisualTestContext| {
         menu.update(cx, |menu, cx| {
             menu.open("/work/notify", point(px(5.), px(5.)), cx)
@@ -587,7 +588,8 @@ fn a_remote_project_menu_mutes_it_and_the_settings_target_expands_its_card(
         start_locating(cx);
     });
     let remote = "remote://m2/work/app";
-    let (menu, cx) = cx.add_window_view(|_, _| ProjectMenu::new());
+    let (menu, cx) =
+        cx.add_window_view(|_, _| ProjectMenu::with_mute(super::mute::project_mute_menu()));
     menu.update(cx, |menu, cx| menu.open(remote, point(px(5.), px(5.)), cx));
     cx.run_until_parked();
     assert!(
