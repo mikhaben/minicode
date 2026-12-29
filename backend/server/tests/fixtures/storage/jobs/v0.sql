@@ -38,7 +38,8 @@ CREATE TABLE jobs (
     queued_at              INTEGER,
     started_at             INTEGER,
     ended_at               INTEGER,
-    updated_at             INTEGER NOT NULL
+    updated_at             INTEGER NOT NULL,
+    file_warnings_json     TEXT
 ) STRICT;
 
 CREATE INDEX jobs_active_idx ON jobs (state, seq);

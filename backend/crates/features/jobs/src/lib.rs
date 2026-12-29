@@ -70,15 +70,14 @@ impl Module for JobsModule {
             |m, ctx, params| async move { m.service.list(&ctx, params).await },
         );
         api.method::<JobsGet, _, _>(|m, ctx, params| async move {
-            let job = m
+            let (job, file_warnings) = m
                 .service
-                .get(&ctx, &params.job_id, params.app.as_ref())
+                .get_with_warnings(&ctx, &params.job_id, params.app.as_ref())
                 .await?;
             let files_dir = (!job.files.is_empty())
                 .then(|| m.service.job_files_dir(&job.id))
                 .flatten()
                 .map(|dir| dir.display().to_string());
-            let file_warnings = m.service.read_file_warnings(&job.id);
             Ok(JobGetResult {
                 job,
                 files_dir,

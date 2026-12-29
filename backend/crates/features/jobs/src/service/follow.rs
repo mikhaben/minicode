@@ -551,11 +551,22 @@ impl JobsService {
         job_id: &str,
         app: Option<&AppId>,
     ) -> Result<Job, BackendError> {
+        let (job, _) = self.get_with_warnings(ctx, job_id, app).await?;
+        Ok(job)
+    }
+
+    pub async fn get_with_warnings(
+        &self,
+        ctx: &CallContext,
+        job_id: &str,
+        app: Option<&AppId>,
+    ) -> Result<(Job, Vec<String>), BackendError> {
         let caller = self.resolve_caller(ctx, app)?;
         let job = self.require_visible_job(&caller, job_id).await?;
+        let warnings = self.file_warnings_for(&job);
         let all = self.store.list_all().await?;
         let pos = queue_position_of(&all, &job.id);
-        Ok(job.to_wire(pos))
+        Ok((job.to_wire(pos), warnings))
     }
 
     pub async fn list(

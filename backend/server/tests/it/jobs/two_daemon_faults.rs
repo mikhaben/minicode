@@ -4,7 +4,7 @@ use std::process::Command;
 use minicode_client::Step;
 use minicode_protocol::jobs::{
     JobGetParams, JobOutcome, JobStatus, JobStopBy, JobStopParams, JobsActiveParams,
-    JobsActiveTopic, JobsGet, JobsStop,
+    JobsActiveTopic, JobsGet, JobsList, JobsListParams, JobsStop,
 };
 use minicode_protocol::remote::{MachineIdParams, MachinesConnect, MachinesDisconnect};
 use minicode_protocol::sessions::Block;
@@ -753,6 +753,74 @@ async fn missing_collected_file_still_returns_exit_code_and_names_missing_file()
     assert!(
         stderr.contains("out/bad.txt"),
         "missing file should be named on stderr: {stderr}"
+    );
+    release(&flow, HELD_TURNS[0]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn local_disk_error_caps_file_warnings_and_stores_them_with_row() {
+    let runner = Daemon::start(DaemonOptions::default());
+    let runner_cli = runner.connect().await;
+    let runner_env = runner_cli.welcome().environment_id.clone();
+    enable_runner(&runner_cli, 1).await;
+
+    let (_tools, flow) = bridged_flow(
+        &runner,
+        &runner_env,
+        &["agents/operator.jsonl", "flow/turn.jsonl"],
+        &[("MINICODE_TEST_PAUSE", HELD_TURNS[0])],
+    );
+    let origin_cli = flow.daemon.connect().await;
+    until_connected(&origin_cli).await;
+    let project = flow.open_project(&origin_cli).await;
+    allow_project(&origin_cli, &project.id, &runner_env).await;
+    let (_session_id, env) =
+        start_held_session(&flow, &origin_cli, &project, "fullAccess", "create-cap", 0).await;
+
+    let jobs_root = flow.daemon.data_dir().join("jobs");
+    fs::create_dir_all(&jobs_root).unwrap();
+    fs::write(jobs_root.join("files"), "blocker").unwrap();
+
+    let cli = link_cli(flow.daemon.sandbox().root());
+    let out = agent_cli_cmd(&flow, &env, &cli)
+        .args([
+            "jobs",
+            "run",
+            "--on",
+            "box",
+            "--collect",
+            "out/*.txt",
+            "--",
+            "/bin/sh",
+            "-c",
+            "mkdir -p out; i=1; while [ $i -le 25 ]; do echo ok > out/f$i.txt; i=$((i+1)); done; exit 7",
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(7));
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        stderr.contains("and 5 more"),
+        "warnings above 20 should be capped: {stderr}"
+    );
+    let listed = origin_cli
+        .call::<JobsList>(JobsListParams {
+            app: None,
+            session_id: None,
+            include_ended: Some(true),
+            limit: None,
+        })
+        .await
+        .unwrap();
+    let job_id = listed.jobs[0].id.clone();
+    let fetched = origin_cli
+        .call::<JobsGet>(JobGetParams { app: None, job_id })
+        .await
+        .unwrap();
+    assert_eq!(fetched.file_warnings.len(), 21);
+    assert_eq!(
+        fetched.file_warnings.last().map(String::as_str),
+        Some("and 5 more")
     );
     release(&flow, HELD_TURNS[0]);
 }

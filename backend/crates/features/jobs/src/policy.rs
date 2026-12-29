@@ -24,3 +24,38 @@ pub fn cli_vanish_stop_grace() -> Duration {
 }
 pub const RUNNER_REAP_GRACE: Duration = Duration::from_secs(10);
 pub const REMOTE_FILE_CHUNK_BYTES: usize = 512 * 1024;
+pub const MAX_REPORTED_FILE_WARNINGS: usize = 20;
+
+pub fn cap_file_warnings(warnings: &[String]) -> Vec<String> {
+    if warnings.len() <= MAX_REPORTED_FILE_WARNINGS {
+        return warnings.to_vec();
+    }
+    let mut out: Vec<String> = warnings
+        .iter()
+        .take(MAX_REPORTED_FILE_WARNINGS)
+        .cloned()
+        .collect();
+    out.push(format!(
+        "and {} more",
+        warnings.len() - MAX_REPORTED_FILE_WARNINGS
+    ));
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cap_file_warnings_limits_to_twenty_and_summarizes_rest() {
+        let many: Vec<String> = (1..=25).map(|i| format!("file-{i}: missing")).collect();
+        let capped = cap_file_warnings(&many);
+        assert_eq!(capped.len(), MAX_REPORTED_FILE_WARNINGS + 1);
+        assert_eq!(capped[0], "file-1: missing");
+        assert_eq!(capped[19], "file-20: missing");
+        assert_eq!(capped[20], "and 5 more");
+
+        let exact: Vec<String> = (1..=20).map(|i| format!("file-{i}: missing")).collect();
+        assert_eq!(cap_file_warnings(&exact), exact);
+    }
+}

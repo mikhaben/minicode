@@ -117,6 +117,7 @@ pub struct JobRecord {
     pub log_offset: u64,
     pub log_bytes: u64,
     pub files: Vec<JobFileEntry>,
+    pub file_warnings: Vec<String>,
     pub acknowledged: bool,
     pub delivered: bool,
     pub request_fingerprint: String,
@@ -744,7 +745,7 @@ const SELECT_JOBS: &str = "SELECT
     owner_started_at, process_pid, process_started_at, runner_slot, detached, stop_requested,
     transfer_manifest_json, transfer_offset, log_offset, log_bytes, files_json,
     acknowledged, delivered, request_fingerprint, created_at, queued_at,
-    started_at, ended_at, updated_at
+    started_at, ended_at, updated_at, file_warnings_json
 FROM jobs";
 
 fn find_row(conn: &Connection, id: &str) -> Result<Option<JobRecord>, rusqlite::Error> {
@@ -817,6 +818,11 @@ fn decode_row(row: &Row<'_>) -> Result<JobRecord, rusqlite::Error> {
     let started_at: Option<i64> = row.get(37)?;
     let ended_at: Option<i64> = row.get(38)?;
     let updated_at: i64 = row.get(39)?;
+    let file_warnings_json: Option<String> = row.get(40)?;
+    let file_warnings: Vec<String> = file_warnings_json
+        .as_deref()
+        .and_then(|text| serde_json::from_str(text).ok())
+        .unwrap_or_default();
     let state = match state_text.as_str() {
         "preparing" => JobState::Preparing,
         "queued" => JobState::Queued {
@@ -891,6 +897,7 @@ fn decode_row(row: &Row<'_>) -> Result<JobRecord, rusqlite::Error> {
         log_offset: from_i64(row.get::<_, i64>(29)?),
         log_bytes: from_i64(row.get::<_, i64>(30)?),
         files,
+        file_warnings,
         acknowledged: row.get::<_, i64>(32)? != 0,
         delivered: row.get::<_, i64>(33)? != 0,
         request_fingerprint: row.get(34)?,

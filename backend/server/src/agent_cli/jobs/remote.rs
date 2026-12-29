@@ -207,7 +207,7 @@ pub(super) async fn follow_remote_job(
                 }
             }
         }
-        for warning in &result.file_warnings {
+        for warning in &minicode_jobs::policy::cap_file_warnings(&result.file_warnings) {
             let _ = writeln!(io::stderr(), "minicode: missing collected file: {warning}");
         }
     }

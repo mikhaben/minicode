@@ -721,8 +721,9 @@ impl ResultDelivery for DaemonResultDelivery {
                 "Remote job `{title}` on {machine} finished: {outcome_text} (commit {commit_text}, duration {duration}). Inspect output with `minicode-cli jobs logs {job_id} --tail 40`."
             );
             if !missing_files.is_empty() {
+                let capped = minicode_jobs::policy::cap_file_warnings(&missing_files);
                 body.push_str("\nMissing collected files:\n");
-                for warning in &missing_files {
+                for warning in &capped {
                     body.push_str("- ");
                     body.push_str(warning);
                     body.push('\n');

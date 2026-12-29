@@ -210,6 +210,7 @@ impl JobStore {
         commit_sha: Option<String>,
         outcome: Option<JobOutcome>,
         files: Option<Vec<JobFileEntry>>,
+        file_warnings: Option<Vec<String>>,
         log_bytes: Option<u64>,
         queued_at: Option<i64>,
         started_at: Option<i64>,
@@ -233,6 +234,11 @@ impl JobStore {
                     .map(serde_json::to_string)
                     .transpose()
                     .map_err(encode_failed)?;
+                let file_warnings_json = file_warnings
+                    .as_ref()
+                    .map(serde_json::to_string)
+                    .transpose()
+                    .map_err(encode_failed)?;
                 let clear_cmd = status == JobStatus::Ended;
                 tx.execute(
                     "UPDATE jobs SET
@@ -246,7 +252,8 @@ impl JobStore {
                         ended_at = COALESCE(?9, ended_at),
                         command_json = CASE WHEN ?10 = 1 THEN NULL ELSE command_json END,
                         transfer_manifest_json = CASE WHEN ?10 = 1 THEN NULL ELSE transfer_manifest_json END,
-                        updated_at = ?11
+                        updated_at = ?11,
+                        file_warnings_json = COALESCE(?12, file_warnings_json)
                      WHERE id = ?1",
                     params![
                         id,
@@ -260,6 +267,7 @@ impl JobStore {
                         ended_at,
                         i64::from(clear_cmd),
                         now,
+                        file_warnings_json,
                     ],
                 )
                 .map_err(sqlite_failed)?;

@@ -150,6 +150,7 @@ impl JobsService {
                 remote.commit_sha.clone(),
                 None,
                 None,
+                None,
                 Some(remote.log_bytes),
                 remote.queued_at,
                 remote.started_at,
@@ -489,6 +490,7 @@ impl JobsService {
                 job.commit_sha.clone(),
                 Some(outcome.clone()),
                 Some(arrived_files),
+                (!file_warnings.is_empty()).then_some(file_warnings),
                 None,
                 None,
                 None,
@@ -527,7 +529,15 @@ impl JobsService {
         fs::read_to_string(path)
             .ok()
             .and_then(|raw| serde_json::from_str::<Vec<String>>(&raw).ok())
+            .map(|list| crate::policy::cap_file_warnings(&list))
             .unwrap_or_default()
+    }
+
+    pub(crate) fn file_warnings_for(&self, job: &JobRecord) -> Vec<String> {
+        if !job.file_warnings.is_empty() {
+            return crate::policy::cap_file_warnings(&job.file_warnings);
+        }
+        self.read_file_warnings(&job.id)
     }
 
     async fn write_file_warnings(&self, job_id: &str, warnings: &[String]) {
@@ -551,13 +561,22 @@ impl JobsService {
         job: &JobRecord,
         files: &[minicode_protocol::jobs::JobFileEntry],
     ) -> Result<(Vec<minicode_protocol::jobs::JobFileEntry>, Vec<String>), BackendError> {
+        let mut warnings = Vec::new();
+        let mut overflow = 0_usize;
         if let Err(error) = validate_collected_manifest(files) {
-            let mut warnings = Vec::with_capacity(files.len().min(16) + 1);
-            warnings.push(format!("collected files refused: {}", error.message));
-            for entry in files.iter().take(16) {
-                warnings.push(format!("{}: skipped ({})", entry.path, error.message));
+            push_file_warning(
+                &mut warnings,
+                &mut overflow,
+                format!("collected files refused: {}", error.message),
+            );
+            for entry in files {
+                push_file_warning(
+                    &mut warnings,
+                    &mut overflow,
+                    format!("{}: skipped ({})", entry.path, error.message),
+                );
             }
-            return Ok((Vec::new(), warnings));
+            return Ok((Vec::new(), finish_file_warnings(warnings, overflow)));
         }
         let Some(rt) = &self.runtime else {
             return Ok((files.to_vec(), Vec::new()));
@@ -588,16 +607,18 @@ impl JobsService {
             )
         });
         if let Err(error) | Ok(Err(error)) = setup {
-            let warnings = files
-                .iter()
-                .map(|entry| format!("{}: {}", entry.path, error.message))
-                .collect();
-            return Ok((Vec::new(), warnings));
+            for entry in files {
+                push_file_warning(
+                    &mut warnings,
+                    &mut overflow,
+                    format!("{}: {}", entry.path, error.message),
+                );
+            }
+            return Ok((Vec::new(), finish_file_warnings(warnings, overflow)));
         }
 
         let mut downloaded_total: u64 = 0;
         let mut arrived = Vec::new();
-        let mut warnings = Vec::new();
         for (idx, entry) in files.iter().enumerate() {
             match self
                 .download_one_collected_file(
@@ -612,12 +633,33 @@ impl JobsService {
                 .await
             {
                 Ok(()) => arrived.push(entry.clone()),
-                Err(error) if is_link_failure(&error) => return Err(error),
-                Err(error) => warnings.push(format!("{}: {}", entry.path, error.message)),
+                Err(DownloadFileError::Link(error)) => return Err(error),
+                Err(DownloadFileError::LocalDisk(message)) => {
+                    push_file_warning(
+                        &mut warnings,
+                        &mut overflow,
+                        format!("{}: {message}", entry.path),
+                    );
+                    for remaining in &files[idx + 1..] {
+                        push_file_warning(
+                            &mut warnings,
+                            &mut overflow,
+                            format!("{}: skipped ({message})", remaining.path),
+                        );
+                    }
+                    break;
+                }
+                Err(DownloadFileError::File(message)) => {
+                    push_file_warning(
+                        &mut warnings,
+                        &mut overflow,
+                        format!("{}: {message}", entry.path),
+                    );
+                }
             }
         }
         let _ = tokio::task::spawn_blocking(move || fs::remove_dir_all(tmp_dir)).await;
-        Ok((arrived, warnings))
+        Ok((arrived, finish_file_warnings(warnings, overflow)))
     }
 
     #[allow(
@@ -633,8 +675,9 @@ impl JobsService {
         files_dir: &Path,
         tmp_dir: &Path,
         downloaded_total: &mut u64,
-    ) -> Result<(), BackendError> {
-        let rel = validate_relative_path(&entry.path)?;
+    ) -> Result<(), DownloadFileError> {
+        let rel = validate_relative_path(&entry.path)
+            .map_err(|error| DownloadFileError::File(error.message))?;
         let target = files_dir.join(&rel);
         let target_check = target.clone();
         let expected_hash = entry.sha256.clone();
@@ -666,77 +709,63 @@ impl JobsService {
                         max_bytes: None,
                     }),
                 )
-                .await?;
+                .await
+                .map_err(|error| {
+                    if is_link_failure(&error) {
+                        DownloadFileError::Link(error)
+                    } else {
+                        DownloadFileError::File(error.message)
+                    }
+                })?;
             let chunk: JobFilesGetResult = serde_json::from_value(val).map_err(|error| {
-                BackendError::new(
-                    ErrorCode::Internal,
-                    format!("cannot decode jobs.files.get: {error}"),
-                )
+                DownloadFileError::File(format!("cannot decode jobs.files.get: {error}"))
             })?;
             let bytes = BASE64.decode(&chunk.bytes_base64).map_err(|error| {
-                BackendError::new(
-                    ErrorCode::Internal,
-                    format!("invalid base64 in jobs.files.get: {error}"),
-                )
+                DownloadFileError::File(format!("invalid base64 in jobs.files.get: {error}"))
             })?;
             let bytes_len = bytes.len() as u64;
             *downloaded_total = downloaded_total.saturating_add(bytes_len);
             if *downloaded_total > crate::policy::JOB_FILES_BYTES {
                 let rm_tmp = tmp.clone();
                 let _ = tokio::task::spawn_blocking(move || fs::remove_file(rm_tmp)).await;
-                return Err(BackendError::limit(
-                    minicode_kernel::LimitExceeded {
-                        name: "job_files_bytes",
-                        limit: crate::policy::JOB_FILES_BYTES,
-                        actual: *downloaded_total,
-                    },
-                    "collected files exceed size limit:",
-                ));
+                return Err(DownloadFileError::File(format!(
+                    "collected files exceed size limit: job_files_bytes={}, asked for {}",
+                    crate::policy::JOB_FILES_BYTES,
+                    *downloaded_total
+                )));
             }
             if !bytes.is_empty() {
                 let write_tmp = tmp.clone();
                 let write_off = offset;
-                tokio::task::spawn_blocking(move || -> Result<(), BackendError> {
+                tokio::task::spawn_blocking(move || -> Result<(), String> {
                     let mut file = OpenOptions::new()
                         .create(true)
                         .write(true)
                         .truncate(write_off == 0)
                         .open(&write_tmp)
-                        .map_err(|error| {
-                            BackendError::new(
-                                ErrorCode::Internal,
-                                format!("cannot create temp file: {error}"),
-                            )
-                        })?;
-                    file.seek(SeekFrom::Start(write_off)).map_err(|error| {
-                        BackendError::new(ErrorCode::Internal, format!("seek failed: {error}"))
-                    })?;
-                    file.write_all(&bytes).map_err(|error| {
-                        BackendError::new(
-                            ErrorCode::Internal,
-                            format!("cannot write collected file: {error}"),
-                        )
-                    })
+                        .map_err(|error| format!("cannot create temp file: {error}"))?;
+                    file.seek(SeekFrom::Start(write_off))
+                        .map_err(|error| format!("seek failed: {error}"))?;
+                    file.write_all(&bytes)
+                        .map_err(|error| format!("cannot write collected file: {error}"))
                 })
                 .await
                 .map_err(|error| {
-                    BackendError::new(ErrorCode::Internal, format!("write task failed: {error}"))
-                })??;
+                    DownloadFileError::LocalDisk(format!("write task failed: {error}"))
+                })?
+                .map_err(DownloadFileError::LocalDisk)?;
                 offset += bytes_len;
             } else if offset == 0 {
                 let touch_tmp = tmp.clone();
                 tokio::task::spawn_blocking(move || {
-                    fs::write(&touch_tmp, []).map_err(|error| {
-                        BackendError::new(
-                            ErrorCode::Internal,
-                            format!("cannot create empty collected file: {error}"),
-                        )
-                    })
+                    fs::write(&touch_tmp, [])
+                        .map_err(|error| format!("cannot create empty collected file: {error}"))
                 })
                 .await
                 .map_err(|error| {
-                    BackendError::new(ErrorCode::Internal, format!("write task failed: {error}"))
-                })??;
+                    DownloadFileError::LocalDisk(format!("write task failed: {error}"))
+                })?
+                .map_err(DownloadFileError::LocalDisk)?;
             }
             if chunk.eof || bytes_len == 0 {
                 break;
@@ -746,31 +775,25 @@ impl JobsService {
         let move_target = target.clone();
         let expected = entry.sha256.clone();
         let entry_path = entry.path.clone();
-        tokio::task::spawn_blocking(move || -> Result<(), BackendError> {
-            let actual = sha256_file(&verify_tmp)?;
+        tokio::task::spawn_blocking(move || -> Result<(), DownloadFileError> {
+            let actual = sha256_file(&verify_tmp)
+                .map_err(|error| DownloadFileError::LocalDisk(error.message))?;
             if actual != expected {
                 let _ = fs::remove_file(&verify_tmp);
-                return Err(BackendError::new(
-                    ErrorCode::Internal,
-                    format!("digest mismatch: expected {expected}, got {actual} for {entry_path}"),
-                ));
+                return Err(DownloadFileError::File(format!(
+                    "digest mismatch: expected {expected}, got {actual} for {entry_path}"
+                )));
             }
             if let Some(parent) = move_target.parent() {
                 fs::create_dir_all(parent).map_err(|error| {
-                    BackendError::new(
-                        ErrorCode::Internal,
-                        format!("cannot create parent dir: {error}"),
-                    )
+                    DownloadFileError::LocalDisk(format!("cannot create parent dir: {error}"))
                 })?;
             }
-            fs::rename(&verify_tmp, &move_target).map_err(|error| {
-                BackendError::new(ErrorCode::Internal, format!("rename failed: {error}"))
-            })
+            fs::rename(&verify_tmp, &move_target)
+                .map_err(|error| DownloadFileError::LocalDisk(format!("rename failed: {error}")))
         })
         .await
-        .map_err(|error| {
-            BackendError::new(ErrorCode::Internal, format!("verify task failed: {error}"))
-        })??;
+        .map_err(|error| DownloadFileError::LocalDisk(format!("verify task failed: {error}")))??;
         Ok(())
     }
 
@@ -794,7 +817,7 @@ impl JobsService {
                     .as_deref()
                     .or(job.machine_id.as_deref())
                     .unwrap_or("remote");
-                let missing_files = self.read_file_warnings(&job.id);
+                let missing_files = self.file_warnings_for(job);
                 self.ports
                     .delivery
                     .job_ended(JobResultNotice {
@@ -850,6 +873,27 @@ impl JobsService {
         self.cleanup_origin_staging(&job.id);
         Ok(())
     }
+}
+
+enum DownloadFileError {
+    Link(BackendError),
+    LocalDisk(String),
+    File(String),
+}
+
+fn push_file_warning(warnings: &mut Vec<String>, overflow: &mut usize, message: String) {
+    if warnings.len() < crate::policy::MAX_REPORTED_FILE_WARNINGS {
+        warnings.push(message);
+    } else {
+        *overflow += 1;
+    }
+}
+
+fn finish_file_warnings(mut warnings: Vec<String>, overflow: usize) -> Vec<String> {
+    if overflow > 0 {
+        warnings.push(format!("and {overflow} more"));
+    }
+    warnings
 }
 
 fn is_link_failure(error: &BackendError) -> bool {
