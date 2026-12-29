@@ -147,7 +147,7 @@ async fn a_paused_tree_keeps_its_assignment_and_stays_quiet_over_restart() {
         .until("worker completed its queue", |v| idle(v) && !queued(v))
         .await;
     assert_eq!(
-        agent_blocks(&done)
+        agent_blocks(done)
             .iter()
             .filter(|b| b
                 .agent_messages

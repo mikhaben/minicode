@@ -104,7 +104,7 @@ async fn release_keeps_the_waiting_delivery_and_rejects_an_oversized_combination
         })
         .await;
     assert!(
-        agent_blocks(&running)[0]
+        agent_blocks(running)[0]
             .text
             .contains("Proceed without review\n\nxxxx")
     );
@@ -185,7 +185,7 @@ async fn a_waiting_worker_starts_itself_once_with_the_bound_result_before_its_ta
             idle(v) && super::super::texts(v, "assistant") == ["Review complete"]
         })
         .await;
-    let tasks = agent_blocks(&done);
+    let tasks = agent_blocks(done);
     assert_eq!(tasks.len(), 1);
     let text = &tasks[0].text;
     assert!(text.find("Review complete").unwrap() < text.find("Check that review").unwrap());
@@ -262,7 +262,7 @@ async fn opposite_requests_bind_to_existing_work_and_run_once_each() {
                         == ["Review complete", "Follow-up complete"]
             })
             .await;
-        let inputs = agent_blocks(&done);
+        let inputs = agent_blocks(done);
         assert_eq!(inputs.len(), 2);
         assert_eq!(
             inputs[1]
@@ -360,10 +360,8 @@ async fn stopping_the_prerequisite_then_dropping_the_middle_reports_each_blocker
     .await;
     assert_eq!(refusal["data"]["reason"], "prerequisite_failed");
     release(&flow, "agents.parent_turn");
-    let done = Follower::new(&client, &parent)
-        .await
-        .until("caller done", idle)
-        .await;
-    assert!(agent_blocks(&done).is_empty());
+    let mut caller = Follower::new(&client, &parent).await;
+    let done = caller.until("caller done", idle).await;
+    assert!(agent_blocks(done).is_empty());
     assert_eq!(flow.fake.starts().len(), 2);
 }
