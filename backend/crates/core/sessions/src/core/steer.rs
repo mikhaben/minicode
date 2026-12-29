@@ -79,6 +79,13 @@ impl Steers {
             .any(Pending::is_split_report)
     }
 
+    pub(super) fn waiting_reports(&self) -> impl Iterator<Item = &[AgentMessage]> {
+        self.waiting
+            .iter()
+            .filter(|pending| pending.is_report())
+            .map(|pending| pending.request.message.agent_messages.as_slice())
+    }
+
     fn refuse(&mut self, pending: Pending) {
         let report = pending.is_report();
         self.refused.push(pending);
@@ -547,14 +554,22 @@ impl SessionCore {
                     Box::pin(self.pump_steers(session_id)).await;
                     return;
                 }
-                Ok(messages) if messages != message.agent_messages => {
-                    message.text = crate::agents::reports::delivery_text(&messages);
-                    message.agent_messages = messages;
-                    message.actor = crate::provenance::primary_message(&message.agent_messages)
-                        .map(|entry| Box::new(crate::provenance::sender(entry)));
-                    pending.request.input.text =
-                        compose_note_message(message.note_card.as_ref(), &message.text);
-                    prepared = None;
+                Ok(messages) => {
+                    let text = if messages == message.agent_messages {
+                        message.text.clone()
+                    } else {
+                        crate::agents::reports::delivery_text(&messages)
+                    };
+                    let text = self.batch_text(session_id, &messages, &text).await;
+                    if text != message.text || messages != message.agent_messages {
+                        message.text = text;
+                        message.agent_messages = messages;
+                        message.actor = crate::provenance::primary_message(&message.agent_messages)
+                            .map(|entry| Box::new(crate::provenance::sender(entry)));
+                        pending.request.input.text =
+                            compose_note_message(message.note_card.as_ref(), &message.text);
+                        prepared = None;
+                    }
                 }
                 Err(error) => {
                     self.save_failed(session_id, &error);
@@ -566,7 +581,6 @@ impl SessionCore {
                     self.reports_dirty = true;
                     return;
                 }
-                Ok(_) => {}
             }
         }
         if prepared.is_none()

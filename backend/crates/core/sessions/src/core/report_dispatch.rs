@@ -1,13 +1,15 @@
 use super::*;
 use crate::agents::interactions::pending_interaction;
-use crate::agents::reports::{add_report_capacity, delivery_text, refresh_attempts};
+use crate::agents::reports::{
+    add_report_capacity, delivery_text, exceeds_packet, refresh_attempts,
+};
 use crate::ports::{ClaimedReport, PendingReport};
 use minicode_harness::api::TurnInput;
 use minicode_protocol::sessions::{
     AgentMessage, AgentMessageKind, Coordination, DeliveryPolicy, HostSession, QueueStatus,
     UserBlock,
 };
-use minicode_transcript::agent_app::AgentTextSize;
+use minicode_transcript::agent_app::{AgentTextSize, BatchPart};
 use minicode_transcript::apply::ChangedBlocks;
 use minicode_transcript::handoff::split_handoff;
 use minicode_transcript::message_queue::dequeue_queued_message;
@@ -27,6 +29,17 @@ pub(super) fn filter_deliverable_messages(
     recipient: &str,
     messages: Vec<AgentMessage>,
 ) -> Result<Vec<AgentMessage>, SessionError> {
+    let mut kept = deliverable_messages(conn, ledger, recipient, messages)?;
+    refresh_attempts(conn, &mut kept)?;
+    Ok(kept)
+}
+
+pub(super) fn deliverable_messages(
+    conn: &rusqlite::Connection,
+    ledger: Option<&dyn crate::ports::AgentLedger>,
+    recipient: &str,
+    messages: Vec<AgentMessage>,
+) -> Result<Vec<AgentMessage>, SessionError> {
     let mut kept = Vec::with_capacity(messages.len());
     for entry in messages {
         if let Some(ledger) = ledger
@@ -36,7 +49,6 @@ pub(super) fn filter_deliverable_messages(
         }
         kept.push(entry);
     }
-    refresh_attempts(conn, &mut kept)?;
     Ok(kept)
 }
 
@@ -137,21 +149,27 @@ pub(super) fn only_reports_queued(session: &Session) -> bool {
 }
 
 fn queued_report_eligible(value: &HostSession, entry: &QueuedMessage) -> bool {
-    let session = &value.session;
     value.app == AppId::MINICODE
-        && entry.follow_up == Some(minicode_protocol::settings::FollowUpBehavior::Queue)
-        && !session.uncertain_queue_ids.contains(&entry.id)
+        && entry.follow_up != Some(minicode_protocol::settings::FollowUpBehavior::Steer)
+        && plain_report_row(&value.session, entry)
+}
+
+pub(super) fn plain_report_row(session: &Session, entry: &QueuedMessage) -> bool {
+    !session.uncertain_queue_ids.contains(&entry.id)
         && session.editing_queued_message_id.as_deref() != Some(&entry.id)
         && carries_only_messages(entry)
         && !entry.agent_messages.is_empty()
 }
 
-fn pure_queued_report(value: &HostSession, entry: &QueuedMessage) -> bool {
-    queued_report_eligible(value, entry)
-        && entry
-            .agent_messages
+pub(super) fn batched_report(session: &Session, messages: &[AgentMessage]) -> bool {
+    !messages.is_empty()
+        && messages
             .iter()
-            .all(|message| reports_to(&value.session, message) && message.automation.is_none())
+            .all(|message| reports_to(session, message) && message.automation.is_none())
+}
+
+fn pure_queued_report(value: &HostSession, entry: &QueuedMessage) -> bool {
+    queued_report_eligible(value, entry) && batched_report(&value.session, &entry.agent_messages)
 }
 
 fn legacy_same_attempt<'a>(
@@ -178,14 +196,10 @@ fn queued_report_siblings<'a>(
     value: &'a HostSession,
     head: &QueuedMessage,
 ) -> Vec<&'a QueuedMessage> {
-    let session = &value.session;
-    if !session
-        .queued_messages
-        .first()
-        .is_some_and(|entry| entry.id == head.id)
-    {
+    let queue = &value.session.queued_messages;
+    let Some(at) = queue.iter().position(|entry| entry.id == head.id) else {
         return Vec::new();
-    }
+    };
     let pure = pure_queued_report(value, head);
     let legacy = (!pure).then(|| legacy_same_attempt(value, head)).flatten();
     if !pure && legacy.is_none() {
@@ -194,7 +208,7 @@ fn queued_report_siblings<'a>(
     let mut group = Vec::new();
     let mut size = AgentTextSize::default();
     add_report_capacity(&mut size, &head.agent_messages);
-    for entry in session.queued_messages.iter().skip(1) {
+    for entry in &queue[at + 1..] {
         let matches = if pure {
             pure_queued_report(value, entry)
         } else {
@@ -205,7 +219,7 @@ fn queued_report_siblings<'a>(
         }
         let mut candidate = size.clone();
         add_report_capacity(&mut candidate, &entry.agent_messages);
-        if candidate.chars() as u64 > crate::command::PROMPT_CHARS {
+        if exceeds_packet(&candidate, 0) {
             break;
         }
         size = candidate;
@@ -310,10 +324,21 @@ impl SessionCore {
             return;
         }
         let owner = state.value.app;
-        for entry in session.queued_messages.clone() {
+        let waiting: Vec<String> = session
+            .queued_messages
+            .iter()
+            .map(|entry| entry.id.clone())
+            .collect();
+        for queue_id in waiting {
             if self.report_refused(id) {
                 return;
             }
+            let Some(entry) = self.state.sessions.get(id).and_then(|state| {
+                let queue = &state.value.session.queued_messages;
+                queue.iter().find(|entry| entry.id == queue_id).cloned()
+            }) else {
+                continue;
+            };
             if let Err(error) = self.steer_queued_report(id, owner, entry).await {
                 tracing::warn!(
                     error_kind = %error.cause(),
@@ -372,21 +397,18 @@ impl SessionCore {
 
     pub(super) async fn prepare_queued_reports(
         &self,
-        send: &mut SessionSendParams,
+        session_id: &str,
+        text: &mut String,
         ctx: &mut CommandContext,
     ) -> Result<(), SessionError> {
         let Some(id) = ctx.queued_message_id.as_deref() else {
             return Ok(());
         };
-        let Some(state) = self.state.sessions.get(&send.session_id) else {
+        let Some(state) = self.state.sessions.get(session_id) else {
             return Ok(());
         };
         let session = &state.value.session;
-        let Some(head) = session
-            .queued_messages
-            .first()
-            .filter(|entry| entry.id == id)
-        else {
+        let Some(head) = session.queued_messages.iter().find(|entry| entry.id == id) else {
             return Ok(());
         };
         let group = queued_report_siblings(&state.value, head);
@@ -401,12 +423,14 @@ impl SessionCore {
                 .flat_map(|entry| entry.agent_messages.iter().cloned()),
         );
         let ledger = self.agents.clone();
-        let watcher = send.session_id.clone();
+        let watcher = session_id.to_owned();
         let messages = SessionStore::read(&self.store, move |conn| {
             filter_deliverable_messages(conn, ledger.as_deref(), &watcher, messages)
         })
         .await?;
-        send.text = delivery_text(&messages);
+        *text = self
+            .batch_text(session_id, &messages, &delivery_text(&messages))
+            .await;
         if let Some(actor) =
             crate::provenance::primary_message(&messages).map(crate::provenance::sender)
         {
@@ -521,13 +545,19 @@ impl SessionCore {
         }
         let expected_actor = crate::provenance::primary_message(&updated)
             .map(|entry| Box::new(crate::provenance::sender(entry)));
-        if updated == message.agent_messages
+        let unchanged = updated == message.agent_messages
             && message.actor == expected_actor
-            && message.text.chars().count() as u64 <= crate::command::PROMPT_CHARS
-        {
+            && message.text.chars().count() as u64 <= crate::command::PROMPT_CHARS;
+        let text = if unchanged {
+            message.text.clone()
+        } else {
+            delivery_text(&updated)
+        };
+        let text = self.batch_text(recipient, &updated, &text).await;
+        if unchanged && message.text == text {
             return Ok(Some(message));
         }
-        message.text = delivery_text(&updated);
+        message.text = text;
         message.agent_messages = updated;
         message.actor = expected_actor;
         let mut next = self
@@ -606,7 +636,7 @@ impl SessionCore {
         let native = self.state.sessions.get(session_id).is_some_and(|s| {
             super::intents::raw_command(&self.state, &s.value.session, &input.text)
         });
-        let (current_findings, queued_findings) = self
+        let (current_findings, queued_findings, own_report) = self
             .state
             .sessions
             .get(session_id)
@@ -626,6 +656,7 @@ impl SessionCore {
                             .iter()
                             .flat_map(|entry| &entry.agent_messages),
                     ),
+                    has_report(current),
                 )
             })
             .unwrap_or_default();
@@ -637,8 +668,8 @@ impl SessionCore {
         let reports = context.reports;
         let ledger = self.agents.clone();
         let watcher = session_id.to_owned();
-        let room =
-            (crate::command::PROMPT_CHARS as usize).saturating_sub(input.text.chars().count() + 2);
+        let room = (crate::command::PROMPT_CHARS as usize)
+            .saturating_sub(input.text.chars().count() + 2 + BatchPart::MAX_CHARS);
         let selected = SessionStore::read(&self.store, move |conn| {
             let mut kept: Vec<ClaimedReport> = Vec::new();
             let mut size = minicode_transcript::agent_app::AgentTextSize::default();
@@ -694,7 +725,18 @@ impl SessionCore {
             .iter()
             .flat_map(|r| r.messages.iter().cloned())
             .collect();
+        let used = input.text.chars().count() + 2;
+        let part = self.batch_part(session_id, &messages, used).await;
         let text = delivery_text(&messages);
+        context.text = part.map_or_else(|| text.clone(), |part| part.close(&text));
+        let closes_input = part.filter(|_| own_report);
+        let text = match closes_input {
+            Some(_) => {
+                input.text.truncate(BatchPart::strip(&input.text).len());
+                text
+            }
+            None => context.text.clone(),
+        };
         input.text = if kept
             .iter()
             .any(|report| outcome_follows(report, &current_findings))
@@ -706,6 +748,9 @@ impl SessionCore {
                 None => format!("{text}\n\n{}", input.text),
             }
         };
+        if let Some(part) = closes_input {
+            input.text = part.close(&input.text);
+        }
         context.reports = kept;
         self.runtime
             .entry(session_id.to_owned())
@@ -729,7 +774,7 @@ impl SessionCore {
         run_id: &str,
         input: &mut TurnInput,
     ) -> PrimarySubmit {
-        let Some((current, index)) = self.state.sessions.get(session_id).and_then(|state| {
+        let Some((current, shown, index)) = self.state.sessions.get(session_id).and_then(|state| {
             let index = recorded_turn_block(&state.value.session.blocks, run_id)?;
             let Block::User(user) = &*state.value.session.blocks[index] else {
                 return None;
@@ -739,14 +784,15 @@ impl SessionCore {
             {
                 return None;
             }
-            Some((user.agent_messages.clone(), index))
+            Some((user.agent_messages.clone(), user.text.clone(), index))
         }) else {
             return PrimarySubmit::Ready;
         };
         let ledger = self.agents.clone();
         let watcher = session_id.to_owned();
+        let offered = current.clone();
         let updated = match SessionStore::read(&self.store, move |conn| {
-            filter_deliverable_messages(conn, ledger.as_deref(), &watcher, current)
+            filter_deliverable_messages(conn, ledger.as_deref(), &watcher, offered)
         })
         .await
         {
@@ -756,6 +802,12 @@ impl SessionCore {
                 return PrimarySubmit::Aborted;
             }
         };
+        let text = if updated == current {
+            shown
+        } else {
+            delivery_text(&updated)
+        };
+        let new_text = self.batch_text(session_id, &updated, &text).await;
         let Some(state) = self.state.sessions.get(session_id) else {
             return PrimarySubmit::Aborted;
         };
@@ -767,7 +819,7 @@ impl SessionCore {
         let Block::User(user) = &*state.value.session.blocks[index] else {
             return PrimarySubmit::Aborted;
         };
-        if updated == user.agent_messages {
+        if updated == user.agent_messages && new_text == user.text {
             return PrimarySubmit::Ready;
         }
         let expected_actor =
@@ -780,7 +832,6 @@ impl SessionCore {
             boxed(|| self.abort_empty_primary_submit(session_id, run_id, index)).await;
             return PrimarySubmit::Aborted;
         }
-        let new_text = delivery_text(&updated);
         let mut rebuilt = new_text.clone();
         if user.compaction.is_none()
             && let Some(ask) = &state.value.session.inbox_ask

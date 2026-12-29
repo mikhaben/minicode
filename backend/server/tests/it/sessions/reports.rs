@@ -40,6 +40,31 @@ fn codex(script: Vec<ScriptStep>) -> ScriptedHarness {
     scripted.with_descriptor(descriptor)
 }
 
+const MORE_PENDING: &str = "End your turn to receive them; do not poll.\n</minicode>";
+
+const BATCH_ENDS: &str =
+    "This batch of reports ends here. Agents outside this batch may still be working.\n</minicode>";
+
+fn tail(text: &str) -> String {
+    let skipped = text.chars().count().saturating_sub(500);
+    text.chars().skip(skipped).collect()
+}
+
+fn assert_batch_closed(packets: &[&str]) {
+    let (last, partial) = packets.split_last().expect("no packet was handed over");
+    for (at, text) in partial.iter().enumerate() {
+        assert!(text.ends_with(MORE_PENDING), "packet {at}: {}", tail(text));
+        assert!(text.contains("<minicode kind=\"batch\" more=\"true\">"));
+        assert!(!text.contains(BATCH_ENDS), "packet {at}");
+    }
+    assert!(last.ends_with(BATCH_ENDS), "last packet: {}", tail(last));
+    assert!(last.contains("<minicode kind=\"batch\" more=\"false\">"));
+    assert!(!last.contains(MORE_PENDING));
+    for text in packets {
+        assert!(text.chars().count() <= 256_000, "{}", text.chars().count());
+    }
+}
+
 fn submit() -> ScriptStep {
     ScriptStep::Submit(Admission::Accepted)
 }

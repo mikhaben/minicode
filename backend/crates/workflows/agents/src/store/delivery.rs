@@ -2,6 +2,14 @@ use super::*;
 use minicode_protocol::sessions::Coordination;
 use std::collections::HashMap;
 
+fn identify(delivery_id: &str, messages: &mut [AgentMessage]) {
+    if messages.iter().all(|message| message.delivery_id.is_none())
+        && let Some(message) = messages.last_mut()
+    {
+        message.delivery_id = Some(delivery_id.to_owned());
+    }
+}
+
 impl<'t> AgentStore<'t> {
     pub(crate) fn claim(
         &mut self,
@@ -20,17 +28,13 @@ impl<'t> AgentStore<'t> {
             else {
                 continue;
             };
-            if messages.iter().all(|message| message.delivery_id.is_none())
-                && let Some(message) = messages.last_mut()
-            {
-                message.delivery_id = Some(id.clone());
-            }
+            identify(id, &mut messages);
             minicode_sessions::agents::reports::refresh_attempts(self.conn, &mut messages)
                 .map_err(engine_failed)?;
             let mut candidate = size.clone();
             minicode_sessions::agents::reports::add_report_capacity(&mut candidate, &messages);
             if !claimed.is_empty()
-                && candidate.chars() as u64 > minicode_sessions::command::PROMPT_CHARS
+                && minicode_sessions::agents::reports::exceeds_packet(&candidate, 0)
             {
                 break;
             }
@@ -176,12 +180,15 @@ impl<'t> AgentStore<'t> {
                     .or_default()
                     .push(batch.delivery_id.clone());
             }
+            let mut messages = batch.messages;
+            identify(&batch.delivery_id, &mut messages);
             found.push(PendingReport {
                 queue_after_turn: queued,
                 assignment,
                 passive: batch.passive,
                 delivery_id: batch.delivery_id,
                 prior_findings,
+                messages,
             });
             if assignment || (queued && !batch.passive) {
                 break;

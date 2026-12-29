@@ -92,6 +92,52 @@ fn group_header(count: usize, outcomes: usize, questions: usize, older: usize) -
     )
 }
 
+const BATCH_MORE: &str = "<minicode kind=\"batch\" more=\"true\">\n\
+More reports from this batch are pending. Wait for the rest before deciding or acting on these \
+partial results. End your turn to receive them; do not poll.\n</minicode>";
+
+const BATCH_LATER: &str = "<minicode kind=\"batch\" more=\"true\" wakes=\"false\">\n\
+More updates from this batch are pending. They need no action and will not start a turn; they \
+arrive while you work or with your next turn. Do not treat these partial results as complete, \
+and do not poll or wait for the rest.\n</minicode>";
+
+const BATCH_END: &str = "<minicode kind=\"batch\" more=\"false\">\n\
+This batch of reports ends here. Agents outside this batch may still be working.\n</minicode>";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BatchPart {
+    More,
+    Later,
+    End,
+}
+
+impl BatchPart {
+    pub const MAX_CHARS: usize = BATCH_LATER.len() + 2;
+
+    fn marker(self) -> &'static str {
+        match self {
+            BatchPart::More => BATCH_MORE,
+            BatchPart::Later => BATCH_LATER,
+            BatchPart::End => BATCH_END,
+        }
+    }
+
+    pub fn close(self, text: &str) -> String {
+        format!("{text}\n\n{}", self.marker())
+    }
+
+    pub fn strip(text: &str) -> &str {
+        [BatchPart::More, BatchPart::Later, BatchPart::End]
+            .into_iter()
+            .find_map(|part| text.strip_suffix(part.marker())?.strip_suffix("\n\n"))
+            .unwrap_or(text)
+    }
+
+    pub fn is_partial(text: &str) -> bool {
+        text.ends_with(BATCH_MORE) || text.ends_with(BATCH_LATER)
+    }
+}
+
 #[derive(Clone, Default)]
 pub struct AgentTextSize {
     body: usize,

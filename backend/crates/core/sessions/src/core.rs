@@ -24,6 +24,7 @@ mod native_calls;
 pub(crate) mod preparation;
 mod processes;
 pub(crate) mod queue;
+mod report_batches;
 mod report_dispatch;
 mod reports;
 pub(crate) mod rotation;

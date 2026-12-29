@@ -1,7 +1,10 @@
+use super::backlog::taken;
 use super::*;
 use minicode_protocol::minibot::MINIBOT_APP;
 use minicode_protocol::sessions::{Coordination, DeliveryPolicy, QueuedMessage};
 use minicode_transcript::continuation::CONTINUE_PROMPT;
+
+mod batches;
 
 async fn seed_children(fixture: &Fixture, parent: &str, count: usize) {
     let parent = parent.to_owned();
@@ -144,6 +147,7 @@ async fn a_thousand_pending_reports_batch_into_one_turn_when_small_and_split_whe
     );
     let small_chars = small_submits[0].text.chars().count();
     assert!(small_chars <= 256_000, "small_chars={small_chars}");
+    assert!(!small_submits[0].text.contains("kind=\"batch\""));
     eprintln!(
         "scale_pending_small: reports=1000 turns={} chars={} elapsed_ms={}",
         small_submits.len(),
@@ -188,6 +192,11 @@ async fn a_thousand_pending_reports_batch_into_one_turn_when_small_and_split_whe
         "expected bounded multi-turn split, got {} turns",
         large_submits.len()
     );
+    let packets: Vec<_> = large_submits
+        .iter()
+        .map(|input| input.text.as_str())
+        .collect();
+    assert_batch_closed(&packets);
     let max_chars = large_submits
         .iter()
         .map(|input| input.text.chars().count())
@@ -236,6 +245,9 @@ async fn a_thousand_pending_reports_batch_into_one_turn_when_small_and_split_whe
         .collect();
     assert_eq!(submits(&calls).len(), 1);
     assert_eq!(steer_inputs.len(), 8);
+    let mut packets = vec![submits(&calls)[0].text.as_str()];
+    packets.extend(taken(&calls));
+    assert_batch_closed(&packets);
     let steer_max_chars = steer_inputs
         .iter()
         .copied()
@@ -441,6 +453,11 @@ async fn queued_reports_across_children_coalesce_on_resume_without_crossing_barr
         "expected CONTINUE + 3 coalesced report groups + user barrier + task barrier"
     );
     assert_eq!(inputs[0].text, CONTINUE_PROMPT);
+    assert!(
+        inputs
+            .iter()
+            .all(|input| !input.text.contains("kind=\"batch\""))
+    );
     assert!(inputs[1].text.contains("deliveryId=\"qd-0000\""));
     assert!(inputs[1].text.contains("deliveryId=\"qd-0499\""));
     assert!(inputs[1].text.contains("newerAttemptId=\"run-newer-5\""));
@@ -533,6 +550,11 @@ async fn a_thousand_queued_large_reports_across_children_split_at_prompt_limit()
     let calls = eng.harness.calls();
     let inputs = submits(&calls);
     assert_eq!(inputs[0].text, CONTINUE_PROMPT);
+    let packets: Vec<_> = inputs[1..]
+        .iter()
+        .map(|input| input.text.as_str())
+        .collect();
+    assert_batch_closed(&packets);
     let report_turns = inputs.len() - 1;
     assert!(
         report_turns > 1 && report_turns <= 20,
