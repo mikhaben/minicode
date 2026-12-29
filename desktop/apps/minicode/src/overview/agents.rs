@@ -643,6 +643,7 @@ mod clock_tests {
                 tag: None,
                 report: None,
                 started_at: None,
+                ended_by: None,
                 native: Some(native),
                 block_id: None,
             };
@@ -697,6 +698,7 @@ mod clock_tests {
                 tag: None,
                 report: None,
                 started_at: None,
+                ended_by: None,
                 native: Some(native),
                 block_id: None,
             };

@@ -15,6 +15,7 @@ fn agent(name: &str, state: OrbState) -> HeadAgent {
         question: false,
         reason: None,
         failed_at: None,
+        failed_by: None,
     }
 }
 

@@ -22,6 +22,7 @@ fn agent(name: &str, state: OrbState) -> HeadAgent {
         question: false,
         reason: None,
         failed_at: None,
+        failed_by: None,
     }
 }
 
@@ -484,6 +485,64 @@ fn a_failure_counts_its_minute_from_when_it_failed_not_from_when_it_was_drawn(
     wait(&mut opened, MS);
     assert!(!on_the_line(&mut opened, "review"));
     assert!(opened.cx.debug_bounds(AGENTS_HEAD).is_none());
+}
+
+fn failed_call(turn: serde_json::Value, started_at: i64) -> serde_json::Value {
+    json!([
+        { "role": "user", "id": "u1", "text": "Continue it", "startedAt": started_at, "turn": turn },
+        { "role": "tool", "id": "g1", "title": "Mock overview", "kind": "agent", "status": "failed" },
+        { "role": "user", "id": "steer", "text": "And the header" },
+        { "role": "tool", "id": "g2", "title": "Desktop lane", "kind": "agent", "status": "failed" }
+    ])
+}
+
+fn with_blocks(
+    revision: u64,
+    running: bool,
+    blocks: serde_json::Value,
+) -> minicode_connection::minicode_protocol::sessions::HostSession {
+    let mut shown = serde_json::to_value(host(revision, running, json!([]))).expect("a session");
+    shown["session"]["blocks"] = blocks;
+    serde_json::from_value(shown).expect("a session with the blocks")
+}
+
+#[gpui::test]
+fn an_undated_failed_call_from_an_ended_turn_stays_off_the_line_when_the_session_opens(
+    cx: &mut gpui::TestAppContext,
+) {
+    let mut opened = opened(cx);
+    opened.cx.update(|_, cx| cx.set_reduce_motion(true));
+    let now = now_ms(&mut opened);
+    let ended = json!({ "runId": "r1", "state": "settled", "endedAt": now - 60_000 });
+    step(
+        &mut opened,
+        with_blocks(1, false, failed_call(ended, now - 90_000)),
+    );
+    assert!(!on_the_line(&mut opened, "g1") && !on_the_line(&mut opened, "g2"));
+}
+
+#[gpui::test]
+fn an_undated_failed_call_keeps_its_one_minute_when_its_turn_ends_meanwhile(
+    cx: &mut gpui::TestAppContext,
+) {
+    let mut opened = opened(cx);
+    opened.cx.update(|_, cx| cx.set_reduce_motion(true));
+    let start = now_ms(&mut opened);
+    let running = json!({ "runId": "r1", "state": "running" });
+    step(
+        &mut opened,
+        with_blocks(1, true, failed_call(running, start)),
+    );
+    assert!(on_the_line(&mut opened, "g1") && on_the_line(&mut opened, "g2"));
+    wait(&mut opened, FAILED_AGENT_SHOWN / 2);
+    let ended = json!({ "runId": "r1", "state": "settled", "endedAt": start + 30_000 });
+    step(
+        &mut opened,
+        with_blocks(2, false, failed_call(ended, start)),
+    );
+    assert!(on_the_line(&mut opened, "g1"));
+    wait(&mut opened, FAILED_AGENT_SHOWN / 2);
+    assert!(!on_the_line(&mut opened, "g1") && !on_the_line(&mut opened, "g2"));
 }
 
 #[gpui::test]

@@ -46,6 +46,7 @@ pub struct BuiltinRun {
     pub tag: Option<String>,
     pub report: Option<String>,
     pub started_at: Option<i64>,
+    pub ended_by: Option<i64>,
     pub native: Option<NativeAgent>,
     pub block_id: Option<String>,
 }
@@ -82,6 +83,30 @@ fn opened_turn(block: &Block) -> Option<i64> {
         Block::User(user) if !user.draft => user.started_at,
         _ => None,
     }
+}
+
+fn spawn_turn_ends<'a>(blocks: &[&'a Block]) -> HashMap<&'a str, i64> {
+    let mut ends = HashMap::new();
+    let mut calls: Vec<&str> = Vec::new();
+    let mut next_turn: Option<i64> = None;
+    for block in blocks.iter().rev() {
+        match block {
+            Block::Tool(tool) if spawned_agent(tool) => calls.push(&tool.id),
+            Block::User(user) => {
+                let Some(opened) = opened_turn(block) else {
+                    continue;
+                };
+                let end = user.turn.as_ref().and_then(|turn| turn.ended_at);
+                let calls = std::mem::take(&mut calls);
+                if let Some(end) = end.or(next_turn) {
+                    ends.extend(calls.into_iter().map(|id| (id, end)));
+                }
+                next_turn = Some(opened);
+            }
+            _ => {}
+        }
+    }
+    ends
 }
 
 fn step_item(step: &AgentStep) -> WorkItem<'_> {
@@ -216,6 +241,7 @@ fn native_run(
         started_at: execution
             .and_then(|execution| execution.started_at)
             .or(turn_start),
+        ended_by: None,
         native: Some(agent.clone()),
         block_id: block.map(|block| block.id.clone()),
     }
@@ -274,6 +300,7 @@ pub fn builtin_runs_of(value: &HostSession) -> Vec<BuiltinRun> {
             linked.insert(&agent.id);
         }
     }
+    let ends = spawn_turn_ends(&blocks);
     let mut result: Vec<BuiltinRun> = Vec::new();
     for tool in &runs {
         let started_at = starts.get(tool.id.as_str()).copied();
@@ -315,6 +342,7 @@ pub fn builtin_runs_of(value: &HostSession) -> Vec<BuiltinRun> {
             tag: None,
             report: report_of(tool, state),
             started_at,
+            ended_by: ends.get(tool.id.as_str()).copied(),
             native: None,
             block_id: None,
         });

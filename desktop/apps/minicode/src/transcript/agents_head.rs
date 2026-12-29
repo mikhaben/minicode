@@ -55,6 +55,7 @@ pub struct HeadAgent {
     pub question: bool,
     pub reason: Option<String>,
     pub failed_at: Option<i64>,
+    pub failed_by: Option<i64>,
 }
 
 impl HeadAgent {
@@ -279,6 +280,7 @@ pub fn child_head_agent(
             .as_ref()
             .and_then(|turn| turn.ended_at)
             .filter(|_| failed),
+        failed_by: None,
     })
 }
 
@@ -327,6 +329,7 @@ pub fn builtin_head_agent(run: &BuiltinRun) -> Option<HeadAgent> {
             .as_ref()
             .and_then(native_failed_at)
             .filter(|_| failed),
+        failed_by: run.ended_by.filter(|_| failed),
     })
 }
 
@@ -366,7 +369,8 @@ impl FailedFade {
                     _ => now_ms,
                 };
                 seen.insert(key, (agent.failed_at, first));
-                let leaves = agent.failed_at.map_or(first, |at| at.min(first)) + shown_ms;
+                let known = agent.failed_at.or(agent.failed_by);
+                let leaves = known.map_or(first, |at| at.min(first)) + shown_ms;
                 let stays = leaves > now_ms;
                 if stays {
                     wake = Some(wake.map_or(leaves, |soonest| soonest.min(leaves)));

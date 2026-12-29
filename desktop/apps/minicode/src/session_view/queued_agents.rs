@@ -822,6 +822,7 @@ mod tests {
                 question: false,
                 reason: None,
                 failed_at: None,
+                failed_by: None,
             }]);
         };
 
