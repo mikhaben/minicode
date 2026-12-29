@@ -29,7 +29,7 @@ mod pump;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct UncertainPause {
     pub auto_paused: bool,
-    pub unwritten_notice: Option<(String, String)>,
+    pub delivery_notice: Option<(String, String)>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
@@ -509,7 +509,7 @@ impl SessionCore {
     pub(super) fn lift_uncertain_pause(
         &mut self,
         session_id: &str,
-        unwritten_delivery_id: Option<&str>,
+        resolved_id: &str,
     ) -> (bool, bool) {
         let Some(marker) = self.uncertain_pause.remove(session_id) else {
             return (false, false);
@@ -519,9 +519,8 @@ impl SessionCore {
         };
         let mut changed = false;
         let mut lifted = false;
-        if let (Some(delivery_id), Some((notice_delivery_id, block_id))) =
-            (unwritten_delivery_id, marker.unwritten_notice)
-            && delivery_id == notice_delivery_id
+        if let Some((notice_delivery_id, block_id)) = marker.delivery_notice
+            && resolved_id == notice_delivery_id
         {
             let before = state.value.session.blocks.len();
             state

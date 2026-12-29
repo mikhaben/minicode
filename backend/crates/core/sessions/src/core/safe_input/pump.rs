@@ -317,14 +317,14 @@ impl SessionCore {
                         let _ = self.load(session_id).await;
                         let mut lifted = false;
                         if !any_uncertain {
-                            lifted = self.lift_uncertain_pause(session_id, Some(&missed.id)).0;
+                            lifted = self.lift_uncertain_pause(session_id, &missed.id).0;
                         } else if let Some(marker) = self.uncertain_pause.get_mut(session_id)
                             && marker
-                                .unwritten_notice
+                                .delivery_notice
                                 .as_ref()
                                 .is_some_and(|(delivery_id, _)| delivery_id == &missed.id)
                         {
-                            marker.unwritten_notice = None;
+                            marker.delivery_notice = None;
                         }
                         if self.save_deliveries(session_id, deliveries).await.is_err() {
                             return;
@@ -427,7 +427,7 @@ impl SessionCore {
                 };
                 let lifted = was_uncertain
                     && !any_other_uncertain
-                    && self.lift_uncertain_pause(session_id, None).1;
+                    && self.lift_uncertain_pause(session_id, id).1;
                 match (fact, self.agents.clone()) {
                     (Some(fact), Some(agents)) => {
                         let Some(state) = self.state.sessions.get_mut(session_id) else {
@@ -514,7 +514,7 @@ impl SessionCore {
             return;
         };
         let mut unknown = false;
-        let unwritten_candidate = match only_id {
+        let notice_delivery = match only_id {
             Some(target_id) => {
                 for d in &mut deliveries {
                     if d.id == target_id && d.phase != Phase::Uncertain {
@@ -522,7 +522,7 @@ impl SessionCore {
                         unknown = true;
                     }
                 }
-                None
+                Some(target_id.to_owned())
             }
             None => {
                 let remaining_count = deliveries
@@ -567,17 +567,17 @@ impl SessionCore {
                     session_id.to_owned(),
                     UncertainPause {
                         auto_paused: true,
-                        unwritten_notice: unwritten_candidate.zip(notice_id),
+                        delivery_notice: notice_delivery.zip(notice_id),
                     },
                 );
             } else if let Some(existing) = self.uncertain_pause.get_mut(session_id) {
-                existing.unwritten_notice = None;
-            } else if let Some(pair) = unwritten_candidate.zip(notice_id) {
+                existing.delivery_notice = None;
+            } else if let Some(pair) = notice_delivery.zip(notice_id) {
                 self.uncertain_pause.insert(
                     session_id.to_owned(),
                     UncertainPause {
                         auto_paused: false,
-                        unwritten_notice: Some(pair),
+                        delivery_notice: Some(pair),
                     },
                 );
             }
