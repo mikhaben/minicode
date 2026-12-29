@@ -202,6 +202,7 @@ impl UsageResumes {
 
 struct UsageSnapshot {
     archived: bool,
+    held: bool,
     idle: bool,
     carried: bool,
     resumes: bool,
@@ -226,6 +227,8 @@ impl SessionCore {
         let limited = value.session.usage_limit.as_ref();
         UsageSnapshot {
             archived: value.archived,
+            held: value.app == minicode_protocol::AppId::MINICODE
+                && self.reports_held(&value.session.id),
             idle,
             carried,
             resumes: resumes(value),
@@ -309,7 +312,7 @@ impl SessionCore {
         let kept = current.is_some_and(|wait| {
             wait.resets_at == resets_at && (wait.spent || wait.timer.is_some())
         });
-        if kept || !snapshot.idle || self.state.closing || self.tree_paused(session_id) {
+        if kept || !snapshot.idle || self.state.closing || snapshot.held {
             if !kept {
                 let wait = Wait {
                     resets_at,
@@ -349,7 +352,7 @@ impl SessionCore {
             return;
         }
         wait.timer = None;
-        if self.state.closing || self.tree_paused(session_id) {
+        if self.state.closing {
             return;
         }
         if self.load(session_id).await.is_err() {
@@ -362,6 +365,9 @@ impl SessionCore {
         let Some(state) = self.state.sessions.get(session_id) else {
             return;
         };
+        if state.value.app == minicode_protocol::AppId::MINICODE && self.reports_held(session_id) {
+            return;
+        }
         let idle = state.run.is_none() && state.value.status != SessionStatus::Running;
         if !due(&state.value, idle, self.clock.now_ms()) {
             return;

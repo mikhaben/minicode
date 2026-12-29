@@ -61,7 +61,7 @@ use self::held_banner::{BackgroundHold, HeldBanner, HeldFacts, HeldStep};
 use self::intents::EditStage;
 use self::lifecycle::{Lifecycle, LifecycleMsg, Retiring};
 use self::preparation::Preparations;
-use self::stop_all::{StopHold, UserAct};
+use self::stop_all::StopHold;
 use self::warm_history::WarmHistories;
 use self::worktrees::WorktreeMsg;
 use super::agents::grants::GrantLedger;

@@ -225,7 +225,7 @@ impl SessionCore {
         if let Committed::Replayed(receipt) = committed? {
             return Ok(receipt);
         }
-        let released = self.apply_pause_releases(releases);
+        let (released, timers) = self.apply_pause_releases(releases);
         if idle_compaction::command_is_maintenance(&ctx.command_id.0) {
             self.idle_attempted(&session_id);
         }
@@ -235,17 +235,14 @@ impl SessionCore {
         if matches!(command, ParsedCommand::Cancel(_)) {
             self.end_wake(&session_id);
         }
-        if ctx.user_origin && !self.stopping_all {
-            if outcome
+        if ctx.user_origin
+            && !self.stopping_all
+            && outcome
                 .effects
                 .iter()
                 .any(|effect| matches!(effect, Effect::StartRun { .. }))
-            {
-                boxed(|| self.user_acted(&session_id, UserAct::Turn)).await;
-                self.release_stopped_reports(&outcome.next);
-            } else if matches!(command, ParsedCommand::Cancel(_)) {
-                boxed(|| self.user_acted(&session_id, UserAct::Stop)).await;
-            }
+        {
+            self.release_stopped_reports(&outcome.next);
         }
         let state = self
             .state
@@ -316,7 +313,9 @@ impl SessionCore {
         for id in &released {
             boxed(|| self.release_queue(id)).await;
         }
-        boxed(|| self.arm_usage_resumes(released)).await;
+        if ctx.owner == AppId::MINICODE {
+            boxed(|| self.arm_usage_resumes(timers)).await;
+        }
         Ok(outcome.receipt)
     }
 

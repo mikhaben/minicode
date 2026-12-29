@@ -85,41 +85,66 @@ impl SessionCore {
         outcome: &decide::AdmitOutcome,
     ) -> Releases {
         let root = &outcome.next.session.id;
-        if !ctx.user_origin
-            || !self.tree_paused(root)
-            || !(matches!(command, ParsedCommand::QueueResume(_))
-                || outcome.effects.iter().any(|effect| {
-                    matches!(
-                        effect,
-                        Effect::StartRun { .. } | Effect::Steer(_) | Effect::SafeInput { .. }
-                    )
-                }))
-        {
+        if !ctx.user_origin || self.stopping_all || self.held_reports.is_empty() {
+            return vec![];
+        }
+        let turn = outcome
+            .effects
+            .iter()
+            .any(|e| matches!(e, Effect::StartRun { .. }));
+        let resume = turn
+            || matches!(command, ParsedCommand::QueueResume(_))
+            || outcome
+                .effects
+                .iter()
+                .any(|e| matches!(e, Effect::Steer(_) | Effect::SafeInput { .. }));
+        let stop = matches!(command, ParsedCommand::Cancel(_));
+        if !resume && !stop {
             return vec![];
         }
         self.held_reports
             .iter()
-            .filter(|(_, hold)| hold.pauses.contains(root))
-            .map(|(id, hold)| {
+            .filter_map(|(id, hold)| {
                 let mut next = hold.clone();
-                next.pauses.remove(root);
-                let keep = !next.pauses.is_empty() || !next.only_pause();
-                (id.clone(), keep.then_some(next))
+                if stop && id == root {
+                    next.paused = false;
+                }
+                if resume {
+                    next.pauses.remove(root);
+                }
+                if turn && next.root == *root {
+                    next.root.clear();
+                    next.users = false;
+                }
+                if next == *hold {
+                    return None;
+                }
+                let keep = !next.root.is_empty() || !next.pauses.is_empty();
+                Some((id.clone(), keep.then_some(next)))
             })
             .collect()
     }
 
-    pub(super) fn apply_pause_releases(&mut self, releases: Releases) -> Vec<String> {
+    pub(super) fn apply_pause_releases(
+        &mut self,
+        releases: Releases,
+    ) -> (Vec<String>, Vec<String>) {
         let mut drain = Vec::new();
+        let mut timers = Vec::new();
         for (id, hold) in releases {
             if let Some(hold) = hold {
                 self.held_reports.insert(id, hold);
-            } else {
-                self.held_reports.remove(&id);
-                drain.push(id);
+            } else if let Some(previous) = self.held_reports.remove(&id) {
+                if previous.paused {
+                    self.released_stops.push(id.clone());
+                }
+                if !previous.pauses.is_empty() {
+                    drain.push(id.clone());
+                }
+                timers.push(id);
             }
         }
-        drain
+        (drain, timers)
     }
 
     pub(super) async fn release_queue(&mut self, id: &str) {
