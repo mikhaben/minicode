@@ -691,6 +691,7 @@ impl Workspace {
         self.close_inbox(cx);
         self.notes.open = false;
         self.leave_automations();
+        self.close_jobs();
         let session = self.decks.active_session().map(str::to_owned);
         let next = session
             .as_deref()

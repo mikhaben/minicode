@@ -247,6 +247,7 @@ mod tests {
             slot_blocked_reason: None,
             update_reserved: false,
             accept_remote: false,
+            remote_machines: vec![],
         };
         let problems = build_problems(&MachineProblemInput {
             local: false,

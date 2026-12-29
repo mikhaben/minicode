@@ -10,7 +10,9 @@ use minicode_protocol::remote_agents::{
     RemoteAgentDiscardCheckoutParams, RemoteAgentListParams, RemoteAgentsDiscardCheckout,
     RemoteAgentsList, RemoteChildState,
 };
-use minicode_protocol::sessions::{SessionsDelete, SessionsUpdate};
+use minicode_protocol::sessions::{
+    SessionSync, SessionTopic, SessionTopicParams, SessionView, SessionsDelete, SessionsUpdate,
+};
 use serde_json::json;
 
 use super::{
@@ -20,6 +22,7 @@ use super::{
 use crate::flow::agents::{HELD_TURNS, release};
 use crate::jobs::two_daemon::{allow_project, bridged_flow, run_git, start_held_session};
 use crate::remote::gateway::until_connected;
+use crate::support::client::Step;
 use crate::support::daemon::Daemon;
 use crate::support::fake::Fake;
 
@@ -606,4 +609,133 @@ async fn archive_during_prepare_after_lost_answer_returns_branch() {
     );
 
     release(&flow, HELD_TURNS[0]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn idle_child_deleted_on_runner_stays_idle_without_waking_parent() {
+    let runner_fake = Fake::claude(&["flow/turn.jsonl"]);
+    let runner = Daemon::start(runner_fake.options());
+    let runner_cli = runner.connect().await;
+    let runner_env = runner_cli.welcome().environment_id.clone();
+    enable_remote_agents(&runner_cli, 1).await;
+
+    let (_tools, flow) = bridged_flow(
+        &runner,
+        &runner_env,
+        &["agents/operator.jsonl", "flow/turn.jsonl"],
+        &[
+            ("MINICODE_TEST_PAUSE", HELD_TURNS[0]),
+            ("MINICODE_TEST_REMOTE_AGENTS_TICK_MS", "100"),
+        ],
+    );
+    let origin_cli = flow.daemon.connect().await;
+    until_connected(&origin_cli).await;
+    let project = flow.open_project(&origin_cli).await;
+    allow_project(&origin_cli, &project.id, &runner_env).await;
+    let (parent_id, env) = start_held_session(
+        &flow,
+        &origin_cli,
+        &project,
+        "fullAccess",
+        "create-idle-del",
+        0,
+    )
+    .await;
+
+    let (ok, started, stderr) = run_agent_cli_json(
+        &flow,
+        &env,
+        &[
+            "sessions",
+            "start",
+            "--on",
+            "box",
+            "--prompt",
+            "finish cleanly",
+        ],
+    );
+    assert!(ok, "{stderr}");
+    let child_id = started["sessionId"].as_str().unwrap().to_owned();
+    let idle = wait_for_link_state(&origin_cli, &child_id, |s| s == RemoteChildState::Idle).await;
+    let remote_sid = idle.remote_session_id.clone().unwrap();
+
+    let runner_projects: serde_json::Value = runner_cli
+        .request(RawRequest {
+            method: "projects.list".to_owned(),
+            params: json!({}),
+            command_id: None,
+            env: None,
+        })
+        .await
+        .unwrap();
+    let runner_project_id = runner_projects["projects"][0]["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    runner_cli
+        .request(RawRequest {
+            method: SessionsDelete::NAME.to_owned(),
+            params: json!({
+                "projectId": runner_project_id,
+                "sessionId": remote_sid
+            }),
+            command_id: Some("del-idle-remote-session".to_owned()),
+            env: None,
+        })
+        .await
+        .unwrap();
+
+    let noticed = wait_for_link(&origin_cli, &child_id, |l| {
+        l.last_error
+            .as_deref()
+            .is_some_and(|e| e.contains("deleted"))
+    })
+    .await;
+    assert_eq!(
+        noticed.state,
+        RemoteChildState::Idle,
+        "deleting an already-idle remote session must keep state Idle instead of Failed"
+    );
+    let first_updated_at = noticed.updated_at;
+
+    tokio::time::sleep(Duration::from_millis(350)).await;
+    let listed = origin_cli
+        .call::<RemoteAgentsList>(RemoteAgentListParams {
+            app: None,
+            parent_session_id: None,
+            include_archived: true,
+        })
+        .await
+        .unwrap();
+    let after = listed
+        .children
+        .into_iter()
+        .find(|c| c.child_id == child_id)
+        .unwrap();
+    assert_eq!(after.state, RemoteChildState::Idle);
+    assert_eq!(after.updated_at, first_updated_at);
+
+    release(&flow, HELD_TURNS[0]);
+    tokio::time::sleep(Duration::from_millis(250)).await;
+    let mut sub = origin_cli
+        .subscribe::<SessionTopic>(SessionTopicParams {
+            app: None,
+            session_id: parent_id,
+            view: SessionView::Full,
+            window: None,
+        })
+        .await
+        .unwrap();
+    let parent_snap = match sub.next().await {
+        Step::Snapshot {
+            data: SessionSync::Snapshot { value, .. },
+            ..
+        } => value,
+        other => panic!("expected parent session snapshot, got {other:?}"),
+    };
+    let serialized = serde_json::to_string(&parent_snap.session.blocks).unwrap();
+    assert!(
+        !serialized.contains("remote session was deleted"),
+        "deleting an idle remote session must not wake the parent with a failure message: {serialized}"
+    );
 }

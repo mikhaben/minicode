@@ -10034,6 +10034,61 @@
         }
       ]
     },
+    "RemoteMachineJobsStatus": {
+      "properties": {
+        "acceptRemote": {
+          "type": "boolean"
+        },
+        "battery": {
+          "$ref": "#/$defs/JobBatteryState"
+        },
+        "environmentId": {
+          "type": "string"
+        },
+        "lastContactAt": {
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "online": {
+          "type": "boolean"
+        },
+        "paused": {
+          "type": "boolean"
+        },
+        "queued": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "running": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "slots": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "environmentId",
+        "name",
+        "online",
+        "slots",
+        "running",
+        "queued",
+        "paused",
+        "acceptRemote"
+      ],
+      "type": "object"
+    },
     "JobsActiveState": {
       "properties": {
         "acceptRemote": {
@@ -10070,6 +10125,13 @@
         "recent": {
           "items": {
             "$ref": "#/$defs/Job"
+          },
+          "type": "array"
+        },
+        "remoteMachines": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/RemoteMachineJobsStatus"
           },
           "type": "array"
         },

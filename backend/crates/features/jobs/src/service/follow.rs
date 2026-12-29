@@ -6,7 +6,7 @@ use minicode_kernel::LimitExceeded;
 use minicode_kernel::error::{BackendError, ErrorCode};
 use minicode_protocol::jobs::{
     Job, JobFollowEvent, JobFollowParams, JobRole, JobStatus, JobStopBy, JobSubmitParams,
-    JobsActiveState, JobsFollowTopic, JobsListParams, JobsListResult,
+    JobsActiveState, JobsFollowTopic, JobsListParams, JobsListResult, RemoteMachineJobsStatus,
 };
 use minicode_protocol::{AppId, EndReason};
 use minicode_runtime::{
@@ -51,9 +51,10 @@ impl TopicHandler for JobsFollowHandler {
 impl JobsService {
     pub async fn active_state(&self, app: AppId) -> Result<JobsActiveState, BackendError> {
         let all = self.store.list_all().await?;
+        let remote_machines = self.ports.remote.cached_machines();
         let mut live = self.live.lock().await;
         self.refresh_battery_if_stale(&mut live);
-        Ok(build_active_state(&all, &live, app))
+        Ok(build_active_state(&all, &live, app, remote_machines))
     }
 
     pub async fn subscribe_active(
@@ -64,9 +65,10 @@ impl JobsService {
         let caller = self.resolve_caller(ctx, app)?;
         let owner = caller.app();
         let all = self.store.list_all().await?;
+        let remote_machines = self.ports.remote.cached_machines();
         let mut live = self.live.lock().await;
         self.refresh_battery_if_stale(&mut live);
-        let state = build_active_state(&all, &live, owner);
+        let state = build_active_state(&all, &live, owner, remote_machines);
         let revision = live.revision;
         let item = active_topic_item(&state, revision);
         live.last_active_state.insert(owner, state);
@@ -204,11 +206,12 @@ impl JobsService {
     }
 
     pub(super) async fn publish_active_with(&self, all: &[JobRecord]) {
+        let remote_machines = self.ports.remote.cached_machines();
         let mut live = self.live.lock().await;
         live.has_unfinished = all.iter().any(|job| job.state.status().is_active());
         let apps: Vec<AppId> = live.active_topics.keys().copied().collect();
         for app in apps {
-            let state = build_active_state(all, &live, app);
+            let state = build_active_state(all, &live, app, remote_machines.clone());
             if live.last_active_state.get(&app) == Some(&state) {
                 continue;
             }
@@ -374,6 +377,7 @@ pub(super) fn build_active_state(
     all: &[JobRecord],
     live: &LiveState,
     app: AppId,
+    remote_machines: Vec<RemoteMachineJobsStatus>,
 ) -> JobsActiveState {
     let mut running = Vec::new();
     let mut queued = Vec::new();
@@ -424,6 +428,7 @@ pub(super) fn build_active_state(
         slot_blocked_reason: live.slot_blocked_reason(),
         update_reserved: live.update_reserved,
         accept_remote: live.accept_remote,
+        remote_machines,
     }
 }
 

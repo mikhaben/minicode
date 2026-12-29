@@ -36,7 +36,7 @@ function MachineRow({ machine, onOpen }: { machine: SavedMachine; onOpen: (machi
  * paired directly (root D21), each with its icon, status dot, name, system and address, then Add
  * a machine. The status's word is on the machine's page.
  */
-export function MachinesPage({ hosts, onOpen, onPair, onDevice }: { hosts: HostControls; onOpen: (machineId: string) => void; onPair: (params: Routes['Pair']) => void; onDevice: () => void }) {
+export function MachinesPage({ hosts, onOpen, onJobs, onPair, onDevice }: { hosts: HostControls; onOpen: (machineId: string) => void; onJobs?: (machineId: string) => void; onPair: (params: Routes['Pair']) => void; onDevice: () => void }) {
   const styles = useStyles(makeStyles);
   const { top, bottom } = useScreenInsets();
   const { markSeen } = useMachineWarnings();
@@ -53,6 +53,11 @@ export function MachinesPage({ hosts, onOpen, onPair, onDevice }: { hosts: HostC
       {pairing.message && <Text selectable accessibilityRole="alert" style={styles.message}>{pairing.message}</Text>}
       <Group first><Row title={device.name} icon={device.icon ?? 'phone'} chevron onPress={onDevice} /></Group>
       {machines.length > 0 && <View style={styles.gap}><Group>{machines.map(machine => <MachineRow key={machine.environmentId} machine={machine} onOpen={onOpen} />)}</Group></View>}
+      {machines.length > 0 && onJobs && <View style={styles.gap}>
+        <Group>
+          <Row icon="terminal" title="Jobs" chevron onPress={() => onJobs(machines[0]!.environmentId)} />
+        </Group>
+      </View>}
       <View style={styles.gap}>
         <Group>
           <Row icon="qr" title={pairing.pending || pairing.credential ? 'Resume pairing' : 'Add a machine'} chevron onPress={() => onPair({ mode: 'add' })} />

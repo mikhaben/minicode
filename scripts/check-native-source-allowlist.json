@@ -398,5 +398,7 @@
   {"file": "desktop/apps/minicode/tests/workspace_picker.rs", "literal": "fn click", "occurrence": 1, "reason": "frozen when the settled click rule landed; call minicode_ui::settled::click instead"},
   {"file": "desktop/apps/minicode/tests/worktree_picker.rs", "literal": "fn click", "occurrence": 1, "reason": "frozen when the settled click rule landed; call minicode_ui::settled::click instead"},
   {"file": "desktop/crates/ui/tests/controls.rs", "literal": "fn click", "occurrence": 1, "reason": "frozen when the settled click rule landed; call minicode_ui::settled::click instead"},
-  {"file": "desktop/crates/ui/tests/request_actions.rs", "literal": "fn click", "occurrence": 1, "reason": "frozen when the settled click rule landed; call minicode_ui::settled::click instead"}
+  {"file": "desktop/crates/ui/tests/request_actions.rs", "literal": "fn click", "occurrence": 1, "reason": "frozen when the settled click rule landed; call minicode_ui::settled::click instead"},
+  {"file": "desktop/apps/minicode/src/jobs/view.rs", "scroll": "jobs-list", "reason": "bounded: active jobs plus at most 20 recent finished jobs and remote subagents"},
+  {"file": "desktop/apps/minicode/src/jobs/detail.rs", "scroll": "jobs-log", "reason": "bounded: one job's log view capped at LOG_VIEW_MAX_BYTES (4 MiB)"}
 ]

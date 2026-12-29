@@ -44,6 +44,7 @@ function activeState(ctx: MockContext): JobsActiveState {
     slotBlockedReason: null,
     updateReserved: false,
     acceptRemote,
+    remoteMachines: [],
   };
 }
 
@@ -159,6 +160,15 @@ export const jobsDomain = {
       child.keptOnRemote = false;
       child.state = "archived";
       child.lastError = null;
+      ctx.publish("remoteAgents.active", () => true, {
+        kind: "event",
+        data: {
+          children: structuredClone(
+            slice.remoteChildren.filter((c) => c.state !== "archived" || Boolean(c.keptOnRemote)),
+          ),
+        },
+        cursor: String(++slice.revision),
+      });
       return { childId: params.childId, discardRequested: true };
     },
     "remoteAgents.status": (ctx) => remoteAgentsStatus(ctx),
@@ -197,7 +207,11 @@ export const jobsDomain = {
     "remoteAgents.active": (ctx, _params, sink) => {
       const slice = ctx.slice("jobs");
       sink.snapshot(
-        { children: structuredClone(slice.remoteChildren.filter((c) => c.state !== "archived")) },
+        {
+          children: structuredClone(
+            slice.remoteChildren.filter((c) => c.state !== "archived" || Boolean(c.keptOnRemote)),
+          ),
+        },
         String(slice.revision),
       );
       return { close() {} };

@@ -17,6 +17,7 @@ pub mod fallback_chain;
 pub mod files;
 pub mod glass;
 pub mod inbox;
+pub mod jobs;
 pub mod link_preview;
 pub mod listing;
 pub mod live;

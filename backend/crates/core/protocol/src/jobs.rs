@@ -590,6 +590,24 @@ pub enum JobBatteryState {
     Unknown,
 }
 
+/// Summary of one connected remote machine carried inside `jobs.active`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct RemoteMachineJobsStatus {
+    pub environment_id: String,
+    pub name: String,
+    pub online: bool,
+    pub slots: u32,
+    pub running: u32,
+    pub queued: u32,
+    pub paused: bool,
+    pub accept_remote: bool,
+    #[serde(default)]
+    pub battery: JobBatteryState,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_contact_at: Option<i64>,
+}
+
 /// Snapshot and event payload of `jobs.active`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
@@ -611,6 +629,8 @@ pub struct JobsActiveState {
     pub slot_blocked_reason: Option<String>,
     pub update_reserved: bool,
     pub accept_remote: bool,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub remote_machines: Vec<RemoteMachineJobsStatus>,
 }
 
 /// Purpose of a source transfer to a remote runner: a queued job or a remote subagent.

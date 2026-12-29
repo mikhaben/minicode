@@ -6,7 +6,7 @@ use futures::future::BoxFuture;
 use futures::{FutureExt, Stream};
 use minicode_kernel::error::{BackendError, ErrorCode};
 use minicode_protocol::AppId;
-use minicode_protocol::jobs::JobOutcome;
+use minicode_protocol::jobs::{JobOutcome, RemoteMachineJobsStatus};
 use serde_json::Value;
 use tokio_util::sync::CancellationToken;
 
@@ -76,6 +76,14 @@ pub trait RemoteLinks: Send + Sync {
     fn local_environment_id(&self) -> String;
 
     fn idle_machines(&self, allowed_envs: &[String]) -> Vec<String>;
+
+    fn cached_machines(&self) -> Vec<RemoteMachineJobsStatus> {
+        Vec::new()
+    }
+
+    fn on_remote_cache_change(&self) -> Option<tokio::sync::watch::Receiver<()>> {
+        None
+    }
 
     fn watch_links(&self, stop: CancellationToken) -> BoxFuture<'static, ()> {
         async move {

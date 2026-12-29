@@ -134,7 +134,11 @@ impl Workspace {
     }
 
     pub(super) fn mount_arrived_session(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.inbox().is_some() || self.automations_view().is_some() || self.notes.open {
+        if self.inbox().is_some()
+            || self.automations_view().is_some()
+            || self.jobs_view().is_some()
+            || self.notes.open
+        {
             return;
         }
         let Some(id) = self.decks.active_session().map(str::to_owned) else {

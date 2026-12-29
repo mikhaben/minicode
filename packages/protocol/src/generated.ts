@@ -4023,6 +4023,19 @@ export type JobBatteryState = ({
   "kind": "unknown";
 });
 
+export type RemoteMachineJobsStatus = {
+  "environmentId": string;
+  "name": string;
+  "online": boolean;
+  "slots": number;
+  "running": number;
+  "queued": number;
+  "paused": boolean;
+  "acceptRemote": boolean;
+  "battery"?: JobBatteryState;
+  "lastContactAt"?: (number | null);
+};
+
 export type JobsActiveState = {
   "slots": number;
   "slotsConfigured"?: (number | null);
@@ -4037,6 +4050,7 @@ export type JobsActiveState = {
   "slotBlockedReason"?: (string | null);
   "updateReserved": boolean;
   "acceptRemote": boolean;
+  "remoteMachines"?: (RemoteMachineJobsStatus)[];
 };
 
 export type JobPurpose = ("job" | "agent" | "unknown");

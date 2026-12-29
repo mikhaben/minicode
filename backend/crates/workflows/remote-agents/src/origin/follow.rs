@@ -63,8 +63,7 @@ impl RemoteAgentsService {
         {
             Ok(stream) => stream,
             Err(error) if error.reason.as_deref() == Some("session_not_found") => {
-                self.handle_runner_session_deleted(link).await?;
-                return Ok(DriverProgress::Done);
+                return self.handle_runner_session_deleted(link).await;
             }
             Err(error) => return Err(classify_follow_error(error)),
         };
@@ -113,8 +112,7 @@ impl RemoteAgentsService {
                                 continue;
                             }
                             Err(error) if error.reason.as_deref() == Some("session_not_found") => {
-                                self.handle_runner_session_deleted(link).await?;
-                                return Ok(DriverProgress::Done);
+                                return self.handle_runner_session_deleted(link).await;
                             }
                             Err(error) => return Err(classify_follow_error(error)),
                         }
@@ -423,11 +421,20 @@ impl RemoteAgentsService {
     async fn handle_runner_session_deleted(
         &self,
         link: &LinkRecord,
-    ) -> Result<(), DriverStepError> {
+    ) -> Result<DriverProgress, DriverStepError> {
+        let Some(fresh) = self.store.get_link(&link.child_id).await? else {
+            return Ok(DriverProgress::Done);
+        };
+        if fresh.state == RemoteChildState::Archiving {
+            return Ok(DriverProgress::Continue);
+        }
+        if fresh.state == RemoteChildState::Archived {
+            return Ok(DriverProgress::Done);
+        }
         let now = self.clock.now_ms();
         let turn_id = "deleted-session";
-        let mut have = vec![link.start_commit.clone()];
-        if let Some(prev) = &link.last_returned_commit {
+        let mut have = vec![fresh.start_commit.clone()];
+        if let Some(prev) = &fresh.last_returned_commit {
             have.push(prev.clone());
         }
         let mut returned_commit = None;
@@ -439,14 +446,14 @@ impl RemoteAgentsService {
         match self
             .remote
             .call(
-                &link.remote_env,
-                link.app,
+                &fresh.remote_env,
+                fresh.app,
                 RemoteAgentsSnapshot::NAME,
                 json!(RemoteAgentSnapshotParams {
-                    app: Some(link.app),
-                    child_id: link.child_id.clone(),
+                    app: Some(fresh.app),
+                    child_id: fresh.child_id.clone(),
                     turn_id: turn_id.to_owned(),
-                    start_commit: link.start_commit.clone(),
+                    start_commit: fresh.start_commit.clone(),
                     have,
                 }),
             )
@@ -477,7 +484,7 @@ impl RemoteAgentsService {
                 match snap.status {
                     RemoteSnapshotStatus::Ready | RemoteSnapshotStatus::Unknown => {
                         let (ret, br, tip, err, text) = self
-                            .fetch_and_apply_return(link, turn_id, &snap, remote_wt, now)
+                            .fetch_and_apply_return(&fresh, turn_id, &snap, remote_wt, now)
                             .await?;
                         returned_commit = ret;
                         branch_used = br;
@@ -500,39 +507,39 @@ impl RemoteAgentsService {
             }
         }
 
-        let reason = format!("remote session was deleted on {}", link.machine_name);
-        let was_idle_and_clean = !link.is_working()
-            && link.current_turn.is_none()
+        let reason = format!("remote session was deleted on {}", fresh.machine_name);
+        let was_idle_and_clean = !fresh.is_working()
+            && fresh.current_turn.is_none()
             && returned_commit.is_none()
             && branch_used.is_none()
             && !had_return_error;
         if was_idle_and_clean {
             self.store
-                .mark_session_deleted_quiet(&link.child_id, reason, now)
+                .mark_session_deleted_quiet(&fresh.child_id, reason, now)
                 .await?;
-            self.publish_links(link.app).await;
-            return Ok(());
+            self.publish_links(fresh.app).await;
+            return Ok(DriverProgress::Done);
         }
 
         let msg = AgentMessage {
             version: 1,
             kind: AgentMessageKind::Outcome,
-            from: link.child_id.clone(),
-            to: link.parent_session_id.clone(),
+            from: fresh.child_id.clone(),
+            to: fresh.parent_session_id.clone(),
             origin: Some(Actor::daemon()),
             status: Some(AgentMessageStatus::Failed),
-            delivery_id: Some(format!("remote:{}:{turn_id}", link.child_id)),
+            delivery_id: Some(format!("remote:{}:{turn_id}", fresh.child_id)),
             body: format!(
                 "Remote child `{}` on {} failed: {reason}.{changes_note}",
-                link.title, link.machine_name
+                fresh.title, fresh.machine_name
             ),
             ..AgentMessage::default()
         };
         self.store
             .record_turn_outcome_with_writer(
                 Arc::clone(&self.outcomes),
-                link.child_id.clone(),
-                link.parent_session_id.clone(),
+                fresh.child_id.clone(),
+                fresh.parent_session_id.clone(),
                 turn_id.to_owned(),
                 RemoteChildState::Failed,
                 returned_commit,
@@ -544,11 +551,11 @@ impl RemoteAgentsService {
             )
             .await?;
         self.store
-            .mark_session_deleted_flag(&link.child_id, now)
+            .mark_session_deleted_flag(&fresh.child_id, now)
             .await?;
         self.sessions.reports_ready().await;
-        self.publish_links(link.app).await;
-        Ok(())
+        self.publish_links(fresh.app).await;
+        Ok(DriverProgress::Done)
     }
 
     pub(super) async fn collect_and_deliver_turn(

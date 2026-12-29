@@ -4490,3 +4490,18 @@ behavior = ["minibot-native::bin/minibot-native side_data::tests::the_selected_m
 native = "wip"
 phase = 2
 notes = ["The selected machine's project catalog owns one session-list watch per project. The native proof covers a stopped primary, a conversation outside the home project, newly added projects, archive updates, and retained rows with the daemon's read-error message."]
+
+[[row]]
+id = "minicode-jobs"
+app = "minicode"
+area = "Jobs: queue, remote output, stop and remote subagents"
+source = "native-only:desktop/apps/minicode/src/jobs/view.rs"
+state_ids = []
+behavior = [
+  "minicode-native jobs::tests::every_job_display_state_classifies_accurately_and_offline_never_reads_finished",
+  "minicode-native jobs::tests::log_buffer_enforces_four_mib_byte_budget",
+  "minicode-native jobs::tests::jobs_view_renders_and_sends_stop_without_confirmation",
+]
+native = "wip"
+phase = 3
+notes = ["Native Jobs view subscribing to jobs.active, jobs.log, machines and remoteAgents.active with a 4 MiB byte-bounded log buffer, direct Stop without confirmation, chat jobs strip and two-step Discard changes on remote checkouts."]

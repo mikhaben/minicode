@@ -307,11 +307,24 @@ impl JobsService {
         let link_watcher = tokio::spawn(self.ports.remote.watch_links(stop.child_token()));
         let mut settings_rx = self.settings.changes();
         let mut fence_rx = self.fence.changes();
+        let mut remote_cache_rx = self.ports.remote.on_remote_cache_change();
         let mut ticker = tokio::time::interval(MONITOR_INTERVAL);
         ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
         loop {
             tokio::select! {
                 () = stop.cancelled() => break,
+                changed = async {
+                    match &mut remote_cache_rx {
+                        Some(rx) => rx.changed().await.is_ok(),
+                        None => std::future::pending::<bool>().await,
+                    }
+                } => {
+                    if !changed {
+                        remote_cache_rx = None;
+                        continue;
+                    }
+                    let _ = self.publish_active().await;
+                }
                 changed = settings_rx.recv() => {
                     match changed {
                         Ok(

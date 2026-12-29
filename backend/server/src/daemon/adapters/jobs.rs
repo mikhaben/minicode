@@ -15,9 +15,10 @@ use minicode_kernel::error::{BackendError, ErrorCode};
 use minicode_kernel::{CommandId, SessionId};
 use minicode_platform::process::git::GitRunner;
 use minicode_protocol::jobs::{
-    JOBS_CAPABILITY, JobOutcome, JobRole, JobsActiveState, JobsActiveTopic,
+    JOBS_CAPABILITY, JobBatteryState, JobOutcome, JobRole, JobsActiveState, JobsActiveTopic,
+    RemoteMachineJobsStatus,
 };
-use minicode_protocol::remote::Machine;
+use minicode_protocol::remote::{Machine, MachineConnection};
 use minicode_protocol::sessions::{
     Actor, AgentMessage, AgentMessageKind, AgentMessageStatus, JobSender, RuntimeMode,
     SessionsQueue,
@@ -287,6 +288,7 @@ impl Projects for DaemonProjects {
 struct CachedRemoteJobs {
     name: String,
     incarnation: u64,
+    last_contact_at: i64,
     state: JobsActiveState,
 }
 
@@ -294,16 +296,28 @@ pub(crate) struct DaemonRemoteLinks {
     boot: Arc<BootInfo>,
     remote: RemoteService,
     cached_jobs: Arc<Mutex<HashMap<String, CachedRemoteJobs>>>,
+    last_contact: Arc<Mutex<HashMap<String, i64>>>,
+    cache_tx: tokio::sync::watch::Sender<()>,
 }
 
 impl DaemonRemoteLinks {
     pub(crate) fn new(boot: Arc<BootInfo>, remote: RemoteService) -> DaemonRemoteLinks {
+        let (cache_tx, _) = tokio::sync::watch::channel(());
         DaemonRemoteLinks {
             boot,
             remote,
             cached_jobs: Arc::new(Mutex::new(HashMap::new())),
+            last_contact: Arc::new(Mutex::new(HashMap::new())),
+            cache_tx,
         }
     }
+}
+
+fn now_unix_ms() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or(0)
 }
 
 fn is_machine_idle(state: &JobsActiveState) -> bool {
@@ -333,6 +347,8 @@ fn is_machine_idle(state: &JobsActiveState) -> bool {
 async fn watch_remote_jobs_link(
     link: ConnectedLink,
     cache: Arc<Mutex<HashMap<String, CachedRemoteJobs>>>,
+    last_contact: Arc<Mutex<HashMap<String, i64>>>,
+    cache_tx: tokio::sync::watch::Sender<()>,
     stop: CancellationToken,
 ) {
     let env_id = link.environment_id.clone();
@@ -368,6 +384,11 @@ async fn watch_remote_jobs_link(
                 step = sub.next() => match step {
                     Some(RawStep::Snapshot { data, .. } | RawStep::Event { data, .. }) => {
                         if let Ok(state) = serde_json::from_value::<JobsActiveState>(data) {
+                            let contact_at = now_unix_ms();
+                            last_contact
+                                .lock()
+                                .unwrap_or_else(PoisonError::into_inner)
+                                .insert(env_id.clone(), contact_at);
                             cache
                                 .lock()
                                 .unwrap_or_else(PoisonError::into_inner)
@@ -376,9 +397,11 @@ async fn watch_remote_jobs_link(
                                     CachedRemoteJobs {
                                         name: name.clone(),
                                         incarnation,
+                                        last_contact_at: contact_at,
                                         state,
                                     },
                                 );
+                            let _ = cache_tx.send(());
                         }
                     }
                     Some(RawStep::End { .. } | RawStep::Error { .. }) | None => break,
@@ -400,6 +423,7 @@ async fn watch_remote_jobs_link(
         .is_some_and(|entry| entry.incarnation == incarnation)
     {
         map.remove(&env_id);
+        let _ = cache_tx.send(());
     }
 }
 
@@ -427,9 +451,87 @@ impl RemoteLinks for DaemonRemoteLinks {
         idle
     }
 
+    fn cached_machines(&self) -> Vec<RemoteMachineJobsStatus> {
+        let snapshot = self.remote.machines().borrow().data.to_value();
+        let machines: Vec<Machine> = serde_json::from_value(
+            snapshot
+                .get("machines")
+                .cloned()
+                .unwrap_or_else(|| json!([])),
+        )
+        .unwrap_or_default();
+        let cache = self
+            .cached_jobs
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        let contacts = self
+            .last_contact
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        let mut out: Vec<RemoteMachineJobsStatus> = machines
+            .into_iter()
+            .map(|m| {
+                let online = m.connection == MachineConnection::Connected;
+                if let Some(entry) = cache.get(&m.environment_id) {
+                    let running = entry
+                        .state
+                        .running
+                        .iter()
+                        .filter(|j| j.role != JobRole::Origin)
+                        .count() as u32
+                        + entry.state.other_apps_running;
+                    let queued = entry
+                        .state
+                        .queued
+                        .iter()
+                        .filter(|j| j.role != JobRole::Origin)
+                        .count() as u32
+                        + entry.state.other_apps_queued;
+                    RemoteMachineJobsStatus {
+                        environment_id: m.environment_id,
+                        name: m.name,
+                        online,
+                        slots: entry.state.slots,
+                        running,
+                        queued,
+                        paused: entry.state.paused,
+                        accept_remote: entry.state.accept_remote,
+                        battery: entry.state.battery.clone(),
+                        last_contact_at: Some(entry.last_contact_at),
+                    }
+                } else {
+                    RemoteMachineJobsStatus {
+                        last_contact_at: contacts.get(&m.environment_id).copied(),
+                        environment_id: m.environment_id,
+                        name: m.name,
+                        online,
+                        slots: 0,
+                        running: 0,
+                        queued: 0,
+                        paused: false,
+                        accept_remote: false,
+                        battery: JobBatteryState::Unknown,
+                    }
+                }
+            })
+            .collect();
+        out.sort_by(|a, b| {
+            a.name
+                .cmp(&b.name)
+                .then_with(|| a.environment_id.cmp(&b.environment_id))
+        });
+        out
+    }
+
+    fn on_remote_cache_change(&self) -> Option<tokio::sync::watch::Receiver<()>> {
+        Some(self.cache_tx.subscribe())
+    }
+
     fn watch_links(&self, stop: CancellationToken) -> BoxFuture<'static, ()> {
         let remote = self.remote.clone();
         let cache = Arc::clone(&self.cached_jobs);
+        let last_contact = Arc::clone(&self.last_contact);
+        let cache_tx = self.cache_tx.clone();
         async move {
             let mut changes = remote.link_changes();
             let mut watchers: HashMap<String, (u64, CancellationToken, JoinHandle<()>)> =
@@ -466,6 +568,7 @@ impl RemoteLinks for DaemonRemoteLinks {
                         .lock()
                         .unwrap_or_else(PoisonError::into_inner)
                         .remove(&env_id);
+                    let _ = cache_tx.send(());
                 }
 
                 for (env_id, link) in active {
@@ -477,10 +580,13 @@ impl RemoteLinks for DaemonRemoteLinks {
                     let handle = tokio::spawn(watch_remote_jobs_link(
                         link,
                         Arc::clone(&cache),
+                        Arc::clone(&last_contact),
+                        cache_tx.clone(),
                         child_stop.clone(),
                     ));
                     watchers.insert(env_id, (inc, child_stop, handle));
                 }
+                let _ = cache_tx.send(());
 
                 tokio::select! {
                     () = stop.cancelled() => break,

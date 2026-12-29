@@ -30,6 +30,7 @@ import { RunScreen } from '../screens/RunScreen';
 import { AutomationsScreen } from '../screens/AutomationsScreen';
 import { AutomationScreen } from '../screens/AutomationScreen';
 import { AutomationRunsScreen } from '../screens/AutomationRunsScreen';
+import { JobsPage } from '../screens/JobsPage';
 import { savedMachines, type SavedMachine } from '../data/machineList';
 import { routePushTaps } from '../data/phoneAlerts';
 import { routeWidgetLinks, type WidgetLink } from './links';
@@ -84,7 +85,7 @@ function SettingsRoute({ navigation }: NativeStackScreenProps<Routes, 'Settings'
 function SettingsPageRoute({ route, navigation, hosts }: NativeStackScreenProps<Routes, 'SettingsPage'> & { hosts: HostControls }) {
   switch (route.params.page) {
     case 'device': return <DevicePage />;
-    case 'machines': return <MachinesPage hosts={hosts} onOpen={machineId => navigation.push('Machine', { machineId })} onPair={params => navigation.push('Pair', params)} onDevice={() => navigation.push('SettingsPage', { page: 'device' })} />;
+    case 'machines': return <MachinesPage hosts={hosts} onOpen={machineId => navigation.push('Machine', { machineId })} onJobs={machineId => navigation.push('Jobs', { machine: machineId })} onPair={params => navigation.push('Pair', params)} onDevice={() => navigation.push('SettingsPage', { page: 'device' })} />;
     case 'notifications': return <NotificationsPage />;
     case 'appearance': return <AppearancePage />;
     case 'projects': return <ProjectsPage onOpen={(machine, projectId) => navigation.push('Project', { machine, projectId })} />;
@@ -139,6 +140,7 @@ export function AppNavigator({ hosts }: { hosts: HostControls }) {
       <Stack.Screen name="Automations">{props => <AutomationsScreen navigation={props.navigation} />}</Stack.Screen>
       <Stack.Screen name="Automation">{props => <AutomationScreen key={`${props.route.params.machine}\n${props.route.params.id}`} machine={props.route.params.machine} id={props.route.params.id} navigation={props.navigation} />}</Stack.Screen>
       <Stack.Screen name="AutomationRuns">{props => <AutomationRunsScreen key={`${props.route.params.machine}\n${props.route.params.id}`} machine={props.route.params.machine} id={props.route.params.id} navigation={props.navigation} />}</Stack.Screen>
+      <Stack.Screen name="Jobs">{props => <JobsPage machine={props.route.params?.machine} navigation={props.navigation} />}</Stack.Screen>
     </Stack.Navigator>
   </NavigationContainer></MachineWarningsProvider>;
 }
