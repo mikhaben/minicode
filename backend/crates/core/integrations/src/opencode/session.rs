@@ -266,8 +266,26 @@ impl Shared {
     }
 
     async fn recover(&self, point: &ResyncPoint) -> Result<Reconciliation, HttpError> {
-        match tokio::time::timeout(RECOVERY_BUDGET, self.recovery_reads(point)).await {
-            Ok(result) => result,
+        let deadline = Instant::now() + RECOVERY_BUDGET;
+        match tokio::time::timeout_at(deadline, self.recovery_reads(point)).await {
+            Ok(result) => {
+                let mut found = result?;
+                if point.full {
+                    let children = self.core().stream.disconnected_children(&found.active);
+                    let until = deadline.min(Instant::now() + super::api::ABORT_TIMEOUT);
+                    found.recovery.child_starts =
+                        futures::future::join_all(children.into_iter().map(|child| async move {
+                            let start =
+                                tokio::time::timeout_at(until, self.client.child_start(&child))
+                                    .await
+                                    .ok()
+                                    .flatten();
+                            (child, start)
+                        }))
+                        .await;
+                }
+                Ok(found)
+            }
             Err(_) => {
                 let ms = RECOVERY_BUDGET.as_millis();
                 Err(HttpError::Io(format!(
@@ -419,6 +437,9 @@ impl Shared {
         found: &mut Reconciliation,
         out: &mut Out,
     ) {
+        for (child, start) in std::mem::take(&mut found.recovery.child_starts) {
+            core.stream.recover_child(&child, start, out);
+        }
         for frame in std::mem::take(&mut found.recovery.frames) {
             for mapped in self.client.normalize_recovered(frame) {
                 core.stream.frame(&mapped, out);

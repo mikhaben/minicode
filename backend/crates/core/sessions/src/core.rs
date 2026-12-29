@@ -267,7 +267,7 @@ pub(crate) enum CoreMsg {
         session_id: String,
         operation_id: String,
         admission: NativeAdmission,
-        record: Option<AnchoredQuestionAnswer>,
+        record: Option<native::AdmissionRecord>,
     },
     Gone {
         session_id: String,

@@ -168,6 +168,7 @@ pub(crate) struct SessionState {
     pub live: bool,
     pub native_jobs: usize,
     pub native_agents: usize,
+    pub native_policy: Option<NativeAgentPolicy>,
     pub history_shed: bool,
 }
 
@@ -186,6 +187,7 @@ impl SessionState {
             live: false,
             native_jobs: 0,
             native_agents: 0,
+            native_policy: None,
             history_shed: false,
         }
     }
@@ -457,6 +459,9 @@ fn checked_reply(
 }
 
 fn native_policy(state: &CoreState, current: &SessionState) -> NativeAgentPolicy {
+    if let Some(policy) = current.native_policy {
+        return policy;
+    }
     state
         .harnesses
         .get(&current.value.session.harness)

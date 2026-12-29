@@ -410,10 +410,18 @@ impl Stream {
             agent_type: native.agent_type.clone(),
             model: self.subagent_models.get(child).cloned(),
             effort: None,
-            profile: self.native_profile,
+            profile: if native.continuous {
+                self.native_profile
+            } else {
+                NativeControlProfile::ReadOnly
+            },
             execution: Some(NativeExecutionObservation {
                 key: native.key.clone(),
-                state: native.state,
+                state: if !native.continuous && native.state.live() {
+                    NativeExecutionState::Unknown
+                } else {
+                    native.state
+                },
             }),
             interactions,
         }
@@ -428,10 +436,7 @@ impl Stream {
         for observation in observations {
             let key = observation.key.clone();
             let execution = observation.execution.as_ref().map(|run| run.key.clone());
-            let ended = !observation
-                .execution
-                .as_ref()
-                .is_some_and(|execution| execution.state.live());
+            let ended = !self.natives[&key].state.live();
             if self.native_sent.get(&key) != Some(&observation) {
                 self.native_sent.insert(key.clone(), observation.clone());
                 out.signals.push(HarnessSignal::NativeAgent(observation));
@@ -451,6 +456,17 @@ impl Stream {
     }
 
     pub(crate) fn stop_native(&mut self, child: &str, call: &str) -> Result<(), NativeRefusal> {
+        if self
+            .natives
+            .get(child)
+            .is_some_and(|native| !native.continuous)
+        {
+            return Err(NativeRefusal::Stale);
+        }
+        self.stop_background(child, call)
+    }
+
+    pub(crate) fn stop_background(&mut self, child: &str, call: &str) -> Result<(), NativeRefusal> {
         let Some(native) = self.natives.get(child) else {
             return Err(NativeRefusal::Unavailable);
         };

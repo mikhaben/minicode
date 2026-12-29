@@ -2,6 +2,131 @@ use super::*;
 
 const NATIVE_PAUSE: &str = "opencode.native";
 
+#[tokio::test]
+async fn a_child_started_inside_an_sse_gap_recovers_ownership_before_its_approval() {
+    use minicode_harness::api::{NativeAction, NativeAdmission};
+    use minicode_protocol::sessions::{NativeControlProfile, NativeExecutionState};
+    let direct = Direct::new();
+    let path = direct.lab.scenario("43-idle-stop-background");
+    let mut steps = safe_input::qualify_safe_input_scenario(&path);
+    let end = steps.pop().unwrap();
+    steps.truncate(steps.len() - 2);
+    let id = "msg_minicode_native_61";
+    steps.extend([
+        end,
+        child_prompt(&direct, id, "run in the gap"),
+        child_admission(id),
+        json!({"sse_close":{}}),
+        json!({"sse_wait":{"path":"/api/event"}}),
+    ]);
+    steps.extend(gap_active(&direct, json!({"ses_child":{"type":"running"}})));
+    steps.extend(gap_none(&direct));
+    steps.extend(gap_lists(
+        &direct,
+        "ses_child",
+        json!([{"id":"per_gap","sessionID":"ses_child","action":"shell","resources":["npm test"]}]),
+        json!([]),
+    ));
+    steps.extend([
+        child_frame("inbox.delivered", 34, json!({"inboxID":id})),
+        json!({"sse_wait":{"path":"/api/experimental/session/ses_child/log"}}),
+        json!({"sse_emit":{"type":"log.synced","aggregateID":"ses_child","seq":34}}),
+        child_post(
+            &direct,
+            "permission/per_gap/reply",
+            Some(json!({"decision":"once"})),
+        ),
+        json!({"http_respond":{"status":200,"body":{"data":true}}}),
+        child_post(&direct, "interrupt", None),
+        json!({"http_respond":{"status":200,"body":{"interrupted":true}}}),
+        child_frame("execution.interrupted", 35, json!({})),
+    ]);
+    let (session, mut seen) = gap_session(&direct, &steps, "").await;
+    let initial = seen
+        .wait_for(|signals| {
+            native_seen(signals, "ses_child")
+                .is_some_and(|obs| obs.execution.as_ref().is_some_and(|r| !r.state.live()))
+        })
+        .await
+        .unwrap()
+        .clone();
+    let prior = native_seen(&initial, "ses_child")
+        .unwrap()
+        .execution
+        .as_ref()
+        .unwrap();
+    let control = session.native_agents().unwrap();
+    let sent = tokio::time::timeout(
+        TIMEOUT,
+        control.execute(child_op(
+            "a",
+            &prior.key,
+            NativeAction::Start {
+                text: "run in the gap".into(),
+            },
+        )),
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        sent,
+        NativeAdmission::Delivered {
+            agent_key: "ses_child".into(),
+            execution_key: None
+        }
+    );
+    let recovered = tokio::time::timeout(
+        TIMEOUT,
+        seen.wait_for(|signals| {
+            native_seen(signals, "ses_child").is_some_and(|obs| !obs.interactions.is_empty())
+        }),
+    )
+    .await
+    .expect("the active child owns the approval even without its start")
+    .unwrap()
+    .clone();
+    let child = native_seen(&recovered, "ses_child").unwrap();
+    assert_eq!(child.profile, NativeControlProfile::ReadOnly);
+    let run = child.execution.as_ref().unwrap();
+    assert_ne!(run.key, prior.key);
+    assert_eq!(run.state, NativeExecutionState::Unknown);
+    assert!(matches!(
+        control
+            .execute(child_op("stale", &prior.key, NativeAction::Stop))
+            .await,
+        NativeAdmission::Refused { .. }
+    ));
+    session
+        .respond(
+            child.interactions[0].request_id.clone(),
+            InteractionReply::Approval(PermissionDecision::Allow),
+        )
+        .await
+        .unwrap();
+    session.interrupt().await.unwrap();
+    let ended = tokio::time::timeout(
+        TIMEOUT,
+        seen.wait_for(|signals| {
+            native_seen(signals, "ses_child")
+                .and_then(|obs| obs.execution.as_ref())
+                .is_some_and(|r| r.state == NativeExecutionState::Stopped)
+        }),
+    )
+    .await
+    .unwrap()
+    .unwrap()
+    .clone();
+    assert_eq!(settled(&ended), [&TurnOutcome::Completed]);
+    assert_eq!(
+        requests(&direct.log())
+            .iter()
+            .filter(|r| r.path == "/api/session/ses_child/interrupt")
+            .count(),
+        1
+    );
+    session.close().await;
+}
+
 fn child_frame(kind: &str, seq: u64, fields: Value) -> Value {
     let mut data = fields;
     data["sessionID"] = json!("ses_child");

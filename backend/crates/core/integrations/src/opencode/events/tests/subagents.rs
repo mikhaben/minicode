@@ -1,6 +1,43 @@
 use super::*;
 
 #[test]
+fn a_durable_child_start_replaces_the_old_period_and_late_recovery_cannot_replace_a_live_start() {
+    let mut stream = Stream::new("s").with_native_stop(true).with_direct(true);
+    let mut out = accepted(&mut stream, settings());
+    feed(&mut stream, vec![subagent_tool("running", true)], &mut out);
+    stream.end(Ending::Idle, &mut out);
+    let started = |seq| {
+        (
+            "session.execution.started",
+            json!({"sessionID":"child","durableSeq":seq}),
+        )
+    };
+    feed(&mut stream, vec![started(12)], &mut out);
+    stream.execution_disconnected(&mut out);
+    assert_eq!(
+        stream.stop_native("child", "s:call"),
+        Err(NativeRefusal::Stale)
+    );
+    let active = ["child".to_owned()];
+    assert_eq!(stream.disconnected_children(&active), active);
+    stream.recover_child("child", Some(30), &mut out);
+    stream.execution_recovered(&active, &mut out);
+    assert_eq!(
+        stream.stop_native("child", "s:call"),
+        Err(NativeRefusal::Stale)
+    );
+    assert_eq!(stream.stop_native("child", "child:execution:30"), Ok(()));
+    stream.execution_disconnected(&mut out);
+    feed(&mut stream, vec![started(40)], &mut out);
+    stream.recover_child("child", Some(30), &mut out);
+    assert_eq!(
+        stream.child_execution("child").as_deref(),
+        Some("child:execution:40")
+    );
+    assert_eq!(stream.stop_native("child", "child:execution:40"), Ok(()));
+}
+
+#[test]
 fn a_child_delivery_across_a_gap_never_borrows_a_run_without_a_matching_start() {
     use minicode_harness::api::{NativeAction, NativeAdmission, NativeAgentOperation};
     for (delivery, expected) in [
