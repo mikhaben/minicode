@@ -7,7 +7,7 @@ async fn real_pi_compaction_list_visibility(automatic: bool) {
     let fixture = Fixture::new().await;
     let clock = ManualClock::new(START);
     let scenario = fixture.sandbox.root().join("idle-pi.jsonl");
-    let source = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/scenarios/pi");
+    let source = crate::support::scenarios_dir().join("pi");
     let mut lines = std::fs::read_to_string(source.join("turn.jsonl")).unwrap();
     if automatic {
         lines.push_str("\n{\"expect_stdin\":{\"type\":\"get_state\"}}\n");

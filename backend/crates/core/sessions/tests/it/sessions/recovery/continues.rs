@@ -213,7 +213,6 @@ async fn a_turn_the_harness_never_got_is_requeued_not_continued() {
         paths: started.paths,
         harness: harness.clone(),
         module: started.module,
-        organization: started.organization,
         workers: started.workers,
     };
     let warm = engine.create("create-warm").await;

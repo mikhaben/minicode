@@ -9,21 +9,14 @@ mod catalog_lifecycle;
 mod checkpoints;
 mod child_agents;
 mod children;
-mod continuity;
-mod discard;
 mod engine;
-mod env;
 mod golden;
 mod handover;
 mod held_banner;
 mod history;
 mod host;
-mod idle_compaction;
-mod idle_parking;
-mod intents;
 mod joined_rotation;
 mod latency;
-mod launcher;
 mod lifecycle;
 mod list_resume;
 mod models;
@@ -32,19 +25,12 @@ mod objectives;
 mod projects;
 mod queue;
 mod queue_move;
-mod receipts;
-mod recovery;
 mod reports;
-mod reset;
-mod rotation;
 pub(crate) mod scripts;
 mod seen;
 mod select_worktree;
 mod sending;
-mod stale_interrupts;
-mod store;
 mod summary;
-mod sync;
 mod text_runs;
 mod topics;
 mod usage_limit;
@@ -844,18 +830,7 @@ impl Engine {
     }
 
     pub async fn calls_until(&self, what: &str, done: impl Fn(&[Call]) -> bool) -> Vec<Call> {
-        let deadline = tokio::time::Instant::now() + WAIT;
-        loop {
-            let calls = self.harness.calls();
-            if done(&calls) {
-                return calls;
-            }
-            assert!(
-                tokio::time::Instant::now() < deadline,
-                "{what}: not within {WAIT:?}; the calls are {calls:#?}"
-            );
-            tokio::time::sleep(Duration::from_millis(10)).await;
-        }
+        minicode_testkit::session_helpers::calls_until(&self.harness, what, done).await
     }
 }
 
@@ -866,11 +841,7 @@ pub async fn saved_at(
     ready: impl AsyncFn() -> bool,
 ) {
     let wait = crate::support::daemon::DAEMON_WAIT;
-    let (expire, mut expired) = tokio::sync::oneshot::channel::<()>();
-    std::thread::spawn(move || {
-        std::thread::sleep(wait);
-        let _ = expire.send(());
-    });
+    let mut expired = minicode_testkit::session_helpers::wall_deadline(wait);
     let mut last = None;
     loop {
         let event = tokio::select! {

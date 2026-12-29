@@ -170,7 +170,6 @@ async fn boot(harnesses: Vec<ScriptedHarness>) -> (Engine, Arc<Mutex<Option<Stri
         paths: started.paths,
         harness: harnesses[0].clone(),
         module: started.module,
-        organization: started.organization,
         workers: started.workers,
     };
     (engine, account)

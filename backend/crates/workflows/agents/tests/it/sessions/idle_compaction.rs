@@ -381,7 +381,7 @@ pub(super) fn native_request(
     crate::support::requests::open_request(
         "placeholder",
         fixture.project.cwd.clone().into(),
-        crate::support::FAKE.into(),
+        crate::support::fake_exe(),
         env,
         Default::default(),
         state_dir,

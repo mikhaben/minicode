@@ -5,8 +5,7 @@ fn pi_lines(name: &str) -> Vec<serde_json::Value> {
 }
 
 pub(super) fn scenario_lines(harness: &str, name: &str) -> Vec<serde_json::Value> {
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/scenarios")
+    let path = crate::support::scenarios_dir()
         .join(harness)
         .join(format!("{name}.jsonl"));
     std::fs::read_to_string(path)

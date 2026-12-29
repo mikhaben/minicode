@@ -85,7 +85,7 @@ async fn a_parked_session_holding_the_agent_grant_is_compacted() {
             socket: fixture.sandbox.root().join("agent.sock"),
             cli: AgentCli::link(
                 fixture.sandbox.root().join("agent-bin"),
-                crate::support::HOST.into(),
+                crate::support::guard_exe(),
             ),
         }),
         ..Wiring::default()

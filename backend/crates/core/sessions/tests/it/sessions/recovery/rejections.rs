@@ -177,7 +177,6 @@ async fn a_rejection_after_its_turn_settled_while_stopping_is_requeued() {
         paths: started.paths,
         harness: harness.clone(),
         module: started.module,
-        organization: started.organization,
         workers: started.workers,
     };
     let id = engine.create("create").await;

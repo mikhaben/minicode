@@ -12,6 +12,7 @@ pub mod repo;
 pub mod sandbox;
 pub mod scenario;
 pub mod scripted;
+pub mod session_helpers;
 pub mod shell;
 pub mod support;
 pub mod trace_capture;

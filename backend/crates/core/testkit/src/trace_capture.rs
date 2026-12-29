@@ -1,5 +1,6 @@
 use std::fmt;
 use std::sync::{Arc, Mutex, PoisonError};
+use std::time::{Duration, Instant};
 
 use serde_json::{Map, Value};
 use tracing::field::{Field, Visit};
@@ -7,6 +8,10 @@ use tracing::{Event, Subscriber};
 use tracing_subscriber::Layer;
 use tracing_subscriber::layer::{Context, SubscriberExt};
 use tracing_subscriber::util::SubscriberInitExt;
+
+use crate::support::WAIT;
+
+const POLL: Duration = Duration::from_millis(10);
 
 #[derive(Clone, Default)]
 pub struct Captured(Arc<Mutex<Vec<Value>>>);
@@ -71,5 +76,29 @@ impl Captured {
             .into_iter()
             .filter(|record| record["event"] == event)
             .collect()
+    }
+
+    pub fn text(&self) -> String {
+        self.records()
+            .into_iter()
+            .map(|value| value.to_string())
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+
+    pub async fn wait_for(&self, event: &str, matches: impl Fn(&Value) -> bool) -> Value {
+        let deadline = Instant::now() + WAIT;
+        loop {
+            if let Some(record) = self.of(event).into_iter().find(|record| matches(record)) {
+                return record;
+            }
+            assert!(
+                Instant::now() < deadline,
+                "no {event} record within {} s:\n{}",
+                WAIT.as_secs(),
+                self.text()
+            );
+            tokio::time::sleep(POLL).await;
+        }
     }
 }
