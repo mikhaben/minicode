@@ -528,6 +528,11 @@ pub(crate) async fn start(
                 .filter(|harness| harness.safe_input())
                 .map(|harness| harness.descriptor().id)
                 .collect(),
+            receipt_required: registered
+                .iter()
+                .filter(|harness| harness.steer_requires_receipt())
+                .map(|harness| harness.descriptor().id)
+                .collect(),
             retained_steers: registered
                 .iter()
                 .filter(|harness| harness.retain_steer())

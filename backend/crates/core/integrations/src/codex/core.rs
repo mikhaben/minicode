@@ -167,6 +167,7 @@ enum Role {
 
 pub(crate) struct Core {
     thread: String,
+    pub(super) inputs: super::inputs::Inputs,
     bound: bool,
     cwd: PathBuf,
     text_run: bool,
@@ -200,12 +201,13 @@ pub(crate) struct Core {
 }
 
 impl Core {
-    pub(crate) fn emit_objectives(&mut self, signal: HarnessSignal) {
+    pub(crate) fn enqueue(&mut self, signal: HarnessSignal) {
         self.outbox.push(signal);
     }
     pub(crate) fn new(cwd: PathBuf, text_run: bool, question_bound: Duration) -> Self {
         Self {
             thread: String::new(),
+            inputs: Default::default(),
             bound: false,
             cwd,
             text_run,
@@ -856,6 +858,7 @@ impl Core {
             event(fx, HarnessEvent::MessageCompleted);
             event(fx, HarnessEvent::ReasoningCompleted);
         }
+        self.inputs.settle(fx);
         self.sync_background(fx);
         fx.out
             .push(Out::Signal(HarnessSignal::TurnSettled { outcome }));

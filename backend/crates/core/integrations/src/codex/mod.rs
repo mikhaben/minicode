@@ -23,6 +23,7 @@ mod approvals;
 mod catalog;
 mod core;
 mod gates;
+mod inputs;
 mod mcp;
 mod probe;
 mod protocol;
@@ -152,6 +153,14 @@ struct CodexHarness {
 
 #[async_trait]
 impl Harness for CodexHarness {
+    fn safe_input(&self) -> bool {
+        true
+    }
+
+    fn steer_requires_receipt(&self) -> bool {
+        true
+    }
+
     fn idle_compaction_owner(&self) -> minicode_harness::api::IdleCompactionOwner {
         minicode_harness::api::IdleCompactionOwner::Host
     }

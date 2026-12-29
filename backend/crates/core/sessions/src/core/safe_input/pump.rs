@@ -384,11 +384,16 @@ impl SessionCore {
                 && (matches!(
                     d.phase,
                     Phase::Writing | Phase::Sent | Phase::Queued | Phase::Stopping
-                ) || (d.phase == Phase::Uncertain && lifecycle == "started"))
+                ) || (d.phase == Phase::Uncertain
+                    && matches!(lifecycle, "started" | "declined")))
         }) else {
             return;
         };
         match lifecycle {
+            "declined" => {
+                self.safe_input_written(session_id, id, InputWrite::BoundaryClosed)
+                    .await;
+            }
             "queued" | "admitted" => {
                 if deliveries[index].phase != Phase::Stopping {
                     deliveries[index].phase = Phase::Queued;

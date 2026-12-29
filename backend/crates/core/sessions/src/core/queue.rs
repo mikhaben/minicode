@@ -868,11 +868,7 @@ impl SessionCore {
             update_reserved: self.fence.reserved().await,
             retiring: self.lifecycle.retiring.contains(session_id),
             switching_turn: switching,
-            can_steer: self
-                .state
-                .harnesses
-                .get(&harness)
-                .is_some_and(|harness| harness.capabilities.steer),
+            can_steer: super::safe_input::can_steer(&self.state, harness, session_id),
             native_off: self.state.safe_inputs.contains(&harness)
                 && self.state.native_safe_disabled.contains(session_id),
             follow_up,

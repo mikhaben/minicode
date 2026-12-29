@@ -191,7 +191,7 @@ async fn setup(shared: &Arc<Shared>, opening: &Opening) -> Result<Continuity, Ha
     if shared.gates.is_some() {
         params["capabilities"]["optOutNotificationMethods"] = json!([]);
     }
-    shared
+    let initialized = shared
         .request("initialize", params, init)
         .await
         .map_err(|error| setup_error(&error, init))?;
@@ -260,13 +260,18 @@ async fn setup(shared: &Arc<Shared>, opening: &Opening) -> Result<Continuity, Ha
     };
     {
         let mut core = shared.core();
+        if !opening.text_run {
+            let supported = super::inputs::supported(&initialized);
+            core.inputs.supported = supported;
+            core.enqueue(HarnessSignal::InputCapability { supported });
+        }
         core.objectives = minicode_harness::shared::objectives::Objectives::seeded(
             opening.objectives_delivered.clone(),
         );
         if continuity != Continuity::Resumed
             && let Some(signal) = core.objectives.clear()
         {
-            core.emit_objectives(signal);
+            core.enqueue(signal);
         }
     }
     shared
@@ -583,6 +588,33 @@ impl HarnessSession for CodexSession {
         })
     }
 
+    async fn safe_input(&self, id: String, input: SteerInput) -> minicode_harness::api::InputWrite {
+        use minicode_harness::api::InputWrite;
+        let items = match input_items(input.text, input.attachments).await {
+            Ok(items) if !items.is_empty() => items,
+            Ok(_) => {
+                return InputWrite::Refused {
+                    reason: "the steer is empty".into(),
+                };
+            }
+            Err(error) => {
+                return InputWrite::Refused {
+                    reason: error.to_string(),
+                };
+            }
+        };
+        let mut core = self.shared.core();
+        let Ok((thread, turn)) = core.steerable() else {
+            return InputWrite::BoundaryClosed;
+        };
+        if core.exited || !core.inputs.supported {
+            return InputWrite::BoundaryClosed;
+        }
+        let params =
+            protocol::turn_steer_params(&thread, &turn, items, core.instructions.as_deref());
+        core.inputs.write(&self.shared.rpc, id, turn, params)
+    }
+
     async fn interrupt(&self) -> Result<(), HarnessError> {
         let (pending, terminals) = {
             let mut core = self.shared.core();
@@ -709,7 +741,7 @@ impl CodexSession {
             Ok(_) => {
                 let mut core = self.shared.core();
                 let signal = core.objectives.accepted(delivery);
-                core.emit_objectives(signal);
+                core.enqueue(signal);
                 self.shared.wake.notify_one();
                 Ok(())
             }
@@ -803,7 +835,7 @@ impl CodexSession {
             Ok(_) => {
                 let mut core = self.shared.core();
                 if let Some(signal) = core.objectives.derive() {
-                    core.emit_objectives(signal);
+                    core.enqueue(signal);
                     self.shared.wake.notify_one();
                 }
                 Ok(ControlOutcome::Rewound { resume: None })

@@ -10,6 +10,13 @@ impl Core {
         }
         let root = protocol::thread_of(method, &params).is_none_or(|thread| thread == self.thread);
         let native = str_field(&params, "turnId").or_else(|| protocol::turn_id(&params));
+        if matches!(method, "item/started" | "item/completed")
+            && params["item"]["type"] == "userMessage"
+            && str_field(&params, "threadId") == Some(self.thread.as_str())
+            && let (Some(turn), Some(id)) = (native, str_field(&params["item"], "clientId"))
+        {
+            self.inputs.record(turn, id, fx);
+        }
         if root && turn_scoped(method) && !self.matches_turn(native) {
             if let Some(change) = protocol::terminal_change(method, &params, &self.thread) {
                 self.stopped_terminal(native, change, &params, fx);
