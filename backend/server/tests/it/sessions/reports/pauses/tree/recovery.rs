@@ -1,4 +1,93 @@
 use super::*;
+use minicode_harness::api::InputWrite;
+
+#[tokio::test]
+async fn pause_returns_late_steer_refusal_before_the_users_release_turn() {
+    held_refusal(false).await;
+}
+
+#[tokio::test]
+async fn pause_returns_late_safe_boundary_before_the_users_release_turn() {
+    held_refusal(true).await;
+}
+
+async fn held_refusal(safe: bool) {
+    let done = Gate::default();
+    let boundary = Gate::default();
+    let mut script = vec![];
+    if safe {
+        script.push(ScriptStep::Emit(HarnessSignal::InputCapability {
+            supported: true,
+        }));
+    }
+    script.push(submit());
+    script.push(if safe {
+        ScriptStep::SafeInputDelayed {
+            gate: boundary.clone(),
+            outcome: InputWrite::BoundaryClosed,
+        }
+    } else {
+        ScriptStep::Steer(Admission::rejected("turn closed"))
+    });
+    script.extend([
+        ScriptStep::Wait(done.clone()),
+        completed(),
+        submit(),
+        completed(),
+    ]);
+    let harness = ScriptedHarness::new(vec![])
+        .then(script)
+        .then(vec![submit(), completed()]);
+    let gate = harness.gate_controls();
+    let engine = wired(if safe {
+        harness.with_safe_input()
+    } else {
+        harness
+    })
+    .await;
+    let parent = engine.create("parent").await;
+    let child = attached(&engine, &parent, 1, "child").await;
+    let grant = start(&engine, &parent, 1).await;
+    delegate(&engine, &parent, &child, "task", "Review").await;
+    engine
+        .calls_until("offered", |calls| {
+            calls
+                .iter()
+                .any(|call| matches!(call, Call::Steer { .. } | Call::SafeInput { .. }))
+        })
+        .await;
+    engine
+        .command(
+            "sessions.queue",
+            "next",
+            json!({"sessionId":parent,"text":"Next","followUp":"queue"}),
+        )
+        .await
+        .unwrap();
+    engine
+        .module
+        .api()
+        .pause_tree(grant, |_, _| Ok(()))
+        .await
+        .unwrap();
+    gate.release();
+    boundary.release();
+    until_outcomes(&engine, "refused report returned to ledger", |rows| {
+        rows.iter().any(|row| row[3].as_deref() == Some("pending"))
+    })
+    .await;
+    done.release();
+    engine
+        .until(&parent, "user turn with report", |v| {
+            !v.session.busy && messages(v).len() == 1
+        })
+        .await;
+    let calls = engine.harness.calls();
+    assert_eq!(submits(&calls).len(), 3);
+    assert!(submits(&calls)[2].text.ends_with("Next"));
+    assert!(submits(&calls)[2].text.contains("outcome"));
+    engine.stop().await;
+}
 use minicode_kernel::ManualClock;
 use minicode_protocol::sessions::SessionsUsageLimitUpdate;
 use minicode_sessions::core::usage_resume::RECHECK;
