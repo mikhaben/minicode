@@ -113,8 +113,8 @@ Use the isolated mock world and off-screen native tools in [test/TESTING.md](../
   playback waits for Play, can seek, and pauses when the app goes to the background.
   Cancel a second download and check that its partial file is removed.
 
-Automated: `files::preview::tests`, `files::editor_pane::file_kind_tests`, the `minicode-syntax` `file_kinds` integration
-target and `desktop/apps/minicode/tests/editor_pane.rs`.
+Automated: `minicode-files` (`preview::tests`, `editor_pane::file_kind_tests`, `tests/editor_pane.rs`) and the `minicode-syntax` `file_kinds` integration
+target.
 Phone checks: `packages/core/src/filePreview.test.ts`, `packages/ui-native/src/FilePreview.test.tsx`,
 `mobile/minicode-mobile/src/chat/attachments/MessageAttachments.test.tsx` and
 `mobile/minibot-mobile/src/live/Attachment.test.tsx`.
