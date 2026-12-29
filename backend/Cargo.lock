@@ -1513,6 +1513,7 @@ dependencies = [
  "minicode-protocol",
  "minicode-runtime",
  "minicode-sessions",
+ "minicode-testkit",
  "serde",
  "serde_json",
  "sha2",
@@ -2019,6 +2020,8 @@ dependencies = [
  "thiserror 2.0.21",
  "tokio",
  "tokio-util",
+ "tracing",
+ "tracing-subscriber",
 ]
 
 [[package]]

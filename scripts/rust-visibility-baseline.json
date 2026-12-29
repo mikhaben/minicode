@@ -23,7 +23,6 @@
     "backend/server/src/transport/auth.rs": 1,
     "backend/server/tests/it/backend/mod.rs": 3,
     "backend/server/tests/it/blobs/mod.rs": 2,
-    "backend/server/tests/it/checkpoints/mod.rs": 13,
     "backend/server/tests/it/client/mod.rs": 8,
     "backend/server/tests/it/client/server.rs": 18,
     "backend/server/tests/it/daemon/mod.rs": 5,

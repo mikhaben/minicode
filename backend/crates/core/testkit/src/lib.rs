@@ -8,11 +8,13 @@ pub mod harness_helpers;
 pub mod http;
 pub mod pause;
 pub mod recorder;
+pub mod repo;
 pub mod sandbox;
 pub mod scenario;
 pub mod scripted;
 pub mod shell;
 pub mod support;
+pub mod trace_capture;
 
 pub use contract::{
     ContractError, ContractFixtures, ContractReport, Fixture, Invariant, TextRunFixture,

@@ -8,7 +8,6 @@ mod git;
 mod github;
 mod golden;
 mod hardening;
-mod history_email;
 mod history_pages;
 mod removal;
 mod search;
