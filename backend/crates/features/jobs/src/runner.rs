@@ -250,6 +250,16 @@ impl JobsService {
                         guard.importing.then(|| guard.import_done.subscribe())
                     };
                     if let Some(mut rx) = wait_rx {
+                        if testing::test_mode()
+                            && let Ok(root) = testing::test_root()
+                        {
+                            let pause_dir = root.join("pause");
+                            let _ = fs::create_dir_all(&pause_dir);
+                            let _ = fs::write(
+                                pause_dir.join("jobs.runner.start_waiting_import.reached"),
+                                b"",
+                            );
+                        }
                         let _ = rx.wait_for(|done| *done).await;
                     }
                 } else {
@@ -746,10 +756,6 @@ impl JobsService {
                 Ok(sha) => sha,
                 Err(error) => {
                     drop(lease);
-                    self.finish_upload_import(&params.job_id, &import_done)
-                        .await;
-                    let dir = runtime.workspaces.upload_dir(&params.job_id);
-                    let _ = tokio::task::spawn_blocking(move || fs::remove_dir_all(dir)).await;
                     let _ = self
                         .finish_job(
                             &params.job_id,
@@ -757,6 +763,10 @@ impl JobsService {
                                 message: error.message.clone(),
                             },
                         )
+                        .await;
+                    let dir = runtime.workspaces.upload_dir(&params.job_id);
+                    let _ = tokio::task::spawn_blocking(move || fs::remove_dir_all(dir)).await;
+                    self.finish_upload_import(&params.job_id, &import_done)
                         .await;
                     return Err(error);
                 }
@@ -770,10 +780,6 @@ impl JobsService {
                 Ok(()) => commit.to_owned(),
                 Err(error) => {
                     drop(lease);
-                    self.finish_upload_import(&params.job_id, &import_done)
-                        .await;
-                    let dir = runtime.workspaces.upload_dir(&params.job_id);
-                    let _ = tokio::task::spawn_blocking(move || fs::remove_dir_all(dir)).await;
                     let _ = self
                         .finish_job(
                             &params.job_id,
@@ -782,13 +788,15 @@ impl JobsService {
                             },
                         )
                         .await;
+                    let dir = runtime.workspaces.upload_dir(&params.job_id);
+                    let _ = tokio::task::spawn_blocking(move || fs::remove_dir_all(dir)).await;
+                    self.finish_upload_import(&params.job_id, &import_done)
+                        .await;
                     return Err(error);
                 }
             }
         } else {
             drop(lease);
-            self.finish_upload_import(&params.job_id, &import_done)
-                .await;
             let error = BackendError::new(
                 ErrorCode::BadRequest,
                 "remote job has neither bundle nor commit",
@@ -800,6 +808,10 @@ impl JobsService {
                         message: error.message.clone(),
                     },
                 )
+                .await;
+            let dir = runtime.workspaces.upload_dir(&params.job_id);
+            let _ = tokio::task::spawn_blocking(move || fs::remove_dir_all(dir)).await;
+            self.finish_upload_import(&params.job_id, &import_done)
                 .await;
             return Err(error);
         };

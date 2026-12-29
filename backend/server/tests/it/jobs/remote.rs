@@ -741,6 +741,18 @@ async fn repeated_start_during_bundle_import_preserves_upload_and_queues_job() {
     let retry_start =
         tokio::spawn(async move { bridge_retry.call::<JobsStart>(start_params).await });
 
+    crate::support::daemon::wait_for_file(
+        &pause_dir.join("jobs.runner.start_waiting_import.reached"),
+    );
+    assert!(
+        !retry_start.is_finished(),
+        "retry must wait until import finishes"
+    );
+    assert!(
+        runner.data_dir().join("jobs/uploads/import-race").is_dir(),
+        "upload folder must stay intact while import is in progress"
+    );
+
     fs::write(pause_dir.join("jobs.runner.during_import.release"), b"").unwrap();
 
     let put_res = put_task.await.unwrap().unwrap();
@@ -771,5 +783,155 @@ async fn repeated_start_during_bundle_import_preserves_upload_and_queues_job() {
             }
             _ => {}
         }
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn runner_job_ended_before_mark_running_kills_child_and_frees_slot() {
+    let runner = Daemon::start(DaemonOptions {
+        env: vec![(
+            "MINICODE_TEST_PAUSE".to_owned(),
+            "jobs.runner.before_mark_running".to_owned(),
+        )],
+    });
+    let cli = runner.connect().await;
+    let bridge = connect_bridge(&runner).await;
+    cli.call::<SettingsSet>(SettingsSetParams {
+        key: SettingKey::JobsAcceptRemote,
+        value: json!(true),
+    })
+    .await
+    .unwrap();
+    cli.call::<SettingsSet>(SettingsSetParams {
+        key: SettingKey::JobsSlots,
+        value: json!(1),
+    })
+    .await
+    .unwrap();
+
+    let src = runner.sandbox().root().join("before-mark-repo");
+    fs::create_dir_all(&src).unwrap();
+    run_git(&src, &["init", "-q"]);
+    fs::write(src.join("a.txt"), "hello\n").unwrap();
+    run_git(&src, &["add", "-A"]);
+    run_git(&src, &["commit", "-q", "-m", "init"]);
+    let b_path = runner.sandbox().root().join("before-mark.bundle");
+    let (sha, bytes, digest) = make_bundle(&src, "pre-mark-1", &b_path);
+    let pid_file = runner.sandbox().root().join("pre-mark.pid");
+
+    bridge
+        .call::<JobsStart>(JobStartParams {
+            app: Some(AppId::MINICODE),
+            job_id: "pre-mark-1".to_owned(),
+            purpose: JobPurpose::Job,
+            origin: "origin-1".to_owned(),
+            workspace_key: "ws_pre_mark".to_owned(),
+            title: "pre-mark-1".to_owned(),
+            commit: Some(sha.clone()),
+            source: Some(TransferPartMeta {
+                name: "bundle".to_owned(),
+                bytes: bytes.len() as u64,
+                sha256: digest,
+            }),
+            includes: vec![],
+            collect: vec![],
+            relative_cwd: None,
+            command: vec![
+                "/bin/sh".to_owned(),
+                "-c".to_owned(),
+                format!("echo $$ > {}; sleep 30", pid_file.display()),
+            ],
+            env: BTreeMap::new(),
+            locks: vec![],
+            timeout_ms: None,
+            max_wait_ms: None,
+            fresh: false,
+        })
+        .await
+        .unwrap();
+    bridge
+        .call::<JobsSourcePut>(JobSourcePutParams {
+            app: Some(AppId::MINICODE),
+            job_id: "pre-mark-1".to_owned(),
+            part: "bundle".to_owned(),
+            offset: 0,
+            bytes_base64: BASE64.encode(&bytes),
+        })
+        .await
+        .unwrap();
+
+    let pause_dir = runner.sandbox().root().join("pause");
+    crate::support::daemon::wait_for_file(
+        &pause_dir.join("jobs.runner.before_mark_running.reached"),
+    );
+
+    bridge
+        .call::<JobsStop>(JobStopParams {
+            app: Some(AppId::MINICODE),
+            job_id: "pre-mark-1".to_owned(),
+            by: Some(JobStopBy::User),
+        })
+        .await
+        .unwrap();
+    fs::write(
+        pause_dir.join("jobs.runner.before_mark_running.release"),
+        b"",
+    )
+    .unwrap();
+
+    bridge
+        .call::<JobsStart>(JobStartParams {
+            app: Some(AppId::MINICODE),
+            job_id: "pre-mark-2".to_owned(),
+            purpose: JobPurpose::Job,
+            origin: "origin-1".to_owned(),
+            workspace_key: "ws_pre_mark".to_owned(),
+            title: "pre-mark-2".to_owned(),
+            commit: Some(sha),
+            source: None,
+            includes: vec![],
+            collect: vec![],
+            relative_cwd: None,
+            command: vec!["/bin/sh".to_owned(), "-c".to_owned(), "exit 0".to_owned()],
+            env: BTreeMap::new(),
+            locks: vec![],
+            timeout_ms: None,
+            max_wait_ms: None,
+            fresh: false,
+        })
+        .await
+        .unwrap();
+
+    let mut follow2 = bridge
+        .subscribe::<JobsFollowTopic>(JobFollowParams {
+            app: Some(AppId::MINICODE),
+            job_id: "pre-mark-2".to_owned(),
+        })
+        .await
+        .unwrap();
+    loop {
+        match follow2.next().await {
+            Step::Snapshot {
+                data: JobFollowEvent::Ended { outcome },
+                ..
+            }
+            | Step::Event {
+                data: JobFollowEvent::Ended { outcome },
+                ..
+            } => {
+                assert_eq!(outcome, JobOutcome::Exited { code: 0 });
+                break;
+            }
+            _ => {}
+        }
+    }
+
+    if let Ok(text) = fs::read_to_string(&pid_file)
+        && let Ok(pid) = text.trim().parse::<u32>()
+    {
+        assert!(
+            minicode_platform::process::started_at(pid).is_none(),
+            "job ended before mark_running left child process {pid} alive"
+        );
     }
 }

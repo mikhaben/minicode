@@ -696,6 +696,7 @@ impl ResultDelivery for DaemonResultDelivery {
         let outcome = notice.outcome.clone();
         let commit = notice.commit.map(str::to_owned);
         let duration_ms = notice.duration_ms;
+        let missing_files = notice.missing_files.to_vec();
         let app = notice.app;
         async move {
             let Some(summary) = self
@@ -716,9 +717,17 @@ impl ResultDelivery for DaemonResultDelivery {
                 .as_deref()
                 .map(|sha| &sha[..sha.len().min(12)])
                 .unwrap_or("unknown");
-            let body = format!(
+            let mut body = format!(
                 "Remote job `{title}` on {machine} finished: {outcome_text} (commit {commit_text}, duration {duration}). Inspect output with `minicode-cli jobs logs {job_id} --tail 40`."
             );
+            if !missing_files.is_empty() {
+                body.push_str("\nMissing collected files:\n");
+                for warning in &missing_files {
+                    body.push_str("- ");
+                    body.push_str(warning);
+                    body.push('\n');
+                }
+            }
             let message = AgentMessage {
                 version: 1,
                 kind: AgentMessageKind::Outcome,

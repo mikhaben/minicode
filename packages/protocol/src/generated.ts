@@ -3982,6 +3982,7 @@ export type JobGetParams = {
 export type JobGetResult = {
   "job": Job;
   "filesDir"?: (string | null);
+  "fileWarnings"?: (string)[];
 };
 
 export type JobFollowParams = {

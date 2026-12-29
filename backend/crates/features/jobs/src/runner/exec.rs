@@ -5,8 +5,8 @@ use std::time::Duration;
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as BASE64;
-use minicode_kernel::EnvMap;
 use minicode_kernel::error::{BackendError, ErrorCode};
+use minicode_kernel::{EnvMap, testing};
 use minicode_platform::process::held::JOB_ID_ENV;
 use minicode_platform::process::{CommandSpec, kill_group_if_same, spawn};
 use minicode_protocol::jobs::{
@@ -576,6 +576,11 @@ impl JobsService {
         };
 
         let identity = child.identity().clone();
+        if testing::pause_armed("jobs.runner.before_mark_running") {
+            let _ =
+                tokio::task::spawn_blocking(|| testing::pause("jobs.runner.before_mark_running"))
+                    .await;
+        }
         let now = self.clock.now_ms();
         let marked = self
             .store
@@ -590,6 +595,22 @@ impl JobsService {
             .await;
         if !matches!(marked, Ok(ref rec) if rec.state.status() == JobStatus::Running) {
             let _ = kill_group_if_same(&identity);
+            let (_, _, _, mut handle) = child.into_parts();
+            let _ = tokio::time::timeout(STOP_ESCALATION_GRACE, handle.wait()).await;
+            self.release_runner_slot(&job_id, slot, &manifest.workspace_key, Some(&commit))
+                .await;
+            let outcome = match marked {
+                Ok(rec) => match rec.state {
+                    JobState::Ended { outcome, .. } => outcome,
+                    _ => JobOutcome::Lost {
+                        message: "job left starting state before running".to_owned(),
+                    },
+                },
+                Err(error) => JobOutcome::Lost {
+                    message: error.message,
+                },
+            };
+            let _ = self.finish_job(&job_id, outcome).await;
             return;
         }
         let _ = self.publish_active().await;

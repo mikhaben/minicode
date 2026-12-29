@@ -131,6 +131,7 @@ pub struct JobResultNotice<'a> {
     pub outcome: &'a JobOutcome,
     pub commit: Option<&'a str>,
     pub duration_ms: Option<i64>,
+    pub missing_files: &'a [String],
 }
 
 pub trait ResultDelivery: Send + Sync {

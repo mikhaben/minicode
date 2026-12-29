@@ -192,19 +192,23 @@ pub(super) async fn follow_remote_job(
             job_id: job_id.to_owned(),
         })
         .await
-        && !result.job.files.is_empty()
     {
-        let base = result.files_dir.map(PathBuf::from);
-        for file in &result.job.files {
-            if let Some(dir) = &base {
-                let _ = writeln!(
-                    io::stderr(),
-                    "minicode: collected: {}",
-                    dir.join(&file.path).display()
-                );
-            } else {
-                let _ = writeln!(io::stderr(), "minicode: collected: {}", file.path);
+        if !result.job.files.is_empty() {
+            let base = result.files_dir.map(PathBuf::from);
+            for file in &result.job.files {
+                if let Some(dir) = &base {
+                    let _ = writeln!(
+                        io::stderr(),
+                        "minicode: collected: {}",
+                        dir.join(&file.path).display()
+                    );
+                } else {
+                    let _ = writeln!(io::stderr(), "minicode: collected: {}", file.path);
+                }
             }
+        }
+        for warning in &result.file_warnings {
+            let _ = writeln!(io::stderr(), "minicode: missing collected file: {warning}");
         }
     }
 

@@ -78,7 +78,12 @@ impl Module for JobsModule {
                 .then(|| m.service.job_files_dir(&job.id))
                 .flatten()
                 .map(|dir| dir.display().to_string());
-            Ok(JobGetResult { job, files_dir })
+            let file_warnings = m.service.read_file_warnings(&job.id);
+            Ok(JobGetResult {
+                job,
+                files_dir,
+                file_warnings,
+            })
         });
         api.method::<JobsSourceHave, _, _>(|m, ctx, params| async move {
             m.service.source_have(&ctx, params).await

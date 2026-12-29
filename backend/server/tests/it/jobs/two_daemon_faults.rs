@@ -676,3 +676,83 @@ async fn agent_term_while_waiting_in_local_queue_withdraws_without_running() {
     );
     release(&flow, HELD_TURNS[0]);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn missing_collected_file_still_returns_exit_code_and_names_missing_file() {
+    let runner = Daemon::start(DaemonOptions::default());
+    let runner_cli = runner.connect().await;
+    let runner_env = runner_cli.welcome().environment_id.clone();
+    enable_runner(&runner_cli, 1).await;
+
+    let (_tools, flow) = bridged_flow(
+        &runner,
+        &runner_env,
+        &["agents/operator.jsonl", "flow/turn.jsonl"],
+        &[(
+            "MINICODE_TEST_PAUSE",
+            &format!("{},jobs.origin.before_result_read", HELD_TURNS[0]),
+        )],
+    );
+    let origin_cli = flow.daemon.connect().await;
+    until_connected(&origin_cli).await;
+    let project = flow.open_project(&origin_cli).await;
+    allow_project(&origin_cli, &project.id, &runner_env).await;
+    let (_session_id, env) =
+        start_held_session(&flow, &origin_cli, &project, "fullAccess", "create-miss", 0).await;
+
+    let cli = link_cli(flow.daemon.sandbox().root());
+    let run_cli = cli.clone();
+    let run_env = env.clone();
+    let run_dir = flow.project_dir.clone();
+    let run_home = flow.daemon.sandbox().home().to_path_buf();
+    let run_root = flow.daemon.sandbox().root().to_path_buf();
+    let handle = tokio::task::spawn_blocking(move || {
+        Command::new(&run_cli)
+            .current_dir(&run_dir)
+            .env("HOME", &run_home)
+            .env("MINICODE_CLI_ENDPOINT", &run_env["MINICODE_CLI_ENDPOINT"])
+            .env("MINICODE_CLI_TOKEN", &run_env["MINICODE_CLI_TOKEN"])
+            .env("MINICODE_TEST", "1")
+            .env("MINICODE_TEST_ROOT", &run_root)
+            .env("MINICODE_NAMESPACE", "dev")
+            .args([
+                "jobs",
+                "run",
+                "--on",
+                "box",
+                "--collect",
+                "out/*.txt",
+                "--",
+                "/bin/sh",
+                "-c",
+                "mkdir -p out && echo ok > out/good.txt && echo gone > out/bad.txt && exit 6",
+            ])
+            .output()
+            .unwrap()
+    });
+
+    reached(&flow, "jobs.origin.before_result_read");
+    let files_root = runner.data_dir().join("jobs").join("files");
+    if let Ok(entries) = fs::read_dir(&files_root) {
+        for entry in entries.flatten() {
+            let bad = entry.path().join("out").join("bad.txt");
+            if bad.is_file() {
+                fs::remove_file(&bad).unwrap();
+            }
+        }
+    }
+    release(&flow, "jobs.origin.before_result_read");
+
+    let out = handle.await.unwrap();
+    assert_eq!(out.status.code(), Some(6));
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        stderr.contains("out/good.txt"),
+        "arrived file should be printed: {stderr}"
+    );
+    assert!(
+        stderr.contains("out/bad.txt"),
+        "missing file should be named on stderr: {stderr}"
+    );
+    release(&flow, HELD_TURNS[0]);
+}

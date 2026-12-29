@@ -9386,6 +9386,13 @@
     },
     "JobGetResult": {
       "properties": {
+        "fileWarnings": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "filesDir": {
           "type": [
             "string",
