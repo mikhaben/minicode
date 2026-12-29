@@ -412,8 +412,8 @@ async fn removing_machine_while_child_works_ends_child_as_lost() {
         failed
             .last_error
             .as_deref()
-            .is_some_and(|e| e.contains("removed")),
-        "removed machine must end child as lost with reason: {:?}",
+            .is_some_and(|e| e.contains("removed") && !e.contains("deleted")),
+        "removed machine must end child as lost with removed reason, not deleted: {:?}",
         failed.last_error
     );
 

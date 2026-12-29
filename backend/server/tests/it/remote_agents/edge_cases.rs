@@ -259,9 +259,13 @@ async fn runner_direct_edit_archived_while_origin_offline_keeps_checkout() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn session_deleted_on_runner_delivers_failed_outcome() {
-    let runner_fake = Fake::claude(&["flow/turn.jsonl"]);
-    let runner = Daemon::start(runner_fake.options());
+async fn session_deleted_on_runner_collects_uncollected_branch_and_reports_once() {
+    let runner_fake = Fake::claude(&["agents/operator.jsonl"]);
+    let mut runner_opts = runner_fake.options();
+    runner_opts
+        .env
+        .push(("MINICODE_TEST_PAUSE".to_owned(), HELD_TURNS[0].to_owned()));
+    let runner = Daemon::start(runner_opts);
     let runner_cli = runner.connect().await;
     let runner_env = runner_cli.welcome().environment_id.clone();
     enable_remote_agents(&runner_cli, 1).await;
@@ -270,7 +274,10 @@ async fn session_deleted_on_runner_delivers_failed_outcome() {
         &runner,
         &runner_env,
         &["agents/operator.jsonl"],
-        &[("MINICODE_TEST_PAUSE", HELD_TURNS[0])],
+        &[
+            ("MINICODE_TEST_PAUSE", HELD_TURNS[0]),
+            ("MINICODE_TEST_REMOTE_AGENTS_TICK_MS", "100"),
+        ],
     );
     let origin_cli = flow.daemon.connect().await;
     until_connected(&origin_cli).await;
@@ -293,8 +300,12 @@ async fn session_deleted_on_runner_delivers_failed_outcome() {
     );
     assert!(ok, "{stderr}");
     let child_id = started["sessionId"].as_str().unwrap().to_owned();
-    let done = wait_for_link_state(&origin_cli, &child_id, |s| s == RemoteChildState::Idle).await;
-    let remote_sid = done.remote_session_id.unwrap();
+    let running =
+        wait_for_link_state(&origin_cli, &child_id, |s| s == RemoteChildState::Running).await;
+    let remote_sid = running.remote_session_id.unwrap();
+
+    let wt = find_remote_checkout(&runner);
+    fs::write(wt.join("before-delete.txt"), "saved-work\n").unwrap();
 
     let runner_projects: serde_json::Value = runner_cli
         .request(RawRequest {
@@ -309,6 +320,7 @@ async fn session_deleted_on_runner_delivers_failed_outcome() {
         .as_str()
         .unwrap()
         .to_owned();
+    release_daemon(&runner, HELD_TURNS[0]);
     runner_cli
         .request(RawRequest {
             method: SessionsDelete::NAME.to_owned(),
@@ -331,6 +343,30 @@ async fn session_deleted_on_runner_delivers_failed_outcome() {
             .is_some_and(|e| e.contains("deleted")),
         "deleted runner session must end link as Failed naming deletion: {:?}",
         failed.last_error
+    );
+    assert!(
+        failed.return_branch.is_some(),
+        "deleted runner session with uncollected work must return its branch"
+    );
+    let first_updated_at = failed.updated_at;
+
+    tokio::time::sleep(Duration::from_millis(350)).await;
+    let listed = origin_cli
+        .call::<RemoteAgentsList>(RemoteAgentListParams {
+            app: None,
+            parent_session_id: None,
+            include_archived: true,
+        })
+        .await
+        .unwrap();
+    let after = listed
+        .children
+        .into_iter()
+        .find(|c| c.child_id == child_id)
+        .unwrap();
+    assert_eq!(
+        after.updated_at, first_updated_at,
+        "deleted session must not be re-reported across monitor ticks"
     );
 
     release(&flow, HELD_TURNS[0]);
@@ -400,7 +436,10 @@ async fn removed_machine_reported_once_and_refuses_sends_and_allows_archive() {
         &runner,
         &runner_env,
         &["agents/operator.jsonl"],
-        &[("MINICODE_TEST_PAUSE", HELD_TURNS[0])],
+        &[
+            ("MINICODE_TEST_PAUSE", HELD_TURNS[0]),
+            ("MINICODE_TEST_REMOTE_AGENTS_TICK_MS", "100"),
+        ],
     );
     let origin_cli = flow.daemon.connect().await;
     until_connected(&origin_cli).await;
@@ -434,9 +473,17 @@ async fn removed_machine_reported_once_and_refuses_sends_and_allows_archive() {
 
     let failed =
         wait_for_link_state(&origin_cli, &child_id, |s| s == RemoteChildState::Failed).await;
+    assert!(
+        failed
+            .last_error
+            .as_deref()
+            .is_some_and(|e| e.contains("removed") && !e.contains("deleted")),
+        "removed machine must report removed and never deleted: {:?}",
+        failed.last_error
+    );
     let first_updated_at = failed.updated_at;
 
-    tokio::time::sleep(Duration::from_millis(300)).await;
+    tokio::time::sleep(Duration::from_millis(350)).await;
     let listed = origin_cli
         .call::<RemoteAgentsList>(RemoteAgentListParams {
             app: None,

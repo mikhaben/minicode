@@ -23759,9 +23759,9 @@
     "RemoteAgentDiscardCheckoutResult": {
       "properties": {
         "childId": { "type": "string" },
-        "discarded": { "type": "boolean" }
+        "discardRequested": { "type": "boolean" }
       },
-      "required": ["childId", "discarded"],
+      "required": ["childId", "discardRequested"],
       "type": "object"
     },
     "RemoteAgentLink": {

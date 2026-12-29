@@ -148,7 +148,8 @@ impl RemoteAgentsService {
 
     pub async fn run_monitor(self, stop: CancellationToken) {
         let mut session_events = self.sessions.events();
-        let mut ticker = tokio::time::interval(Duration::from_secs(5));
+        let tick = monitor_tick_interval();
+        let mut ticker = tokio::time::interval(tick);
         ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
         loop {
             tokio::select! {
@@ -212,7 +213,10 @@ impl RemoteAgentsService {
         ctx: &CallContext,
         params: RemoteAgentDiscardCheckoutParams,
     ) -> Result<RemoteAgentDiscardCheckoutResult, BackendError> {
-        if matches!(ctx.client.kind, ClientKind::Agent | ClientKind::Bridge) {
+        if !matches!(
+            ctx.client.kind,
+            ClientKind::Desktop | ClientKind::Web | ClientKind::Mobile | ClientKind::Cli
+        ) {
             return Err(BackendError::new(
                 ErrorCode::Forbidden,
                 "only a user client may discard unreturned remote changes",
@@ -240,7 +244,7 @@ impl RemoteAgentsService {
         self.spawn_or_wake_driver(params.child_id.clone()).await;
         Ok(RemoteAgentDiscardCheckoutResult {
             child_id: params.child_id,
-            discarded: true,
+            discard_requested: true,
         })
     }
 
@@ -294,7 +298,7 @@ impl RemoteAgentsService {
     pub async fn notify_children_for_parents(&self, parent_ids: &[String]) {
         if let Ok(active) = self.store.list_active_links().await {
             for link in active {
-                if link.machine_removed
+                if (link.machine_removed || link.session_deleted)
                     && link.state != minicode_protocol::remote_agents::RemoteChildState::Archiving
                 {
                     continue;
@@ -306,4 +310,14 @@ impl RemoteAgentsService {
             }
         }
     }
+}
+
+fn monitor_tick_interval() -> Duration {
+    if minicode_kernel::testing::test_mode()
+        && let Ok(raw) = std::env::var("MINICODE_TEST_REMOTE_AGENTS_TICK_MS")
+        && let Ok(ms) = raw.parse::<u64>()
+    {
+        return Duration::from_millis(ms.max(20));
+    }
+    Duration::from_secs(5)
 }

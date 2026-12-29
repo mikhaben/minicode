@@ -159,7 +159,7 @@ export const jobsDomain = {
       child.keptOnRemote = false;
       child.state = "archived";
       child.lastError = null;
-      return { childId: params.childId, discarded: true };
+      return { childId: params.childId, discardRequested: true };
     },
     "remoteAgents.status": (ctx) => remoteAgentsStatus(ctx),
     "remoteAgents.list": (ctx, params) => ({

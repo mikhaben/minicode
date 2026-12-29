@@ -1,16 +1,20 @@
 mod checkouts;
+mod queries;
 
 use std::collections::BTreeMap;
 
 use minicode_kernel::error::{BackendError, ErrorCode};
 use minicode_platform::store::{Store, StoreError};
-use minicode_protocol::agent::{WatchRelation, WatchedRemote, WatchedSession};
 use minicode_protocol::remote_agents::{RemoteAgentLink, RemoteChildState};
 use minicode_protocol::sessions::{AgentMessage, RuntimeMode};
 use minicode_protocol::{AppId, HarnessId};
-use rusqlite::{Connection, OptionalExtension, Row, Transaction, params};
+use rusqlite::{OptionalExtension, Row, Transaction, params};
 
 pub use checkouts::{CheckoutRecord, has_unreturned_checkout_for_sessions};
+pub use queries::{
+    has_link_conn, has_working_child_conn, live_child_count_conn,
+    mark_children_archiving_for_parents, watching_for_conn,
+};
 
 pub trait RemoteOutcomeWriter: Send + Sync {
     fn enqueue_remote_outcome(
@@ -59,6 +63,7 @@ pub struct LinkRecord {
     pub offline: bool,
     pub kept_on_remote: bool,
     pub machine_removed: bool,
+    pub session_deleted: bool,
     pub last_error: Option<String>,
     pub last_seen_at: Option<i64>,
     pub archive_force: bool,
@@ -203,7 +208,7 @@ impl RemoteAgentsStore {
                         bundle_path, bundle_bytes, bundle_sha256, current_turn,
                         last_observed_turn, last_returned_commit, return_branch,
                         return_branch_tip, pending_branch_name, state, offline,
-                        kept_on_remote, machine_removed, last_error,
+                        kept_on_remote, machine_removed, session_deleted, last_error,
                         last_seen_at, archive_force, archive_caller_is_user, created_at, updated_at
                     ) VALUES (
                         ?1, ?2, ?3, ?4, ?5, ?6,
@@ -213,8 +218,8 @@ impl RemoteAgentsStore {
                         ?21, ?22, ?23, ?24,
                         ?25, ?26, ?27,
                         ?28, ?29, ?30, ?31,
-                        ?32, ?33, ?34,
-                        ?35, ?36, ?37, ?38, ?39
+                        ?32, ?33, ?34, ?35,
+                        ?36, ?37, ?38, ?39, ?40
                     )",
                     params![
                         link.child_id,
@@ -250,6 +255,7 @@ impl RemoteAgentsStore {
                         i64::from(link.offline),
                         i64::from(link.kept_on_remote),
                         i64::from(link.machine_removed),
+                        i64::from(link.session_deleted),
                         link.last_error,
                         link.last_seen_at,
                         i64::from(link.archive_force),
@@ -489,20 +495,80 @@ impl RemoteAgentsStore {
         kept_on_remote: bool,
         last_error: Option<String>,
         now: i64,
+    ) -> Result<bool, BackendError> {
+        let id = child_id.to_owned();
+        self.store
+            .write(move |tx| {
+                let changed = if kept_on_remote {
+                    tx.execute(
+                        "UPDATE remote_agent_links
+                         SET state = 'archived',
+                             current_turn = NULL,
+                             kept_on_remote = 1,
+                             last_error = ?2,
+                             last_seen_at = ?3,
+                             updated_at = ?3
+                         WHERE child_id = ?1 AND archive_force = 0",
+                        params![id, last_error, now],
+                    )?
+                } else {
+                    tx.execute(
+                        "UPDATE remote_agent_links
+                         SET state = 'archived',
+                             current_turn = NULL,
+                             kept_on_remote = 0,
+                             last_error = ?2,
+                             last_seen_at = ?3,
+                             updated_at = ?3
+                         WHERE child_id = ?1",
+                        params![id, last_error, now],
+                    )?
+                };
+                Ok(changed > 0)
+            })
+            .await
+            .map_err(store_err)
+    }
+
+    pub async fn mark_session_deleted_quiet(
+        &self,
+        child_id: &str,
+        reason: String,
+        now: i64,
     ) -> Result<(), BackendError> {
         let id = child_id.to_owned();
         self.store
             .write(move |tx| {
                 tx.execute(
                     "UPDATE remote_agent_links
-                     SET state = 'archived',
-                         current_turn = NULL,
-                         kept_on_remote = ?2,
-                         last_error = ?3,
-                         last_seen_at = ?4,
-                         updated_at = ?4
+                     SET current_turn = NULL,
+                         offline = 0,
+                         session_deleted = 1,
+                         last_error = ?2,
+                         last_seen_at = ?3,
+                         updated_at = ?3
                      WHERE child_id = ?1",
-                    params![id, i64::from(kept_on_remote), last_error, now],
+                    params![id, reason, now],
+                )?;
+                Ok(())
+            })
+            .await
+            .map_err(store_err)
+    }
+
+    pub async fn mark_session_deleted_flag(
+        &self,
+        child_id: &str,
+        now: i64,
+    ) -> Result<(), BackendError> {
+        let id = child_id.to_owned();
+        self.store
+            .write(move |tx| {
+                tx.execute(
+                    "UPDATE remote_agent_links
+                     SET session_deleted = 1, updated_at = ?2
+                     WHERE child_id = ?1",
+                    params![id, now],
                 )?;
                 Ok(())
             })
@@ -805,108 +871,14 @@ impl RemoteAgentsStore {
     }
 }
 
-pub fn has_link_conn(
-    conn: &Connection,
-    watcher_id: &str,
-    child_id: &str,
-) -> rusqlite::Result<bool> {
-    conn.prepare_cached(
-        "SELECT 1 FROM remote_agent_links WHERE parent_session_id = ?1 AND child_id = ?2 LIMIT 1",
-    )?
-    .exists(params![watcher_id, child_id])
-}
-
-pub fn has_working_child_conn(conn: &Connection, parent_id: &str) -> rusqlite::Result<bool> {
-    conn.prepare_cached(
-        "SELECT 1 FROM remote_agent_links
-         WHERE parent_session_id = ?1
-           AND state IN ('preparing', 'running', 'waiting_for_user', 'archiving')
-         LIMIT 1",
-    )?
-    .exists([parent_id])
-}
-
-pub fn live_child_count_conn(conn: &Connection, parent_id: &str) -> rusqlite::Result<usize> {
-    let count: i64 = conn
-        .prepare_cached(
-            "SELECT COUNT(*) FROM remote_agent_links
-             WHERE parent_session_id = ?1
-               AND state IN ('preparing', 'running', 'waiting_for_user', 'archiving')",
-        )?
-        .query_row([parent_id], |row| row.get(0))?;
-    Ok(usize::try_from(count).unwrap_or(0))
-}
-
-pub fn watching_for_conn(
-    conn: &Connection,
-    parent_id: &str,
-) -> rusqlite::Result<Vec<WatchedSession>> {
-    let mut stmt = conn.prepare_cached(
-        "SELECT child_id, remote_env, machine_name, remote_session_id, title, harness, model,
-                state, offline, last_seen_at
-         FROM remote_agent_links
-         WHERE parent_session_id = ?1 AND state != 'archived'
-         ORDER BY created_at ASC, child_id ASC",
-    )?;
-    let mut out = Vec::new();
-    let mut rows = stmt.query([parent_id])?;
-    while let Some(row) = rows.next()? {
-        let child_id: String = row.get(0)?;
-        let harness_str: String = row.get(5)?;
-        out.push(WatchedSession {
-            session_id: child_id,
-            relation: WatchRelation::Child,
-            reports: true,
-            row: None,
-            tombstone: None,
-            remote: Some(WatchedRemote {
-                environment_id: row.get(1)?,
-                machine_name: row.get(2)?,
-                remote_session_id: row.get(3)?,
-                title: row.get(4)?,
-                harness: harness_str.parse().ok(),
-                model: Some(row.get(6)?),
-                state: row.get(7)?,
-                offline: row.get::<_, i64>(8)? != 0,
-                last_seen_at: row.get(9)?,
-            }),
-        });
-    }
-    Ok(out)
-}
-
-pub fn mark_children_archiving_for_parents(
-    tx: &Transaction<'_>,
-    parent_ids: &[String],
-    now: i64,
-) -> rusqlite::Result<usize> {
-    let mut changed = 0_usize;
-    for parent_id in parent_ids {
-        tx.execute(
-            "UPDATE remote_agent_outbox
-             SET state = 'cancelled', updated_at = ?2
-             WHERE kind = 'send' AND state = 'pending'
-               AND child_id IN (SELECT child_id FROM remote_agent_links WHERE parent_session_id = ?1)",
-            params![parent_id, now],
-        )?;
-        changed += tx.execute(
-            "UPDATE remote_agent_links
-             SET state = 'archiving', updated_at = ?2
-             WHERE parent_session_id = ?1 AND state != 'archived' AND state != 'archiving'",
-            params![parent_id, now],
-        )?;
-    }
-    Ok(changed)
-}
-
 const LINK_SELECT: &str = "SELECT
     child_id, app, parent_session_id, origin_env, remote_env, machine_name,
     remote_session_id, project_id, checkout_root, repo_common_dir, workspace_key, repository_key,
     title, prompt, harness, model, model_settings_json, runtime_mode,
     start_commit, dirty_start, bundle_path, bundle_bytes, bundle_sha256,
     current_turn, last_observed_turn, last_returned_commit, return_branch, return_branch_tip,
-    pending_branch_name, state, offline, kept_on_remote, machine_removed, last_error, last_seen_at,
-    archive_force, archive_caller_is_user, created_at, updated_at
+    pending_branch_name, state, offline, kept_on_remote, machine_removed, session_deleted,
+    last_error, last_seen_at, archive_force, archive_caller_is_user, created_at, updated_at
     FROM remote_agent_links";
 
 fn decode_link(row: &Row<'_>) -> rusqlite::Result<LinkRecord> {
@@ -958,12 +930,13 @@ fn decode_link(row: &Row<'_>) -> rusqlite::Result<LinkRecord> {
         offline: row.get::<_, i64>(30)? != 0,
         kept_on_remote: row.get::<_, i64>(31)? != 0,
         machine_removed: row.get::<_, i64>(32)? != 0,
-        last_error: row.get(33)?,
-        last_seen_at: row.get(34)?,
-        archive_force: row.get::<_, i64>(35)? != 0,
-        archive_caller_is_user: row.get::<_, i64>(36)? != 0,
-        created_at: row.get(37)?,
-        updated_at: row.get(38)?,
+        session_deleted: row.get::<_, i64>(33)? != 0,
+        last_error: row.get(34)?,
+        last_seen_at: row.get(35)?,
+        archive_force: row.get::<_, i64>(36)? != 0,
+        archive_caller_is_user: row.get::<_, i64>(37)? != 0,
+        created_at: row.get(38)?,
+        updated_at: row.get(39)?,
     })
 }
 

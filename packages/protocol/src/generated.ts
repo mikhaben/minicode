@@ -9874,7 +9874,7 @@ export type RemoteAgentDiscardCheckoutParams = {
 
 export type RemoteAgentDiscardCheckoutResult = {
   "childId": string;
-  "discarded": boolean;
+  "discardRequested": boolean;
 };
 
 export type RemoteAgentLink = {

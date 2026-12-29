@@ -78,32 +78,23 @@ pub(super) fn is_machine_removed(error: &BackendError) -> bool {
 }
 
 pub(super) fn is_link_failure(error: &BackendError) -> bool {
-    if is_machine_removed(error) {
-        return false;
+    if error.code == ErrorCode::Timeout {
+        return true;
     }
-    if matches!(
-        error.reason.as_deref(),
-        Some(
-            "runner_agents_refused"
-                | "runner_disk_low"
-                | "harness_unavailable"
-                | "model_unavailable"
-                | "remote_agent_limit"
-                | "remote_agent_checkouts_full"
-                | "checkout_released"
-                | "remote_agents_unsupported"
-                | "child_archived"
-                | "upload_digest_mismatch"
-                | "upload_size_exceeded"
-        )
-    ) {
-        return false;
-    }
-    matches!(error.code, ErrorCode::Unavailable | ErrorCode::Timeout)
-        || matches!(
+    if error.code == ErrorCode::Unavailable {
+        return matches!(
             error.reason.as_deref(),
-            Some("environment_offline" | "bridge_disconnected" | "link_closed" | "transport")
-        )
+            None | Some(
+                "environment_offline"
+                    | "remote_stopping"
+                    | "remote_inactive"
+                    | "bridge_disconnected"
+                    | "link_closed"
+                    | "transport"
+            )
+        );
+    }
+    false
 }
 
 impl RemoteAgentsService {
@@ -250,6 +241,7 @@ impl RemoteAgentsService {
             offline: false,
             kept_on_remote: false,
             machine_removed: false,
+            session_deleted: false,
             last_error: None,
             last_seen_at: Some(now),
             archive_force: false,
@@ -329,6 +321,14 @@ impl RemoteAgentsService {
                 .unwrap_or("remote machine was removed from settings");
             return Err(BackendError::new(ErrorCode::Conflict, why.to_owned())
                 .with_reason("unknown_environment"));
+        }
+        if link.session_deleted {
+            let why = link
+                .last_error
+                .as_deref()
+                .unwrap_or("remote session was deleted on the remote machine");
+            return Err(BackendError::new(ErrorCode::Conflict, why.to_owned())
+                .with_reason("session_not_found"));
         }
         if link.remote_session_id.is_none() && link.state == RemoteChildState::Failed {
             let why = link
@@ -568,7 +568,9 @@ impl RemoteAgentsService {
     pub(crate) async fn resume_origin_drivers(&self) {
         if let Ok(active) = self.store.list_active_links().await {
             for link in active {
-                if link.machine_removed && link.state != RemoteChildState::Archiving {
+                if (link.machine_removed || link.session_deleted)
+                    && link.state != RemoteChildState::Archiving
+                {
                     continue;
                 }
                 if link.state != RemoteChildState::Idle
@@ -617,7 +619,9 @@ impl RemoteAgentsService {
             if link.state == RemoteChildState::Archived {
                 return;
             }
-            if link.machine_removed && link.state != RemoteChildState::Archiving {
+            if (link.machine_removed || link.session_deleted)
+                && link.state != RemoteChildState::Archiving
+            {
                 return;
             }
             let step = match link.state {
@@ -789,5 +793,52 @@ fn clip(text: &str, max_chars: usize) -> Value {
     } else {
         let short: String = text.chars().take(max_chars).collect();
         json!({ "text": short, "truncated": true })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use minicode_kernel::error::{BackendError, ErrorCode};
+
+    use super::is_link_failure;
+
+    #[test]
+    fn is_link_failure_matches_only_timeout_and_link_unavailable_reasons() {
+        assert!(is_link_failure(&BackendError::new(
+            ErrorCode::Timeout,
+            "timed out"
+        )));
+        assert!(is_link_failure(&BackendError::new(
+            ErrorCode::Unavailable,
+            "gone"
+        )));
+        assert!(is_link_failure(
+            &BackendError::new(ErrorCode::Unavailable, "offline")
+                .with_reason("environment_offline")
+        ));
+        assert!(is_link_failure(
+            &BackendError::new(ErrorCode::Unavailable, "stopping").with_reason("remote_stopping")
+        ));
+
+        assert!(!is_link_failure(
+            &BackendError::new(ErrorCode::Unavailable, "disk full").with_reason("storage_full")
+        ));
+        assert!(!is_link_failure(
+            &BackendError::new(ErrorCode::Unavailable, "disk low").with_reason("runner_disk_low")
+        ));
+        assert!(!is_link_failure(
+            &BackendError::new(ErrorCode::Unavailable, "no claude")
+                .with_reason("harness_unavailable")
+        ));
+        assert!(!is_link_failure(
+            &BackendError::new(ErrorCode::NotFound, "removed").with_reason("unknown_environment")
+        ));
+        assert!(!is_link_failure(
+            &BackendError::new(ErrorCode::NotFound, "deleted").with_reason("session_not_found")
+        ));
+        assert!(!is_link_failure(&BackendError::new(
+            ErrorCode::Internal,
+            "git error"
+        )));
     }
 }

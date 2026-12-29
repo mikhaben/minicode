@@ -32,6 +32,7 @@ CREATE TABLE remote_agent_links (
     offline INTEGER NOT NULL DEFAULT 0,
     kept_on_remote INTEGER NOT NULL DEFAULT 0,
     machine_removed INTEGER NOT NULL DEFAULT 0,
+    session_deleted INTEGER NOT NULL DEFAULT 0,
     last_error TEXT,
     last_seen_at INTEGER,
     archive_force INTEGER NOT NULL DEFAULT 0,

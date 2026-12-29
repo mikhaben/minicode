@@ -125,9 +125,13 @@ impl RemoteAgentsService {
             let kept = res.kept_reason.unwrap_or_else(|| {
                 "checkout kept until latest changes are returned to origin".to_owned()
             });
-            self.store
+            let stored = self
+                .store
                 .mark_archived(&link.child_id, true, Some(kept), now)
                 .await?;
+            if !stored {
+                return Ok(DriverProgress::Continue);
+            }
             self.publish_links(link.app).await;
             return Ok(DriverProgress::Done);
         }
@@ -163,7 +167,10 @@ impl RemoteAgentsService {
             .await
         {
             Ok(stream) => stream,
-            Err(error) if is_machine_removed(&error) || error.code == ErrorCode::NotFound => {
+            Err(error) if is_machine_removed(&error) => {
+                return Err(DriverStepError::MachineRemoved(error));
+            }
+            Err(error) if error.reason.as_deref() == Some("session_not_found") => {
                 return Ok(CollectOutcome::Done);
             }
             Err(error) => return Err(DriverStepError::Transient(error)),

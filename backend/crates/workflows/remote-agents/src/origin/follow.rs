@@ -62,7 +62,7 @@ impl RemoteAgentsService {
             .await
         {
             Ok(stream) => stream,
-            Err(error) if error.code == ErrorCode::NotFound => {
+            Err(error) if error.reason.as_deref() == Some("session_not_found") => {
                 self.handle_runner_session_deleted(link).await?;
                 return Ok(DriverProgress::Done);
             }
@@ -71,6 +71,7 @@ impl RemoteAgentsService {
 
         let mut known: Option<HostSession> = None;
         let mut waiting_notified_for: Option<String> = None;
+        let mut retry_collect = false;
         let mut poll = tokio::time::interval(Duration::from_secs(3));
         poll.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
         poll.tick().await;
@@ -111,7 +112,7 @@ impl RemoteAgentsService {
                                 stream = next_stream;
                                 continue;
                             }
-                            Err(error) if error.code == ErrorCode::NotFound => {
+                            Err(error) if error.reason.as_deref() == Some("session_not_found") => {
                                 self.handle_runner_session_deleted(link).await?;
                                 return Ok(DriverProgress::Done);
                             }
@@ -237,8 +238,13 @@ impl RemoteAgentsService {
                             .collect_and_deliver_turn(&current, &host, &turn_id, turn_state)
                             .await?
                         {
-                            CollectOutcome::StillRunning => continue,
-                            CollectOutcome::Done => {}
+                            CollectOutcome::StillRunning => {
+                                retry_collect = true;
+                                continue;
+                            }
+                            CollectOutcome::Done => {
+                                retry_collect = false;
+                            }
                         }
                         let fresh = self
                             .store
@@ -256,7 +262,24 @@ impl RemoteAgentsService {
                     if latest.as_ref().is_some_and(|l| l.state == RemoteChildState::Archiving) {
                         return Ok(DriverProgress::Continue);
                     }
-                    self.flush_outbox(latest.as_ref().unwrap_or(link), remote_sid).await?;
+                    let current = latest.as_ref().unwrap_or(link);
+                    if retry_collect
+                        && let Some(host) = known.as_ref()
+                        && let Some((turn_id, turn_state)) = latest_turn_anchor(&host.session)
+                        && is_terminal_turn(turn_state)
+                        && current.last_observed_turn.as_deref() != Some(turn_id.as_str())
+                    {
+                        match self
+                            .collect_and_deliver_turn(current, host, &turn_id, turn_state)
+                            .await?
+                        {
+                            CollectOutcome::StillRunning => {}
+                            CollectOutcome::Done => {
+                                retry_collect = false;
+                            }
+                        }
+                    }
+                    self.flush_outbox(current, remote_sid).await?;
                 }
             }
         }
@@ -411,8 +434,9 @@ impl RemoteAgentsService {
         let mut branch_used = None;
         let mut tip_used = None;
         let mut changes_note = String::new();
+        let mut had_return_error = false;
 
-        if let Ok(snap_val) = self
+        match self
             .remote
             .call(
                 &link.remote_env,
@@ -427,36 +451,69 @@ impl RemoteAgentsService {
                 }),
             )
             .await
-            && let Ok(snap) = serde_json::from_value::<RemoteAgentSnapshotResult>(snap_val)
         {
-            let remote_wt = snap
-                .worktree_path
-                .as_deref()
-                .unwrap_or("the remote worktree");
-            match snap.status {
-                RemoteSnapshotStatus::Ready | RemoteSnapshotStatus::Unknown => {
-                    if let Ok((ret, br, tip, _, text)) = self
-                        .fetch_and_apply_return(link, turn_id, &snap, remote_wt, now)
-                        .await
-                    {
+            Err(error) if is_machine_removed(&error) => {
+                return Err(DriverStepError::MachineRemoved(error));
+            }
+            Err(error) if is_link_failure(&error) => {
+                return Err(DriverStepError::Transient(error));
+            }
+            Err(error) => {
+                had_return_error = true;
+                changes_note = format!("\n\nChanges not returned: {}", error.message);
+            }
+            Ok(snap_val) => {
+                let snap: RemoteAgentSnapshotResult =
+                    serde_json::from_value(snap_val).map_err(|e| {
+                        DriverStepError::Transient(BackendError::new(
+                            ErrorCode::Internal,
+                            format!("cannot decode remoteAgents.snapshot: {e}"),
+                        ))
+                    })?;
+                let remote_wt = snap
+                    .worktree_path
+                    .as_deref()
+                    .unwrap_or("the remote worktree");
+                match snap.status {
+                    RemoteSnapshotStatus::Ready | RemoteSnapshotStatus::Unknown => {
+                        let (ret, br, tip, err, text) = self
+                            .fetch_and_apply_return(link, turn_id, &snap, remote_wt, now)
+                            .await?;
                         returned_commit = ret;
                         branch_used = br;
                         tip_used = tip;
+                        if err.is_some() {
+                            had_return_error = true;
+                        }
                         changes_note = format!("\n\n{text}");
                     }
+                    RemoteSnapshotStatus::Refused => {
+                        had_return_error = true;
+                        let why = snap
+                            .message
+                            .or(snap.reason)
+                            .unwrap_or_else(|| "changes were refused".to_owned());
+                        changes_note = format!("\n\nChanges not returned: {why}");
+                    }
+                    RemoteSnapshotStatus::NoChanges => {}
                 }
-                RemoteSnapshotStatus::Refused => {
-                    let why = snap
-                        .message
-                        .or(snap.reason)
-                        .unwrap_or_else(|| "changes were refused".to_owned());
-                    changes_note = format!("\n\nChanges not returned: {why}");
-                }
-                RemoteSnapshotStatus::NoChanges => {}
             }
         }
 
         let reason = format!("remote session was deleted on {}", link.machine_name);
+        let was_idle_and_clean = !link.is_working()
+            && link.current_turn.is_none()
+            && returned_commit.is_none()
+            && branch_used.is_none()
+            && !had_return_error;
+        if was_idle_and_clean {
+            self.store
+                .mark_session_deleted_quiet(&link.child_id, reason, now)
+                .await?;
+            self.publish_links(link.app).await;
+            return Ok(());
+        }
+
         let msg = AgentMessage {
             version: 1,
             kind: AgentMessageKind::Outcome,
@@ -485,6 +542,9 @@ impl RemoteAgentsService {
                 msg,
                 now,
             )
+            .await?;
+        self.store
+            .mark_session_deleted_flag(&link.child_id, now)
             .await?;
         self.sessions.reports_ready().await;
         self.publish_links(link.app).await;

@@ -398,7 +398,7 @@ pub struct RemoteAgentDiscardCheckoutParams {
 #[serde(rename_all = "camelCase")]
 pub struct RemoteAgentDiscardCheckoutResult {
     pub child_id: String,
-    pub discarded: bool,
+    pub discard_requested: bool,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]

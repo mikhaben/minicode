@@ -387,37 +387,10 @@ pub async fn fetch_return_bundle_into_branch(
             format!("return bundle did not contain expected commit {target_commit}"),
         ));
     }
-    let checked_out = checked_out_branches(git, repo_dir).await?;
-    if checked_out.contains(branch_name) {
-        cleanup_tmp_refs(git, repo_dir, &tmp_ref).await;
-        return Err(BackendError::new(
-            ErrorCode::Conflict,
-            format!("return branch {branch_name} is currently checked out"),
-        )
-        .with_reason("branch_cas_mismatch"));
-    }
-    let target_ref = format!("refs/heads/{branch_name}");
-    let old_val = expected_old_tip.unwrap_or("0000000000000000000000000000000000000000");
-    let update = git
-        .output(
-            repo_dir,
-            &["update-ref", &target_ref, target_commit, old_val],
-            git.options(),
-        )
-        .await
-        .map_err(|e| git_err(GitError::Command(e)))?;
+    let result =
+        update_branch_to_commit(git, repo_dir, branch_name, target_commit, expected_old_tip).await;
     cleanup_tmp_refs(git, repo_dir, &tmp_ref).await;
-    if update.code != Some(0) {
-        return Err(BackendError::new(
-            ErrorCode::Conflict,
-            format!(
-                "git update-ref {target_ref} failed: {}",
-                String::from_utf8_lossy(&update.stderr).trim()
-            ),
-        )
-        .with_reason("branch_cas_mismatch"));
-    }
-    Ok(())
+    result
 }
 
 pub async fn update_branch_to_commit(
