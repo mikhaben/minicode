@@ -26,10 +26,16 @@ use crate::store::SessionStore;
 
 mod pump;
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct UncertainPause {
     pub auto_paused: bool,
-    pub delivery_notice: Option<(String, String)>,
+    pub notices: Vec<UncertainNotice>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct UncertainNotice {
+    pub block_id: String,
+    pub deliveries: Vec<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
@@ -504,45 +510,6 @@ impl SessionCore {
         {
             super::boxed(|| self.drain(session_id)).await;
         }
-    }
-
-    pub(super) fn lift_uncertain_pause(
-        &mut self,
-        session_id: &str,
-        resolved_id: &str,
-    ) -> (bool, bool) {
-        let Some(marker) = self.uncertain_pause.remove(session_id) else {
-            return (false, false);
-        };
-        let Some(state) = self.state.sessions.get_mut(session_id) else {
-            return (false, false);
-        };
-        let mut changed = false;
-        let mut lifted = false;
-        if let Some((notice_delivery_id, block_id)) = marker.delivery_notice
-            && resolved_id == notice_delivery_id
-        {
-            let before = state.value.session.blocks.len();
-            state
-                .value
-                .session
-                .blocks
-                .retain(|block| block.id() != block_id);
-            changed |= state.value.session.blocks.len() != before;
-        }
-        if marker.auto_paused
-            && state.value.session.queue_status == Some(QueueStatus::Paused)
-            && state.value.session.queue_pause.is_none()
-        {
-            state.value.session.queue_status =
-                (!state.value.session.queued_messages.is_empty()).then_some(QueueStatus::Active);
-            changed = true;
-            lifted = true;
-        }
-        if changed {
-            state.pending.fields = true;
-        }
-        (changed, lifted)
     }
 
     async fn safe_input_refused(&mut self, session_id: &str, queue_id: &str, reason: &str) {

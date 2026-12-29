@@ -752,3 +752,134 @@ async fn unknown_write_still_pauses_as_uncertain_without_resending() {
     assert_eq!(safe_input_calls(&engine.harness.calls(), 0), 1);
     engine.stop().await;
 }
+
+#[tokio::test]
+async fn overlapping_uncertain_deliveries_retire_each_warning_as_it_resolves() {
+    for (reversed, stopped, discarded) in [
+        (false, false, false),
+        (true, false, false),
+        (false, true, false),
+        (false, false, true),
+    ] {
+        let starts = [Gate::default(), Gate::default()];
+        let end_turn = Gate::default();
+        let mut script = safe_ready();
+        script.push(submit());
+        script.extend(starts.iter().map(|started| ScriptStep::SafeInputLifecycle {
+            first: "completed".into(),
+            gate: Some(started.clone()),
+            then: Some("started".into()),
+        }));
+        if stopped {
+            script.push(ScriptStep::Interrupt);
+        }
+        script.push(ScriptStep::Wait(end_turn.clone()));
+        script.push(if stopped {
+            ScriptStep::Emit(HarnessSignal::TurnSettled {
+                outcome: TurnOutcome::Cancelled,
+            })
+        } else {
+            completed()
+        });
+        script.extend([submit(), completed()]);
+        let engine = engine(
+            Fixture::with_agents().await,
+            Handoff::SafeInput.harness().then(script),
+        )
+        .await;
+        let id = engine.create("create").await;
+        engine.send(&id, "turn-1", "First").await.unwrap();
+        engine
+            .until(&id, "running", |value| value.session.busy)
+            .await;
+        for (at, input) in ["q1", "q2"].into_iter().enumerate() {
+            engine
+                .command(
+                    SessionsSteer::NAME,
+                    input,
+                    json!({ "sessionId": id, "text": input }),
+                )
+                .await
+                .unwrap();
+            engine
+                .until(&id, "the input became uncertain", |value| {
+                    value.session.uncertain_queue_ids.len() == at + 1
+                })
+                .await;
+        }
+        engine
+            .command(
+                SessionsQueue::NAME,
+                "q3",
+                json!({ "sessionId": id, "text": "Three", "followUp": "queue" }),
+            )
+            .await
+            .unwrap();
+        if stopped {
+            engine
+                .command(SessionsCancel::NAME, "stop", json!({ "sessionId": id }))
+                .await
+                .unwrap();
+        }
+        end_turn.release();
+        let settled = engine
+            .until(&id, "settled paused", |value| {
+                !value.session.busy && value.status == SessionStatus::Idle
+            })
+            .await;
+        assert_eq!(system_error_texts(&settled).len(), 2);
+        let order = if reversed { [1, 0] } else { [0, 1] };
+        if discarded {
+            engine
+                .command(
+                    "sessions.queue.remove",
+                    "discard",
+                    json!({ "sessionId": id, "queueId": "q1" }),
+                )
+                .await
+                .unwrap();
+        } else {
+            starts[order[0]].release();
+        }
+        let partial = engine
+            .until(&id, "one delivery left", |value| {
+                value.session.uncertain_queue_ids.len() == 1
+            })
+            .await;
+        barrier(&engine).await;
+        assert_eq!(partial.session.queue_status, Some(QueueStatus::Paused));
+        assert_eq!(
+            system_error_texts(&partial).len(),
+            if discarded { 2 } else { 1 }
+        );
+        assert_eq!(submits(&engine.harness.calls()).len(), 1);
+        starts[order[1]].release();
+        let resolved = engine
+            .until(&id, "both deliveries resolved", |value| {
+                value.session.uncertain_queue_ids.is_empty()
+                    && !value.session.busy
+                    && value.session.queued_messages.len() == usize::from(stopped)
+            })
+            .await;
+        barrier(&engine).await;
+        assert_eq!(
+            system_error_texts(&resolved).len(),
+            usize::from(discarded),
+            "{:?}",
+            system_error_texts(&resolved)
+        );
+        let calls = engine.harness.calls();
+        assert_eq!(safe_input_calls(&calls, 0), 2);
+        if stopped {
+            assert_eq!(resolved.session.queue_status, Some(QueueStatus::Paused));
+            assert_eq!(resolved.session.queue_pause, Some(QueuePause::Stopped));
+            assert_eq!(resolved.session.queued_messages[0].text, "Three");
+            assert_eq!(submits(&calls).len(), 1);
+        } else {
+            assert_eq!(resolved.session.queue_pause, None);
+            assert_eq!(submits(&calls).len(), 2);
+            assert_eq!(submits(&calls)[1].text, "Three");
+        }
+        engine.stop().await;
+    }
+}

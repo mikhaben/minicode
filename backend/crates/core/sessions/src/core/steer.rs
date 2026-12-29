@@ -7,6 +7,7 @@ use super::configure::turn_harness;
 use super::intents::{compacting_turn, raw_command};
 use super::preparation::{SteerText, prepare_steer};
 use super::queue::{self, held_by_another, not_queued};
+use super::report_batches::cut_packet;
 use crate::decide::{
     self, CommandContext, CoreState, Decision, SessionState, fields_changed, turn_attachments,
 };
@@ -23,7 +24,6 @@ use minicode_protocol::sessions::{
     QueuedMessage, Session, SessionQueueEntryParams, SessionStatus, SessionSteerParams, TurnState,
     UserBlock,
 };
-use minicode_transcript::agent_app::is_partial_batch_text;
 use minicode_transcript::apply::ChangedBlocks;
 use minicode_transcript::message_queue::{
     SubmitMode, dequeue_queued_message, queued_message_for_submit,
@@ -556,7 +556,7 @@ impl SessionCore {
                     return;
                 }
                 Ok(messages) => {
-                    let cut = is_partial_batch_text(&message.text);
+                    let cut = cut_packet(&message.id, &message.text, &messages);
                     let text = if messages == message.agent_messages {
                         message.text.clone()
                     } else {

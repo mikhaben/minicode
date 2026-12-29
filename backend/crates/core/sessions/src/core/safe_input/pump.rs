@@ -315,21 +315,13 @@ impl SessionCore {
                     let any_uncertain = deliveries.iter().any(|d| d.phase == Phase::Uncertain);
                     if was_uncertain {
                         let _ = self.load(session_id).await;
-                        let mut lifted = false;
-                        if !any_uncertain {
-                            lifted = self.lift_uncertain_pause(session_id, &missed.id).0;
-                        } else if let Some(marker) = self.uncertain_pause.get_mut(session_id)
-                            && marker
-                                .delivery_notice
-                                .as_ref()
-                                .is_some_and(|(delivery_id, _)| delivery_id == &missed.id)
-                        {
-                            marker.delivery_notice = None;
-                        }
+                        let changed = self
+                            .uncertainty_resolved(session_id, &missed.id, any_uncertain)
+                            .0;
                         if self.save_deliveries(session_id, deliveries).await.is_err() {
                             return;
                         }
-                        if lifted
+                        if changed
                             && self
                                 .state
                                 .sessions
@@ -426,8 +418,9 @@ impl SessionCore {
                     fact
                 };
                 let lifted = was_uncertain
-                    && !any_other_uncertain
-                    && self.lift_uncertain_pause(session_id, id).1;
+                    && self
+                        .uncertainty_resolved(session_id, id, any_other_uncertain)
+                        .1;
                 match (fact, self.agents.clone()) {
                     (Some(fact), Some(agents)) => {
                         let Some(state) = self.state.sessions.get_mut(session_id) else {
@@ -513,75 +506,93 @@ impl SessionCore {
         let Ok(mut deliveries) = self.deliveries(session_id).await else {
             return;
         };
-        let mut unknown = false;
-        let notice_delivery = match only_id {
-            Some(target_id) => {
-                for d in &mut deliveries {
-                    if d.id == target_id && d.phase != Phase::Uncertain {
-                        d.phase = Phase::Uncertain;
-                        unknown = true;
-                    }
-                }
-                Some(target_id.to_owned())
+        let mut unknown = Vec::new();
+        deliveries.retain_mut(|delivery| {
+            if only_id.is_some_and(|id| id != delivery.id) {
+                return true;
             }
-            None => {
-                let remaining_count = deliveries
-                    .iter()
-                    .filter(|d| !matches!(d.phase, Phase::Waiting | Phase::Preparing))
-                    .count();
-                let candidate = (remaining_count == 1)
-                    .then(|| {
-                        deliveries
-                            .iter()
-                            .find(|d| matches!(d.phase, Phase::Writing | Phase::Stopping))
-                            .map(|d| d.id.clone())
-                    })
-                    .flatten();
-                deliveries.retain_mut(|d| {
-                    if matches!(d.phase, Phase::Waiting | Phase::Preparing) {
-                        return false;
-                    }
-                    if d.phase != Phase::Uncertain {
-                        unknown = true;
-                    }
-                    d.phase = Phase::Uncertain;
-                    true
-                });
-                candidate
+            if matches!(delivery.phase, Phase::Waiting | Phase::Preparing) && only_id.is_none() {
+                return false;
             }
-        };
+            if delivery.phase != Phase::Uncertain {
+                delivery.phase = Phase::Uncertain;
+                unknown.push(delivery.clone());
+            }
+            true
+        });
         if self
             .save_deliveries(session_id, deliveries.clone())
             .await
             .is_err()
+            || unknown.is_empty()
         {
             return;
         }
-        if unknown && let Some(state) = self.state.sessions.get_mut(session_id) {
-            let was_paused = state.value.session.queue_status == Some(QueueStatus::Paused);
-            let changed = notice(&mut state.value, &deliveries);
-            let notice_id = changed.ids.first().cloned();
-            state.pending.merge(changed);
-            if !was_paused {
-                self.uncertain_pause.insert(
-                    session_id.to_owned(),
-                    UncertainPause {
-                        auto_paused: true,
-                        delivery_notice: notice_delivery.zip(notice_id),
-                    },
-                );
-            } else if let Some(existing) = self.uncertain_pause.get_mut(session_id) {
-                existing.delivery_notice = None;
-            } else if let Some(pair) = notice_delivery.zip(notice_id) {
-                self.uncertain_pause.insert(
-                    session_id.to_owned(),
-                    UncertainPause {
-                        auto_paused: false,
-                        delivery_notice: Some(pair),
-                    },
-                );
+        let Some(state) = self.state.sessions.get_mut(session_id) else {
+            return;
+        };
+        let was_paused = state.value.session.queue_status == Some(QueueStatus::Paused);
+        let changed = notice(&mut state.value, &unknown);
+        let marker = self
+            .uncertain_pause
+            .entry(session_id.to_owned())
+            .or_default();
+        marker.auto_paused |= !was_paused;
+        marker.notices.retain(|notice| {
+            deliveries.iter().any(|delivery| {
+                delivery.phase == Phase::Uncertain && notice.deliveries.contains(&delivery.id)
+            })
+        });
+        marker
+            .notices
+            .extend(changed.ids.first().map(|block_id| UncertainNotice {
+                block_id: block_id.clone(),
+                deliveries: unknown.into_iter().map(|delivery| delivery.id).collect(),
+            }));
+        state.pending.merge(changed);
+        let _ = self.apply(session_id, decide::saves_now()).await;
+    }
+
+    fn uncertainty_resolved(
+        &mut self,
+        session_id: &str,
+        delivery_id: &str,
+        others_uncertain: bool,
+    ) -> (bool, bool) {
+        let Some(marker) = self.uncertain_pause.get_mut(session_id) else {
+            return (false, false);
+        };
+        let mut retired = Vec::new();
+        marker.notices.retain_mut(|notice| {
+            notice.deliveries.retain(|id| id != delivery_id);
+            if notice.deliveries.is_empty() {
+                retired.push(std::mem::take(&mut notice.block_id));
+                return false;
             }
-            let _ = self.apply(session_id, decide::saves_now()).await;
+            true
+        });
+        let auto_paused = marker.auto_paused;
+        if !others_uncertain {
+            self.uncertain_pause.remove(session_id);
         }
+        let Some(state) = self.state.sessions.get_mut(session_id) else {
+            return (false, false);
+        };
+        let session = &mut state.value.session;
+        let before = session.blocks.len();
+        session
+            .blocks
+            .retain(|block| !retired.iter().any(|id| id == block.id()));
+        let lifted = !others_uncertain
+            && auto_paused
+            && session.queue_status == Some(QueueStatus::Paused)
+            && session.queue_pause.is_none();
+        if lifted {
+            session.queue_status =
+                (!session.queued_messages.is_empty()).then_some(QueueStatus::Active);
+        }
+        let changed = lifted || session.blocks.len() != before;
+        state.pending.fields |= changed;
+        (changed, lifted)
     }
 }

@@ -620,3 +620,216 @@ async fn updates_wait_when_the_prompt_leaves_no_room_for_the_batch_element() {
         engine.stop().await;
     }
 }
+
+#[tokio::test]
+async fn a_steer_sent_while_the_only_wake_is_withdrawn_starts_the_next_turn_once() {
+    steer_beside_a_withdrawn_wake(false).await;
+}
+
+#[tokio::test]
+async fn a_safe_input_sent_while_the_only_wake_is_withdrawn_starts_the_next_turn_once() {
+    steer_beside_a_withdrawn_wake(true).await;
+}
+
+async fn steer_beside_a_withdrawn_wake(native: bool) {
+    for stopped in [false, true] {
+        let update = passive_update(0, "parent", "fyi");
+        let asked = question(1, "WITHDRAWN_BESIDE_A_STEER");
+        let queue = vec![queued_report(update.clone()), queued_report(asked.clone())];
+        let fixture = paused_parent(QueuePause::Refused, queue).await;
+        seed_children(&fixture, "parent", 2).await;
+        record_report(&fixture, &update, "accepted").await;
+        record_report(&fixture, &asked, "accepted").await;
+        let preparation = HoldMixedPreparation::new("WITHDRAWN_BESIDE_A_STEER");
+        let mut script = Vec::new();
+        if native {
+            script.push(ScriptStep::Emit(HarnessSignal::InputCapability {
+                supported: true,
+            }));
+        }
+        script.extend((0..4).flat_map(|_| [submit(), completed()]));
+        let harness = ScriptedHarness::new(script);
+        let harness = if native {
+            harness.with_safe_input()
+        } else {
+            harness
+        };
+        let engine = preparing_engine(fixture, preparation.clone(), harness).await;
+        resume(&engine).await;
+        tokio::time::timeout(WAIT, preparation.started.released())
+            .await
+            .unwrap();
+        for (id, text) in [("steer-1", "Also do this"), ("steer-2", "And that")] {
+            engine
+                .command(
+                    "sessions.steer",
+                    id,
+                    json!({ "sessionId": "parent", "text": text }),
+                )
+                .await
+                .unwrap();
+        }
+        let mut order = vec!["Also do this".to_owned(), "And that".to_owned()];
+        if native {
+            let waiting = engine.fixture.find("parent").await.unwrap();
+            let queue = &waiting.session.queued_messages;
+            order = queue.iter().map(|entry| entry.text.clone()).collect();
+        }
+        close_question(&engine, "s-0001").await;
+        if stopped {
+            engine
+                .command("sessions.cancel", "stop", json!({ "sessionId": "parent" }))
+                .await
+                .unwrap();
+        }
+        preparation.finish.release();
+        if stopped {
+            let kept = engine
+                .until("parent", "the stop kept the steers", |value| {
+                    !value.session.busy && value.session.queued_messages.len() == 2
+                })
+                .await;
+            barrier(&engine).await;
+            assert_eq!(kept.session.queue_status, Some(QueueStatus::Paused));
+            assert_eq!(kept.session.queue_pause, Some(QueuePause::Stopped));
+            assert_eq!(submits(&engine.harness.calls()).len(), 1);
+            engine.stop().await;
+            continue;
+        }
+        let heard = engine
+            .until("parent", "both steers ran", |value| {
+                let users = |text: &str| {
+                    value.session.blocks.iter().any(|block| {
+                        matches!(&**block, Block::User(user) if user.text == text
+                            && user.turn.as_ref().is_some_and(|turn| turn.ended_at.is_some()))
+                    })
+                };
+                !value.session.busy
+                    && value.session.queued_messages.is_empty()
+                    && users("Also do this")
+                    && users("And that")
+            })
+            .await;
+        barrier(&engine).await;
+        let calls = engine.harness.calls();
+        let inputs = submits(&calls);
+        assert_eq!(inputs.len(), 3, "native={native} {inputs:?}");
+        assert!(taken(&calls).is_empty());
+        assert_eq!(order.len(), 2);
+        for (input, text) in inputs[1..].iter().zip(&order) {
+            assert!(input.text.ends_with(text.as_str()), "{}", input.text);
+        }
+        assert!(!inputs.iter().any(|input| input.text.contains("WITHDRAWN")));
+        assert!(inputs[1].text.contains("deliveryId=\"s-0000\""));
+        assert_eq!(delivered_ids(&heard), ["s-0000"]);
+        assert!(heard.session.uncertain_queue_ids.is_empty());
+        engine.stop().await;
+    }
+}
+
+#[tokio::test]
+async fn a_split_steer_that_shrinks_before_its_first_handoff_still_announces_its_rest() {
+    split_shrinks_before_its_first_handoff(false).await;
+}
+
+#[tokio::test]
+async fn a_split_safe_input_that_shrinks_before_its_first_handoff_still_announces_its_rest() {
+    split_shrinks_before_its_first_handoff(true).await;
+}
+
+async fn split_shrinks_before_its_first_handoff(native: bool) {
+    for tail_withdrawn in [false, true] {
+        let preparation = HoldMixedPreparation::new("Coordinate");
+        let mut script = Vec::new();
+        if native {
+            script.push(ScriptStep::Emit(HarnessSignal::InputCapability {
+                supported: true,
+            }));
+        }
+        script.push(submit());
+        script.extend((0..2).map(|_| {
+            if native {
+                ScriptStep::SafeInput
+            } else {
+                ScriptStep::Steer(Admission::Accepted)
+            }
+        }));
+        let harness = ScriptedHarness::new(script);
+        let harness = if native {
+            harness.with_safe_input()
+        } else {
+            harness
+        };
+        let engine =
+            preparing_engine(Fixture::with_agents().await, preparation.clone(), harness).await;
+        let parent = engine.create("create-parent").await;
+        seed_children(&engine.fixture, &parent, 5).await;
+        engine.send(&parent, "work", "Coordinate").await.unwrap();
+        tokio::time::timeout(WAIT, preparation.started.released())
+            .await
+            .unwrap();
+        for (at, chars) in [70_000, 70_000, 100_000, 70_000, 70_000]
+            .into_iter()
+            .enumerate()
+        {
+            let asked = AgentMessage {
+                to: parent.clone(),
+                ..question(at, &"q".repeat(chars))
+            };
+            record_report(&engine.fixture, &asked, "pending").await;
+        }
+        engine.module.api().reports_ready().await;
+        engine
+            .until(&parent, "the first part waits", |value| {
+                let waiting = value
+                    .session
+                    .queued_messages
+                    .iter()
+                    .map(|entry| entry.agent_messages.len())
+                    .chain(
+                        value
+                            .session
+                            .blocks
+                            .iter()
+                            .filter_map(|block| match &**block {
+                                Block::User(user) => Some(user.agent_messages.len()),
+                                _ => None,
+                            }),
+                    )
+                    .max();
+                waiting == Some(3)
+            })
+            .await;
+        close_question(&engine, "s-0002").await;
+        if tail_withdrawn {
+            close_question(&engine, "s-0003").await;
+            close_question(&engine, "s-0004").await;
+        }
+        preparation.finish.release();
+        let parts = if tail_withdrawn { 1 } else { 2 };
+        let calls = engine
+            .calls_until("every part was handed over", |calls| {
+                taken(calls).len() == parts
+            })
+            .await;
+        let packets: Vec<&str> = taken(&calls)
+            .into_iter()
+            .map(|text| text.strip_prefix("[prepared]\n").unwrap_or(text))
+            .collect();
+        assert_batch_closed(&packets);
+        assert!(opening(packets[0]).contains(" updates=\"2\""));
+        let expected: &[&str] = if tail_withdrawn {
+            &["s-0000", "s-0001"]
+        } else {
+            &["s-0000", "s-0001", "s-0003", "s-0004"]
+        };
+        engine
+            .until(&parent, "every live question arrived", |value| {
+                delivered_ids(value) == expected
+            })
+            .await;
+        barrier(&engine).await;
+        assert_eq!(taken(&engine.harness.calls()).len(), parts);
+        engine.stop().await;
+    }
+}

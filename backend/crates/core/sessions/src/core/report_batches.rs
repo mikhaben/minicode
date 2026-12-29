@@ -9,6 +9,7 @@ use minicode_transcript::agent_app::{AgentTextSize, BatchPart, is_partial_batch_
 use minicode_transcript::turns::since_reset;
 
 use super::SessionCore;
+use super::agents::split_report;
 use super::report_dispatch::{
     REPORT_WAKE_PREFIX, batched_report, deliverable_messages, filter_deliverable_messages,
     legacy_same_attempt, passive_reports, plain_report_row, pure_queued_report,
@@ -58,6 +59,10 @@ fn packet_rows(run: &[QueuedMessage]) -> usize {
         })
         .unwrap_or(run.len())
         .max(1)
+}
+
+pub(super) fn cut_packet(id: &str, text: &str, messages: &[AgentMessage]) -> bool {
+    is_partial_batch_text(text) || split_report(id, messages)
 }
 
 fn report_wake(id: &str) -> bool {
@@ -158,6 +163,7 @@ impl SessionCore {
                         group.cut = true;
                         return Ok(group);
                     }
+                    group.cut |= split_report(&row.id, &messages);
                     group.wakes |= report_wake(&row.id) || !passive_reports(&messages);
                     if report_wake(&row.id) {
                         group
@@ -202,6 +208,7 @@ impl SessionCore {
         if group.ids.is_empty() {
             return Ok(());
         }
+        group.cut |= split_report(&head.id, &ctx.messages);
         if report_wake(&head.id) {
             group
                 .woken

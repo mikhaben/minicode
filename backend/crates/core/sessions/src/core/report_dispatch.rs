@@ -1,3 +1,4 @@
+use super::report_batches::cut_packet;
 use super::*;
 use crate::agents::interactions::pending_interaction;
 use crate::agents::reports::{delivery_text, exceeds_packet, refresh_attempts};
@@ -461,8 +462,9 @@ impl SessionCore {
         } else {
             delivery_text(&updated)
         };
-        let cut = message.follow_up == Some(FollowUpBehavior::Steer)
-            && is_partial_batch_text(&message.text);
+        let steered = message.follow_up == Some(FollowUpBehavior::Steer);
+        let chosen = if steered { message.text.as_str() } else { "" };
+        let cut = cut_packet(&message.id, chosen, &updated);
         let text = self.batch_text(recipient, &updated, &text, 0, cut).await;
         if unchanged && message.text == text {
             return Ok(Some(message));
@@ -867,6 +869,7 @@ impl SessionCore {
                 runtime.relaunched = None;
             }
         }
+        self.requeue_undelivered(session_id);
         let Some(mut next) = self.state.sessions.get(session_id).cloned().map(Box::new) else {
             return;
         };
@@ -917,6 +920,7 @@ impl SessionCore {
         effects::publish(&self.events, &next);
         self.state.sessions.insert(session_id.to_owned(), *next);
         self.reports_dirty = true;
+        self.safe_inputs_settled(session_id).await;
         self.arm_park(session_id, HARNESS_IDLE_PARK);
         boxed(|| self.drain(session_id)).await;
     }
