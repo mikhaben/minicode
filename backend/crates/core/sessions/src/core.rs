@@ -26,6 +26,7 @@ pub(crate) mod preparation;
 mod processes;
 pub(crate) mod queue;
 mod report_batches;
+mod report_budget;
 mod report_dispatch;
 mod report_policy;
 mod reports;

@@ -2,6 +2,7 @@ use super::super::super::fields;
 use super::super::team_revocation::HoldMixedPreparation;
 use super::*;
 
+mod budget;
 mod orchestration;
 
 fn queued_report(message: AgentMessage) -> QueuedMessage {

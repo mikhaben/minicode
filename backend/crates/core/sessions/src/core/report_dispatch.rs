@@ -600,6 +600,11 @@ impl SessionCore {
         let watcher = session_id.to_owned();
         let used = input.text.chars().count() + 2;
         let room = (crate::command::PROMPT_CHARS as usize).saturating_sub(used);
+        let budgeted = self
+            .state
+            .sessions
+            .get(session_id)
+            .is_some_and(|s| s.value.app == AppId::MINICODE);
         let selected = SessionStore::read(&self.store, move |conn| {
             let mut kept: Vec<ClaimedReport> = Vec::new();
             let mut size = minicode_transcript::agent_app::AgentTextSize::default();
@@ -628,7 +633,16 @@ impl SessionCore {
                         && (!kept.is_empty()
                             || delivery_text(&report.messages).chars().count() > room)
                     {
-                        break;
+                        if !budgeted {
+                            break;
+                        }
+                        let mut compact = minicode_transcript::agent_app::AgentTextSize::default();
+                        for entry in kept.iter().chain(std::iter::once(&report)) {
+                            crate::agents::reports::compact_capacity(&mut compact, &entry.messages);
+                        }
+                        if exceeds_packet(&compact, used) {
+                            break;
+                        }
                     }
                     kept.push(report);
                 }
@@ -742,7 +756,14 @@ impl SessionCore {
         } else {
             delivery_text(&updated)
         };
-        let new_text = self.batch_text(session_id, &updated, &text, 0, cut).await;
+        let used = input
+            .text
+            .chars()
+            .count()
+            .saturating_sub(text.chars().count());
+        let new_text = self
+            .batch_text(session_id, &updated, &text, used, cut)
+            .await;
         let Some(state) = self.state.sessions.get(session_id) else {
             return PrimarySubmit::Aborted;
         };

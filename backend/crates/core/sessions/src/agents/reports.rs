@@ -135,6 +135,103 @@ pub(crate) fn batch_part_text(
     }
 }
 
+fn excerpt(message: &AgentMessage, keep: usize) -> String {
+    let head = message
+        .body
+        .chars()
+        .take(keep.div_ceil(2))
+        .collect::<String>();
+    let tail = message
+        .body
+        .chars()
+        .rev()
+        .take(keep / 2)
+        .collect::<Vec<_>>();
+    let tail = tail.into_iter().rev().collect::<String>();
+    let command = stored_report_text(std::slice::from_ref(message), message.body.chars().count())
+        .unwrap_or_default();
+    format!("{head}\n…\n{command}\n…\n{tail}")
+}
+
+pub fn compact_capacity(size: &mut AgentTextSize, messages: &[AgentMessage]) {
+    for message in messages {
+        if routine(message) && message.delivery_id.is_some() {
+            let mut short = message.clone();
+            short.body = excerpt(message, 2);
+            short.truncated = true;
+            if short.body.chars().count() < message.body.chars().count() {
+                add_report_capacity(size, &[short]);
+                continue;
+            }
+        }
+        add_report_capacity(size, std::slice::from_ref(message));
+    }
+}
+
+pub(crate) fn fit_reports(
+    messages: &[AgentMessage],
+    part: Option<BatchPart>,
+    target: usize,
+) -> Option<String> {
+    let render = |entries: &[AgentMessage]| match part {
+        Some(part) => agent_batch_text(entries, part),
+        None => agent_turn_text(entries),
+    };
+    let mut total = render(messages).chars().count();
+    if total <= target {
+        return None;
+    }
+    let mut ranked: Vec<_> = messages
+        .iter()
+        .enumerate()
+        .filter(|(_, m)| routine(m) && m.delivery_id.is_some())
+        .map(|(index, m)| (index, m.body.chars().count()))
+        .collect();
+    ranked.sort_by_key(|(_, len)| std::cmp::Reverse(*len));
+    let measure = |m: &AgentMessage| {
+        let mut size = AgentTextSize::default();
+        size.push(m);
+        if part.is_some() || messages.len() > 1 {
+            size.batch_chars()
+        } else {
+            size.single_chars().unwrap_or_default()
+        }
+    };
+    let mut shown = messages.to_vec();
+    for (index, len) in ranked {
+        if total <= target {
+            break;
+        }
+        let original = &messages[index];
+        let old = measure(original);
+        let short = &mut shown[index];
+        short.truncated = true;
+        short.body = excerpt(original, 2);
+        let min = measure(short);
+        if min >= old {
+            short.clone_from(original);
+            continue;
+        }
+        let desired = old.saturating_sub(total - target);
+        if min < desired {
+            let mut low = 2;
+            let mut high = len;
+            while low + 1 < high {
+                let mid = low + (high - low) / 2;
+                short.body = excerpt(original, mid);
+                if measure(short) <= desired {
+                    low = mid;
+                } else {
+                    high = mid;
+                }
+            }
+            short.body = excerpt(original, low);
+        }
+        total = total + measure(short) - old;
+    }
+    Some(render(&shown))
+}
+
 fn stored_report_text(messages: &[AgentMessage], chars: usize) -> Option<String> {
     let first = messages.iter().find(|m| m.delivery_id.is_some())?;
     Some(format!(

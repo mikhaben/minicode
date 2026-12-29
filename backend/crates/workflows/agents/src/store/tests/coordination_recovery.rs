@@ -24,6 +24,53 @@ fn a_stop_still_wakes_the_watcher_that_did_not_request_it() {
     }
 }
 
+#[test]
+fn a_large_routine_result_makes_room_for_a_question_and_remains_readable_in_full() {
+    let conn = watched_child("u", "settled");
+    let mut store = AgentStore::new(&conn);
+    let result = AgentMessage {
+        kind: AgentMessageKind::Outcome,
+        status: Some(AgentMessageStatus::Settled),
+        coordination: None,
+        ..message("result", Coordination::Question, "é&".repeat(7_500))
+    };
+    let question = message("ask", Coordination::Question, "x".repeat(230_000));
+    for entry in [&result, &question] {
+        store
+            .enqueue_coordination(entry, entry.delivery_id.as_deref().unwrap(), "run")
+            .unwrap();
+    }
+    let packet = store
+        .claim("parent", &["result".into(), "ask".into()], None)
+        .unwrap();
+    assert_eq!(packet.len(), 2);
+    let messages: Vec<_> = packet
+        .into_iter()
+        .flat_map(|report| report.messages)
+        .collect();
+    let mut session = turn(
+        "idle",
+        serde_json::json!([{"role":"user","id":"u","text":"short","agentMessages":messages}]),
+    )
+    .session;
+    session.id = "parent".into();
+    let mut read = String::new();
+    let mut offset = 0;
+    loop {
+        let args = serde_json::json!({"deliveryId":"result","offset":offset,"maxChars":6000});
+        let page = crate::actions::conversation_page(&session, args.as_object().unwrap()).unwrap();
+        read.push_str(page["text"].as_str().unwrap());
+        let Some(next) = page["nextOffset"].as_u64() else {
+            break;
+        };
+        offset = next;
+    }
+    assert_eq!(
+        read,
+        minicode_transcript::agent_app::agent_turn_text(&messages)
+    );
+}
+
 fn message(id: &str, kind: Coordination, body: String) -> AgentMessage {
     AgentMessage {
         version: 1,

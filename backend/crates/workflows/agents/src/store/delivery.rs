@@ -18,7 +18,7 @@ impl<'t> AgentStore<'t> {
         context_run: Option<&str>,
     ) -> Result<Vec<ClaimedReport>, rusqlite::Error> {
         let mut size = minicode_transcript::agent_app::AgentTextSize::default();
-        let mut claimed = Vec::new();
+        let mut claimed: Vec<ClaimedReport> = Vec::new();
         let mut pending = self.conn.prepare_cached("SELECT messages FROM agent_batches WHERE delivery_id=?1 AND watcher_id=?2 AND state='pending'")?;
         for id in ids {
             let raw: Option<String> = pending
@@ -36,7 +36,23 @@ impl<'t> AgentStore<'t> {
             if !claimed.is_empty()
                 && minicode_sessions::agents::reports::exceeds_packet(&candidate, 0)
             {
-                break;
+                use minicode_sessions::agents::reports::{
+                    compact_capacity, exceeds_packet, routine,
+                };
+                if messages.iter().all(routine)
+                    || SessionStore::app(self.conn, watcher).map_err(engine_failed)?
+                        != Some(minicode_protocol::AppId::MINICODE)
+                {
+                    break;
+                }
+                let mut compact = minicode_transcript::agent_app::AgentTextSize::default();
+                for prior in &claimed {
+                    compact_capacity(&mut compact, &prior.messages);
+                }
+                compact_capacity(&mut compact, &messages);
+                if exceeds_packet(&compact, 0) {
+                    break;
+                }
             }
             let taken = self.conn.prepare_cached(concat!(
                 "UPDATE agent_batches SET state='claimed', messages=CASE WHEN ?3 IS NULL

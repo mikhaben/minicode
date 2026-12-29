@@ -276,6 +276,17 @@ impl SessionCore {
         cut: bool,
     ) -> String {
         let part = self.batch_part(session_id, messages, used, cut).await;
+        if let Some(state) = self.state.sessions.get(session_id)
+            && state.value.app == minicode_protocol::AppId::MINICODE
+        {
+            return super::report_budget::render(
+                messages,
+                text,
+                part,
+                used,
+                state.value.session.context.as_ref(),
+            );
+        }
         batch_part_text(messages, text, part, used)
     }
 
