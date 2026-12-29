@@ -386,7 +386,7 @@ pub fn observe<T: 'static>(data: &Entity<Data>, cx: &mut Context<T>) -> Subscrip
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::settings::flow_tests::{Fixture, until};
+    use crate::testing::{MachineFixture as Fixture, until};
     use gpui::{AppContext, TestAppContext};
 
     #[gpui::test]

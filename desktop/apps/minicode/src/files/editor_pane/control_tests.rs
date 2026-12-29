@@ -28,7 +28,7 @@ fn the_replace_shortcut_opens_the_replacement_field_ready_for_typing(cx: &mut Te
     cx.simulate_keystrokes("cmd-alt-f");
     assert!(editor.read_with(cx, |editor, _| editor.search_panel_open()));
     assert_eq!(
-        crate::files::keyboard::focused(cx).map(|control| control.name),
+        minicode_app_core::testing::keyboard::focused(cx).map(|control| control.name),
         Some("Replace".into())
     );
     cx.simulate_input("replacement text");
@@ -78,7 +78,7 @@ fn switching_autosave_off_stops_an_open_files_pending_save_and_format_follows_to
     cx: &mut TestAppContext,
 ) {
     use crate::files::saver::AUTOSAVE_DELAY;
-    use crate::settings::remaining::data::Data;
+    use minicode_app_core::machine_settings::Data;
     use minicode_app_client::rules::settings::AppSettingChange;
     let fixture = Fixture::new(cx);
     cx.update(minicode_editor::element::bind_keys);
@@ -245,7 +245,7 @@ fn a_customized_find_shortcut_opens_the_file_find_and_the_old_chord_stops(cx: &m
 fn the_editors_change_navigator_find_bar_and_selection_menu_work_from_the_keyboard(
     cx: &mut TestAppContext,
 ) {
-    use crate::files::keyboard::{press, tab_to};
+    use minicode_app_core::testing::keyboard::{press, tab_to};
     use minicode_editor::{Editor, EditorLook};
     let theme = minicode_theme::derive_theme(&minicode_theme::DEFAULT_APPEARANCE);
     cx.update(|cx| {

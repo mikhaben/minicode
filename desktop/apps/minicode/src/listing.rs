@@ -2,7 +2,6 @@ use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use jiff::tz::TimeZone;
 use minicode_app_client::rules::accounts::format_usage_limit_reset_at;
 use minicode_app_client::rules::appearance::{folder_accent, resolve_project_appearance};
 use minicode_app_client::rules::labels::session_display_title;
@@ -19,9 +18,8 @@ use minicode_app_client::rules::session_list::{
     hold_working_places, is_session_busy, is_session_working, is_unseen,
     order_sessions_by_activity, session_activity_at, session_row_label, waits_for_answer,
 };
-use minicode_app_client::rules::time::{ClockFormat, DateText, format_relative};
+use minicode_app_client::rules::time::format_relative;
 use minicode_connection::minicode_protocol::sessions::HostSessionSummary;
-use minicode_platform::date::system_clock;
 
 use crate::rail::{self, Card, Section};
 use crate::scope::MachineScope;
@@ -39,35 +37,7 @@ pub use limits::{LiveLimit, row_limit};
 
 pub type Priorities = HashMap<String, u8>;
 
-pub struct Clock {
-    pub tz: TimeZone,
-    pub text: Rc<dyn DateText>,
-    pub format: ClockFormat,
-}
-
-impl Clock {
-    pub fn system() -> Clock {
-        Clock::preferred("system")
-    }
-
-    pub fn preferred(clock: &str) -> Clock {
-        Clock {
-            tz: TimeZone::system(),
-            text: system_dates(),
-            format: clock_format(clock),
-        }
-    }
-}
-
-pub fn clock_format(clock: &str) -> ClockFormat {
-    match clock {
-        "12h" => ClockFormat::TwelveHour,
-        "24h" => ClockFormat::TwentyFourHour,
-        _ => system_clock(),
-    }
-}
-
-pub use minicode_ui::dates::system_dates;
+pub use minicode_app_core::clock::Clock;
 
 pub struct Listing {
     pub sections: Vec<Section>,

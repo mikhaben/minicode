@@ -32,11 +32,10 @@ use minicode_ui::tooltip::tooltip;
 
 #[path = "diff_cards.rs"]
 mod cards;
-mod comment;
 mod header;
-pub use comment::{CommentEvent, DiffComment, comment_location, comment_text};
-mod render;
 pub use header::DiffFileHeader;
+use minicode_app_core::diff_comment::{CommentEvent, DiffComment};
+mod render;
 
 use crate::source_control::actions::basename;
 use minicode_ui::font::mono_family;

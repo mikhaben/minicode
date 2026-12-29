@@ -1,6 +1,7 @@
 use crate::settings::flow_tests::{Fixture, until};
 use crate::source_control::branch_picker::BranchPicker;
 use gpui::{AppContext, TestAppContext};
+use minicode_app_core::resource;
 
 struct PollWindow {
     panel: Option<gpui::Entity<crate::source_control::changes::ChangesPanel>>,
@@ -19,7 +20,7 @@ impl gpui::Render for PollWindow {
 
 #[gpui::test]
 fn two_changes_windows_share_one_poll_clock_until_the_last_poller_leaves(cx: &mut TestAppContext) {
-    use super::INDEX_POLL;
+    use minicode_app_core::resource::INDEX_POLL;
     use crate::settings::appearance::Preferences;
     use crate::source_control::changes::ChangesPanel;
     use minicode_connection::minicode_protocol::HarnessId;
@@ -34,7 +35,7 @@ fn two_changes_windows_share_one_poll_clock_until_the_last_poller_leaves(cx: &mu
             .filter(|call| call["params"]["cwd"] == cwd)
             .count()
     };
-    let source = cx.update(|cx| super::index(&fixture.machine, cwd, cx));
+    let source = cx.update(|cx| resource::index(&fixture.machine, cwd, cx));
     let make = |window: &mut gpui::Window, cx: &mut gpui::Context<PollWindow>| PollWindow {
         panel: Some(cx.new(|cx| {
             ChangesPanel::new(
@@ -50,7 +51,7 @@ fn two_changes_windows_share_one_poll_clock_until_the_last_poller_leaves(cx: &mu
     let (first, first_cx) = cx.add_window_view(make);
     let mut first_cx = first_cx.clone();
     until(cx, "the first index settles", |cx| {
-        source.read(cx).reading.is_none() && source.read(cx).snapshot.data.is_some()
+        !source.read(cx).is_reading() && source.read(cx).snapshot.data.is_some()
     });
     assert_eq!(reads(), 1);
     cx.executor().advance_clock(INDEX_POLL / 2);
@@ -60,12 +61,12 @@ fn two_changes_windows_share_one_poll_clock_until_the_last_poller_leaves(cx: &mu
     assert_eq!(reads(), 1, "another subscriber shares the cached index");
     cx.executor().advance_clock(INDEX_POLL / 2);
     until(cx, "the first poll settles", |cx| {
-        reads() == 2 && source.read(cx).reading.is_none()
+        reads() == 2 && !source.read(cx).is_reading()
     });
     cx.executor().advance_clock(INDEX_POLL / 2);
     cx.run_until_parked();
     until(cx, "any second-window read settles", |cx| {
-        source.read(cx).reading.is_none()
+        !source.read(cx).is_reading()
     });
     assert_eq!(
         reads(),
@@ -79,7 +80,7 @@ fn two_changes_windows_share_one_poll_clock_until_the_last_poller_leaves(cx: &mu
     minicode_launch::testing::render_frame(&mut first_cx);
     cx.executor().advance_clock(INDEX_POLL / 2);
     until(cx, "the remaining window keeps the shared clock", |cx| {
-        reads() == 3 && source.read(cx).reading.is_none()
+        reads() == 3 && !source.read(cx).is_reading()
     });
     second.update(cx, |window, cx| {
         window.panel = None;
@@ -151,7 +152,7 @@ fn branch_readers_share_an_inflight_read_and_reopen_from_the_last_snapshot(
 
 struct Badge {
     stats: Option<minicode_connection::minicode_protocol::git::GitDiffStats>,
-    binding: Option<super::Binding<minicode_connection::minicode_protocol::git::GitDiffStats>>,
+    binding: Option<resource::Binding<minicode_connection::minicode_protocol::git::GitDiffStats>>,
 }
 
 #[gpui::test]
@@ -206,7 +207,7 @@ fn an_explorer_first_index_keeps_sync_metadata_for_later_changes_readers(cx: &mu
 
 fn badge(machine: &crate::machine::Machine, cx: &mut gpui::Context<Badge>) -> Badge {
     use minicode_connection::minicode_protocol::git::{GitCwdParams, GitDiffStatsMethod};
-    let source = super::method::<GitDiffStatsMethod>(
+    let source = resource::method::<GitDiffStatsMethod>(
         machine,
         "/Users/demo/code/minicode",
         GitCwdParams {
@@ -219,7 +220,7 @@ fn badge(machine: &crate::machine::Machine, cx: &mut gpui::Context<Badge>) -> Ba
         stats,
         binding: None,
     };
-    super::follow(
+    resource::follow(
         &mut badge.binding,
         source,
         |badge, snapshot, cx| {
@@ -260,7 +261,7 @@ fn a_complete_index_seed_beats_the_old_badge_read_and_survives_its_last_hold(
     source.update(cx, |resource, cx| resource.seed(seeded.clone(), cx));
     faults.send(serde_json::json!({ "action": "release", "method": "git.diffStats" }));
     until(cx, "older badge read finishes", |cx| {
-        source.read(cx).reading.is_none()
+        !source.read(cx).is_reading()
     });
     assert_eq!(
         first.read_with(cx, |badge, _| badge.stats.clone()),
@@ -272,7 +273,7 @@ fn a_complete_index_seed_beats_the_old_badge_read_and_survives_its_last_hold(
     );
     drop(first);
     drop(second);
-    cx.update(|cx| super::refresh(&fixture.machine, "/Users/demo/code/minicode", false, cx));
+    cx.update(|cx| resource::refresh(&fixture.machine, "/Users/demo/code/minicode", false, cx));
     cx.run_until_parked();
     assert_eq!(
         fixture.calls("git.diffStats").len(),
@@ -294,9 +295,9 @@ fn a_complete_index_seed_beats_the_old_badge_read_and_survives_its_last_hold(
 
 #[gpui::test]
 fn app_hooks_register_the_file_watch_invalidator(cx: &mut TestAppContext) {
-    assert!(!cx.read(super::has_file_watch_invalidator));
+    assert!(!cx.read(resource::has_file_watch_invalidator));
     cx.update(crate::app::install_app_hooks);
-    assert!(cx.read(super::has_file_watch_invalidator));
+    assert!(cx.read(resource::has_file_watch_invalidator));
 }
 
 #[gpui::test]
@@ -330,7 +331,7 @@ fn an_index_change_invalidates_shared_file_watches_for_changed_paths(cx: &mut Te
     until(cx, "initial file watch settles", |_| changed.get() >= 1);
     let before = changed.get();
 
-    let source = cx.update(|cx| super::index(&fixture.machine, cwd, cx));
+    let source = cx.update(|cx| resource::index(&fixture.machine, cwd, cx));
     let base = GitDiffIndex {
         branch: Some("main".into()),
         head: None,

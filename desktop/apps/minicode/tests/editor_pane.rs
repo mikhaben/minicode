@@ -28,7 +28,7 @@ use minicode_native::files::document_preview::{PreviewKind, ViewMode, preview_ki
 use minicode_native::files::editor_pane::{EditorPane, EditorPaneEvent};
 use minicode_native::files::saver::{FormatPort, SaveSettings, SaveStatus, Saver, WritePort};
 use minicode_native::machine::Machine;
-use minicode_native::source_control::diff_view::CommentEvent;
+use minicode_app_core::diff_comment::CommentEvent;
 use minicode_theme::{DEFAULT_APPEARANCE, derive_theme};
 
 #[derive(Default)]

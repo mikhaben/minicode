@@ -820,7 +820,7 @@ mod tests {
 
     #[gpui::test]
     fn fit_and_the_failure_cards_actions_work_from_the_keyboard(cx: &mut TestAppContext) {
-        use crate::files::keyboard::{press, tab_to};
+        use minicode_app_core::testing::keyboard::{press, tab_to};
         let (file, _, cx) = image(cx, true);
         cx.update(|window, _| window.activate_window());
         cx.simulate_a11y_activation();

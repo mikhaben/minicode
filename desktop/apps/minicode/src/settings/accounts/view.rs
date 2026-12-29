@@ -200,7 +200,7 @@ impl AccountsPage {
                     (!login.resets.is_empty()).then(|| {
                         let now = jiff::Timestamp::now().as_millisecond();
                         let tz = jiff::tz::TimeZone::system();
-                        let text = crate::listing::system_dates();
+                        let text = minicode_app_core::clock::system_dates();
                         div()
                             .id(SharedString::from(format!("resets-{}", login.id)))
                             .debug_selector({

@@ -114,7 +114,7 @@ impl WorktreesPage {
                         jiff::Timestamp::now().as_millisecond(),
                         AgoStyle::Compact,
                         &jiff::tz::TimeZone::system(),
-                        &*crate::listing::system_dates(),
+                        &*minicode_app_core::clock::system_dates(),
                     ))
             }));
         let row = if self.local {

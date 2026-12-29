@@ -1,9 +1,7 @@
 use super::super::PreferencesStore;
-use super::{
-    data::{Data, observe},
-    local::{self, Local},
-};
-use crate::machine::Machine;
+use super::local::{self, Local};
+use minicode_app_core::machine::Machine;
+use minicode_app_core::machine_settings::{Data, observe};
 use crate::notifications::host::{
     self, ALERT_TITLES, BANNER_ALERTS, SOUNDS_ENABLED_AT, alerts, with_alert,
 };

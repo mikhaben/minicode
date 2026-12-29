@@ -1,5 +1,4 @@
 use std::sync::Arc;
-use std::time::{Duration, Instant};
 
 use gpui::{App, AppContext, Entity, TestAppContext};
 use minicode_connection::link::{ConnectInfo, MachineStatus};
@@ -168,17 +167,7 @@ impl Fixture {
     }
 }
 
-pub(crate) fn until(cx: &mut TestAppContext, label: &str, mut ready: impl FnMut(&App) -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(20);
-    loop {
-        cx.run_until_parked();
-        if cx.read(&mut ready) {
-            return;
-        }
-        assert!(Instant::now() < deadline, "{label} within 20 seconds");
-        std::thread::sleep(Duration::from_millis(10));
-    }
-}
+pub(crate) use minicode_app_core::testing::until;
 
 #[gpui::test]
 fn clicking_the_navigation_search_opens_the_palette(cx: &mut TestAppContext) {

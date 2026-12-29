@@ -5,7 +5,7 @@ use minicode_ui::field;
 use serde::Deserialize;
 
 use crate::machine::Machine;
-use crate::settings::remaining::data::Data;
+use minicode_app_core::machine_settings::Data;
 use crate::shortcuts::Invoke;
 
 actions!(

@@ -42,12 +42,12 @@ use crate::files::document_preview::{
 };
 use crate::files::file_actions::FileActionFailure;
 use crate::files::saver::{SaveSettings, SaveStatus, Saver, SaverEvent};
-use crate::machine::Machine;
-use crate::overview::{CONTROLS_RIGHT, CONTROLS_TOP};
-use crate::settings::remaining::data::Data;
-use crate::shortcuts::Invoke;
-use crate::source_control::diff_view::{CommentEvent, DiffComment};
-use crate::source_control::problem;
+use minicode_app_core::controls::{CONTROLS_RIGHT, CONTROLS_TOP};
+use minicode_app_core::diff_comment::{CommentEvent, DiffComment};
+use minicode_app_core::machine::Machine;
+use minicode_app_core::machine_settings::Data;
+use minicode_app_core::problem::problem;
+use minicode_app_core::shortcuts::Invoke;
 use minicode_ui::a11y::Named;
 use minicode_ui::focus::{Reachable, minicode_outline};
 use minicode_ui::font::mono_family;

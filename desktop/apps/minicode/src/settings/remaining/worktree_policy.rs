@@ -1,4 +1,4 @@
-use super::data::Data;
+use minicode_app_core::machine_settings::Data;
 use crate::machine::Machine;
 use gpui::{
     AnyElement, AppContext, Context, Entity, FocusHandle, Focusable, FontWeight, IntoElement,

@@ -1,10 +1,7 @@
 use super::super::{PreferencesStore, appearance::AppearancePage};
-use super::{
-    data::{Data, observe},
-    local::Local,
-    new_chats::NewChats,
-};
-use crate::machine::Machine;
+use super::{local::Local, new_chats::NewChats};
+use minicode_app_core::machine::Machine;
+use minicode_app_core::machine_settings::{Data, observe};
 use gpui::{
     AppContext, Context, Entity, IntoElement, Render, Subscription, Window, div, prelude::*, px,
 };

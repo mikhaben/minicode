@@ -55,7 +55,7 @@ fn the_header_refreshes_and_each_visible_commit_opens_the_selected_commit(cx: &m
 
 #[gpui::test]
 fn the_refresh_button_and_commit_rows_work_from_the_keyboard(cx: &mut TestAppContext) {
-    use crate::files::keyboard::press;
+    use minicode_app_core::testing::keyboard::press;
     let fixture = Fixture::new(cx);
     let (graph, cx) = cx.add_window_view(|window, cx| {
         window.activate_window();
@@ -113,7 +113,7 @@ fn a_long_graph_pages_down_from_its_scrollbar(cx: &mut TestAppContext) {
     });
     cx.simulate_resize(size(px(280.), px(90.)));
     until(cx, "history loaded", |cx| graph.read(cx).loaded());
-    crate::files::scrolling::page_down_at_the_windows_right_edge(cx);
+    minicode_app_core::testing::scrolling::page_down_at_the_windows_right_edge(cx);
     assert!(
         graph.read_with(cx, |graph, _| graph
             .scroll

@@ -4,8 +4,6 @@ use std::sync::Arc;
 use gpui::{App, AppContext, Context, Entity, Window};
 use minicode_connection::link::ConnectInfo;
 use minicode_connection::machines::Machines;
-use minicode_connection::minicode_client::ClientOptions;
-use minicode_connection::minicode_protocol::{AppId, ClientKind, EDITOR_PREFLIGHT_FEATURE};
 use minicode_connection::runtime;
 use minicode_launch::{AppIdentity, Screenshot, launch_or_exit, run_with};
 use minicode_platform::{TrafficLights, place_traffic_lights};
@@ -24,26 +22,7 @@ pub const APP: AppIdentity = AppIdentity {
     app_owns_titlebar_drag: true,
 };
 
-pub const BINARY_FEATURE: &str = "binary";
-pub const TERMINAL_FEATURE: &str = "terminal-v1";
-
-pub fn client_options() -> ClientOptions {
-    let release = minicode_release::app_release(env!("CARGO_PKG_VERSION"));
-    ClientOptions {
-        device: None,
-        version: release.version,
-        stamp: release.stamp,
-        id: "minicode-native".into(),
-        kind: ClientKind::Desktop,
-        name: "Minicode".into(),
-        app: Some(AppId::MINICODE),
-        grant: None,
-        features: [BINARY_FEATURE, TERMINAL_FEATURE, EDITOR_PREFLIGHT_FEATURE]
-            .map(str::to_owned)
-            .to_vec(),
-        observer: None,
-    }
-}
+pub use minicode_app_core::client_options::client_options;
 
 pub fn install_app_hooks(cx: &mut App) {
     crate::source_control::resource::install_file_watch_invalidator(

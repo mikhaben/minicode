@@ -1,4 +1,5 @@
-use crate::{machine::Machine, settings::remaining::data::Data};
+use minicode_app_core::machine::Machine;
+use minicode_app_core::machine_settings::Data;
 use gpui::{
     App, AppContext, Context, Entity, Global, IntoElement, Render, Subscription, Task, Window, div,
     prelude::*, px,

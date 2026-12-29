@@ -94,7 +94,7 @@ impl Workspace {
             return;
         };
         self.follow_layout_sort(cx);
-        if crate::listing::clock_format(&prefs.clock) != self.clock.format {
+        if minicode_app_core::clock::clock_format(&prefs.clock) != self.clock.format {
             self.clock = Rc::new(Clock::preferred(&prefs.clock));
             let views = self
                 .views

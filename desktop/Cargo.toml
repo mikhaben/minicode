@@ -90,6 +90,7 @@ minicode-protocol = { path = "../backend/crates/core/protocol" }
 minicode-client = { path = "../backend/crates/core/client" }
 minicode-display = { path = "../backend/crates/core/display" }
 minicode-app-client = { path = "crates/client" }
+minicode-app-core = { path = "crates/app-core" }
 minicode-connection = { path = "crates/connection" }
 minicode-desktop-service = { path = "crates/desktop-service" }
 minicode-editor = { path = "crates/editor" }

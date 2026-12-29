@@ -14,6 +14,7 @@ gpui.workspace = true
 image.workspace = true
 jiff.workspace = true
 minicode-app-client.workspace = true
+minicode-app-core.workspace = true
 minicode-display.workspace = true
 minicode-kernel.workspace = true
 minicode-release.workspace = true
@@ -38,6 +39,7 @@ uuid.workspace = true
 wry.workspace = true
 
 [dev-dependencies]
+minicode-app-core = { workspace = true, features = ["testing"] }
 minicode-ui = { workspace = true, features = ["testing"] }
 minicode-launch = { workspace = true, features = ["testing"] }
 minicode-connection = { workspace = true, features = ["testing"] }

@@ -21,7 +21,7 @@ pub(super) struct UsageDisplay {
 
 pub(crate) fn clock(cx: &gpui::App) -> ClockFormat {
     let preference = cx.try_global::<crate::settings::appearance::Preferences>();
-    crate::listing::clock_format(preference.map_or("system", |prefs| prefs.clock.as_str()))
+    minicode_app_core::clock::clock_format(preference.map_or("system", |prefs| prefs.clock.as_str()))
 }
 
 pub(crate) fn usage(
@@ -85,7 +85,7 @@ fn usage_rows(
     columns: usize,
 ) -> Div {
     let tz = TimeZone::system();
-    let text = crate::listing::system_dates();
+    let text = minicode_app_core::clock::system_dates();
     let mut body = div().flex().flex_col().gap_3();
     match usage {
         UsageState::Reading => body.child(
@@ -242,7 +242,7 @@ pub(super) fn identity(
                 login,
                 now,
                 &TimeZone::system(),
-                &*crate::listing::system_dates(),
+                &*minicode_app_core::clock::system_dates(),
             ))
             .filter(|details| editor.is_none() && !details.is_empty()),
             |column, details| column.tooltip(tooltip(details)),

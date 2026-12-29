@@ -2,7 +2,7 @@
 #[path = "new_chats_tests.rs"]
 mod tests;
 
-use super::data::Data;
+use minicode_app_core::machine_settings::Data;
 use crate::fallback_chain::{FallbackChain, FallbackChanged};
 use crate::model_picker::{ModelPicker, ModelPickerEvent};
 use gpui::{

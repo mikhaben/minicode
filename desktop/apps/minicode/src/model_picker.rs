@@ -118,7 +118,7 @@ pub struct ModelPicker {
     favorites: Vec<FavoriteModel>,
     preference_error: Option<String>,
     favorites_loaded: bool,
-    preferences: Entity<crate::settings::remaining::data::Data>,
+    preferences: Entity<minicode_app_core::machine_settings::Data>,
     hidden: Vec<String>,
     last_used: Option<LastUsedModel>,
     catalogs: Entity<ModelCatalogs>,
@@ -151,7 +151,8 @@ impl ModelPicker {
         model: String,
         cx: &mut Context<Self>,
     ) -> Self {
-        let preferences = crate::settings::remaining::data::Data::shared(machine.clone(), cx);
+        let preferences =
+            minicode_app_core::machine_settings::Data::shared(machine.clone(), cx);
         let settings = cx.observe(&preferences, |picker: &mut Self, _, cx| {
             picker.read_settings(cx)
         });

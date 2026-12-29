@@ -1,6 +1,6 @@
 use gpui::VisualTestContext;
 
-pub(crate) fn page_down_at_the_windows_right_edge(cx: &mut VisualTestContext) {
+pub fn page_down_at_the_windows_right_edge(cx: &mut VisualTestContext) {
     minicode_launch::testing::render_frame(cx);
     let window = cx.update(|window, _| window.viewport_size());
     let track = gpui::point(window.width - gpui::px(3.), window.height - gpui::px(8.));

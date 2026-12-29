@@ -29,7 +29,7 @@ use minicode_notifications::{AlertKey, AlertToggles, Cue, Permission, Subject, s
 
 use crate::machine::Machine;
 use crate::scope::{Scope, unscoped};
-use crate::settings::remaining::data::Data;
+use minicode_app_core::machine_settings::Data;
 use crate::settings::remaining::local::Local;
 use crate::settings::runtime::SettingsRuntime;
 use crate::usage_limit::unix_ms;

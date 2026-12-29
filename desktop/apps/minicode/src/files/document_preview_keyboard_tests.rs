@@ -1,6 +1,6 @@
 use super::tests::preview;
 use super::*;
-use crate::files::keyboard::press;
+use minicode_app_core::testing::keyboard::press;
 
 #[gpui::test]
 fn the_preview_find_bar_and_properties_work_from_the_keyboard(cx: &mut gpui::TestAppContext) {

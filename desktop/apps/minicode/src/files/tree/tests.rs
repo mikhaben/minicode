@@ -749,7 +749,7 @@ fn explorer_context_menu_offers_open_in_default_browser_only_for_local_html_file
 
 #[gpui::test]
 fn the_explorer_header_root_and_rows_work_from_the_keyboard(cx: &mut TestAppContext) {
-    use crate::files::keyboard::{key, press, tab_to};
+    use minicode_app_core::testing::keyboard::{key, press, tab_to};
     let (tree, cx, _server) = served(cx);
     cx.update(|_, cx| {
         minicode_ui::field::bind_keys(cx);
@@ -821,7 +821,7 @@ fn a_long_explorer_pages_down_from_its_scrollbar(cx: &mut TestAppContext) {
         .map(|at| entry(&format!("file-{at:02}.txt"), false))
         .collect();
     list(&tree, entries, cx);
-    crate::files::scrolling::page_down_at_the_windows_right_edge(cx);
+    minicode_app_core::testing::scrolling::page_down_at_the_windows_right_edge(cx);
     assert!(
         tree.read_with(cx, |tree, _| tree.rows.state().logical_scroll_top().item_ix
             > 0),

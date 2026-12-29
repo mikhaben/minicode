@@ -7,15 +7,13 @@ use minicode_app_client::rules::diff::unified::{
 };
 use minicode_app_client::rules::diff::window::DiffViewRow;
 use minicode_app_client::rules::unified_line::{UnifiedLine, UnifiedLineKind};
+use minicode_app_core::diff_comment::{comment_location, comment_text};
+use minicode_app_core::testing::keyboard;
 use minicode_native::settings::appearance::Preferences;
 use minicode_native::source_control::diff_view::{
-    DiffFileModel, DiffItem, DiffView, MAX_DIFF_HIGHLIGHT_CHARS, comment_location, comment_text,
-    diff_tokens,
+    DiffFileModel, DiffItem, DiffView, MAX_DIFF_HIGHLIGHT_CHARS, diff_tokens,
 };
 use minicode_syntax::editor::EditorCategory;
-
-#[path = "../src/files/keyboard.rs"]
-mod keyboard;
 
 fn line(kind: UnifiedLineKind, text: &str, old: Option<u64>, new: Option<u64>) -> UnifiedLine {
     UnifiedLine {

@@ -250,7 +250,7 @@ fn cancelling_commit_message_generation_sends_text_cancel_before_and_after_admis
 
 #[gpui::test]
 fn every_changes_control_works_from_the_keyboard(cx: &mut TestAppContext) {
-    use crate::files::keyboard::{key, press, tab_to};
+    use minicode_app_core::testing::keyboard::{key, press, tab_to};
     let fixture = Fixture::new(cx);
     cx.update(minicode_ui::field::bind_keys);
     let (panel, cx) = cx.add_window_view(|window, cx| {
@@ -300,7 +300,7 @@ fn every_changes_control_works_from_the_keyboard(cx: &mut TestAppContext) {
     cx.update(|window, cx| window.focus_next(cx));
     cx.update(|window, cx| window.focus_next(cx));
     assert_eq!(
-        crate::files::keyboard::focused(cx).map(|control| control.name),
+        minicode_app_core::testing::keyboard::focused(cx).map(|control| control.name),
         Some("Stage changes".to_owned()),
         "focusing the row reveals its actions, as React's focus-within does"
     );
@@ -377,7 +377,7 @@ fn a_long_change_list_pages_down_from_its_scrollbar(cx: &mut TestAppContext) {
     });
     cx.simulate_resize(gpui::size(px(280.), px(260.)));
     until(cx, "changes loaded", |cx| panel.read(cx).index.is_some());
-    crate::files::scrolling::page_down_at_the_windows_right_edge(cx);
+    minicode_app_core::testing::scrolling::page_down_at_the_windows_right_edge(cx);
     assert!(
         panel.read_with(cx, |panel, _| panel
             .list
@@ -453,7 +453,7 @@ fn an_unchanged_refresh_leaves_the_change_list_where_it_was_scrolled(cx: &mut Te
     });
     cx.simulate_resize(gpui::size(px(280.), px(260.)));
     until(cx, "changes loaded", |cx| panel.read(cx).index.is_some());
-    crate::files::scrolling::page_down_at_the_windows_right_edge(cx);
+    minicode_app_core::testing::scrolling::page_down_at_the_windows_right_edge(cx);
     let scrolled = panel.read_with(cx, |panel, _| panel.list.state().logical_scroll_top());
     assert!(scrolled.item_ix > 0, "the list scrolled a page");
     panel.update(cx, |panel, cx| panel.rebuild(cx));

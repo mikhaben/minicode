@@ -1,15 +1,13 @@
 use super::Workspace;
-use crate::{
-    machine::Machine,
-    notice::cards::{
-        actions::{Action, ActionNotice, Actions},
-        approvals::{Approvals, AsyncAsk, Target},
-        reminders::{ReminderEvent, Reminders},
-        updates::Updates,
-    },
-    scope::unscoped,
-    settings::remaining::data::Data,
+use crate::notice::cards::{
+    actions::{Action, ActionNotice, Actions},
+    approvals::{Approvals, AsyncAsk, Target},
+    reminders::{ReminderEvent, Reminders},
+    updates::Updates,
 };
+use minicode_app_core::machine::Machine;
+use minicode_app_core::machine_settings::Data;
+use minicode_app_core::scope::unscoped;
 use gpui::{
     AnyElement, AppContext, Context, Entity, IntoElement, ParentElement, Subscription, Window,
 };

@@ -152,7 +152,7 @@ where
         std::any::type_name::<M>(),
         move |cx| {
             let read = request_machine.request::<M>(params.clone(), cx);
-            cx.background_spawn(async move { read.await.map_err(super::problem) })
+            cx.background_spawn(async move { read.await.map_err(crate::problem::problem) })
         },
         cx,
     );
@@ -201,7 +201,7 @@ pub fn index(machine: &Machine, cwd: &str, cx: &mut App) -> Entity<Resource<GitD
                 });
             }
             if let Some(previous) = previous {
-                let paths = super::index_changes::changed_file_paths(previous, index);
+                let paths = crate::index_changes::changed_file_paths(previous, index);
                 invalidate_file_watches(&machine, Some(&paths), cx);
                 index_changed(&machine, &cwd, cx);
             }
@@ -394,6 +394,10 @@ impl<T: Clone + PartialEq + 'static> Resource<T> {
         !self.holders.is_empty()
     }
 
+    pub fn is_reading(&self) -> bool {
+        self.reading.is_some()
+    }
+
     pub fn resume(&mut self, cx: &mut Context<Self>) {
         if self
             .loaded_at
@@ -464,7 +468,3 @@ impl<T: Clone + PartialEq + 'static> Resource<T> {
         }));
     }
 }
-
-#[cfg(test)]
-#[path = "resource_tests.rs"]
-mod tests;

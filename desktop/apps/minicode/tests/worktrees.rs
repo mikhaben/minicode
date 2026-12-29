@@ -1,8 +1,7 @@
 #[path = "../../../crates/connection/tests/support/mod.rs"]
 mod support;
 
-#[path = "../src/files/keyboard.rs"]
-mod keyboard;
+use minicode_app_core::testing::keyboard;
 
 use std::cell::RefCell;
 use std::rc::Rc;

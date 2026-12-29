@@ -169,7 +169,7 @@ pub fn card_trigger_label(automation: &Automation, clock: ClockFormat) -> String
     let Some(first) = triggers.first() else {
         return "No trigger".to_owned();
     };
-    let label = automation_trigger_label(first, clock, &*crate::listing::system_dates());
+    let label = automation_trigger_label(first, clock, &*minicode_app_core::clock::system_dates());
     if triggers.len() > 1 {
         format!("{label} +{}", triggers.len() - 1)
     } else {
@@ -216,7 +216,7 @@ pub fn run_trigger(
     automation: &Automation,
     clock: ClockFormat,
 ) -> (AutomationTriggerKind, String) {
-    run_trigger_label(run, automation, clock, &*crate::listing::system_dates())
+    run_trigger_label(run, automation, clock, &*minicode_app_core::clock::system_dates())
 }
 
 pub struct AutomationsView {
