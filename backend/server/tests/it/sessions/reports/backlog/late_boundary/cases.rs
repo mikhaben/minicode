@@ -267,10 +267,20 @@ async fn passive_report_missing_boundary_returns_without_waking_or_looping() {
         })
         .await;
     assert_eq!(second.session.queue_pause, None);
+    let calls = engine.harness.calls();
+    let submitted = submits(&calls);
+    assert_eq!(submitted.len(), 2);
+    assert!(
+        submitted[1]
+            .text
+            .contains("It started a turn of the user's there."),
+        "passive notice must ride the next independent turn: {}",
+        submitted[1].text
+    );
     assert!(
         engine
             .fixture
-            .rows("SELECT state FROM agent_batches WHERE kind = 'notice' AND state != 'delivered'")
+            .rows("SELECT state FROM agent_batches WHERE kind = 'notice' AND state != 'accepted'")
             .await
             .is_empty()
     );

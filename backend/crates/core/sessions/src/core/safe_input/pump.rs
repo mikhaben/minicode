@@ -315,15 +315,9 @@ impl SessionCore {
                     let any_uncertain = deliveries.iter().any(|d| d.phase == Phase::Uncertain);
                     if was_uncertain {
                         let _ = self.load(session_id).await;
-                    }
-                    if self.save_deliveries(session_id, deliveries).await.is_err() {
-                        return;
-                    }
-                    if was_uncertain {
+                        let mut lifted = false;
                         if !any_uncertain {
-                            if self.lift_uncertain_pause(session_id, Some(&missed.id)).0 {
-                                let _ = self.apply(session_id, decide::saves_now()).await;
-                            }
+                            lifted = self.lift_uncertain_pause(session_id, Some(&missed.id)).0;
                         } else if let Some(marker) = self.uncertain_pause.get_mut(session_id)
                             && marker
                                 .unwritten_notice
@@ -332,6 +326,20 @@ impl SessionCore {
                         {
                             marker.unwritten_notice = None;
                         }
+                        if self.save_deliveries(session_id, deliveries).await.is_err() {
+                            return;
+                        }
+                        if lifted
+                            && self
+                                .state
+                                .sessions
+                                .get(session_id)
+                                .is_some_and(|state| !state.pending.is_empty())
+                        {
+                            let _ = self.apply(session_id, decide::saves_now()).await;
+                        }
+                    } else if self.save_deliveries(session_id, deliveries).await.is_err() {
+                        return;
                     }
                     self.safe_input_boundary_closed(session_id, &dropped_queue_ids, same_run)
                         .await;

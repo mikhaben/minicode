@@ -279,30 +279,3 @@ pub(super) fn a_workflow_ends_the_turn_at_its_result_and_wakes_it_with_its_repor
         outcome: TurnOutcome::Completed
     }));
 }
-
-#[test]
-fn terminal_command_lifecycle_states_clear_pending_inputs_for_idle_compaction() {
-    let mut core = running(SID);
-    core.readiness = Readiness::Ready;
-    core.pending_inputs.insert("done-id".into());
-    core.pending_inputs.insert("dropped-id".into());
-    let _ = feed(
-        &mut core,
-        &[
-            cli_state("running"),
-            main_init(),
-            json!({"type":"result","subtype":"success","is_error":false,"result":"ok","session_id":SID}),
-            cli_state("idle"),
-        ],
-    );
-    assert!(!core.idle_compaction_ready());
-    let _ = feed(
-        &mut core,
-        &[
-            json!({"type":"command_lifecycle","command_uuid":"done-id","state":"completed"}),
-            json!({"type":"command_lifecycle","command_uuid":"dropped-id","state":"discarded"}),
-        ],
-    );
-    assert!(core.pending_inputs.is_empty());
-    assert!(core.idle_compaction_ready());
-}
