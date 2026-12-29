@@ -1,5 +1,7 @@
 use super::*;
 
+mod reconnect;
+
 const NATIVE_PAUSE: &str = "opencode.native";
 
 #[tokio::test]
@@ -833,14 +835,29 @@ async fn a_background_subagent_started_during_the_read_isnt_lost() {
     steps.push(json!({"pause": "opencode.agent-race"}));
     steps.push(answer);
     steps.extend(gap_none(&direct));
-    steps.extend(gap_active(&direct, json!({"ses_1": {"type": "running"}})));
+    steps.extend(gap_active(
+        &direct,
+        json!({"ses_1": {"type": "running"}, "ses_child": {"type":"running"}}),
+    ));
+    steps.extend(gap_page(&direct, first_page(), &[the_prompt()], Some("c2")));
+    steps.extend(gap_none(&direct));
+    steps.extend(gap_lists(&direct, "ses_child", json!([]), json!([])));
+    steps.push(json!({"pause":"opencode.agent-refreshed"}));
     steps.push(live_end());
-    let (session, mut seen) = gap_session(&direct, &steps, "opencode.agent-race").await;
+    let (session, mut seen) = gap_session(
+        &direct,
+        &steps,
+        "opencode.agent-race,opencode.agent-refreshed",
+    )
+    .await;
     wait_for(&mut seen, |signal| {
         matches!(signal, HarnessSignal::NativeAgent(observation) if observation.key == "ses_child")
     })
     .await;
     gap_release(&direct, "opencode.agent-race");
+    let refreshed = known_again(&mut seen).await;
+    assert!(!lost_row(&refreshed));
+    gap_release(&direct, "opencode.agent-refreshed");
     let signals = gap_settled(&mut seen).await;
     assert_eq!(settled(&signals), [&TurnOutcome::Completed]);
     assert!(!lost_row(&signals), "{signals:#?}");

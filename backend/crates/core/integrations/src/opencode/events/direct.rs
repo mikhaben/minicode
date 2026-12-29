@@ -31,6 +31,16 @@ impl Stream {
             .collect()
     }
 
+    pub(crate) fn attach_active(&mut self, active: &[String], out: &mut Out) {
+        for child in self.disconnected_children(active) {
+            if self.natives[&child].state.live() {
+                self.attach_child(&child, out);
+            } else {
+                self.recover_child(&child, None, out);
+            }
+        }
+    }
+
     pub(crate) fn recover_child(&mut self, child: &str, start: Option<u64>, out: &mut Out) {
         let Some(native) = self
             .natives

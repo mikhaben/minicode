@@ -683,8 +683,9 @@ impl V2 {
         &self,
         id: &str,
         steers: &[String],
+        observe: impl Fn(&[String]),
     ) -> Result<Reconciliation, HttpError> {
-        let (mut status, mut active) = self.active(id).await?;
+        let (mut status, mut active) = self.active(id, &observe).await?;
         let mut delivered = Vec::new();
         if !steers.is_empty() {
             let route = format!("/api/session/{}/inbox", encode(id));
@@ -731,7 +732,7 @@ impl V2 {
                 }
                 delivered.push(steer.clone());
             }
-            (status, active) = self.active(id).await?;
+            (status, active) = self.active(id, &observe).await?;
         }
         Ok(Reconciliation {
             status,
@@ -823,7 +824,11 @@ impl V2 {
 }
 
 impl V2 {
-    async fn active(&self, id: &str) -> Result<(Value, Vec<String>), HttpError> {
+    async fn active(
+        &self,
+        id: &str,
+        observe: &impl Fn(&[String]),
+    ) -> Result<(Value, Vec<String>), HttpError> {
         const ROUTE: &str = "/api/session/active";
         let active = self
             .call(Method::GET, ROUTE, None, REQUEST_TIMEOUT, true)
@@ -834,7 +839,8 @@ impl V2 {
             .flat_map(|sessions| sessions.keys())
             .filter(|session| *session != id)
             .cloned()
-            .collect();
+            .collect::<Vec<_>>();
+        observe(&others);
         Ok((listed_status(active, id, ROUTE)?, others))
     }
 
