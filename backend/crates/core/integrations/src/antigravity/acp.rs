@@ -47,6 +47,7 @@ pub(crate) struct AgentCapabilities {
     pub resume: bool,
     pub load: bool,
     pub image: bool,
+    pub system_prompt_append: bool,
 }
 
 pub(crate) fn capabilities(initialized: &Value) -> AgentCapabilities {
@@ -66,6 +67,10 @@ pub(crate) fn capabilities(initialized: &Value) -> AgentCapabilities {
         image: agent
             .and_then(|agent| agent.get("promptCapabilities"))
             .and_then(|prompt| prompt.get("image"))
+            .and_then(Value::as_bool)
+            .unwrap_or(false),
+        system_prompt_append: initialized
+            .pointer("/agentCapabilities/_meta/antigravity/systemPrompt/append")
             .and_then(Value::as_bool)
             .unwrap_or(false),
     }

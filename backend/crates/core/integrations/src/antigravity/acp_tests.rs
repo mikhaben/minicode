@@ -188,7 +188,8 @@ fn capabilities_are_read_from_initialize() {
         "agentCapabilities": {
             "loadSession": true,
             "promptCapabilities": {"image": true},
-            "sessionCapabilities": {"resume": {}, "close": {}, "list": null}
+            "sessionCapabilities": {"resume": {}, "close": {}, "list": null},
+            "_meta": {"antigravity": {"systemPrompt": {"append": true}}}
         }
     }));
     assert_eq!(
@@ -196,7 +197,8 @@ fn capabilities_are_read_from_initialize() {
         AgentCapabilities {
             resume: true,
             load: true,
-            image: true
+            image: true,
+            system_prompt_append: true,
         }
     );
     assert_eq!(capabilities(&json!({})), AgentCapabilities::default());

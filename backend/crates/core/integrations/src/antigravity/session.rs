@@ -171,22 +171,17 @@ async fn setup(shared: &Arc<Shared>, req: &OpenRequest) -> Result<Continuity, Ha
     if shared.login == Login::ApiKey {
         authenticate_with_key(shared).await?;
     }
-    let system_prompt = initialized
-        .pointer("/agentCapabilities/sessionCapabilities/systemPrompt")
-        .is_some_and(|value| !value.is_null());
-    let mut params = acp::session_params(&req.cwd, None);
-    match (&req.instructions, system_prompt) {
-        (Some(text), true) => {
-            params["systemPrompt"] = json!({"mode": "append", "content": text});
-            lock(&shared.running).instructions = None;
-        }
-        (Some(_), false) => lock(&shared.running).instructions_due = true,
-        (None, _) => {}
+    let params = acp::session_params(&req.cwd, None);
+    let mut new_params = params.clone();
+    if capabilities.system_prompt_append
+        && let Some(text) = &req.instructions
+    {
+        new_params["_meta"] = json!({"antigravity": {"systemPrompt": {"append": text}}});
     }
     let mut notice = None;
     let (session, result, continuity) = match &req.resume {
         None => {
-            let (session, result) = new_session(shared, &params).await?;
+            let (session, result) = new_session(shared, &new_params).await?;
             (session, result, Continuity::FirstStart)
         }
         Some(resume) => match reopen(shared, &capabilities, &params, &resume.0).await {
@@ -207,7 +202,7 @@ async fn setup(shared: &Arc<Shared>, req: &OpenRequest) -> Result<Continuity, Ha
                         resume.0
                     ));
                 }
-                let (session, result) = new_session(shared, &params).await?;
+                let (session, result) = new_session(shared, &new_params).await?;
                 let reason = if capabilities.resume || capabilities.load {
                     FreshReason::ConversationMissing
                 } else {
@@ -217,6 +212,9 @@ async fn setup(shared: &Arc<Shared>, req: &OpenRequest) -> Result<Continuity, Ha
             }
         },
     };
+    let native_instructions =
+        continuity != Continuity::Resumed && capabilities.system_prompt_append;
+    lock(&shared.running).instructions_due = req.instructions.is_some() && !native_instructions;
     {
         let mut core = shared.core();
         core.session = Some(session.clone());
