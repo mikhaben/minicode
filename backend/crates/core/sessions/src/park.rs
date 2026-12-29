@@ -37,6 +37,7 @@ pub(crate) struct Runtime {
     pub settle_retry: bool,
     pub steers: Steers,
     pub context: Option<crate::core::agents::TurnContext>,
+    pub woken_reports: Vec<String>,
     pub prepared: Option<TurnInput>,
     pub relaunched: Option<String>,
     pub submit_stop: Option<(String, CancellationToken)>,

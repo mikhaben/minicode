@@ -758,7 +758,7 @@ impl SessionCore {
         let action = drain_decision(&state.value, &ctx);
         let owner = state.value.app;
         let command = match self.refresh_drain(session_id, action).await {
-            Ok(Some(DrainAction::Send(head))) if self.queued_report_can_wait(session_id, &head) => {
+            Ok(Some(DrainAction::Send(head))) if self.report_can_wait(session_id, &head).await => {
                 return self.return_passive(session_id, &[head.id]).await;
             }
             Ok(Some(action)) => drain_command(session_id, owner, action),

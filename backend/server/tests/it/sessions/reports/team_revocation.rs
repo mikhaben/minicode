@@ -294,15 +294,15 @@ async fn resuming_paused_queue_after_restart_drops_revoked_team_finding_and_answ
     second.stop().await;
 }
 
-struct HoldMixedPreparation {
+pub(super) struct HoldMixedPreparation {
     token: &'static str,
-    started: Gate,
-    finish: Gate,
+    pub(super) started: Gate,
+    pub(super) finish: Gate,
     sources: std::sync::Mutex<Vec<String>>,
 }
 
 impl HoldMixedPreparation {
-    fn new(token: &'static str) -> Arc<Self> {
+    pub(super) fn new(token: &'static str) -> Arc<Self> {
         Arc::new(Self {
             token,
             started: Gate::default(),

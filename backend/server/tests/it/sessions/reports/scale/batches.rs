@@ -1,4 +1,5 @@
 use super::super::super::fields;
+use super::super::team_revocation::HoldMixedPreparation;
 use super::*;
 
 fn queued_report(message: AgentMessage) -> QueuedMessage {
@@ -34,6 +35,107 @@ fn child_report(at: usize, body: &str) -> AgentMessage {
         body: body.to_owned(),
         ..Default::default()
     }
+}
+
+fn question(at: usize, body: &str) -> AgentMessage {
+    AgentMessage {
+        kind: AgentMessageKind::Notice,
+        coordination: Some(Coordination::Question),
+        question_id: Some(format!("s-{at:04}")),
+        status: None,
+        ..child_report(at, body)
+    }
+}
+
+fn passive_update(at: usize, to: &str, body: &str) -> AgentMessage {
+    AgentMessage {
+        kind: AgentMessageKind::Notice,
+        coordination: Some(Coordination::Finding),
+        status: None,
+        to: to.to_owned(),
+        policy: Some(DeliveryPolicy::Passive),
+        ..child_report(at, body)
+    }
+}
+
+async fn record_report(fixture: &Fixture, message: &AgentMessage, state: &'static str) {
+    let message = message.clone();
+    let policy = match message.policy {
+        Some(DeliveryPolicy::Passive) => "passive",
+        _ => "wake",
+    };
+    fixture
+        .store
+        .write(move |tx| {
+            tx.execute(
+                "INSERT INTO agent_batches(delivery_id, watcher_id, target_id, kind, messages, \
+                 state, policy, route) \
+                 VALUES (?1, ?2, ?3, 'coordination', ?4, ?5, ?6, 'linked')",
+                rusqlite::params![
+                    message.delivery_id,
+                    message.to,
+                    message.from,
+                    json!([message]).to_string(),
+                    state,
+                    policy
+                ],
+            )?;
+            Ok(())
+        })
+        .await
+        .unwrap();
+}
+
+async fn close_question(engine: &Engine, id: &str) {
+    engine
+        .fixture
+        .sql(&format!(
+            "UPDATE agent_batches SET state = 'closed' WHERE delivery_id = '{id}'"
+        ))
+        .await;
+}
+
+async fn resume(engine: &Engine) {
+    engine
+        .command(
+            "sessions.queue.resume",
+            "resume",
+            json!({ "sessionId": "parent" }),
+        )
+        .await
+        .unwrap();
+}
+
+async fn until_drained(engine: &Engine) -> HostSession {
+    let drained = engine
+        .until("parent", "the queue emptied", |value| {
+            !value.session.busy && value.session.queued_messages.is_empty()
+        })
+        .await;
+    barrier(engine).await;
+    drained
+}
+
+fn turns(count: usize) -> ScriptedHarness {
+    ScriptedHarness::new((0..count).flat_map(|_| [submit(), completed()]).collect())
+}
+
+async fn preparing_engine(
+    fixture: Fixture,
+    preparation: Arc<HoldMixedPreparation>,
+    harness: ScriptedHarness,
+) -> Engine {
+    Engine::wired(
+        fixture,
+        harness,
+        Clock::system(),
+        Wiring {
+            agents: Some(Arc::new(Ledger::new())),
+            preparer: Some(preparation),
+            ..Default::default()
+        },
+    )
+    .await
 }
 
 async fn paused_parent(pause: QueuePause, queue: Vec<QueuedMessage>) -> Fixture {
@@ -128,39 +230,17 @@ async fn a_stopped_backlog_of_a_thousand_reaches_the_users_turn_in_bounded_steer
 #[tokio::test]
 async fn a_batch_whose_rest_was_withdrawn_promises_nothing_more() {
     let big = "w".repeat(130_000);
-    let expired = AgentMessage {
-        kind: AgentMessageKind::Notice,
-        coordination: Some(Coordination::Question),
-        question_id: Some("s-0001".to_owned()),
-        status: None,
-        ..child_report(1, &big)
-    };
-    let queue = vec![queued_report(child_report(0, &big)), queued_report(expired)];
+    let expired = question(1, &big);
+    let queue = vec![
+        queued_report(child_report(0, &big)),
+        queued_report(expired.clone()),
+    ];
     let fixture = paused_parent(QueuePause::Refused, queue).await;
     seed_children(&fixture, "parent", 2).await;
-    fixture
-        .sql(
-            "INSERT INTO agent_batches(delivery_id, watcher_id, target_id, kind, messages, state, \
-             policy, route) VALUES ('s-0001', 'parent', 'child-0001', 'coordination', '[]', \
-             'closed', 'wake', 'linked')",
-        )
-        .await;
-    let script = (0..3).flat_map(|_| [submit(), completed()]).collect();
-    let engine = engine(fixture, ScriptedHarness::new(script)).await;
-    engine
-        .command(
-            "sessions.queue.resume",
-            "resume",
-            json!({ "sessionId": "parent" }),
-        )
-        .await
-        .unwrap();
-    engine
-        .until("parent", "the queue emptied", |value| {
-            !value.session.busy && value.session.queued_messages.is_empty()
-        })
-        .await;
-    barrier(&engine).await;
+    record_report(&fixture, &expired, "closed").await;
+    let engine = engine(fixture, turns(3)).await;
+    resume(&engine).await;
+    until_drained(&engine).await;
     let calls = engine.harness.calls();
     let inputs = submits(&calls);
     assert_eq!(inputs.len(), 2);
@@ -325,36 +405,10 @@ async fn a_turn_that_leaves_only_passive_updates_does_not_promise_a_wake() {
     .await;
     let parent = engine.create("create-parent").await;
     seed_children(&engine.fixture, &parent, 3).await;
-    let to = parent.clone();
-    engine
-        .fixture
-        .store
-        .write(move |tx| {
-            for at in 0..3 {
-                let message = AgentMessage {
-                    kind: AgentMessageKind::Notice,
-                    coordination: Some(Coordination::Finding),
-                    status: None,
-                    to: to.clone(),
-                    policy: Some(DeliveryPolicy::Passive),
-                    ..child_report(at, &"p".repeat(120_000))
-                };
-                tx.execute(
-                    "INSERT INTO agent_batches(delivery_id, watcher_id, target_id, kind, \
-                     messages, state, policy, route) \
-                     VALUES (?1, ?2, ?3, 'coordination', ?4, 'pending', 'passive', 'linked')",
-                    rusqlite::params![
-                        message.delivery_id,
-                        to,
-                        message.from,
-                        json!([message]).to_string()
-                    ],
-                )?;
-            }
-            Ok(())
-        })
-        .await
-        .unwrap();
+    for at in 0..3 {
+        let update = passive_update(at, &parent, &"p".repeat(120_000));
+        record_report(&engine.fixture, &update, "pending").await;
+    }
     for (at, prompt) in ["First", "Second"].into_iter().enumerate() {
         engine.send(&parent, prompt, prompt).await.unwrap();
         engine
@@ -380,4 +434,189 @@ async fn a_turn_that_leaves_only_passive_updates_does_not_promise_a_wake() {
     assert!(inputs[1].text.contains("deliveryId=\"s-0002\""));
     assert!(inputs[1].text.ends_with(&format!("{BATCH_ENDS}\n\nSecond")));
     engine.stop().await;
+}
+
+#[tokio::test]
+async fn a_withdrawn_question_does_not_wake_the_parent_for_a_passive_update() {
+    let (update, asked) = (passive_update(0, "parent", "fyi"), question(1, "Which?"));
+    let queue = vec![queued_report(update.clone()), queued_report(asked.clone())];
+    let fixture = paused_parent(QueuePause::Refused, queue).await;
+    seed_children(&fixture, "parent", 2).await;
+    record_report(&fixture, &update, "accepted").await;
+    record_report(&fixture, &asked, "closed").await;
+    let engine = engine(fixture, turns(3)).await;
+    resume(&engine).await;
+    until_drained(&engine).await;
+    let calls = engine.harness.calls();
+    assert_eq!(submits(&calls).len(), 1, "{:?}", submits(&calls));
+    engine.send("parent", "next", "Next").await.unwrap();
+    let heard = until_drained(&engine).await;
+    let calls = engine.harness.calls();
+    let inputs = submits(&calls);
+    assert_eq!(inputs.len(), 2);
+    assert!(inputs[1].text.contains("deliveryId=\"s-0000\""));
+    assert!(inputs[1].text.ends_with("\n\nNext"));
+    assert_eq!(delivered_ids(&heard), ["s-0000"]);
+    engine.stop().await;
+}
+
+#[tokio::test]
+async fn a_question_withdrawn_while_preparing_only_leaves_an_update_that_had_its_own_wake() {
+    for woken in [false, true] {
+        let update = passive_update(0, "parent", "fyi");
+        let asked = question(1, "WITHDRAWN_WHILE_PREPARING");
+        let mut first = queued_report(update.clone());
+        if woken {
+            first.id = format!("report-wake:{}", first.id);
+        }
+        let queue = vec![first, queued_report(asked.clone())];
+        let fixture = paused_parent(QueuePause::Refused, queue).await;
+        seed_children(&fixture, "parent", 2).await;
+        record_report(&fixture, &update, "accepted").await;
+        record_report(&fixture, &asked, "accepted").await;
+        let preparation = HoldMixedPreparation::new("WITHDRAWN_WHILE_PREPARING");
+        let engine = preparing_engine(fixture, preparation.clone(), turns(3)).await;
+        resume(&engine).await;
+        tokio::time::timeout(WAIT, preparation.started.released())
+            .await
+            .unwrap();
+        close_question(&engine, "s-0001").await;
+        preparation.finish.release();
+        let settled = until_drained(&engine).await;
+        let calls = engine.harness.calls();
+        let inputs = submits(&calls);
+        assert!(!inputs.iter().any(|input| input.text.contains("WITHDRAWN")));
+        if woken {
+            assert_eq!(inputs.len(), 2);
+            assert!(inputs[1].text.contains("deliveryId=\"s-0000\""));
+            assert_eq!(delivered_ids(&settled), ["s-0000"]);
+        } else {
+            assert_eq!(inputs.len(), 1, "{inputs:?}");
+            assert!(delivered_ids(&settled).is_empty());
+            engine.send("parent", "next", "Next").await.unwrap();
+            let heard = until_drained(&engine).await;
+            let calls = engine.harness.calls();
+            let last = submits(&calls)[1].text.clone();
+            assert!(last.contains("deliveryId=\"s-0000\"") && last.ends_with("Next"));
+            assert_eq!(delivered_ids(&heard), ["s-0000"]);
+        }
+        engine.stop().await;
+    }
+}
+
+#[tokio::test]
+async fn a_withdrawn_middle_report_neither_splits_nor_ends_the_batch_early() {
+    let live = "w".repeat(70_000);
+    let asked = question(2, &"q".repeat(130_000));
+    let queue = vec![
+        queued_report(child_report(0, &live)),
+        queued_report(child_report(1, &live)),
+        queued_report(asked.clone()),
+        queued_report(child_report(3, &live)),
+        queued_report(child_report(4, &live)),
+    ];
+    let fixture = paused_parent(QueuePause::Refused, queue).await;
+    seed_children(&fixture, "parent", 5).await;
+    record_report(&fixture, &asked, "closed").await;
+    let engine = engine(fixture, turns(4)).await;
+    resume(&engine).await;
+    let heard = until_drained(&engine).await;
+    let calls = engine.harness.calls();
+    let packets: Vec<&str> = submits(&calls)[1..]
+        .iter()
+        .map(|input| input.text.as_str())
+        .collect();
+    assert_batch_closed(&packets);
+    assert_eq!(packets.len(), 2);
+    assert!(opening(packets[0]).contains(" updates=\"3\""));
+    assert!(opening(packets[1]).contains(" updates=\"1\""));
+    assert_eq!(
+        delivered_ids(&heard),
+        ["s-0000", "s-0001", "s-0003", "s-0004"]
+    );
+    engine.stop().await;
+}
+
+#[tokio::test]
+async fn a_part_that_shrinks_while_preparing_still_announces_its_rest() {
+    let asked = question(0, &format!("WITHDRAWN{}", "q".repeat(100_000)));
+    let queue = vec![
+        queued_report(asked.clone()),
+        queued_report(child_report(1, &"w".repeat(70_000))),
+        queued_report(child_report(3, &"w".repeat(100_000))),
+    ];
+    let fixture = paused_parent(QueuePause::Refused, queue).await;
+    seed_children(&fixture, "parent", 4).await;
+    record_report(&fixture, &asked, "accepted").await;
+    let preparation = HoldMixedPreparation::new("WITHDRAWN");
+    let engine = preparing_engine(fixture, preparation.clone(), turns(3)).await;
+    resume(&engine).await;
+    tokio::time::timeout(WAIT, preparation.started.released())
+        .await
+        .unwrap();
+    close_question(&engine, "s-0000").await;
+    preparation.finish.release();
+    let heard = until_drained(&engine).await;
+    let calls = engine.harness.calls();
+    let packets: Vec<&str> = submits(&calls)[1..]
+        .iter()
+        .map(|input| input.text.strip_prefix("[prepared]\n").unwrap())
+        .collect();
+    assert_eq!(packets.len(), 2);
+    assert_batch_closed(&packets);
+    assert_eq!(delivered_ids(&heard), ["s-0001", "s-0003"]);
+    engine.stop().await;
+}
+
+#[tokio::test]
+async fn updates_wait_when_the_prompt_leaves_no_room_for_the_batch_element() {
+    for count in [1, 2] {
+        let harness = turns(2);
+        let mut descriptor = harness.descriptor().clone();
+        descriptor.capabilities.steer = false;
+        let engine = engine(
+            Fixture::with_agents().await,
+            harness.with_descriptor(descriptor),
+        )
+        .await;
+        let parent = engine.create("create-parent").await;
+        seed_children(&engine.fixture, &parent, count).await;
+        let updates: Vec<AgentMessage> = (0..count)
+            .map(|at| passive_update(at, &parent, "fyi"))
+            .collect();
+        for update in &updates {
+            record_report(&engine.fixture, update, "pending").await;
+        }
+        let envelope = minicode_transcript::agent_app::agent_turn_text(&updates[..1]);
+        let prompt = "u".repeat(256_000 - 2 - envelope.chars().count());
+        for (at, text) in [prompt.as_str(), "Second"].into_iter().enumerate() {
+            engine
+                .send(&parent, &format!("send-{at}"), text)
+                .await
+                .unwrap();
+            engine
+                .calls_until("the prompt went", |calls| submits(calls).len() == at + 1)
+                .await;
+            engine
+                .until(&parent, "the turn ended", |value| !value.session.busy)
+                .await;
+            barrier(&engine).await;
+        }
+        let calls = engine.harness.calls();
+        let inputs = submits(&calls);
+        if count == 1 {
+            assert_eq!(inputs[0].text, format!("{envelope}\n\n{prompt}"));
+            assert_eq!(inputs[0].text.chars().count(), 256_000);
+            assert_eq!(inputs[1].text, "Second");
+        } else {
+            assert!(
+                inputs[0].text == prompt,
+                "{}",
+                inputs[0].text.chars().count()
+            );
+            assert!(opening(&inputs[1].text).contains(" updates=\"2\""));
+            assert!(inputs[1].text.ends_with(&format!("{BATCH_ENDS}\n\nSecond")));
+        }
+        engine.stop().await;
+    }
 }
