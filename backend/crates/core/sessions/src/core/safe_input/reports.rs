@@ -1,5 +1,5 @@
 use super::*;
-use crate::agents::reports::{batch_part_text, delivery_text};
+use crate::agents::reports::{batch_part_text, delivery_text, fit_reports};
 use crate::ports::AgentLedger;
 use minicode_protocol::{AppId, sessions::QueuedMessage};
 use minicode_transcript::agent_app::BatchPart;
@@ -16,13 +16,29 @@ fn eligible(value: &HostSession, row: &QueuedMessage) -> bool {
         && row.wake.is_none()
         && !row.actor.as_deref().is_some_and(Actor::is_user)
         && super::super::report_dispatch::batched_report(session, messages)
-        && messages
-            .iter()
-            .all(|m| m.from != session.id && m.to == session.id)
+        && messages.iter().all(|m| {
+            m.to == session.id
+                && (m.from != session.id
+                    || m.delivery_id
+                        .as_deref()
+                        .is_some_and(|id| id.starts_with("uncertain:") || id.starts_with("close:")))
+        })
         && (row.text == delivery_text(messages)
             || [BatchPart::End, BatchPart::More, BatchPart::Later]
                 .into_iter()
-                .any(|part| row.text == batch_part_text(messages, "", Some(part), 0)))
+                .any(|part| row.text == batch_part_text(messages, "", Some(part), 0))
+            || (row.text.contains("minicode-cli sessions read")
+                && [
+                    None,
+                    Some(BatchPart::End),
+                    Some(BatchPart::More),
+                    Some(BatchPart::Later),
+                ]
+                .into_iter()
+                .any(|part| {
+                    fit_reports(messages, part, row.text.chars().count()).as_deref()
+                        == Some(&row.text)
+                })))
 }
 
 pub(super) fn report(value: &HostSession, d: &Delivery) -> bool {
@@ -92,51 +108,122 @@ pub(crate) fn move_reports(
     Ok(changed)
 }
 
+pub(crate) fn resolve_report(
+    tx: &Transaction<'_>,
+    value: &mut HostSession,
+    ledger: &dyn AgentLedger,
+    key: &str,
+    delivered: bool,
+    now: i64,
+) -> Result<ChangedBlocks, SessionError> {
+    let session = &mut value.session;
+    let Some(at) = session.blocks.iter().position(|b| b.id() == key) else {
+        return Ok(ChangedBlocks::default());
+    };
+    let Block::User(user) = Arc::make_mut(&mut session.blocks[at]) else {
+        return Ok(ChangedBlocks::default());
+    };
+    if user.accepted_at.is_some()
+        || user.turn.is_some()
+        || user.dispatched_at.is_none()
+        || user.agent_messages.is_empty()
+    {
+        return Ok(ChangedBlocks::default());
+    }
+    let mut kept = Vec::new();
+    for message in std::mem::take(&mut user.agent_messages) {
+        if ledger.resolve_report(tx, &session.id, &message, delivered)? {
+            kept.push(message);
+        }
+    }
+    if delivered {
+        user.agent_messages = kept;
+        user.accepted_at = Some(now);
+    } else if let Some(primary) = crate::provenance::primary_message(&kept) {
+        user.actor = Some(Box::new(crate::provenance::sender(primary)));
+        user.text = delivery_text(&kept);
+        user.agent_messages = kept;
+    } else {
+        session.blocks.remove(at);
+    }
+    Ok(ChangedBlocks {
+        fields: true,
+        ids: vec![key.to_owned()],
+    })
+}
+
 impl SessionCore {
-    pub(super) async fn late_report(&mut self, session_id: &str, process: u64, id: &str) {
-        let Some(ledger) = self.agents.clone() else {
-            return;
-        };
-        if self.load(session_id).await.is_err() {
+    pub(in crate::core) fn defer_uncertain_pointers(
+        &self,
+        watcher: &str,
+        reports: &mut Vec<crate::ports::PendingReport>,
+    ) {
+        if !reports
+            .iter()
+            .any(|r| r.delivery_id.starts_with("uncertain:"))
+        {
             return;
         }
-        let now = self.clock.now_ms();
+        let Some(state) = self.state.sessions.get(watcher) else {
+            return;
+        };
+        let session = &state.value.session;
+        let wait = !session.queued_messages.is_empty()
+            || session.queue_status == Some(QueueStatus::Paused)
+            || self.reports_held(watcher);
+        reports.retain(|report| {
+            let Some(original) = report.delivery_id.strip_prefix("uncertain:") else {
+                return true;
+            };
+            !wait
+                && !self.report_writes.iter().any(|(id, (owner, process))| {
+                    if owner != watcher {
+                        return false;
+                    }
+                    let key = block_id(Some(*process), id);
+                    session.blocks.iter().rev().any(|b| {
+                        let Block::User(user) = &**b else {
+                            return false;
+                        };
+                        user.id == key
+                            && user
+                                .agent_messages
+                                .iter()
+                                .any(|m| m.delivery_id.as_deref() == Some(original))
+                    })
+                })
+        })
+    }
+
+    pub(super) async fn late_report(
+        &mut self,
+        session_id: &str,
+        process: u64,
+        id: &str,
+        delivered: bool,
+    ) {
+        if self.agents.is_none() || self.load(session_id).await.is_err() {
+            return;
+        }
         let Some(state) = self.state.sessions.get_mut(session_id) else {
             return;
         };
         let key = block_id(Some(process), id);
-        let Some(block) = state
-            .value
-            .session
-            .blocks
-            .iter_mut()
-            .find(|b| b.id() == key)
-        else {
-            return;
-        };
-        let Block::User(user) = Arc::make_mut(block) else {
-            return;
-        };
-        if user.accepted_at.is_some()
-            || user.turn.is_some()
-            || user.dispatched_at.is_none()
-            || user.agent_messages.is_empty()
-        {
+        if !state.value.session.blocks.iter().any(|b| b.id() == key) {
             return;
         }
-        user.accepted_at = Some(now);
-        let ids = user
-            .agent_messages
-            .iter()
-            .filter_map(|m| m.delivery_id.clone())
-            .collect::<Vec<_>>();
-        let mut changed = state.pending.clone();
-        changed.ids.push(key);
-        let also: effects::AlsoWrite = Box::new(move |tx| {
-            ledger.accepted(tx, &ids)?;
-            Ok(Vec::new())
-        });
-        match effects::persist_with(&self.store, state, &changed, now, &self.agents, also).await {
+        let changed = state.pending.clone();
+        let write = effects::ExtraWrite::Report { key, delivered };
+        match effects::persist_extra(
+            &self.store,
+            state,
+            &changed,
+            self.clock.now_ms(),
+            &self.agents,
+            write,
+        )
+        .await
+        {
             Ok(_) => effects::publish(&self.events, state),
             Err(error) => self.save_failed(session_id, &error),
         }
@@ -160,6 +247,10 @@ fn a_mixed_user_message_or_task_must_never_be_replaced_by_a_report_pointer() {
         ..Default::default()
     };
     row.text = delivery_text(&row.agent_messages);
+    assert!(eligible(&value, &row));
+    row.agent_messages[0].body = "&".repeat(20_000);
+    row.agent_messages[0].status = Some(minicode_protocol::sessions::AgentMessageStatus::Settled);
+    row.text = fit_reports(&row.agent_messages, None, 16_000).unwrap();
     assert!(eligible(&value, &row));
     row.text.push_str("\nuser text");
     assert!(!eligible(&value, &row));

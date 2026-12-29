@@ -77,6 +77,19 @@ fn safe_input_group_remains_readable_only_for_the_permitted_peer_and_stays_uncer
         .is_err()
     );
     assert!(!store.exists("uncertain:team:a").unwrap());
+    assert!(store.exists("uncertain:team:b").unwrap());
+    conn.execute("UPDATE sessions SET archived=1 WHERE id='b'", [])
+        .unwrap();
+    let Block::User(block) = &*value.session.blocks[0] else {
+        panic!("expected report")
+    };
+    assert!(
+        !store
+            .resolve_report("c", &block.agent_messages[0], false)
+            .unwrap()
+    );
+    assert!(!store.exists("uncertain:team:b").unwrap());
+    assert!(store.deliverable("c", &|_| false).unwrap().is_empty());
 }
 
 fn set_team_attr(conn: &Connection, session_id: &str, key: &str, value: &str) {

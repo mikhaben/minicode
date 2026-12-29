@@ -262,6 +262,10 @@ impl SessionCore {
         };
         if let Some(process) = delivery.process {
             self.idle_input_sent(session_id, id, process);
+            if !message.agent_messages.is_empty() {
+                self.report_writes
+                    .insert(id.to_owned(), (session_id.to_owned(), process));
+            }
         }
         let outbox = self.outbox.clone();
         let session_id = session_id.to_owned();
@@ -282,6 +286,7 @@ impl SessionCore {
         outcome: InputWrite,
     ) {
         self.reports_dirty = true;
+        let written = self.report_writes.remove(id);
         let Ok(mut deliveries) = self.deliveries(session_id).await else {
             return;
         };
@@ -363,7 +368,13 @@ impl SessionCore {
             if self.save_deliveries(session_id, deliveries).await.is_err() {
                 return;
             }
-        } else if matches!(outcome, InputWrite::BoundaryClosed) {
+        } else if matches!(
+            outcome,
+            InputWrite::BoundaryClosed | InputWrite::Refused { .. }
+        ) {
+            if let Some((_, process)) = written {
+                self.late_report(session_id, process, id, false).await;
+            }
             return;
         }
         self.pump_safe_input(session_id).await;
@@ -390,8 +401,9 @@ impl SessionCore {
                 ) || (d.phase == Phase::Uncertain
                     && matches!(lifecycle, "started" | "declined")))
         }) else {
-            if lifecycle == "started" {
-                self.late_report(session_id, process, id).await;
+            if matches!(lifecycle, "started" | "declined") {
+                self.late_report(session_id, process, id, lifecycle == "started")
+                    .await;
             }
             return;
         };

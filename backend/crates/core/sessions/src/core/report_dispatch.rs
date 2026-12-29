@@ -56,7 +56,9 @@ pub(super) fn context_report_ids(reports: Vec<PendingReport>, quota_resume: bool
     let mut selected = Vec::new();
     let mut selected_ids = HashSet::new();
     for report in reports {
-        if (report.passive || (quota_resume && !report.assignment))
+        if (report.passive
+            || report.delivery_id.starts_with("uncertain:")
+            || (quota_resume && !report.assignment))
             && report
                 .prior_findings
                 .iter()

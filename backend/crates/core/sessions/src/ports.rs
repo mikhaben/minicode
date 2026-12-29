@@ -427,6 +427,14 @@ pub trait AgentLedger: Send + Sync {
         message: &AgentMessage,
     ) -> rusqlite::Result<bool>;
 
+    fn resolve_report(
+        &self,
+        tx: &Transaction<'_>,
+        recipient: &str,
+        message: &AgentMessage,
+        delivered: bool,
+    ) -> rusqlite::Result<bool>;
+
     fn report_still_deliverable(
         &self,
         conn: &Connection,

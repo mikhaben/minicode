@@ -367,7 +367,13 @@ impl SessionCore {
                 let session = &state.value.session;
                 session.queue_status == Some(QueueStatus::Paused)
                     && session.queue_pause == Some(QueuePause::Stopped)
-                    && report_dispatch::only_reports_queued(session)
+                    && (report_dispatch::only_reports_queued(session)
+                        || (session.queued_messages.is_empty()
+                            && last_turn_block(&session.blocks).is_some_and(|at| {
+                                session.blocks[at + 1..]
+                                    .iter()
+                                    .any(|block| block.id().starts_with("uncertain-input:"))
+                            })))
             });
         if released && !self.released_stops.iter().any(|id| id == session_id) {
             self.released_stops.push(session_id.to_owned());
@@ -445,7 +451,8 @@ fn stop_released(state: &CoreState, session_id: &str) -> Decision {
         return Decision::default();
     }
     let mut next = current.clone();
-    next.value.session.queue_status = Some(QueueStatus::Active);
+    next.value.session.queue_status =
+        (!session.queued_messages.is_empty()).then_some(QueueStatus::Active);
     next.value.session.queue_pause = None;
     next.pending.fields = true;
     save_now(next)

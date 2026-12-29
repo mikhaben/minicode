@@ -2,6 +2,119 @@ use super::bounds::publish_findings;
 use super::*;
 
 #[tokio::test]
+async fn an_uncertain_waking_report_wakes_once_and_a_decline_after_handoff_cannot_repeat_it() {
+    let late = Gate::default();
+    let end = Gate::default();
+    let harness = ScriptedHarness::new(vec![
+        ScriptStep::Emit(HarnessSignal::InputCapability { supported: true }),
+        submit(),
+        ScriptStep::SafeInputLifecycle {
+            first: "completed".into(),
+            gate: Some(late.clone()),
+            then: Some("declined".into()),
+        },
+        completed(),
+        submit(),
+        ScriptStep::Wait(end.clone()),
+        completed(),
+    ])
+    .with_safe_input();
+    let e = engine(Fixture::with_agents().await, harness).await;
+    let parent = e.create("parent").await;
+    let child = attached(&e, &parent, 1, "child").await;
+    e.send(&parent, "first", "Coordinate").await.unwrap();
+    e.until(&parent, "running", |s| s.session.busy).await;
+    publish_findings(&e, &parent, &[(&child, "attempt", "finding")]).await;
+    let calls = e
+        .calls_until("the pointer woke the idle parent", |calls| {
+            submits(calls).len() == 2
+        })
+        .await;
+    let input = &submits(&calls)[1].text;
+    assert_eq!(
+        input.matches("minicode-cli sessions read").count(),
+        1,
+        "{input}"
+    );
+    assert!(
+        input.contains("--deliveryId 'finding'") && !input.contains("deliveryId=\"finding\""),
+        "{input}"
+    );
+    e.until(&parent,"pointer accepted",|s|s.session.blocks.iter().any(|b|matches!(&**b,Block::User(u)
+        if u.agent_messages.iter().any(|m|m.delivery_id.as_deref()==Some("uncertain:finding")) && u.turn.as_ref().is_some_and(|t| t.accepted_at.is_some())))).await;
+    late.release();
+    barrier(&e).await;
+    end.release();
+    e.until(&parent, "pointer settled", |s| !s.session.busy)
+        .await;
+    barrier(&e).await;
+    let calls = e.harness.calls();
+    assert_eq!(submits(&calls).len(), 2);
+    assert_eq!(
+        calls
+            .iter()
+            .filter(|c| matches!(c, Call::SafeInput { .. }))
+            .count(),
+        1
+    );
+    let rows = e
+        .fixture
+        .rows("SELECT state FROM agent_batches WHERE delivery_id='finding'")
+        .await;
+    assert_eq!(rows, [vec![Some("uncertain".into())]]);
+    e.stop().await;
+}
+
+#[tokio::test]
+async fn an_uncertain_read_pointer_leaves_dispatch_without_a_second_pointer() {
+    let harness = ScriptedHarness::new(vec![
+        ScriptStep::Emit(HarnessSignal::InputCapability { supported: true }),
+        submit(),
+        ScriptStep::SafeInputLifecycle {
+            first: "completed".into(),
+            gate: None,
+            then: None,
+        },
+        completed(),
+    ])
+    .with_safe_input();
+    let e = engine(Fixture::with_agents().await, harness).await;
+    let parent = e.create("parent").await;
+    e.send(&parent, "first", "Coordinate").await.unwrap();
+    e.until(&parent, "running", |s| s.session.busy).await;
+    let watcher = parent.clone();
+    e.fixture.store.write(move|tx|{
+        let message=json!({"version":1,"kind":"notice","from":watcher,"to":watcher,"deliveryId":"uncertain:work","policy":"wake","body":"Read report work"});
+        tx.execute("INSERT INTO agent_batches(delivery_id,watcher_id,target_id,kind,messages,state,policy,route)
+            VALUES ('uncertain:work',?1,?1,'notice',?2,'pending','wake','native')",rusqlite::params![watcher,json!([message]).to_string()])?;
+        Ok(())
+    }).await.unwrap();
+    e.module.api().reports_ready().await;
+    let settled = e
+        .until(&parent, "the uncertain pointer settled", |s| {
+            !s.session.busy
+        })
+        .await;
+    barrier(&e).await;
+    assert!(settled.session.queued_messages.is_empty());
+    assert!(settled.session.uncertain_queue_ids.is_empty());
+    assert_eq!(settled.session.queue_status, None);
+    assert_eq!(submits(&e.harness.calls()).len(), 1);
+    let rows = e
+        .fixture
+        .rows("SELECT delivery_id,state FROM agent_batches WHERE delivery_id LIKE 'uncertain:%'")
+        .await;
+    assert_eq!(
+        rows,
+        [vec![
+            Some("uncertain:work".into()),
+            Some("uncertain".into())
+        ]]
+    );
+    e.stop().await;
+}
+
+#[tokio::test]
 async fn an_unconfirmed_group_leaves_one_block_and_only_pointers_on_the_next_input() {
     for (stopped, late) in [(false, false), (true, false), (false, true)] {
         let receipt = Gate::default();
@@ -113,6 +226,10 @@ async fn an_unconfirmed_group_leaves_one_block_and_only_pointers_on_the_next_inp
         let state=e.fixture.rows("SELECT state FROM agent_batches WHERE delivery_id IN ('a1','b1') ORDER BY delivery_id").await;
         let expected = if late { "accepted" } else { "uncertain" };
         assert_eq!(state, vec![vec![Some(expected.to_owned())]; 2]);
+        e.until(&parent, "reopened after moving the reports", |s| {
+            !s.session.busy && s.session.queued_messages.is_empty()
+        })
+        .await;
         publish_findings(&e, &parent, &[(&one, "run-a", "later")]).await;
         let calls = e
             .calls_until("later report", |calls| !submits(calls).is_empty())

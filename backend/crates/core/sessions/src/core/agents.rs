@@ -371,8 +371,10 @@ impl SessionCore {
                 return false;
             }
         };
+        let mut reports = reports;
+        self.defer_uncertain_pointers(watcher, &mut reports);
         let pause = self.reports_held(watcher);
-        if !self.ready_report_group(watcher, &reports) {
+        if reports.is_empty() || !self.ready_report_group(watcher, &reports) {
             return false;
         }
         let passive_only = reports.iter().all(|report| report.passive);

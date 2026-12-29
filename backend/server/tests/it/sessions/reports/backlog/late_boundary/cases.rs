@@ -7,6 +7,14 @@ fn safe_ready() -> Vec<ScriptStep> {
     Handoff::SafeInput.ready()
 }
 
+fn moved_outcome(value: &HostSession) -> bool {
+    value.session.blocks.iter().any(|block| {
+        matches!(&**block,Block::User(user)
+        if user.dispatched_at.is_some() && user.accepted_at.is_none()
+        && user.agent_messages.iter().any(|m|m.kind==AgentMessageKind::Outcome))
+    })
+}
+
 fn safe_input_calls(calls: &[Call], session: usize) -> usize {
     calls
         .iter()
@@ -57,12 +65,12 @@ async fn exit_first_before_not_written_clears_uncertainty_and_drains_without_sta
     let uncertain = engine
         .until(
             &parent,
-            "gone marked in-flight write uncertain and auto-paused",
+            "gone moved the uncertain outcome out of the queue",
             |value| {
                 !value.session.busy
                     && value.status == SessionStatus::Idle
-                    && value.session.queue_status == Some(QueueStatus::Paused)
-                    && !value.session.uncertain_queue_ids.is_empty()
+                    && value.session.uncertain_queue_ids.is_empty()
+                    && moved_outcome(value)
             },
         )
         .await;
@@ -155,7 +163,8 @@ async fn exit_first_after_user_stop_clears_uncertainty_but_keeps_stopped_pause()
                 !value.session.busy
                     && value.status == SessionStatus::Idle
                     && value.session.queue_pause == Some(QueuePause::Stopped)
-                    && !value.session.uncertain_queue_ids.is_empty()
+                    && value.session.uncertain_queue_ids.is_empty()
+                    && moved_outcome(value)
             },
         )
         .await;
@@ -165,8 +174,16 @@ async fn exit_first_after_user_stop_clears_uncertainty_but_keeps_stopped_pause()
     let resolved = engine
         .until(
             &parent,
-            "uncertain id cleared while stopped pause stayed",
-            |value| value.session.uncertain_queue_ids.is_empty(),
+            "the outcome returned to the stopped queue",
+            |value| {
+                value.session.uncertain_queue_ids.is_empty()
+                    && !moved_outcome(value)
+                    && value.session.queued_messages.iter().any(|q| {
+                        q.agent_messages
+                            .iter()
+                            .any(|m| m.kind == AgentMessageKind::Outcome)
+                    })
+            },
         )
         .await;
     barrier(&engine).await;

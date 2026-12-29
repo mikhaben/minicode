@@ -44,26 +44,24 @@ struct QueuedMatch {
 }
 
 impl AgentStore<'_> {
-    pub(crate) fn uncertain_report(
-        &mut self,
+    fn report_policy(
+        &self,
         recipient: &str,
         message: &AgentMessage,
-    ) -> rusqlite::Result<bool> {
-        let Some(id) = message.delivery_id.as_deref() else {
-            return Ok(false);
-        };
-        let Some((route, target)) = self
+        id: &str,
+    ) -> rusqlite::Result<Option<DeliveryPolicy>> {
+        let Some((route, target, policy)) = self
             .conn
             .prepare_cached(
-                "SELECT route,target_id FROM agent_batches WHERE delivery_id=?1 AND watcher_id=?2
+                "SELECT route,target_id,policy FROM agent_batches WHERE delivery_id=?1 AND watcher_id=?2
              AND state IN ('claimed','accepted','uncertain','pending') AND kind != 'assignment'",
             )?
             .query_row(params![id, recipient], |row| {
-                Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+                Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?, row.get::<_, String>(2)?))
             })
             .optional()?
         else {
-            return Ok(false);
+            return Ok(None);
         };
         let authorized = match Route::parse(&route) {
             Route::Linked => self.attached_pair(recipient, &target)?,
@@ -77,10 +75,62 @@ impl AgentStore<'_> {
                 )?
                 .exists(params![recipient, target])?,
         };
-        if !authorized || !self.report_still_deliverable(recipient, message)? {
-            return Ok(false);
+        if !authorized
+            || !self.report_still_deliverable(recipient, message)?
+            || (id.starts_with("close:") && !self.close_due(recipient, id)?)
+        {
+            return Ok(None);
         }
+        Ok(Some(if policy == "passive" {
+            DeliveryPolicy::Passive
+        } else {
+            DeliveryPolicy::Wake
+        }))
+    }
+
+    pub(crate) fn resolve_report(
+        &mut self,
+        recipient: &str,
+        message: &AgentMessage,
+        delivered: bool,
+    ) -> rusqlite::Result<bool> {
+        let Some(id) = message.delivery_id.as_deref() else {
+            return Ok(false);
+        };
+        let pointer = format!("uncertain:{id}");
+        let removed = self.conn.prepare_cached(
+            "DELETE FROM agent_batches WHERE watcher_id=?1 AND delivery_id=?2 AND route='native' AND state='pending'"
+        )?.execute(params![recipient,pointer])?;
+        if delivered {
+            self.set_state(&[id.to_owned()], BatchState::Accepted)?;
+            return Ok(true);
+        }
+        if self.report_policy(recipient, message, id)?.is_some() {
+            if removed == 0 && self.exists(&pointer)? {
+                return Ok(true);
+            }
+            self.conn.prepare_cached(
+                "UPDATE agent_batches SET state='pending' WHERE watcher_id=?1 AND delivery_id=?2 AND state='uncertain'"
+            )?.execute(params![recipient,id])?;
+        }
+        Ok(false)
+    }
+
+    pub(crate) fn uncertain_report(
+        &mut self,
+        recipient: &str,
+        message: &AgentMessage,
+    ) -> rusqlite::Result<bool> {
+        let Some(id) = message.delivery_id.as_deref() else {
+            return Ok(false);
+        };
+        let Some(policy) = self.report_policy(recipient, message, id)? else {
+            return Ok(false);
+        };
         self.set_one(id, BatchState::Uncertain)?;
+        if id.starts_with("uncertain:") || id.starts_with("close:") {
+            return Ok(true);
+        }
         let pointer = format!("uncertain:{id}");
         let quote = minicode_platform::service::shell_quote;
         let notice = AgentMessage {
@@ -89,7 +139,7 @@ impl AgentStore<'_> {
             from: recipient.to_owned(),
             to: recipient.to_owned(),
             delivery_id: Some(pointer.clone()),
-            policy: Some(DeliveryPolicy::Passive),
+            policy: Some(policy),
             body: format!(
                 "Delivery of a report from {} is uncertain. Check it before acting with\nminicode-cli sessions read --sessionId {} --deliveryId {} --offset 0",
                 message.from,

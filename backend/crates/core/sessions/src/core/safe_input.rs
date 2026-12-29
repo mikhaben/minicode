@@ -26,7 +26,7 @@ use crate::store::SessionStore;
 
 mod pump;
 mod reports;
-pub(crate) use reports::move_reports;
+pub(crate) use reports::{move_reports, resolve_report};
 
 pub(super) fn can_steer(
     state: &crate::decide::CoreState,

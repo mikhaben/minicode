@@ -177,6 +177,16 @@ impl AgentLedger for Ledger {
         AgentStore::new(tx).uncertain_report(recipient, message)
     }
 
+    fn resolve_report(
+        &self,
+        tx: &Transaction<'_>,
+        recipient: &str,
+        message: &minicode_protocol::sessions::AgentMessage,
+        delivered: bool,
+    ) -> rusqlite::Result<bool> {
+        AgentStore::new(tx).resolve_report(recipient, message, delivered)
+    }
+
     fn report_still_deliverable(
         &self,
         conn: &Connection,

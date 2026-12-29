@@ -180,6 +180,11 @@ pub(crate) async fn persist_projected(
 pub(crate) type AlsoWrite =
     Box<dyn FnOnce(&Transaction<'_>) -> Result<Vec<NoticeChange>, SessionError> + Send + 'static>;
 
+pub(crate) enum ExtraWrite {
+    After(AlsoWrite),
+    Report { key: String, delivered: bool },
+}
+
 pub(crate) async fn persist_with(
     store: &Store,
     state: &mut SessionState,
@@ -187,6 +192,17 @@ pub(crate) async fn persist_with(
     now: i64,
     agents: &Agents,
     also: AlsoWrite,
+) -> Result<Vec<NoticeChange>, SessionError> {
+    persist_extra(store, state, changed, now, agents, ExtraWrite::After(also)).await
+}
+
+pub(crate) async fn persist_extra(
+    store: &Store,
+    state: &mut SessionState,
+    changed: &ChangedBlocks,
+    now: i64,
+    agents: &Agents,
+    also: ExtraWrite,
 ) -> Result<Vec<NoticeChange>, SessionError> {
     let projections = Projections {
         settled: Arc::new([]),
@@ -273,7 +289,7 @@ pub(crate) async fn persist_and(
     now: i64,
     projections: Projections,
     agents: &Agents,
-    also: Option<AlsoWrite>,
+    also: Option<ExtraWrite>,
 ) -> Result<Vec<NoticeChange>, SessionError> {
     if state.history_shed {
         return Err(SessionError::Wire(BackendError::new(
@@ -303,11 +319,20 @@ pub(crate) async fn persist_and(
     let (saved, stored, after, notices, moved) = SessionStore::write(store, move |tx| {
         let mut changed = changed;
         let mut moved = false;
+        if let Some(ExtraWrite::Report { key, delivered }) = &also
+            && let Some(ledger) = agents.as_deref()
+        {
+            let update = crate::core::safe_input::resolve_report(
+                tx, &mut value, ledger, key, *delivered, now,
+            )?;
+            moved = update.fields;
+            changed.merge(update);
+        }
         if value.status != SessionStatus::Running
             && let Some(ledger) = agents.as_deref()
         {
             let reports = crate::core::safe_input::move_reports(tx, &mut value, ledger, now)?;
-            moved = reports.fields;
+            moved |= reports.fields;
             changed.merge(reports);
         }
         let stored = SessionStore::save_delivered(
@@ -338,8 +363,8 @@ pub(crate) async fn persist_and(
             SessionStore::set_pending_edit(tx, &value.session.id, None)?;
         }
         let notices = match also {
-            Some(also) => also(tx)?,
-            None => Vec::new(),
+            Some(ExtraWrite::After(also)) => also(tx)?,
+            _ => Vec::new(),
         };
         let after = match &event {
             SaveEvent::Settled { .. }

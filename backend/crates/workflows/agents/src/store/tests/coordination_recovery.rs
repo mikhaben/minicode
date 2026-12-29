@@ -154,16 +154,23 @@ fn closing_needs_a_waiting_receipt_and_no_real_wake_even_after_restart() {
         store.reconcile_boot().unwrap();
         assert_eq!(closes(&store), usize::from(part == BatchPart::More));
         if part == BatchPart::More {
-            store.claim("parent", &["close:part".into()], None).unwrap();
+            let claimed = store.claim("parent", &["close:part".into()], None).unwrap();
+            let closing = &claimed[0].messages[0];
             store.reconcile_boot().unwrap();
             assert_eq!(closes(&store), 1);
             store.set_one("close:part", BatchState::Accepted).unwrap();
             assert!(store.close_due("parent", "close:part").unwrap());
+            assert!(store.uncertain_report("parent", closing).unwrap());
+            assert!(!store.exists("uncertain:close:part").unwrap());
+            assert!(!store.resolve_report("parent", closing, false).unwrap());
+            assert_eq!(closes(&store), 1);
+            store.set_one("close:part", BatchState::Accepted).unwrap();
             let revived = message("revived", Coordination::Question, "A new wake".into());
             store
                 .enqueue_coordination(&revived, "revived", "run")
                 .unwrap();
             assert!(!store.close_due("parent", "close:part").unwrap());
+            assert!(!store.uncertain_report("parent", closing).unwrap());
             let saved = SessionStore::find(&conn, "parent").unwrap().unwrap();
             store.on_session_saved(&saved, None, None, false).unwrap();
             store.set_one("revived", BatchState::Closed).unwrap();

@@ -374,7 +374,7 @@ impl SessionCore {
             now,
             projections,
             &self.agents,
-            receipt,
+            receipt.map(effects::ExtraWrite::After),
         )
         .await?;
         effects::publish(&self.events, &state);
