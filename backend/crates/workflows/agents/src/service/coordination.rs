@@ -222,13 +222,18 @@ impl AgentService {
                         "This coordination request already has a delivery",
                     )));
                 }
-                let (delivery_reason, next_action) = store.admission_hint_for_route(
+                let (delivery_reason, mut next_action) = store.admission_hint_for_route(
                     &target,
                     &delivery,
                     effective_policy,
                     queued_assignment,
                     route,
                 )?;
+                if !queued_assignment
+                    && let Some(note) = store.still_queued_note(&target, sender)?
+                {
+                    next_action = format!("{note} {next_action}");
+                }
                 let mut result = json!({
                     "sessionId": target,
                     "deliveryId": delivery,

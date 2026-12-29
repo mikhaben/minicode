@@ -213,6 +213,37 @@ impl AgentStore<'_> {
             .optional()
     }
 
+    pub(crate) fn still_queued_note(
+        &self,
+        recipient: &str,
+        sender: &str,
+    ) -> rusqlite::Result<Option<String>> {
+        let waiting = self
+            .conn
+            .prepare_cached(
+                "SELECT COALESCE(json_extract(m.value, '$.requestId'), \
+                                 json_extract(m.value, '$.deliveryId')) \
+                 FROM sessions s, \
+                      json_each(CASE WHEN json_valid(s.body) THEN s.body ELSE '{}' END, '$.session.queuedMessages') q, \
+                      json_each(q.value, '$.agentMessages') m \
+                 WHERE s.id = ?1 AND json_extract(m.value, '$.from') = ?2 \
+                 ORDER BY q.key, m.key",
+            )?
+            .query_map(params![recipient, sender], |row| {
+                row.get::<_, Option<String>>(0)
+            })?
+            .filter_map(Result::transpose)
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        Ok((!waiting.is_empty()).then(|| {
+            format!(
+                "The recipient has not read {} earlier queued message(s) from you: {}. This one \
+                 can arrive before them, so do not refer to them as received.",
+                waiting.len(),
+                waiting.join(", ")
+            )
+        }))
+    }
+
     fn queued_delivery_match(
         &self,
         message: &AgentMessage,
