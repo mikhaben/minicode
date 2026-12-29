@@ -1,4 +1,6 @@
 use super::*;
+
+mod pointers;
 use minicode_protocol::AppId;
 use minicode_protocol::sessions::{Coordination, UsageLimit};
 use serde_json::{Value, json};
@@ -106,9 +108,7 @@ impl AgentStore<'_> {
             return Ok(false);
         };
         let pointer = format!("uncertain:{id}");
-        let removed = self.conn.prepare_cached(
-            "DELETE FROM agent_batches WHERE watcher_id=?1 AND delivery_id=?2 AND route='native' AND state='pending'"
-        )?.execute(params![recipient,pointer])?;
+        let handed_off = self.retire_pointer(recipient, &pointer)?;
         let permitted = self.report_policy(recipient, message, id)?.is_some();
         if delivered {
             self.set_state(&[id.to_owned()], BatchState::Accepted)?;
@@ -117,7 +117,7 @@ impl AgentStore<'_> {
         if !permitted {
             return Ok(false);
         }
-        if removed == 0 && self.exists(&pointer)? {
+        if handed_off {
             return Ok(true);
         }
         self.conn.prepare_cached(
