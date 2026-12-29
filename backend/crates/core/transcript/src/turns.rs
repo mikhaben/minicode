@@ -1,7 +1,9 @@
+use std::collections::HashSet;
 use std::sync::Arc;
 
 use minicode_protocol::sessions::{
-    Block, LatestTurn, NoticeKind, Session, SystemBlock, ToolBlock, TurnState, UserBlock,
+    Block, LatestTurn, NativeAgent, NativeAvailability, NativeExecutionState,
+    NativeInteractionKind, NoticeKind, Session, SystemBlock, ToolBlock, TurnState, UserBlock,
 };
 
 pub fn last_turn_block(blocks: &[Arc<Block>]) -> Option<usize> {
@@ -62,19 +64,52 @@ pub fn ended_turn(
 }
 
 pub fn running_subagents(session: &Session, running: bool) -> u32 {
+    let mut seen_native = HashSet::new();
+    let mut claimed_calls = HashSet::new();
+    let mut count = 0usize;
+    for agent in &session.native_agents {
+        for call_id in &agent.source_call_ids {
+            claimed_calls.insert(call_id.as_str());
+        }
+        if seen_native.insert(agent.id.as_str()) && native_agent_is_running(agent) {
+            count += 1;
+        }
+    }
     let working = running || !session.background_tasks.is_empty();
     let start = last_turn_block(&session.blocks).unwrap_or(0);
-    let open = session
+    count += session
         .blocks
         .iter()
         .enumerate()
         .filter(|(index, block)| {
-            matches!(&***block, Block::Tool(tool) if delegates(tool) && still_open(tool)
-                && ((working && *index >= start)
-                    || session.background_tasks.contains(&tool.title)))
+            matches!(&***block, Block::Tool(tool)
+                if delegates(tool)
+                    && still_open(tool)
+                    && tool
+                        .call_id
+                        .as_deref()
+                        .is_none_or(|call_id| !claimed_calls.contains(call_id))
+                    && ((working && *index >= start)
+                        || session.background_tasks.contains(&tool.title)))
         })
         .count();
-    u32::try_from(open).unwrap_or(u32::MAX)
+    u32::try_from(count).unwrap_or(u32::MAX)
+}
+
+fn native_agent_is_running(agent: &NativeAgent) -> bool {
+    agent.availability == NativeAvailability::Addressable
+        && !agent.interactions.iter().any(|interaction| {
+            matches!(
+                interaction.kind,
+                NativeInteractionKind::Approval | NativeInteractionKind::Question
+            )
+        })
+        && agent.execution.as_ref().is_some_and(|execution| {
+            matches!(
+                execution.state,
+                NativeExecutionState::Starting | NativeExecutionState::Running
+            )
+        })
 }
 
 fn delegates(tool: &ToolBlock) -> bool {
@@ -264,5 +299,137 @@ mod tests {
         assert_eq!(running_subagents(&session, true), 0);
         session.background_tasks = vec!["Audit".into()];
         assert_eq!(running_subagents(&session, true), 1);
+    }
+
+    #[test]
+    fn counts_distinct_running_native_agents_excludes_waits_and_avoids_double_counting_source_calls()
+     {
+        use minicode_protocol::sessions::{
+            NativeControlProfile, NativeExecution, NativeInteraction,
+        };
+
+        let native = |id: &str,
+                      source_call_ids: Vec<&str>,
+                      availability: NativeAvailability,
+                      state: NativeExecutionState,
+                      interactions: Vec<NativeInteraction>| NativeAgent {
+            id: id.into(),
+            parent_agent_id: None,
+            source_call_ids: source_call_ids.into_iter().map(str::to_owned).collect(),
+            name: format!("Agent {id}"),
+            agent_type: None,
+            model: None,
+            effort: None,
+            profile: NativeControlProfile::StopOnly,
+            availability,
+            execution: Some(NativeExecution {
+                id: format!("exec-{id}"),
+                state,
+                started_at: Some(10),
+                ended_at: None,
+                stopped_by: None,
+            }),
+            interactions,
+            last_operation: None,
+        };
+
+        let mut session = test_session(
+            claude::ID,
+            "/repo",
+            vec![user("u1"), tool("call-1", "agent", "Spawn", "in_progress")],
+        );
+        session.native_agents = vec![
+            native(
+                "na-1",
+                vec!["call-1"],
+                NativeAvailability::Addressable,
+                NativeExecutionState::Running,
+                Vec::new(),
+            ),
+            native(
+                "na-2",
+                vec!["call-1"],
+                NativeAvailability::Addressable,
+                NativeExecutionState::Running,
+                Vec::new(),
+            ),
+            native(
+                "na-2",
+                vec!["call-1"],
+                NativeAvailability::Addressable,
+                NativeExecutionState::Running,
+                Vec::new(),
+            ),
+        ];
+        assert_eq!(running_subagents(&session, true), 2);
+        assert_eq!(running_subagents(&session, false), 2);
+
+        session.native_agents = vec![
+            native(
+                "na-1",
+                vec!["call-1"],
+                NativeAvailability::Addressable,
+                NativeExecutionState::Running,
+                Vec::new(),
+            ),
+            native(
+                "na-2",
+                vec!["call-1"],
+                NativeAvailability::Addressable,
+                NativeExecutionState::Running,
+                vec![NativeInteraction {
+                    request_id: RequestId("req-1".into()),
+                    kind: NativeInteractionKind::Approval,
+                    title: "Run shell".into(),
+                    command: None,
+                    questions: Vec::new(),
+                    execution_id: "exec-na-2".into(),
+                }],
+            ),
+        ];
+        assert_eq!(running_subagents(&session, true), 1);
+
+        session.native_agents = vec![
+            native(
+                "na-wait",
+                vec!["call-1"],
+                NativeAvailability::Addressable,
+                NativeExecutionState::Waiting,
+                Vec::new(),
+            ),
+            native(
+                "na-gone",
+                vec!["call-1"],
+                NativeAvailability::ProcessGone,
+                NativeExecutionState::Running,
+                Vec::new(),
+            ),
+        ];
+        assert_eq!(running_subagents(&session, true), 0);
+
+        session.blocks.push(Arc::new(tool(
+            "call-2",
+            "task",
+            "Task: audit",
+            "in_progress",
+        )));
+        session.native_agents = vec![
+            native(
+                "na-1",
+                vec!["call-1"],
+                NativeAvailability::Addressable,
+                NativeExecutionState::Running,
+                Vec::new(),
+            ),
+            native(
+                "na-detached",
+                Vec::new(),
+                NativeAvailability::Addressable,
+                NativeExecutionState::Starting,
+                Vec::new(),
+            ),
+        ];
+        assert_eq!(running_subagents(&session, true), 3);
+        assert_eq!(running_subagents(&session, false), 2);
     }
 }

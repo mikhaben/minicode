@@ -243,6 +243,7 @@ export function aggregateRowStatus(rows: readonly (AgentRow & SessionStatusField
   if (own === "needs" || others.some((row) => row.needsInput)) return "needs";
   if (own === "working" || others.some(row => isSessionWorking(row) || isSending(row))) return "working";
   if (own === "sending") return "sending";
+  if (own === "failed") return "failed";
   if (own === "background" || others.some(row => isSessionBusy(row))) return "background";
   return own;
 }

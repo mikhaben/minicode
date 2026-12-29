@@ -1,5 +1,5 @@
 import type { LayoutRectangle } from 'react-native';
-import { isSessionBusy, type BuiltinRun, type SessionRow } from '@minicode/core';
+import { isSessionBusy, nativeAgentStatus, type BuiltinRun, type SessionRow } from '@minicode/core';
 import type { BubbleAnchor } from '../data/prefs';
 import { size, space } from '../theme/type';
 
@@ -12,9 +12,14 @@ export type BubbleAgent = Pick<SessionRow, 'id' | 'status' | 'needsInput' | 'upd
  * working only while the shared rule says it runs and dated by its turn's start.
  */
 export function crewOf(children: readonly BubbleAgent[], runs: readonly BuiltinRun[]): BubbleAgent[] {
-  return [...children, ...runs.map((run): BubbleAgent => ({
-    id: `run:${run.id}`, status: run.state === 'working' ? 'running' : 'idle', needsInput: false, createdAt: run.startedAt ?? 0, updatedAt: run.startedAt ?? 0,
-  }))];
+  return [...children, ...runs.map((run): BubbleAgent => {
+    const nativeKind = run.native ? nativeAgentStatus(run.native).kind : undefined;
+    const running = nativeKind !== undefined ? nativeKind === 'running' : run.state === 'working';
+    const waiting = nativeKind === 'waiting';
+    return {
+      id: `run:${run.id}`, status: running ? 'running' : 'idle', needsInput: waiting, createdAt: run.startedAt ?? 0, updatedAt: run.startedAt ?? 0,
+    };
+  })];
 }
 
 /**

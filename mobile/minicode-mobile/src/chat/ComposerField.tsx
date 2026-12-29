@@ -73,8 +73,8 @@ export function useDraftInsert(key: string): { onSelectionChange: (event: Select
   return { onSelectionChange, insert };
 }
 
-export function ComposerField({ text, attached, placeholder, editable, mode, sendDisabled, attachDisabled, operator = false, operatorToggled = false, onChangeText, onSelectionChange, onAttach, onSend, onStop, stopDisabled = false, onFocusChange, deadlineAt, selection, edit, answer, autoFocus = false }: {
-  onFocusChange?: (focused: boolean) => void; text: string; attached: boolean; placeholder: string; editable: boolean; mode: 'send' | 'stop' | 'idle' | 'undo'; sendDisabled: boolean; attachDisabled: boolean;
+export function ComposerField({ text, attached, placeholder, editable, mode, actionKey, sendDisabled, attachDisabled, operator = false, operatorToggled = false, onChangeText, onSelectionChange, onAttach, onSend, onStop, stopDisabled = false, onFocusChange, deadlineAt, selection, edit, answer, autoFocus = false }: {
+  onFocusChange?: (focused: boolean) => void; text: string; attached: boolean; placeholder: string; editable: boolean; mode: 'send' | 'stop' | 'idle' | 'undo'; actionKey?: string; sendDisabled: boolean; attachDisabled: boolean;
   deadlineAt?: number; selection?: { start: number; end: number };
   /** A queued message open in the field: the field takes the edit's tint and Send becomes this action, or Undo while the message it went as is held. */
   edit?: { label: string; icon: IconName; danger?: boolean };
@@ -82,7 +82,7 @@ export function ComposerField({ text, attached, placeholder, editable, mode, sen
   autoFocus?: boolean;
   onStop?: () => void; stopDisabled?: boolean;
   operator?: boolean; operatorToggled?: boolean;
-  onChangeText: (text: string) => void; onSelectionChange: (event: SelectionEvent) => void; onAttach: () => void; onSend: () => void;
+  onChangeText: (text: string) => void; onSelectionChange: (event: SelectionEvent) => void; onAttach: () => void; onSend: (actionKey?: string) => void;
 }) {
   const styles = useStyles(makeStyles);
   const theme = useTheme();
@@ -110,7 +110,8 @@ export function ComposerField({ text, attached, placeholder, editable, mode, sen
     setRing(operatorToggled ? { on: operator, id: (ring?.id ?? 0) + 1 } : undefined);
   }
   const sendHitSlop = sendDisabled ? undefined : extraStop ? SEND_HIT_SLOP_BESIDE_STOP : SEND_HIT_SLOP;
-  return <View testID="composer-field" onAccessibilityEscape={mode === 'undo' ? onSend : undefined} style={[styles.field, operator && styles.operator, ...(edit ? [styles.edit] : []), ...(answer ? [styles.answer] : [])]}>
+  const primaryActionKey = actionKey ?? (edit && mode !== 'undo' ? `edit:${edit.label}` : answer ? `answer:${answer.label}` : mode);
+  return <View testID="composer-field" onAccessibilityEscape={mode === 'undo' ? () => onSend(primaryActionKey) : undefined} style={[styles.field, operator && styles.operator, ...(edit ? [styles.edit] : []), ...(answer ? [styles.answer] : [])]}>
     {ring && <OperatorRing key={ring.id} on={ring.on} />}
     {/* A trailing zero-width space makes a final newline count as a line, as it does in the input. */}
     <Text testID="composer-measure" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" pointerEvents="none"
@@ -140,10 +141,11 @@ export function ComposerField({ text, attached, placeholder, editable, mode, sen
       disabled: sendDisabled,
       hitSlop: sendHitSlop,
       pressedScale: 0.92,
+      actionKey: primaryActionKey,
       onPress: onSend,
       style: ({ pressed }) => [styles.send, !sendDisabled && (edit.danger ? styles.sendDanger : styles.sendOn), pressed && styles.pressed],
       children: <Icon name={edit.icon} size={19} color={sendDisabled ? theme.textFaint : edit.danger ? theme.failed : theme.onAccent} strokeWidth={2} />,
-    }) : mode === 'stop' ? <Pressable accessibilityRole="button" accessibilityLabel="Stop" accessibilityState={{ disabled: sendDisabled }} disabled={sendDisabled} onPress={onSend}
+    }) : mode === 'stop' ? <Pressable accessibilityRole="button" accessibilityLabel="Stop" accessibilityState={{ disabled: sendDisabled }} disabled={sendDisabled} onPress={() => onSend('stop')}
       style={({ pressed }) => [styles.send, styles.sendOn, pressed && styles.pressed]}>
       <View style={[styles.stop, styles.stopOn]} />
     </Pressable> : renderComposerAction({
@@ -153,6 +155,7 @@ export function ComposerField({ text, attached, placeholder, editable, mode, sen
       disabled: sendDisabled,
       hitSlop: sendHitSlop,
       pressedScale: 0.92,
+      actionKey: primaryActionKey,
       onPress: onSend,
       style: ({ pressed }) => [styles.send, mode !== 'idle' && styles.sendOn, pressed && styles.pressed],
       children: <>

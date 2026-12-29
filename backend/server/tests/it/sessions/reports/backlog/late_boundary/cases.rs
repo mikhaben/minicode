@@ -586,6 +586,11 @@ async fn late_started_lifts_only_auto_created_uncertainty_pause() {
             assert_eq!(kept.session.queue_status, Some(QueueStatus::Paused));
             assert_eq!(kept.session.queue_pause, Some(QueuePause::Stopped));
             assert_eq!(kept.session.queued_messages[0].text, "Second");
+            assert!(
+                system_error_texts(&kept).is_empty(),
+                "{:?}",
+                system_error_texts(&kept)
+            );
         } else {
             let drained = engine
                 .until(&id, "auto pause lifted and q2 drained", |value| {
@@ -601,6 +606,11 @@ async fn late_started_lifts_only_auto_created_uncertainty_pause() {
                 .await;
             assert!(drained.session.uncertain_queue_ids.is_empty());
             assert_eq!(drained.session.queue_pause, None);
+            assert!(
+                system_error_texts(&drained).is_empty(),
+                "{:?}",
+                system_error_texts(&drained)
+            );
         }
         engine.stop().await;
     }
@@ -681,6 +691,7 @@ async fn terminal_lifecycle_marks_only_named_delivery_uncertain() {
         })
         .await;
     assert_eq!(consumed_second.session.uncertain_queue_ids, ["q1"]);
+    assert_eq!(system_error_texts(&consumed_second).len(), 1);
     assert_eq!(
         consumed_second.session.queue_status,
         Some(QueueStatus::Paused)
