@@ -3893,6 +3893,7 @@ export type Job = {
   "detached"?: boolean;
   "stopRequested"?: (JobStopBy | null);
   "logBytes"?: number;
+  "filesCount"?: number;
   "files"?: (JobFileEntry)[];
   "createdAt": number;
   "queuedAt"?: (number | null);
@@ -3980,6 +3981,7 @@ export type JobGetParams = {
 
 export type JobGetResult = {
   "job": Job;
+  "filesDir"?: (string | null);
 };
 
 export type JobFollowParams = {
@@ -4135,6 +4137,7 @@ export type JobFilesListParams = {
 
 export type JobFilesListResult = {
   "files": (JobFileEntry)[];
+  "filesDir"?: (string | null);
 };
 
 export type JobFilesGetParams = {
@@ -4150,7 +4153,6 @@ export type JobFilesGetResult = {
   "bytesBase64": string;
   "eof": boolean;
   "size": number;
-  "sha256": string;
 };
 
 export type JobProjectGetParams = {
@@ -4167,6 +4169,8 @@ export type JobProjectSetParams = {
 export type JobProjectResult = {
   "projectId": string;
   "machines": (string)[];
+  "workspaceKey"?: (string | null);
+  "localFilesDir"?: (string | null);
 };
 
 export type JobsBatteryPolicy = {

@@ -116,19 +116,6 @@ pub async fn snapshot(
         .to_owned();
 
     check_submodules(git, &repo_root).await?;
-    let changed_paths = list_changed_paths(git, &repo_root).await?;
-    check_secret_paths(&changed_paths)?;
-    check_lfs_pointers(git, &repo_root, &changed_paths).await?;
-
-    if changed_paths.is_empty() {
-        return Ok(Snapshot {
-            commit: head,
-            tree: head_tree,
-            dirty: false,
-            relative_cwd,
-            repo_root,
-        });
-    }
 
     let index_raw = git
         .checked(
@@ -174,6 +161,10 @@ pub async fn snapshot(
         .map_err(git_failed)?
         .trim()
         .to_owned();
+
+    let added_or_modified = diff_tree_non_deleted(git, &repo_root, &head, &tree).await?;
+    check_secret_paths(&added_or_modified)?;
+    check_lfs_pointers(git, &repo_root, &tree, &added_or_modified).await?;
 
     if tree == head_tree {
         return Ok(Snapshot {
@@ -250,48 +241,41 @@ pub async fn snapshot(
     })
 }
 
-pub async fn bundle(
+pub async fn bundle_commit(
     git: &GitRunner,
-    snap: &Snapshot,
-    job_id: &str,
+    repo_root: &Path,
+    commit: &str,
+    ref_name: &str,
     have: &[String],
-    out_dir: &Path,
+    out_path: &Path,
 ) -> Result<Option<BundleFile>, BackendError> {
-    if have.iter().any(|sha| sha == &snap.commit) {
+    if have.iter().any(|sha| sha == commit) {
         return Ok(None);
     }
-    let valid_have = filter_known_commits(git, &snap.repo_root, have).await?;
-    let ref_name = job_ref_name(job_id);
-    git.checked(
-        &snap.repo_root,
-        &["update-ref", &ref_name, &snap.commit],
-        git.options(),
-    )
-    .await
-    .map_err(git_failed)?;
+    let valid_have = filter_known_commits(git, repo_root, have).await?;
+    git.checked(repo_root, &["update-ref", ref_name, commit], git.options())
+        .await
+        .map_err(git_failed)?;
 
-    fs::create_dir_all(out_dir).map_err(io_failed)?;
-    let bundle_path = out_dir.join(format!("{job_id}.bundle"));
-    let bundle_arg = bundle_path.to_string_lossy().into_owned();
-    let mut args: Vec<&str> = vec!["bundle", "create", &bundle_arg, &ref_name];
+    if let Some(parent) = out_path.parent() {
+        fs::create_dir_all(parent).map_err(io_failed)?;
+    }
+    let bundle_arg = out_path.to_string_lossy().into_owned();
+    let mut args: Vec<&str> = vec!["bundle", "create", &bundle_arg, ref_name];
     if !valid_have.is_empty() {
         args.push("--not");
         for sha in &valid_have {
             args.push(sha.as_str());
         }
     }
-    let result = git.output(&snap.repo_root, &args, git.options()).await;
+    let result = git.output(repo_root, &args, git.options()).await;
     let _ = git
-        .output(
-            &snap.repo_root,
-            &["update-ref", "-d", &ref_name],
-            git.options(),
-        )
+        .output(repo_root, &["update-ref", "-d", ref_name], git.options())
         .await;
 
     let output = result.map_err(|error| git_failed(GitError::Command(error)))?;
     if output.code != Some(0) {
-        let _ = fs::remove_file(&bundle_path);
+        let _ = fs::remove_file(out_path);
         let stderr = output.stderr.trim();
         if stderr.contains("Refusing to create empty bundle") {
             return Ok(None);
@@ -307,10 +291,10 @@ pub async fn bundle(
         .with_reason("git_bundle_failed"));
     }
 
-    let meta = fs::metadata(&bundle_path).map_err(io_failed)?;
+    let meta = fs::metadata(out_path).map_err(io_failed)?;
     let bytes = meta.len();
     if bytes > JOB_BUNDLE_BYTES {
-        let _ = fs::remove_file(&bundle_path);
+        let _ = fs::remove_file(out_path);
         return Err(BackendError::limit(
             LimitExceeded {
                 name: "job_bundle_bytes",
@@ -320,12 +304,32 @@ pub async fn bundle(
             "snapshot bundle is too large:",
         ));
     }
-    let sha256 = sha256_file(&bundle_path)?;
+    let sha256 = sha256_file(out_path)?;
     Ok(Some(BundleFile {
-        path: bundle_path,
+        path: out_path.to_path_buf(),
         bytes,
         sha256,
     }))
+}
+
+pub async fn bundle(
+    git: &GitRunner,
+    snap: &Snapshot,
+    job_id: &str,
+    have: &[String],
+    out_dir: &Path,
+) -> Result<Option<BundleFile>, BackendError> {
+    let ref_name = job_ref_name(job_id);
+    let out_path = out_dir.join(format!("{job_id}.bundle"));
+    bundle_commit(
+        git,
+        &snap.repo_root,
+        &snap.commit,
+        &ref_name,
+        have,
+        &out_path,
+    )
+    .await
 }
 
 pub async fn cleanup_stale_job_refs(git: &GitRunner, repo_root: &Path) {
@@ -413,14 +417,24 @@ async fn check_submodules(git: &GitRunner, repo_root: &Path) -> Result<(), Backe
     Ok(())
 }
 
-async fn list_changed_paths(
+async fn diff_tree_non_deleted(
     git: &GitRunner,
     repo_root: &Path,
+    head: &str,
+    tree: &str,
 ) -> Result<Vec<String>, BackendError> {
     let output = git
         .output(
             repo_root,
-            &["status", "--porcelain=v1", "-z", "-uall"],
+            &[
+                "diff-tree",
+                "-r",
+                "--no-commit-id",
+                "--name-status",
+                "-z",
+                head,
+                tree,
+            ],
             git.options(),
         )
         .await
@@ -428,28 +442,34 @@ async fn list_changed_paths(
     if output.code != Some(0) {
         return Err(BackendError::new(
             ErrorCode::Internal,
-            format!("git status failed: {}", output.stderr.trim()),
+            format!("git diff-tree failed: {}", output.stderr.trim()),
         ));
     }
     let mut paths = Vec::new();
-    let mut entries = output.stdout.split(|byte| *byte == 0).peekable();
-    while let Some(raw) = entries.next() {
-        if raw.len() < 4 {
+    let mut parts = output.stdout.split(|byte| *byte == 0);
+    while let Some(status_bytes) = parts.next() {
+        if status_bytes.is_empty() {
             continue;
         }
-        let x = raw[0] as char;
-        let y = raw[1] as char;
-        let path = String::from_utf8_lossy(&raw[3..]).into_owned();
-        if !path.is_empty() {
-            paths.push(path);
-        }
-        if matches!(x, 'R' | 'C') || matches!(y, 'R' | 'C') {
-            if let Some(orig) = entries.next() {
-                let orig_path = String::from_utf8_lossy(orig).into_owned();
-                if !orig_path.is_empty() {
-                    paths.push(orig_path);
+        let status = String::from_utf8_lossy(status_bytes);
+        let Some(path_bytes) = parts.next() else {
+            break;
+        };
+        if status.starts_with('R') || status.starts_with('C') {
+            if let Some(dest_bytes) = parts.next() {
+                let dest = String::from_utf8_lossy(dest_bytes).into_owned();
+                if !dest.is_empty() {
+                    paths.push(dest);
                 }
             }
+            continue;
+        }
+        if status.starts_with('D') {
+            continue;
+        }
+        let path = String::from_utf8_lossy(path_bytes).into_owned();
+        if !path.is_empty() {
+            paths.push(path);
         }
     }
     Ok(paths)
@@ -479,12 +499,17 @@ fn check_secret_paths(paths: &[String]) -> Result<(), BackendError> {
 async fn check_lfs_pointers(
     git: &GitRunner,
     repo_root: &Path,
+    tree: &str,
     changed_paths: &[String],
 ) -> Result<(), BackendError> {
     let mut lfs_files = Vec::new();
     if repo_root.join(".gitattributes").is_file() {
         let tracked = git
-            .checked(repo_root, &["ls-files"], git.options())
+            .checked(
+                repo_root,
+                &["ls-tree", "-r", "--name-only", tree],
+                git.options(),
+            )
             .await
             .map_err(git_failed)?;
         if !tracked.trim().is_empty() {
@@ -505,8 +530,15 @@ async fn check_lfs_pointers(
         }
     }
     for rel in changed_paths {
-        let full = repo_root.join(rel);
-        if is_lfs_pointer_file(&full) && !lfs_files.iter().any(|existing| existing == rel) {
+        let spec = format!("{tree}:{rel}");
+        if let Ok(out) = git
+            .output(repo_root, &["cat-file", "blob", &spec], git.options())
+            .await
+            && out.code == Some(0)
+            && out.stdout.len() <= 1024
+            && out.stdout.starts_with(LFS_HEADER)
+            && !lfs_files.iter().any(|existing| existing == rel)
+        {
             lfs_files.push(rel.clone());
         }
     }
@@ -522,23 +554,6 @@ async fn check_lfs_pointers(
         .with_reason("git_lfs_unsupported"));
     }
     Ok(())
-}
-
-fn is_lfs_pointer_file(path: &Path) -> bool {
-    let Ok(meta) = fs::symlink_metadata(path) else {
-        return false;
-    };
-    if !meta.is_file() || meta.len() > 1024 {
-        return false;
-    }
-    let Ok(mut file) = File::open(path) else {
-        return false;
-    };
-    let mut buf = [0_u8; 64];
-    let Ok(read) = file.read(&mut buf) else {
-        return false;
-    };
-    buf[..read].starts_with(LFS_HEADER)
 }
 
 pub fn sha256_file(path: &Path) -> Result<String, BackendError> {

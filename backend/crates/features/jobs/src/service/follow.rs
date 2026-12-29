@@ -1,11 +1,12 @@
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use async_trait::async_trait;
 use minicode_kernel::LimitExceeded;
 use minicode_kernel::error::{BackendError, ErrorCode};
 use minicode_protocol::jobs::{
-    JobFollowEvent, JobFollowParams, JobRole, JobStatus, JobStopBy, JobSubmitParams,
-    JobsActiveState, JobsFollowTopic,
+    Job, JobFollowEvent, JobFollowParams, JobRole, JobStatus, JobStopBy, JobSubmitParams,
+    JobsActiveState, JobsFollowTopic, JobsListParams, JobsListResult,
 };
 use minicode_protocol::{AppId, EndReason};
 use minicode_runtime::{
@@ -392,10 +393,10 @@ pub(super) fn build_active_state(
         let pos = queue_position_of(all, &job.id);
         match job.state.status() {
             JobStatus::Preparing | JobStatus::Starting | JobStatus::Running => {
-                running.push(job.to_wire(None));
+                running.push(job.to_wire_summary(None));
             }
-            JobStatus::Queued => queued.push(job.to_wire(pos)),
-            JobStatus::Ended => recent.push(job.to_wire(None)),
+            JobStatus::Queued => queued.push(job.to_wire_summary(pos)),
+            JobStatus::Ended => recent.push(job.to_wire_summary(None)),
             JobStatus::Unknown => {}
         }
     }
@@ -441,10 +442,9 @@ pub(crate) fn queue_position_of(all: &[JobRecord], job_id: &str) -> Option<u32> 
         .map(|index| (index + 1) as u32)
 }
 
-pub(super) fn validate_submit(params: &JobSubmitParams) -> Result<(), BackendError> {
-    let id_ok = (1..=JOB_ID_MAX_CHARS).contains(&params.job_id.len())
-        && params
-            .job_id
+pub(crate) fn validate_job_id(job_id: &str) -> Result<(), BackendError> {
+    let id_ok = (1..=JOB_ID_MAX_CHARS).contains(&job_id.len())
+        && job_id
             .bytes()
             .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_');
     if !id_ok {
@@ -454,6 +454,11 @@ pub(super) fn validate_submit(params: &JobSubmitParams) -> Result<(), BackendErr
         )
         .with_reason("job_id_invalid"));
     }
+    Ok(())
+}
+
+pub(super) fn validate_submit(params: &JobSubmitParams) -> Result<(), BackendError> {
+    validate_job_id(&params.job_id)?;
     if params.cwd.trim().is_empty() {
         return Err(BackendError::new(
             ErrorCode::BadRequest,
@@ -531,4 +536,112 @@ pub(super) fn detect_default_slots() -> u32 {
 
 pub(super) fn not_found(job_id: &str) -> BackendError {
     BackendError::new(ErrorCode::NotFound, format!("job {job_id} was not found"))
+}
+
+impl JobsService {
+    pub async fn get(
+        &self,
+        ctx: &CallContext,
+        job_id: &str,
+        app: Option<&AppId>,
+    ) -> Result<Job, BackendError> {
+        let caller = self.resolve_caller(ctx, app)?;
+        let job = self.require_visible_job(&caller, job_id).await?;
+        let all = self.store.list_all().await?;
+        let pos = queue_position_of(&all, &job.id);
+        Ok(job.to_wire(pos))
+    }
+
+    pub async fn list(
+        &self,
+        ctx: &CallContext,
+        params: JobsListParams,
+    ) -> Result<JobsListResult, BackendError> {
+        let caller = self.resolve_caller(ctx, params.app.as_ref())?;
+        let allowed_sessions = match &caller {
+            Caller::Agent { session_id, .. } => {
+                let mut set = BTreeSet::new();
+                set.insert(session_id.clone());
+                set.extend(self.ports.sessions.descendants(session_id).await?);
+                Some(set)
+            }
+            Caller::Client { .. } => None,
+        };
+        let all = self.store.list_all().await?;
+        let app = caller.app();
+        let include_ended = params.include_ended.unwrap_or(true);
+        let limit = params.limit.map(|value| value as usize);
+        let mut other_apps_running = 0_u32;
+        let mut other_apps_queued = 0_u32;
+        let mut other_running = 0_u32;
+        let mut other_queued = 0_u32;
+        let mut visible = Vec::new();
+        for job in &all {
+            let local_queue = job.role != JobRole::Origin;
+            if job.app != app {
+                if local_queue {
+                    if job.state.status().holds_slot() {
+                        other_apps_running += 1;
+                        other_running += 1;
+                    } else if job.state.status() == JobStatus::Queued {
+                        other_apps_queued += 1;
+                        other_queued += 1;
+                    }
+                }
+                continue;
+            }
+            if let Some(allowed) = &allowed_sessions
+                && !job
+                    .session_id
+                    .as_ref()
+                    .is_some_and(|sid| allowed.contains(sid))
+            {
+                if local_queue {
+                    if job.state.status().holds_slot() {
+                        other_running += 1;
+                    } else if job.state.status() == JobStatus::Queued {
+                        other_queued += 1;
+                    }
+                }
+                continue;
+            }
+            if let Some(filter_session) = &params.session_id
+                && job.session_id.as_deref() != Some(filter_session.as_str())
+            {
+                continue;
+            }
+            if !include_ended && job.state.status() == JobStatus::Ended {
+                continue;
+            }
+            let pos = queue_position_of(&all, &job.id);
+            visible.push(job.to_wire_summary(pos));
+        }
+        visible.sort_by(|a, b| {
+            let a_active = a.status.is_active();
+            let b_active = b.status.is_active();
+            b_active.cmp(&a_active).then_with(|| {
+                if a_active {
+                    a.seq.cmp(&b.seq)
+                } else {
+                    b.ended_at.cmp(&a.ended_at).then_with(|| b.seq.cmp(&a.seq))
+                }
+            })
+        });
+        if let Some(limit) = limit {
+            visible.truncate(limit);
+        }
+        let live = self.live.lock().await;
+        let slots = live.effective_slots();
+        Ok(JobsListResult {
+            jobs: visible,
+            slots,
+            paused: slots == 0,
+            battery_blocked: live.battery_blocked.clone(),
+            update_reserved: live.update_reserved,
+            other_running,
+            other_queued,
+            other_apps_running,
+            other_apps_queued,
+        })
+    }
 }

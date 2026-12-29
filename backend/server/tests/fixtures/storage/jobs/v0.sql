@@ -23,6 +23,7 @@ CREATE TABLE jobs (
     owner_started_at       TEXT,
     process_pid            INTEGER,
     process_started_at     TEXT,
+    runner_slot            INTEGER,
     detached               INTEGER NOT NULL DEFAULT 0,
     stop_requested         TEXT,
     transfer_manifest_json TEXT,

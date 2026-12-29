@@ -376,6 +376,46 @@ pub fn kill_if_same(identity: &ProcessIdentity) -> Result<bool, ProcessError> {
     unix::kill_if_same(identity)
 }
 
+pub fn is_group_alive(identity: &ProcessIdentity) -> io::Result<bool> {
+    match unix::started_at(identity.pid)? {
+        Some(started) if started == identity.started_at => Ok(true),
+        Some(_) => Ok(false),
+        None => {
+            if identity.pgid <= 1 {
+                return Ok(false);
+            }
+            Ok(!crate::group_members(identity.pgid)?.is_empty())
+        }
+    }
+}
+
+pub fn kill_group_if_same(identity: &ProcessIdentity) -> Result<bool, ProcessError> {
+    if unix::kill_if_same(identity)? {
+        return Ok(true);
+    }
+    if identity.pgid <= 1 {
+        return Ok(false);
+    }
+    let leader_present = unix::started_at(identity.pid)
+        .map_err(|source| ProcessError::Os {
+            what: "process identity",
+            source,
+        })?
+        .is_some();
+    if leader_present {
+        return Ok(false);
+    }
+    let members = crate::group_members(identity.pgid).map_err(|source| ProcessError::Os {
+        what: "process group",
+        source,
+    })?;
+    if members.is_empty() {
+        return Ok(false);
+    }
+    crate::send_group(identity.pgid, crate::SIGKILL);
+    Ok(true)
+}
+
 pub fn started_at(pid: u32) -> Option<String> {
     try_started_at(pid).ok().flatten()
 }

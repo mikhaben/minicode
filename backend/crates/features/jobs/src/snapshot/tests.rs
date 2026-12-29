@@ -198,4 +198,9 @@ async fn snapshot_refuses_staged_env_non_git_and_no_commits() {
     let err = snapshot(&git, &repo, "j3").await.unwrap_err();
     assert_eq!(err.reason.as_deref(), Some("secret_file_refused"));
     assert!(err.message.contains(".env"), "{}", err.message);
+
+    run_git(&repo, &["commit", "-q", "-m", "commit env"]);
+    fs::remove_file(repo.join(".env")).unwrap();
+    let deleted_snap = snapshot(&git, &repo, "j4").await.unwrap();
+    assert!(deleted_snap.dirty);
 }

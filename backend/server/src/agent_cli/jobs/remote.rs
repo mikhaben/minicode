@@ -1,9 +1,10 @@
 use std::io::{self, Write};
+use std::path::PathBuf;
 use std::time::Duration;
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as BASE64;
-use minicode_client::{Client, Step};
+use minicode_client::{CallError, Client, Step};
 use minicode_protocol::jobs::{
     JobFollowEvent, JobFollowParams, JobGetParams, JobLogParams, JobOutcome, JobStopBy,
     JobsFollowTopic, JobsGet, JobsLogTopic,
@@ -12,7 +13,9 @@ use serde_json::json;
 use tokio::signal::unix::Signal;
 
 use super::connect::{ConnectionTarget, connect_until, withdraw_job};
-use super::{EXIT_DAEMON, EXIT_TEMPFAIL, EXIT_TIMEOUT, recv_opt};
+use super::{EXIT_DAEMON, EXIT_TEMPFAIL, EXIT_TIMEOUT, RETRY_START, recv_opt, sleep_until_opt};
+
+const REMOTE_STOP_WAIT: Duration = Duration::from_secs(10);
 
 #[allow(
     clippy::too_many_arguments,
@@ -43,6 +46,9 @@ pub(super) async fn follow_remote_job(
     }
 
     let mut log_offset = 0_u64;
+    let mut stop_signal: Option<i32> = None;
+    let mut stop_deadline: Option<tokio::time::Instant> = None;
+
     let outcome = loop {
         let follow_res = client
             .subscribe::<JobsFollowTopic>(JobFollowParams {
@@ -59,7 +65,12 @@ pub(super) async fn follow_remote_job(
             .await;
         let (mut follow_sub, mut log_sub) = match (follow_res, log_res) {
             (Ok(follow), Ok(log)) => (follow, log),
+            (Err(CallError::Server(error)), _) | (_, Err(CallError::Server(error))) => {
+                let _ = writeln!(io::stderr(), "minicode: {}", error.message);
+                return EXIT_DAEMON;
+            }
             _ => {
+                tokio::time::sleep(RETRY_START).await;
                 client =
                     match connect_until(target, None, EXIT_DAEMON, sigterm, sigint, sighup).await {
                         Ok(conn) => conn,
@@ -118,13 +129,39 @@ pub(super) async fn follow_remote_job(
                     _ => {}
                 },
                 _ = sigterm.recv() => {
-                    withdraw_job(&client, job_id, JobStopBy::User).await;
+                    if stop_signal.is_some() {
+                        let _ = writeln!(io::stderr(), "minicode: stop stored; exiting");
+                        return 128 + libc::SIGTERM as u8;
+                    }
+                    stop_signal = Some(libc::SIGTERM);
+                    stop_deadline = Some(tokio::time::Instant::now() + REMOTE_STOP_WAIT);
+                    withdraw_job(&client, job_id, None).await;
                 }
                 _ = sigint.recv() => {
-                    withdraw_job(&client, job_id, JobStopBy::User).await;
+                    if stop_signal.is_some() {
+                        let _ = writeln!(io::stderr(), "minicode: stop stored; exiting");
+                        return 128 + libc::SIGINT as u8;
+                    }
+                    stop_signal = Some(libc::SIGINT);
+                    stop_deadline = Some(tokio::time::Instant::now() + REMOTE_STOP_WAIT);
+                    withdraw_job(&client, job_id, None).await;
                 }
                 _ = recv_opt(sighup) => {
-                    withdraw_job(&client, job_id, JobStopBy::User).await;
+                    if stop_signal.is_some() {
+                        let _ = writeln!(io::stderr(), "minicode: stop stored; exiting");
+                        return 128 + libc::SIGHUP as u8;
+                    }
+                    stop_signal = Some(libc::SIGHUP);
+                    stop_deadline = Some(tokio::time::Instant::now() + REMOTE_STOP_WAIT);
+                    withdraw_job(&client, job_id, None).await;
+                }
+                _ = sleep_until_opt(stop_deadline) => {
+                    let sig = stop_signal.unwrap_or(libc::SIGTERM);
+                    let _ = writeln!(
+                        io::stderr(),
+                        "minicode: stop stored; remote machine did not finish within 10s, exiting"
+                    );
+                    return 128 + sig as u8;
                 }
             }
         }
@@ -149,10 +186,7 @@ pub(super) async fn follow_remote_job(
         .await
         && !result.job.files.is_empty()
     {
-        let base = target
-            .socket
-            .parent()
-            .map(|dir| dir.join("jobs").join("files").join(job_id));
+        let base = result.files_dir.map(PathBuf::from);
         for file in &result.job.files {
             if let Some(dir) = &base {
                 let _ = writeln!(
@@ -166,10 +200,10 @@ pub(super) async fn follow_remote_job(
         }
     }
 
-    outcome_exit_code(&outcome)
+    outcome_exit_code(&outcome, stop_signal)
 }
 
-fn outcome_exit_code(outcome: &JobOutcome) -> u8 {
+fn outcome_exit_code(outcome: &JobOutcome, stop_signal: Option<i32>) -> u8 {
     match outcome {
         JobOutcome::Exited { code } => u8::try_from(*code).unwrap_or(1),
         JobOutcome::Signaled { signal } => u8::try_from(128 + *signal).unwrap_or(128),
@@ -179,7 +213,10 @@ fn outcome_exit_code(outcome: &JobOutcome) -> u8 {
         JobOutcome::Stopped {
             by: JobStopBy::Battery | JobStopBy::MaxWait,
         } => EXIT_TEMPFAIL,
-        JobOutcome::Stopped { .. } => 128 + libc::SIGTERM as u8,
+        JobOutcome::Stopped { .. } => {
+            let sig = stop_signal.unwrap_or(libc::SIGTERM);
+            u8::try_from(128 + sig).unwrap_or(128 + libc::SIGTERM as u8)
+        }
         JobOutcome::NotStarted { message } => {
             let _ = writeln!(
                 io::stderr(),

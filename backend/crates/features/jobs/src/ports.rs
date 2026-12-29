@@ -29,6 +29,14 @@ pub trait SessionAccess: Send + Sync {
         app: AppId,
         session_id: &'a str,
     ) -> BoxFuture<'a, Result<bool, BackendError>>;
+
+    fn is_remote_child<'a>(
+        &'a self,
+        _app: AppId,
+        _session_id: &'a str,
+    ) -> BoxFuture<'a, Result<bool, BackendError>> {
+        async { Ok(false) }.boxed()
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -148,6 +156,10 @@ pub trait AwakeKeeper: Send + Sync {
 
 pub trait ProcessInspector: Send + Sync {
     fn is_alive(&self, pid: u32, started_at: &str) -> io::Result<bool>;
+
+    fn is_group_alive(&self, pid: u32, started_at: &str) -> io::Result<bool> {
+        self.is_alive(pid, started_at)
+    }
 }
 
 pub struct SystemProcessInspector;
@@ -156,6 +168,15 @@ impl ProcessInspector for SystemProcessInspector {
     fn is_alive(&self, pid: u32, started_at: &str) -> io::Result<bool> {
         Ok(minicode_platform::process::try_started_at(pid)?
             .is_some_and(|current| current == started_at))
+    }
+
+    fn is_group_alive(&self, pid: u32, started_at: &str) -> io::Result<bool> {
+        let identity = minicode_kernel::ProcessIdentity {
+            pid,
+            pgid: pid,
+            started_at: started_at.to_owned(),
+        };
+        minicode_platform::process::is_group_alive(&identity)
     }
 }
 

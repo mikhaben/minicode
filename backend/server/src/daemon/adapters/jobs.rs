@@ -87,6 +87,25 @@ impl SessionAccess for DaemonSessionAccess {
         }
         .boxed()
     }
+
+    fn is_remote_child<'a>(
+        &'a self,
+        app: AppId,
+        session_id: &'a str,
+    ) -> BoxFuture<'a, Result<bool, BackendError>> {
+        let id = SessionId(session_id.to_owned());
+        async move {
+            let Some(session) = self.sessions.session(app, &id).await? else {
+                return Ok(false);
+            };
+            Ok(session
+                .attributes
+                .get("module:remote-agents")
+                .and_then(|attrs| attrs.get("remote_child"))
+                == Some(&minicode_protocol::sessions::AttrValue::Bool(true)))
+        }
+        .boxed()
+    }
 }
 
 pub(crate) struct DaemonProjects {
@@ -307,41 +326,60 @@ async fn watch_remote_jobs_link(
     let env_id = link.environment_id.clone();
     let name = link.name.clone();
     let incarnation = link.incarnation;
-    let mut sub = match link
-        .client
-        .subscribe_raw(RawSubscribe {
-            topic: JobsActiveTopic::NAME.to_owned(),
-            params: json!({ "app": AppId::MINICODE }),
-            cursor: None,
-            env: None,
-        })
-        .await
-    {
-        Ok(sub) => sub,
-        Err(_) => return,
-    };
-    loop {
-        tokio::select! {
+    let mut backoff = std::time::Duration::from_secs(1);
+    while !stop.is_cancelled() {
+        let mut sub = match tokio::select! {
             () = stop.cancelled() => break,
-            step = sub.next() => match step {
-                Some(RawStep::Snapshot { data, .. } | RawStep::Event { data, .. }) => {
-                    if let Ok(state) = serde_json::from_value::<JobsActiveState>(data) {
-                        cache
-                            .lock()
-                            .unwrap_or_else(PoisonError::into_inner)
-                            .insert(
-                                env_id.clone(),
-                                CachedRemoteJobs {
-                                    name: name.clone(),
-                                    incarnation,
-                                    state,
-                                },
-                            );
-                    }
-                }
-                Some(RawStep::End { .. } | RawStep::Error { .. }) | None => break,
-                _ => {}
+            res = link.client.subscribe_raw(RawSubscribe {
+                topic: JobsActiveTopic::NAME.to_owned(),
+                params: json!({ "app": AppId::MINICODE }),
+                cursor: None,
+                env: None,
+            }) => res,
+        } {
+            Ok(sub) => {
+                backoff = std::time::Duration::from_secs(1);
+                sub
             }
+            Err(_) => {
+                tokio::select! {
+                    () = stop.cancelled() => break,
+                    _ = tokio::time::sleep(backoff) => {}
+                }
+                backoff = (backoff * 2).min(std::time::Duration::from_secs(10));
+                continue;
+            }
+        };
+        loop {
+            tokio::select! {
+                () = stop.cancelled() => break,
+                step = sub.next() => match step {
+                    Some(RawStep::Snapshot { data, .. } | RawStep::Event { data, .. }) => {
+                        if let Ok(state) = serde_json::from_value::<JobsActiveState>(data) {
+                            cache
+                                .lock()
+                                .unwrap_or_else(PoisonError::into_inner)
+                                .insert(
+                                    env_id.clone(),
+                                    CachedRemoteJobs {
+                                        name: name.clone(),
+                                        incarnation,
+                                        state,
+                                    },
+                                );
+                        }
+                    }
+                    Some(RawStep::End { .. } | RawStep::Error { .. }) | None => break,
+                    _ => {}
+                }
+            }
+        }
+        if !stop.is_cancelled() {
+            tokio::select! {
+                () = stop.cancelled() => break,
+                _ = tokio::time::sleep(backoff) => {}
+            }
+            backoff = (backoff * 2).min(std::time::Duration::from_secs(10));
         }
     }
     let mut map = cache.lock().unwrap_or_else(PoisonError::into_inner);
@@ -696,14 +734,7 @@ impl ResultDelivery for DaemonResultDelivery {
             };
             match self.sessions.command(SessionsQueue::NAME, params, sent).await {
                 Ok(_) => Ok(()),
-                Err(error)
-                    if matches!(
-                        error.code,
-                        ErrorCode::NotFound | ErrorCode::Conflict | ErrorCode::Forbidden
-                    ) =>
-                {
-                    Ok(())
-                }
+                Err(error) if error.code == ErrorCode::NotFound => Ok(()),
                 Err(error) => Err(error),
             }
         }

@@ -41,6 +41,7 @@ fn new_local(id: &str, now: i64, fingerprint: &str) -> NewJob {
         rel_dir: None,
         title: "cargo test".to_owned(),
         command: None,
+        transfer_manifest: None,
         locks: vec![],
         timeout_ms: None,
         max_wait_ms: None,
@@ -89,7 +90,7 @@ async fn retention_keeps_200_ended_per_machine_plus_active_and_unacknowledged() 
             .insert_or_match(new_local(&id, index as i64, &id))
             .await
             .unwrap();
-        store
+        let (_, _, _pruned) = store
             .mark_ended(&id, JobOutcome::Exited { code: 0 }, (index + 1) as i64)
             .await
             .unwrap();

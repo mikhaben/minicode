@@ -61,6 +61,10 @@ impl WorkspaceManager {
         self.jobs_dir.join("logs").join(job_id)
     }
 
+    pub fn tmp_dir(&self, job_id: &str) -> PathBuf {
+        self.jobs_dir.join("tmp").join(job_id)
+    }
+
     pub fn validate_key(workspace_key: &str) -> Result<(), BackendError> {
         let ok = !workspace_key.is_empty()
             && workspace_key.len() <= 64
@@ -87,6 +91,10 @@ impl WorkspaceManager {
     async fn ensure_mirror(&self, workspace_key: &str) -> Result<PathBuf, BackendError> {
         Self::validate_key(workspace_key)?;
         let mirror = self.mirror_dir(workspace_key);
+        let valid_repo = mirror.join("HEAD").is_file() && mirror.join("objects").is_dir();
+        if mirror.exists() && !valid_repo {
+            let _ = fs::remove_dir_all(&mirror);
+        }
         if !mirror.exists() {
             fs::create_dir_all(&mirror).map_err(io_failed)?;
             self.git
@@ -290,17 +298,48 @@ impl WorkspaceManager {
         let _guard = lock.lock().await;
         let mirror = self.ensure_mirror(workspace_key).await?;
         let ws = self.workspace_dir(workspace_key, slot);
+        let prepared = self
+            .prepare_workspace_once(&mirror, &ws, workspace_key, commit, fresh, include_archives)
+            .await;
+        match prepared {
+            Ok(path) => Ok(path),
+            Err(first_err) => {
+                let ws_rm = ws.clone();
+                let _ = tokio::task::spawn_blocking(move || fs::remove_dir_all(ws_rm)).await;
+                self.prepare_workspace_once(
+                    &mirror,
+                    &ws,
+                    workspace_key,
+                    commit,
+                    fresh,
+                    include_archives,
+                )
+                .await
+                .map_err(|_| first_err)
+            }
+        }
+    }
+
+    async fn prepare_workspace_once(
+        &self,
+        mirror: &Path,
+        ws: &Path,
+        workspace_key: &str,
+        commit: &str,
+        fresh: bool,
+        include_archives: &[(String, PathBuf)],
+    ) -> Result<PathBuf, BackendError> {
         if !ws.join(".git").exists() {
-            fs::create_dir_all(&ws).map_err(io_failed)?;
+            fs::create_dir_all(ws).map_err(io_failed)?;
             self.git
-                .checked(&ws, &["init", "-q"], self.git.options())
+                .checked(ws, &["init", "-q"], self.git.options())
                 .await
                 .map_err(git_failed)?;
         }
         let mirror_arg = mirror.to_string_lossy().into_owned();
         self.git
             .checked(
-                &ws,
+                ws,
                 &["fetch", "-q", "--force", &mirror_arg, commit],
                 self.git.options(),
             )
@@ -308,7 +347,7 @@ impl WorkspaceManager {
             .map_err(git_failed)?;
         self.git
             .checked(
-                &ws,
+                ws,
                 &["checkout", "--force", "--detach", commit],
                 self.git.options(),
             )
@@ -316,26 +355,38 @@ impl WorkspaceManager {
             .map_err(git_failed)?;
         let clean_flag = if fresh { "-ffdx" } else { "-fd" };
         self.git
-            .checked(&ws, &["clean", clean_flag], self.git.options())
+            .checked(ws, &["clean", clean_flag], self.git.options())
             .await
             .map_err(git_failed)?;
 
-        let includes_root = ws.join(INCLUDES_DIR_NAME);
-        if includes_root.exists() {
-            let _ = fs::remove_dir_all(&includes_root);
-        }
-        for (name, archive_path) in include_archives {
-            let target = includes_root.join(name);
-            fs::create_dir_all(&target).map_err(io_failed)?;
-            extract_tar_safely(archive_path, &target)?;
-        }
-
+        let ws_owned = ws.to_path_buf();
         let local_files = self.local_files_dir(workspace_key);
-        if local_files.is_dir() {
-            copy_dir_contents(&local_files, &ws)?;
-        }
-        touch_marker(&ws);
-        Ok(ws)
+        let archives = include_archives.to_vec();
+        tokio::task::spawn_blocking(move || -> Result<(), BackendError> {
+            ensure_exclude_entry(&ws_owned, &format!("{INCLUDES_DIR_NAME}/"))?;
+            let includes_root = ws_owned.join(INCLUDES_DIR_NAME);
+            if includes_root.exists() {
+                let _ = fs::remove_dir_all(&includes_root);
+            }
+            for (name, archive_path) in &archives {
+                let target = includes_root.join(name);
+                fs::create_dir_all(&target).map_err(io_failed)?;
+                extract_tar_safely(archive_path, &target)?;
+            }
+            if local_files.is_dir() {
+                copy_dir_contents(&local_files, &ws_owned)?;
+            }
+            touch_marker(&ws_owned);
+            Ok(())
+        })
+        .await
+        .map_err(|error| {
+            BackendError::new(
+                ErrorCode::Internal,
+                format!("workspace setup task failed: {error}"),
+            )
+        })??;
+        Ok(ws.to_path_buf())
     }
 
     pub fn ensure_disk_space(
@@ -409,6 +460,23 @@ impl WorkspaceManager {
 fn touch_marker(ws: &Path) {
     let marker = ws.join(".git/minicode-last-used");
     let _ = fs::write(&marker, b"1");
+}
+
+fn ensure_exclude_entry(ws: &Path, entry: &str) -> Result<(), BackendError> {
+    let info_dir = ws.join(".git").join("info");
+    fs::create_dir_all(&info_dir).map_err(io_failed)?;
+    let exclude_path = info_dir.join("exclude");
+    let existing = fs::read_to_string(&exclude_path).unwrap_or_default();
+    if existing.lines().any(|line| line.trim() == entry) {
+        return Ok(());
+    }
+    let mut updated = existing;
+    if !updated.is_empty() && !updated.ends_with('\n') {
+        updated.push('\n');
+    }
+    updated.push_str(entry);
+    updated.push('\n');
+    fs::write(&exclude_path, updated).map_err(io_failed)
 }
 
 fn extract_tar_safely(archive_path: &Path, dest: &Path) -> Result<(), BackendError> {

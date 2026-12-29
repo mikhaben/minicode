@@ -322,11 +322,10 @@ async fn runner_enforces_bridge_only_consent_warm_workspace_fresh_corrupt_chunk_
         })
         .await
         .unwrap();
-    assert_eq!(fetched.sha256, expected_hash);
-    assert_eq!(
-        String::from_utf8_lossy(&BASE64.decode(&fetched.bytes_base64).unwrap()).trim(),
-        "artifact1"
-    );
+    let decoded = BASE64.decode(&fetched.bytes_base64).unwrap();
+    assert_eq!(hex::encode(Sha256::digest(&decoded)), expected_hash);
+    assert_eq!(String::from_utf8_lossy(&decoded).trim(), "artifact1");
+    assert!(files1.files_dir.is_some());
 
     bridge
         .call::<JobsAck>(JobAckParams {

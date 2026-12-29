@@ -1,36 +1,36 @@
 mod exec;
+mod lifecycle;
 
 use std::collections::{HashMap, HashSet};
 use std::fs::{self, OpenOptions};
 use std::io::{Seek, SeekFrom, Write};
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::Duration;
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use minicode_kernel::error::{BackendError, ErrorCode};
-use minicode_kernel::{GuardConfig, ProcessIdentity};
+use minicode_kernel::{GuardConfig, LimitExceeded};
+use minicode_platform::process::LoginEnvironment;
 use minicode_platform::process::git::GitRunner;
-use minicode_platform::process::{LoginEnvironment, kill_if_same};
 use minicode_protocol::jobs::{
-    JobAckParams, JobAckResult, JobFollowEvent, JobOutcome, JobPurpose, JobRemoteSpec, JobRole,
+    JobAckParams, JobAckResult, JobOutcome, JobPurpose, JobRemoteSpec, JobRole,
     JobSourceHaveParams, JobSourceHaveResult, JobSourcePutParams, JobSourcePutResult,
-    JobStartParams, JobStartResult, JobStopBy,
+    JobStartParams, JobStartResult, TransferPartMeta,
 };
 use minicode_protocol::{AppId, ClientKind};
 use minicode_runtime::storage::Storage;
 use minicode_runtime::{CallContext, WorkLease};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
+use tokio::sync::Mutex;
 use tokio::time::Instant;
 
 pub(crate) use self::exec::JobsLogHandler;
-use crate::files::validate_collect_patterns;
-use crate::policy::{RUNNER_REAP_GRACE, UPLOAD_IDLE_TIMEOUT};
-use crate::service::follow::queue_position_of;
+use crate::files::{validate_collect_patterns, validate_relative_path};
+use crate::policy::JOB_BUNDLE_BYTES;
+use crate::service::follow::{queue_position_of, validate_job_id};
 use crate::service::{JobsService, WORK_JOBS};
-use crate::snapshot::sha256_file;
 use crate::store::{InsertOutcome, JobState, NewJob, normalize_locks};
 use crate::workspace::WorkspaceManager;
 
@@ -84,6 +84,7 @@ pub(crate) struct UploadPartState {
     pub expected_bytes: u64,
     pub expected_sha256: String,
     pub committed_offset: u64,
+    pub hasher: Sha256,
     pub verified: bool,
 }
 
@@ -91,7 +92,6 @@ pub(crate) struct ActiveUpload {
     pub workspace_key: String,
     pub purpose: JobPurpose,
     pub commit: Option<String>,
-    pub bytes_reserved: u64,
     pub last_progress: Instant,
     pub parts: HashMap<String, UploadPartState>,
     pub lease: Option<WorkLease>,
@@ -188,16 +188,41 @@ impl JobsService {
         let app = self.require_bridge(ctx, params.app.as_ref())?;
         self.check_runner_consent(params.purpose).await?;
         let runtime = self.require_runtime()?;
+        validate_job_id(&params.job_id)?;
         WorkspaceManager::validate_key(&params.workspace_key)?;
         validate_collect_patterns(&params.collect)?;
+        if let Some(rel) = params.relative_cwd.as_deref()
+            && !rel.is_empty()
+        {
+            let _ = validate_relative_path(rel)?;
+        }
+        validate_transfer_parts(params.source.as_ref(), &params.includes)?;
         if params.command.is_empty() {
             return Err(BackendError::new(
                 ErrorCode::BadRequest,
                 "remote job command must not be empty",
             ));
         }
+
+        let mut incoming_bytes: u64 = params.source.as_ref().map_or(0, |s| s.bytes);
+        for inc in &params.includes {
+            incoming_bytes = incoming_bytes.saturating_add(inc.bytes);
+        }
+        if incoming_bytes > JOB_BUNDLE_BYTES {
+            return Err(BackendError::limit(
+                LimitExceeded {
+                    name: "job_bundle_bytes",
+                    limit: JOB_BUNDLE_BYTES,
+                    actual: incoming_bytes,
+                },
+                "remote job upload exceeds size limit:",
+            ));
+        }
+
         let locks = normalize_locks(params.locks.clone());
         let fingerprint = start_fingerprint(&params, &locks);
+        let needs_upload = params.source.is_some() || !params.includes.is_empty();
+
         if let Some(existing) = self.store.get(&params.job_id).await? {
             if existing.request_fingerprint == "tombstone" {
                 return Ok(JobStartResult {
@@ -205,78 +230,31 @@ impl JobsService {
                     accepted: false,
                 });
             }
-            if existing.request_fingerprint == fingerprint && existing.app == app {
-                let all = self.store.list_all().await?;
-                let pos = queue_position_of(&all, &existing.id);
-                return Ok(JobStartResult {
-                    job: existing.to_wire(pos),
-                    accepted: true,
-                });
-            }
-            return Err(BackendError::new(
-                ErrorCode::Conflict,
-                format!(
-                    "job {} already exists with different parameters",
-                    params.job_id
-                ),
-            )
-            .with_reason("job_id_conflict"));
-        }
-
-        let mut incoming_bytes: u64 = params.source.as_ref().map_or(0, |s| s.bytes);
-        for inc in &params.includes {
-            incoming_bytes = incoming_bytes.saturating_add(inc.bytes);
-        }
-
-        let (already_reserved, busy_workspaces) = {
-            let live = self.live.lock().await;
-            let reserved: u64 = live.uploads.values().map(|u| u.bytes_reserved).sum();
-            let busy: HashSet<PathBuf> = live
-                .busy_slots
-                .values()
-                .map(|(_, path)| path.clone())
-                .collect();
-            (reserved, busy)
-        };
-        runtime.workspaces.ensure_disk_space(
-            runtime.free_disk_bytes(),
-            already_reserved,
-            incoming_bytes,
-            &busy_workspaces,
-            || runtime.free_disk_bytes(),
-        )?;
-
-        let lease = self
-            .fence
-            .admit(WORK_JOBS, &params.job_id)
-            .await
-            .map_err(|_| {
-                BackendError::new(
-                    ErrorCode::Unavailable,
-                    "runner has an update reserved and cannot accept new jobs",
+            if existing.request_fingerprint != fingerprint || existing.app != app {
+                return Err(BackendError::new(
+                    ErrorCode::Conflict,
+                    format!(
+                        "job {} already exists with different parameters",
+                        params.job_id
+                    ),
                 )
-                .with_reason("update_reserved")
-            })?;
+                .with_reason("job_id_conflict"));
+            }
+            if matches!(existing.state, JobState::Preparing) && needs_upload {
+                let already_open = self.live.lock().await.uploads.contains_key(&existing.id);
+                if !already_open {
+                    self.open_upload_for_job(runtime, &params, incoming_bytes)
+                        .await?;
+                }
+            }
+            let all = self.store.list_all().await?;
+            let pos = queue_position_of(&all, &existing.id);
+            return Ok(JobStartResult {
+                job: existing.to_wire(pos),
+                accepted: true,
+            });
+        }
 
-        let now = self.clock.now_ms();
-        let manifest = RunnerManifest {
-            workspace_key: params.workspace_key.clone(),
-            purpose: params.purpose,
-            includes: params.includes.iter().map(|i| i.name.clone()).collect(),
-            collect: params.collect.clone(),
-            fresh: params.fresh,
-        };
-        let manifest_json = serde_json::to_string(&manifest).ok();
-        let remote_spec = JobRemoteSpec {
-            argv: params.command.clone(),
-            env: params.env.clone(),
-            inline_env: Vec::new(),
-            include: params.includes.iter().map(|i| i.name.clone()).collect(),
-            collect: params.collect.clone(),
-            fresh: params.fresh,
-            detach: false,
-        };
-        let needs_upload = params.source.is_some() || !params.includes.is_empty();
         if !needs_upload {
             let Some(commit) = params.commit.as_deref() else {
                 return Err(BackendError::new(
@@ -301,6 +279,53 @@ impl JobsService {
                 .await?;
         }
 
+        let _admission_guard = self.upload_admission_lock.lock().await;
+        if needs_upload {
+            self.reserve_disk_for_upload(runtime, &params.job_id, incoming_bytes)
+                .await?;
+        }
+
+        let lease = match self.fence.admit(WORK_JOBS, &params.job_id).await {
+            Ok(lease) => lease,
+            Err(_) => {
+                if needs_upload {
+                    self.live
+                        .lock()
+                        .await
+                        .upload_reservations
+                        .remove(&params.job_id);
+                }
+                return Err(BackendError::new(
+                    ErrorCode::Unavailable,
+                    "runner has an update reserved and cannot accept new jobs",
+                )
+                .with_reason("update_reserved"));
+            }
+        };
+
+        let now = self.clock.now_ms();
+        let manifest = RunnerManifest {
+            workspace_key: params.workspace_key.clone(),
+            purpose: params.purpose,
+            includes: params.includes.iter().map(|i| i.name.clone()).collect(),
+            collect: params.collect.clone(),
+            fresh: params.fresh,
+        };
+        let manifest_json = serde_json::to_string(&manifest).map_err(|error| {
+            BackendError::new(
+                ErrorCode::Internal,
+                format!("cannot encode runner manifest: {error}"),
+            )
+        })?;
+        let remote_spec = JobRemoteSpec {
+            argv: params.command.clone(),
+            env: params.env.clone(),
+            inline_env: Vec::new(),
+            include: params.includes.iter().map(|i| i.name.clone()).collect(),
+            collect: params.collect.clone(),
+            fresh: params.fresh,
+            detach: false,
+        };
         let initial_state = if needs_upload {
             JobState::Preparing
         } else {
@@ -335,16 +360,24 @@ impl JobsService {
             base_commit: None,
             initial_state,
             owner: None,
+            transfer_manifest: Some(manifest_json),
             detached: false,
             acknowledged: false,
             delivered: true,
             request_fingerprint: fingerprint,
             created_at: now,
         };
-        let record = match self.store.insert_or_match(new_job).await? {
-            InsertOutcome::Inserted(row) => row,
-            InsertOutcome::Existing(row) => {
+        let record = match self.store.insert_or_match(new_job).await {
+            Ok(InsertOutcome::Inserted(row)) => row,
+            Ok(InsertOutcome::Existing(row)) => {
                 drop(lease);
+                if needs_upload && !self.live.lock().await.uploads.contains_key(&row.id) {
+                    self.live
+                        .lock()
+                        .await
+                        .upload_reservations
+                        .remove(&params.job_id);
+                }
                 let all = self.store.list_all().await?;
                 let pos = queue_position_of(&all, &row.id);
                 return Ok(JobStartResult {
@@ -352,59 +385,56 @@ impl JobsService {
                     accepted: true,
                 });
             }
+            Err(error) => {
+                drop(lease);
+                if needs_upload {
+                    self.live
+                        .lock()
+                        .await
+                        .upload_reservations
+                        .remove(&params.job_id);
+                }
+                return Err(error);
+            }
         };
-        if let Some(m) = manifest_json {
-            let _ = self
-                .store
-                .update_transfer_progress(&record.id, Some(m), 0, now)
-                .await;
-        }
 
         if needs_upload {
             let upload_dir = runtime.workspaces.upload_dir(&record.id);
-            fs::create_dir_all(&upload_dir).map_err(io_failed)?;
-            let mut parts = HashMap::new();
-            if let Some(src) = &params.source {
-                parts.insert(
-                    src.name.clone(),
-                    UploadPartState {
-                        path: upload_dir.join(format!("{}.part", sanitize_part(&src.name))),
-                        expected_bytes: src.bytes,
-                        expected_sha256: src.sha256.clone(),
-                        committed_offset: 0,
-                        verified: false,
-                    },
-                );
+            let dir_create = upload_dir.clone();
+            if let Err(error) = tokio::task::spawn_blocking(move || fs::create_dir_all(dir_create))
+                .await
+                .map_err(|err| {
+                    BackendError::new(
+                        ErrorCode::Internal,
+                        format!("upload dir setup failed: {err}"),
+                    )
+                })
+                .and_then(|res| res.map_err(io_failed))
+            {
+                self.live
+                    .lock()
+                    .await
+                    .upload_reservations
+                    .remove(&record.id);
+                return Err(error);
             }
-            for inc in &params.includes {
-                parts.insert(
-                    inc.name.clone(),
-                    UploadPartState {
-                        path: upload_dir.join(format!("{}.part", sanitize_part(&inc.name))),
-                        expected_bytes: inc.bytes,
-                        expected_sha256: inc.sha256.clone(),
-                        committed_offset: 0,
-                        verified: false,
-                    },
-                );
-            }
+            let parts = build_upload_parts(&upload_dir, params.source.as_ref(), &params.includes);
+            let active = Arc::new(Mutex::new(ActiveUpload {
+                workspace_key: params.workspace_key,
+                purpose: params.purpose,
+                commit: params.commit,
+                last_progress: Instant::now(),
+                parts,
+                lease: Some(lease),
+            }));
             let mut live = self.live.lock().await;
             live.has_unfinished = true;
-            live.uploads.insert(
-                record.id.clone(),
-                ActiveUpload {
-                    workspace_key: params.workspace_key,
-                    purpose: params.purpose,
-                    commit: params.commit,
-                    bytes_reserved: incoming_bytes,
-                    last_progress: Instant::now(),
-                    parts,
-                    lease: Some(lease),
-                },
-            );
+            live.uploads.insert(record.id.clone(), active);
             drop(live);
+            drop(_admission_guard);
             self.publish_active().await?;
         } else {
+            drop(_admission_guard);
             {
                 let mut live = self.live.lock().await;
                 live.has_unfinished = true;
@@ -423,12 +453,116 @@ impl JobsService {
         })
     }
 
+    async fn reserve_disk_for_upload(
+        &self,
+        runtime: &RunnerRuntime,
+        job_id: &str,
+        incoming_bytes: u64,
+    ) -> Result<(), BackendError> {
+        let (already_reserved, busy_workspaces) = {
+            let live = self.live.lock().await;
+            let reserved: u64 = live
+                .upload_reservations
+                .iter()
+                .filter(|(id, _)| id.as_str() != job_id)
+                .map(|(_, bytes)| *bytes)
+                .sum();
+            let busy: HashSet<PathBuf> = live
+                .busy_slots
+                .values()
+                .map(|(_, path)| path.clone())
+                .collect();
+            (reserved, busy)
+        };
+        let rt = runtime.clone();
+        tokio::task::spawn_blocking(move || {
+            rt.workspaces.ensure_disk_space(
+                rt.free_disk_bytes(),
+                already_reserved,
+                incoming_bytes,
+                &busy_workspaces,
+                || rt.free_disk_bytes(),
+            )
+        })
+        .await
+        .map_err(|error| {
+            BackendError::new(
+                ErrorCode::Internal,
+                format!("disk space check failed: {error}"),
+            )
+        })??;
+        let mut live = self.live.lock().await;
+        live.upload_reservations
+            .insert(job_id.to_owned(), incoming_bytes);
+        Ok(())
+    }
+
+    async fn open_upload_for_job(
+        &self,
+        runtime: &RunnerRuntime,
+        params: &JobStartParams,
+        incoming_bytes: u64,
+    ) -> Result<(), BackendError> {
+        let _admission_guard = self.upload_admission_lock.lock().await;
+        if self.live.lock().await.uploads.contains_key(&params.job_id) {
+            return Ok(());
+        }
+        self.reserve_disk_for_upload(runtime, &params.job_id, incoming_bytes)
+            .await?;
+        let lease = match self.fence.admit(WORK_JOBS, &params.job_id).await {
+            Ok(lease) => lease,
+            Err(_) => {
+                self.live
+                    .lock()
+                    .await
+                    .upload_reservations
+                    .remove(&params.job_id);
+                return Err(BackendError::new(
+                    ErrorCode::Unavailable,
+                    "runner has an update reserved and cannot accept new jobs",
+                )
+                .with_reason("update_reserved"));
+            }
+        };
+        let upload_dir = runtime.workspaces.upload_dir(&params.job_id);
+        let dir_clean = upload_dir.clone();
+        let created = tokio::task::spawn_blocking(move || -> Result<(), BackendError> {
+            let _ = fs::remove_dir_all(&dir_clean);
+            fs::create_dir_all(&dir_clean).map_err(io_failed)
+        })
+        .await
+        .map_err(|err| BackendError::new(ErrorCode::Internal, format!("upload dir error: {err}")))
+        .and_then(|res| res);
+        if let Err(error) = created {
+            self.live
+                .lock()
+                .await
+                .upload_reservations
+                .remove(&params.job_id);
+            return Err(error);
+        }
+        let parts = build_upload_parts(&upload_dir, params.source.as_ref(), &params.includes);
+        let active = Arc::new(Mutex::new(ActiveUpload {
+            workspace_key: params.workspace_key.clone(),
+            purpose: params.purpose,
+            commit: params.commit.clone(),
+            last_progress: Instant::now(),
+            parts,
+            lease: Some(lease),
+        }));
+        let mut live = self.live.lock().await;
+        live.has_unfinished = true;
+        live.uploads.insert(params.job_id.clone(), active);
+        Ok(())
+    }
+
     pub async fn source_put(
         &self,
         ctx: &CallContext,
         params: JobSourcePutParams,
     ) -> Result<JobSourcePutResult, BackendError> {
         let _app = self.require_bridge(ctx, params.app.as_ref())?;
+        validate_job_id(&params.job_id)?;
         let runtime = self.require_runtime()?;
         let data = BASE64.decode(&params.bytes_base64).map_err(|error| {
             BackendError::new(
@@ -437,28 +571,21 @@ impl JobsService {
             )
         })?;
 
-        let (purpose, committed, verified, ready_to_queue) = {
-            let mut live = self.live.lock().await;
-            let upload = live.uploads.get_mut(&params.job_id).ok_or_else(|| {
+        let upload_arc = {
+            let live = self.live.lock().await;
+            live.uploads.get(&params.job_id).cloned().ok_or_else(|| {
                 BackendError::new(
                     ErrorCode::NotFound,
                     format!("no active upload for job {}", params.job_id),
                 )
                 .with_reason("upload_not_found")
-            })?;
+            })?
+        };
+
+        let (purpose, committed, verified, ready_to_queue) = {
+            let mut upload = upload_arc.lock().await;
             let purpose = upload.purpose;
-            let allowed = match purpose {
-                JobPurpose::Job => live.accept_remote,
-                JobPurpose::Agent => live.accept_agents,
-                JobPurpose::Unknown => false,
-            };
-            if !allowed {
-                return Err(BackendError::new(
-                    ErrorCode::Forbidden,
-                    "this machine stopped accepting remote transfers",
-                )
-                .with_reason("runner_refused"));
-            }
+            self.check_runner_consent(purpose).await?;
             let part = upload.parts.get_mut(&params.part).ok_or_else(|| {
                 BackendError::new(
                     ErrorCode::BadRequest,
@@ -483,22 +610,38 @@ impl JobsService {
                 .with_reason("upload_size_exceeded"));
             }
             if params.offset == part.committed_offset && !data.is_empty() {
-                let mut file = OpenOptions::new()
-                    .create(true)
-                    .write(true)
-                    .open(&part.path)
-                    .map_err(io_failed)?;
-                file.seek(SeekFrom::Start(params.offset))
-                    .map_err(io_failed)?;
-                file.write_all(&data).map_err(io_failed)?;
+                let path = part.path.clone();
+                let write_offset = params.offset;
+                let chunk = data.clone();
+                tokio::task::spawn_blocking(move || -> Result<(), BackendError> {
+                    let mut file = OpenOptions::new()
+                        .create(true)
+                        .write(true)
+                        .open(&path)
+                        .map_err(io_failed)?;
+                    file.seek(SeekFrom::Start(write_offset))
+                        .map_err(io_failed)?;
+                    file.write_all(&chunk).map_err(io_failed)?;
+                    Ok(())
+                })
+                .await
+                .map_err(|err| {
+                    BackendError::new(
+                        ErrorCode::Internal,
+                        format!("chunk write task failed: {err}"),
+                    )
+                })??;
+                part.hasher.update(&data);
                 part.committed_offset += data.len() as u64;
             }
             upload.last_progress = Instant::now();
             if part.committed_offset == part.expected_bytes && !part.verified {
-                let actual = sha256_file(&part.path)?;
+                let actual = hex::encode(part.hasher.clone().finalize());
                 if actual != part.expected_sha256 {
-                    let _ = fs::remove_file(&part.path);
+                    let rm_path = part.path.clone();
+                    let _ = tokio::task::spawn_blocking(move || fs::remove_file(rm_path)).await;
                     part.committed_offset = 0;
+                    part.hasher = Sha256::new();
                     return Err(BackendError::new(
                         ErrorCode::BadRequest,
                         format!(
@@ -525,11 +668,12 @@ impl JobsService {
         }
 
         self.check_runner_consent(purpose).await?;
-        let upload = {
+        let removed_arc = {
             let mut live = self.live.lock().await;
+            live.upload_reservations.remove(&params.job_id);
             live.uploads.remove(&params.job_id)
         };
-        let Some(upload) = upload else {
+        let Some(removed_arc) = removed_arc else {
             return Ok(JobSourcePutResult {
                 committed_offset: committed,
                 verified,
@@ -537,28 +681,80 @@ impl JobsService {
             });
         };
 
-        let bundle_part = upload.parts.get("bundle");
-        let resolved_commit = if let Some(bundle) = bundle_part {
-            runtime
+        let (workspace_key, commit_opt, bundle_path, lease) = {
+            let mut upload = removed_arc.lock().await;
+            (
+                upload.workspace_key.clone(),
+                upload.commit.clone(),
+                upload.parts.get("bundle").map(|b| b.path.clone()),
+                upload.lease.take(),
+            )
+        };
+
+        let resolved_commit = if let Some(bundle_path) = bundle_path {
+            match runtime
                 .workspaces
                 .import_bundle(
-                    &upload.workspace_key,
+                    &workspace_key,
                     &params.job_id,
-                    &bundle.path,
-                    upload.commit.as_deref(),
+                    &bundle_path,
+                    commit_opt.as_deref(),
                 )
-                .await?
-        } else if let Some(commit) = upload.commit.as_deref() {
-            runtime
+                .await
+            {
+                Ok(sha) => sha,
+                Err(error) => {
+                    drop(lease);
+                    let dir = runtime.workspaces.upload_dir(&params.job_id);
+                    let _ = tokio::task::spawn_blocking(move || fs::remove_dir_all(dir)).await;
+                    let _ = self
+                        .finish_job(
+                            &params.job_id,
+                            JobOutcome::NotStarted {
+                                message: error.message.clone(),
+                            },
+                        )
+                        .await;
+                    return Err(error);
+                }
+            }
+        } else if let Some(commit) = commit_opt.as_deref() {
+            match runtime
                 .workspaces
-                .pin_existing_commit(&upload.workspace_key, &params.job_id, commit)
-                .await?;
-            commit.to_owned()
+                .pin_existing_commit(&workspace_key, &params.job_id, commit)
+                .await
+            {
+                Ok(()) => commit.to_owned(),
+                Err(error) => {
+                    drop(lease);
+                    let dir = runtime.workspaces.upload_dir(&params.job_id);
+                    let _ = tokio::task::spawn_blocking(move || fs::remove_dir_all(dir)).await;
+                    let _ = self
+                        .finish_job(
+                            &params.job_id,
+                            JobOutcome::NotStarted {
+                                message: error.message.clone(),
+                            },
+                        )
+                        .await;
+                    return Err(error);
+                }
+            }
         } else {
-            return Err(BackendError::new(
+            drop(lease);
+            let error = BackendError::new(
                 ErrorCode::BadRequest,
                 "remote job has neither bundle nor commit",
-            ));
+            );
+            let _ = self
+                .finish_job(
+                    &params.job_id,
+                    JobOutcome::NotStarted {
+                        message: error.message.clone(),
+                    },
+                )
+                .await;
+            return Err(error);
         };
 
         let now = self.clock.now_ms();
@@ -566,7 +762,7 @@ impl JobsService {
             .update_commit_sha(&params.job_id, &resolved_commit, now)
             .await?;
         self.store.mark_queued(&params.job_id, now).await?;
-        if let Some(lease) = upload.lease {
+        if let Some(lease) = lease {
             let mut live = self.live.lock().await;
             live.leases.insert(params.job_id.clone(), lease);
             self.sync_awake_guard(&mut live);
@@ -584,140 +780,93 @@ impl JobsService {
         ctx: &CallContext,
         params: JobAckParams,
     ) -> Result<JobAckResult, BackendError> {
-        let _app = self.require_bridge(ctx, params.app.as_ref())?;
+        let app = self.require_bridge(ctx, params.app.as_ref())?;
+        validate_job_id(&params.job_id)?;
         let now = self.clock.now_ms();
-        let pruned = self.store.mark_acknowledged(&params.job_id, now).await?;
+        let pruned = self
+            .store
+            .mark_runner_acknowledged(&params.job_id, app, now)
+            .await?;
         self.remove_pruned_artifacts(&pruned);
         Ok(JobAckResult { ok: true })
     }
+}
 
-    pub(crate) fn remove_pruned_artifacts(&self, ids: &[String]) {
-        let Some(runtime) = &self.runtime else {
-            return;
-        };
-        for id in ids {
-            let _ = fs::remove_dir_all(runtime.workspaces.files_dir(id));
-            let _ = fs::remove_dir_all(runtime.workspaces.log_dir(id));
-            let _ = fs::remove_dir_all(runtime.workspaces.upload_dir(id));
-        }
+fn build_upload_parts(
+    upload_dir: &std::path::Path,
+    source: Option<&TransferPartMeta>,
+    includes: &[TransferPartMeta],
+) -> HashMap<String, UploadPartState> {
+    let mut parts = HashMap::new();
+    if let Some(src) = source {
+        parts.insert(
+            src.name.clone(),
+            UploadPartState {
+                path: upload_dir.join("bundle.part"),
+                expected_bytes: src.bytes,
+                expected_sha256: src.sha256.clone(),
+                committed_offset: 0,
+                hasher: Sha256::new(),
+                verified: false,
+            },
+        );
     }
-
-    pub(crate) async fn recover_runner_on_boot(&self) -> Result<(), BackendError> {
-        let now = self.clock.now_ms();
-        let previous = self
-            .store
-            .mark_runner_jobs_lost_on_boot("the machine restarted", now)
-            .await?;
-        if previous.is_empty() {
-            return Ok(());
-        }
-        for (idx, job) in previous.into_iter().enumerate() {
-            let Some(process) = job.state.process() else {
-                continue;
-            };
-            let identity = ProcessIdentity {
-                pid: process.pid,
-                pgid: process.pid,
-                started_at: process.started_at.clone(),
-            };
-            let _ = kill_if_same(&identity);
-            let deadline = Instant::now() + RUNNER_REAP_GRACE;
-            let mut still_alive = true;
-            while Instant::now() < deadline {
-                match self
-                    .ports
-                    .process
-                    .is_alive(process.pid, &process.started_at)
-                {
-                    Ok(false) => {
-                        still_alive = false;
-                        break;
-                    }
-                    _ => tokio::time::sleep(Duration::from_millis(100)).await,
-                }
-            }
-            if still_alive {
-                let mut live = self.live.lock().await;
-                live.blocked_slots.insert(
-                    idx as u32,
-                    format!(
-                        "slot closed: previous job {} process {} did not exit after restart",
-                        job.id, process.pid
-                    ),
-                );
-            }
-        }
-        Ok(())
+    for inc in includes {
+        parts.insert(
+            inc.name.clone(),
+            UploadPartState {
+                path: upload_dir.join(format!("{}.part", sanitize_part(&inc.name))),
+                expected_bytes: inc.bytes,
+                expected_sha256: inc.sha256.clone(),
+                committed_offset: 0,
+                hasher: Sha256::new(),
+                verified: false,
+            },
+        );
     }
+    parts
+}
 
-    pub(crate) async fn reap_stale_uploads(&self) -> bool {
-        let expired: Vec<(String, PathBuf)> = {
-            let mut live = self.live.lock().await;
-            let ids: Vec<String> = live
-                .uploads
-                .iter()
-                .filter(|(_, upload)| upload.last_progress.elapsed() >= UPLOAD_IDLE_TIMEOUT)
-                .map(|(id, _)| id.clone())
-                .collect();
-            let mut out = Vec::new();
-            for id in ids {
-                if let Some(_upload) = live.uploads.remove(&id)
-                    && let Some(rt) = &self.runtime
-                {
-                    out.push((id.clone(), rt.workspaces.upload_dir(&id)));
-                }
-            }
-            out
-        };
-        if expired.is_empty() {
-            return false;
-        }
-        for (id, dir) in expired {
-            let _ = fs::remove_dir_all(dir);
-            let _ = self
-                .finish_job(
-                    &id,
-                    JobOutcome::Lost {
-                        message: "upload timed out without progress".to_owned(),
-                    },
-                )
-                .await;
-        }
-        true
+fn validate_transfer_parts(
+    source: Option<&TransferPartMeta>,
+    includes: &[TransferPartMeta],
+) -> Result<(), BackendError> {
+    if let Some(src) = source
+        && src.name != "bundle"
+    {
+        return Err(BackendError::new(
+            ErrorCode::BadRequest,
+            format!("source part name must be \"bundle\", got {:?}", src.name),
+        )
+        .with_reason("invalid_part_name"));
     }
-
-    pub(crate) async fn handle_accept_remote_disabled(&self) {
-        let now = self.clock.now_ms();
-        let ended = self
-            .store
-            .end_preparing_runner_jobs(
-                JobOutcome::Stopped {
-                    by: JobStopBy::User,
-                },
-                now,
+    let mut seen = HashSet::new();
+    for inc in includes {
+        let valid = !inc.name.is_empty()
+            && inc.name.len() <= 128
+            && inc.name != "."
+            && inc.name != ".."
+            && inc.name != "bundle"
+            && inc
+                .name
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'));
+        if !valid {
+            return Err(BackendError::new(
+                ErrorCode::BadRequest,
+                format!("invalid include part name {:?}", inc.name),
             )
-            .await
-            .unwrap_or_default();
-        if ended.is_empty() {
-            return;
+            .with_reason("invalid_part_name"));
         }
-        let mut live = self.live.lock().await;
-        for job in &ended {
-            live.uploads.remove(&job.id);
-            live.leases.remove(&job.id);
-            if let Some(rt) = &self.runtime {
-                let _ = fs::remove_dir_all(rt.workspaces.upload_dir(&job.id));
-            }
-            if let Some(entry) = live.followers.get(&job.id) {
-                let _ = entry.tx.send(JobFollowEvent::Ended {
-                    outcome: JobOutcome::Stopped {
-                        by: JobStopBy::User,
-                    },
-                });
-            }
+        if !seen.insert(inc.name.as_str()) {
+            return Err(BackendError::new(
+                ErrorCode::BadRequest,
+                format!("duplicate include part name {:?}", inc.name),
+            )
+            .with_reason("invalid_part_name"));
         }
-        self.sync_awake_guard(&mut live);
     }
+    Ok(())
 }
 
 fn start_fingerprint(params: &JobStartParams, locks: &[String]) -> String {
@@ -743,7 +892,7 @@ fn start_fingerprint(params: &JobStartParams, locks: &[String]) -> String {
 pub(super) fn sanitize_part(name: &str) -> String {
     name.chars()
         .map(|c| {
-            if c.is_ascii_alphanumeric() || c == '-' || c == '_' {
+            if c.is_ascii_alphanumeric() || c == '-' || c == '_' || c == '.' {
                 c
             } else {
                 '_'

@@ -24,7 +24,7 @@ pub enum JobState {
     Running {
         queued_at: i64,
         started_at: i64,
-        process: ProcessRef,
+        process: Option<ProcessRef>,
     },
     Ended {
         queued_at: Option<i64>,
@@ -73,7 +73,7 @@ impl JobState {
 
     pub fn process(&self) -> Option<&ProcessRef> {
         match self {
-            JobState::Running { process, .. } => Some(process),
+            JobState::Running { process, .. } => process.as_ref(),
             JobState::Ended { process, .. } => process.as_ref(),
             _ => None,
         }
@@ -108,6 +108,7 @@ pub struct JobRecord {
     pub commit_sha: Option<String>,
     pub base_commit: Option<String>,
     pub state: JobState,
+    pub runner_slot: Option<u32>,
     pub owner: Option<ProcessRef>,
     pub detached: bool,
     pub stop_requested: Option<JobStopBy>,
@@ -150,6 +151,7 @@ impl JobRecord {
             detached: self.detached,
             stop_requested: self.stop_requested,
             log_bytes: self.log_bytes,
+            files_count: u32::try_from(self.files.len()).unwrap_or(u32::MAX),
             files: self.files.clone(),
             created_at: self.created_at,
             queued_at: self.state.queued_at(),
@@ -157,6 +159,12 @@ impl JobRecord {
             ended_at: self.state.ended_at(),
             updated_at: self.updated_at,
         }
+    }
+
+    pub fn to_wire_summary(&self, queue_position: Option<u32>) -> Job {
+        let mut job = self.to_wire(queue_position);
+        job.files.clear();
+        job
     }
 }
 
@@ -181,6 +189,7 @@ pub struct NewJob {
     pub base_commit: Option<String>,
     pub initial_state: JobState,
     pub owner: Option<ProcessRef>,
+    pub transfer_manifest: Option<String>,
     pub detached: bool,
     pub acknowledged: bool,
     pub delivered: bool,
@@ -254,7 +263,7 @@ impl JobStore {
                         id, seq, role, app, machine_id, machine_name, origin_env, session_id,
                         project_id, cwd, rel_dir, title, command_json, locks_json, timeout_ms,
                         max_wait_ms, commit_sha, base_commit, state, outcome_json, owner_pid,
-                        owner_started_at, process_pid, process_started_at, detached,
+                        owner_started_at, process_pid, process_started_at, runner_slot, detached,
                         stop_requested, transfer_manifest_json, transfer_offset, log_offset,
                         log_bytes, files_json, acknowledged, delivered, request_fingerprint,
                         created_at, queued_at, started_at, ended_at, updated_at
@@ -262,10 +271,10 @@ impl JobStore {
                         ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8,
                         ?9, ?10, ?11, ?12, ?13, ?14, ?15,
                         ?16, ?17, ?18, ?19, ?20, ?21,
-                        ?22, ?23, ?24, ?25,
-                        NULL, NULL, 0, 0,
-                        0, NULL, ?26, ?27, ?28,
-                        ?29, ?30, ?31, ?32, ?29
+                        ?22, ?23, ?24, NULL, ?25,
+                        NULL, ?26, 0, 0,
+                        0, NULL, ?27, ?28, ?29,
+                        ?30, ?31, ?32, ?33, ?30
                     )",
                     params![
                         new.id,
@@ -293,6 +302,7 @@ impl JobStore {
                         process_pid,
                         process_started_at,
                         i64::from(new.detached),
+                        new.transfer_manifest,
                         i64::from(new.acknowledged),
                         i64::from(new.delivered),
                         new.request_fingerprint,
@@ -365,6 +375,15 @@ impl JobStore {
     }
 
     pub async fn mark_starting(&self, id: &str, now: i64) -> Result<JobRecord, BackendError> {
+        self.mark_starting_with_slot(id, None, now).await
+    }
+
+    pub async fn mark_starting_with_slot(
+        &self,
+        id: &str,
+        runner_slot: Option<u32>,
+        now: i64,
+    ) -> Result<JobRecord, BackendError> {
         let id = id.to_owned();
         self.store
             .write_job(move |tx| -> Result<JobRecord, BackendError> {
@@ -381,8 +400,9 @@ impl JobStore {
                     }
                 }
                 tx.execute(
-                    "UPDATE jobs SET state = 'starting', updated_at = ?2 WHERE id = ?1",
-                    params![id, now],
+                    "UPDATE jobs SET state = 'starting', runner_slot = COALESCE(?2, runner_slot), \
+                     updated_at = ?3 WHERE id = ?1",
+                    params![id, runner_slot.map(i64::from), now],
                 )
                 .map_err(sqlite_failed)?;
                 require_row(tx, &id)
@@ -404,7 +424,8 @@ impl JobStore {
                 match &current.state {
                     JobState::Starting { .. } => {}
                     JobState::Running {
-                        process: existing, ..
+                        process: Some(existing),
+                        ..
                     } if existing == &process => return Ok(current),
                     JobState::Ended { .. } => {
                         return Err(BackendError::new(
@@ -438,24 +459,27 @@ impl JobStore {
         id: &str,
         outcome: JobOutcome,
         now: i64,
-    ) -> Result<(JobRecord, bool), BackendError> {
+    ) -> Result<(JobRecord, bool, Vec<String>), BackendError> {
         let id = id.to_owned();
         self.store
-            .write_job(move |tx| -> Result<(JobRecord, bool), BackendError> {
-                let current = require_row(tx, &id)?;
-                if matches!(current.state, JobState::Ended { .. }) {
-                    return Ok((current, false));
-                }
-                let outcome_json = serde_json::to_string(&outcome).map_err(encode_failed)?;
-                tx.execute(
-                    "UPDATE jobs SET state = 'ended', command_json = NULL, outcome_json = ?2, \
+            .write_job(
+                move |tx| -> Result<(JobRecord, bool, Vec<String>), BackendError> {
+                    let current = require_row(tx, &id)?;
+                    if matches!(current.state, JobState::Ended { .. }) {
+                        return Ok((current, false, Vec::new()));
+                    }
+                    let outcome_json = serde_json::to_string(&outcome).map_err(encode_failed)?;
+                    tx.execute(
+                        "UPDATE jobs SET state = 'ended', command_json = NULL, \
+                     transfer_manifest_json = NULL, outcome_json = ?2, \
                      ended_at = ?3, updated_at = ?3 WHERE id = ?1",
-                    params![id, outcome_json, now],
-                )
-                .map_err(sqlite_failed)?;
-                let _ = prune_ended_rows(tx).map_err(sqlite_failed)?;
-                Ok((require_row(tx, &id)?, true))
-            })
+                        params![id, outcome_json, now],
+                    )
+                    .map_err(sqlite_failed)?;
+                    let pruned = prune_ended_rows(tx).map_err(sqlite_failed)?;
+                    Ok((require_row(tx, &id)?, true, pruned))
+                },
+            )
             .await
             .map_err(store_failed)?
     }
@@ -489,40 +513,43 @@ impl JobStore {
         &self,
         message: &str,
         now: i64,
-    ) -> Result<Vec<JobRecord>, BackendError> {
+    ) -> Result<(Vec<JobRecord>, Vec<String>), BackendError> {
         let message = message.to_owned();
         self.store
-            .write_job(move |tx| -> Result<Vec<JobRecord>, BackendError> {
-                let ids: Vec<String> = {
-                    let mut stmt = tx
+            .write_job(
+                move |tx| -> Result<(Vec<JobRecord>, Vec<String>), BackendError> {
+                    let ids: Vec<String> = {
+                        let mut stmt = tx
                         .prepare_cached(
                             "SELECT id FROM jobs WHERE role = 'local' AND session_id IS NOT NULL \
                              AND state != 'ended' ORDER BY seq ASC",
                         )
                         .map_err(sqlite_failed)?;
-                    let rows = stmt
-                        .query_map([], |row| row.get(0))
-                        .map_err(sqlite_failed)?;
-                    rows.collect::<Result<Vec<_>, _>>().map_err(sqlite_failed)?
-                };
-                if ids.is_empty() {
-                    return Ok(Vec::new());
-                }
-                let outcome = JobOutcome::Lost { message };
-                let outcome_json = serde_json::to_string(&outcome).map_err(encode_failed)?;
-                let mut ended = Vec::with_capacity(ids.len());
-                for id in ids {
-                    tx.execute(
-                        "UPDATE jobs SET state = 'ended', command_json = NULL, outcome_json = ?2, \
+                        let rows = stmt
+                            .query_map([], |row| row.get(0))
+                            .map_err(sqlite_failed)?;
+                        rows.collect::<Result<Vec<_>, _>>().map_err(sqlite_failed)?
+                    };
+                    if ids.is_empty() {
+                        return Ok((Vec::new(), Vec::new()));
+                    }
+                    let outcome = JobOutcome::Lost { message };
+                    let outcome_json = serde_json::to_string(&outcome).map_err(encode_failed)?;
+                    let mut ended = Vec::with_capacity(ids.len());
+                    for id in ids {
+                        tx.execute(
+                            "UPDATE jobs SET state = 'ended', command_json = NULL, \
+                         transfer_manifest_json = NULL, outcome_json = ?2, \
                          ended_at = ?3, updated_at = ?3 WHERE id = ?1",
-                        params![id, outcome_json, now],
-                    )
-                    .map_err(sqlite_failed)?;
-                    ended.push(require_row(tx, &id)?);
-                }
-                let _ = prune_ended_rows(tx).map_err(sqlite_failed)?;
-                Ok(ended)
-            })
+                            params![id, outcome_json, now],
+                        )
+                        .map_err(sqlite_failed)?;
+                        ended.push(require_row(tx, &id)?);
+                    }
+                    let pruned = prune_ended_rows(tx).map_err(sqlite_failed)?;
+                    Ok((ended, pruned))
+                },
+            )
             .await
             .map_err(store_failed)?
     }
@@ -714,7 +741,7 @@ const SELECT_JOBS: &str = "SELECT
     id, seq, role, app, machine_id, machine_name, origin_env, session_id,
     project_id, cwd, rel_dir, title, command_json, locks_json, timeout_ms,
     max_wait_ms, commit_sha, base_commit, state, outcome_json, owner_pid,
-    owner_started_at, process_pid, process_started_at, detached, stop_requested,
+    owner_started_at, process_pid, process_started_at, runner_slot, detached, stop_requested,
     transfer_manifest_json, transfer_offset, log_offset, log_bytes, files_json,
     acknowledged, delivered, request_fingerprint, created_at, queued_at,
     started_at, ended_at, updated_at
@@ -766,7 +793,11 @@ fn decode_row(row: &Row<'_>) -> Result<JobRecord, rusqlite::Error> {
             .map(|pid| ProcessRef { pid, started_at }),
         _ => None,
     };
-    let stop_text: Option<String> = row.get(25)?;
+    let runner_slot = row
+        .get::<_, Option<i64>>(24)?
+        .and_then(|slot| u32::try_from(slot).ok());
+    let detached = row.get::<_, i64>(25)? != 0;
+    let stop_text: Option<String> = row.get(26)?;
     let stop_requested = stop_text.as_deref().map(|text| match text {
         "user" => JobStopBy::User,
         "agent" => JobStopBy::Agent,
@@ -776,16 +807,16 @@ fn decode_row(row: &Row<'_>) -> Result<JobRecord, rusqlite::Error> {
         "ownerGone" => JobStopBy::OwnerGone,
         _ => JobStopBy::Unknown,
     });
-    let files_json: Option<String> = row.get(30)?;
+    let files_json: Option<String> = row.get(31)?;
     let files: Vec<JobFileEntry> = files_json
         .as_deref()
         .and_then(|text| serde_json::from_str(text).ok())
         .unwrap_or_default();
-    let created_at: i64 = row.get(34)?;
-    let queued_at: Option<i64> = row.get(35)?;
-    let started_at: Option<i64> = row.get(36)?;
-    let ended_at: Option<i64> = row.get(37)?;
-    let updated_at: i64 = row.get(38)?;
+    let created_at: i64 = row.get(35)?;
+    let queued_at: Option<i64> = row.get(36)?;
+    let started_at: Option<i64> = row.get(37)?;
+    let ended_at: Option<i64> = row.get(38)?;
+    let updated_at: i64 = row.get(39)?;
     let state = match state_text.as_str() {
         "preparing" => JobState::Preparing,
         "queued" => JobState::Queued {
@@ -794,13 +825,18 @@ fn decode_row(row: &Row<'_>) -> Result<JobRecord, rusqlite::Error> {
         "starting" => JobState::Starting {
             queued_at: queued_at.unwrap_or(created_at),
         },
-        "running" => match process {
-            Some(process) => JobState::Running {
+        "running" => match (role, process) {
+            (JobRole::Origin, proc_ref) => JobState::Running {
                 queued_at: queued_at.unwrap_or(created_at),
                 started_at: started_at.unwrap_or(updated_at),
-                process,
+                process: proc_ref,
             },
-            None => JobState::Ended {
+            (_, Some(proc_ref)) => JobState::Running {
+                queued_at: queued_at.unwrap_or(created_at),
+                started_at: started_at.unwrap_or(updated_at),
+                process: Some(proc_ref),
+            },
+            (_, None) => JobState::Ended {
                 queued_at,
                 started_at,
                 ended_at: ended_at.unwrap_or(updated_at),
@@ -846,17 +882,18 @@ fn decode_row(row: &Row<'_>) -> Result<JobRecord, rusqlite::Error> {
         commit_sha: row.get(16)?,
         base_commit: row.get(17)?,
         state,
+        runner_slot,
         owner,
-        detached: row.get::<_, i64>(24)? != 0,
+        detached,
         stop_requested,
-        transfer_manifest: row.get(26)?,
-        transfer_offset: from_i64(row.get::<_, i64>(27)?),
-        log_offset: from_i64(row.get::<_, i64>(28)?),
-        log_bytes: from_i64(row.get::<_, i64>(29)?),
+        transfer_manifest: row.get(27)?,
+        transfer_offset: from_i64(row.get::<_, i64>(28)?),
+        log_offset: from_i64(row.get::<_, i64>(29)?),
+        log_bytes: from_i64(row.get::<_, i64>(30)?),
         files,
-        acknowledged: row.get::<_, i64>(31)? != 0,
-        delivered: row.get::<_, i64>(32)? != 0,
-        request_fingerprint: row.get(33)?,
+        acknowledged: row.get::<_, i64>(32)? != 0,
+        delivered: row.get::<_, i64>(33)? != 0,
+        request_fingerprint: row.get(34)?,
         created_at,
         updated_at,
     })

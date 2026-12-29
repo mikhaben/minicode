@@ -56,19 +56,57 @@ pub fn validate_collect_patterns(patterns: &[String]) -> Result<(), BackendError
     Ok(())
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CollectedOutputs {
+    pub entries: Vec<JobFileEntry>,
+    pub unmatched_patterns: Vec<String>,
+}
+
+pub fn validate_collected_manifest(entries: &[JobFileEntry]) -> Result<(), BackendError> {
+    if entries.len() > JOB_FILES_COUNT {
+        return Err(BackendError::limit(
+            LimitExceeded {
+                name: "job_files_count",
+                limit: JOB_FILES_COUNT as u64,
+                actual: entries.len() as u64,
+            },
+            "too many collected files:",
+        ));
+    }
+    let mut total_bytes: u64 = 0;
+    for entry in entries {
+        let _ = validate_relative_path(&entry.path)?;
+        total_bytes = total_bytes.saturating_add(entry.size);
+        if total_bytes > JOB_FILES_BYTES {
+            return Err(BackendError::limit(
+                LimitExceeded {
+                    name: "job_files_bytes",
+                    limit: JOB_FILES_BYTES,
+                    actual: total_bytes,
+                },
+                "collected files exceed size limit:",
+            ));
+        }
+    }
+    Ok(())
+}
+
 pub fn collect_outputs(
     workspace_root: &Path,
     patterns: &[String],
     dest_dir: &Path,
-) -> Result<Vec<JobFileEntry>, BackendError> {
+) -> Result<CollectedOutputs, BackendError> {
     if patterns.is_empty() {
-        return Ok(Vec::new());
+        return Ok(CollectedOutputs {
+            entries: Vec::new(),
+            unmatched_patterns: Vec::new(),
+        });
     }
     validate_collect_patterns(patterns)?;
     let norm_patterns: Vec<String> = patterns
         .iter()
         .map(|p| {
-            let trimmed = p.trim().trim_start_matches("./");
+            let trimmed = p.trim().trim_start_matches("./").trim_end_matches('/');
             trimmed.to_owned()
         })
         .collect();
@@ -76,11 +114,13 @@ pub fn collect_outputs(
     let mut matched_files: Vec<(PathBuf, PathBuf)> = Vec::new();
     let mut refused_special: Vec<String> = Vec::new();
     let mut refused_secrets: Vec<String> = Vec::new();
+    let mut pattern_hits = vec![false; norm_patterns.len()];
 
     walk_workspace(
         workspace_root,
         workspace_root,
         &norm_patterns,
+        &mut pattern_hits,
         &mut matched_files,
         &mut refused_special,
         &mut refused_secrets,
@@ -160,13 +200,35 @@ pub fn collect_outputs(
             sha256,
         });
     }
-    Ok(entries)
+    let unmatched_patterns = patterns
+        .iter()
+        .zip(pattern_hits.iter())
+        .filter(|(_, hit)| !**hit)
+        .map(|(pat, _)| pat.clone())
+        .collect();
+    Ok(CollectedOutputs {
+        entries,
+        unmatched_patterns,
+    })
+}
+
+fn path_or_ancestor_matches(pattern: &str, rel: &Path) -> bool {
+    let mut current: Option<&Path> = Some(rel);
+    while let Some(path) = current {
+        let text = path.to_string_lossy();
+        if !text.is_empty() && glob_matches(pattern, &text) {
+            return true;
+        }
+        current = path.parent().filter(|p| !p.as_os_str().is_empty());
+    }
+    false
 }
 
 fn walk_workspace(
     root: &Path,
     dir: &Path,
     patterns: &[String],
+    pattern_hits: &mut [bool],
     matched_files: &mut Vec<(PathBuf, PathBuf)>,
     refused_special: &mut Vec<String>,
     refused_secrets: &mut Vec<String>,
@@ -184,14 +246,17 @@ fn walk_workspace(
             .map_err(|_| BackendError::new(ErrorCode::Internal, "workspace walk escaped root"))?;
         let rel_str = rel.to_string_lossy();
         let meta = fs::symlink_metadata(&full).map_err(io_failed)?;
-        let directly_matched = patterns.iter().any(|pat| {
-            glob_matches(pat, &rel_str)
-                || rel_str
-                    .strip_prefix(pat.trim_end_matches('/'))
-                    .is_some_and(|rest| rest.starts_with('/'))
-        });
+        let mut matched_any = false;
+        for (idx, pat) in patterns.iter().enumerate() {
+            if path_or_ancestor_matches(pat, rel) {
+                matched_any = true;
+                if !meta.is_dir() {
+                    pattern_hits[idx] = true;
+                }
+            }
+        }
         if meta.file_type().is_symlink() {
-            if directly_matched {
+            if matched_any {
                 refused_special.push(rel_str.into_owned());
             }
             continue;
@@ -201,13 +266,14 @@ fn walk_workspace(
                 root,
                 &full,
                 patterns,
+                pattern_hits,
                 matched_files,
                 refused_special,
                 refused_secrets,
             )?;
             continue;
         }
-        if !directly_matched {
+        if !matched_any {
             continue;
         }
         if !meta.is_file() {
@@ -228,7 +294,7 @@ pub fn read_file_chunk(
     rel_path: &str,
     offset: u64,
     max_bytes: Option<u32>,
-) -> Result<(Vec<u8>, bool, u64, String), BackendError> {
+) -> Result<(Vec<u8>, bool, u64), BackendError> {
     let rel = validate_relative_path(rel_path)?;
     let full = base_dir.join(&rel);
     let meta = fs::symlink_metadata(&full).map_err(|_| {
@@ -254,8 +320,7 @@ pub fn read_file_chunk(
     let n = file.read(&mut buf).map_err(io_failed)?;
     buf.truncate(n);
     let eof = start + (n as u64) >= size;
-    let sha256 = sha256_file(&full)?;
-    Ok((buf, eof, size, sha256))
+    Ok((buf, eof, size))
 }
 
 pub fn glob_matches(pattern: &str, text: &str) -> bool {
@@ -327,16 +392,18 @@ mod tests {
         fs::write(ws.join("build/Test.xcresult/info.plist"), "plist").unwrap();
         fs::write(ws.join("build/shot.png"), "pngdata").unwrap();
 
-        let entries = collect_outputs(
+        let collected = collect_outputs(
             &ws,
             &[
                 "build/shot.png".to_owned(),
-                "build/Test.xcresult".to_owned(),
+                "build/*.xcresult".to_owned(),
+                "build/missing-*.log".to_owned(),
             ],
             &dest,
         )
         .unwrap();
-        assert_eq!(entries.len(), 2);
+        assert_eq!(collected.entries.len(), 2);
+        assert_eq!(collected.unmatched_patterns, vec!["build/missing-*.log"]);
         assert!(dest.join("build/shot.png").is_file());
         assert!(dest.join("build/Test.xcresult/info.plist").is_file());
 

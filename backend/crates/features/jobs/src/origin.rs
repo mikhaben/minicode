@@ -1,37 +1,38 @@
-use std::fs::{self, File, OpenOptions};
-use std::io::{Read, Seek, SeekFrom, Write};
+mod follow;
+
+use std::fs::{self, File};
+use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::Duration;
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as BASE64;
-use futures::StreamExt;
 use minicode_kernel::error::{BackendError, ErrorCode};
 use minicode_kernel::testing;
+use minicode_protocol::Method;
 use minicode_protocol::jobs::{
-    JOBS_CAPABILITY, Job, JobAckParams, JobFilesGetParams, JobFilesGetResult, JobFilesListParams,
-    JobFilesListResult, JobFollowEvent, JobGetParams, JobGetResult, JobLogChunk, JobLogParams,
-    JobOutcome, JobPurpose, JobRole, JobSourceHaveParams, JobSourceHaveResult, JobSourcePutParams,
-    JobSourcePutResult, JobStartParams, JobStartResult, JobStatus, JobStopBy, JobStopParams,
-    JobSubmitParams, JobSubmitResult, JobsAck, JobsFilesGet, JobsFilesList, JobsGet, JobsLogTopic,
-    JobsSourceHave, JobsSourcePut, JobsStart, JobsStop, TransferPartMeta,
+    JOBS_CAPABILITY, Job, JobGetParams, JobGetResult, JobOutcome, JobPurpose, JobRole,
+    JobSourceHaveParams, JobSourceHaveResult, JobSourcePutParams, JobSourcePutResult,
+    JobStartParams, JobStartResult, JobStatus, JobStopBy, JobStopParams, JobSubmitParams,
+    JobSubmitResult, JobsGet, JobsSourceHave, JobsSourcePut, JobsStart, JobsStop, TransferPartMeta,
 };
-use minicode_protocol::{Method, Topic};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
+use tokio::sync::Notify;
 
+use self::follow::wait_link_change_opt;
 use crate::arguments::{prepare_includes, rewrite_arguments, validate_env, workspace_key};
-use crate::files::{validate_collect_patterns, validate_relative_path};
-use crate::log::JobLog;
+use crate::files::validate_collect_patterns;
 use crate::policy::UPLOAD_CHUNK_BYTES;
-use crate::ports::JobResultNotice;
 use crate::runner::WORKSPACE_PLACEHOLDER;
 use crate::service::{Caller, JobsService};
-use crate::snapshot::{bundle, sha256_file, snapshot};
+use crate::snapshot::{bundle, snapshot};
 use crate::store::{InsertOutcome, JobRecord, JobState, NewJob, normalize_locks};
 
 const ORIGIN_POLL_INTERVAL: Duration = Duration::from_secs(2);
 const ORIGIN_RETRY_BACKOFF: Duration = Duration::from_secs(2);
+const ORIGIN_LOG_FLUSH_INTERVAL: Duration = Duration::from_secs(1);
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct OriginManifest {
@@ -42,6 +43,14 @@ struct OriginManifest {
     collect: Vec<String>,
     fresh: bool,
     started_on_runner: bool,
+    #[serde(default)]
+    bundle_built: bool,
+    #[serde(default)]
+    bundle_path: Option<String>,
+    #[serde(default)]
+    bundle_bytes: Option<u64>,
+    #[serde(default)]
+    bundle_sha256: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -50,6 +59,24 @@ struct OriginIncludeRef {
     archive_path: String,
     bytes: u64,
     sha256: String,
+}
+
+enum RemoteLookup {
+    Found(Job),
+    NotFound,
+    MachineRemoved,
+}
+
+enum OriginStepError {
+    FatalTransfer(BackendError),
+    Lost(String),
+    Transient(BackendError),
+}
+
+impl From<BackendError> for OriginStepError {
+    fn from(error: BackendError) -> OriginStepError {
+        OriginStepError::Transient(error)
+    }
 }
 
 impl JobsService {
@@ -66,12 +93,52 @@ impl JobsService {
             )
             .with_reason("needs_session"));
         };
+        if self
+            .ports
+            .sessions
+            .is_remote_child(app, &session_id)
+            .await?
+        {
+            return Err(BackendError::new(
+                ErrorCode::Forbidden,
+                "a remote child session cannot start remote jobs on another machine; run jobs locally here",
+            )
+            .with_reason("remote_child"));
+        }
         if !self.ports.sessions.is_full_access(app, &session_id).await? {
             return Err(BackendError::new(
                 ErrorCode::Forbidden,
                 "remote jobs require a session in full-access mode",
             )
             .with_reason("needs_full_access"));
+        }
+
+        let locks = normalize_locks(params.locks.clone());
+        let fingerprint = crate::service::follow::submit_fingerprint(&params, &locks);
+        if let Some(existing) = self.store.get(&params.job_id).await? {
+            if existing.request_fingerprint == fingerprint
+                && existing.app == app
+                && existing.session_id.as_deref() == Some(session_id.as_str())
+            {
+                if existing.state.status().is_active() {
+                    self.spawn_origin_driver(existing.id.clone()).await;
+                }
+                return Ok(JobSubmitResult {
+                    job: existing.to_wire(None),
+                    admitted: false,
+                    position: None,
+                    ahead: 0,
+                    idle_machines: Vec::new(),
+                });
+            }
+            return Err(BackendError::new(
+                ErrorCode::Conflict,
+                format!(
+                    "job {} already exists with different parameters",
+                    params.job_id
+                ),
+            )
+            .with_reason("job_id_conflict"));
         }
 
         let machine = self.ports.remote.resolve_machine(&on).await?;
@@ -158,26 +225,62 @@ impl JobsService {
         let home = testing::user_home().ok().flatten();
         let temp_dir = std::env::temp_dir();
         let staging_dir = runtime.workspaces.upload_dir(&params.job_id);
-        let prepared_includes = prepare_includes(
-            &spec.include,
-            &project.checkout_root,
-            home.as_deref(),
-            &temp_dir,
-            &staging_dir,
-        )?;
-        let rewritten_argv = rewrite_arguments(
+        let cleanup_staging = |dir: PathBuf| {
+            let _ = fs::remove_dir_all(dir);
+        };
+
+        let inc_list = spec.include.clone();
+        let checkout_root = project.checkout_root.clone();
+        let home_clone = home.clone();
+        let staging_clone = staging_dir.clone();
+        let prepared_includes = match tokio::task::spawn_blocking(move || {
+            prepare_includes(
+                &inc_list,
+                &checkout_root,
+                home_clone.as_deref(),
+                &temp_dir,
+                &staging_clone,
+            )
+        })
+        .await
+        .map_err(|error| {
+            BackendError::new(
+                ErrorCode::Internal,
+                format!("include packing failed: {error}"),
+            )
+        })
+        .and_then(|res| res)
+        {
+            Ok(includes) => includes,
+            Err(error) => {
+                cleanup_staging(staging_dir);
+                return Err(error);
+            }
+        };
+
+        let rewritten_argv = match rewrite_arguments(
             &spec.argv,
             &project.checkout_root,
             &prepared_includes,
             home.as_deref(),
             WORKSPACE_PLACEHOLDER,
-        )?;
+        ) {
+            Ok(argv) => argv,
+            Err(error) => {
+                cleanup_staging(staging_dir);
+                return Err(error);
+            }
+        };
 
-        let snap = snapshot(&runtime.git, Path::new(&params.cwd), &params.job_id).await?;
+        let snap = match snapshot(&runtime.git, Path::new(&params.cwd), &params.job_id).await {
+            Ok(snap) => snap,
+            Err(error) => {
+                cleanup_staging(staging_dir);
+                return Err(error);
+            }
+        };
         let origin_env = self.ports.remote.local_environment_id();
         let ws_key = workspace_key(&origin_env, &project.id);
-        let locks = normalize_locks(params.locks.clone());
-        let fingerprint = crate::service::follow::submit_fingerprint(&params, &locks);
         let now = self.clock.now_ms();
         let manifest = OriginManifest {
             workspace_key: ws_key,
@@ -195,8 +298,18 @@ impl JobsService {
             collect: spec.collect.clone(),
             fresh: spec.fresh,
             started_on_runner: false,
+            bundle_built: false,
+            bundle_path: None,
+            bundle_bytes: None,
+            bundle_sha256: None,
         };
-        let manifest_json = serde_json::to_string(&manifest).ok();
+        let manifest_json = serde_json::to_string(&manifest).map_err(|error| {
+            cleanup_staging(staging_dir.clone());
+            BackendError::new(
+                ErrorCode::Internal,
+                format!("cannot encode transfer manifest: {error}"),
+            )
+        })?;
 
         let new_job = NewJob {
             id: params.job_id.clone(),
@@ -218,23 +331,19 @@ impl JobsService {
             base_commit: None,
             initial_state: JobState::Preparing,
             owner: Some(params.owner),
+            transfer_manifest: Some(manifest_json),
             detached: spec.detach,
             acknowledged: false,
             delivered: !spec.detach,
             request_fingerprint: fingerprint,
             created_at: now,
         };
-        let record = match self.store.insert_or_match(new_job).await? {
-            InsertOutcome::Inserted(row) => {
-                if let Some(m) = manifest_json {
-                    let _ = self
-                        .store
-                        .update_transfer_progress(&row.id, Some(m), 0, now)
-                        .await;
-                }
-                row
+        let record = match self.store.insert_or_match(new_job).await {
+            Ok(InsertOutcome::Inserted(row) | InsertOutcome::Existing(row)) => row,
+            Err(error) => {
+                cleanup_staging(staging_dir);
+                return Err(error);
             }
-            InsertOutcome::Existing(row) => row,
         };
         {
             let mut live = self.live.lock().await;
@@ -262,21 +371,28 @@ impl JobsService {
     }
 
     pub(crate) async fn spawn_origin_driver(&self, job_id: String) {
-        {
+        let wake = {
             let mut live = self.live.lock().await;
             if !live.origin_tasks.insert(job_id.clone()) {
+                if let Some(existing) = live.origin_wakes.get(&job_id) {
+                    existing.notify_one();
+                }
                 return;
             }
-        }
+            let wake = Arc::new(Notify::new());
+            live.origin_wakes.insert(job_id.clone(), Arc::clone(&wake));
+            wake
+        };
         let service = self.clone();
         tokio::spawn(async move {
-            service.drive_origin_job(&job_id).await;
+            service.drive_origin_job(&job_id, wake).await;
             let mut live = service.live.lock().await;
             live.origin_tasks.remove(&job_id);
+            live.origin_wakes.remove(&job_id);
         });
     }
 
-    async fn drive_origin_job(&self, job_id: &str) {
+    async fn drive_origin_job(&self, job_id: &str, wake: Arc<Notify>) {
         let mut link_rx = self.ports.remote.on_link_change();
         loop {
             let Ok(Some(job)) = self.store.get(job_id).await else {
@@ -286,85 +402,140 @@ impl JobsService {
                 return;
             }
             if matches!(job.state, JobState::Ended { .. }) && job.acknowledged && job.delivered {
-                if let Some(rt) = &self.runtime {
-                    let _ = fs::remove_dir_all(rt.workspaces.upload_dir(job_id));
-                }
+                self.cleanup_origin_staging(job_id);
                 return;
             }
             let Some(env_id) = job.machine_id.clone() else {
                 return;
             };
 
-            let step_result = self.step_origin_job(&job, &env_id).await;
+            let step_result = self
+                .step_origin_job(&job, &env_id, &wake, &mut link_rx)
+                .await;
             match step_result {
                 Ok(OriginProgress::Complete) => return,
                 Ok(OriginProgress::Continue) => continue,
                 Ok(OriginProgress::Wait) => {
-                    wait_or_link_change(&mut link_rx, ORIGIN_POLL_INTERVAL).await;
+                    wait_for_wake_or_link(&wake, &mut link_rx, ORIGIN_POLL_INTERVAL).await;
                 }
-                Err(error) if is_fatal_remote_error(&error) => {
+                Err(OriginStepError::FatalTransfer(error)) => {
                     let outcome = JobOutcome::NotStarted {
                         message: error.message,
                     };
                     let _ = self
-                        .finish_origin_ended(&job, &env_id, outcome, Vec::new())
+                        .finish_origin_ended(&job, &env_id, outcome, Vec::new(), true)
                         .await;
                     return;
                 }
-                Err(_) => {
-                    wait_or_link_change(&mut link_rx, ORIGIN_RETRY_BACKOFF).await;
+                Err(OriginStepError::Lost(message)) => {
+                    let outcome = JobOutcome::Lost { message };
+                    let _ = self
+                        .finish_origin_ended(&job, &env_id, outcome, Vec::new(), true)
+                        .await;
+                    return;
+                }
+                Err(OriginStepError::Transient(_)) => {
+                    wait_for_wake_or_link(&wake, &mut link_rx, ORIGIN_RETRY_BACKOFF).await;
                 }
             }
         }
     }
 
-    async fn step_origin_job(
+    fn cleanup_origin_staging(&self, job_id: &str) {
+        let Some(rt) = &self.runtime else {
+            return;
+        };
+        let upload_dir = rt.workspaces.upload_dir(job_id);
+        let tmp_dir = rt.workspaces.tmp_dir(job_id);
+        tokio::task::spawn_blocking(move || {
+            let _ = fs::remove_dir_all(upload_dir);
+            let _ = fs::remove_dir_all(tmp_dir);
+        });
+    }
+
+    async fn forward_origin_stop_if_needed(
         &self,
-        job: &JobRecord,
+        job_id: &str,
+        app: minicode_protocol::AppId,
         env_id: &str,
-    ) -> Result<OriginProgress, BackendError> {
-        if let Some(by) = job.stop_requested
-            && !matches!(job.state, JobState::Ended { .. })
+    ) -> Result<(), BackendError> {
+        let Some(current) = self.store.get(job_id).await? else {
+            return Ok(());
+        };
+        if let Some(by) = current.stop_requested
+            && !matches!(current.state, JobState::Ended { .. })
         {
             let _ = self
                 .ports
                 .remote
                 .call(
                     env_id,
-                    job.app,
+                    app,
                     JobsStop::NAME,
                     json!(JobStopParams {
-                        app: Some(job.app),
-                        job_id: job.id.clone(),
+                        app: Some(app),
+                        job_id: job_id.to_owned(),
                         by: Some(by),
                     }),
                 )
                 .await?;
         }
+        Ok(())
+    }
+
+    async fn step_origin_job(
+        &self,
+        job: &JobRecord,
+        env_id: &str,
+        wake: &Arc<Notify>,
+        link_rx: &mut Option<tokio::sync::watch::Receiver<()>>,
+    ) -> Result<OriginProgress, OriginStepError> {
+        self.forward_origin_stop_if_needed(&job.id, job.app, env_id)
+            .await?;
 
         if let JobState::Ended { outcome, .. } = &job.state {
-            self.finalize_origin_post_end(job, env_id, outcome.clone())
+            self.finalize_origin_post_end(job, env_id, outcome.clone(), false)
                 .await?;
             return Ok(OriginProgress::Complete);
         }
 
         let remote_state = self.fetch_remote_job(env_id, job).await?;
         match remote_state {
-            Some(remote_job) if remote_job.status == JobStatus::Ended => {
+            RemoteLookup::MachineRemoved => {
+                return Err(OriginStepError::Lost(
+                    "remote machine was removed before the job finished".to_owned(),
+                ));
+            }
+            RemoteLookup::Found(remote_job) if remote_job.status == JobStatus::Ended => {
                 self.drain_remote_log_once(env_id, job).await;
                 let outcome = remote_job.outcome.unwrap_or_else(|| JobOutcome::Lost {
                     message: "runner ended job without an outcome".to_owned(),
                 });
-                self.finish_origin_ended(job, env_id, outcome, remote_job.files)
+                self.finish_origin_ended(job, env_id, outcome, remote_job.files, false)
                     .await?;
                 return Ok(OriginProgress::Complete);
             }
-            Some(remote_job) if remote_job.status != JobStatus::Preparing => {
+            RemoteLookup::Found(remote_job) if remote_job.status != JobStatus::Preparing => {
                 self.mirror_active_remote(job, &remote_job).await?;
-                self.stream_remote_log(env_id, job).await?;
-                return Ok(OriginProgress::Wait);
+                self.follow_active_remote(env_id, job, wake, link_rx)
+                    .await?;
+                return Ok(OriginProgress::Continue);
             }
-            _ => {}
+            RemoteLookup::NotFound => {
+                let already_seen = job.state.queued_at().is_some()
+                    || job.state.started_at().is_some()
+                    || job
+                        .transfer_manifest
+                        .as_deref()
+                        .and_then(|raw| serde_json::from_str::<OriginManifest>(raw).ok())
+                        .is_some_and(|m| m.started_on_runner);
+                if already_seen {
+                    return Err(OriginStepError::Lost(
+                        "runner no longer has this job".to_owned(),
+                    ));
+                }
+            }
+            RemoteLookup::Found(_) => {}
         }
 
         self.upload_and_start_on_runner(job, env_id).await?;
@@ -375,7 +546,7 @@ impl JobsService {
         &self,
         env_id: &str,
         job: &JobRecord,
-    ) -> Result<Option<Job>, BackendError> {
+    ) -> Result<RemoteLookup, BackendError> {
         let res = self
             .ports
             .remote
@@ -397,9 +568,15 @@ impl JobsService {
                         format!("cannot decode runner jobs.get response: {error}"),
                     )
                 })?;
-                Ok(Some(parsed.job))
+                Ok(RemoteLookup::Found(parsed.job))
             }
-            Err(error) if error.code == ErrorCode::NotFound => Ok(None),
+            Err(error)
+                if error.code == ErrorCode::NotFound
+                    && error.reason.as_deref() == Some("unknown_environment") =>
+            {
+                Ok(RemoteLookup::MachineRemoved)
+            }
+            Err(error) if error.code == ErrorCode::NotFound => Ok(RemoteLookup::NotFound),
             Err(error) => Err(error),
         }
     }
@@ -408,61 +585,115 @@ impl JobsService {
         &self,
         job: &JobRecord,
         env_id: &str,
-    ) -> Result<(), BackendError> {
+    ) -> Result<(), OriginStepError> {
         let runtime = self.require_runtime()?;
         let Some(manifest_str) = &job.transfer_manifest else {
-            return Err(BackendError::new(
+            return Err(OriginStepError::FatalTransfer(BackendError::new(
                 ErrorCode::Internal,
                 "origin job is missing its transfer manifest",
-            ));
+            )));
         };
-        let manifest: OriginManifest = serde_json::from_str(manifest_str).map_err(|error| {
-            BackendError::new(
+        let mut manifest: OriginManifest = serde_json::from_str(manifest_str).map_err(|error| {
+            OriginStepError::FatalTransfer(BackendError::new(
                 ErrorCode::Internal,
                 format!("cannot decode transfer manifest: {error}"),
-            )
+            ))
         })?;
         let spec = job.command.clone().unwrap_or_default();
         let commit = job.commit_sha.clone().ok_or_else(|| {
-            BackendError::new(ErrorCode::Internal, "origin job is missing commit_sha")
-        })?;
-
-        let have_val = self
-            .ports
-            .remote
-            .call(
-                env_id,
-                job.app,
-                JobsSourceHave::NAME,
-                json!(JobSourceHaveParams {
-                    app: Some(job.app),
-                    workspace_key: manifest.workspace_key.clone(),
-                    purpose: JobPurpose::Job,
-                }),
-            )
-            .await?;
-        let have: JobSourceHaveResult = serde_json::from_value(have_val).map_err(|error| {
-            BackendError::new(
+            OriginStepError::FatalTransfer(BackendError::new(
                 ErrorCode::Internal,
-                format!("cannot decode jobs.source.have: {error}"),
-            )
+                "origin job is missing commit_sha",
+            ))
         })?;
 
-        let upload_dir = runtime.workspaces.upload_dir(&job.id);
-        let snap = crate::snapshot::Snapshot {
-            commit: commit.clone(),
-            tree: String::new(),
-            dirty: false,
-            relative_cwd: job.rel_dir.clone(),
-            repo_root: PathBuf::from(&manifest.checkout_root),
+        let source_meta = if manifest.bundle_built {
+            match (
+                &manifest.bundle_path,
+                manifest.bundle_bytes,
+                &manifest.bundle_sha256,
+            ) {
+                (Some(path), Some(bytes), Some(sha256)) if Path::new(path).is_file() => {
+                    Some(TransferPartMeta {
+                        name: "bundle".to_owned(),
+                        bytes,
+                        sha256: sha256.clone(),
+                    })
+                }
+                (Some(_), _, _) => {
+                    manifest.bundle_built = false;
+                    manifest.bundle_path = None;
+                    manifest.bundle_bytes = None;
+                    manifest.bundle_sha256 = None;
+                    None
+                }
+                _ => None,
+            }
+        } else {
+            None
         };
-        let bundled = bundle(&runtime.git, &snap, &job.id, &have.commits, &upload_dir).await?;
 
-        let source_meta = bundled.as_ref().map(|b| TransferPartMeta {
-            name: "bundle".to_owned(),
-            bytes: b.bytes,
-            sha256: b.sha256.clone(),
-        });
+        let source_meta = if !manifest.bundle_built {
+            let have_val = self
+                .ports
+                .remote
+                .call(
+                    env_id,
+                    job.app,
+                    JobsSourceHave::NAME,
+                    json!(JobSourceHaveParams {
+                        app: Some(job.app),
+                        workspace_key: manifest.workspace_key.clone(),
+                        purpose: JobPurpose::Job,
+                    }),
+                )
+                .await
+                .map_err(classify_transfer_error)?;
+            let have: JobSourceHaveResult = serde_json::from_value(have_val).map_err(|error| {
+                BackendError::new(
+                    ErrorCode::Internal,
+                    format!("cannot decode jobs.source.have: {error}"),
+                )
+            })?;
+
+            let upload_dir = runtime.workspaces.upload_dir(&job.id);
+            let snap = crate::snapshot::Snapshot {
+                commit: commit.clone(),
+                tree: String::new(),
+                dirty: false,
+                relative_cwd: job.rel_dir.clone(),
+                repo_root: PathBuf::from(&manifest.checkout_root),
+            };
+            let bundled = bundle(&runtime.git, &snap, &job.id, &have.commits, &upload_dir)
+                .await
+                .map_err(OriginStepError::FatalTransfer)?;
+
+            manifest.bundle_built = true;
+            if let Some(b) = &bundled {
+                manifest.bundle_path = Some(b.path.display().to_string());
+                manifest.bundle_bytes = Some(b.bytes);
+                manifest.bundle_sha256 = Some(b.sha256.clone());
+            } else {
+                manifest.bundle_path = None;
+                manifest.bundle_bytes = None;
+                manifest.bundle_sha256 = None;
+            }
+            if let Ok(encoded) = serde_json::to_string(&manifest) {
+                let now = self.clock.now_ms();
+                let _ = self
+                    .store
+                    .update_transfer_progress(&job.id, Some(encoded), job.transfer_offset, now)
+                    .await;
+            }
+            bundled.map(|b| TransferPartMeta {
+                name: "bundle".to_owned(),
+                bytes: b.bytes,
+                sha256: b.sha256,
+            })
+        } else {
+            source_meta
+        };
+
         let include_metas: Vec<TransferPartMeta> = manifest
             .includes
             .iter()
@@ -500,7 +731,8 @@ impl JobsService {
                     fresh: manifest.fresh,
                 }),
             )
-            .await?;
+            .await
+            .map_err(classify_transfer_error)?;
         let started: JobStartResult = serde_json::from_value(start_val).map_err(|error| {
             BackendError::new(
                 ErrorCode::Internal,
@@ -511,18 +743,66 @@ impl JobsService {
             let outcome = started.job.outcome.unwrap_or(JobOutcome::Stopped {
                 by: JobStopBy::User,
             });
-            self.finish_origin_ended(job, env_id, outcome, Vec::new())
+            self.finish_origin_ended(job, env_id, outcome, Vec::new(), false)
                 .await?;
             return Ok(());
         }
 
-        if let Some(bundle_file) = bundled {
-            self.upload_part(env_id, job, "bundle", &bundle_file.path)
-                .await?;
+        pause_if_armed("jobs.origin.after_start").await;
+
+        if started.job.status != JobStatus::Preparing {
+            if !manifest.started_on_runner {
+                manifest.started_on_runner = true;
+                if let Ok(encoded) = serde_json::to_string(&manifest) {
+                    let now = self.clock.now_ms();
+                    let _ = self
+                        .store
+                        .update_transfer_progress(&job.id, Some(encoded), job.transfer_offset, now)
+                        .await;
+                }
+            }
+            return Ok(());
         }
-        for inc in &manifest.includes {
-            self.upload_part(env_id, job, &inc.name, Path::new(&inc.archive_path))
-                .await?;
+
+        let put_result: Result<(), OriginStepError> = async {
+            if let Some(bundle_path) = &manifest.bundle_path {
+                self.upload_part(env_id, job, "bundle", Path::new(bundle_path))
+                    .await?;
+            }
+            for inc in &manifest.includes {
+                self.upload_part(env_id, job, &inc.name, Path::new(&inc.archive_path))
+                    .await?;
+            }
+            Ok(())
+        }
+        .await;
+
+        if let Err(OriginStepError::FatalTransfer(error)) = put_result {
+            let _ = self
+                .ports
+                .remote
+                .call(
+                    env_id,
+                    job.app,
+                    JobsStop::NAME,
+                    json!(JobStopParams {
+                        app: Some(job.app),
+                        job_id: job.id.clone(),
+                        by: Some(JobStopBy::User),
+                    }),
+                )
+                .await;
+            return Err(OriginStepError::FatalTransfer(error));
+        }
+        put_result?;
+
+        manifest.started_on_runner = true;
+        if let Ok(encoded) = serde_json::to_string(&manifest) {
+            let now = self.clock.now_ms();
+            let _ = self
+                .store
+                .update_transfer_progress(&job.id, Some(encoded), job.transfer_offset, now)
+                .await;
         }
         Ok(())
     }
@@ -533,15 +813,8 @@ impl JobsService {
         job: &JobRecord,
         part_name: &str,
         path: &Path,
-    ) -> Result<(), BackendError> {
-        let mut file = File::open(path).map_err(|error| {
-            BackendError::new(
-                ErrorCode::Internal,
-                format!("cannot open upload part {}: {error}", path.display()),
-            )
-        })?;
+    ) -> Result<(), OriginStepError> {
         let mut offset: u64 = 0;
-        let mut buf = vec![0_u8; UPLOAD_CHUNK_BYTES];
         loop {
             if let Ok(Some(current)) = self.store.get(&job.id).await
                 && let Some(by) = current.stop_requested
@@ -562,15 +835,34 @@ impl JobsService {
                     .await;
                 return Ok(());
             }
-            file.seek(SeekFrom::Start(offset)).map_err(|error| {
-                BackendError::new(ErrorCode::Internal, format!("seek failed: {error}"))
-            })?;
-            let n = file.read(&mut buf).map_err(|error| {
-                BackendError::new(ErrorCode::Internal, format!("read failed: {error}"))
-            })?;
-            if n == 0 && offset > 0 {
+            let read_path = path.to_path_buf();
+            let read_offset = offset;
+            let bytes = tokio::task::spawn_blocking(move || -> Result<Vec<u8>, BackendError> {
+                let mut file = File::open(&read_path).map_err(|error| {
+                    BackendError::new(
+                        ErrorCode::Internal,
+                        format!("cannot open upload part {}: {error}", read_path.display()),
+                    )
+                })?;
+                file.seek(SeekFrom::Start(read_offset)).map_err(|error| {
+                    BackendError::new(ErrorCode::Internal, format!("seek failed: {error}"))
+                })?;
+                let mut buf = vec![0_u8; UPLOAD_CHUNK_BYTES];
+                let n = file.read(&mut buf).map_err(|error| {
+                    BackendError::new(ErrorCode::Internal, format!("read failed: {error}"))
+                })?;
+                buf.truncate(n);
+                Ok(buf)
+            })
+            .await
+            .map_err(|error| {
+                BackendError::new(ErrorCode::Internal, format!("read task failed: {error}"))
+            })??;
+
+            if bytes.is_empty() && offset > 0 {
                 break;
             }
+            let n = bytes.len();
             let val = self
                 .ports
                 .remote
@@ -583,10 +875,11 @@ impl JobsService {
                         job_id: job.id.clone(),
                         part: part_name.to_owned(),
                         offset,
-                        bytes_base64: BASE64.encode(&buf[..n]),
+                        bytes_base64: BASE64.encode(&bytes),
                     }),
                 )
-                .await?;
+                .await
+                .map_err(classify_transfer_error)?;
             let reply: JobSourcePutResult = serde_json::from_value(val).map_err(|error| {
                 BackendError::new(
                     ErrorCode::Internal,
@@ -605,323 +898,6 @@ impl JobsService {
         }
         Ok(())
     }
-
-    async fn mirror_active_remote(
-        &self,
-        local: &JobRecord,
-        remote: &Job,
-    ) -> Result<(), BackendError> {
-        let now = self.clock.now_ms();
-        let (updated, _) = self
-            .store
-            .mirror_origin_state(
-                &local.id,
-                remote.status,
-                remote.commit_sha.clone(),
-                None,
-                None,
-                Some(remote.log_bytes),
-                remote.queued_at,
-                remote.started_at,
-                None,
-                now,
-            )
-            .await?;
-        if updated.state.status() != local.state.status() {
-            let live = self.live.lock().await;
-            if let Some(entry) = live.followers.get(&local.id) {
-                let event = match updated.state.status() {
-                    JobStatus::Queued => JobFollowEvent::Queued {
-                        position: remote.queue_position.unwrap_or(1),
-                        ahead: remote.queue_position.unwrap_or(1).saturating_sub(1),
-                        idle_machines: Vec::new(),
-                    },
-                    JobStatus::Starting | JobStatus::Running => JobFollowEvent::Admitted,
-                    _ => JobFollowEvent::Unknown,
-                };
-                if event != JobFollowEvent::Unknown {
-                    let _ = entry.tx.send(event);
-                }
-            }
-        }
-        self.publish_active().await?;
-        Ok(())
-    }
-
-    async fn stream_remote_log(&self, env_id: &str, job: &JobRecord) -> Result<(), BackendError> {
-        let current = self
-            .store
-            .get(&job.id)
-            .await?
-            .unwrap_or_else(|| job.clone());
-        let mut stream = self
-            .ports
-            .remote
-            .subscribe(
-                env_id,
-                job.app,
-                JobsLogTopic::NAME,
-                json!(JobLogParams {
-                    app: Some(job.app),
-                    job_id: job.id.clone(),
-                    offset: current.log_offset,
-                }),
-            )
-            .await?;
-        let log_dir = self.job_log_dir(&job.id);
-        let log = log_dir.and_then(|dir| JobLog::open(dir).ok());
-        while let Some(item) = stream.next().await {
-            let Ok(chunk) = serde_json::from_value::<JobLogChunk>(item) else {
-                continue;
-            };
-            if let Ok(bytes) = BASE64.decode(&chunk.data_base64)
-                && !bytes.is_empty()
-                && let Some(log) = &log
-                && let Ok(total) = log.append(&bytes)
-            {
-                let next_remote_offset = chunk.offset + bytes.len() as u64;
-                let now = self.clock.now_ms();
-                let _ = self
-                    .store
-                    .update_log_progress(&job.id, next_remote_offset, total, now)
-                    .await;
-                let live = self.live.lock().await;
-                if let Some(tx) = live.log_notifiers.get(&job.id) {
-                    let _ = tx.send(total);
-                }
-            }
-            if chunk.eof {
-                break;
-            }
-        }
-        Ok(())
-    }
-
-    async fn drain_remote_log_once(&self, env_id: &str, job: &JobRecord) {
-        let _ = self.stream_remote_log(env_id, job).await;
-    }
-
-    async fn finish_origin_ended(
-        &self,
-        job: &JobRecord,
-        env_id: &str,
-        outcome: JobOutcome,
-        mut files: Vec<minicode_protocol::jobs::JobFileEntry>,
-    ) -> Result<(), BackendError> {
-        if files.is_empty()
-            && let Ok(val) = self
-                .ports
-                .remote
-                .call(
-                    env_id,
-                    job.app,
-                    JobsFilesList::NAME,
-                    json!(JobFilesListParams {
-                        app: Some(job.app),
-                        job_id: job.id.clone(),
-                    }),
-                )
-                .await
-            && let Ok(listed) = serde_json::from_value::<JobFilesListResult>(val)
-        {
-            files = listed.files;
-        }
-        if !files.is_empty() {
-            self.download_collected_files(env_id, job, &files).await?;
-        }
-
-        let now = self.clock.now_ms();
-        let (updated, _) = self
-            .store
-            .mirror_origin_state(
-                &job.id,
-                JobStatus::Ended,
-                job.commit_sha.clone(),
-                Some(outcome.clone()),
-                Some(files),
-                None,
-                None,
-                None,
-                Some(now),
-                now,
-            )
-            .await?;
-        self.finalize_origin_post_end(&updated, env_id, outcome.clone())
-            .await?;
-
-        {
-            let mut live = self.live.lock().await;
-            if let Some(entry) = live.followers.get(&job.id) {
-                let _ = entry.tx.send(JobFollowEvent::Ended { outcome });
-                if entry.subscribers == 0 {
-                    live.followers.remove(&job.id);
-                }
-            }
-            if let Some(tx) = live.log_notifiers.get(&job.id) {
-                let _ = tx.send(u64::MAX);
-            }
-        }
-        self.publish_active().await?;
-        Ok(())
-    }
-
-    async fn download_collected_files(
-        &self,
-        env_id: &str,
-        job: &JobRecord,
-        files: &[minicode_protocol::jobs::JobFileEntry],
-    ) -> Result<(), BackendError> {
-        let Some(files_dir) = self.job_files_dir(&job.id) else {
-            return Ok(());
-        };
-        fs::create_dir_all(&files_dir).map_err(|error| {
-            BackendError::new(
-                ErrorCode::Internal,
-                format!("cannot create files directory: {error}"),
-            )
-        })?;
-        for entry in files {
-            let rel = validate_relative_path(&entry.path)?;
-            let target = files_dir.join(&rel);
-            if target.is_file() && sha256_file(&target).ok().as_deref() == Some(&entry.sha256) {
-                continue;
-            }
-            if let Some(parent) = target.parent() {
-                fs::create_dir_all(parent).map_err(|error| {
-                    BackendError::new(
-                        ErrorCode::Internal,
-                        format!("cannot create parent dir: {error}"),
-                    )
-                })?;
-            }
-            let tmp = target.with_extension("part");
-            let mut file = OpenOptions::new()
-                .create(true)
-                .truncate(true)
-                .write(true)
-                .open(&tmp)
-                .map_err(|error| {
-                    BackendError::new(ErrorCode::Internal, format!("cannot create file: {error}"))
-                })?;
-            let mut offset = 0_u64;
-            loop {
-                let val = self
-                    .ports
-                    .remote
-                    .call(
-                        env_id,
-                        job.app,
-                        JobsFilesGet::NAME,
-                        json!(JobFilesGetParams {
-                            app: Some(job.app),
-                            job_id: job.id.clone(),
-                            path: entry.path.clone(),
-                            offset,
-                            max_bytes: None,
-                        }),
-                    )
-                    .await?;
-                let chunk: JobFilesGetResult = serde_json::from_value(val).map_err(|error| {
-                    BackendError::new(
-                        ErrorCode::Internal,
-                        format!("cannot decode jobs.files.get: {error}"),
-                    )
-                })?;
-                let bytes = BASE64.decode(&chunk.bytes_base64).map_err(|error| {
-                    BackendError::new(
-                        ErrorCode::Internal,
-                        format!("invalid base64 in jobs.files.get: {error}"),
-                    )
-                })?;
-                if !bytes.is_empty() {
-                    file.write_all(&bytes).map_err(|error| {
-                        BackendError::new(
-                            ErrorCode::Internal,
-                            format!("cannot write collected file: {error}"),
-                        )
-                    })?;
-                    offset += bytes.len() as u64;
-                }
-                if chunk.eof || bytes.is_empty() {
-                    break;
-                }
-            }
-            drop(file);
-            let actual = sha256_file(&tmp)?;
-            if actual != entry.sha256 {
-                let _ = fs::remove_file(&tmp);
-                return Err(BackendError::new(
-                    ErrorCode::Internal,
-                    format!(
-                        "collected file {} digest mismatch: expected {}, got {}",
-                        entry.path, entry.sha256, actual
-                    ),
-                ));
-            }
-            fs::rename(&tmp, &target).map_err(|error| {
-                BackendError::new(ErrorCode::Internal, format!("rename failed: {error}"))
-            })?;
-        }
-        Ok(())
-    }
-
-    async fn finalize_origin_post_end(
-        &self,
-        job: &JobRecord,
-        env_id: &str,
-        outcome: JobOutcome,
-    ) -> Result<(), BackendError> {
-        let now = self.clock.now_ms();
-        if !job.delivered {
-            if let Some(session_id) = &job.session_id {
-                let duration_ms = match (job.state.started_at(), job.state.ended_at()) {
-                    (Some(s), Some(e)) => Some(e.saturating_sub(s)),
-                    _ => None,
-                };
-                let machine = job
-                    .machine_name
-                    .as_deref()
-                    .or(job.machine_id.as_deref())
-                    .unwrap_or("remote");
-                self.ports
-                    .delivery
-                    .job_ended(JobResultNotice {
-                        app: job.app,
-                        session_id,
-                        job_id: &job.id,
-                        title: &job.title,
-                        machine,
-                        outcome: &outcome,
-                        commit: job.commit_sha.as_deref(),
-                        duration_ms,
-                    })
-                    .await?;
-            }
-            let pruned = self.store.mark_delivered(&job.id, now).await?;
-            self.remove_pruned_artifacts(&pruned);
-        }
-        if !job.acknowledged {
-            let _ = self
-                .ports
-                .remote
-                .call(
-                    env_id,
-                    job.app,
-                    JobsAck::NAME,
-                    json!(JobAckParams {
-                        app: Some(job.app),
-                        job_id: job.id.clone(),
-                    }),
-                )
-                .await?;
-            let pruned = self.store.mark_acknowledged(&job.id, now).await?;
-            self.remove_pruned_artifacts(&pruned);
-        }
-        if let Some(rt) = &self.runtime {
-            let _ = fs::remove_dir_all(rt.workspaces.upload_dir(&job.id));
-        }
-        Ok(())
-    }
 }
 
 enum OriginProgress {
@@ -930,25 +906,33 @@ enum OriginProgress {
     Wait,
 }
 
-fn is_fatal_remote_error(error: &BackendError) -> bool {
-    matches!(
+fn classify_transfer_error(error: BackendError) -> OriginStepError {
+    let fatal = matches!(
         error.code,
-        ErrorCode::BadRequest
-            | ErrorCode::Forbidden
-            | ErrorCode::Conflict
-            | ErrorCode::LimitExceeded
-            | ErrorCode::Unsupported
-    )
+        ErrorCode::Forbidden | ErrorCode::BadRequest | ErrorCode::LimitExceeded
+    ) || (error.code == ErrorCode::Conflict
+        && !matches!(error.reason.as_deref(), Some("upload_offset_gap")));
+    if fatal {
+        OriginStepError::FatalTransfer(error)
+    } else {
+        OriginStepError::Transient(error)
+    }
 }
 
-async fn wait_or_link_change(rx: &mut Option<tokio::sync::watch::Receiver<()>>, delay: Duration) {
-    match rx {
-        Some(watch_rx) => {
-            tokio::select! {
-                _ = tokio::time::sleep(delay) => {}
-                _ = watch_rx.changed() => {}
-            }
-        }
-        None => tokio::time::sleep(delay).await,
+pub(super) async fn pause_if_armed(point: &'static str) {
+    if testing::pause_armed(point) {
+        let _ = tokio::task::spawn_blocking(move || testing::pause(point)).await;
+    }
+}
+
+async fn wait_for_wake_or_link(
+    wake: &Arc<Notify>,
+    link_rx: &mut Option<tokio::sync::watch::Receiver<()>>,
+    delay: Duration,
+) {
+    tokio::select! {
+        () = wake.notified() => {}
+        _ = wait_link_change_opt(link_rx) => {}
+        _ = tokio::time::sleep(delay) => {}
     }
 }

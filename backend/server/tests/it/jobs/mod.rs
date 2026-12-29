@@ -2,6 +2,8 @@ mod reconnect;
 mod recovery;
 mod remote;
 mod run;
+mod two_daemon;
+mod two_daemon_faults;
 
 use minicode_client::Step;
 use minicode_protocol::jobs::{

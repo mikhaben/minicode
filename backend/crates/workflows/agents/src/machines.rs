@@ -194,6 +194,7 @@ mod tests {
             detached: false,
             stop_requested: None,
             log_bytes: 0,
+            files_count: 0,
             files: vec![],
             created_at: 1,
             queued_at: Some(1),

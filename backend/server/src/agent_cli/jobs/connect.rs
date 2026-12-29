@@ -283,7 +283,12 @@ pub(super) async fn wait_for_admission(
             .await
         {
             Ok(sub) => sub,
+            Err(CallError::Server(error)) => {
+                let _ = writeln!(io::stderr(), "minicode: {}", error.message);
+                return Err(EXIT_DAEMON);
+            }
             Err(_) => {
+                tokio::time::sleep(RETRY_START).await;
                 *client =
                     connect_until(target, deadline, EXIT_TEMPFAIL, sigterm, sigint, sighup).await?;
                 continue;
@@ -342,22 +347,22 @@ pub(super) async fn wait_for_admission(
                     }
                 }
                 _ = sleep_until_opt(deadline_sleep) => {
-                    let _ = withdraw_job(client, job_id, JobStopBy::MaxWait).await;
+                    let _ = withdraw_job(client, job_id, Some(JobStopBy::MaxWait)).await;
                     let _ = writeln!(io::stderr(), "minicode: --max-wait expired in queue");
                     return Err(EXIT_TEMPFAIL);
                 }
                 _ = sigterm.recv() => {
-                    let _ = withdraw_job(client, job_id, JobStopBy::User).await;
+                    let _ = withdraw_job(client, job_id, None).await;
                     let _ = writeln!(io::stderr(), "minicode: SIGTERM before start; command did not run");
                     return Err(128 + libc::SIGTERM as u8);
                 }
                 _ = sigint.recv() => {
-                    let _ = withdraw_job(client, job_id, JobStopBy::User).await;
+                    let _ = withdraw_job(client, job_id, None).await;
                     let _ = writeln!(io::stderr(), "minicode: SIGINT before start; command did not run");
                     return Err(128 + libc::SIGINT as u8);
                 }
                 _ = recv_opt(sighup) => {
-                    let _ = withdraw_job(client, job_id, JobStopBy::User).await;
+                    let _ = withdraw_job(client, job_id, None).await;
                     let _ = writeln!(io::stderr(), "minicode: SIGHUP before start; command did not run");
                     return Err(128 + libc::SIGHUP as u8);
                 }
@@ -430,13 +435,13 @@ pub(super) async fn report_finished(
     }
 }
 
-pub(super) async fn withdraw_job(client: &Client, job_id: &str, by: JobStopBy) {
+pub(super) async fn withdraw_job(client: &Client, job_id: &str, by: Option<JobStopBy>) {
     let _ = tokio::time::timeout(
         Duration::from_secs(2),
         client.call::<JobsStop>(JobStopParams {
             app: None,
             job_id: job_id.to_owned(),
-            by: Some(by),
+            by,
         }),
     )
     .await;

@@ -375,17 +375,26 @@ async fn run_queued(opts: RunOptions) -> u8 {
     let started_at =
         minicode_platform::process::started_at(pid).unwrap_or_else(|| format!("pid-{pid}"));
     let mut sent_env_names = Vec::new();
-    let remote = opts.on.as_ref().map(|_| {
+    let remote = if opts.on.is_some() {
         let mut env = std::collections::BTreeMap::new();
         for name in &opts.env_names {
-            if let Ok(value) = std::env::var(name) {
-                env.insert(name.clone(), value);
-                sent_env_names.push(name.clone());
+            match std::env::var(name) {
+                Ok(value) => {
+                    env.insert(name.clone(), value);
+                    sent_env_names.push(name.clone());
+                }
+                Err(_) => {
+                    let _ = writeln!(
+                        io::stderr(),
+                        "minicode: --env {name} is not set in the current environment"
+                    );
+                    return EXIT_USAGE;
+                }
             }
         }
         sent_env_names.sort();
         sent_env_names.dedup();
-        JobRemoteSpec {
+        Some(JobRemoteSpec {
             argv: opts
                 .command
                 .iter()
@@ -397,8 +406,10 @@ async fn run_queued(opts: RunOptions) -> u8 {
             collect: opts.collect.clone(),
             fresh: opts.fresh,
             detach: opts.detach,
-        }
-    });
+        })
+    } else {
+        None
+    };
     let submit_params = JobSubmitParams {
         app: None,
         job_id: job_id.clone(),
@@ -456,15 +467,15 @@ async fn run_queued(opts: RunOptions) -> u8 {
                 }
             },
             _ = sigterm.recv() => {
-                let _ = withdraw_job(&client, &job_id, JobStopBy::User).await;
+                let _ = withdraw_job(&client, &job_id, None).await;
                 return 128 + libc::SIGTERM as u8;
             }
             _ = sigint.recv() => {
-                let _ = withdraw_job(&client, &job_id, JobStopBy::User).await;
+                let _ = withdraw_job(&client, &job_id, None).await;
                 return 128 + libc::SIGINT as u8;
             }
             _ = recv_opt(&mut sighup) => {
-                let _ = withdraw_job(&client, &job_id, JobStopBy::User).await;
+                let _ = withdraw_job(&client, &job_id, None).await;
                 return 128 + libc::SIGHUP as u8;
             }
         }
@@ -510,14 +521,17 @@ async fn run_queued(opts: RunOptions) -> u8 {
         }
     }
 
+    let signal_stop_by = if target.grant.is_some() {
+        JobStopBy::Agent
+    } else {
+        JobStopBy::User
+    };
     if let Some(sig) = poll_pending_signal(&mut sigterm, &mut sigint, &mut sighup).await {
         let _ = report_finished(
             &target,
             Some(client),
             &job_id,
-            JobOutcome::Stopped {
-                by: JobStopBy::User,
-            },
+            JobOutcome::Stopped { by: signal_stop_by },
         )
         .await;
         return 128 + sig as u8;
@@ -568,9 +582,7 @@ async fn run_queued(opts: RunOptions) -> u8 {
                 &target,
                 Some(client),
                 &job_id,
-                JobOutcome::Stopped {
-                    by: JobStopBy::User,
-                },
+                JobOutcome::Stopped { by: signal_stop_by },
             )
             .await;
         }
@@ -583,9 +595,7 @@ async fn run_queued(opts: RunOptions) -> u8 {
             &target,
             Some(client),
             &job_id,
-            JobOutcome::Stopped {
-                by: JobStopBy::User,
-            },
+            JobOutcome::Stopped { by: signal_stop_by },
         )
         .await;
         return 128 + sig as u8;

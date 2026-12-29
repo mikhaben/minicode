@@ -6,11 +6,13 @@ use serde::{Deserialize, Serialize};
 
 use crate::policy::{LOG_SEGMENT_BYTES, LOG_TAIL_CAP_BYTES};
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 struct LogMeta {
     base_offset: u64,
     seg0_len: u64,
     seg1_len: u64,
+    #[serde(default)]
+    generation: u64,
 }
 
 impl LogMeta {
@@ -109,6 +111,17 @@ impl JobLog {
         Ok(meta.total_bytes())
     }
 
+    pub fn record_remote_dropped(&self, dropped: u64) -> io::Result<u64> {
+        if dropped == 0 {
+            return self.total_bytes();
+        }
+        let mut meta = self.load_meta()?;
+        meta.base_offset = meta.base_offset.saturating_add(dropped);
+        meta.generation = meta.generation.saturating_add(1);
+        self.save_meta(&meta)?;
+        Ok(meta.total_bytes())
+    }
+
     fn rotate(&self, meta: &mut LogMeta) -> io::Result<()> {
         meta.base_offset += meta.seg0_len;
         let seg0 = self.seg0_path();
@@ -121,10 +134,51 @@ impl JobLog {
         }
         meta.seg0_len = meta.seg1_len;
         meta.seg1_len = 0;
+        meta.generation = meta.generation.saturating_add(1);
         Ok(())
     }
 
     pub fn read_from(&self, requested_offset: u64, max_bytes: usize) -> io::Result<LogSlice> {
+        for _attempt in 0..4 {
+            let meta = self.load_meta()?;
+            let total_bytes = meta.total_bytes();
+            let (actual_offset, dropped_before) = if requested_offset < meta.base_offset {
+                (meta.base_offset, meta.base_offset - requested_offset)
+            } else {
+                (requested_offset.min(total_bytes), 0)
+            };
+            let mut out = Vec::new();
+            let mut cursor = actual_offset;
+            let seg1_start = meta.base_offset + meta.seg0_len;
+            let read_res: io::Result<()> = (|| {
+                if cursor < seg1_start && out.len() < max_bytes {
+                    let rel = cursor - meta.base_offset;
+                    let take = ((seg1_start - cursor) as usize).min(max_bytes - out.len());
+                    read_range(&self.seg0_path(), rel, take, &mut out)?;
+                    cursor += take as u64;
+                }
+                if cursor >= seg1_start && cursor < total_bytes && out.len() < max_bytes {
+                    let rel = cursor - seg1_start;
+                    let take = ((total_bytes - cursor) as usize).min(max_bytes - out.len());
+                    read_range(&self.seg1_path(), rel, take, &mut out)?;
+                }
+                Ok(())
+            })();
+            let after = self.load_meta()?;
+            if read_res.is_ok() && after.generation == meta.generation {
+                return Ok(LogSlice {
+                    offset: actual_offset,
+                    dropped_before,
+                    bytes: out,
+                    total_bytes,
+                });
+            }
+            if let Err(error) = read_res
+                && after.generation == meta.generation
+            {
+                return Err(error);
+            }
+        }
         let meta = self.load_meta()?;
         let total_bytes = meta.total_bytes();
         let (actual_offset, dropped_before) = if requested_offset < meta.base_offset {
@@ -132,24 +186,10 @@ impl JobLog {
         } else {
             (requested_offset.min(total_bytes), 0)
         };
-        let mut out = Vec::new();
-        let mut cursor = actual_offset;
-        let seg1_start = meta.base_offset + meta.seg0_len;
-        if cursor < seg1_start && out.len() < max_bytes {
-            let rel = cursor - meta.base_offset;
-            let take = ((seg1_start - cursor) as usize).min(max_bytes - out.len());
-            read_range(&self.seg0_path(), rel, take, &mut out)?;
-            cursor += take as u64;
-        }
-        if cursor >= seg1_start && cursor < total_bytes && out.len() < max_bytes {
-            let rel = cursor - seg1_start;
-            let take = ((total_bytes - cursor) as usize).min(max_bytes - out.len());
-            read_range(&self.seg1_path(), rel, take, &mut out)?;
-        }
         Ok(LogSlice {
             offset: actual_offset,
             dropped_before,
-            bytes: out,
+            bytes: Vec::new(),
             total_bytes,
         })
     }
@@ -184,8 +224,16 @@ fn read_range(path: &Path, start: u64, len: usize, out: &mut Vec<u8>) -> io::Res
     let mut file = File::open(path)?;
     file.seek(SeekFrom::Start(start))?;
     let mut buf = vec![0_u8; len];
-    let n = file.read(&mut buf)?;
-    buf.truncate(n);
+    let mut read_total = 0;
+    while read_total < len {
+        match file.read(&mut buf[read_total..]) {
+            Ok(0) => break,
+            Ok(n) => read_total += n,
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+            Err(error) => return Err(error),
+        }
+    }
+    buf.truncate(read_total);
     out.extend_from_slice(&buf);
     Ok(())
 }
@@ -211,5 +259,13 @@ mod tests {
         let tail = log.read_tail(10, 8).unwrap();
         assert!(tail.truncated);
         assert_eq!(tail.text.len(), 8);
+
+        let remote_dir = tempfile::tempdir().unwrap();
+        let remote_log = JobLog::with_limits(remote_dir.path().to_path_buf(), 16, 32);
+        remote_log.record_remote_dropped(1024).unwrap();
+        remote_log.append(b"hello").unwrap();
+        let chunk = remote_log.read_from(0, 64).unwrap();
+        assert_eq!(chunk.dropped_before, 1024);
+        assert_eq!(chunk.bytes, b"hello");
     }
 }

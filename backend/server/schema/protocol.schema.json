@@ -9022,6 +9022,12 @@
           },
           "type": "array"
         },
+        "filesCount": {
+          "default": 0,
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
         "id": {
           "type": "string"
         },
@@ -9374,6 +9380,12 @@
     },
     "JobGetResult": {
       "properties": {
+        "filesDir": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "job": {
           "$ref": "#/$defs/Job"
         }
@@ -9512,10 +9524,9 @@
         "bytesBase64": { "type": "string" },
         "eof": { "type": "boolean" },
         "offset": { "format": "uint64", "minimum": 0, "type": "integer" },
-        "sha256": { "type": "string" },
         "size": { "format": "uint64", "minimum": 0, "type": "integer" }
       },
-      "required": ["offset", "bytesBase64", "eof", "size", "sha256"],
+      "required": ["offset", "bytesBase64", "eof", "size"],
       "type": "object"
     },
     "JobFilesListParams": {
@@ -9528,7 +9539,8 @@
     },
     "JobFilesListResult": {
       "properties": {
-        "files": { "items": { "$ref": "#/$defs/JobFileEntry" }, "type": "array" }
+        "files": { "items": { "$ref": "#/$defs/JobFileEntry" }, "type": "array" },
+        "filesDir": { "type": ["string", "null"] }
       },
       "required": ["files"],
       "type": "object"
@@ -9582,8 +9594,10 @@
     },
     "JobProjectResult": {
       "properties": {
+        "localFilesDir": { "type": ["string", "null"] },
         "machines": { "items": { "type": "string" }, "type": "array" },
-        "projectId": { "type": "string" }
+        "projectId": { "type": "string" },
+        "workspaceKey": { "type": ["string", "null"] }
       },
       "required": ["projectId", "machines"],
       "type": "object"

@@ -20,11 +20,13 @@ impl JobsService {
             live.has_unfinished
                 || !live.leases.is_empty()
                 || !live.uploads.is_empty()
+                || !live.blocked_slots.is_empty()
                 || !live.pending_reconnect_on_boot.is_empty()
         };
         if !needs_work {
             return Ok(());
         }
+        let slots_reopened = self.recheck_blocked_slots().await;
         let all = self.store.list_all().await?;
         let boot_cleared = self.check_startup_grace().await;
         let leases_pruned = self.reconcile_leases(&all).await;
@@ -37,7 +39,8 @@ impl JobsService {
         let has_queued = all
             .iter()
             .any(|job| job.role != JobRole::Origin && job.state.status() == JobStatus::Queued);
-        if boot_cleared
+        if slots_reopened
+            || boot_cleared
             || has_queued
             || uploads_reaped
             || ended_disconnected
@@ -51,6 +54,39 @@ impl JobsService {
             self.publish_active_with(&all).await;
         }
         Ok(())
+    }
+
+    async fn recheck_blocked_slots(&self) -> bool {
+        let tracked: Vec<(u32, minicode_protocol::jobs::ProcessRef)> = {
+            let live = self.live.lock().await;
+            live.blocked_processes
+                .iter()
+                .map(|(slot, proc_ref)| (*slot, proc_ref.clone()))
+                .collect()
+        };
+        if tracked.is_empty() {
+            return false;
+        }
+        let mut reopened = Vec::new();
+        for (slot, proc_ref) in tracked {
+            if matches!(
+                self.ports
+                    .process
+                    .is_group_alive(proc_ref.pid, &proc_ref.started_at),
+                Ok(false)
+            ) {
+                reopened.push(slot);
+            }
+        }
+        if reopened.is_empty() {
+            return false;
+        }
+        let mut live = self.live.lock().await;
+        for slot in reopened {
+            live.blocked_slots.remove(&slot);
+            live.blocked_processes.remove(&slot);
+        }
+        true
     }
 
     pub(super) async fn follower_disconnected(&self, job_id: &str) {
@@ -225,7 +261,11 @@ impl JobsService {
                 if job.role != JobRole::Local {
                     continue;
                 }
-                let JobState::Running { process, .. } = &job.state else {
+                let JobState::Running {
+                    process: Some(process),
+                    ..
+                } = &job.state
+                else {
                     live.abandoned_since.remove(&job.id);
                     continue;
                 };
@@ -329,6 +369,7 @@ impl JobsService {
                 .store
                 .set_stop_requested(&id, JobStopBy::OwnerGone, now)
                 .await;
+            self.notify_origin_driver(&id).await;
             self.spawn_origin_driver(id).await;
         }
         Ok(changed)

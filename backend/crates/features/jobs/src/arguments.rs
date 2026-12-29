@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 use std::fs::{self, File};
+use std::os::unix::fs::PermissionsExt;
 use std::path::{Component, Path, PathBuf};
 
 use minicode_kernel::LimitExceeded;
@@ -288,7 +289,12 @@ fn pack_include_entry<W: std::io::Write>(
     let mut header = tar::Header::new_gnu();
     header.set_entry_type(tar::EntryType::Regular);
     header.set_size(meta.len());
-    header.set_mode(0o644);
+    let mode = if meta.permissions().mode() & 0o111 != 0 {
+        0o755
+    } else {
+        0o644
+    };
+    header.set_mode(mode);
     header.set_mtime(0);
     header.set_cksum();
     let mut file = File::open(src).map_err(io_failed)?;
@@ -379,6 +385,18 @@ pub fn rewrite_arguments(
             out.push(format!("{flag}={rewritten_val}"));
             continue;
         }
+        if let Some((name, value)) = split_env_assignment(arg) {
+            let rewritten_val = rewrite_inline_text(
+                value,
+                checkout_root,
+                &canon_checkout,
+                includes,
+                workspace_placeholder,
+                &mut refused,
+            );
+            out.push(format!("{name}={rewritten_val}"));
+            continue;
+        }
         if arg.starts_with('/') || arg.starts_with("~/") {
             let expanded = expand_tilde(arg, home_dir);
             if let Some(mapped) = map_known_path(
@@ -419,6 +437,19 @@ fn split_long_flag(arg: &str) -> Option<(&str, &str)> {
         return None;
     }
     arg.split_once('=')
+}
+
+fn split_env_assignment(arg: &str) -> Option<(&str, &str)> {
+    let (name, value) = arg.split_once('=')?;
+    let mut chars = name.chars();
+    let first = chars.next()?;
+    if !(first.is_ascii_alphabetic() || first == '_') {
+        return None;
+    }
+    if !chars.all(|c| c.is_ascii_alphanumeric() || c == '_') {
+        return None;
+    }
+    Some((name, value))
 }
 
 fn is_allowed_system_path(path: &str) -> bool {
@@ -481,15 +512,15 @@ fn rewrite_inline_text(
     let mut result = text.to_owned();
     for inc in includes {
         let inc_str = inc.local_path.to_string_lossy();
-        if !inc_str.is_empty() && result.contains(inc_str.as_ref()) {
+        if !inc_str.is_empty() {
             let target = format!("{workspace_placeholder}/{}", inc.remote_rel);
-            result = result.replace(inc_str.as_ref(), &target);
+            result = replace_path_component(&result, inc_str.as_ref(), &target);
         }
     }
     for root in [canon_checkout, checkout_root] {
         let root_str = root.to_string_lossy();
-        if !root_str.is_empty() && result.contains(root_str.as_ref()) {
-            result = result.replace(root_str.as_ref(), workspace_placeholder);
+        if !root_str.is_empty() {
+            result = replace_path_component(&result, root_str.as_ref(), workspace_placeholder);
         }
     }
     for prefix in INLINE_REFUSED_PREFIXES {
@@ -499,6 +530,40 @@ fn rewrite_inline_text(
         }
     }
     result
+}
+
+fn replace_path_component(text: &str, needle: &str, replacement: &str) -> String {
+    let needle = needle.trim_end_matches('/');
+    if needle.is_empty() {
+        return text.to_owned();
+    }
+    let bytes = text.as_bytes();
+    let mut out = String::with_capacity(text.len());
+    let mut offset = 0;
+    while let Some(rel_pos) = text[offset..].find(needle) {
+        let start = offset + rel_pos;
+        let end = start + needle.len();
+        let before_ok = start == 0
+            || matches!(
+                bytes[start - 1],
+                b' ' | b'\t' | b'\n' | b'"' | b'\'' | b'=' | b':' | b'(' | b';' | b','
+            );
+        let after_ok = end == bytes.len()
+            || matches!(
+                bytes[end],
+                b'/' | b' ' | b'\t' | b'\n' | b'"' | b'\'' | b';' | b')' | b',' | b':'
+            );
+        if before_ok && after_ok {
+            out.push_str(&text[offset..start]);
+            out.push_str(replacement);
+            offset = end;
+        } else {
+            out.push_str(&text[offset..=start]);
+            offset = start + 1;
+        }
+    }
+    out.push_str(&text[offset..]);
+    out
 }
 
 fn contains_path_prefix(text: &str, prefix: &str) -> bool {
@@ -605,6 +670,59 @@ mod tests {
         let bad_arg = vec!["cargo".to_owned(), "/var/custom/file".to_owned()];
         let err = rewrite_arguments(&bad_arg, &checkout, &[], None, "$WORKSPACE").unwrap_err();
         assert_eq!(err.reason.as_deref(), Some("local_paths"));
+
+        let sibling = dir.path().join("repo-old/a.txt");
+        let sibling_argv = vec![
+            "/bin/sh".to_owned(),
+            "-c".to_owned(),
+            format!("cat {}", sibling.display()),
+        ];
+        let err = rewrite_arguments(&sibling_argv, &checkout, &[], None, "$WORKSPACE").unwrap_err();
+        assert_eq!(err.reason.as_deref(), Some("local_paths"));
+
+        let env_argv = vec![
+            format!("CONFIG={}", sub.display()),
+            "cargo".to_owned(),
+            "test".to_owned(),
+        ];
+        let rewritten = rewrite_arguments(&env_argv, &checkout, &[], None, "$WORKSPACE").unwrap();
+        assert_eq!(rewritten[0], "CONFIG=$WORKSPACE/scripts/check.sh");
+
+        let bad_env = vec!["CONFIG=/var/custom/file".to_owned(), "cargo".to_owned()];
+        let err = rewrite_arguments(&bad_env, &checkout, &[], None, "$WORKSPACE").unwrap_err();
+        assert_eq!(err.reason.as_deref(), Some("local_paths"));
+    }
+
+    #[test]
+    fn prepare_includes_preserves_executable_bit() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = tempfile::tempdir().unwrap();
+        let checkout = dir.path().join("repo");
+        let staging = dir.path().join("staging");
+        let unpack = dir.path().join("unpack");
+        fs::create_dir_all(&checkout).unwrap();
+        let script = dir.path().join("run.sh");
+        fs::write(&script, "#!/bin/sh\nexit 0\n").unwrap();
+        fs::set_permissions(&script, fs::Permissions::from_mode(0o755)).unwrap();
+
+        let prepared = prepare_includes(
+            &[script.display().to_string()],
+            &checkout,
+            None,
+            dir.path(),
+            &staging,
+        )
+        .unwrap();
+        assert_eq!(prepared.len(), 1);
+        let archive = fs::File::open(&prepared[0].archive_path).unwrap();
+        let mut tar = tar::Archive::new(archive);
+        tar.unpack(&unpack).unwrap();
+        let mode = fs::metadata(unpack.join("run.sh"))
+            .unwrap()
+            .permissions()
+            .mode();
+        assert_ne!(mode & 0o111, 0, "expected executable bit to be preserved");
     }
 
     #[test]

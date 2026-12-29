@@ -75,6 +75,7 @@ impl MachinesPage {
                 .filter(|project| !project.cwd.starts_with("remote://"))
                 .collect();
             let mut perms = std::collections::BTreeMap::new();
+            let mut local_dirs = std::collections::BTreeMap::new();
             for project in &local_only {
                 let req = cx.update(|cx| {
                     local.request::<JobsProjectGet>(
@@ -88,12 +89,16 @@ impl MachinesPage {
                 if let Ok(req) = req
                     && let Ok(res) = req.await
                 {
+                    if let Some(dir) = res.local_files_dir {
+                        local_dirs.insert(res.project_id.clone(), dir);
+                    }
                     perms.insert(res.project_id, res.machines);
                 }
             }
             let _ = page.update(cx, |page, cx| {
                 page.local_projects = local_only;
                 page.project_machines = perms;
+                page.project_local_files = local_dirs;
                 cx.notify();
             });
         }));
@@ -175,11 +180,9 @@ impl MachinesPage {
         if self.busy {
             return;
         }
-        let mut machines = self
-            .project_machines
-            .get(&project_id)
-            .cloned()
-            .unwrap_or_default();
+        let Some(mut machines) = self.project_machines.get(&project_id).cloned() else {
+            return;
+        };
         if allowed {
             if !machines.iter().any(|existing| existing == &env_id) {
                 machines.push(env_id);
@@ -256,6 +259,7 @@ impl MachinesPage {
                 (Some(0_u32), "0".into()),
                 (Some(1_u32), "1".into()),
                 (Some(2_u32), "2".into()),
+                (Some(3_u32), "3".into()),
                 (Some(4_u32), "4".into()),
             ],
             state.slots_configured,
@@ -314,11 +318,11 @@ impl MachinesPage {
         {
             let mut project_rows = div().flex().flex_col().gap(px(6.));
             for project in &self.local_projects {
-                let allowed = self
-                    .project_machines
-                    .get(&project.id)
-                    .is_some_and(|list| list.iter().any(|id| id == &env_id));
+                let loaded_machines = self.project_machines.get(&project.id);
+                let allowed =
+                    loaded_machines.is_some_and(|list| list.iter().any(|id| id == &env_id));
                 let title = project.label.as_ref().unwrap_or(&project.name).clone();
+                let local_dir = self.project_local_files.get(&project.id).cloned();
                 let pid = project.id.clone();
                 let env = env_id.clone();
                 let weak_proj = cx.weak_entity();
@@ -328,6 +332,7 @@ impl MachinesPage {
                     allowed,
                     ToggleLook::minicode(&look),
                 )
+                .disabled(loaded_machines.is_none() || self.busy)
                 .on_change(crate::settings::with_switch_sound(move |on, _, cx| {
                     let pid = pid.clone();
                     let env = env.clone();
@@ -335,13 +340,24 @@ impl MachinesPage {
                         page.set_project_allowed(pid, env, on, cx);
                     });
                 }));
+                let label_col = div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(2.))
+                    .child(div().text_step(PX_13).text_color(look.text).child(title))
+                    .children((allowed && local_dir.is_some()).then(|| {
+                        div()
+                            .text_step(PX_12)
+                            .text_color(look.text_muted)
+                            .child(local_dir.unwrap_or_default())
+                    }));
                 project_rows = project_rows.child(
                     div()
                         .flex()
                         .items_center()
                         .justify_between()
                         .gap_4()
-                        .child(div().text_step(PX_13).text_color(look.text).child(title))
+                        .child(label_col)
                         .child(toggle),
                 );
             }

@@ -9,19 +9,21 @@ use minicode_kernel::EnvMap;
 use minicode_kernel::error::{BackendError, ErrorCode};
 use minicode_platform::process::held::JOB_ID_ENV;
 use minicode_platform::process::{CommandSpec, spawn};
-use minicode_protocol::EndReason;
 use minicode_protocol::jobs::{
     JobFilesGetParams, JobFilesGetResult, JobFilesListParams, JobFilesListResult, JobLogChunk,
     JobLogParams, JobLogReadParams, JobLogReadResult, JobOutcome, JobProjectGetParams,
-    JobProjectResult, JobProjectSetParams, JobPurpose, JobStopBy, JobsLogTopic, ProcessRef,
+    JobProjectResult, JobProjectSetParams, JobStopBy, JobsLogTopic, ProcessRef,
 };
+use minicode_protocol::{ClientKind, EndReason};
 use minicode_runtime::{
     CallContext, TopicHandler, TopicItem, TopicStep, TopicStream, topic_params,
 };
 use tokio::io::AsyncReadExt;
 use tokio::sync::{broadcast, mpsc};
+use tokio::time::Instant;
 
 use super::{RunnerManifest, WORKSPACE_PLACEHOLDER, io_failed, sanitize_part};
+use crate::arguments::workspace_key;
 use crate::files::{collect_outputs, read_file_chunk};
 use crate::log::JobLog;
 use crate::policy::LOG_TAIL_CAP_BYTES;
@@ -30,6 +32,8 @@ use crate::store::{JobRecord, JobState};
 
 const LOG_STREAM_CHUNK_BYTES: usize = 64 * 1024;
 const STOP_ESCALATION_GRACE: Duration = Duration::from_secs(5);
+const PIPE_DRAIN_TIMEOUT: Duration = Duration::from_secs(2);
+const LOG_PROGRESS_FLUSH_INTERVAL: Duration = Duration::from_secs(1);
 
 pub(crate) struct JobsLogHandler {
     service: Arc<JobsService>,
@@ -87,6 +91,16 @@ impl TopicStream for LogStream {
             match self.rx.recv().await {
                 Ok(_) | Err(broadcast::error::RecvError::Lagged(_)) => continue,
                 Err(broadcast::error::RecvError::Closed) => {
+                    if let Some(chunk) = self.read_next().await {
+                        self.done = true;
+                        let data = serde_json::to_value(&chunk)
+                            .expect("JobLogChunk always serializes")
+                            .into();
+                        return Some(TopicStep::Event(TopicItem {
+                            data,
+                            cursor: self.cursor.to_string(),
+                        }));
+                    }
                     self.done = true;
                     return Some(TopicStep::End {
                         reason: EndReason::Unsubscribed,
@@ -223,7 +237,14 @@ impl JobsService {
     ) -> Result<JobFilesListResult, BackendError> {
         let caller = self.resolve_caller(ctx, params.app.as_ref())?;
         let job = self.require_visible_job(&caller, &params.job_id).await?;
-        Ok(JobFilesListResult { files: job.files })
+        let files_dir = (!job.files.is_empty())
+            .then(|| self.job_files_dir(&job.id))
+            .flatten()
+            .map(|dir| dir.display().to_string());
+        Ok(JobFilesListResult {
+            files: job.files,
+            files_dir,
+        })
     }
 
     pub async fn files_get(
@@ -236,15 +257,34 @@ impl JobsService {
         let dir = self.job_files_dir(&job.id).ok_or_else(|| {
             BackendError::new(ErrorCode::NotFound, "no collected files directory")
         })?;
-        let (bytes, eof, size, sha256) =
-            read_file_chunk(&dir, &params.path, params.offset, params.max_bytes)?;
+        let rel = params.path.clone();
+        let offset = params.offset;
+        let max_bytes = params.max_bytes;
+        let (bytes, eof, size) =
+            tokio::task::spawn_blocking(move || read_file_chunk(&dir, &rel, offset, max_bytes))
+                .await
+                .map_err(|error| {
+                    BackendError::new(
+                        ErrorCode::Internal,
+                        format!("file read task failed: {error}"),
+                    )
+                })??;
         Ok(JobFilesGetResult {
             offset: params.offset,
             bytes_base64: BASE64.encode(&bytes),
             eof,
             size,
-            sha256,
         })
+    }
+
+    fn project_workspace_paths(&self, project_id: &str) -> (Option<String>, Option<String>) {
+        let origin_env = self.ports.remote.local_environment_id();
+        if origin_env.is_empty() {
+            return (None, None);
+        }
+        let ws_key = workspace_key(&origin_env, project_id);
+        let local_files = format!("jobs/local-files/{ws_key}");
+        (Some(ws_key), Some(local_files))
     }
 
     pub async fn project_get(
@@ -253,17 +293,20 @@ impl JobsService {
         params: JobProjectGetParams,
     ) -> Result<JobProjectResult, BackendError> {
         let caller = self.resolve_caller(ctx, params.app.as_ref())?;
-        if matches!(caller, Caller::Agent { .. }) {
+        if matches!(caller, Caller::Agent { .. }) || ctx.client.kind == ClientKind::Bridge {
             return Err(BackendError::new(
                 ErrorCode::Forbidden,
-                "agents cannot read or change project job permissions directly",
+                "agents and bridged daemons cannot read project job permissions",
             )
             .with_reason("agent_refused"));
         }
         let machines = self.store.allowed_machines(&params.project_id).await?;
+        let (workspace_key, local_files_dir) = self.project_workspace_paths(&params.project_id);
         Ok(JobProjectResult {
             project_id: params.project_id,
             machines,
+            workspace_key,
+            local_files_dir,
         })
     }
 
@@ -273,10 +316,10 @@ impl JobsService {
         params: JobProjectSetParams,
     ) -> Result<JobProjectResult, BackendError> {
         let caller = self.resolve_caller(ctx, params.app.as_ref())?;
-        if matches!(caller, Caller::Agent { .. }) {
+        if matches!(caller, Caller::Agent { .. }) || ctx.client.kind == ClientKind::Bridge {
             return Err(BackendError::new(
                 ErrorCode::Forbidden,
-                "agents cannot change which machines a project allows",
+                "agents and bridged daemons cannot change which machines a project allows",
             )
             .with_reason("agent_refused"));
         }
@@ -290,22 +333,53 @@ impl JobsService {
             live.project_permissions
                 .insert(params.project_id.clone(), saved.clone());
         }
+        let (workspace_key, local_files_dir) = self.project_workspace_paths(&params.project_id);
         Ok(JobProjectResult {
             project_id: params.project_id,
             machines: saved,
+            workspace_key,
+            local_files_dir,
         })
     }
 
-    pub(crate) fn spawn_runner_job(&self, job: JobRecord, slot: u32) {
+    pub(crate) fn spawn_runner_job(
+        &self,
+        job: JobRecord,
+        slot: u32,
+        stop_rx: mpsc::UnboundedReceiver<JobStopBy>,
+    ) {
         let service = self.clone();
         tokio::spawn(async move {
-            service.run_runner_job(job, slot).await;
+            service.run_runner_job(job, slot, stop_rx).await;
         });
     }
 
-    async fn run_runner_job(&self, job: JobRecord, slot: u32) {
+    async fn check_pending_stop(
+        &self,
+        job_id: &str,
+        stop_rx: &mut mpsc::UnboundedReceiver<JobStopBy>,
+    ) -> Option<JobStopBy> {
+        if let Ok(by) = stop_rx.try_recv() {
+            return Some(by);
+        }
+        self.store
+            .get(job_id)
+            .await
+            .ok()
+            .flatten()
+            .and_then(|row| row.stop_requested)
+    }
+
+    async fn run_runner_job(
+        &self,
+        job: JobRecord,
+        slot: u32,
+        mut stop_rx: mpsc::UnboundedReceiver<JobStopBy>,
+    ) {
         let job_id = job.id.clone();
         let Some(runtime) = self.runtime.clone() else {
+            self.release_runner_slot(&job_id, slot, &job.cwd, job.commit_sha.as_deref())
+                .await;
             let _ = self
                 .finish_job(
                     &job_id,
@@ -316,18 +390,48 @@ impl JobsService {
                 .await;
             return;
         };
-        let manifest: RunnerManifest = job
+        let Some(manifest) = job
             .transfer_manifest
             .as_deref()
-            .and_then(|raw| serde_json::from_str(raw).ok())
-            .unwrap_or(RunnerManifest {
-                workspace_key: job.cwd.clone(),
-                purpose: JobPurpose::Job,
-                includes: Vec::new(),
-                collect: Vec::new(),
-                fresh: false,
-            });
+            .and_then(|raw| serde_json::from_str::<RunnerManifest>(raw).ok())
+        else {
+            self.release_runner_slot(&job_id, slot, &job.cwd, job.commit_sha.as_deref())
+                .await;
+            let _ = self
+                .finish_job(
+                    &job_id,
+                    JobOutcome::NotStarted {
+                        message: "runner job is missing its transfer manifest".to_owned(),
+                    },
+                )
+                .await;
+            return;
+        };
+        let commit = match job.commit_sha.clone() {
+            Some(commit) => commit,
+            None => {
+                self.release_runner_slot(&job_id, slot, &manifest.workspace_key, None)
+                    .await;
+                let _ = self
+                    .finish_job(
+                        &job_id,
+                        JobOutcome::NotStarted {
+                            message: "missing commit for remote job".to_owned(),
+                        },
+                    )
+                    .await;
+                return;
+            }
+        };
+        if let Some(by) = self.check_pending_stop(&job_id, &mut stop_rx).await {
+            self.release_runner_slot(&job_id, slot, &manifest.workspace_key, Some(&commit))
+                .await;
+            let _ = self.finish_job(&job_id, JobOutcome::Stopped { by }).await;
+            return;
+        }
         if self.check_runner_consent(manifest.purpose).await.is_err() {
+            self.release_runner_slot(&job_id, slot, &manifest.workspace_key, Some(&commit))
+                .await;
             let _ = self
                 .finish_job(
                     &job_id,
@@ -339,22 +443,13 @@ impl JobsService {
             return;
         }
         let Some(spec) = job.command.clone() else {
+            self.release_runner_slot(&job_id, slot, &manifest.workspace_key, Some(&commit))
+                .await;
             let _ = self
                 .finish_job(
                     &job_id,
                     JobOutcome::NotStarted {
                         message: "missing command for remote job".to_owned(),
-                    },
-                )
-                .await;
-            return;
-        };
-        let Some(commit) = job.commit_sha.clone() else {
-            let _ = self
-                .finish_job(
-                    &job_id,
-                    JobOutcome::NotStarted {
-                        message: "missing commit for remote job".to_owned(),
                     },
                 )
                 .await;
@@ -385,10 +480,7 @@ impl JobsService {
         {
             Ok(path) => path,
             Err(error) => {
-                let _ = fs::remove_dir_all(&upload_dir);
-                runtime
-                    .workspaces
-                    .unpin_and_prune(&manifest.workspace_key, &job_id, Some(&commit))
+                self.release_runner_slot(&job_id, slot, &manifest.workspace_key, Some(&commit))
                     .await;
                 let _ = self
                     .finish_job(
@@ -402,12 +494,24 @@ impl JobsService {
             }
         };
 
-        let (stop_tx, mut stop_rx) = mpsc::unbounded_channel::<JobStopBy>();
-        {
-            let mut live = self.live.lock().await;
-            live.busy_slots
-                .insert(slot, (job_id.clone(), ws_path.clone()));
-            live.runner_handles.insert(job_id.clone(), stop_tx);
+        if let Some(by) = self.check_pending_stop(&job_id, &mut stop_rx).await {
+            self.release_runner_slot(&job_id, slot, &manifest.workspace_key, Some(&commit))
+                .await;
+            let _ = self.finish_job(&job_id, JobOutcome::Stopped { by }).await;
+            return;
+        }
+        if self.check_runner_consent(manifest.purpose).await.is_err() {
+            self.release_runner_slot(&job_id, slot, &manifest.workspace_key, Some(&commit))
+                .await;
+            let _ = self
+                .finish_job(
+                    &job_id,
+                    JobOutcome::Stopped {
+                        by: JobStopBy::User,
+                    },
+                )
+                .await;
+            return;
         }
 
         let ws_str = ws_path.to_string_lossy().into_owned();
@@ -455,7 +559,7 @@ impl JobsService {
 
         let identity = child.identity().clone();
         let now = self.clock.now_ms();
-        let _ = self
+        let marked = self
             .store
             .mark_running(
                 &job_id,
@@ -501,35 +605,76 @@ impl JobsService {
 
         let log_service = self.clone();
         let log_job_id = job_id.clone();
+        let log_dir_writer = log_dir.clone();
         let log_writer = tokio::spawn(async move {
-            let Ok(log) = JobLog::open(log_dir) else {
+            let Ok(log) = JobLog::open(log_dir_writer) else {
                 return;
             };
+            let mut last_flush = Instant::now() - LOG_PROGRESS_FLUSH_INTERVAL;
+            let mut latest_total: Option<u64> = None;
             while let Some(chunk) = log_rx.recv().await {
                 if let Ok(total) = log.append(&chunk) {
-                    let now = log_service.clock.now_ms();
-                    let _ = log_service
-                        .store
-                        .update_log_progress(&log_job_id, total, total, now)
-                        .await;
+                    latest_total = Some(total);
+                    if last_flush.elapsed() >= LOG_PROGRESS_FLUSH_INTERVAL {
+                        let now = log_service.clock.now_ms();
+                        let _ = log_service
+                            .store
+                            .update_log_progress(&log_job_id, total, total, now)
+                            .await;
+                        last_flush = Instant::now();
+                    }
                     let live = log_service.live.lock().await;
                     if let Some(tx) = live.log_notifiers.get(&log_job_id) {
                         let _ = tx.send(total);
                     }
                 }
             }
+            if let Some(total) = latest_total {
+                let now = log_service.clock.now_ms();
+                let _ = log_service
+                    .store
+                    .update_log_progress(&log_job_id, total, total, now)
+                    .await;
+            }
         });
+
+        let mut stopped_by: Option<JobStopBy> = marked
+            .ok()
+            .and_then(|row| row.stop_requested)
+            .or_else(|| stop_rx.try_recv().ok());
+        if stopped_by.is_none() && self.check_runner_consent(manifest.purpose).await.is_err() {
+            stopped_by = Some(JobStopBy::User);
+        }
 
         let timeout = job
             .timeout_ms
-            .map(|ms| tokio::time::Instant::now() + Duration::from_millis(ms));
-        let mut stopped_by: Option<JobStopBy> = None;
-        let exit = loop {
-            tokio::select! {
-                exit = handle.wait() => break exit,
-                by = stop_rx.recv() => {
-                    if let Some(by) = by && stopped_by.is_none() {
-                        stopped_by = Some(by);
+            .map(|ms| Instant::now() + Duration::from_millis(ms));
+        let exit = if stopped_by.is_some() {
+            let term = handle.terminate();
+            if tokio::time::timeout(STOP_ESCALATION_GRACE, term)
+                .await
+                .is_err()
+            {
+                handle.kill().await
+            } else {
+                handle.wait().await
+            }
+        } else {
+            loop {
+                tokio::select! {
+                    exit = handle.wait() => break exit,
+                    by = stop_rx.recv() => {
+                        if let Some(by) = by && stopped_by.is_none() {
+                            stopped_by = Some(by);
+                            let term = handle.terminate();
+                            if tokio::time::timeout(STOP_ESCALATION_GRACE, term).await.is_err() {
+                                break handle.kill().await;
+                            }
+                            break handle.wait().await;
+                        }
+                    }
+                    _ = sleep_until_opt(timeout), if stopped_by.is_none() => {
+                        stopped_by = Some(JobStopBy::Timeout);
                         let term = handle.terminate();
                         if tokio::time::timeout(STOP_ESCALATION_GRACE, term).await.is_err() {
                             break handle.kill().await;
@@ -537,29 +682,50 @@ impl JobsService {
                         break handle.wait().await;
                     }
                 }
-                _ = sleep_until_opt(timeout), if stopped_by.is_none() => {
-                    stopped_by = Some(JobStopBy::Timeout);
-                    let term = handle.terminate();
-                    if tokio::time::timeout(STOP_ESCALATION_GRACE, term).await.is_err() {
-                        break handle.kill().await;
-                    }
-                    break handle.wait().await;
-                }
             }
         };
 
-        let _ = out_reader.await;
-        let _ = err_reader.await;
-        let _ = log_writer.await;
+        let out_abort = out_reader.abort_handle();
+        let err_abort = err_reader.abort_handle();
+        let drain_all = async {
+            let _ = out_reader.await;
+            let _ = err_reader.await;
+        };
+        if tokio::time::timeout(PIPE_DRAIN_TIMEOUT, drain_all)
+            .await
+            .is_err()
+        {
+            out_abort.abort();
+            err_abort.abort();
+        }
+        let _ = tokio::time::timeout(PIPE_DRAIN_TIMEOUT, log_writer).await;
 
         let now = self.clock.now_ms();
         let _ = self.store.clear_command(&job_id, now).await;
 
         if !manifest.collect.is_empty() {
             let files_dir = runtime.workspaces.files_dir(&job_id);
-            match collect_outputs(&ws_path, &manifest.collect, &files_dir) {
-                Ok(entries) => {
-                    let _ = self.store.update_files(&job_id, entries, now).await;
+            let ws_collect = ws_path.clone();
+            let patterns = manifest.collect.clone();
+            let collected = tokio::task::spawn_blocking(move || {
+                collect_outputs(&ws_collect, &patterns, &files_dir)
+            })
+            .await
+            .map_err(|error| {
+                BackendError::new(ErrorCode::Internal, format!("collect task failed: {error}"))
+            })
+            .and_then(|res| res);
+            match collected {
+                Ok(out) => {
+                    let _ = self.store.update_files(&job_id, out.entries, now).await;
+                    for missing in out.unmatched_patterns {
+                        self.append_runner_log_note(
+                            &job_id,
+                            &log_dir,
+                            &format!("minicode: --collect pattern {missing:?} matched no files\n"),
+                        )
+                        .await;
+                    }
                 }
                 Err(error) => {
                     tracing::warn!(
@@ -569,6 +735,12 @@ impl JobsService {
                         "failed to collect job outputs: {}",
                         error.message
                     );
+                    self.append_runner_log_note(
+                        &job_id,
+                        &log_dir,
+                        &format!("minicode: failed to collect outputs: {}\n", error.message),
+                    )
+                    .await;
                 }
             }
         }
@@ -587,9 +759,26 @@ impl JobsService {
         self.release_runner_slot(&job_id, slot, &manifest.workspace_key, Some(&commit))
             .await;
         let _ = self.finish_job(&job_id, outcome).await;
-        let live = self.live.lock().await;
-        if let Some(tx) = live.log_notifiers.get(&job_id) {
-            let _ = tx.send(u64::MAX);
+    }
+
+    async fn append_runner_log_note(&self, job_id: &str, log_dir: &PathBuf, line: &str) {
+        let dir = log_dir.clone();
+        let bytes = line.as_bytes().to_vec();
+        if let Ok(Ok(total)) = tokio::task::spawn_blocking(move || {
+            let log = JobLog::open(dir)?;
+            log.append(&bytes)
+        })
+        .await
+        {
+            let now = self.clock.now_ms();
+            let _ = self
+                .store
+                .update_log_progress(job_id, total, total, now)
+                .await;
+            let live = self.live.lock().await;
+            if let Some(tx) = live.log_notifiers.get(job_id) {
+                let _ = tx.send(total);
+            }
         }
     }
 
@@ -601,19 +790,26 @@ impl JobsService {
         commit: Option<&str>,
     ) {
         if let Some(runtime) = &self.runtime {
-            let _ = fs::remove_dir_all(runtime.workspaces.upload_dir(job_id));
+            let upload_dir = runtime.workspaces.upload_dir(job_id);
+            let _ = tokio::task::spawn_blocking(move || fs::remove_dir_all(upload_dir)).await;
             runtime
                 .workspaces
                 .unpin_and_prune(workspace_key, job_id, commit)
                 .await;
         }
         let mut live = self.live.lock().await;
-        live.busy_slots.remove(&slot);
+        if live
+            .busy_slots
+            .get(&slot)
+            .is_some_and(|(owner_id, _)| owner_id == job_id)
+        {
+            live.busy_slots.remove(&slot);
+        }
         live.runner_handles.remove(job_id);
     }
 }
 
-async fn sleep_until_opt(deadline: Option<tokio::time::Instant>) {
+async fn sleep_until_opt(deadline: Option<Instant>) {
     match deadline {
         Some(at) => tokio::time::sleep_until(at).await,
         None => std::future::pending::<()>().await,

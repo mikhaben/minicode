@@ -389,6 +389,8 @@ pub struct Job {
     pub stop_requested: Option<JobStopBy>,
     #[serde(default)]
     pub log_bytes: u64,
+    #[serde(default)]
+    pub files_count: u32,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub files: Vec<JobFileEntry>,
     pub created_at: i64,
@@ -527,6 +529,8 @@ pub struct JobGetParams {
 #[serde(rename_all = "camelCase")]
 pub struct JobGetResult {
     pub job: Job,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub files_dir: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -769,6 +773,8 @@ pub struct JobFilesListParams {
 #[serde(rename_all = "camelCase")]
 pub struct JobFilesListResult {
     pub files: Vec<JobFileEntry>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub files_dir: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -791,7 +797,6 @@ pub struct JobFilesGetResult {
     pub bytes_base64: String,
     pub eof: bool,
     pub size: u64,
-    pub sha256: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -816,4 +821,8 @@ pub struct JobProjectSetParams {
 pub struct JobProjectResult {
     pub project_id: String,
     pub machines: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub workspace_key: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub local_files_dir: Option<String>,
 }

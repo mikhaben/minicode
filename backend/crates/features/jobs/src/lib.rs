@@ -74,7 +74,11 @@ impl Module for JobsModule {
                 .service
                 .get(&ctx, &params.job_id, params.app.as_ref())
                 .await?;
-            Ok(JobGetResult { job })
+            let files_dir = (!job.files.is_empty())
+                .then(|| m.service.job_files_dir(&job.id))
+                .flatten()
+                .map(|dir| dir.display().to_string());
+            Ok(JobGetResult { job, files_dir })
         });
         api.method::<JobsSourceHave, _, _>(|m, ctx, params| async move {
             m.service.source_have(&ctx, params).await

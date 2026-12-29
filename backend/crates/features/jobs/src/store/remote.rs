@@ -95,41 +95,44 @@ impl JobStore {
         &self,
         message: &str,
         now: i64,
-    ) -> Result<Vec<JobRecord>, BackendError> {
+    ) -> Result<(Vec<JobRecord>, Vec<String>), BackendError> {
         let message = message.to_owned();
         self.store
-            .write_job(move |tx| -> Result<Vec<JobRecord>, BackendError> {
-                let ids: Vec<String> = {
-                    let mut stmt = tx
-                        .prepare_cached(
-                            "SELECT id FROM jobs WHERE role = 'runner' \
-                             AND state IN ('preparing', 'starting', 'running') ORDER BY seq ASC",
+            .write_job(
+                move |tx| -> Result<(Vec<JobRecord>, Vec<String>), BackendError> {
+                    let ids: Vec<String> = {
+                        let mut stmt = tx
+                            .prepare_cached(
+                                "SELECT id FROM jobs WHERE role = 'runner' \
+                             AND state IN ('starting', 'running') ORDER BY seq ASC",
+                            )
+                            .map_err(sqlite_failed)?;
+                        let rows = stmt
+                            .query_map([], |row| row.get(0))
+                            .map_err(sqlite_failed)?;
+                        rows.collect::<Result<Vec<_>, _>>().map_err(sqlite_failed)?
+                    };
+                    if ids.is_empty() {
+                        return Ok((Vec::new(), Vec::new()));
+                    }
+                    let outcome = JobOutcome::Lost { message };
+                    let outcome_json = serde_json::to_string(&outcome).map_err(encode_failed)?;
+                    let mut affected = Vec::with_capacity(ids.len());
+                    for id in ids {
+                        let before = require_row(tx, &id)?;
+                        tx.execute(
+                            "UPDATE jobs SET state = 'ended', command_json = NULL, \
+                         transfer_manifest_json = NULL, outcome_json = ?2, \
+                         ended_at = ?3, updated_at = ?3 WHERE id = ?1",
+                            params![id, outcome_json, now],
                         )
                         .map_err(sqlite_failed)?;
-                    let rows = stmt
-                        .query_map([], |row| row.get(0))
-                        .map_err(sqlite_failed)?;
-                    rows.collect::<Result<Vec<_>, _>>().map_err(sqlite_failed)?
-                };
-                if ids.is_empty() {
-                    return Ok(Vec::new());
-                }
-                let outcome = JobOutcome::Lost { message };
-                let outcome_json = serde_json::to_string(&outcome).map_err(encode_failed)?;
-                let mut affected = Vec::with_capacity(ids.len());
-                for id in ids {
-                    let before = require_row(tx, &id)?;
-                    tx.execute(
-                        "UPDATE jobs SET state = 'ended', command_json = NULL, outcome_json = ?2, \
-                         ended_at = ?3, updated_at = ?3 WHERE id = ?1",
-                        params![id, outcome_json, now],
-                    )
-                    .map_err(sqlite_failed)?;
-                    affected.push(before);
-                }
-                let _ = prune_ended_rows(tx).map_err(sqlite_failed)?;
-                Ok(affected)
-            })
+                        affected.push(before);
+                    }
+                    let pruned = prune_ended_rows(tx).map_err(sqlite_failed)?;
+                    Ok((affected, pruned))
+                },
+            )
             .await
             .map_err(store_failed)?
     }
@@ -138,37 +141,41 @@ impl JobStore {
         &self,
         outcome: JobOutcome,
         now: i64,
-    ) -> Result<Vec<JobRecord>, BackendError> {
+    ) -> Result<(Vec<JobRecord>, Vec<String>), BackendError> {
         self.store
-            .write_job(move |tx| -> Result<Vec<JobRecord>, BackendError> {
-                let ids: Vec<String> = {
-                    let mut stmt = tx
-                        .prepare_cached(
-                            "SELECT id FROM jobs WHERE role = 'runner' AND state = 'preparing' \
+            .write_job(
+                move |tx| -> Result<(Vec<JobRecord>, Vec<String>), BackendError> {
+                    let ids: Vec<String> = {
+                        let mut stmt = tx
+                            .prepare_cached(
+                                "SELECT id FROM jobs WHERE role = 'runner' AND state = 'preparing' \
                              ORDER BY seq ASC",
+                            )
+                            .map_err(sqlite_failed)?;
+                        let rows = stmt
+                            .query_map([], |row| row.get(0))
+                            .map_err(sqlite_failed)?;
+                        rows.collect::<Result<Vec<_>, _>>().map_err(sqlite_failed)?
+                    };
+                    if ids.is_empty() {
+                        return Ok((Vec::new(), Vec::new()));
+                    }
+                    let outcome_json = serde_json::to_string(&outcome).map_err(encode_failed)?;
+                    let mut ended = Vec::with_capacity(ids.len());
+                    for id in ids {
+                        tx.execute(
+                            "UPDATE jobs SET state = 'ended', command_json = NULL, \
+                         transfer_manifest_json = NULL, outcome_json = ?2, \
+                         ended_at = ?3, updated_at = ?3 WHERE id = ?1",
+                            params![id, outcome_json, now],
                         )
                         .map_err(sqlite_failed)?;
-                    let rows = stmt
-                        .query_map([], |row| row.get(0))
-                        .map_err(sqlite_failed)?;
-                    rows.collect::<Result<Vec<_>, _>>().map_err(sqlite_failed)?
-                };
-                if ids.is_empty() {
-                    return Ok(Vec::new());
-                }
-                let outcome_json = serde_json::to_string(&outcome).map_err(encode_failed)?;
-                let mut ended = Vec::with_capacity(ids.len());
-                for id in ids {
-                    tx.execute(
-                        "UPDATE jobs SET state = 'ended', command_json = NULL, outcome_json = ?2, \
-                         ended_at = ?3, updated_at = ?3 WHERE id = ?1",
-                        params![id, outcome_json, now],
-                    )
-                    .map_err(sqlite_failed)?;
-                    ended.push(require_row(tx, &id)?);
-                }
-                Ok(ended)
-            })
+                        ended.push(require_row(tx, &id)?);
+                    }
+                    let pruned = prune_ended_rows(tx).map_err(sqlite_failed)?;
+                    Ok((ended, pruned))
+                },
+            )
             .await
             .map_err(store_failed)?
     }
@@ -208,13 +215,13 @@ impl JobStore {
         started_at: Option<i64>,
         ended_at: Option<i64>,
         now: i64,
-    ) -> Result<(JobRecord, bool), BackendError> {
+    ) -> Result<(JobRecord, bool, Vec<String>), BackendError> {
         let id = id.to_owned();
         self.store
-            .write_job(move |tx| -> Result<(JobRecord, bool), BackendError> {
+            .write_job(move |tx| -> Result<(JobRecord, bool, Vec<String>), BackendError> {
                 let current = require_row(tx, &id)?;
                 if matches!(current.state, JobState::Ended { .. }) {
-                    return Ok((current, false));
+                    return Ok((current, false, Vec::new()));
                 }
                 let outcome_json = outcome
                     .as_ref()
@@ -238,6 +245,7 @@ impl JobStore {
                         started_at = COALESCE(?8, started_at),
                         ended_at = COALESCE(?9, ended_at),
                         command_json = CASE WHEN ?10 = 1 THEN NULL ELSE command_json END,
+                        transfer_manifest_json = CASE WHEN ?10 = 1 THEN NULL ELSE transfer_manifest_json END,
                         updated_at = ?11
                      WHERE id = ?1",
                     params![
@@ -255,8 +263,52 @@ impl JobStore {
                     ],
                 )
                 .map_err(sqlite_failed)?;
+                let pruned = if clear_cmd {
+                    prune_ended_rows(tx).map_err(sqlite_failed)?
+                } else {
+                    Vec::new()
+                };
                 let updated = require_row(tx, &id)?;
-                Ok((updated, clear_cmd))
+                Ok((updated, clear_cmd, pruned))
+            })
+            .await
+            .map_err(store_failed)?
+    }
+
+    pub async fn mark_runner_acknowledged(
+        &self,
+        id: &str,
+        app: AppId,
+        now: i64,
+    ) -> Result<Vec<String>, BackendError> {
+        let id = id.to_owned();
+        self.store
+            .write_job(move |tx| -> Result<Vec<String>, BackendError> {
+                let Some(row) = find_row(tx, &id).map_err(sqlite_failed)? else {
+                    return Err(BackendError::new(
+                        minicode_kernel::error::ErrorCode::NotFound,
+                        format!("job {id} was not found"),
+                    ));
+                };
+                if row.role != JobRole::Runner || row.app != app {
+                    return Err(BackendError::new(
+                        minicode_kernel::error::ErrorCode::NotFound,
+                        format!("job {id} was not found"),
+                    ));
+                }
+                if !matches!(row.state, JobState::Ended { .. }) {
+                    return Err(BackendError::new(
+                        minicode_kernel::error::ErrorCode::Conflict,
+                        format!("job {id} has not ended yet"),
+                    )
+                    .with_reason("job_not_ended"));
+                }
+                tx.execute(
+                    "UPDATE jobs SET acknowledged = 1, updated_at = ?2 WHERE id = ?1",
+                    params![id, now],
+                )
+                .map_err(sqlite_failed)?;
+                prune_ended_rows(tx).map_err(sqlite_failed)
             })
             .await
             .map_err(store_failed)?
@@ -267,7 +319,8 @@ impl JobStore {
         self.store
             .write(move |tx| {
                 tx.execute(
-                    "UPDATE jobs SET command_json = NULL, updated_at = ?2 WHERE id = ?1",
+                    "UPDATE jobs SET command_json = NULL, transfer_manifest_json = NULL, \
+                     updated_at = ?2 WHERE id = ?1",
                     params![id, now],
                 )?;
                 Ok(())
