@@ -309,7 +309,7 @@ impl SessionCore {
         let kept = current.is_some_and(|wait| {
             wait.resets_at == resets_at && (wait.spent || wait.timer.is_some())
         });
-        if kept || !snapshot.idle || self.state.closing {
+        if kept || !snapshot.idle || self.state.closing || self.tree_paused(session_id) {
             if !kept {
                 let wait = Wait {
                     resets_at,
@@ -349,7 +349,7 @@ impl SessionCore {
             return;
         }
         wait.timer = None;
-        if self.state.closing {
+        if self.state.closing || self.tree_paused(session_id) {
             return;
         }
         if self.load(session_id).await.is_err() {
