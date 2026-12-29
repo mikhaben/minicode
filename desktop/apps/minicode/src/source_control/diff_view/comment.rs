@@ -1,7 +1,59 @@
-use super::*;
+use gpui::{
+    Context, Entity, EventEmitter, Focusable, FontWeight, InteractiveElement, IntoElement,
+    ParentElement, Render, Styled, Subscription, Window, div, prelude::*, px,
+};
+use minicode_app_client::rules::git_rules::diff_comment::{
+    DiffCommentTarget, diff_comment_location, format_diff_comment,
+};
+use minicode_app_client::rules::unified_line::UnifiedLine;
+use minicode_theme::RADIUS_DESKTOP;
+use minicode_ui::a11y::Named;
+use minicode_ui::field::{Field, FieldEvent, FieldKind};
 use minicode_ui::focus::{Reachable, minicode_outline};
-use minicode_ui::type_scale::TypeScaled;
+use minicode_ui::font::mono_family;
+use minicode_ui::icon::{HugeIcon, Icon};
+use minicode_ui::popover::{Align, Anchor, Dismiss, Popover, PopoverOptions, Side};
+use minicode_ui::theme::theme;
+use minicode_ui::tooltip::tooltip;
+use minicode_ui::type_scale::{PX_10, PX_11, PX_12, PX_13, TextStep, TypeScaled};
 use minicode_ui::{InputLook, TextInput};
+
+const MOD: &str = if cfg!(target_os = "macos") {
+    "⌘"
+} else {
+    "Ctrl+"
+};
+const HEADER_PAD_X: f32 = 12.;
+const GAP: f32 = 8.;
+const TOOL_ICON: f32 = 14.;
+const STROKE: f32 = 1.75;
+const DISABLED: f32 = 0.4;
+const COMMENT_WIDTH: f32 = 320.;
+const COMMENT_GAP: f32 = 6.;
+const COMMENT_PAD: f32 = 8.;
+const LOCATION_TEXT: TextStep = PX_11;
+const CLOSE_BUTTON: f32 = 20.;
+const CLOSE_ICON: f32 = 12.;
+const BOX_MIN: f32 = 72.;
+const BOX_MAX: f32 = 160.;
+const BOX_PAD_X: f32 = 10.;
+const BOX_PAD_Y: f32 = 8.;
+const BOX_TEXT: TextStep = PX_13;
+const BOX_LINE: f32 = 20.;
+const BOX_FILL: f32 = 0.7;
+const HINT_TEXT: TextStep = PX_10;
+const ADD_HEIGHT: f32 = 28.;
+const ADD_PAD_X: f32 = 10.;
+const ADD_TEXT: TextStep = PX_12;
+const ADD_HOVER: f32 = 0.8;
+
+pub fn comment_location(path: &str, line: &UnifiedLine) -> String {
+    diff_comment_location(&DiffCommentTarget { path, line })
+}
+
+pub fn comment_text(path: &str, line: &UnifiedLine, comment: &str) -> String {
+    format_diff_comment(&DiffCommentTarget { path, line }, comment)
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum CommentEvent {

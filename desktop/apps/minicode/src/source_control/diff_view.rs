@@ -17,20 +17,16 @@ use minicode_app_client::rules::diff::unified::{
 use minicode_app_client::rules::diff::window::{
     DiffViewRow, UNIFIED_FOLD_PX, UNIFIED_HUNK_PX, UNIFIED_LINE_PX, flatten_visible_rows,
 };
-use minicode_app_client::rules::git_rules::diff_comment::{
-    DiffCommentTarget, diff_comment_location, format_diff_comment,
-};
 use minicode_app_client::rules::unified_line::{UnifiedLine, UnifiedLineKind};
 use minicode_display::text::utf16_len;
 use minicode_syntax::editor::{EditorCategory, categories, language_for_path};
 use minicode_theme::{EditorSyntax, RADIUS_DESKTOP, Theme};
 use minicode_ui::a11y::Named;
 use minicode_ui::backdrop::{Backdrop, backdrop};
-use minicode_ui::field::{Field, FieldEvent, FieldKind};
 use minicode_ui::file_icon::file_type_icon;
 use minicode_ui::icon::{HugeIcon, Icon};
 use minicode_ui::list::{Row, RowList};
-use minicode_ui::popover::{Align, Anchor, AnchorSlot, Dismiss, Popover, PopoverOptions, Side};
+use minicode_ui::popover::{Anchor, AnchorSlot, Popover};
 use minicode_ui::theme::theme;
 use minicode_ui::tooltip::tooltip;
 
@@ -38,20 +34,15 @@ use minicode_ui::tooltip::tooltip;
 mod cards;
 mod comment;
 mod header;
-pub use comment::{CommentEvent, DiffComment};
+pub use comment::{CommentEvent, DiffComment, comment_location, comment_text};
 mod render;
 pub use header::DiffFileHeader;
 
 use crate::source_control::actions::basename;
 use minicode_ui::font::mono_family;
-use minicode_ui::type_scale::{PX_10, PX_11, PX_12, PX_13, TextStep, TypeScaled};
+use minicode_ui::type_scale::{PX_11, PX_12, PX_13, TextStep, TypeScaled};
 
 pub const MAX_DIFF_HIGHLIGHT_CHARS: usize = 250_000;
-const MOD: &str = if cfg!(target_os = "macos") {
-    "⌘"
-} else {
-    "Ctrl+"
-};
 const HEADER_PAD_X: f32 = 12.;
 const HEADER_PAD_Y: f32 = 6.;
 const GAP: f32 = 8.;
@@ -67,24 +58,6 @@ const STAGE_ICON: f32 = 10.;
 const STROKE: f32 = 1.75;
 const STAGE_STROKE: f32 = 2.5;
 const DISABLED: f32 = 0.4;
-const COMMENT_WIDTH: f32 = 320.;
-const COMMENT_GAP: f32 = 6.;
-const COMMENT_PAD: f32 = 8.;
-const LOCATION_TEXT: TextStep = PX_11;
-const CLOSE_BUTTON: f32 = 20.;
-const CLOSE_ICON: f32 = 12.;
-const BOX_MIN: f32 = 72.;
-const BOX_MAX: f32 = 160.;
-const BOX_PAD_X: f32 = 10.;
-const BOX_PAD_Y: f32 = 8.;
-const BOX_TEXT: TextStep = PX_13;
-const BOX_LINE: f32 = 20.;
-const BOX_FILL: f32 = 0.7;
-const HINT_TEXT: TextStep = PX_10;
-const ADD_HEIGHT: f32 = 28.;
-const ADD_PAD_X: f32 = 10.;
-const ADD_TEXT: TextStep = PX_12;
-const ADD_HOVER: f32 = 0.8;
 
 pub type LineTokens = Vec<(Range<usize>, EditorCategory)>;
 
@@ -233,14 +206,6 @@ pub enum FileLayout {
     #[default]
     Stacked,
     Cards,
-}
-
-pub fn comment_location(path: &str, line: &UnifiedLine) -> String {
-    diff_comment_location(&DiffCommentTarget { path, line })
-}
-
-pub fn comment_text(path: &str, line: &UnifiedLine, comment: &str) -> String {
-    format_diff_comment(&DiffCommentTarget { path, line }, comment)
 }
 
 const GUTTER: f32 = 48.;

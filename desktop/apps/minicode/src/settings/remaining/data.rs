@@ -45,6 +45,13 @@ impl Write {
     }
 }
 
+pub fn online(machine: &Machine, cx: &App) -> bool {
+    matches!(
+        machine.status(cx),
+        Some(minicode_connection::link::MachineStatus::Open { .. })
+    )
+}
+
 pub struct Data {
     pub machine: Machine,
     pub settings: MachineSettings,
@@ -74,11 +81,11 @@ impl Data {
     }
 
     pub fn new(machine: Machine, cx: &mut Context<Self>) -> Self {
-        let online = super::online(&machine, cx);
+        let online_now = online(&machine, cx);
         let status = cx.observe(&machine.machines, |data: &mut Self, _, cx| {
-            let online = super::online(&data.machine, cx);
-            let reconnect = online && !data.online;
-            data.online = online;
+            let online_now = online(&data.machine, cx);
+            let reconnect = online_now && !data.online;
+            data.online = online_now;
             if reconnect {
                 data.watch(cx);
             }
@@ -96,7 +103,7 @@ impl Data {
             app_at: None,
             writes: VecDeque::new(),
             writing: false,
-            online,
+            online: online_now,
             feeds: Vec::new(),
             _status: status,
         };
@@ -115,7 +122,7 @@ impl Data {
     }
 
     pub fn disabled(&self, key: &str, cx: &gpui::App) -> bool {
-        !super::online(&self.machine, cx)
+        !online(&self.machine, cx)
             || if key.starts_with("editor.") || key == "notifications.enabled" {
                 !self.app_loaded
             } else {
@@ -235,7 +242,7 @@ impl Data {
     }
 
     fn refusal(&self, key: &str, cx: &gpui::App) -> Option<String> {
-        if !super::online(&self.machine, cx) {
+        if !online(&self.machine, cx) {
             Some(format!(
                 "This machine is offline, so its {key} can't be changed."
             ))

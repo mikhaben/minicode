@@ -342,7 +342,9 @@ mod tests {
         let launches = Launches::default();
         fake_os(cx, launches.clone(), "none");
         cx.update(|cx| {
-            crate::settings::appearance::Preferences::default().apply(cx);
+            let theme = minicode_theme::derive_theme(&minicode_theme::DEFAULT_APPEARANCE);
+            cx.set_global(minicode_ui::FieldColors::minicode(&theme));
+            cx.set_global(theme);
             minicode_ui::menu::bind_keys(cx);
         });
         let (menu, cx) = cx.add_window_view(|_, _| ProjectMenu::new());
