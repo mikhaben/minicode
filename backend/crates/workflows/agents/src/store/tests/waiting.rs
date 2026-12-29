@@ -257,6 +257,48 @@ fn discard_archive_or_deletion_of_a_prerequisite_wakes_the_parent_once() {
 }
 
 #[test]
+fn unrelated_work_on_a_busy_recipient_neither_releases_nor_replaces_its_wait() {
+    let conn = family();
+    let mut store = AgentStore::new(&conn);
+    admitted(&mut store, "a", "first", &[]);
+    admitted(&mut store, "b", "current", &[]);
+    finish(&mut store, "b", "current", "running", 1);
+    admitted(&mut store, "b", "later", &["a"]);
+    let mut note = task("b", "aside");
+    note.kind = AgentMessageKind::Message;
+    note.queue_after_turn = false;
+    store
+        .enqueue_coordination(&note, "aside", "another-run")
+        .unwrap();
+    assert_eq!(pending(&store, "b"), ["aside"]);
+    store
+        .set_state(&["aside".into()], BatchState::Accepted)
+        .unwrap();
+    assert_eq!(store.waiting("b").unwrap().unwrap().delivery, "later");
+    store
+        .conn
+        .execute(
+            "UPDATE sessions SET body=json_set(body,'$.session.backgroundAgents',1) WHERE id='a'",
+            [],
+        )
+        .unwrap();
+    finish(&mut store, "a", "first", "settled", 1);
+    assert!(pending(&store, "b").is_empty());
+    store
+        .conn
+        .execute(
+            "UPDATE sessions SET body=json_set(body,'$.session.backgroundAgents',0) WHERE id='a'",
+            [],
+        )
+        .unwrap();
+    store.reevaluate().unwrap();
+    assert_eq!(pending(&store, "b"), ["later"]);
+    assert!(store.drop_waiting("parent", "b").unwrap().is_none());
+    store.reconcile_boot().unwrap();
+    assert_eq!(pending(&store, "b"), ["later"]);
+}
+
+#[test]
 fn copies_follow_the_requested_order_and_share_only_the_recipients_page() {
     let conn = family();
     let mut store = AgentStore::new(&conn);

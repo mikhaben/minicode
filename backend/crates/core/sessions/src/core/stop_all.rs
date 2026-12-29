@@ -335,15 +335,21 @@ impl SessionCore {
                 let ended: Vec<String> = self
                     .held_reports
                     .iter()
-                    .filter(|(_, hold)| hold.root == session_id && hold.pauses.is_empty())
+                    .filter(|(_, hold)| hold.root == session_id)
                     .map(|(id, _)| id.clone())
                     .collect();
                 for id in &ended {
-                    if let Some(hold) = self.held_reports.remove(id)
-                        && hold.paused
-                        && hold.root == session_id
-                    {
-                        self.released_stops.push(id.clone());
+                    if let Some(hold) = self.held_reports.get_mut(id) {
+                        if hold.paused {
+                            self.released_stops.push(id.clone());
+                        }
+                        if hold.pauses.is_empty() {
+                            self.held_reports.remove(id);
+                        } else {
+                            hold.root.clear();
+                            hold.paused = false;
+                            hold.users = false;
+                        }
                     }
                     self.reports_dirty = true;
                 }

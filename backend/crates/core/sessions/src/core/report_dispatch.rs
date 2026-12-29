@@ -755,16 +755,16 @@ impl SessionCore {
             }
         };
         let cut = is_partial_batch_text(&shown);
+        let used = input
+            .text
+            .chars()
+            .count()
+            .saturating_sub(shown.chars().count());
         let text = if updated == current {
             shown
         } else {
             delivery_text(&updated)
         };
-        let used = input
-            .text
-            .chars()
-            .count()
-            .saturating_sub(text.chars().count());
         let new_text = self
             .batch_text(session_id, &updated, &text, used, cut)
             .await;

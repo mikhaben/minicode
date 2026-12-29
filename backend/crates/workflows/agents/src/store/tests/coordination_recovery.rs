@@ -159,6 +159,38 @@ fn closing_needs_a_waiting_receipt_and_no_real_wake_even_after_restart() {
             assert_eq!(closes(&store), 1);
             store.set_one("close:part", BatchState::Accepted).unwrap();
             assert!(store.close_due("parent", "close:part").unwrap());
+            let revived = message("revived", Coordination::Question, "A new wake".into());
+            store
+                .enqueue_coordination(&revived, "revived", "run")
+                .unwrap();
+            assert!(!store.close_due("parent", "close:part").unwrap());
+            let saved = SessionStore::find(&conn, "parent").unwrap().unwrap();
+            store.on_session_saved(&saved, None, None, false).unwrap();
+            store.set_one("revived", BatchState::Closed).unwrap();
+            store.reevaluate().unwrap();
+            assert_eq!(closes(&store), 1);
+            if early {
+                store
+                    .claim("parent", &["close:part".into()], Some("offered"))
+                    .unwrap();
+                write(
+                    &mut store,
+                    json!({"role":"user","id":"offered","text":"Follow up","actor":{"kind":"daemon"},"turn":{"runId":"offered","state":"interrupted","dispatchedAt":3}}),
+                );
+                store.reconcile_boot().unwrap();
+                store.reconcile_boot().unwrap();
+                assert_eq!(closes(&store), 0);
+                assert_eq!(
+                    conn.query_row(
+                        "SELECT state FROM agent_batches WHERE delivery_id='close:part'",
+                        [],
+                        |row| row.get::<_, String>(0)
+                    )
+                    .unwrap(),
+                    "uncertain"
+                );
+                continue;
+            }
             write(
                 &mut store,
                 json!({"role":"user","id":"owner","text":"Move on","actor":{"kind":"user"},"turn":{"runId":"next","state":"settled"}}),

@@ -125,8 +125,12 @@ async fn pause_returns_no_partial_hold_or_interrupt_on_a_failed_save() {
         ScriptStep::Wait(done.clone()),
         completed(),
     ]);
-    for _ in 0..11 {
-        harness = harness.then(stopped_turn());
+    let cancellations = Gate::default();
+    harness = harness.then(stopped_turn());
+    for _ in 1..11 {
+        let mut delayed = stopped_turn();
+        delayed.insert(2, ScriptStep::Wait(cancellations.clone()));
+        harness = harness.then(delayed);
     }
     let engine = wired(harness).await;
     let parent = engine.create("parent").await;
@@ -159,6 +163,17 @@ async fn pause_returns_no_partial_hold_or_interrupt_on_a_failed_save() {
         .unwrap();
     assert_eq!(paused["stopping"].as_array().unwrap().len(), 11);
     assert_eq!(held(&engine).await.len(), 12);
+    until_outcomes(&engine, "first child stopped", |rows| rows.len() == 1).await;
+    let interrupted = engine
+        .fixture
+        .rows(
+            "SELECT s.id,s.run_id,s.body,b.block_id,b.body,s.turn_state
+        FROM sessions s JOIN session_blocks b ON b.session_id=s.id AND b.block_id=s.turn_block_id
+        WHERE s.status='running' AND json_extract(s.body,'$.userStopRunId')=s.run_id",
+        )
+        .await;
+    assert_eq!(interrupted.len(), 10);
+    cancellations.release();
     until_outcomes(&engine, "all children stopped", |rows| rows.len() == 11).await;
     done.release();
     engine
@@ -166,7 +181,20 @@ async fn pause_returns_no_partial_hold_or_interrupt_on_a_failed_save() {
         .await;
     barrier(&engine).await;
     let fixture = engine.stop().await;
+    fixture.store.write(move|tx|{
+        for row in interrupted {
+            tx.execute("DELETE FROM agent_batches WHERE target_id=?1 AND kind='outcome'",[&row[0]])?;
+            tx.execute("UPDATE sessions SET status='running',run_id=?2,body=?3,revision=json_extract(?3,'$.revision'),
+                turn_run_id=?2, turn_block_id=?4,turn_state=?5 WHERE id=?1",rusqlite::params![row[0],row[1],row[2],row[3],row[5]])?;
+            tx.execute("UPDATE session_blocks SET body=?3 WHERE session_id=?1 AND block_id=?2",rusqlite::params![row[0],row[3],row[4]])?;
+        }
+        Ok(())
+    }).await.unwrap();
     let restored = super::engine(fixture, ScriptedHarness::new(vec![submit(), completed()])).await;
+    until_outcomes(&restored, "boot completes all cancellations", |rows| {
+        rows.len() == 11
+    })
+    .await;
     barrier(&restored).await;
     assert!(restored.harness.calls().is_empty());
     assert_eq!(held(&restored).await.len(), 12);

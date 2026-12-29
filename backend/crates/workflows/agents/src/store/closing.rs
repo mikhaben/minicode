@@ -51,6 +51,18 @@ impl AgentStore<'_> {
         };
         let delivery = format!("close:{key}");
         if self.exists(&delivery)? {
+            if self
+                .conn
+                .prepare_cached(
+                    "SELECT 1 FROM agent_batches WHERE delivery_id=?1 AND state='accepted'",
+                )?
+                .exists([&delivery])?
+                && !SessionStore::delivers_report(self.conn, id, &delivery)
+                    .map_err(engine_failed)?
+                && self.close_state(id, &delivery)? == BatchState::Held
+            {
+                return self.set_one(&delivery, BatchState::Held);
+            }
             return Ok(cleared);
         }
         let message = AgentMessage {

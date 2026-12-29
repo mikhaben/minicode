@@ -249,6 +249,7 @@ impl AgentService {
                          WHERE delivery_id=?1 AND state='pending'",
                             [&id],
                         )?;
+                        store.reevaluate()?;
                     }
                     result["questionId"] = json!(id);
                 }
