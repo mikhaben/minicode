@@ -25,6 +25,9 @@ use crate::support::guard;
 use crate::support::requests::open_request;
 use crate::support::sandbox::Sandbox;
 
+#[path = "antigravity_edits.rs"]
+mod edits;
+
 pub(super) const TIMEOUT: Duration = Duration::from_secs(20);
 
 pub(super) const MODEL: &str = "gemini-3.5-pro";
