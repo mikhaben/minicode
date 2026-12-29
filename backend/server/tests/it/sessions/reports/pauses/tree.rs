@@ -1,8 +1,13 @@
 use super::*;
 use minicode_sessions::agents::grants::TurnGrant;
 
+mod recovery;
+
 async fn wired(harness: ScriptedHarness) -> Engine {
-    let fixture = Fixture::with_agents().await;
+    boot(Fixture::with_agents().await, harness, Clock::system()).await
+}
+
+async fn boot(fixture: Fixture, harness: ScriptedHarness, clock: Clock) -> Engine {
     let endpoint = AgentEndpoint {
         socket: fixture.sandbox.root().join("agent.sock"),
         cli: AgentCli::link(
@@ -13,7 +18,7 @@ async fn wired(harness: ScriptedHarness) -> Engine {
     Engine::wired(
         fixture,
         harness,
-        Clock::system(),
+        clock,
         Wiring {
             agents: Some(Arc::new(Ledger::new())),
             agent_endpoint: Some(endpoint),
