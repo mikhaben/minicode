@@ -1,15 +1,19 @@
 use minicode_connection::minicode_protocol::AppId;
+use minicode_connection::minicode_protocol::common::HarnessId;
 use minicode_connection::minicode_protocol::jobs::{
-    Job, JobOutcome, JobRole, JobStatus, JobStopBy,
+    Job, JobBatteryState, JobOutcome, JobRole, JobStatus, JobStopBy, JobsActiveState,
+    RemoteMachineJobsStatus,
 };
+use minicode_connection::minicode_protocol::remote_agents::{RemoteAgentLink, RemoteChildState};
 
 use super::state::{
-    JobDisplayState, LOG_VIEW_MAX_BYTES, LogBuffer, can_stop, classify_job, local_output_notice,
+    JobDisplayState, LOG_VIEW_MAX_BYTES, LogBuffer, can_discard_checkout, can_stop, classify_job,
+    is_discarding_checkout, is_job_machine_offline, local_output_notice, remote_child_state_label,
 };
 
-fn sample_job(status: JobStatus, role: JobRole) -> Job {
+fn sample_job(id: &str, status: JobStatus, role: JobRole) -> Job {
     Job {
-        id: "job-1".to_owned(),
+        id: id.to_owned(),
         seq: 1,
         role,
         app: AppId::MINICODE,
@@ -20,7 +24,7 @@ fn sample_job(status: JobStatus, role: JobRole) -> Job {
         project_id: Some("proj-1".to_owned()),
         cwd: "/tmp/repo".to_owned(),
         rel_dir: None,
-        title: "cargo test".to_owned(),
+        title: format!("job {id}"),
         locks: vec![],
         timeout_ms: None,
         max_wait_ms: None,
@@ -43,9 +47,36 @@ fn sample_job(status: JobStatus, role: JobRole) -> Job {
     }
 }
 
+fn sample_remote_agent(id: &str, state: RemoteChildState, kept: bool) -> RemoteAgentLink {
+    RemoteAgentLink {
+        child_id: id.to_owned(),
+        app: AppId::MINICODE,
+        parent_session_id: "sess-1".to_owned(),
+        origin_env: "env-local".to_owned(),
+        remote_env: "env-remote".to_owned(),
+        machine_name: "Other Mac".to_owned(),
+        remote_session_id: Some("rs-1".to_owned()),
+        title: format!("child {id}"),
+        harness: HarnessId::Claude,
+        model: "claude-sonnet".to_owned(),
+        start_commit: "1111111".to_owned(),
+        dirty_start: false,
+        last_observed_turn: None,
+        last_returned_commit: None,
+        return_branch: None,
+        state,
+        offline: false,
+        kept_on_remote: kept,
+        last_error: None,
+        last_seen_at: None,
+        created_at: 1,
+        updated_at: 2,
+    }
+}
+
 #[test]
 fn every_job_display_state_classifies_accurately_and_offline_never_reads_finished() {
-    let waiting = sample_job(JobStatus::Queued, JobRole::Local);
+    let waiting = sample_job("w", JobStatus::Queued, JobRole::Local);
     assert_eq!(
         classify_job(&waiting, false),
         JobDisplayState::Waiting { position: Some(2) }
@@ -53,15 +84,28 @@ fn every_job_display_state_classifies_accurately_and_offline_never_reads_finishe
     assert_eq!(classify_job(&waiting, false).label(), "Waiting #2");
     assert!(can_stop(&waiting));
 
-    let sending = sample_job(JobStatus::Preparing, JobRole::Origin);
+    let sending = sample_job("s", JobStatus::Preparing, JobRole::Origin);
     assert_eq!(
         classify_job(&sending, false),
         JobDisplayState::SendingSource
     );
 
-    let running = sample_job(JobStatus::Running, JobRole::Origin);
+    let running = sample_job("r", JobStatus::Running, JobRole::Origin);
     assert_eq!(classify_job(&running, false), JobDisplayState::Running);
 
+    let offline_machines = vec![RemoteMachineJobsStatus {
+        environment_id: "env-remote".to_owned(),
+        name: "Other Mac".to_owned(),
+        online: false,
+        slots: None,
+        running: 0,
+        queued: 0,
+        paused: false,
+        accept_remote: true,
+        battery: JobBatteryState::Unknown,
+        last_contact_at: Some(1_000),
+    }];
+    assert!(is_job_machine_offline(&running, &offline_machines, &[]));
     let offline_running = classify_job(&running, true);
     assert_eq!(
         offline_running,
@@ -74,20 +118,20 @@ fn every_job_display_state_classifies_accurately_and_offline_never_reads_finishe
         "an offline machine's running job must never read as finished"
     );
 
-    let mut stop_pending = sample_job(JobStatus::Running, JobRole::Local);
+    let mut stop_pending = sample_job("sp", JobStatus::Running, JobRole::Local);
     stop_pending.stop_requested = Some(JobStopBy::User);
     assert_eq!(
         classify_job(&stop_pending, false),
         JobDisplayState::StopPending
     );
 
-    let mut passed = sample_job(JobStatus::Ended, JobRole::Local);
+    let mut passed = sample_job("p", JobStatus::Ended, JobRole::Local);
     passed.outcome = Some(JobOutcome::Exited { code: 0 });
     assert_eq!(classify_job(&passed, false), JobDisplayState::Passed);
     assert!(!can_stop(&passed));
     assert!(local_output_notice(&passed).is_some());
 
-    let mut failed = sample_job(JobStatus::Ended, JobRole::Origin);
+    let mut failed = sample_job("f", JobStatus::Ended, JobRole::Origin);
     failed.outcome = Some(JobOutcome::Exited { code: 101 });
     assert_eq!(
         classify_job(&failed, false),
@@ -95,7 +139,7 @@ fn every_job_display_state_classifies_accurately_and_offline_never_reads_finishe
     );
     assert!(local_output_notice(&failed).is_none());
 
-    let mut stopped = sample_job(JobStatus::Ended, JobRole::Origin);
+    let mut stopped = sample_job("st", JobStatus::Ended, JobRole::Origin);
     stopped.outcome = Some(JobOutcome::Stopped {
         by: JobStopBy::Battery,
     });
@@ -106,7 +150,7 @@ fn every_job_display_state_classifies_accurately_and_offline_never_reads_finishe
         }
     );
 
-    let mut lost = sample_job(JobStatus::Ended, JobRole::Origin);
+    let mut lost = sample_job("l", JobStatus::Ended, JobRole::Origin);
     lost.outcome = Some(JobOutcome::Lost {
         message: "runner vanished".to_owned(),
     });
@@ -116,35 +160,147 @@ fn every_job_display_state_classifies_accurately_and_offline_never_reads_finishe
             message: "runner vanished".to_owned()
         }
     );
+    assert_eq!(
+        remote_child_state_label(RemoteChildState::WaitingForUser),
+        "Waiting for you"
+    );
 }
 
 #[test]
-fn log_buffer_enforces_four_mib_byte_budget() {
+fn log_buffer_matches_exact_tail_past_200_lines_and_4_mib_without_double_counting_gaps() {
+    let mut full_small = String::new();
+    for i in 0..350 {
+        full_small.push_str(&format!("line-{i:04}: build output step\n"));
+    }
+    let bytes = full_small.as_bytes();
     let mut buf = LogBuffer::default();
-    let chunk = vec![b'a'; 1024 * 1024];
     let mut offset = 0_u64;
-    for _ in 0..6 {
-        buf.append_chunk(offset, 0, &chunk);
+    for chunk in bytes.chunks(1024) {
+        buf.append_chunk(offset, 0, chunk);
         offset += chunk.len() as u64;
     }
-    assert_eq!(buf.bytes_len(), LOG_VIEW_MAX_BYTES);
-    assert_eq!(buf.dropped_bytes(), (2 * 1024 * 1024) as u64);
-    assert_eq!(buf.text().len(), LOG_VIEW_MAX_BYTES);
+    assert_eq!(buf.text(), full_small);
+    assert_eq!(buf.len(), 350);
+    assert_eq!(buf.dropped_bytes(), 0);
+
+    let mut large = LogBuffer::default();
+    let line = format!("{}\n", "x".repeat(1023));
+    let total_lines = 5 * 1024;
+    let mut expected_all = Vec::with_capacity(total_lines * line.len());
+    let mut off = 0_u64;
+    for _ in 0..total_lines {
+        expected_all.extend_from_slice(line.as_bytes());
+        large.append_chunk(off, 0, line.as_bytes());
+        off += line.len() as u64;
+    }
+    let expected_tail = &expected_all[expected_all.len() - LOG_VIEW_MAX_BYTES..];
+    assert_eq!(large.bytes_len(), LOG_VIEW_MAX_BYTES);
+    assert_eq!(large.dropped_bytes(), (1024 * 1024) as u64);
+    assert_eq!(large.text().as_bytes(), expected_tail);
+
+    let mut rotated = LogBuffer::default();
+    rotated.append_chunk(1_048_576, 1_048_576, b"after rotation\n");
+    assert_eq!(
+        rotated.dropped_bytes(),
+        1_048_576,
+        "dropped_before already covers the skipped prefix and must not be counted twice"
+    );
+    assert_eq!(rotated.text(), "after rotation\n");
 }
 
 #[gpui::test]
-fn jobs_view_renders_and_sends_stop_without_confirmation(cx: &mut gpui::TestAppContext) {
+fn jobs_view_clicks_real_stop_and_discard_buttons_and_hides_stop_on_ended(
+    cx: &mut gpui::TestAppContext,
+) {
     let fixture = crate::settings::flow_tests::Fixture::new(cx);
     let (view, cx) = cx.add_window_view(|_, cx| super::JobsView::new(fixture.machine.clone(), cx));
-    cx.run_until_parked();
-    view.update(cx, |view, cx| {
-        view.stop_job("synthetic-job-1".to_owned(), cx);
+    let mut waiting = sample_job("job-wait", JobStatus::Queued, JobRole::Local);
+    waiting.queue_position = Some(1);
+    let sending = sample_job("job-send", JobStatus::Preparing, JobRole::Origin);
+    let running = sample_job("job-run", JobStatus::Running, JobRole::Origin);
+    let mut stop_pending = sample_job("job-stopping", JobStatus::Running, JobRole::Local);
+    stop_pending.stop_requested = Some(JobStopBy::User);
+    let mut passed = sample_job("job-pass", JobStatus::Ended, JobRole::Local);
+    passed.outcome = Some(JobOutcome::Exited { code: 0 });
+    let mut failed = sample_job("job-fail", JobStatus::Ended, JobRole::Origin);
+    failed.outcome = Some(JobOutcome::Exited { code: 2 });
+    let mut stopped = sample_job("job-stopped", JobStatus::Ended, JobRole::Origin);
+    stopped.outcome = Some(JobOutcome::Stopped {
+        by: JobStopBy::User,
     });
+    let mut lost = sample_job("job-lost", JobStatus::Ended, JobRole::Origin);
+    lost.outcome = Some(JobOutcome::Lost {
+        message: "lost".to_owned(),
+    });
+
+    let kept_child = sample_remote_agent("child-kept", RemoteChildState::Archived, true);
+    let discarding_child = sample_remote_agent("child-disc", RemoteChildState::Archiving, true);
+    assert!(can_discard_checkout(&kept_child));
+    assert!(is_discarding_checkout(&discarding_child));
+    assert!(!can_discard_checkout(&discarding_child));
+
+    let state = JobsActiveState {
+        slots: 2,
+        slots_configured: Some(2),
+        paused: false,
+        running: vec![running.clone(), stop_pending.clone()],
+        queued: vec![waiting, sending],
+        recent: vec![passed.clone(), failed, stopped, lost],
+        other_apps_running: 0,
+        other_apps_queued: 0,
+        battery_blocked: None,
+        battery: JobBatteryState::None,
+        slot_blocked_reason: None,
+        update_reserved: false,
+        accept_remote: false,
+        remote_machines: vec![RemoteMachineJobsStatus {
+            environment_id: "env-remote".to_owned(),
+            name: "Other Mac".to_owned(),
+            online: false,
+            slots: None,
+            running: 0,
+            queued: 0,
+            paused: false,
+            accept_remote: true,
+            battery: JobBatteryState::Unknown,
+            last_contact_at: Some(1_000),
+        }],
+    };
+    view.update(cx, |view, cx| {
+        view.apply_active_state(state, cx);
+        view.set_test_remote_agents(vec![kept_child, discarding_child]);
+        view.select_job("job-run".to_owned(), cx);
+        cx.notify();
+    });
+    cx.run_until_parked();
+
+    minicode_ui::settled::click(cx, "jobs-detail-stop");
     crate::settings::flow_tests::until(cx, "jobs.stop reaches wire", |_| {
         !fixture.calls("jobs.stop").is_empty()
     });
+    assert_eq!(fixture.calls("jobs.stop")[0]["params"]["jobId"], "job-run");
+
+    view.update(cx, |view, cx| {
+        view.select_job("job-pass".to_owned(), cx);
+        cx.notify();
+    });
+    cx.run_until_parked();
+    assert!(
+        cx.debug_bounds("jobs-detail-stop").is_none(),
+        "ended job must not render a Stop button"
+    );
+    assert!(
+        cx.debug_bounds("ra-discard-child-disc").is_none(),
+        "discarding remote checkout must not render a Discard button"
+    );
+
+    minicode_ui::settled::click(cx, "ra-discard-child-kept");
+    minicode_ui::settled::click(cx, "ra-discard-ok-child-kept");
+    crate::settings::flow_tests::until(cx, "remoteAgents.discardCheckout reaches wire", |_| {
+        !fixture.calls("remoteAgents.discardCheckout").is_empty()
+    });
     assert_eq!(
-        fixture.calls("jobs.stop")[0]["params"]["jobId"],
-        "synthetic-job-1"
+        fixture.calls("remoteAgents.discardCheckout")[0]["params"]["childId"],
+        "child-kept"
     );
 }

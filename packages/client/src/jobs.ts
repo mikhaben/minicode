@@ -1,5 +1,6 @@
 import type { HostDataSource } from "@minicode/host";
 import type {
+  JobGetResult,
   JobLogReadResult,
   JobStopResult,
   JobsActiveState,
@@ -18,6 +19,7 @@ export type JobsFeedState = {
 export type JobsFeed = {
   getSnapshot(): JobsFeedState;
   subscribe(listener: () => void): () => void;
+  getJob(jobId: string): Promise<JobGetResult>;
   readLog(jobId: string, tailLines?: number): Promise<JobLogReadResult>;
   stopJob(jobId: string): Promise<JobStopResult>;
   discardRemoteCheckout(childId: string): Promise<RemoteAgentDiscardCheckoutResult>;
@@ -69,6 +71,9 @@ export function createJobsFeed(
       return () => {
         listeners.delete(listener);
       };
+    },
+    getJob(jobId) {
+      return host.call("jobs.get", { jobId }, { env: pairedMachineEnv });
     },
     readLog(jobId, tailLines = 200) {
       return host.call("jobs.log.read", { jobId, tailLines }, { env: pairedMachineEnv });

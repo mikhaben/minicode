@@ -597,7 +597,8 @@ pub struct RemoteMachineJobsStatus {
     pub environment_id: String,
     pub name: String,
     pub online: bool,
-    pub slots: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub slots: Option<u32>,
     pub running: u32,
     pub queued: u32,
     pub paused: bool,

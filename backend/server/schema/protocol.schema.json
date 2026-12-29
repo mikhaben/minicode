@@ -10074,14 +10074,16 @@
         "slots": {
           "format": "uint32",
           "minimum": 0,
-          "type": "integer"
+          "type": [
+            "integer",
+            "null"
+          ]
         }
       },
       "required": [
         "environmentId",
         "name",
         "online",
-        "slots",
         "running",
         "queued",
         "paused",

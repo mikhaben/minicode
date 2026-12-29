@@ -284,11 +284,46 @@ impl Projects for DaemonProjects {
     }
 }
 
+#[derive(Clone, PartialEq, Eq)]
+struct RemoteJobsSummary {
+    slots: u32,
+    running: u32,
+    queued: u32,
+    paused: bool,
+    accept_remote: bool,
+    battery: JobBatteryState,
+}
+
+impl RemoteJobsSummary {
+    fn from_state(state: &JobsActiveState) -> Self {
+        let running = state
+            .running
+            .iter()
+            .filter(|j| j.role != JobRole::Origin)
+            .count() as u32
+            + state.other_apps_running;
+        let queued = state
+            .queued
+            .iter()
+            .filter(|j| j.role != JobRole::Origin)
+            .count() as u32
+            + state.other_apps_queued;
+        Self {
+            slots: state.slots,
+            running,
+            queued,
+            paused: state.paused,
+            accept_remote: state.accept_remote,
+            battery: state.battery.clone(),
+        }
+    }
+}
+
 #[derive(Clone)]
 struct CachedRemoteJobs {
     name: String,
     incarnation: u64,
-    last_contact_at: i64,
+    summary: RemoteJobsSummary,
     state: JobsActiveState,
 }
 
@@ -384,24 +419,24 @@ async fn watch_remote_jobs_link(
                 step = sub.next() => match step {
                     Some(RawStep::Snapshot { data, .. } | RawStep::Event { data, .. }) => {
                         if let Ok(state) = serde_json::from_value::<JobsActiveState>(data) {
-                            let contact_at = now_unix_ms();
-                            last_contact
-                                .lock()
-                                .unwrap_or_else(PoisonError::into_inner)
-                                .insert(env_id.clone(), contact_at);
-                            cache
-                                .lock()
-                                .unwrap_or_else(PoisonError::into_inner)
-                                .insert(
-                                    env_id.clone(),
-                                    CachedRemoteJobs {
-                                        name: name.clone(),
-                                        incarnation,
-                                        last_contact_at: contact_at,
-                                        state,
-                                    },
-                                );
-                            let _ = cache_tx.send(());
+                            let summary = RemoteJobsSummary::from_state(&state);
+                            let mut map = cache.lock().unwrap_or_else(PoisonError::into_inner);
+                            let changed = map
+                                .get(&env_id)
+                                .is_none_or(|prev| prev.summary != summary || prev.name != name);
+                            map.insert(
+                                env_id.clone(),
+                                CachedRemoteJobs {
+                                    name: name.clone(),
+                                    incarnation,
+                                    summary,
+                                    state,
+                                },
+                            );
+                            drop(map);
+                            if changed {
+                                let _ = cache_tx.send(());
+                            }
                         }
                     }
                     Some(RawStep::End { .. } | RawStep::Error { .. }) | None => break,
@@ -423,6 +458,11 @@ async fn watch_remote_jobs_link(
         .is_some_and(|entry| entry.incarnation == incarnation)
     {
         map.remove(&env_id);
+        drop(map);
+        last_contact
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .insert(env_id, now_unix_ms());
         let _ = cache_tx.send(());
     }
 }
@@ -473,39 +513,34 @@ impl RemoteLinks for DaemonRemoteLinks {
             .map(|m| {
                 let online = m.connection == MachineConnection::Connected;
                 if let Some(entry) = cache.get(&m.environment_id) {
-                    let running = entry
-                        .state
-                        .running
-                        .iter()
-                        .filter(|j| j.role != JobRole::Origin)
-                        .count() as u32
-                        + entry.state.other_apps_running;
-                    let queued = entry
-                        .state
-                        .queued
-                        .iter()
-                        .filter(|j| j.role != JobRole::Origin)
-                        .count() as u32
-                        + entry.state.other_apps_queued;
+                    let last_contact_at = if online {
+                        None
+                    } else {
+                        contacts.get(&m.environment_id).copied()
+                    };
                     RemoteMachineJobsStatus {
                         environment_id: m.environment_id,
                         name: m.name,
                         online,
-                        slots: entry.state.slots,
-                        running,
-                        queued,
-                        paused: entry.state.paused,
-                        accept_remote: entry.state.accept_remote,
-                        battery: entry.state.battery.clone(),
-                        last_contact_at: Some(entry.last_contact_at),
+                        slots: Some(entry.summary.slots),
+                        running: entry.summary.running,
+                        queued: entry.summary.queued,
+                        paused: entry.summary.paused,
+                        accept_remote: entry.summary.accept_remote,
+                        battery: entry.summary.battery.clone(),
+                        last_contact_at,
                     }
                 } else {
                     RemoteMachineJobsStatus {
-                        last_contact_at: contacts.get(&m.environment_id).copied(),
+                        last_contact_at: if online {
+                            None
+                        } else {
+                            contacts.get(&m.environment_id).copied()
+                        },
                         environment_id: m.environment_id,
                         name: m.name,
                         online,
-                        slots: 0,
+                        slots: None,
                         running: 0,
                         queued: 0,
                         paused: false,
@@ -564,10 +599,17 @@ impl RemoteLinks for DaemonRemoteLinks {
                         cancel.cancel();
                         handle.abort();
                     }
-                    cache
+                    let removed = cache
                         .lock()
                         .unwrap_or_else(PoisonError::into_inner)
-                        .remove(&env_id);
+                        .remove(&env_id)
+                        .is_some();
+                    if removed {
+                        last_contact
+                            .lock()
+                            .unwrap_or_else(PoisonError::into_inner)
+                            .insert(env_id, now_unix_ms());
+                    }
                     let _ = cache_tx.send(());
                 }
 

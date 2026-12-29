@@ -1,4 +1,10 @@
-import type { Job, JobStopBy, JobsActiveState } from "@minicode/protocol";
+import type {
+  Job,
+  JobStopBy,
+  JobsActiveState,
+  RemoteAgentLink,
+  RemoteChildState,
+} from "@minicode/protocol";
 
 export const JOB_LOG_MAX_BYTES = 4 * 1024 * 1024;
 
@@ -111,6 +117,37 @@ export function canStopJob(job: Job): boolean {
 
 export function localJobOutputNotice(job: Job): string | null {
   return job.role === "local" ? "Output is in the session that started this job." : null;
+}
+
+export function remoteChildStateLabel(state: RemoteChildState): string {
+  switch (state) {
+    case "preparing":
+      return "Starting";
+    case "running":
+      return "Running";
+    case "waiting_for_user":
+      return "Waiting for you";
+    case "idle":
+      return "Idle";
+    case "stopped":
+      return "Stopped";
+    case "failed":
+      return "Failed";
+    case "archiving":
+      return "Archiving";
+    case "archived":
+      return "Archived";
+    default:
+      return "Unknown";
+  }
+}
+
+export function isDiscardingCheckout(child: RemoteAgentLink): boolean {
+  return Boolean(child.keptOnRemote) && child.state === "archiving";
+}
+
+export function canDiscardCheckout(child: RemoteAgentLink): boolean {
+  return Boolean(child.keptOnRemote) && child.state !== "archiving";
 }
 
 export function machineSlotsSummary(active: JobsActiveState): string {

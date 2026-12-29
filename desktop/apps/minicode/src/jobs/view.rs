@@ -1,4 +1,5 @@
 use std::collections::{HashMap, HashSet};
+use std::time::Duration;
 
 use gpui::{
     AnyElement, Context, FocusHandle, Focusable, FontWeight, IntoElement, Render, SharedString,
@@ -7,10 +8,10 @@ use gpui::{
 use minicode_connection::minicode_client::Step;
 use minicode_connection::minicode_protocol::backend::NoParams;
 use minicode_connection::minicode_protocol::jobs::{
-    Job, JobFileEntry, JobFilesGetParams, JobFilesListParams, JobGetParams, JobLogParams,
-    JobLogReadParams, JobRole, JobStopParams, JobsActiveParams, JobsActiveState, JobsActiveTopic,
-    JobsFilesGet, JobsFilesList, JobsGet, JobsList, JobsListParams, JobsLogRead, JobsLogTopic,
-    JobsStop,
+    Job, JobFileEntry, JobFilesListParams, JobGetParams, JobLogParams, JobLogReadParams, JobRole,
+    JobStatus, JobStopParams, JobsActiveParams, JobsActiveState, JobsActiveTopic, JobsFilesList,
+    JobsGet, JobsList, JobsListParams, JobsLogRead, JobsLogTopic, JobsStop,
+    RemoteMachineJobsStatus,
 };
 use minicode_connection::minicode_protocol::remote::{
     Machine as RemoteMachine, MachineConnection, MachinesTopic,
@@ -23,15 +24,22 @@ use minicode_theme::RADIUS_DESKTOP;
 use minicode_ui::badge::{Badge, BadgeTone};
 use minicode_ui::controls::section_label;
 use minicode_ui::icon::{HugeIcon, Icon};
+use minicode_ui::list::Feed;
 use minicode_ui::type_scale::{PX_12, PX_13, PX_15, TypeScaled};
 use minicode_ui::{Button, Note, NoteTone, theme};
 
-use super::state::{LogBuffer, can_stop, classify_job, machine_slots_label};
+use super::state::{
+    LOG_VIEW_MAX_BYTES, LogBuffer, can_discard_checkout, can_stop, classify_job,
+    is_discarding_checkout, is_job_machine_offline, machine_slots_label, remote_child_state_label,
+};
 use crate::machine::Machine;
 use crate::window::TitlebarDrag;
 
+const LOG_RECONNECT_DELAY: Duration = Duration::from_secs(1);
+const LOG_OVERDRAW: gpui::Pixels = px(160.);
+
 pub struct JobsView {
-    machine: Machine,
+    pub(super) machine: Machine,
     focus: FocusHandle,
     pub title_inset: f32,
     active: Option<JobsActiveState>,
@@ -40,12 +48,13 @@ pub struct JobsView {
     remote_agents: Vec<RemoteAgentLink>,
     pub(super) selected_id: Option<String>,
     pub(super) selected_detail: Option<Job>,
+    selected_was_ended: bool,
     pub(super) selected_files_dir: Option<String>,
     pub(super) selected_files: Vec<JobFileEntry>,
     pub(super) selected_warnings: Vec<String>,
     pub(super) log_buffer: LogBuffer,
+    pub(super) log_feed: Feed<u64>,
     confirm_discard_id: Option<String>,
-    pub(super) downloaded_notice: Option<String>,
     error: Option<String>,
     feeds: Vec<Task<()>>,
     detail_tasks: Vec<Task<()>>,
@@ -60,6 +69,13 @@ impl Focusable for JobsView {
 
 impl JobsView {
     pub fn new(machine: Machine, cx: &mut Context<Self>) -> Self {
+        let log_feed = Feed::new(LOG_OVERDRAW);
+        let weak = cx.weak_entity();
+        log_feed.after_scroll(move |cx| {
+            let _ = weak.update(cx, |view, _| {
+                view.log_feed.resume_at_end();
+            });
+        });
         let mut view = Self {
             machine,
             focus: cx.focus_handle(),
@@ -70,18 +86,20 @@ impl JobsView {
             remote_agents: Vec::new(),
             selected_id: None,
             selected_detail: None,
+            selected_was_ended: false,
             selected_files_dir: None,
             selected_files: Vec::new(),
             selected_warnings: Vec::new(),
             log_buffer: LogBuffer::default(),
+            log_feed,
             confirm_discard_id: None,
-            downloaded_notice: None,
             error: None,
             feeds: Vec::new(),
             detail_tasks: Vec::new(),
             action_task: None,
         };
         view.start_feeds(cx);
+        view.load_history(cx);
         view
     }
 
@@ -99,14 +117,7 @@ impl JobsView {
                     .update(cx, |view, cx| {
                         match step {
                             Ok(Step::Snapshot { data, .. } | Step::Event { data, .. }) => {
-                                view.active = Some(data);
-                                view.error = None;
-                                if view.selected_id.is_none()
-                                    && let Some(first) = view.all_jobs().into_iter().next()
-                                {
-                                    let id = first.id.clone();
-                                    view.select_job(id, cx);
-                                }
+                                view.apply_active_state(data, cx);
                             }
                             Err(error) => {
                                 view.error = Some(error.to_string());
@@ -165,7 +176,29 @@ impl JobsView {
         }));
     }
 
-    pub fn refresh_lists(&mut self, cx: &mut Context<Self>) {
+    pub(crate) fn apply_active_state(&mut self, data: JobsActiveState, cx: &mut Context<Self>) {
+        self.active = Some(data);
+        self.error = None;
+        if let Some(selected_id) = self.selected_id.clone() {
+            if let Some(job) = self.find_job(&selected_id).cloned() {
+                let ended_now = job.status == JobStatus::Ended;
+                if ended_now && !self.selected_was_ended {
+                    self.selected_was_ended = true;
+                    self.load_detail_metadata(selected_id, cx);
+                }
+            }
+        } else if let Some(first) = self.all_jobs().into_iter().next() {
+            let id = first.id.clone();
+            self.select_job(id, cx);
+        }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn set_test_remote_agents(&mut self, children: Vec<RemoteAgentLink>) {
+        self.remote_agents = children;
+    }
+
+    fn load_history(&mut self, cx: &mut Context<Self>) {
         let jobs_req = self.machine.request::<JobsList>(
             JobsListParams {
                 app: None,
@@ -183,17 +216,21 @@ impl JobsView {
             },
             cx,
         );
-        self.action_task = Some(cx.spawn(async move |view, cx| {
+        self.feeds.push(cx.spawn(async move |view, cx| {
             let (jobs_res, agents_res) = futures::future::join(jobs_req, agents_req).await;
             let _ = view.update(cx, |view, cx| {
-                match jobs_res {
-                    Ok(res) => {
-                        view.history_jobs = res.jobs;
-                        view.error = None;
+                if let Ok(res) = jobs_res {
+                    view.history_jobs = res.jobs;
+                    if view.selected_id.is_none()
+                        && let Some(first) = view.all_jobs().into_iter().next()
+                    {
+                        let id = first.id.clone();
+                        view.select_job(id, cx);
                     }
-                    Err(error) => view.error = Some(error.to_string()),
                 }
-                if let Ok(res) = agents_res {
+                if let Ok(res) = agents_res
+                    && view.remote_agents.is_empty()
+                {
                     view.remote_agents = res.children;
                 }
                 cx.notify();
@@ -201,16 +238,7 @@ impl JobsView {
         }));
     }
 
-    pub fn select_job(&mut self, job_id: String, cx: &mut Context<Self>) {
-        self.selected_id = Some(job_id.clone());
-        self.selected_detail = self.find_job(&job_id).cloned();
-        self.selected_files.clear();
-        self.selected_files_dir = None;
-        self.selected_warnings.clear();
-        self.downloaded_notice = None;
-        self.log_buffer.clear();
-        self.detail_tasks.clear();
-
+    fn load_detail_metadata(&mut self, job_id: String, cx: &mut Context<Self>) {
         let id_get = job_id.clone();
         let get_req = self.machine.request::<JobsGet>(
             JobGetParams {
@@ -219,13 +247,9 @@ impl JobsView {
             },
             cx,
         );
-        let files_req = self.machine.request::<JobsFilesList>(
-            JobFilesListParams {
-                app: None,
-                job_id: job_id.clone(),
-            },
-            cx,
-        );
+        let files_req = self
+            .machine
+            .request::<JobsFilesList>(JobFilesListParams { app: None, job_id }, cx);
         self.detail_tasks.push(cx.spawn(async move |view, cx| {
             let (got, files) = futures::future::join(get_req, files_req).await;
             let _ = view.update(cx, |view, cx| {
@@ -233,6 +257,7 @@ impl JobsView {
                     return;
                 }
                 if let Ok(detail) = got {
+                    view.selected_was_ended = detail.job.status == JobStatus::Ended;
                     view.selected_detail = Some(detail.job);
                     view.selected_files_dir = detail.files_dir;
                     view.selected_warnings = detail.file_warnings;
@@ -246,72 +271,120 @@ impl JobsView {
                 cx.notify();
             });
         }));
+    }
+
+    pub fn select_job(&mut self, job_id: String, cx: &mut Context<Self>) {
+        self.selected_id = Some(job_id.clone());
+        self.selected_detail = self.find_job(&job_id).cloned();
+        self.selected_was_ended = self
+            .selected_detail
+            .as_ref()
+            .is_some_and(|job| job.status == JobStatus::Ended);
+        self.selected_files.clear();
+        self.selected_files_dir = None;
+        self.selected_warnings.clear();
+        self.log_buffer.clear();
+        self.log_feed.sync(Vec::new());
+        self.log_feed.jump_to_end();
+        self.detail_tasks.clear();
+
+        self.load_detail_metadata(job_id.clone(), cx);
 
         let is_local = self
             .selected_detail
             .as_ref()
             .is_some_and(|job| job.role == JobRole::Local);
         if !is_local {
-            let id_tail = job_id.clone();
-            let tail_req = self.machine.request::<JobsLogRead>(
-                JobLogReadParams {
-                    app: None,
-                    job_id: job_id.clone(),
-                    tail_lines: Some(200),
-                    max_bytes: None,
-                },
-                cx,
-            );
-            self.detail_tasks.push(cx.spawn(async move |view, cx| {
-                if let Ok(tail) = tail_req.await {
-                    let _ = view.update(cx, |view, cx| {
-                        if view.selected_id.as_deref() == Some(id_tail.as_str())
-                            && view.log_buffer.bytes_len() == 0
-                            && !tail.text.is_empty()
-                        {
-                            view.log_buffer
-                                .replace_tail(&tail.text, tail.dropped_before);
-                            cx.notify();
-                        }
-                    });
-                }
-            }));
-
+            let machine = self.machine.clone();
             let id_stream = job_id.clone();
-            let log_sub = self.machine.subscribe::<JobsLogTopic>(
-                JobLogParams {
-                    app: None,
-                    job_id,
-                    offset: 0,
-                },
-                cx,
-            );
             self.detail_tasks.push(cx.spawn(async move |view, cx| {
-                let Ok(mut stream) = log_sub else {
-                    return;
+                let mut offset = {
+                    let req = cx.update(|cx| {
+                        machine.request::<JobsLogRead>(
+                            JobLogReadParams {
+                                app: None,
+                                job_id: id_stream.clone(),
+                                tail_lines: Some(0),
+                                max_bytes: Some(0),
+                            },
+                            cx,
+                        )
+                    });
+                    match req {
+                        Ok(fut) => match fut.await {
+                            Ok(meta) => meta.total_bytes.saturating_sub(LOG_VIEW_MAX_BYTES as u64),
+                            Err(_) => 0,
+                        },
+                        Err(_) => return,
+                    }
                 };
-                while let Some(step) = stream.next().await {
-                    let Ok(Step::Snapshot { data, .. } | Step::Event { data, .. }) = step else {
-                        break;
+                loop {
+                    let subscribed = cx.update(|cx| {
+                        machine.subscribe::<JobsLogTopic>(
+                            JobLogParams {
+                                app: None,
+                                job_id: id_stream.clone(),
+                                offset,
+                            },
+                            cx,
+                        )
+                    });
+                    let Ok(Ok(mut stream)) = subscribed else {
+                        cx.background_executor().timer(LOG_RECONNECT_DELAY).await;
+                        let still_selected = view
+                            .update(cx, |view, _| {
+                                view.selected_id.as_deref() == Some(id_stream.as_str())
+                            })
+                            .unwrap_or(false);
+                        if !still_selected {
+                            return;
+                        }
+                        continue;
                     };
-                    let bytes = minicode_ui::feed_links::decode_base64(&data.data_base64)
-                        .unwrap_or_default();
-                    let eof = data.eof;
-                    if view
-                        .update(cx, |view, cx| {
+                    let mut reached_eof = false;
+                    while let Some(step) = stream.next().await {
+                        let Ok(Step::Snapshot { data, .. } | Step::Event { data, .. }) = step
+                        else {
+                            break;
+                        };
+                        let bytes = minicode_ui::feed_links::decode_base64(&data.data_base64)
+                            .unwrap_or_default();
+                        let eof = data.eof;
+                        let updated = view.update(cx, |view, cx| {
                             if view.selected_id.as_deref() != Some(id_stream.as_str()) {
-                                return;
+                                return None;
                             }
-                            view.log_buffer
-                                .append_chunk(data.offset, data.dropped_before, &bytes);
-                            cx.notify();
-                        })
-                        .is_err()
-                    {
+                            if view.log_buffer.append_chunk(
+                                data.offset,
+                                data.dropped_before,
+                                &bytes,
+                            ) {
+                                let rows = view.log_buffer.rows();
+                                view.log_feed.sync(rows);
+                                cx.notify();
+                            }
+                            Some(view.log_buffer.next_offset())
+                        });
+                        match updated {
+                            Ok(Some(next_offset)) => offset = next_offset,
+                            _ => return,
+                        }
+                        if eof {
+                            reached_eof = true;
+                            break;
+                        }
+                    }
+                    if reached_eof {
                         return;
                     }
-                    if eof {
-                        break;
+                    cx.background_executor().timer(LOG_RECONNECT_DELAY).await;
+                    let still_selected = view
+                        .update(cx, |view, _| {
+                            view.selected_id.as_deref() == Some(id_stream.as_str())
+                        })
+                        .unwrap_or(false);
+                    if !still_selected {
+                        return;
                     }
                 }
             }));
@@ -367,54 +440,13 @@ impl JobsView {
         }));
     }
 
-    pub fn preview_collected_file(&mut self, job_id: String, path: String, cx: &mut Context<Self>) {
-        let req = self.machine.request::<JobsFilesGet>(
-            JobFilesGetParams {
-                app: None,
-                job_id,
-                path: path.clone(),
-                offset: 0,
-                max_bytes: Some(64 * 1024),
-            },
-            cx,
-        );
-        self.action_task = Some(cx.spawn(async move |view, cx| {
-            let result = req.await;
-            let _ = view.update(cx, |view, cx| {
-                match result {
-                    Ok(chunk) => {
-                        let bytes = minicode_ui::feed_links::decode_base64(&chunk.bytes_base64)
-                            .unwrap_or_default();
-                        view.downloaded_notice = Some(format!(
-                            "Loaded {path} ({} of {} bytes)",
-                            bytes.len(),
-                            chunk.size
-                        ));
-                        view.error = None;
-                    }
-                    Err(error) => view.error = Some(error.to_string()),
-                }
-                cx.notify();
-            });
-        }));
-    }
-
-    fn offline_machines(&self) -> HashSet<&str> {
-        self.machines
-            .iter()
-            .filter(|m| m.connection != MachineConnection::Connected)
-            .map(|m| m.environment_id.as_str())
-            .collect()
-    }
-
     pub(super) fn is_job_machine_offline(&self, job: &Job) -> bool {
-        if job.role != JobRole::Origin {
-            return false;
-        }
-        let offline = self.offline_machines();
-        job.machine_id
-            .as_deref()
-            .is_some_and(|env| offline.contains(env))
+        let remotes = self
+            .active
+            .as_ref()
+            .map(|active| active.remote_machines.as_slice())
+            .unwrap_or(&[]);
+        is_job_machine_offline(job, remotes, &self.machines)
     }
 
     fn all_jobs(&self) -> Vec<Job> {
@@ -452,6 +484,16 @@ impl JobsView {
             return Some(job);
         }
         self.history_jobs.iter().find(|job| job.id == id)
+    }
+
+    fn relative_contact(&self, at: i64) -> String {
+        let dates = crate::listing::system_dates();
+        minicode_app_client::rules::time::format_relative(
+            at,
+            jiff::Timestamp::now().as_millisecond(),
+            &jiff::tz::TimeZone::system(),
+            dates.as_ref(),
+        )
     }
 
     fn render_machine_strip(&self, cx: &Context<Self>) -> AnyElement {
@@ -499,10 +541,7 @@ impl JobsView {
                 }
             }
         }
-        let cached_remote: HashMap<
-            &str,
-            &minicode_connection::minicode_protocol::jobs::RemoteMachineJobsStatus,
-        > = self
+        let cached_remote: HashMap<&str, &RemoteMachineJobsStatus> = self
             .active
             .as_ref()
             .map(|a| {
@@ -529,16 +568,25 @@ impl JobsView {
                     ("Disconnected", BadgeTone::Neutral)
                 }
             };
-            let slots_detail = cached.filter(|c| c.online).map(|c| {
-                let mut parts = vec![format!("{}/{} slots", c.running, c.slots)];
-                if c.queued > 0 {
-                    parts.push(format!("{} queued", c.queued));
-                }
-                if c.paused {
-                    parts.push("paused".to_owned());
-                }
-                parts.join(" · ")
-            });
+            let detail_text = if machine.connection == MachineConnection::Connected {
+                cached.and_then(|c| {
+                    let slots = c.slots?;
+                    let mut parts = vec![format!("{}/{} slots", c.running, slots)];
+                    if c.queued > 0 {
+                        parts.push(format!("{} queued", c.queued));
+                    }
+                    if c.paused {
+                        parts.push("paused".to_owned());
+                    }
+                    Some(parts.join(" · "))
+                })
+            } else {
+                cached
+                    .and_then(|c| c.last_contact_at)
+                    .map(|at| self.relative_contact(at))
+                    .filter(|s| !s.is_empty())
+                    .map(|rel| format!("last reached {rel}"))
+            };
             strip = strip.child(
                 div()
                     .flex()
@@ -564,15 +612,20 @@ impl JobsView {
                         .tone(tone),
                     )
                     .children(
-                        slots_detail.map(|text| div().text_color(look.text_tertiary).child(text)),
+                        detail_text.map(|text| div().text_color(look.text_tertiary).child(text)),
                     )
-                    .when(cached.is_none() && (running > 0 || queued > 0), |row| {
-                        row.child(
-                            div()
-                                .text_color(look.text_tertiary)
-                                .child(format!("{running} running · {queued} queued")),
-                        )
-                    }),
+                    .when(
+                        cached.is_none()
+                            && machine.connection == MachineConnection::Connected
+                            && (running > 0 || queued > 0),
+                        |row| {
+                            row.child(
+                                div()
+                                    .text_color(look.text_tertiary)
+                                    .child(format!("{running} running · {queued} queued")),
+                            )
+                        },
+                    ),
             );
         }
         strip.into_any_element()
@@ -585,6 +638,7 @@ impl JobsView {
         let selected = self.selected_id.as_deref() == Some(job.id.as_str());
         let select_id = job.id.clone();
         let stop_id = job.id.clone();
+        let stop_disabled = job.stop_requested.is_some();
         let machine_label = job
             .machine_name
             .clone()
@@ -648,6 +702,7 @@ impl JobsView {
             .children(can_stop(job).then(|| {
                 Button::ghost(SharedString::from(format!("jobs-stop-{}", job.id)), "Stop")
                     .danger(true)
+                    .disabled(stop_disabled)
                     .on_click(cx.listener(move |view, _, _, cx| {
                         view.stop_job(stop_id.clone(), cx);
                     }))
@@ -662,28 +717,15 @@ impl Render for JobsView {
         let jobs = self.all_jobs();
         let running: Vec<&Job> = jobs
             .iter()
-            .filter(|j| {
-                matches!(
-                    j.status,
-                    minicode_connection::minicode_protocol::jobs::JobStatus::Running
-                        | minicode_connection::minicode_protocol::jobs::JobStatus::Starting
-                )
-            })
+            .filter(|j| matches!(j.status, JobStatus::Running | JobStatus::Starting))
             .collect();
         let queued: Vec<&Job> = jobs
             .iter()
-            .filter(|j| {
-                matches!(
-                    j.status,
-                    minicode_connection::minicode_protocol::jobs::JobStatus::Queued
-                        | minicode_connection::minicode_protocol::jobs::JobStatus::Preparing
-                )
-            })
+            .filter(|j| matches!(j.status, JobStatus::Queued | JobStatus::Preparing))
             .collect();
         let finished: Vec<&Job> = jobs
             .iter()
-            .filter(|j| j.status == minicode_connection::minicode_protocol::jobs::JobStatus::Ended)
-            .take(20)
+            .filter(|j| j.status == JobStatus::Ended)
             .collect();
 
         let mut list_col = div()
@@ -724,12 +766,19 @@ impl Render for JobsView {
                     self.confirm_discard_id.as_deref() == Some(child.child_id.as_str());
                 let child_id = child.child_id.clone();
                 let discard_id = child.child_id.clone();
-                let status_text = if child.kept_on_remote {
+                let discarding = is_discarding_checkout(child);
+                let status_text = if discarding {
+                    if child.offline {
+                        format!("Discarding · waiting for {}", child.machine_name)
+                    } else {
+                        "Discarding".to_owned()
+                    }
+                } else if child.kept_on_remote {
                     "Unreturned changes".to_owned()
                 } else if child.offline {
-                    format!("{:?} (offline)", child.state)
+                    format!("{} (offline)", remote_child_state_label(child.state))
                 } else {
-                    format!("{:?}", child.state)
+                    remote_child_state_label(child.state).to_owned()
                 };
                 list_col = list_col.child(
                     div()
@@ -787,7 +836,7 @@ impl Render for JobsView {
                                 .text_color(look.text_tertiary)
                                 .child(child.machine_name.clone()),
                         )
-                        .children(child.kept_on_remote.then(|| {
+                        .children(can_discard_checkout(child).then(|| {
                             if confirming {
                                 div()
                                     .flex()
@@ -883,15 +932,6 @@ impl Render for JobsView {
                                     .text_color(look.text)
                                     .child("Jobs"),
                             ),
-                    )
-                    .child(
-                        div().outside_titlebar_drag().child(
-                            Button::ghost("jobs-refresh", "Refresh")
-                                .icon(HugeIcon::RefreshCw)
-                                .on_click(cx.listener(|view, _, _, cx| {
-                                    view.refresh_lists(cx);
-                                })),
-                        ),
                     ),
             )
             .child(

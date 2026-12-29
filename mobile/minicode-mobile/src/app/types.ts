@@ -59,4 +59,5 @@ export type Routes = {
   Automation: { machine: string; id: string };
   AutomationRuns: { machine: string; id: string };
   Jobs: { machine?: string };
+  JobDetail: { machine: string; jobId: string };
 };

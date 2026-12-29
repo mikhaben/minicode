@@ -1,14 +1,19 @@
 import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useIsFocused } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { createJobsFeed, type JobsFeed, type JobsFeedState } from '@minicode/client';
 import {
+  canDiscardCheckout,
   canStopJob,
   capLogText,
   classifyJob,
+  formatRelative,
+  isDiscardingCheckout,
   jobStateLabel,
   localJobOutputNotice,
   machineSlotsSummary,
+  remoteChildStateLabel,
 } from '@minicode/core';
 import { host } from '@minicode/host';
 import type {
@@ -22,19 +27,22 @@ import type { ThemeTokens } from '@minicode/theme';
 import { machineSubscribe } from '../app/hostRuntime';
 import { errorMessage, type Routes } from '../app/types';
 import type { MachineKey } from '../data/machines';
+import { useMinute } from '../features/automations/AutomationRow';
 import { font, fontFamily, lineHeight, radius, space } from '../theme/type';
 import { useStyles } from '../theme/ThemeProvider';
 import { Button } from '../ui/Button';
+import { useConnectionBanner } from '../ui/ConnectionBanner';
 import { EmptyState } from '../ui/EmptyState';
 import { ErrorState } from '../ui/ErrorState';
 import { Group } from '../ui/Group';
 import { LoadingState } from '../ui/LoadingState';
 import { Unreachable, useUnreachable } from '../ui/MachineGate';
 import { useMachinePicker } from '../ui/MachinePickerLabel';
-import { HeaderButton, PageHeader, useScreenInsets } from '../ui/PageHeader';
+import { PageHeader, useScreenInsets } from '../ui/PageHeader';
 import { Row } from '../ui/Row';
 
 const EMPTY_FEED_STATE: JobsFeedState = { remoteAgents: [], loaded: false };
+const LOG_POLL_MS = 2000;
 
 type ActiveFeed = {
   feed: JobsFeed;
@@ -89,8 +97,13 @@ function isJobMachineOffline(job: Job, active: JobsActiveState | undefined): boo
   return remote ? !remote.online : false;
 }
 
-function remoteMachineValue(machine: RemoteMachineJobsStatus): string {
-  if (!machine.online) return 'Offline';
+function remoteMachineValue(machine: RemoteMachineJobsStatus, now: number): string {
+  if (!machine.online) {
+    return machine.lastContactAt != null
+      ? `Offline · ${formatRelative(machine.lastContactAt, now)}`
+      : 'Offline';
+  }
+  if (machine.slots == null) return 'Connected';
   const parts = [`${machine.running}/${machine.slots} slots`];
   if (machine.queued > 0) parts.push(`${machine.queued} queued`);
   if (machine.paused) parts.push('paused');
@@ -106,7 +119,16 @@ function jobSubtitle(job: Job, active: JobsActiveState | undefined): string {
 }
 
 function remoteChildSubtitle(child: RemoteAgentLink): string {
-  const parts = [child.machineName, child.offline ? `${child.state} (offline)` : child.state];
+  const stateText = isDiscardingCheckout(child)
+    ? child.offline
+      ? `Discarding · waiting for ${child.machineName}`
+      : 'Discarding'
+    : child.keptOnRemote
+      ? 'Unreturned changes'
+      : child.offline
+        ? `${remoteChildStateLabel(child.state)} (offline)`
+        : remoteChildStateLabel(child.state);
+  const parts = [child.machineName, stateText];
   if (child.returnBranch) parts.push(child.returnBranch);
   return parts.join(' · ');
 }
@@ -134,98 +156,35 @@ export function JobsPage({
       </View>
     );
   }
-  return <MachineJobs key={machine} machine={machine} header={header} />;
+  return (
+    <MachineJobs
+      key={machine}
+      machine={machine}
+      header={header}
+      onOpenJob={(jobId) => navigation.push('JobDetail', { machine, jobId })}
+    />
+  );
 }
 
 function MachineJobs({
   machine,
   header,
+  onOpenJob,
 }: {
   machine: MachineKey;
   header: { onTitle?: () => void; titleLabel?: string; subtitle?: ReactNode };
+  onOpenJob: (jobId: string) => void;
 }) {
   const styles = useStyles(makeStyles);
   const { top, bottom } = useScreenInsets();
   const unreachable = useUnreachable(machine);
+  const now = useMinute();
   const { active, remoteAgents, loaded, error } = useJobsFeed(machine);
-  const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
-  const [logText, setLogText] = useState<string>('');
-  const [logTruncated, setLogTruncated] = useState(false);
-  const [logLoading, setLogLoading] = useState(false);
-  const [logError, setLogError] = useState<string | undefined>();
+  useConnectionBanner(unreachable && active ? [machine] : []);
+
   const [actionError, setActionError] = useState<string | undefined>();
-  const [stoppingId, setStoppingId] = useState<string | null>(null);
   const [confirmDiscardId, setConfirmDiscardId] = useState<string | null>(null);
   const [discardingId, setDiscardingId] = useState<string | null>(null);
-
-  const allJobs: readonly Job[] = active
-    ? [...active.running, ...active.queued, ...active.recent]
-    : [];
-  const selectedJob = selectedJobId
-    ? allJobs.find((job) => job.id === selectedJobId) ?? null
-    : null;
-
-  useEffect(() => {
-    if (!selectedJob || selectedJob.role === 'local') {
-      return;
-    }
-    let cancelled = false;
-    const jobId = selectedJob.id;
-    const feed = activeFeeds.get(machine)?.feed;
-    const load = feed
-      ? feed.readLog(jobId, 200)
-      : host.call('jobs.log.read', { jobId, tailLines: 200 }, { env: machine });
-    void load.then(
-      (result) => {
-        if (cancelled) return;
-        const capped = capLogText(result.text);
-        setLogText(capped.text);
-        setLogTruncated(capped.truncated || result.truncated || result.droppedBefore > 0);
-        setLogError(undefined);
-        setLogLoading(false);
-      },
-      (failure) => {
-        if (cancelled) return;
-        setLogError(errorMessage(failure));
-        setLogLoading(false);
-      },
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [machine, selectedJob?.id, selectedJob?.role, selectedJob?.updatedAt]);
-
-  function openJob(job: Job) {
-    setSelectedJobId(job.id);
-    setActionError(undefined);
-    setLogError(undefined);
-    if (job.role === 'local') {
-      setLogText('');
-      setLogTruncated(false);
-      setLogLoading(false);
-    } else {
-      setLogText('');
-      setLogTruncated(false);
-      setLogLoading(true);
-    }
-  }
-
-  async function stopSelectedJob(job: Job) {
-    setStoppingId(job.id);
-    setActionError(undefined);
-    try {
-      const feed = activeFeeds.get(machine)?.feed;
-      if (feed) {
-        await feed.stopJob(job.id);
-      } else {
-        await host.call('jobs.stop', { jobId: job.id }, { env: machine });
-      }
-    } catch (failure) {
-      setActionError(errorMessage(failure));
-    } finally {
-      setStoppingId(null);
-    }
-  }
 
   async function discardCheckout(child: RemoteAgentLink) {
     setDiscardingId(child.childId);
@@ -235,7 +194,11 @@ function MachineJobs({
       if (feed) {
         await feed.discardRemoteCheckout(child.childId);
       } else {
-        await host.call('remoteAgents.discardCheckout', { childId: child.childId }, { env: machine });
+        await host.call(
+          'remoteAgents.discardCheckout',
+          { childId: child.childId },
+          { env: machine },
+        );
       }
       setConfirmDiscardId(null);
     } catch (failure) {
@@ -243,88 +206,6 @@ function MachineJobs({
     } finally {
       setDiscardingId(null);
     }
-  }
-
-  if (selectedJob) {
-    const stateLabel = jobStateLabel(
-      classifyJob(selectedJob, isJobMachineOffline(selectedJob, active)),
-    );
-    const localNotice = localJobOutputNotice(selectedJob);
-    const stoppable = canStopJob(selectedJob);
-    return (
-      <View style={styles.page}>
-        <ScrollView
-          contentContainerStyle={[styles.content, { paddingTop: top, paddingBottom: bottom }]}
-        >
-          <Group first>
-            <Row title="Status" value={stateLabel} />
-            <Row
-              title="Machine"
-              value={selectedJob.machineName ?? 'This machine'}
-            />
-            {selectedJob.commitSha ? (
-              <Row title="Commit" value={selectedJob.commitSha.slice(0, 12)} />
-            ) : null}
-            {selectedJob.sessionId ? (
-              <Row title="Session" value={selectedJob.sessionId} />
-            ) : null}
-            {selectedJob.filesCount ? (
-              <Row title="Files" value={String(selectedJob.filesCount)} />
-            ) : null}
-          </Group>
-
-          {stoppable ? (
-            <View style={styles.actions}>
-              <Button
-                variant="danger"
-                label="Stop"
-                loading={stoppingId === selectedJob.id}
-                onPress={() => {
-                  void stopSelectedJob(selectedJob);
-                }}
-              />
-            </View>
-          ) : null}
-
-          {actionError ? (
-            <Text selectable accessibilityRole="alert" style={styles.errorText}>
-              {actionError}
-            </Text>
-          ) : null}
-
-          <View style={styles.gap}>
-            {localNotice ? (
-              <Group label="Output">
-                <Row title={localNotice} wrap />
-              </Group>
-            ) : logLoading ? (
-              <LoadingState inline label="Loading job log" />
-            ) : logError ? (
-              <ErrorState inline context="machine" error={logError} />
-            ) : (
-              <View style={styles.logCard}>
-                {logTruncated ? (
-                  <Text style={styles.logMeta}>Showing latest log tail</Text>
-                ) : null}
-                <Text selectable testID="job-log-output" style={styles.logText}>
-                  {logText.length > 0 ? logText : 'No output yet.'}
-                </Text>
-              </View>
-            )}
-          </View>
-        </ScrollView>
-        <PageHeader
-          title={selectedJob.title}
-          trailing={
-            <HeaderButton
-              icon="cancel"
-              label="Close job detail"
-              onPress={() => setSelectedJobId(null)}
-            />
-          }
-        />
-      </View>
-    );
   }
 
   const battery = batteryLabel(active?.battery);
@@ -366,7 +247,7 @@ function MachineJobs({
                   key={remote.environmentId}
                   icon="laptop"
                   title={remote.name}
-                  value={remoteMachineValue(remote)}
+                  value={remoteMachineValue(remote, now)}
                 />
               ))}
             </Group>
@@ -387,7 +268,7 @@ function MachineJobs({
                       title={job.title}
                       subtitle={jobSubtitle(job, active)}
                       chevron
-                      onPress={() => openJob(job)}
+                      onPress={() => onOpenJob(job.id)}
                     />
                   ))}
                 </Group>
@@ -404,7 +285,7 @@ function MachineJobs({
                       title={job.title}
                       subtitle={jobSubtitle(job, active)}
                       chevron
-                      onPress={() => openJob(job)}
+                      onPress={() => onOpenJob(job.id)}
                     />
                   ))}
                 </Group>
@@ -421,7 +302,7 @@ function MachineJobs({
                       title={job.title}
                       subtitle={jobSubtitle(job, active)}
                       chevron
-                      onPress={() => openJob(job)}
+                      onPress={() => onOpenJob(job.id)}
                     />
                   ))}
                 </Group>
@@ -439,7 +320,7 @@ function MachineJobs({
                       subtitle={remoteChildSubtitle(child)}
                       wrap
                       footer={
-                        child.keptOnRemote ? (
+                        canDiscardCheckout(child) ? (
                           <View style={styles.discardRow}>
                             {confirmDiscardId === child.childId ? (
                               <>
@@ -482,6 +363,195 @@ function MachineJobs({
         )}
       </ScrollView>
       <PageHeader title="Jobs" {...header} />
+    </View>
+  );
+}
+
+export function JobDetailScreen({ machine, jobId }: { machine: string; jobId: string }) {
+  const styles = useStyles(makeStyles);
+  const { top, bottom } = useScreenInsets();
+  const isFocused = useIsFocused();
+  const unreachable = useUnreachable(machine);
+  const { active } = useJobsFeed(machine);
+  useConnectionBanner(unreachable && active ? [machine] : []);
+
+  const [fetchedJob, setFetchedJob] = useState<Job | null>(null);
+  const [fetchError, setFetchError] = useState<string | undefined>();
+  const [logText, setLogText] = useState<string>('');
+  const [logTruncated, setLogTruncated] = useState(false);
+  const [logLoaded, setLogLoaded] = useState(false);
+  const [logError, setLogError] = useState<string | undefined>();
+  const [actionError, setActionError] = useState<string | undefined>();
+  const [stopping, setStopping] = useState(false);
+
+  const liveJob = active
+    ? [...active.running, ...active.queued, ...active.recent].find((job) => job.id === jobId) ??
+      null
+    : null;
+  const job = liveJob ?? fetchedJob;
+
+  useEffect(() => {
+    let cancelled = false;
+    const feed = activeFeeds.get(machine)?.feed;
+    const req = feed ? feed.getJob(jobId) : host.call('jobs.get', { jobId }, { env: machine });
+    void req.then(
+      (result) => {
+        if (cancelled) return;
+        setFetchedJob(result.job);
+        setFetchError(undefined);
+      },
+      (failure) => {
+        if (cancelled) return;
+        setFetchError(errorMessage(failure));
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [machine, jobId, liveJob?.status]);
+
+  const jobRole = job?.role;
+  const jobStatus = job?.status;
+
+  useEffect(() => {
+    if (!isFocused || !jobRole || jobRole === 'local') {
+      return;
+    }
+    let cancelled = false;
+    let inFlight = false;
+    const readOnce = () => {
+      if (cancelled || inFlight) return;
+      inFlight = true;
+      const feed = activeFeeds.get(machine)?.feed;
+      const req = feed
+        ? feed.readLog(jobId, 200)
+        : host.call('jobs.log.read', { jobId, tailLines: 200 }, { env: machine });
+      void req.then(
+        (result) => {
+          inFlight = false;
+          if (cancelled) return;
+          const capped = capLogText(result.text);
+          setLogText(capped.text);
+          setLogTruncated(capped.truncated || result.truncated || result.droppedBefore > 0);
+          setLogError(undefined);
+          setLogLoaded(true);
+        },
+        (failure) => {
+          inFlight = false;
+          if (cancelled) return;
+          setLogError(errorMessage(failure));
+          setLogLoaded(true);
+        },
+      );
+    };
+    readOnce();
+    if (jobStatus === 'ended') {
+      return () => {
+        cancelled = true;
+      };
+    }
+    const timer = setInterval(readOnce, LOG_POLL_MS);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [isFocused, machine, jobId, jobRole, jobStatus]);
+
+  async function stopThisJob(target: Job) {
+    setStopping(true);
+    setActionError(undefined);
+    try {
+      const feed = activeFeeds.get(machine)?.feed;
+      const res = feed
+        ? await feed.stopJob(target.id)
+        : await host.call('jobs.stop', { jobId: target.id }, { env: machine });
+      setFetchedJob(res.job);
+    } catch (failure) {
+      setActionError(errorMessage(failure));
+    } finally {
+      setStopping(false);
+    }
+  }
+
+  if (!job) {
+    return (
+      <View style={styles.page}>
+        <ScrollView
+          contentContainerStyle={[
+            styles.content,
+            styles.still,
+            { paddingTop: top, paddingBottom: bottom },
+          ]}
+        >
+          {fetchError ? (
+            <ErrorState context="machine" error={fetchError} />
+          ) : (
+            <LoadingState label="Loading job" />
+          )}
+        </ScrollView>
+        <PageHeader title="Job" />
+      </View>
+    );
+  }
+
+  const stateLabel = jobStateLabel(classifyJob(job, isJobMachineOffline(job, active)));
+  const localNotice = localJobOutputNotice(job);
+  const stoppable = canStopJob(job);
+  const stopDisabled = Boolean(job.stopRequested) || stopping;
+
+  return (
+    <View style={styles.page}>
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingTop: top, paddingBottom: bottom }]}
+      >
+        <Group first>
+          <Row title="Status" value={stateLabel} />
+          <Row title="Machine" value={job.machineName ?? 'This machine'} />
+          {job.commitSha ? <Row title="Commit" value={job.commitSha.slice(0, 12)} /> : null}
+          {job.sessionId ? <Row title="Session" value={job.sessionId} /> : null}
+          {job.filesCount ? <Row title="Files" value={String(job.filesCount)} /> : null}
+        </Group>
+
+        {stoppable ? (
+          <View style={styles.actions}>
+            <Button
+              variant="danger"
+              label="Stop"
+              disabled={stopDisabled}
+              loading={stopping}
+              onPress={() => {
+                void stopThisJob(job);
+              }}
+            />
+          </View>
+        ) : null}
+
+        {actionError ? (
+          <Text selectable accessibilityRole="alert" style={styles.errorText}>
+            {actionError}
+          </Text>
+        ) : null}
+
+        <View style={styles.gap}>
+          {localNotice ? (
+            <Group label="Output">
+              <Row title={localNotice} wrap />
+            </Group>
+          ) : !logLoaded ? (
+            <LoadingState inline label="Loading job log" />
+          ) : logError ? (
+            <ErrorState inline context="machine" error={logError} />
+          ) : (
+            <View style={styles.logCard}>
+              {logTruncated ? <Text style={styles.logMeta}>Showing latest log tail</Text> : null}
+              <Text selectable testID="job-log-output" style={styles.logText}>
+                {logText.length > 0 ? logText : 'No output yet.'}
+              </Text>
+            </View>
+          )}
+        </View>
+      </ScrollView>
+      <PageHeader title={job.title} />
     </View>
   );
 }

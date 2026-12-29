@@ -182,6 +182,7 @@ pub enum SessionEvent {
     OpenWorktreeSettings,
     TookBack(String, String),
     OpenAutomation(String),
+    OpenJobs,
     Automation(crate::automations::AutomationAction),
     ToggleOverview,
     TurnHistory {

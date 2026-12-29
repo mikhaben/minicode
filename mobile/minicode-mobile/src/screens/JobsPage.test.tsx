@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import type { HostDataSource } from '@minicode/host';
 import { host } from '@minicode/host';
 import { createManualScheduler, createMockHost } from '@minicode/host/mock';
-import type { Job, JobsActiveState } from '@minicode/protocol';
+import type { Job, JobsActiveState, RemoteAgentLink } from '@minicode/protocol';
 import App from '../../App';
 import { navigationRef } from '../app/AppNavigator';
 import { loadPrefsSync } from '../data/prefs';
@@ -39,7 +39,7 @@ function makeJob(overrides: Partial<Job>): Job {
   };
 }
 
-test('Jobs page lists local and remote jobs, reads logs and stops remote job via paired Mac without naming the other environment, and hides Stop on ended jobs', async () => {
+test('Jobs page navigates to JobDetail and back, grows running log, routes via paired Mac without naming other env, hides Stop on ended jobs, and shows Discarding without button', async () => {
   const scheduler = createManualScheduler();
   const base = createMockHost({ scenario: 'demo', scheduler });
   const OTHER_ENV = 'env-other-machine';
@@ -72,6 +72,26 @@ test('Jobs page lists local and remote jobs, reads logs and stops remote job via
     outcome: { kind: 'exited', code: 0 },
   });
 
+  const discardingChild: RemoteAgentLink = {
+    childId: 'child-disc',
+    app: 'minicode',
+    parentSessionId: 'sess-1',
+    originEnv: MOCK_MACHINE,
+    remoteEnv: OTHER_ENV,
+    machineName: 'Second Mac',
+    remoteSessionId: 'rs-1',
+    title: 'Cleanup branch',
+    harness: 'claude',
+    model: 'claude-sonnet',
+    startCommit: '1111111',
+    dirtyStart: false,
+    state: 'archiving',
+    offline: true,
+    keptOnRemote: true,
+    createdAt: 1000,
+    updatedAt: 2000,
+  };
+
   let state: JobsActiveState = {
     slots: 2,
     paused: false,
@@ -94,11 +114,11 @@ test('Jobs page lists local and remote jobs, reads logs and stops remote job via
         paused: false,
         acceptRemote: true,
         battery: { kind: 'reading', percent: 91, charging: true },
-        lastContactAt: 2000,
       },
     ],
   };
 
+  let logVersion = 0;
   const activeListeners = new Set<(next: JobsActiveState) => void>();
   const pairedCalls: Array<{ method: string; params: unknown; env?: string }> = [];
 
@@ -117,19 +137,35 @@ test('Jobs page lists local and remote jobs, reads logs and stops remote job via
         };
       }
       if (topic === 'remoteAgents.active') {
-        handlers.snapshot({ children: [] } as never, '1');
+        handlers.snapshot({ children: [discardingChild] } as never, '1');
         return { close() {} };
       }
       return base.subscribe(topic, params, handlers, options);
     }) as HostDataSource['subscribe'],
     call: (async (method, params, options) => {
-      pairedCalls.push({ method, params, ...(options?.env !== undefined ? { env: options.env } : {}) });
+      pairedCalls.push({
+        method,
+        params,
+        ...(options?.env !== undefined ? { env: options.env } : {}),
+      });
+      if (method === 'jobs.get') {
+        const jobId = (params as { jobId: string }).jobId;
+        const found = [...state.running, ...state.queued, ...state.recent].find(
+          (j) => j.id === jobId,
+        );
+        return { job: found ?? endedRemote, filesDir: null, fileWarnings: [] } as never;
+      }
       if (method === 'jobs.log.read') {
+        logVersion += 1;
+        const text =
+          logVersion === 1
+            ? 'step 1 building...\n'
+            : 'step 1 building...\nstep 2 linked!\n';
         return {
-          text: 'building target...\nstep 2 complete\n',
+          text,
           droppedBefore: 0,
           truncated: false,
-          totalBytes: 36,
+          totalBytes: text.length,
         } as never;
       }
       if (method === 'jobs.stop') {
@@ -168,22 +204,31 @@ test('Jobs page lists local and remote jobs, reads logs and stops remote job via
   expect(screen.getByText('1/2 slots')).toBeOnTheScreen();
   expect(screen.getByText('Second Mac')).toBeOnTheScreen();
   expect(screen.getByText('1/3 slots')).toBeOnTheScreen();
-  expect(screen.getByText('Local build')).toBeOnTheScreen();
-  expect(screen.getByText('Remote ios build')).toBeOnTheScreen();
-  expect(screen.getByText('Finished test run')).toBeOnTheScreen();
+  expect(screen.getByText(/Discarding · waiting for Second Mac/)).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: /Discard changes/ })).toBeNull();
 
   await fireEvent.press(screen.getByRole('button', { name: 'Finished test run' }));
   await act(async () => {
     await Promise.resolve();
   });
   expect(screen.queryByRole('button', { name: 'Stop' })).toBeNull();
-  await fireEvent.press(screen.getByRole('button', { name: 'Close job detail' }));
+
+  await act(async () => {
+    navigationRef.goBack();
+  });
+  expect(screen.getByRole('header', { name: 'Jobs' })).toBeOnTheScreen();
 
   await fireEvent.press(screen.getByRole('button', { name: 'Remote ios build' }));
   await act(async () => {
     await Promise.resolve();
   });
-  expect(screen.getByTestId('job-log-output')).toHaveTextContent('step 2 complete');
+  expect(screen.getByTestId('job-log-output')).toHaveTextContent('step 1 building...');
+
+  await act(async () => {
+    jest.advanceTimersByTime(2000);
+    await Promise.resolve();
+  });
+  expect(screen.getByTestId('job-log-output')).toHaveTextContent('step 2 linked!');
   expect(screen.getByRole('button', { name: 'Stop' })).toBeOnTheScreen();
 
   await fireEvent.press(screen.getByRole('button', { name: 'Stop' }));
@@ -192,6 +237,11 @@ test('Jobs page lists local and remote jobs, reads logs and stops remote job via
   });
   expect(screen.queryByRole('button', { name: 'Stop' })).toBeNull();
   expect(screen.getByText('Stopped (by user)')).toBeOnTheScreen();
+
+  await act(async () => {
+    navigationRef.goBack();
+  });
+  expect(screen.getByRole('header', { name: 'Jobs' })).toBeOnTheScreen();
 
   expect(pairedCalls.some((c) => c.method === 'jobs.log.read')).toBe(true);
   expect(pairedCalls.some((c) => c.method === 'jobs.stop')).toBe(true);

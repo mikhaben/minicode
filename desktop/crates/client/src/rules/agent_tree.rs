@@ -568,6 +568,32 @@ pub fn session_agents(sources: AgentSources) -> SessionAgents {
             return path(&row.project_id)
                 .map(|cwd| AgentTreeRow::of_watched(entry.session_id.clone(), row, cwd));
         }
+        if let Some(remote) = &entry.remote {
+            let status = match remote.state.as_str() {
+                "preparing" | "running" | "waiting_for_user" | "waitingForUser" | "archiving" => {
+                    SessionStatus::Running
+                }
+                _ => SessionStatus::Idle,
+            };
+            let needs_input =
+                matches!(remote.state.as_str(), "waiting_for_user" | "waitingForUser");
+            return Some(AgentTreeRow {
+                id: entry.session_id.clone(),
+                title: format!("{} ({})", remote.title, remote.machine_name),
+                created_at: remote.last_seen_at.unwrap_or(0),
+                parent_session_id: (entry.relation == WatchRelation::Child)
+                    .then(|| session_id.to_owned()),
+                mascot: None,
+                cwd: cwd.to_owned(),
+                project_id: None,
+                harness: remote.harness,
+                fields: AgentStatusFields {
+                    status: Some(status),
+                    needs_input,
+                    ..AgentStatusFields::default()
+                },
+            });
+        }
         let tombstone = entry.tombstone.as_ref()?;
         let created_at = tombstone.created_at?;
         Some(AgentTreeRow {
@@ -946,5 +972,19 @@ mod tests {
         assert_eq!(below_500.len(), 1);
         assert_eq!(below_500[0].id, "deep-0");
         assert_eq!(below_500, descendants_of(&agents.tree, "c-500"));
+    }
+
+    #[test]
+    fn session_agents_retains_remote_child_without_local_row() {
+        let raw = r#"[{"sessionId":"rem-child-1","relation":"child","reports":true,"remote":{"environmentId":"env-remote","machineName":"Other Mac","remoteSessionId":"rs-1","title":"Build tests","harness":"claude","model":"claude-sonnet","state":"running","offline":false,"lastSeenAt":1234}}]"#;
+        let list = watched(serde_json::from_str(raw).unwrap());
+        let agents = session_agents(sources(&list, &[], false, &|_| None));
+        assert_eq!(agents.children.len(), 1);
+        assert_eq!(agents.children[0].id, "rem-child-1");
+        assert_eq!(agents.children[0].title, "Build tests (Other Mac)");
+        assert_eq!(
+            agents.children[0].fields.status,
+            Some(SessionStatus::Running)
+        );
     }
 }

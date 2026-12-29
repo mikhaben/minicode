@@ -4027,7 +4027,7 @@ export type RemoteMachineJobsStatus = {
   "environmentId": string;
   "name": string;
   "online": boolean;
-  "slots": number;
+  "slots"?: (number | null);
   "running": number;
   "queued": number;
   "paused": boolean;

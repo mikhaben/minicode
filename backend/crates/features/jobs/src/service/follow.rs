@@ -667,3 +667,31 @@ impl JobsService {
         })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use minicode_protocol::jobs::JobBatteryState;
+
+    #[test]
+    fn identical_remote_machine_summaries_produce_single_publish() {
+        let mut live = super::super::LiveState::new(2);
+        let machine = RemoteMachineJobsStatus {
+            environment_id: "env-peer".to_owned(),
+            name: "Peer".to_owned(),
+            online: true,
+            slots: Some(2),
+            running: 1,
+            queued: 0,
+            paused: false,
+            accept_remote: true,
+            battery: JobBatteryState::None,
+            last_contact_at: None,
+        };
+        let first = build_active_state(&[], &live, AppId::MINICODE, vec![machine.clone()]);
+        let second = build_active_state(&[], &live, AppId::MINICODE, vec![machine]);
+        assert_eq!(first, second);
+        live.last_active_state.insert(AppId::MINICODE, first);
+        assert_eq!(live.last_active_state.get(&AppId::MINICODE), Some(&second));
+    }
+}

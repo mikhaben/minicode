@@ -1,7 +1,13 @@
+use std::collections::VecDeque;
+
+use gpui::SharedString;
 use minicode_connection::minicode_protocol::jobs::{
-    Job, JobOutcome, JobRole, JobStatus, JobStopBy, JobsActiveState,
+    Job, JobOutcome, JobRole, JobStatus, JobStopBy, JobsActiveState, RemoteMachineJobsStatus,
 };
+use minicode_connection::minicode_protocol::remote::{Machine as RemoteMachine, MachineConnection};
+use minicode_connection::minicode_protocol::remote_agents::{RemoteAgentLink, RemoteChildState};
 use minicode_ui::badge::BadgeTone;
+use minicode_ui::list::Row;
 
 pub const LOG_VIEW_MAX_BYTES: usize = 4 * 1024 * 1024;
 
@@ -96,6 +102,26 @@ fn raw_active_label(job: &Job) -> String {
     }
 }
 
+pub fn is_job_machine_offline(
+    job: &Job,
+    remote_machines: &[RemoteMachineJobsStatus],
+    machines: &[RemoteMachine],
+) -> bool {
+    if job.role != JobRole::Origin {
+        return false;
+    }
+    let Some(env_id) = job.machine_id.as_deref() else {
+        return false;
+    };
+    if let Some(remote) = remote_machines.iter().find(|m| m.environment_id == env_id) {
+        return !remote.online;
+    }
+    machines
+        .iter()
+        .find(|m| m.environment_id == env_id)
+        .is_some_and(|m| m.connection != MachineConnection::Connected)
+}
+
 pub fn classify_job(job: &Job, machine_offline: bool) -> JobDisplayState {
     if job.status != JobStatus::Ended {
         if machine_offline && job.role == JobRole::Origin {
@@ -144,6 +170,49 @@ pub fn local_output_notice(job: &Job) -> Option<&'static str> {
     (job.role == JobRole::Local).then_some("Output is in the session that started this job.")
 }
 
+pub fn remote_child_state_label(state: RemoteChildState) -> &'static str {
+    match state {
+        RemoteChildState::Preparing => "Starting",
+        RemoteChildState::Running => "Running",
+        RemoteChildState::WaitingForUser => "Waiting for you",
+        RemoteChildState::Idle => "Idle",
+        RemoteChildState::Stopped => "Stopped",
+        RemoteChildState::Failed => "Failed",
+        RemoteChildState::Archiving => "Archiving",
+        RemoteChildState::Archived => "Archived",
+        RemoteChildState::Unknown => "Unknown",
+    }
+}
+
+pub fn remote_state_str_label(state: &str) -> &'static str {
+    match state {
+        "preparing" => "Starting",
+        "running" => "Running",
+        "waiting_for_user" | "waitingForUser" => "Waiting for you",
+        "idle" => "Idle",
+        "stopped" => "Stopped",
+        "failed" => "Failed",
+        "archiving" => "Archiving",
+        "archived" => "Archived",
+        _ => "Unknown",
+    }
+}
+
+pub fn is_remote_child_active_state(state: &str) -> bool {
+    matches!(
+        state,
+        "preparing" | "running" | "waiting_for_user" | "waitingForUser" | "archiving"
+    )
+}
+
+pub fn is_discarding_checkout(child: &RemoteAgentLink) -> bool {
+    child.kept_on_remote && child.state == RemoteChildState::Archiving
+}
+
+pub fn can_discard_checkout(child: &RemoteAgentLink) -> bool {
+    child.kept_on_remote && child.state != RemoteChildState::Archiving
+}
+
 pub fn machine_slots_label(state: &JobsActiveState) -> String {
     let running = state
         .running
@@ -174,11 +243,61 @@ pub fn machine_slots_label(state: &JobsActiveState) -> String {
 }
 
 #[derive(Debug, Clone)]
+pub struct LogLine {
+    pub id: u64,
+    raw: Vec<u8>,
+    pub text: SharedString,
+    pub signature: u64,
+    ended_with_newline: bool,
+}
+
+impl LogLine {
+    fn new(id: u64, raw: Vec<u8>, ended_with_newline: bool, signature: u64) -> Self {
+        let text = decode_line_text(&raw, ended_with_newline);
+        Self {
+            id,
+            raw,
+            text,
+            signature,
+            ended_with_newline,
+        }
+    }
+
+    fn append(&mut self, bytes: &[u8], ended_with_newline: bool, signature: u64) {
+        self.raw.extend_from_slice(bytes);
+        self.ended_with_newline = ended_with_newline;
+        self.text = decode_line_text(&self.raw, self.ended_with_newline);
+        self.signature = signature;
+    }
+
+    fn trim_front(&mut self, drop: usize, signature: u64) {
+        self.raw.drain(..drop);
+        self.text = decode_line_text(&self.raw, self.ended_with_newline);
+        self.signature = signature;
+    }
+}
+
+fn decode_line_text(raw: &[u8], ended_with_newline: bool) -> SharedString {
+    let mut slice = trim_leading_utf8_continuation(raw);
+    if ended_with_newline && slice.last() == Some(&b'\n') {
+        slice = &slice[..slice.len() - 1];
+    }
+    if slice.last() == Some(&b'\r') {
+        slice = &slice[..slice.len() - 1];
+    }
+    SharedString::from(String::from_utf8_lossy(slice).into_owned())
+}
+
+#[derive(Debug, Clone)]
 pub struct LogBuffer {
     max_bytes: usize,
-    bytes: Vec<u8>,
-    dropped_bytes: u64,
+    lines: VecDeque<LogLine>,
+    total_bytes: usize,
+    start_offset: u64,
     next_offset: u64,
+    initialized: bool,
+    next_line_id: u64,
+    next_rev: u64,
 }
 
 impl Default for LogBuffer {
@@ -191,78 +310,149 @@ impl LogBuffer {
     pub fn new(max_bytes: usize) -> Self {
         Self {
             max_bytes: max_bytes.max(1),
-            bytes: Vec::new(),
-            dropped_bytes: 0,
+            lines: VecDeque::new(),
+            total_bytes: 0,
+            start_offset: 0,
             next_offset: 0,
+            initialized: false,
+            next_line_id: 1,
+            next_rev: 1,
         }
     }
 
     pub fn clear(&mut self) {
-        self.bytes.clear();
-        self.dropped_bytes = 0;
+        self.lines.clear();
+        self.total_bytes = 0;
+        self.start_offset = 0;
         self.next_offset = 0;
+        self.initialized = false;
     }
 
-    pub fn append_chunk(&mut self, offset: u64, dropped_before: u64, chunk: &[u8]) {
-        if dropped_before > self.dropped_bytes {
-            self.dropped_bytes = dropped_before;
+    pub fn append_chunk(&mut self, offset: u64, dropped_before: u64, chunk: &[u8]) -> bool {
+        if !self.initialized {
+            self.initialized = true;
+            self.start_offset = offset.max(dropped_before);
+            self.next_offset = offset;
         }
-        if offset < self.next_offset {
+        let slice = if offset < self.next_offset {
             let overlap = (self.next_offset - offset) as usize;
             if overlap >= chunk.len() {
-                return;
+                return false;
             }
-            self.push_bytes(&chunk[overlap..]);
+            &chunk[overlap..]
         } else {
             if offset > self.next_offset {
-                self.dropped_bytes = self.dropped_bytes.saturating_add(offset - self.next_offset);
+                self.lines.clear();
+                self.total_bytes = 0;
+                self.start_offset = offset.max(dropped_before);
             }
-            self.push_bytes(chunk);
+            chunk
+        };
+        let end_offset = offset.saturating_add(chunk.len() as u64);
+        self.next_offset = end_offset;
+        if slice.is_empty() {
+            return false;
         }
-        self.next_offset = offset.saturating_add(chunk.len() as u64);
-    }
-
-    pub fn replace_tail(&mut self, text: &str, dropped_before: u64) {
-        self.bytes.clear();
-        self.dropped_bytes = dropped_before;
-        self.push_bytes(text.as_bytes());
-        self.next_offset = dropped_before.saturating_add(text.len() as u64);
+        self.push_bytes(slice);
+        true
     }
 
     fn push_bytes(&mut self, data: &[u8]) {
-        if data.is_empty() {
-            return;
+        let mut cursor = 0;
+        while cursor < data.len() {
+            let rel_nl = data[cursor..].iter().position(|&b| b == b'\n');
+            let (piece, ended) = match rel_nl {
+                Some(pos) => (&data[cursor..cursor + pos + 1], true),
+                None => (&data[cursor..], false),
+            };
+            cursor += piece.len();
+            self.total_bytes = self.total_bytes.saturating_add(piece.len());
+            if let Some(last) = self.lines.back_mut()
+                && !last.ended_with_newline
+            {
+                let rev = self.bump_rev();
+                last.append(piece, ended, rev);
+            } else {
+                let id = self.next_line_id;
+                self.next_line_id += 1;
+                let rev = self.bump_rev();
+                self.lines
+                    .push_back(LogLine::new(id, piece.to_vec(), ended, rev));
+            }
         }
-        if data.len() >= self.max_bytes {
-            let excess = self
-                .bytes
-                .len()
-                .saturating_add(data.len().saturating_sub(self.max_bytes));
-            self.dropped_bytes = self.dropped_bytes.saturating_add(excess as u64);
-            self.bytes.clear();
-            let start = data.len() - self.max_bytes;
-            self.bytes.extend_from_slice(&data[start..]);
-            return;
+        self.evict_to_budget();
+    }
+
+    fn evict_to_budget(&mut self) {
+        while self.total_bytes > self.max_bytes {
+            let excess = self.total_bytes - self.max_bytes;
+            if self.lines.len() > 1 {
+                let Some(front) = self.lines.pop_front() else {
+                    break;
+                };
+                let len = front.raw.len();
+                self.total_bytes = self.total_bytes.saturating_sub(len);
+                self.start_offset = self.start_offset.saturating_add(len as u64);
+            } else if let Some(only) = self.lines.front_mut() {
+                let drop = excess.min(only.raw.len());
+                let rev = self.next_rev;
+                self.next_rev += 1;
+                only.trim_front(drop, rev);
+                self.total_bytes = self.total_bytes.saturating_sub(drop);
+                self.start_offset = self.start_offset.saturating_add(drop as u64);
+                break;
+            } else {
+                break;
+            }
         }
-        let total = self.bytes.len().saturating_add(data.len());
-        if total > self.max_bytes {
-            let drop = total - self.max_bytes;
-            self.bytes.drain(..drop);
-            self.dropped_bytes = self.dropped_bytes.saturating_add(drop as u64);
-        }
-        self.bytes.extend_from_slice(data);
+    }
+
+    fn bump_rev(&mut self) -> u64 {
+        let rev = self.next_rev;
+        self.next_rev += 1;
+        rev
+    }
+
+    pub fn rows(&self) -> Vec<Row<u64>> {
+        self.lines
+            .iter()
+            .map(|line| Row {
+                key: line.id,
+                signature: line.signature,
+            })
+            .collect()
+    }
+
+    pub fn line(&self, ix: usize) -> Option<&LogLine> {
+        self.lines.get(ix)
+    }
+
+    pub fn len(&self) -> usize {
+        self.lines.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.lines.is_empty()
     }
 
     pub fn bytes_len(&self) -> usize {
-        self.bytes.len()
+        self.total_bytes
     }
 
     pub fn dropped_bytes(&self) -> u64 {
-        self.dropped_bytes
+        self.start_offset
+    }
+
+    pub fn next_offset(&self) -> u64 {
+        self.next_offset
     }
 
     pub fn text(&self) -> String {
-        let slice = trim_leading_utf8_continuation(&self.bytes);
+        let mut raw = Vec::with_capacity(self.total_bytes);
+        for line in &self.lines {
+            raw.extend_from_slice(&line.raw);
+        }
+        let slice = trim_leading_utf8_continuation(&raw);
         String::from_utf8_lossy(slice).into_owned()
     }
 }
