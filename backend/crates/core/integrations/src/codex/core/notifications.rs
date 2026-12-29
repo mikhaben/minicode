@@ -12,10 +12,17 @@ impl Core {
         let native = str_field(&params, "turnId").or_else(|| protocol::turn_id(&params));
         if matches!(method, "item/started" | "item/completed")
             && params["item"]["type"] == "userMessage"
-            && str_field(&params, "threadId") == Some(self.thread.as_str())
-            && let (Some(turn), Some(id)) = (native, str_field(&params["item"], "clientId"))
+            && let (Some(thread), Some(turn), Some(id)) = (
+                str_field(&params, "threadId"),
+                native,
+                str_field(&params["item"], "clientId"),
+            )
         {
-            self.inputs.record(turn, id, fx);
+            if thread == self.thread {
+                self.inputs.record(turn, id, fx);
+            } else {
+                self.record_direct(thread, turn, id);
+            }
         }
         if root && turn_scoped(method) && !self.matches_turn(native) {
             if let Some(change) = protocol::terminal_change(method, &params, &self.thread) {
@@ -43,6 +50,11 @@ impl Core {
         }
         if !self.thread.is_empty() {
             self.subagents.track(&self.thread, method, &params);
+            if matches!(method, "turn/completed" | "turn/aborted")
+                && let (Some(thread), Some(turn)) = (str_field(&params, "threadId"), native)
+            {
+                self.direct_ended(thread, turn);
+            }
             self.sync_background(fx);
             if !self.approvals.is_empty() || !self.questions.is_empty() {
                 self.withdraw_ended(fx);

@@ -1,5 +1,57 @@
 use super::*;
 
+#[tokio::test]
+async fn only_the_explicit_child_restart_escapes_stop_suppression() {
+    use minicode_harness::api::{NativeAction, NativeAdmission, NativeAgentOperation};
+    use minicode_harness::shared::jsonrpc::{RpcClient, RpcOptions};
+    let (input, _reader) = tokio::io::duplex(1);
+    let (output, _writer) = tokio::io::duplex(1);
+    let (rpc, _incoming) = RpcClient::start(
+        input,
+        output,
+        RpcOptions {
+            header: false,
+            label: "codex",
+            incoming_capacity: minicode_harness::api::SIGNAL_CHANNEL_CAPACITY,
+        },
+    );
+    let mut core = running();
+    for thread in ["a", "b"] {
+        notify(
+            &mut core,
+            "thread/started",
+            json!({"thread":{"id":thread,"parentThreadId":THREAD,"canAcceptDirectInput":true}}),
+        );
+    }
+    let turn = |thread: &str, key: &str| json!({"threadId":thread,"turn":{"id":key}});
+    notify(&mut core, "turn/started", turn("a", "old"));
+    notify(&mut core, "turn/completed", turn("a", "old"));
+    let op = NativeAgentOperation {
+        operation_id: "start".into(),
+        agent_key: "a".into(),
+        execution_key: "old".into(),
+        action: NativeAction::Start { text: "Go".into() },
+    };
+    core.cancel(Instant::now()).unwrap();
+    assert!(matches!(
+        core.direct_message(&rpc, &op),
+        Err(NativeAdmission::Refused { .. })
+    ));
+    notify(&mut core, "turn/completed", turn_completed("turn_1"));
+    assert!(core.stopped(1, vec![]));
+    core.wake(&mut Effects::default());
+    let _receipt = core.direct_message(&rpc, &op).unwrap();
+    let mut fx = Effects::default();
+    core.notification("turn/started", turn("a", "next"), &mut fx);
+    core.notification("turn/started", turn("b", "automatic"), &mut fx);
+    assert_eq!(fx.interrupts, [("b".into(), "automatic".into())]);
+    assert_eq!(
+        core.stop_background().0.children,
+        [("a".into(), "next".into())]
+    );
+    rpc.close();
+}
+
 pub(super) fn spawn(prompt: &str) -> Value {
     json!({"threadId": THREAD, "item": {"id": "collab_1", "type": "collabAgentToolCall",
             "tool": "spawnAgent", "status": "inProgress", "prompt": prompt,

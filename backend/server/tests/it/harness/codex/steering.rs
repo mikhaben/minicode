@@ -1,6 +1,6 @@
 use super::*;
 
-fn steer_script(path: &Path, version: &str, tail: &[Value]) {
+pub(super) fn steer_script(path: &Path, version: &str, tail: &[Value]) {
     let source = std::fs::read_to_string(scenario_path("12-steer")).unwrap();
     let mut steps = source
         .lines()

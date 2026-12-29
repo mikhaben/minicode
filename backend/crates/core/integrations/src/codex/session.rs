@@ -446,10 +446,7 @@ pub(crate) struct CodexSession {
 impl NativeAgentControl for CodexSession {
     async fn execute(&self, op: NativeAgentOperation) -> NativeAdmission {
         if op.action != NativeAction::Stop {
-            return NativeAdmission::Refused {
-                reason: NativeRefusal::Unsupported,
-                message: "Codex offers no direct input to this subagent".into(),
-            };
+            return self.message(op).await;
         }
         if !self
             .shared
@@ -990,6 +987,7 @@ async fn stop_terminal(shared: &Shared, terminal: &Terminal) -> Option<String> {
 type Copy = Pin<Box<dyn Future<Output = ()> + Send>>;
 
 mod codec;
+mod direct;
 use codec::*;
 
 #[cfg(test)]

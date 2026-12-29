@@ -6,6 +6,7 @@ use std::time::Duration;
 use serde_json::{Value, json};
 use tokio::time::Instant;
 
+mod direct;
 #[path = "core_notification.rs"]
 mod notification;
 
@@ -186,6 +187,7 @@ pub(crate) struct Core {
     rate_limits: HashMap<String, (Value, Value)>,
     thread_total: Option<f64>,
     subagents: Subagents,
+    direct: HashMap<String, direct::Pending>,
     pub(super) instructions: Option<String>,
     instructions_compacted: bool,
     pub(crate) objectives: minicode_harness::shared::objectives::Objectives,
@@ -226,6 +228,7 @@ impl Core {
             rate_limits: HashMap::new(),
             thread_total: None,
             subagents: Subagents::default(),
+            direct: HashMap::new(),
             instructions: None,
             instructions_compacted: false,
             objectives: Default::default(),
@@ -490,6 +493,7 @@ impl Core {
         let turn = self.turn.as_mut().filter(|t| !t.cancelled)?;
         turn.cancelled = true;
         self.suppress_wake = true;
+        self.subagents.suppress_all();
         self.stopping = Some(Stopping {
             seq: turn.seq,
             native: turn.native.clone(),
@@ -574,6 +578,7 @@ impl Core {
 
     pub(crate) fn stop_background(&mut self) -> (Interrupt, Vec<Terminal>) {
         self.suppress_wake = true;
+        self.subagents.suppress_all();
         let interrupt = Interrupt {
             root: None,
             children: self.interrupt_children(),
@@ -734,6 +739,7 @@ impl Core {
 
     pub(crate) fn exited(&mut self, outcome: TurnOutcome, fx: &mut Effects) {
         self.exited = true;
+        self.direct.clear();
         if let Some(turn) = &self.turn {
             let outcome = if turn.cancelled && !matches!(outcome, TurnOutcome::FailedBy { .. }) {
                 TurnOutcome::Cancelled
@@ -787,7 +793,11 @@ impl Core {
                     agent_type: None,
                     model: None,
                     effort: None,
-                    profile: NativeControlProfile::StopOnly,
+                    profile: if child.direct {
+                        NativeControlProfile::DirectConversation
+                    } else {
+                        NativeControlProfile::StopOnly
+                    },
                     execution: child
                         .turn
                         .map(|(key, state)| NativeExecutionObservation { key, state }),

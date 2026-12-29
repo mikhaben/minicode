@@ -103,7 +103,7 @@ impl Codec for CodexCodec {
                 return false;
             }
             Input::Wake => shared.core().wake(&mut fx),
-            Input::Response(id, result) => shared.core().inputs.reply(id, result, &mut fx),
+            Input::Response(id, result) => shared.core().input_reply(id, result, &mut fx),
             Input::Tick => shared.core().tick(Instant::now(), &mut fx),
             Input::Notification(method, params) => match (&shared.gates, method.as_str()) {
                 (Some(gates), "turn/diff/updated") => gates.turn_diff(&params),

@@ -294,6 +294,10 @@ pub enum ActionDetail {
         exchange_id: String,
     },
     Reset,
+    NativeMessage {
+        agent_id: String,
+        name: String,
+    },
     NativeStop {
         agent_id: String,
         name: String,
