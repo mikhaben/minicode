@@ -1,8 +1,8 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use super::sandbox::Sandbox;
-use super::test_module::WAIT;
+use crate::sandbox::Sandbox;
+use crate::support::WAIT;
 
 pub fn run_alone(module: &str, probe: &str, test: &str, points: &str) {
     run_alone_with(module, probe, test, &[("MINICODE_TEST_PAUSE", points)]);
@@ -10,14 +10,16 @@ pub fn run_alone(module: &str, probe: &str, test: &str, points: &str) {
 
 pub fn run_alone_with(module: &str, probe: &str, test: &str, env: &[(&str, &str)]) {
     let sandbox = Sandbox::new();
-    let (_, module) = module.split_once("::").unwrap();
+    let (_, module) = module
+        .split_once("::")
+        .expect("module path with crate prefix");
     let output = sandbox
-        .command(std::env::current_exe().unwrap())
+        .command(std::env::current_exe().expect("current test executable"))
         .args([&format!("{module}::{test}"), "--exact", "--test-threads=1"])
         .env(probe, "1")
         .envs(env.iter().copied())
         .output()
-        .unwrap();
+        .expect("run child test process");
     let stdout = String::from_utf8_lossy(&output.stdout);
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(
@@ -27,7 +29,7 @@ pub fn run_alone_with(module: &str, probe: &str, test: &str, env: &[(&str, &str)
 }
 
 pub fn pause_file(point: &str, kind: &str) -> PathBuf {
-    let root = PathBuf::from(std::env::var_os("MINICODE_TEST_ROOT").unwrap());
+    let root = PathBuf::from(std::env::var_os("MINICODE_TEST_ROOT").expect("MINICODE_TEST_ROOT"));
     root.join("pause").join(format!("{point}.{kind}"))
 }
 
@@ -49,7 +51,7 @@ pub async fn reached(point: &str) {
 }
 
 pub fn release(point: &str) {
-    std::fs::write(pause_file(point, "release"), b"").unwrap();
+    std::fs::write(pause_file(point, "release"), b"").expect("write pause release file");
 }
 
 pub async fn release_each(point: &str) {
