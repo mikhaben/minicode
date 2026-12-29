@@ -411,7 +411,7 @@ fn overview_and_burst_pending_reports_handle_1000_accumulated_children(
     cx: &mut gpui::TestAppContext,
 ) {
     use minicode_connection::minicode_protocol::sessions::{AgentMessage, QueueStatus};
-    let opened = opened(cx);
+    let mut opened = opened(cx);
     opened.cx.update(|_, cx| cx.set_reduce_motion(true));
     opened.cx.simulate_a11y_activation();
     let watched: Vec<serde_json::Value> = (0..1000)
@@ -489,6 +489,26 @@ fn overview_and_burst_pending_reports_handle_1000_accumulated_children(
         20,
         "40 duplicate-paired burst deliveries deduplicate to 20 passive rows"
     );
+
+    open_overview(&mut opened);
+    assert!(opened.cx.debug_bounds("overview-agents-minicode").is_some());
+    let waiting_top = agent_top(opened.cx, "worker-9");
+    let running_top = agent_top(opened.cx, "worker-0");
+    assert!(
+        waiting_top < running_top,
+        "waiting child stays ahead of running child in 1k Overview"
+    );
+    click(opened.cx, "overview-agent-worker-0");
+    assert!(matches!(
+        opened.events.borrow().last(),
+        Some(SessionEvent::OpenSession(id)) if id == "worker-0"
+    ));
+    click(opened.cx, "overview-tab-objectives");
+    assert!(opened.cx.debug_bounds("overview-tab-running").is_some());
+    click(opened.cx, "overview-tab-agents");
+    click(opened.cx, "overview-close");
+    redraw(opened.cx);
+    assert!(opened.cx.debug_bounds("session-overview").is_none());
 
     let settled: Vec<serde_json::Value> = (0..1000)
         .map(|index| child(&format!("worker-{index}"), index + 1, json!({})))

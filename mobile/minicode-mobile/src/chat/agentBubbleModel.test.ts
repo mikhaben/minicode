@@ -15,11 +15,20 @@ test('the pill counts working agents, else those waiting on the user, else all o
 
 // Owner ruling 2026-10-23 (backend D278). Defects: an agent left with only background commands
 // counts as working, one whose own subagent runs doesn't, or a pending interaction does.
-test("an agent's own background subagents work, its background commands alone don't, and a pending interaction doesn't", () => {
+test("background commands, background subagents and sending children count as working once while waiting agents keep needs tone", () => {
   const agents = { ...agent('task', 1), backgroundTasks: 2, backgroundAgents: 1 };
-  expect(agentsPill([agents])?.tone).toBe('working');
-  expect(agentsPill([{ ...agents, backgroundAgents: 0 }])?.tone).toBe('quiet');
-  expect(agentsPill([{ ...agents, needsInput: true }])?.tone).toBe('needs');
+  expect(agentsPill([agents])).toEqual({ tone: 'working', count: 1 });
+  expect(agentsPill([{ ...agents, backgroundAgents: 0 }])).toEqual({ tone: 'working', count: 1 });
+  expect(agentsPill([{ ...agents, needsInput: true }])).toEqual({ tone: 'needs', count: 1 });
+  expect(agentsPill([
+    agent('run-0', 1, 'running'),
+    agent('run-0', 1, 'running'),
+    ...Array.from({ length: 7 }, (_, i) => ({ ...agent(`bg-${i}`, i + 2), backgroundTasks: 1 })),
+  ])).toEqual({ tone: 'working', count: 8 });
+  expect(agentsPill([
+    { ...agent('bg-0', 1), backgroundTasks: 0 },
+    { ...agent('bg-1', 2), backgroundTasks: 0 },
+  ])).toEqual({ tone: 'quiet', count: 2 });
 });
 
 // The desktop's glass_pill.rs tests. Defects: the light shows outside its 55-90 % window, peaks

@@ -1,5 +1,5 @@
 import type { LayoutRectangle } from 'react-native';
-import { isSending, isSessionWorking, type BuiltinRun, type SessionRow } from '@minicode/core';
+import { isSessionBusy, type BuiltinRun, type SessionRow } from '@minicode/core';
 import type { BubbleAnchor } from '../data/prefs';
 import { size, space } from '../theme/type';
 
@@ -22,7 +22,7 @@ export function crewOf(children: readonly BubbleAgent[], runs: readonly BuiltinR
  * and it waits on nobody. Background commands alone don't count (backend D278).
  */
 export function isWorking(row: Pick<SessionRow, 'status' | 'needsInput'> & Partial<Pick<SessionRow, 'backgroundTasks' | 'backgroundAgents' | 'sending'>>): boolean {
-  return (isSessionWorking(row) || isSending(row)) && !row.needsInput;
+  return isSessionBusy(row) && !row.needsInput;
 }
 
 /**
@@ -31,10 +31,17 @@ export function isWorking(row: Pick<SessionRow, 'status' | 'needsInput'> & Parti
  */
 export function agentsPill(rows: readonly BubbleAgent[]): { tone: 'working' | 'needs' | 'quiet'; count: number } | undefined {
   if (!rows.length) return undefined;
-  const working = rows.filter(isWorking).length;
+  let working = 0, waiting = 0, total = 0;
+  const seen = new Set<string>();
+  for (const row of rows) {
+    if (seen.has(row.id)) continue;
+    seen.add(row.id);
+    total++;
+    if (isWorking(row)) working++;
+    else if (row.needsInput) waiting++;
+  }
   if (working) return { tone: 'working', count: working };
-  const waiting = rows.filter(row => row.needsInput).length;
-  return waiting ? { tone: 'needs', count: waiting } : { tone: 'quiet', count: rows.length };
+  return waiting ? { tone: 'needs', count: waiting } : { tone: 'quiet', count: total };
 }
 
 /** One turn of the working pill's orbit light (`ORBIT` in the desktop's glass_pill.rs). */
