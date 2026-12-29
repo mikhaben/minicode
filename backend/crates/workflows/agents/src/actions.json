@@ -536,7 +536,8 @@
       },
       "summary": "Cancel a session's running turn. Stops this session only; stop its own children first, or pass agents. Its history and checkout stay.",
       "example": "minicode-cli sessions stop --sessionId <id> --agents",
-      "returns": "sessionId, stopped, and alreadyStopped when nothing ran."
+      "returns": "sessionId, stopped, and alreadyStopped when nothing ran.",
+      "minicode": {"returns":"sessionId, stopped, dropped waiting delivery IDs, blocked dependents, and alreadyStopped when nothing ran or waited."}
     },
     "sessions.archive": {
       "modes": [

@@ -38,6 +38,8 @@ Appearance selects Rail/Explorer, Clock, Orb style, Orb palette, Use status colo
 
 ## Where it lives
 
+- [Tree pauses](../../backend/crates/core/sessions/src/core/pause_tree.rs) hold attached work across restarts. [Waiting assignments](../../backend/crates/workflows/agents/src/store/waiting.rs) bind to the work a parent assigned. [Report policy](../../backend/crates/core/sessions/src/core/report_policy.rs) limits routine interruptions, and the [report budget](../../backend/crates/core/sessions/src/core/report_budget.rs) keeps the originals available for paging.
+
 - [Project folder drags](../../desktop/apps/minicode/src/workspace/folders/reorder.rs) send the folder revision captured when the drag began. The [daemon](../../backend/crates/features/organization/src/folders.rs) checks that revision and every member in the same transaction that saves the order. The drag can change only the positions of existing members.
 - The [desktop tab menu](../../desktop/apps/minicode/src/workspace/session_fallback.rs) and [iPhone session menu](../../mobile/minicode-mobile/src/features/home/sessionMenu.ts) write the selection through [session metadata](../../backend/crates/core/sessions/src/metadata.rs). [Fallback](../../backend/crates/core/sessions/src/fallback.rs) applies it in the same conversation.
 
@@ -53,6 +55,8 @@ Appearance selects Rail/Explorer, Clock, Orb style, Orb palette, Use status colo
 - MiniBot phone archive: [Archives](../../mobile/minibot-mobile/src/live/Archives.tsx) lists and opens archived chats, [ArchivedBar](../../mobile/minibot-mobile/src/live/ArchivedBar.tsx) replaces an opened one's composer, and [archive.ts](../../packages/minibot/src/archive.ts) holds their paging, confirmations, unarchive and delete.
 
 ## How to prove it
+
+The [pause journey](../../backend/server/tests/it/flow/agents/coordination_pause.rs) pauses a Minicode worker with an assignment queued, restarts the daemon and resumes it with a user message. The [dependency journeys](../../backend/server/tests/it/flow/agents/coordination_waiting.rs) exercise `--after`, automatic promotion and manual release. The [report tests](../../backend/server/tests/it/sessions/reports/scale/batches/orchestration.rs) count actual harness inputs when results arrive during a busy turn.
 
 Start dragging a row in a Project folder. Move another member to a different folder from a second client, then drop the first row. The newer move should survive and the desktop should show “Folder list changed”. Drag again on the refreshed list to save the new order. The [desktop tests](../../desktop/apps/minicode/src/workspace/flow/mock/folders.rs) cover refresh and older daemons. The [daemon tests](../../backend/server/tests/it/sessions/history/folders.rs) also cover a session added during a drag.
 

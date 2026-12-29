@@ -24,6 +24,15 @@ pub fn format_environment(block: &EnvironmentBlock<'_>) -> String {
              no todo command. Charts and diagrams can show in your reply: minicode-cli help visuals."
                 .to_owned(),
         );
+        if block.parent_wakes {
+            sentences.push(
+                "Use your own subagents when available for short jobs in this checkout, and use \
+                 minicode-cli sessions start when help lists it for durable work, another model \
+                 or a separate worktree. If a start result is unknown, check whether it ran before \
+                 starting another worker."
+                    .to_owned(),
+            );
+        }
         if block.parent.is_some() && block.parent_wakes {
             sentences.push(
                 "Your final turn outcome reports to your parent automatically; for material \
@@ -431,7 +440,7 @@ mod tests {
     }
 
     #[test]
-    fn the_environment_block_carries_identity_only() {
+    fn the_environment_gives_minicode_the_same_worker_guidance_across_permissions() {
         let block = |parent, cli, parent_wakes| {
             format_environment(&EnvironmentBlock {
                 session_id: "s1",
@@ -446,7 +455,11 @@ mod tests {
              minicode-cli is on your PATH: minicode-cli whoami shows your current name, \
              folder, capabilities and recovery summary, minicode-cli help what you can do. \
              Use your harness's native progress/todo tools for checklists; minicode-cli has \
-             no todo command. Charts and diagrams can show in your reply: minicode-cli help visuals.\n</minicode>"
+             no todo command. Charts and diagrams can show in your reply: minicode-cli help visuals. \
+             Use your own subagents when available for short jobs in this checkout, and use \
+             minicode-cli sessions start when help lists it for durable work, another model \
+             or a separate worktree. If a start result is unknown, check whether it ran before \
+             starting another worker.\n</minicode>"
         );
         let child = block(Some("p1"), true, true);
         assert!(child.contains("Session p1 started you."), "{child}");
@@ -456,7 +469,9 @@ mod tests {
                 && child.contains("sessions ask --to parent"),
             "{child}"
         );
+        assert!(child.contains("check whether it ran"));
         let minibot_child = block(Some("p1"), true, false);
+        assert!(!minibot_child.contains("sessions start"));
         assert!(
             minibot_child.contains("Session p1 started you.")
                 && !minibot_child.contains("wakes an idle parent"),
@@ -464,7 +479,8 @@ mod tests {
         );
         for text in [block(None, true, true), child, minibot_child] {
             let lower = text.to_lowercase();
-            for word in ["orchestrat", "operator", "access", "mode"] {
+            assert!(!lower.split_whitespace().any(|word| word == "mode"));
+            for word in ["orchestrat", "operator", "access"] {
                 assert!(!lower.contains(word), "{word} in {text}");
             }
         }
