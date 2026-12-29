@@ -255,47 +255,105 @@ impl AgentService {
         Ok(result)
     }
 
-    pub(super) async fn drop_waiting(
+    pub(super) async fn stop_or_archive(
         &self,
         grant: &TurnGrant,
-        target: &str,
-    ) -> Result<Option<String>, AgentFailure> {
-        if grant.app != AppId::MINICODE || grant.mode != AgentMode::Orchestrate {
-            return Ok(None);
-        }
-        self.guard(grant)?;
-        let (owner, target) = (grant.session_id.clone(), target.to_owned());
-        Ok(self
-            .sessions
-            .store()
-            .write(move |tx| Ok(AgentStore::new(tx).drop_waiting(&owner, &target)?))
-            .await?)
-    }
-
-    pub(super) async fn with_blockers(
-        &self,
-        grant: &TurnGrant,
-        mut result: Value,
+        input: &Map<String, Value>,
         request: &str,
+        archive: bool,
     ) -> Result<Value, AgentFailure> {
-        if grant.app == AppId::MINICODE && grant.mode == AgentMode::Orchestrate {
-            let owner = grant.session_id.clone();
-            let id = result["sessionId"].as_str().unwrap_or_default().to_owned();
-            let request = request.to_owned();
-            result = self
+        let id = if archive {
+            SessionId(text(input, "sessionId"))
+        } else {
+            SessionId(self.target(grant, input).await?.session.id)
+        };
+        let coordinated = grant.app == AppId::MINICODE && grant.mode == AgentMode::Orchestrate;
+        let mut waiting = None;
+        if coordinated {
+            self.guard(grant)?;
+            let (owner, target, request) =
+                (grant.session_id.clone(), id.0.clone(), request.to_owned());
+            let (ready, delivery) = self
                 .sessions
                 .store()
                 .write(move |tx| {
-                    let blocked = AgentStore::new(tx).take_blocked(&owner, &id)?;
-                    if !blocked.is_empty() {
-                        result["blocked"] = json!(blocked);
-                    }
-                    let reply = AgentReply::success(&request, result.clone());
-                    receipts::finish(tx, &owner, &request, &json!(reply).to_string())?;
-                    Ok(result)
+                    let store = AgentStore::new(tx);
+                    Ok((
+                        store.begin_stop(&owner, &target, &request)?,
+                        store.waiting(&target)?.map(|task| task.delivery),
+                    ))
                 })
                 .await?;
+            if !ready {
+                return Err(AgentFailure::new(
+                    AgentErrorCode::Busy,
+                    "A stop or archive is already resolving this prerequisite",
+                ));
+            }
+            if !archive {
+                waiting = delivery;
+            }
         }
-        Ok(result)
+        let result = async {
+            let mut result = if archive {
+                self.archive(grant, input, true).await?
+            } else {
+                let stopped = if input.get("agents") == Some(&Value::Bool(true)) {
+                    self.stop_all(grant, &id).await?
+                } else {
+                    self.sessions
+                        .stop_session_as(&id, grant.clone())
+                        .await
+                        .map_err(from_backend)?
+                };
+                let mut reply = json!({"sessionId":id.0,"stopped":stopped});
+                if !stopped {
+                    reply["alreadyStopped"] = Value::Bool(true);
+                }
+                reply
+            };
+            if coordinated {
+                let (owner, request) = (grant.session_id.clone(), request.to_owned());
+                result = self
+                    .sessions
+                    .store()
+                    .write(move |tx| {
+                        let mut store = AgentStore::new(tx);
+                        if let Some(expected) = waiting
+                            && store
+                                .waiting(&id.0)?
+                                .is_some_and(|task| task.delivery == expected)
+                            && let Some(delivery) = store.drop_waiting(&owner, &id.0)?
+                        {
+                            if let Some(object) = result.as_object_mut() {
+                                object.remove("alreadyStopped");
+                            }
+                            result["dropped"] = json!([delivery]);
+                        }
+                        let blocked = store.finish_stop(Some((&owner, &request)), true)?;
+                        if !blocked.is_empty() {
+                            result["blocked"] = json!(blocked);
+                        }
+                        let reply = AgentReply::success(&request, result.clone());
+                        receipts::finish(tx, &owner, &request, &json!(reply).to_string())?;
+                        Ok(result)
+                    })
+                    .await?;
+            }
+            Ok(result)
+        }
+        .await;
+        if coordinated && result.is_err() {
+            let (owner, request) = (grant.session_id.clone(), request.to_owned());
+            self.sessions
+                .store()
+                .write(move |tx| {
+                    AgentStore::new(tx).finish_stop(Some((&owner, &request)), false)?;
+                    Ok(())
+                })
+                .await?;
+            self.sessions.reports_ready().await;
+        }
+        result
     }
 }

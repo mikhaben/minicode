@@ -9,6 +9,8 @@ pub(crate) struct Prerequisite {
     pub session_id: String,
     request_id: String,
     result: Option<Completion>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    stop_request: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -125,6 +127,7 @@ impl AgentStore<'_> {
             session_id: id.into(),
             request_id,
             result: None,
+            stop_request: None,
         };
         reference.result = self.completion(owner, &reference)?;
         Ok(Some(reference))
@@ -172,7 +175,13 @@ impl AgentStore<'_> {
             {
                 continue;
             }
-            if turn.state == TurnState::Stopped && turn.stopped_by.is_some() {
+            if (turn.state == TurnState::Stopped && turn.stopped_by.is_some())
+                || (reference.stop_request.is_some()
+                    && turn
+                        .stopped_by
+                        .as_deref()
+                        .is_some_and(|actor| actor.session_id.as_deref() == Some(owner)))
+            {
                 return Ok(blocked);
             }
             if turn.quota.is_some()
@@ -298,8 +307,10 @@ impl AgentStore<'_> {
                         "SELECT 1 FROM agent_batches WHERE watcher_id=?1 AND target_id=?2 AND state='superseded' AND kind='assignment'
                          AND json_extract(messages,'$[0].dropped')=1 AND json_extract(messages,'$[0].requestId')=?3"
                     )?.exists(params![source,owner,reference.request_id])?;
-                    if dropped || (by_owner && self.stop_or_archive_in_progress(owner, source)?) {
-                        assignment.waiting.direct = Some(source.clone());
+                    if (dropped || by_owner)
+                        && let Some(request) = &reference.stop_request
+                    {
+                        assignment.waiting.direct = Some(request.clone());
                     } else {
                         self.notify_blocked(
                             owner,
@@ -323,41 +334,78 @@ impl AgentStore<'_> {
         Ok(changed)
     }
 
-    fn stop_or_archive_in_progress(&self, owner: &str, source: &str) -> rusqlite::Result<bool> {
-        let mut lookup = self.conn.prepare_cached("SELECT 1 FROM agent_receipts WHERE session_id=?1 AND reply_json IS NULL AND signature=?2")?;
-        let mut target = serde_json::Map::new();
-        target.insert("sessionId".into(), json!(source));
-        for (command, agents) in [
-            ("sessions.stop", None),
-            ("sessions.archive", None),
-            ("sessions.stop", Some(false)),
-            ("sessions.stop", Some(true)),
-        ] {
-            if let Some(all) = agents {
-                target.insert("agents".into(), json!(all));
+    pub(crate) fn begin_stop(
+        &self,
+        owner: &str,
+        source: &str,
+        request: &str,
+    ) -> rusqlite::Result<bool> {
+        let mut assignments = self.held_assignments()?;
+        for assignment in &mut assignments {
+            if assignment.task.from != owner || assignment.waiting.blocked_on.is_some() {
+                continue;
             }
-            let signature =
-                crate::receipts::signature(minicode_protocol::AppId::MINICODE, command, &target);
-            if lookup.exists(params![owner, signature])? {
-                return Ok(true);
+            if let Some(reference) = assignment
+                .waiting
+                .bound
+                .iter_mut()
+                .find(|r| r.session_id == source && r.result.is_none())
+            {
+                if reference.stop_request.is_some() {
+                    return Ok(false);
+                }
+                reference.stop_request = Some(request.into());
             }
         }
-        Ok(false)
-    }
-
-    pub(super) fn recover_blocked(&mut self) -> rusqlite::Result<()> {
-        for mut assignment in self.held_assignments()? {
-            if let Some(source) = assignment.waiting.direct.take() {
-                self.notify_blocked(
-                    &assignment.task.from,
-                    &assignment.task.to,
-                    &source,
-                    &assignment.delivery,
-                )?;
+        for assignment in assignments {
+            if assignment.task.from == owner
+                && assignment
+                    .waiting
+                    .bound
+                    .iter()
+                    .any(|r| r.stop_request.as_deref() == Some(request))
+            {
                 self.save_waiting(&assignment)?;
             }
         }
-        Ok(())
+        Ok(true)
+    }
+
+    pub(crate) fn finish_stop(
+        &mut self,
+        call: Option<(&str, &str)>,
+        success: bool,
+    ) -> rusqlite::Result<Vec<Value>> {
+        let mut blocked = Vec::new();
+        for mut assignment in self.held_assignments()? {
+            let owner = &assignment.task.from;
+            if call.is_some_and(|(sender, _)| sender != owner) {
+                continue;
+            }
+            let applies = |key: &str| call.is_none_or(|(_, req)| req == key);
+            let mut changed = false;
+            for reference in &mut assignment.waiting.bound {
+                if reference.stop_request.as_deref().is_some_and(applies) {
+                    reference.stop_request = None;
+                    changed = true;
+                }
+            }
+            if assignment.waiting.direct.as_deref().is_some_and(applies)
+                && let Some(source) = &assignment.waiting.blocked_on
+            {
+                assignment.waiting.direct = None;
+                changed = true;
+                if success {
+                    blocked.push(json!({"sessionId":assignment.task.to,"deliveryId":assignment.delivery,"prerequisite":source}));
+                } else {
+                    self.notify_blocked(owner, &assignment.task.to, source, &assignment.delivery)?;
+                }
+            }
+            if changed {
+                self.save_waiting(&assignment)?;
+            }
+        }
+        Ok(blocked)
     }
 
     fn notify_blocked(
@@ -407,19 +455,6 @@ impl AgentStore<'_> {
         self.conn.execute("UPDATE agent_batches SET state='superseded' WHERE delivery_id='blocked:'||?1 AND state IN ('pending','claimed')",[&assignment.delivery])?;
         self.reconcile_waiting()?;
         Ok(Some(assignment.delivery))
-    }
-
-    pub(crate) fn take_blocked(&self, owner: &str, source: &str) -> rusqlite::Result<Vec<Value>> {
-        let mut blocked = Vec::new();
-        for mut assignment in self.held_assignments()? {
-            if assignment.task.from == owner && assignment.waiting.direct.as_deref() == Some(source)
-            {
-                assignment.waiting.direct = None;
-                self.save_waiting(&assignment)?;
-                blocked.push(json!({"sessionId":assignment.task.to,"deliveryId":assignment.delivery,"prerequisite":source}));
-            }
-        }
-        Ok(blocked)
     }
 
     pub(super) fn mark_discarded(&mut self, messages: &[AgentMessage]) -> rusqlite::Result<()> {

@@ -224,13 +224,25 @@ fn only_a_stop_that_can_return_the_blocker_suppresses_its_wake() {
             input.as_object().unwrap(),
         );
         conn.execute("INSERT INTO agent_receipts(session_id,request_id,signature) VALUES('parent','request',?1)",[signature]).unwrap();
+        if command == "sessions.stop" {
+            assert!(store.begin_stop("parent", "a", "request").unwrap());
+            assert!(!store.begin_stop("parent", "a", "other").unwrap());
+        }
         finish(&mut store, "a", "first", "owner-stop", 1);
+        assert!(
+            store
+                .finish_stop(Some(("parent", "other")), true)
+                .unwrap()
+                .is_empty()
+        );
         assert_eq!(
             pending(&store, "parent").is_empty(),
             command == "sessions.stop"
         );
         if returned {
-            let blocked = store.take_blocked("parent", "a").unwrap();
+            let blocked = store
+                .finish_stop(Some(("parent", "request")), true)
+                .unwrap();
             assert_eq!(
                 blocked,
                 [json!({"sessionId":"b","deliveryId":"dependent","prerequisite":"a"})]
@@ -247,6 +259,32 @@ fn only_a_stop_that_can_return_the_blocker_suppresses_its_wake() {
 }
 
 #[test]
+fn failed_stop_completion_wakes_the_owner_without_waiting_for_a_restart() {
+    let conn = family();
+    let mut store = AgentStore::new(&conn);
+    admitted(&mut store, "a", "first", &[]);
+    admitted(&mut store, "b", "dependent", &["a"]);
+    assert!(store.begin_stop("parent", "a", "actual").unwrap());
+    finish(&mut store, "a", "first", "owner-stop", 1);
+    assert!(pending(&store, "parent").is_empty());
+    assert!(
+        store
+            .finish_stop(Some(("parent", "other")), true)
+            .unwrap()
+            .is_empty()
+    );
+    assert!(
+        store
+            .finish_stop(Some(("parent", "actual")), false)
+            .unwrap()
+            .is_empty()
+    );
+    assert_eq!(pending(&store, "parent"), ["blocked:dependent"]);
+    store.reconcile_boot().unwrap();
+    assert_eq!(pending(&store, "parent"), ["blocked:dependent"]);
+}
+
+#[test]
 fn quota_then_success_releases_a_chain_or_a_drop_blocks_it_once() {
     for drop_middle in [false, true] {
         let conn = family();
@@ -258,13 +296,19 @@ fn quota_then_success_releases_a_chain_or_a_drop_blocks_it_once() {
         assert!(pending(&store, "b").is_empty());
         assert!(pending(&store, "parent").is_empty());
         if drop_middle {
+            assert!(store.begin_stop("parent", "b", "drop").unwrap());
             assert_eq!(
                 store.drop_waiting("parent", "b").unwrap().as_deref(),
                 Some("middle")
             );
-            let blocked = store.take_blocked("parent", "b").unwrap();
+            let blocked = store.finish_stop(Some(("parent", "drop")), true).unwrap();
             assert_eq!(blocked[0]["deliveryId"], "last");
-            assert!(store.take_blocked("parent", "b").unwrap().is_empty());
+            assert!(
+                store
+                    .finish_stop(Some(("parent", "drop")), true)
+                    .unwrap()
+                    .is_empty()
+            );
         }
         finish(&mut store, "a", "first", "settled", 2);
         if !drop_middle {

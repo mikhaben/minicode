@@ -447,7 +447,8 @@ impl<'t> AgentStore<'t> {
             [],
         )?;
         self.reevaluate()?;
-        self.recover_blocked()
+        self.finish_stop(None, false)?;
+        Ok(())
     }
 }
 

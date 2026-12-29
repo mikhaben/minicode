@@ -302,35 +302,16 @@ impl AgentService {
                     .await
                     .map_err(from_backend)
             }
-            AgentAction::SessionsStop => {
-                let target = self.target(grant, input).await?;
-                let id = SessionId(target.session.id.clone());
-                let dropped = self.drop_waiting(grant, &id.0).await?;
-                let stopped = if input.get("agents") == Some(&Value::Bool(true)) {
-                    self.stop_all(grant, &id).await?
-                } else {
-                    self.sessions
-                        .stop_session_as(&id, grant.clone())
-                        .await
-                        .map_err(from_backend)?
-                };
-                let mut result = json!({ "sessionId": id.0, "stopped": stopped });
-                if let Some(delivery) = dropped {
-                    result["dropped"] = json!([delivery]);
-                } else if !stopped {
-                    result["alreadyStopped"] = Value::Bool(true);
-                }
-                self.with_blockers(grant, result, request_id).await
+            AgentAction::SessionsStop | AgentAction::SessionsArchive => {
+                self.stop_or_archive(
+                    grant,
+                    input,
+                    request_id,
+                    action == AgentAction::SessionsArchive,
+                )
+                .await
             }
-            AgentAction::SessionsArchive | AgentAction::SessionsUnarchive => {
-                let archived = action == AgentAction::SessionsArchive;
-                let result = self.archive(grant, input, archived).await?;
-                if archived {
-                    self.with_blockers(grant, result, request_id).await
-                } else {
-                    Ok(result)
-                }
-            }
+            AgentAction::SessionsUnarchive => self.archive(grant, input, false).await,
             AgentAction::SessionsSend if input.contains_key("after") => {
                 self.send_after(grant, input, request_id).await
             }
