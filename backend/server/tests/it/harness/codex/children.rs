@@ -109,7 +109,25 @@ async fn a_users_native_message_is_recorded_on_the_child_and_noticed_once_even_i
         crate::flow::agents::reached(&flow, "codex.message");
         crate::flow::agents::release(&flow, "codex.message");
         let db = rusqlite::Connection::open(flow.daemon.data("db/host.db")).unwrap();
-        let value=follower.until("message admitted",|s|current(s).execution.is_some_and(|e|!e.state.live())&&current(s).last_operation.is_some_and(|op|op.admission==NativeAdmissionState::Accepted)&&db.query_row("SELECT count(*) FROM agent_batches WHERE delivery_id LIKE '%:notice:child-message:%' AND route='native' AND policy='passive'",[],|r|r.get::<_,usize>(0)).unwrap()==1).await;
+        let notices = || {
+            db.query_row(
+                "SELECT count(*) FROM agent_batches WHERE delivery_id LIKE '%:notice:child-message:%'
+                 AND route='native' AND policy='passive'",
+                [],
+                |row| row.get::<_, i64>(0),
+            )
+            .unwrap()
+        };
+        let value = follower
+            .until("message admitted", |s| {
+                let child = current(s);
+                child.execution.is_some_and(|e| !e.state.live())
+                    && child
+                        .last_operation
+                        .is_some_and(|op| op.admission == NativeAdmissionState::Accepted)
+                    && notices() == 1
+            })
+            .await;
         let op = current(value).last_operation.unwrap();
         assert_eq!(
             op.operation_id,
