@@ -240,6 +240,8 @@ mod tests {
             other_apps_running: 0,
             other_apps_queued: 0,
             battery_blocked: Some("battery 12% is below 20%".to_owned()),
+            battery_start_floor: Some(20),
+            battery_stop_floor: Some(15),
             battery: minicode_protocol::jobs::JobBatteryState::Reading {
                 percent: 12,
                 charging: false,

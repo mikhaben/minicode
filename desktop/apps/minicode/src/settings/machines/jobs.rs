@@ -44,6 +44,21 @@ impl MachinesPage {
                         }
                         match step {
                             Ok(Step::Snapshot { data, .. } | Step::Event { data, .. }) => {
+                                if page.battery_loaded_for.as_ref() != Some(&id) {
+                                    let start_text = data
+                                        .battery_start_floor
+                                        .map(|n| n.to_string())
+                                        .unwrap_or_default();
+                                    let stop_text = data
+                                        .battery_stop_floor
+                                        .map(|n| n.to_string())
+                                        .unwrap_or_default();
+                                    page.battery_start
+                                        .update(cx, |field, cx| field.set_text(start_text, cx));
+                                    page.battery_stop
+                                        .update(cx, |field, cx| field.set_text(stop_text, cx));
+                                    page.battery_loaded_for = Some(id.clone());
+                                }
                                 page.jobs_state = Some(data);
                                 page.stream_errors.remove("Jobs");
                             }
@@ -253,6 +268,49 @@ impl MachinesPage {
         cx.notify();
     }
 
+    pub(super) fn save_battery_floors(&mut self, cx: &mut Context<Self>) {
+        if self.busy {
+            return;
+        }
+        let start = match parse_battery_percent(self.battery_start.read(cx).text(), "Start floor") {
+            Ok(val) => val,
+            Err(error) => {
+                self.error = Some(error);
+                cx.notify();
+                return;
+            }
+        };
+        let stop = match parse_battery_percent(self.battery_stop.read(cx).text(), "Stop floor") {
+            Ok(val) => val,
+            Err(error) => {
+                self.error = Some(error);
+                cx.notify();
+                return;
+            }
+        };
+        self.busy = true;
+        let request = self.detail.request::<SettingsSet>(
+            SettingsSetParams {
+                key: SettingKey::JobsBattery,
+                value: serde_json::json!({ "start": start, "stop": stop }),
+            },
+            cx,
+        );
+        self.work = Some(cx.spawn(async move |page, cx| {
+            let result = request.await;
+            let _ = page.update(cx, |page, cx| {
+                page.busy = false;
+                if let Err(error) = result {
+                    page.error = Some(error.to_string());
+                } else {
+                    page.error = None;
+                }
+                cx.notify();
+            });
+        }));
+        cx.notify();
+    }
+
     fn set_job_slots(&mut self, slots: Option<u32>, cx: &mut Context<Self>) {
         if self.busy {
             return;
@@ -413,6 +471,31 @@ impl MachinesPage {
                             .child(format!("Slots ({} active)", state.slots)),
                     )
                     .child(div().w(px(230.)).child(slots_picker)),
+            )
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .gap_4()
+                    .child(
+                        div()
+                            .text_step(PX_13)
+                            .font_weight(FontWeight::MEDIUM)
+                            .text_color(look.text)
+                            .child("Battery floors (%)"),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap_2()
+                            .child(div().w(px(76.)).child(self.battery_start.clone()))
+                            .child(div().w(px(76.)).child(self.battery_stop.clone()))
+                            .child(Button::ghost("machine-battery-save", "Save").on_click(
+                                cx.listener(|page, _, _, cx| page.save_battery_floors(cx)),
+                            )),
+                    ),
             );
 
         if let Some(reason) = &state.slot_blocked_reason {
@@ -684,4 +767,18 @@ fn job_status_badge(job: &Job) -> (String, BadgeTone) {
         },
         JobStatus::Unknown => ("Unknown".into(), BadgeTone::Neutral),
     }
+}
+
+fn parse_battery_percent(raw: &str, label: &str) -> Result<Option<u8>, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    let parsed = trimmed
+        .parse::<u8>()
+        .map_err(|_| format!("{label} must be a whole number between 0 and 100"))?;
+    if parsed > 100 {
+        return Err(format!("{label} must be between 0 and 100"));
+    }
+    Ok(Some(parsed))
 }

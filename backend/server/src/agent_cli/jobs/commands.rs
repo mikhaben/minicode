@@ -93,6 +93,12 @@ pub(super) async fn status_command(args: Vec<OsString>) -> u8 {
             "minicode: {used} of {} slots in use{paused}; {total_queued} queued ({} other running, {} other queued)",
             listed.slots, listed.other_running, listed.other_queued
         );
+        let _ = writeln!(
+            out,
+            "minicode: battery floors: start {}, stop {}",
+            format_battery_floor(listed.battery_start_floor),
+            format_battery_floor(listed.battery_stop_floor)
+        );
         if let Some(reason) = &listed.battery_blocked {
             let _ = writeln!(out, "minicode: battery hold: {reason}");
         }
@@ -155,6 +161,12 @@ pub(super) async fn status_command(args: Vec<OsString>) -> u8 {
         "minicode: {used} of {} slots in use{paused}; {queued_count} queued",
         state.slots,
     );
+    let _ = writeln!(
+        out,
+        "minicode: battery floors: start {}, stop {}",
+        format_battery_floor(state.battery_start_floor),
+        format_battery_floor(state.battery_stop_floor)
+    );
     if let Some(reason) = &state.battery_blocked {
         let _ = writeln!(out, "minicode: battery hold: {reason}");
     }
@@ -184,6 +196,13 @@ pub(super) async fn status_command(args: Vec<OsString>) -> u8 {
         );
     }
     0
+}
+
+fn format_battery_floor(floor: Option<u8>) -> String {
+    match floor {
+        Some(pct) => format!("{pct}%"),
+        None => "off".to_owned(),
+    }
 }
 
 pub(super) async fn list_command(args: Vec<OsString>) -> u8 {

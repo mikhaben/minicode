@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::time::Duration;
 
 use gpui::{
@@ -11,11 +11,8 @@ use minicode_connection::minicode_protocol::jobs::{
     Job, JobFileEntry, JobFilesListParams, JobGetParams, JobLogParams, JobLogReadParams, JobRole,
     JobStatus, JobStopParams, JobsActiveParams, JobsActiveState, JobsActiveTopic, JobsFilesList,
     JobsGet, JobsList, JobsListParams, JobsLogRead, JobsLogTopic, JobsStop,
-    RemoteMachineJobsStatus,
 };
-use minicode_connection::minicode_protocol::remote::{
-    Machine as RemoteMachine, MachineConnection, MachinesTopic,
-};
+use minicode_connection::minicode_protocol::remote::{Machine as RemoteMachine, MachinesTopic};
 use minicode_connection::minicode_protocol::remote_agents::{
     RemoteAgentActiveParams, RemoteAgentDiscardCheckoutParams, RemoteAgentLink,
     RemoteAgentListParams, RemoteAgentsActiveTopic, RemoteAgentsDiscardCheckout, RemoteAgentsList,
@@ -31,7 +28,7 @@ use minicode_ui::{Button, Note, NoteTone, theme};
 use super::device::DevicePreview;
 use super::state::{
     LOG_VIEW_MAX_BYTES, LogBuffer, can_discard_checkout, can_stop, classify_job,
-    is_discarding_checkout, is_job_machine_offline, machine_slots_label, remote_child_state_label,
+    is_discarding_checkout, is_job_machine_offline, remote_child_state_label,
 };
 use crate::machine::Machine;
 use crate::window::TitlebarDrag;
@@ -43,9 +40,9 @@ pub struct JobsView {
     pub(super) machine: Machine,
     focus: FocusHandle,
     pub title_inset: f32,
-    active: Option<JobsActiveState>,
+    pub(super) active: Option<JobsActiveState>,
     history_jobs: Vec<Job>,
-    machines: Vec<RemoteMachine>,
+    pub(super) machines: Vec<RemoteMachine>,
     remote_agents: Vec<RemoteAgentLink>,
     pub(super) selected_id: Option<String>,
     pub(super) selected_detail: Option<Job>,
@@ -187,8 +184,29 @@ impl JobsView {
     }
 
     pub(crate) fn apply_active_state(&mut self, data: JobsActiveState, cx: &mut Context<Self>) {
+        let mut dropped_active = false;
+        if let Some(prev) = &self.active {
+            let new_ids: HashSet<&str> = data
+                .running
+                .iter()
+                .chain(data.queued.iter())
+                .chain(data.recent.iter())
+                .map(|job| job.id.as_str())
+                .collect();
+            for old in prev.running.iter().chain(prev.queued.iter()) {
+                if !new_ids.contains(old.id.as_str()) {
+                    dropped_active = true;
+                    break;
+                }
+            }
+        }
+        self.history_jobs
+            .retain(|job| job.status == JobStatus::Ended);
         self.active = Some(data);
         self.error = None;
+        if dropped_active {
+            self.load_history(cx);
+        }
         if let Some(selected_id) = self.selected_id.clone() {
             if let Some(job) = self.find_job(&selected_id).cloned() {
                 let ended_now = job.status == JobStatus::Ended;
@@ -201,6 +219,15 @@ impl JobsView {
             let id = first.id.clone();
             self.select_job(id, cx);
         }
+    }
+
+    pub fn set_device_preview_visible(&mut self, visible: bool, cx: &mut Context<Self>) {
+        let machine = self.machine.clone();
+        self.device_preview.set_visible(visible, machine, cx);
+    }
+
+    pub fn device_preview_visible(&self) -> bool {
+        self.device_preview.is_visible()
     }
 
     #[cfg(test)]
@@ -230,7 +257,11 @@ impl JobsView {
             let (jobs_res, agents_res) = futures::future::join(jobs_req, agents_req).await;
             let _ = view.update(cx, |view, cx| {
                 if let Ok(res) = jobs_res {
-                    view.history_jobs = res.jobs;
+                    view.history_jobs = res
+                        .jobs
+                        .into_iter()
+                        .filter(|job| job.status == JobStatus::Ended)
+                        .collect();
                     if view.selected_id.is_none()
                         && let Some(first) = view.all_jobs().into_iter().next()
                     {
@@ -494,159 +525,6 @@ impl JobsView {
             return Some(job);
         }
         self.history_jobs.iter().find(|job| job.id == id)
-    }
-
-    fn relative_contact(&self, at: i64) -> String {
-        let dates = crate::listing::system_dates();
-        minicode_app_client::rules::time::format_relative(
-            at,
-            jiff::Timestamp::now().as_millisecond(),
-            &jiff::tz::TimeZone::system(),
-            dates.as_ref(),
-        )
-    }
-
-    fn render_machine_strip(&self, cx: &Context<Self>) -> AnyElement {
-        let look = *theme(cx);
-        let mut strip = div().flex().flex_wrap().items_center().gap(px(8.));
-        if let Some(active) = &self.active {
-            strip = strip.child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(px(6.))
-                    .rounded(RADIUS_DESKTOP.sm)
-                    .bg(look.fill_subtle)
-                    .px_3()
-                    .py(px(4.))
-                    .text_step(PX_12)
-                    .child(Icon::new(HugeIcon::Laptop, px(13.), look.text_tertiary))
-                    .child(
-                        div()
-                            .font_weight(FontWeight::MEDIUM)
-                            .text_color(look.text)
-                            .child("This Mac"),
-                    )
-                    .child(
-                        div()
-                            .text_color(look.text_tertiary)
-                            .child(machine_slots_label(active)),
-                    ),
-            );
-        }
-        let mut remote_counts: HashMap<&str, (usize, usize)> = HashMap::new();
-        if let Some(active) = &self.active {
-            for job in &active.running {
-                if job.role == JobRole::Origin
-                    && let Some(env) = job.machine_id.as_deref()
-                {
-                    remote_counts.entry(env).or_default().0 += 1;
-                }
-            }
-            for job in &active.queued {
-                if job.role == JobRole::Origin
-                    && let Some(env) = job.machine_id.as_deref()
-                {
-                    remote_counts.entry(env).or_default().1 += 1;
-                }
-            }
-        }
-        let cached_remote: HashMap<&str, &RemoteMachineJobsStatus> = self
-            .active
-            .as_ref()
-            .map(|a| {
-                a.remote_machines
-                    .iter()
-                    .map(|m| (m.environment_id.as_str(), m))
-                    .collect()
-            })
-            .unwrap_or_default();
-        if let Some(local_dev) = self.render_machine_device_pill(None, cx) {
-            strip = strip.child(local_dev);
-        }
-        for machine in &self.machines {
-            let cached = cached_remote.get(machine.environment_id.as_str()).copied();
-            let (running, queued) = cached
-                .map(|c| (c.running as usize, c.queued as usize))
-                .unwrap_or_else(|| {
-                    remote_counts
-                        .get(machine.environment_id.as_str())
-                        .copied()
-                        .unwrap_or((0, 0))
-                });
-            let (status, tone) = match machine.connection {
-                MachineConnection::Connected => ("Connected", BadgeTone::Ok),
-                MachineConnection::Offline => ("Offline", BadgeTone::Warn),
-                MachineConnection::Disconnected | MachineConnection::Unknown => {
-                    ("Disconnected", BadgeTone::Neutral)
-                }
-            };
-            let detail_text = if machine.connection == MachineConnection::Connected {
-                cached.and_then(|c| {
-                    let slots = c.slots?;
-                    let mut parts = vec![format!("{}/{} slots", c.running, slots)];
-                    if c.queued > 0 {
-                        parts.push(format!("{} queued", c.queued));
-                    }
-                    if c.paused {
-                        parts.push("paused".to_owned());
-                    }
-                    Some(parts.join(" · "))
-                })
-            } else {
-                cached
-                    .and_then(|c| c.last_contact_at)
-                    .map(|at| self.relative_contact(at))
-                    .filter(|s| !s.is_empty())
-                    .map(|rel| format!("last reached {rel}"))
-            };
-            strip = strip.child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(px(6.))
-                    .rounded(RADIUS_DESKTOP.sm)
-                    .bg(look.fill_subtle)
-                    .px_3()
-                    .py(px(4.))
-                    .text_step(PX_12)
-                    .child(Icon::new(HugeIcon::Laptop, px(13.), look.text_tertiary))
-                    .child(
-                        div()
-                            .font_weight(FontWeight::MEDIUM)
-                            .text_color(look.text)
-                            .child(machine.name.clone()),
-                    )
-                    .child(
-                        Badge::new(
-                            SharedString::from(format!("jobs-machine-{}", machine.id)),
-                            status,
-                        )
-                        .tone(tone),
-                    )
-                    .children(
-                        detail_text.map(|text| div().text_color(look.text_tertiary).child(text)),
-                    )
-                    .when(
-                        cached.is_none()
-                            && machine.connection == MachineConnection::Connected
-                            && (running > 0 || queued > 0),
-                        |row| {
-                            row.child(
-                                div()
-                                    .text_color(look.text_tertiary)
-                                    .child(format!("{running} running · {queued} queued")),
-                            )
-                        },
-                    ),
-            );
-            if let Some(remote_dev) =
-                self.render_machine_device_pill(Some(machine.environment_id.as_str()), cx)
-            {
-                strip = strip.child(remote_dev);
-            }
-        }
-        strip.into_any_element()
     }
 
     fn render_job_row(&self, job: &Job, cx: &Context<Self>) -> AnyElement {

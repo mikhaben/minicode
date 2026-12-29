@@ -279,7 +279,9 @@ pub(super) async fn follow_remote_job(
                 .machine_name
                 .as_deref()
                 .unwrap_or("remote machine");
-            for file in &result.job.files {
+            let cap = minicode_jobs::policy::MAX_REPORTED_FILE_WARNINGS;
+            let _ = writeln!(io::stderr(), "minicode: job {}", result.job.id);
+            for file in result.job.files.iter().take(cap) {
                 if let Some(dir) = &base {
                     let _ = writeln!(
                         io::stderr(),
@@ -287,13 +289,15 @@ pub(super) async fn follow_remote_job(
                         dir.join(&file.path).display()
                     );
                 } else {
-                    let _ = writeln!(
-                        io::stderr(),
-                        "minicode: kept on {machine}: {} (job {})",
-                        file.path,
-                        result.job.id
-                    );
+                    let _ = writeln!(io::stderr(), "minicode: kept on {machine}: {}", file.path);
                 }
+            }
+            if result.job.files.len() > cap {
+                let _ = writeln!(
+                    io::stderr(),
+                    "minicode: and {} more",
+                    result.job.files.len() - cap
+                );
             }
         }
         for warning in &minicode_jobs::policy::cap_file_warnings(&result.file_warnings) {

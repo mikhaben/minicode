@@ -219,6 +219,7 @@ impl Workspace {
             return;
         }
         if self.settings_view.take().is_some() {
+            self.sync_jobs_preview_visibility(cx);
             window.focus(&self.focus, cx);
             cx.notify();
         } else if self.deck_shown() {
@@ -236,6 +237,7 @@ impl Workspace {
         if self.decks.forward() || !self.deck_shown() {
             self.show_active(window, cx);
         } else if settings {
+            self.sync_jobs_preview_visibility(cx);
             window.focus(&self.focus, cx);
             cx.notify();
         }

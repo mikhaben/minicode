@@ -376,6 +376,7 @@ export function JobDetailScreen({ machine, jobId }: { machine: string; jobId: st
   useConnectionBanner(unreachable && active ? [machine] : []);
 
   const [fetchedJob, setFetchedJob] = useState<Job | null>(null);
+  const [fileWarnings, setFileWarnings] = useState<string[]>([]);
   const [fetchError, setFetchError] = useState<string | undefined>();
   const [logText, setLogText] = useState<string>('');
   const [logTruncated, setLogTruncated] = useState(false);
@@ -391,6 +392,11 @@ export function JobDetailScreen({ machine, jobId }: { machine: string; jobId: st
   const job = liveJob ?? fetchedJob;
 
   useEffect(() => {
+    setFileWarnings([]);
+    setFetchedJob(null);
+  }, [machine, jobId]);
+
+  useEffect(() => {
     let cancelled = false;
     const feed = activeFeeds.get(machine)?.feed;
     const req = feed ? feed.getJob(jobId) : host.call('jobs.get', { jobId }, { env: machine });
@@ -398,6 +404,7 @@ export function JobDetailScreen({ machine, jobId }: { machine: string; jobId: st
       (result) => {
         if (cancelled) return;
         setFetchedJob(result.job);
+        setFileWarnings(result.fileWarnings ?? []);
         setFetchError(undefined);
       },
       (failure) => {
@@ -494,7 +501,10 @@ export function JobDetailScreen({ machine, jobId }: { machine: string; jobId: st
     );
   }
 
-  const stateLabel = jobStateLabel(classifyJob(job, isJobMachineOffline(job, active)));
+  const classified = classifyJob(job, isJobMachineOffline(job, active));
+  const stateLabel = jobStateLabel(classified);
+  const outcomeReason =
+    classified.kind === 'not_started' || classified.kind === 'lost' ? classified.message : null;
   const localNotice = localJobOutputNotice(job);
   const stoppable = canStopJob(job);
   const stopDisabled = Boolean(job.stopRequested) || stopping;
@@ -511,6 +521,24 @@ export function JobDetailScreen({ machine, jobId }: { machine: string; jobId: st
           {job.sessionId ? <Row title="Session" value={job.sessionId} /> : null}
           {job.filesCount ? <Row title="Files" value={String(job.filesCount)} /> : null}
         </Group>
+
+        {outcomeReason ? (
+          <View style={styles.gap}>
+            <Group label="Reason">
+              <Row title={outcomeReason} wrap />
+            </Group>
+          </View>
+        ) : null}
+
+        {fileWarnings.length > 0 ? (
+          <View style={styles.gap}>
+            <Group label="File warnings">
+              {fileWarnings.map((warning, index) => (
+                <Row key={`${index}-${warning}`} title={warning} wrap />
+              ))}
+            </Group>
+          </View>
+        ) : null}
 
         {stoppable ? (
           <View style={styles.actions}>

@@ -51,6 +51,9 @@ pub struct MachinesPage {
     hub_description: Option<BackendDescription>,
     status: Option<BackendStatus>,
     jobs_state: Option<JobsActiveState>,
+    battery_start: Entity<Field>,
+    battery_stop: Entity<Field>,
+    battery_loaded_for: Option<minicode_connection::machines::MachineId>,
     remote_agents_status: Option<RemoteAgentStatusResult>,
     remote_agents_load: Option<Task<()>>,
     local_projects: Vec<HostProject>,
@@ -144,6 +147,8 @@ impl MachinesPage {
         let device_name = field("Device name");
         let device_icon = field("Device icon");
         let link = field("Pairing link");
+        let battery_start = field("Start %");
+        let battery_stop = field("Stop %");
         let services = cx
             .try_global::<crate::machine_services::MachineServices>()
             .cloned();
@@ -162,6 +167,9 @@ impl MachinesPage {
             hub_description: None,
             status: None,
             jobs_state: None,
+            battery_start,
+            battery_stop,
+            battery_loaded_for: None,
             remote_agents_status: None,
             remote_agents_load: None,
             local_projects: Vec::new(),
@@ -222,6 +230,8 @@ impl MachinesPage {
             &page.link,
             &page.identity,
             &page.device_name,
+            &page.battery_start,
+            &page.battery_stop,
         ]
         .into_iter()
         .map(|field| {

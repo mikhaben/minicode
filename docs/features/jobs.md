@@ -53,7 +53,7 @@ Minicode owns one job queue per machine. Local jobs run as leases under `minicod
 ## Using a remote subagent
 
 - Use a remote child for a self-contained task that runs its own builds on the other machine.
-- Check `minicode-cli machines status <name>` first to confirm ready harnesses, active child count and limit, and free disk space.
+- Run `minicode-cli machines list` and then `minicode-cli machines status --name <machine>` first to confirm ready harnesses, active child count and limit, and free disk space.
 - Name in the brief what the child must verify on that machine, and take over its work with the exact Git command its outcome reports.
 
 ## Setting up another Mac to run remote jobs and subagents

@@ -1,14 +1,18 @@
+use std::collections::HashMap;
 use std::path::{Component, Path, PathBuf};
 
 use gpui::{AnyElement, Context, FontWeight, IntoElement, SharedString, div, list, prelude::*, px};
 use minicode_connection::machines::MachineId;
+use minicode_connection::minicode_protocol::jobs::{JobRole, RemoteMachineJobsStatus};
+use minicode_connection::minicode_protocol::remote::MachineConnection;
 use minicode_theme::RADIUS_DESKTOP;
-use minicode_ui::badge::Badge;
+use minicode_ui::badge::{Badge, BadgeTone};
 use minicode_ui::controls::{Facts, section_label};
+use minicode_ui::icon::{HugeIcon, Icon};
 use minicode_ui::type_scale::{PX_12, PX_13, PX_15, TypeScaled};
 use minicode_ui::{Button, Note, NoteTone, theme};
 
-use super::state::{can_stop, classify_job, local_output_notice};
+use super::state::{can_stop, classify_job, local_output_notice, machine_slots_label};
 use super::view::JobsView;
 
 fn safe_local_file_path(dir: &str, rel: &str) -> Option<PathBuf> {
@@ -26,6 +30,159 @@ fn safe_local_file_path(dir: &str, rel: &str) -> Option<PathBuf> {
 }
 
 impl JobsView {
+    fn relative_contact(&self, at: i64) -> String {
+        let dates = crate::listing::system_dates();
+        minicode_app_client::rules::time::format_relative(
+            at,
+            jiff::Timestamp::now().as_millisecond(),
+            &jiff::tz::TimeZone::system(),
+            dates.as_ref(),
+        )
+    }
+
+    pub(super) fn render_machine_strip(&self, cx: &Context<Self>) -> AnyElement {
+        let look = *theme(cx);
+        let mut strip = div().flex().flex_wrap().items_center().gap(px(8.));
+        if let Some(active) = &self.active {
+            strip = strip.child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(6.))
+                    .rounded(RADIUS_DESKTOP.sm)
+                    .bg(look.fill_subtle)
+                    .px_3()
+                    .py(px(4.))
+                    .text_step(PX_12)
+                    .child(Icon::new(HugeIcon::Laptop, px(13.), look.text_tertiary))
+                    .child(
+                        div()
+                            .font_weight(FontWeight::MEDIUM)
+                            .text_color(look.text)
+                            .child("This Mac"),
+                    )
+                    .child(
+                        div()
+                            .text_color(look.text_tertiary)
+                            .child(machine_slots_label(active)),
+                    ),
+            );
+        }
+        let mut remote_counts: HashMap<&str, (usize, usize)> = HashMap::new();
+        if let Some(active) = &self.active {
+            for job in &active.running {
+                if job.role == JobRole::Origin
+                    && let Some(env) = job.machine_id.as_deref()
+                {
+                    remote_counts.entry(env).or_default().0 += 1;
+                }
+            }
+            for job in &active.queued {
+                if job.role == JobRole::Origin
+                    && let Some(env) = job.machine_id.as_deref()
+                {
+                    remote_counts.entry(env).or_default().1 += 1;
+                }
+            }
+        }
+        let cached_remote: HashMap<&str, &RemoteMachineJobsStatus> = self
+            .active
+            .as_ref()
+            .map(|a| {
+                a.remote_machines
+                    .iter()
+                    .map(|m| (m.environment_id.as_str(), m))
+                    .collect()
+            })
+            .unwrap_or_default();
+        if let Some(local_dev) = self.render_machine_device_pill(None, cx) {
+            strip = strip.child(local_dev);
+        }
+        for machine in &self.machines {
+            let cached = cached_remote.get(machine.environment_id.as_str()).copied();
+            let (running, queued) = cached
+                .map(|c| (c.running as usize, c.queued as usize))
+                .unwrap_or_else(|| {
+                    remote_counts
+                        .get(machine.environment_id.as_str())
+                        .copied()
+                        .unwrap_or((0, 0))
+                });
+            let (status, tone) = match machine.connection {
+                MachineConnection::Connected => ("Connected", BadgeTone::Ok),
+                MachineConnection::Offline => ("Offline", BadgeTone::Warn),
+                MachineConnection::Disconnected | MachineConnection::Unknown => {
+                    ("Disconnected", BadgeTone::Neutral)
+                }
+            };
+            let detail_text = if machine.connection == MachineConnection::Connected {
+                cached.and_then(|c| {
+                    let slots = c.slots?;
+                    let mut parts = vec![format!("{}/{} slots", c.running, slots)];
+                    if c.queued > 0 {
+                        parts.push(format!("{} queued", c.queued));
+                    }
+                    if c.paused {
+                        parts.push("paused".to_owned());
+                    }
+                    Some(parts.join(" · "))
+                })
+            } else {
+                cached
+                    .and_then(|c| c.last_contact_at)
+                    .map(|at| self.relative_contact(at))
+                    .filter(|s| !s.is_empty())
+                    .map(|rel| format!("last reached {rel}"))
+            };
+            strip = strip.child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(6.))
+                    .rounded(RADIUS_DESKTOP.sm)
+                    .bg(look.fill_subtle)
+                    .px_3()
+                    .py(px(4.))
+                    .text_step(PX_12)
+                    .child(Icon::new(HugeIcon::Laptop, px(13.), look.text_tertiary))
+                    .child(
+                        div()
+                            .font_weight(FontWeight::MEDIUM)
+                            .text_color(look.text)
+                            .child(machine.name.clone()),
+                    )
+                    .child(
+                        Badge::new(
+                            SharedString::from(format!("jobs-machine-{}", machine.id)),
+                            status,
+                        )
+                        .tone(tone),
+                    )
+                    .children(
+                        detail_text.map(|text| div().text_color(look.text_tertiary).child(text)),
+                    )
+                    .when(
+                        cached.is_none()
+                            && machine.connection == MachineConnection::Connected
+                            && (running > 0 || queued > 0),
+                        |row| {
+                            row.child(
+                                div()
+                                    .text_color(look.text_tertiary)
+                                    .child(format!("{running} running · {queued} queued")),
+                            )
+                        },
+                    ),
+            );
+            if let Some(remote_dev) =
+                self.render_machine_device_pill(Some(machine.environment_id.as_str()), cx)
+            {
+                strip = strip.child(remote_dev);
+            }
+        }
+        strip.into_any_element()
+    }
+
     pub(super) fn render_log_line(&self, ix: usize, cx: &Context<Self>) -> AnyElement {
         let look = *theme(cx);
         let text = self

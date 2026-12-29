@@ -13,7 +13,10 @@ impl Workspace {
         self.notes.open = false;
         self.automations = None;
         self.close_inbox(cx);
-        if self.jobs.is_some() {
+        if let Some(surface) = &self.jobs {
+            surface
+                .view
+                .update(cx, |jobs, cx| jobs.set_device_preview_visible(true, cx));
             cx.notify();
             return;
         }
@@ -35,6 +38,15 @@ impl Workspace {
 
     pub fn jobs_view(&self) -> Option<Entity<JobsView>> {
         self.jobs.as_ref().map(|surface| surface.view.clone())
+    }
+
+    pub(super) fn sync_jobs_preview_visibility(&self, cx: &mut Context<Self>) {
+        if let Some(jobs) = self.jobs_view() {
+            let visible = self.settings_view.is_none();
+            if jobs.read(cx).device_preview_visible() != visible {
+                jobs.update(cx, |jobs, cx| jobs.set_device_preview_visible(visible, cx));
+            }
+        }
     }
 
     pub fn close_jobs(&mut self) {

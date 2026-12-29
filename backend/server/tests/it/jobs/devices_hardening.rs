@@ -1,0 +1,584 @@
+use std::collections::BTreeMap;
+use std::fs;
+use std::os::unix::fs::PermissionsExt;
+use std::path::PathBuf;
+use std::process::Command;
+use std::time::Duration;
+
+use minicode_protocol::jobs::{
+    DeviceActionKind, DeviceActionParams, DeviceCloseParams, DeviceOpenParams, DevicesAction,
+    DevicesClose, DevicesOpen,
+};
+use minicode_protocol::settings::{SettingKey, SettingsSet, SettingsSetParams};
+use serde_json::{Value, json};
+
+use super::two_daemon::{allow_project, bridged_flow, enable_runner, link_cli, start_held_session};
+use crate::flow::Flow;
+use crate::flow::agents::{HELD_TURNS, release};
+use crate::remote::gateway::until_connected;
+use crate::support::daemon::{Daemon, DaemonOptions, TestClient};
+use crate::support::fake::Fake;
+use crate::support::sandbox::Sandbox;
+
+const TINY_PNG_B64: &str =
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2ZkAAAAASUVORK5CYII=";
+
+struct HardeningTools {
+    _sandbox: Sandbox,
+    simctl: PathBuf,
+    agent_device: PathBuf,
+    log_file: PathBuf,
+    boot_mode_file: PathBuf,
+    shutdown_mode_file: PathBuf,
+    shutdown_started_file: PathBuf,
+    slow_action_flag: PathBuf,
+    action_started_file: PathBuf,
+    huge_tree_flag: PathBuf,
+}
+
+impl HardeningTools {
+    fn create() -> Self {
+        let sandbox = Sandbox::new();
+        let log_file = sandbox.root().join("tool.log");
+        let simctl = sandbox.root().join("fake-simctl");
+        let agent_device = sandbox.root().join("fake-agent-device");
+        let boot_mode_file = sandbox.root().join("boot-mode");
+        let shutdown_mode_file = sandbox.root().join("shutdown-mode");
+        let shutdown_started_file = sandbox.root().join("shutdown-started");
+        let slow_action_flag = sandbox.root().join("slow-action");
+        let action_started_file = sandbox.root().join("action-started");
+        let huge_tree_flag = sandbox.root().join("huge-tree");
+
+        let simctl_script = format!(
+            "#!/bin/sh\n\
+printf 'simctl %s\\n' \"$*\" >> '{log}'\n\
+if [ \"$1\" = \"list\" ]; then\n\
+  cat <<'EOF'\n\
+{{\"devices\":{{\"com.apple.CoreSimulator.SimRuntime.iOS-18-0\":[\
+{{\"udid\":\"SIM-SHUTDOWN\",\"name\":\"iPhone 16\",\"state\":\"Shutdown\",\"isAvailable\":true}},\
+{{\"udid\":\"SIM-BOOTING\",\"name\":\"iPhone 16 Transition\",\"state\":\"Booting\",\"isAvailable\":true}},\
+{{\"udid\":\"SIM-BOOTED\",\"name\":\"iPhone 16 Pro\",\"state\":\"Booted\",\"isAvailable\":true}}\
+]}}}}\n\
+EOF\n\
+  exit 0\n\
+fi\n\
+if [ \"$1\" = \"boot\" ]; then\n\
+  mode=\"$(cat '{boot_mode}' 2>/dev/null || true)\"\n\
+  if [ \"$mode\" = \"already_booted\" ]; then\n\
+    echo 'Unable to boot device in current state: Booted (already booted)' >&2\n\
+    exit 149\n\
+  fi\n\
+  if [ \"$mode\" = \"fail\" ]; then\n\
+    echo 'simulated boot failure' >&2\n\
+    exit 1\n\
+  fi\n\
+  exit 0\n\
+fi\n\
+if [ \"$1\" = \"shutdown\" ]; then\n\
+  mode=\"$(cat '{shutdown_mode}' 2>/dev/null || true)\"\n\
+  if [ \"$mode\" = \"fail\" ]; then\n\
+    echo 'simulated shutdown failure' >&2\n\
+    exit 1\n\
+  fi\n\
+  if [ \"$mode\" = \"slow\" ]; then\n\
+    : > '{shutdown_started}'\n\
+    sleep 1.2\n\
+    exit 0\n\
+  fi\n\
+  exit 0\n\
+fi\n\
+if [ \"$1\" = \"io\" ] && [ \"$3\" = \"screenshot\" ]; then\n\
+  printf '{png}' | /usr/bin/base64 -d > \"$5\"\n\
+  exit 0\n\
+fi\n\
+exit 0\n",
+            log = log_file.display(),
+            boot_mode = boot_mode_file.display(),
+            shutdown_mode = shutdown_mode_file.display(),
+            shutdown_started = shutdown_started_file.display(),
+            png = TINY_PNG_B64,
+        );
+        fs::write(&simctl, simctl_script).unwrap();
+        fs::set_permissions(&simctl, fs::Permissions::from_mode(0o755)).unwrap();
+
+        let agent_script = format!(
+            "#!/bin/sh\n\
+printf 'agent-device %s\\n' \"$*\" >> '{log}'\n\
+if [ \"$1\" = \"snapshot\" ] && [ -f '{huge_tree}' ]; then\n\
+  /usr/bin/head -c 2200000 /dev/zero | /usr/bin/tr '\\0' 'a'\n\
+  exit 0\n\
+fi\n\
+if [ \"$1\" = \"press\" ] && [ -f '{slow_action}' ]; then\n\
+  : > '{action_started}'\n\
+  sleep 5\n\
+  exit 0\n\
+fi\n\
+exit 0\n",
+            log = log_file.display(),
+            huge_tree = huge_tree_flag.display(),
+            slow_action = slow_action_flag.display(),
+            action_started = action_started_file.display(),
+        );
+        fs::write(&agent_device, agent_script).unwrap();
+        fs::set_permissions(&agent_device, fs::Permissions::from_mode(0o755)).unwrap();
+
+        Self {
+            _sandbox: sandbox,
+            simctl,
+            agent_device,
+            log_file,
+            boot_mode_file,
+            shutdown_mode_file,
+            shutdown_started_file,
+            slow_action_flag,
+            action_started_file,
+            huge_tree_flag,
+        }
+    }
+
+    fn read_log(&self) -> String {
+        fs::read_to_string(&self.log_file).unwrap_or_default()
+    }
+}
+
+fn daemon_opts(tools: &HardeningTools) -> DaemonOptions {
+    let mut opts = DaemonOptions::default();
+    opts.env.push((
+        "MINICODE_TEST_SIMCTL_BIN".to_owned(),
+        tools.simctl.display().to_string(),
+    ));
+    opts.env.push((
+        "MINICODE_TEST_AGENT_DEVICE_BIN".to_owned(),
+        tools.agent_device.display().to_string(),
+    ));
+    opts
+}
+
+fn run_cli_args(
+    flow: &Flow,
+    env: &BTreeMap<String, String>,
+    args: &[&str],
+) -> (bool, String, String) {
+    let cli = link_cli(flow.daemon.sandbox().root());
+    let out = Command::new(&cli)
+        .current_dir(&flow.project_dir)
+        .env("HOME", flow.daemon.sandbox().home())
+        .env("MINICODE_CLI_ENDPOINT", &env["MINICODE_CLI_ENDPOINT"])
+        .env("MINICODE_CLI_TOKEN", &env["MINICODE_CLI_TOKEN"])
+        .env("MINICODE_TEST", "1")
+        .env("MINICODE_TEST_ROOT", flow.daemon.sandbox().root())
+        .env("MINICODE_NAMESPACE", "dev")
+        .args(args)
+        .output()
+        .unwrap();
+    (
+        out.status.success(),
+        String::from_utf8_lossy(&out.stdout).into_owned(),
+        String::from_utf8_lossy(&out.stderr).into_owned(),
+    )
+}
+
+fn run_cli_json(
+    flow: &Flow,
+    env: &BTreeMap<String, String>,
+    args: &[&str],
+) -> (bool, Value, String) {
+    let (ok, stdout, stderr) = run_cli_args(flow, env, args);
+    let parsed = serde_json::from_str(stdout.trim()).unwrap_or_else(|_| json!({ "raw": stdout }));
+    (ok, parsed, stderr)
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn h8_ui_screenshot_skips_while_action_runs_and_close_cancels_in_flight_action() {
+    let tools = HardeningTools::create();
+    let simctl_str = tools.simctl.display().to_string();
+    let agent_str = tools.agent_device.display().to_string();
+    let flow = Flow::with_fake(
+        Fake::claude(&["agents/operator.jsonl"]),
+        &[
+            ("MINICODE_TEST_PAUSE", HELD_TURNS[0]),
+            ("MINICODE_TEST_SIMCTL_BIN", &simctl_str),
+            ("MINICODE_TEST_AGENT_DEVICE_BIN", &agent_str),
+        ],
+    );
+    let cli = flow.daemon.connect().await;
+    let project = flow.open_project(&cli).await;
+    let (_s1, env1) = start_held_session(&flow, &cli, &project, "fullAccess", "dev-h8", 0).await;
+
+    let (ok_open, open_json, stderr) =
+        run_cli_json(&flow, &env1, &["devices", "open", "--id", "SIM-BOOTED"]);
+    assert!(ok_open, "{stderr} {open_json}");
+    let handle = open_json["device"].as_str().unwrap().to_owned();
+
+    fs::write(&tools.slow_action_flag, b"1").unwrap();
+    let cli_bin = link_cli(flow.daemon.sandbox().root());
+    let project_dir = flow.project_dir.clone();
+    let home = flow.daemon.sandbox().home().to_path_buf();
+    let root = flow.daemon.sandbox().root().to_path_buf();
+    let ep = env1["MINICODE_CLI_ENDPOINT"].clone();
+    let tok = env1["MINICODE_CLI_TOKEN"].clone();
+    let handle_for_tap = handle.clone();
+    let tap_task = tokio::task::spawn_blocking(move || {
+        Command::new(&cli_bin)
+            .current_dir(&project_dir)
+            .env("HOME", &home)
+            .env("MINICODE_CLI_ENDPOINT", &ep)
+            .env("MINICODE_CLI_TOKEN", &tok)
+            .env("MINICODE_TEST", "1")
+            .env("MINICODE_TEST_ROOT", &root)
+            .env("MINICODE_NAMESPACE", "dev")
+            .args([
+                "devices",
+                "tap",
+                "--device",
+                &handle_for_tap,
+                "--target",
+                "@e1",
+            ])
+            .output()
+            .unwrap()
+    });
+
+    let wait_deadline = tokio::time::Instant::now() + Duration::from_secs(10);
+    while !tools.action_started_file.exists() {
+        assert!(
+            tokio::time::Instant::now() < wait_deadline,
+            "slow agent action should start"
+        );
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+
+    let shot_err = cli
+        .call::<DevicesAction>(DeviceActionParams {
+            app: None,
+            device: handle.clone(),
+            action: DeviceActionKind::Screenshot,
+        })
+        .await
+        .expect_err("UI client screenshot must be skipped with device_busy while action runs");
+    assert!(
+        shot_err.to_string().contains("device_busy") || shot_err.to_string().contains("busy"),
+        "expected device_busy error, got: {shot_err}"
+    );
+
+    let close_start = tokio::time::Instant::now();
+    let closed = cli
+        .call::<DevicesClose>(DeviceCloseParams {
+            app: None,
+            device: handle,
+        })
+        .await
+        .unwrap();
+    assert!(closed.closed);
+    assert!(
+        close_start.elapsed() < Duration::from_secs(3),
+        "close must cancel the 5s action instead of waiting for it (took {:?})",
+        close_start.elapsed()
+    );
+    let tap_out = tap_task.await.unwrap();
+    assert!(
+        !tap_out.status.success(),
+        "cancelled action must fail cleanly"
+    );
+    release(&flow, HELD_TURNS[0]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn h9_boot_ownership_handles_transitional_already_booted_failed_boot_and_failed_shutdown() {
+    let tools = HardeningTools::create();
+    let mut daemon = Daemon::start(daemon_opts(&tools));
+    let cli = daemon.connect().await;
+
+    let trans_err = cli
+        .call::<DevicesOpen>(DeviceOpenParams {
+            app: None,
+            on: None,
+            cwd: None,
+            udid: "SIM-BOOTING".to_owned(),
+        })
+        .await
+        .expect_err("transitional Booting state must be refused");
+    assert!(
+        trans_err.to_string().contains("Booting") || trans_err.to_string().contains("transitional"),
+        "{trans_err}"
+    );
+
+    fs::write(&tools.boot_mode_file, b"fail").unwrap();
+    let boot_err = cli
+        .call::<DevicesOpen>(DeviceOpenParams {
+            app: None,
+            on: None,
+            cwd: None,
+            udid: "SIM-SHUTDOWN".to_owned(),
+        })
+        .await
+        .expect_err("failed simctl boot must return error");
+    assert!(boot_err.to_string().contains("boot"), "{boot_err}");
+    assert!(
+        !tools.read_log().contains("simctl shutdown SIM-SHUTDOWN"),
+        "a refused boot must not shut the simulator down: {}",
+        tools.read_log()
+    );
+
+    fs::write(&tools.boot_mode_file, b"already_booted").unwrap();
+    let borrowed = cli
+        .call::<DevicesOpen>(DeviceOpenParams {
+            app: None,
+            on: None,
+            cwd: None,
+            udid: "SIM-SHUTDOWN".to_owned(),
+        })
+        .await
+        .unwrap();
+    assert!(
+        !borrowed.info.booted_by_us,
+        "already-booted reply must mark the simulator as borrowed"
+    );
+    let closed_borrowed = cli
+        .call::<DevicesClose>(DeviceCloseParams {
+            app: None,
+            device: borrowed.device,
+        })
+        .await
+        .unwrap();
+    assert!(!closed_borrowed.shut_down);
+    assert!(
+        !tools.read_log().contains("simctl shutdown SIM-SHUTDOWN"),
+        "closing a borrowed simulator must never shut it down"
+    );
+
+    fs::write(&tools.boot_mode_file, b"ok").unwrap();
+    fs::write(&tools.shutdown_mode_file, b"fail").unwrap();
+    let owned = cli
+        .call::<DevicesOpen>(DeviceOpenParams {
+            app: None,
+            on: None,
+            cwd: None,
+            udid: "SIM-SHUTDOWN".to_owned(),
+        })
+        .await
+        .unwrap();
+    assert!(owned.info.booted_by_us);
+    let closed_fail = cli
+        .call::<DevicesClose>(DeviceCloseParams {
+            app: None,
+            device: owned.device,
+        })
+        .await
+        .unwrap();
+    assert!(!closed_fail.shut_down);
+    assert!(closed_fail.message.is_some());
+    let persisted = daemon.data_dir().join("jobs/active_device.json");
+    assert!(
+        persisted.exists(),
+        "failed shutdown must keep active_device.json for next startup recovery"
+    );
+
+    fs::write(&tools.shutdown_mode_file, b"ok").unwrap();
+    daemon.stop();
+    daemon.restart();
+    let _ = daemon.connect().await;
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
+    while persisted.exists() {
+        assert!(
+            tokio::time::Instant::now() < deadline,
+            "next daemon start must retry shutdown and clear active_device.json"
+        );
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn m4_device_tree_and_input_limits_fail_with_house_limit_error() {
+    let tools = HardeningTools::create();
+    let simctl_str = tools.simctl.display().to_string();
+    let agent_str = tools.agent_device.display().to_string();
+    let flow = Flow::with_fake(
+        Fake::claude(&["agents/operator.jsonl"]),
+        &[
+            ("MINICODE_TEST_PAUSE", HELD_TURNS[0]),
+            ("MINICODE_TEST_SIMCTL_BIN", &simctl_str),
+            ("MINICODE_TEST_AGENT_DEVICE_BIN", &agent_str),
+        ],
+    );
+    let cli = flow.daemon.connect().await;
+    let project = flow.open_project(&cli).await;
+    let (_s1, env1) = start_held_session(&flow, &cli, &project, "fullAccess", "dev-m4", 0).await;
+
+    let (ok_open, open_json, stderr) =
+        run_cli_json(&flow, &env1, &["devices", "open", "--id", "SIM-BOOTED"]);
+    assert!(ok_open, "{stderr} {open_json}");
+    let handle = open_json["device"].as_str().unwrap().to_owned();
+
+    fs::write(&tools.huge_tree_flag, b"1").unwrap();
+    let (ok_tree, tree_json, _) =
+        run_cli_json(&flow, &env1, &["devices", "tree", "--device", &handle]);
+    assert!(!ok_tree, "tree above 2 MiB must fail, never truncate");
+    assert_eq!(tree_json["code"], "limit");
+    let tree_msg = tree_json["error"].as_str().unwrap_or("");
+    assert!(
+        tree_msg.contains("device_tree_bytes=2097152") && tree_msg.contains("asked for 2200000"),
+        "expected house limit format, got: {tree_msg}"
+    );
+
+    let (ok_press, press_json, _) = run_cli_json(
+        &flow,
+        &env1,
+        &[
+            "devices",
+            "press",
+            "--device",
+            &handle,
+            "--target",
+            "@e1",
+            "--hold-ms",
+            "999999",
+        ],
+    );
+    assert!(!ok_press);
+    assert_eq!(press_json["code"], "limit");
+    assert!(
+        press_json["error"]
+            .as_str()
+            .unwrap_or("")
+            .contains("device_press_hold_ms="),
+        "{press_json}"
+    );
+
+    let _ = run_cli_json(&flow, &env1, &["devices", "close", "--device", &handle]);
+    release(&flow, HELD_TURNS[0]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn point_a_boot_recovery_holds_runner_lock_before_early_open_can_race() {
+    let tools = HardeningTools::create();
+    let mut daemon = Daemon::start(daemon_opts(&tools));
+    let _ = daemon.connect().await;
+
+    let persisted = daemon.data_dir().join("jobs/active_device.json");
+    fs::create_dir_all(persisted.parent().unwrap()).unwrap();
+    fs::write(
+        &persisted,
+        json!({
+            "handle": "dev-stale",
+            "udid": "SIM-SHUTDOWN",
+            "name": "iPhone 16",
+            "runtime": "iOS-18",
+            "agent_session": "mc-dev-stale",
+            "booted_by_us": true,
+            "boot_state": "confirmed"
+        })
+        .to_string(),
+    )
+    .unwrap();
+    fs::write(&tools.shutdown_mode_file, b"slow").unwrap();
+
+    daemon.stop();
+    daemon.restart();
+    let cli = daemon.connect().await;
+
+    let opened = cli
+        .call::<DevicesOpen>(DeviceOpenParams {
+            app: None,
+            on: None,
+            cwd: None,
+            udid: "SIM-SHUTDOWN".to_owned(),
+        })
+        .await
+        .unwrap();
+    assert!(
+        tools.shutdown_started_file.exists(),
+        "boot recovery must have started and held runner_lock before early open proceeded"
+    );
+    let log = tools.read_log();
+    let shutdown_pos = log
+        .find("simctl shutdown SIM-SHUTDOWN")
+        .expect("boot recovery shutdown logged");
+    let boot_pos = log
+        .find("simctl boot SIM-SHUTDOWN")
+        .expect("early open boot logged");
+    assert!(
+        shutdown_pos < boot_pos,
+        "boot recovery shutdown must complete before early open boots the simulator:\n{log}"
+    );
+    let _ = cli
+        .call::<DevicesClose>(DeviceCloseParams {
+            app: None,
+            device: opened.device,
+        })
+        .await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn point_c_and_m11_keep_remote_caps_file_lines_and_jobs_status_prints_battery_floors() {
+    let tools = HardeningTools::create();
+    let runner = Daemon::start(daemon_opts(&tools));
+    let runner_cli: TestClient = runner.connect().await;
+    let runner_env = runner_cli.welcome().environment_id.clone();
+    enable_runner(&runner_cli, 1).await;
+
+    let (_bridge_tools, flow) = bridged_flow(
+        &runner,
+        &runner_env,
+        &["agents/operator.jsonl"],
+        &[("MINICODE_TEST_PAUSE", HELD_TURNS[0])],
+    );
+    let origin_cli = flow.daemon.connect().await;
+    until_connected(&origin_cli).await;
+    let project = flow.open_project(&origin_cli).await;
+    allow_project(&origin_cli, &project.id, &runner_env).await;
+    let (_s1, env1) =
+        start_held_session(&flow, &origin_cli, &project, "fullAccess", "dev-c-m11", 0).await;
+
+    origin_cli
+        .call::<SettingsSet>(SettingsSetParams {
+            key: SettingKey::JobsBattery,
+            value: json!({ "start": 35, "stop": 20 }),
+        })
+        .await
+        .unwrap();
+    let (ok_status, status_out, status_err) = run_cli_args(&flow, &env1, &["jobs", "status"]);
+    assert!(ok_status, "{status_out} {status_err}");
+    assert!(
+        status_out.contains("battery floors: start 35%, stop 20%"),
+        "jobs status must print both battery floors: {status_out}"
+    );
+
+    let (ok_run, run_out, run_err) = run_cli_args(
+        &flow,
+        &env1,
+        &[
+            "jobs",
+            "run",
+            "--on",
+            "box",
+            "--collect",
+            "many/**",
+            "--keep-remote",
+            "--",
+            "/bin/sh",
+            "-c",
+            "mkdir -p many && i=1; while [ $i -le 25 ]; do printf 'x' > many/f$i.txt; i=$((i+1)); done",
+        ],
+    );
+    assert!(ok_run, "{run_out} {run_err}");
+    let kept_lines = run_err
+        .lines()
+        .filter(|line| line.starts_with("minicode: kept on box:"))
+        .count();
+    assert_eq!(kept_lines, 20, "must cap kept lines at 20:\n{run_err}");
+    assert!(
+        run_err.contains("minicode: and 5 more"),
+        "must summarize remaining kept files:\n{run_err}"
+    );
+    let job_id_lines = run_err
+        .lines()
+        .filter(|line| line.starts_with("minicode: job "))
+        .count();
+    assert_eq!(
+        job_id_lines, 1,
+        "must print the job id exactly once:\n{run_err}"
+    );
+
+    release(&flow, HELD_TURNS[0]);
+}

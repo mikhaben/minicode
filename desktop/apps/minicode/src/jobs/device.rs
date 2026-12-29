@@ -231,11 +231,15 @@ impl DevicePreview {
                             }
                         }
                         Err(error) => {
+                            let message = error.to_string();
+                            if message.contains("device_busy") {
+                                continue;
+                            }
                             if view
                                 .update(cx, |view, cx| {
                                     view.device_preview
                                         .shot_errors
-                                        .insert(handle.clone(), error.to_string());
+                                        .insert(handle.clone(), message);
                                     cx.notify();
                                 })
                                 .is_err()
@@ -691,6 +695,8 @@ mod tests {
             other_apps_running: 0,
             other_apps_queued: 0,
             battery_blocked: None,
+            battery_start_floor: None,
+            battery_stop_floor: None,
             battery: JobBatteryState::None,
             slot_blocked_reason: None,
             update_reserved: false,

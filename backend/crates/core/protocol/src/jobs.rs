@@ -511,6 +511,10 @@ pub struct JobsListResult {
     pub paused: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub battery_blocked: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub battery_start_floor: Option<u8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub battery_stop_floor: Option<u8>,
     #[serde(default)]
     pub update_reserved: bool,
     #[serde(default)]
@@ -628,6 +632,10 @@ pub struct JobsActiveState {
     pub other_apps_queued: u32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub battery_blocked: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub battery_start_floor: Option<u8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub battery_stop_floor: Option<u8>,
     #[serde(default)]
     pub battery: JobBatteryState,
     #[serde(default, skip_serializing_if = "Option::is_none")]

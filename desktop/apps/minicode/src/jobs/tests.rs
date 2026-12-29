@@ -274,6 +274,8 @@ fn jobs_view_clicks_real_stop_and_discard_buttons_and_hides_stop_on_ended(
         other_apps_running: 0,
         other_apps_queued: 0,
         battery_blocked: None,
+        battery_start_floor: None,
+        battery_stop_floor: None,
         battery: JobBatteryState::None,
         slot_blocked_reason: None,
         update_reserved: false,
@@ -328,5 +330,72 @@ fn jobs_view_clicks_real_stop_and_discard_buttons_and_hides_stop_on_ended(
     assert_eq!(
         fixture.calls("remoteAgents.discardCheckout")[0]["params"]["childId"],
         "child-kept"
+    );
+}
+
+#[gpui::test]
+fn finished_job_dropped_from_active_reloads_history_and_never_reappears_as_running(
+    cx: &mut gpui::TestAppContext,
+) {
+    let fixture = crate::settings::flow_tests::Fixture::new(cx);
+    let (view, cx) = cx.add_window_view(|_, cx| super::JobsView::new(fixture.machine.clone(), cx));
+    let running = sample_job("job-drop-1", JobStatus::Running, JobRole::Local);
+    let active_before = JobsActiveState {
+        slots: 2,
+        slots_configured: Some(2),
+        paused: false,
+        running: vec![running],
+        queued: vec![],
+        recent: vec![],
+        other_apps_running: 0,
+        other_apps_queued: 0,
+        battery_blocked: None,
+        battery_start_floor: None,
+        battery_stop_floor: None,
+        battery: JobBatteryState::None,
+        slot_blocked_reason: None,
+        update_reserved: false,
+        accept_remote: false,
+        accept_simulators: false,
+        remote_machines: vec![],
+    };
+    view.update(cx, |view, cx| {
+        view.apply_active_state(active_before, cx);
+        cx.notify();
+    });
+    cx.run_until_parked();
+    let list_calls_before = fixture.calls("jobs.list").len();
+
+    let active_after = JobsActiveState {
+        slots: 2,
+        slots_configured: Some(2),
+        paused: false,
+        running: vec![],
+        queued: vec![],
+        recent: vec![],
+        other_apps_running: 0,
+        other_apps_queued: 0,
+        battery_blocked: None,
+        battery_start_floor: None,
+        battery_stop_floor: None,
+        battery: JobBatteryState::None,
+        slot_blocked_reason: None,
+        update_reserved: false,
+        accept_remote: false,
+        accept_simulators: false,
+        remote_machines: vec![],
+    };
+    view.update(cx, |view, cx| {
+        view.apply_active_state(active_after, cx);
+        cx.notify();
+    });
+    crate::settings::flow_tests::until(
+        cx,
+        "jobs.list reloads after active job leaves feed",
+        |_| fixture.calls("jobs.list").len() > list_calls_before,
+    );
+    assert!(
+        cx.debug_bounds("jobs-stop-job-drop-1").is_none(),
+        "a job that left active must never stay rendered with a Stop button"
     );
 }

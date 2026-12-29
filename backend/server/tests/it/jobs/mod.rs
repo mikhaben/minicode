@@ -1,4 +1,5 @@
 mod devices;
+mod devices_hardening;
 mod hardening;
 mod reconnect;
 mod recovery;

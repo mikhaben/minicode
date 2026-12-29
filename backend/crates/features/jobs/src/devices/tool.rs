@@ -6,11 +6,19 @@ use std::time::Duration;
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use minicode_kernel::error::{BackendError, ErrorCode};
-use minicode_kernel::{EnvMap, testing};
+use minicode_kernel::{EnvMap, LimitExceeded, testing};
 use minicode_protocol::jobs::{DeviceActionKind, DeviceActionResult, DeviceInfo};
 use serde_json::Value;
+use tokio::io::AsyncReadExt;
 use tokio::process::Command;
+use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
+
+pub(super) enum BootOutcome {
+    BootedByUs,
+    AlreadyBooted,
+    TimedOut(BackendError),
+}
 
 use crate::files::validate_relative_path;
 use crate::policy::{
@@ -117,10 +125,20 @@ pub(crate) fn validate_device_action(action: &DeviceActionKind) -> Result<(), Ba
             y,
             hold_ms,
         } => {
-            if *hold_ms == 0 || *hold_ms > DEVICE_MAX_PRESS_HOLD_MS {
+            if *hold_ms == 0 {
                 return Err(BackendError::new(
                     ErrorCode::BadRequest,
-                    format!("press holdMs must be between 1 and {DEVICE_MAX_PRESS_HOLD_MS}"),
+                    "press holdMs must be at least 1",
+                ));
+            }
+            if *hold_ms > DEVICE_MAX_PRESS_HOLD_MS {
+                return Err(BackendError::limit(
+                    LimitExceeded {
+                        name: "device_press_hold_ms",
+                        limit: DEVICE_MAX_PRESS_HOLD_MS,
+                        actual: *hold_ms,
+                    },
+                    "press hold duration exceeds limit:",
                 ));
             }
             match (target.as_deref(), *x, *y) {
@@ -146,10 +164,15 @@ pub(crate) fn validate_device_action(action: &DeviceActionKind) -> Result<(), Ba
                 )
                 .with_reason("text_leading_dash"));
             }
-            if text.chars().count() > DEVICE_MAX_TYPE_CHARS {
-                return Err(BackendError::new(
-                    ErrorCode::BadRequest,
-                    format!("type text exceeds {DEVICE_MAX_TYPE_CHARS} characters"),
+            let char_count = text.chars().count();
+            if char_count > DEVICE_MAX_TYPE_CHARS {
+                return Err(BackendError::limit(
+                    LimitExceeded {
+                        name: "device_type_chars",
+                        limit: DEVICE_MAX_TYPE_CHARS as u64,
+                        actual: char_count as u64,
+                    },
+                    "type text exceeds limit:",
                 ));
             }
             if let Some(t) = target.as_deref() {
@@ -166,15 +189,23 @@ pub(crate) fn validate_device_action(action: &DeviceActionKind) -> Result<(), Ba
         } => {
             validate_coords(*from_x, *from_y)?;
             validate_coords(*to_x, *to_y)?;
-            if let Some(ms) = duration_ms
-                && (*ms == 0 || *ms > DEVICE_MAX_SWIPE_DURATION_MS)
-            {
-                return Err(BackendError::new(
-                    ErrorCode::BadRequest,
-                    format!(
-                        "swipe durationMs must be between 1 and {DEVICE_MAX_SWIPE_DURATION_MS}"
-                    ),
-                ));
+            if let Some(ms) = duration_ms {
+                if *ms == 0 {
+                    return Err(BackendError::new(
+                        ErrorCode::BadRequest,
+                        "swipe durationMs must be at least 1",
+                    ));
+                }
+                if *ms > DEVICE_MAX_SWIPE_DURATION_MS {
+                    return Err(BackendError::limit(
+                        LimitExceeded {
+                            name: "device_swipe_duration_ms",
+                            limit: DEVICE_MAX_SWIPE_DURATION_MS,
+                            actual: *ms,
+                        },
+                        "swipe duration exceeds limit:",
+                    ));
+                }
             }
             Ok(())
         }
@@ -214,12 +245,39 @@ fn agent_device_program() -> String {
     "agent-device".to_owned()
 }
 
+async fn read_capped<R: tokio::io::AsyncRead + Unpin>(
+    mut reader: R,
+    cap: Option<usize>,
+) -> std::io::Result<(Vec<u8>, u64)> {
+    let mut out = Vec::new();
+    let mut total = 0_u64;
+    let mut buf = [0_u8; 8 * 1024];
+    loop {
+        let n = reader.read(&mut buf).await?;
+        if n == 0 {
+            break;
+        }
+        total = total.saturating_add(n as u64);
+        if let Some(limit) = cap {
+            if out.len() < limit {
+                let keep = (limit - out.len()).min(n);
+                out.extend_from_slice(&buf[..keep]);
+            }
+        } else {
+            out.extend_from_slice(&buf[..n]);
+        }
+    }
+    Ok((out, total))
+}
+
 async fn run_tool_with_timeout(
     program: &str,
     args: &[String],
     env: &EnvMap,
     timeout: Duration,
-) -> Result<(i32, Vec<u8>, String), BackendError> {
+    cancel: Option<&CancellationToken>,
+    max_stdout_bytes: Option<usize>,
+) -> Result<(i32, Vec<u8>, u64, String), BackendError> {
     let mut cmd = Command::new(program);
     cmd.args(args)
         .env_clear()
@@ -228,25 +286,70 @@ async fn run_tool_with_timeout(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .kill_on_drop(true);
-    let output = tokio::time::timeout(timeout, cmd.output())
-        .await
-        .map_err(|_| {
-            BackendError::new(
-                ErrorCode::Timeout,
-                format!("{program} timed out after {}s", timeout.as_secs()),
-            )
-            .with_reason("device_tool_timeout")
-        })?
-        .map_err(|error| {
-            BackendError::new(
-                ErrorCode::Unavailable,
-                format!("cannot run {program}: {error}"),
-            )
-            .with_reason("device_tool_unavailable")
-        })?;
-    let code = output.status.code().unwrap_or(1);
-    let stderr = String::from_utf8_lossy(&output.stderr).trim().to_owned();
-    Ok((code, output.stdout, stderr))
+    let mut child = cmd.spawn().map_err(|error| {
+        BackendError::new(
+            ErrorCode::Unavailable,
+            format!("cannot run {program}: {error}"),
+        )
+        .with_reason("device_tool_unavailable")
+    })?;
+    let stdout = child.stdout.take();
+    let stderr = child.stderr.take();
+    let result = {
+        let run = async {
+            let out_fut = async {
+                match stdout {
+                    Some(r) => read_capped(r, max_stdout_bytes).await,
+                    None => Ok((Vec::new(), 0)),
+                }
+            };
+            let err_fut = async {
+                match stderr {
+                    Some(r) => read_capped(r, Some(64 * 1024)).await,
+                    None => Ok((Vec::new(), 0)),
+                }
+            };
+            let (status_res, out_res, err_res) = tokio::join!(child.wait(), out_fut, err_fut);
+            let status = status_res.map_err(|error| {
+                BackendError::new(
+                    ErrorCode::Unavailable,
+                    format!("cannot wait for {program}: {error}"),
+                )
+                .with_reason("device_tool_unavailable")
+            })?;
+            let (out_bytes, out_total) = out_res.unwrap_or_default();
+            let (err_bytes, _) = err_res.unwrap_or_default();
+            let code = status.code().unwrap_or(1);
+            let err_text = String::from_utf8_lossy(&err_bytes).trim().to_owned();
+            Ok::<_, BackendError>((code, out_bytes, out_total, err_text))
+        };
+        let timed = async {
+            tokio::time::timeout(timeout, run).await.map_err(|_| {
+                BackendError::new(
+                    ErrorCode::Timeout,
+                    format!("{program} timed out after {}s", timeout.as_secs()),
+                )
+                .with_reason("device_tool_timeout")
+            })?
+        };
+        match cancel {
+            Some(token) => tokio::select! {
+                () = token.cancelled() => Err(
+                    BackendError::new(
+                        ErrorCode::Unavailable,
+                        "simulator was closed while the action was running",
+                    )
+                    .with_reason("device_closed"),
+                ),
+                res = timed => res,
+            },
+            None => timed.await,
+        }
+    };
+    if result.is_err() {
+        let _ = child.kill().await;
+    }
+    result
 }
 
 async fn run_tool(
@@ -254,7 +357,9 @@ async fn run_tool(
     args: &[String],
     env: &EnvMap,
 ) -> Result<(i32, Vec<u8>, String), BackendError> {
-    run_tool_with_timeout(program, args, env, DEVICE_ACTION_TIMEOUT).await
+    let (code, stdout, _, stderr) =
+        run_tool_with_timeout(program, args, env, DEVICE_ACTION_TIMEOUT, None, None).await?;
+    Ok((code, stdout, stderr))
 }
 
 fn tool_error_detail(stdout: &[u8], stderr: &str) -> String {
@@ -268,10 +373,12 @@ async fn run_checked_tool(
     prog: &str,
     args: &[String],
     env: &EnvMap,
+    cancel: Option<&CancellationToken>,
     op: &str,
     timeout: Duration,
 ) -> Result<DeviceActionResult, BackendError> {
-    let (code, stdout, stderr) = run_tool_with_timeout(prog, args, env, timeout).await?;
+    let (code, stdout, _, stderr) =
+        run_tool_with_timeout(prog, args, env, timeout, cancel, Some(256 * 1024)).await?;
     if code != 0 {
         let detail = tool_error_detail(&stdout, &stderr);
         return Err(BackendError::new(
@@ -354,18 +461,29 @@ pub(super) async fn simctl_list_available(env: &EnvMap) -> Result<Vec<DeviceInfo
     Ok(devices)
 }
 
-pub(super) async fn simctl_boot(udid: &str, env: &EnvMap) -> Result<(), BackendError> {
+pub(super) async fn simctl_boot(udid: &str, env: &EnvMap) -> Result<BootOutcome, BackendError> {
     let (prog, mut args) = simctl_program_and_prefix();
     args.extend(["boot".to_owned(), udid.to_owned()]);
-    let (code, _, stderr) = run_tool(&prog, &args, env).await?;
-    if code != 0 && !stderr.to_ascii_lowercase().contains("already booted") {
-        return Err(BackendError::new(
+    match run_tool(&prog, &args, env).await {
+        Ok((0, _, _)) => Ok(BootOutcome::BootedByUs),
+        Ok((_, stdout, stderr))
+            if tool_error_detail(&stdout, &stderr)
+                .to_ascii_lowercase()
+                .contains("already booted") =>
+        {
+            Ok(BootOutcome::AlreadyBooted)
+        }
+        Ok((code, stdout, stderr)) => Err(BackendError::new(
             ErrorCode::Unavailable,
-            format!("simctl boot {udid} failed (exit {code}): {stderr}"),
+            format!(
+                "simctl boot {udid} failed (exit {code}): {}",
+                tool_error_detail(&stdout, &stderr)
+            ),
         )
-        .with_reason("device_boot_failed"));
+        .with_reason("device_boot_failed")),
+        Err(error) if error.code == ErrorCode::Timeout => Ok(BootOutcome::TimedOut(error)),
+        Err(error) => Err(error),
     }
-    Ok(())
 }
 
 pub(super) async fn simctl_shutdown(udid: &str, env: &EnvMap) -> Result<(), String> {
@@ -373,8 +491,8 @@ pub(super) async fn simctl_shutdown(udid: &str, env: &EnvMap) -> Result<(), Stri
     args.extend(["shutdown".to_owned(), udid.to_owned()]);
     match run_tool(&prog, &args, env).await {
         Ok((0, _, _)) => Ok(()),
-        Ok((_, _, stderr))
-            if stderr
+        Ok((_, stdout, stderr))
+            if tool_error_detail(&stdout, &stderr)
                 .to_ascii_lowercase()
                 .contains("current state: shutdown") =>
         {
@@ -418,6 +536,7 @@ pub(super) async fn execute_device_action(
     agent_session: &str,
     shots_dir: &Path,
     env: &EnvMap,
+    cancel: Option<&CancellationToken>,
     action: DeviceActionKind,
     resolved_install: Option<&Path>,
 ) -> Result<DeviceActionResult, BackendError> {
@@ -435,15 +554,39 @@ pub(super) async fn execute_device_action(
                 "--type=png".to_owned(),
                 shot_path.display().to_string(),
             ]);
-            let res = run_tool(&sim_prog, &args, env).await;
+            let res = run_tool_with_timeout(
+                &sim_prog,
+                &args,
+                env,
+                DEVICE_ACTION_TIMEOUT,
+                cancel,
+                Some(64 * 1024),
+            )
+            .await;
             let bytes = match res {
-                Ok((0, _, _)) => fs::read(&shot_path).map_err(|error| {
-                    BackendError::new(
+                Ok((0, _, _, _)) => match fs::metadata(&shot_path) {
+                    Ok(meta) if meta.len() > DEVICE_MAX_SCREENSHOT_BYTES as u64 => {
+                        Err(BackendError::limit(
+                            LimitExceeded {
+                                name: "device_screenshot_bytes",
+                                limit: DEVICE_MAX_SCREENSHOT_BYTES as u64,
+                                actual: meta.len(),
+                            },
+                            "screenshot exceeds limit:",
+                        ))
+                    }
+                    Ok(_) => fs::read(&shot_path).map_err(|error| {
+                        BackendError::new(
+                            ErrorCode::Internal,
+                            format!("cannot read screenshot output: {error}"),
+                        )
+                    }),
+                    Err(error) => Err(BackendError::new(
                         ErrorCode::Internal,
                         format!("cannot read screenshot output: {error}"),
-                    )
-                }),
-                Ok((code, stdout, stderr)) => Err(BackendError::new(
+                    )),
+                },
+                Ok((code, stdout, _, stderr)) => Err(BackendError::new(
                     ErrorCode::Unavailable,
                     format!(
                         "simctl io screenshot failed (exit {code}): {}",
@@ -456,15 +599,14 @@ pub(super) async fn execute_device_action(
             let _ = fs::remove_file(&shot_path);
             let bytes = bytes?;
             if bytes.len() > DEVICE_MAX_SCREENSHOT_BYTES {
-                return Err(BackendError::new(
-                    ErrorCode::BadRequest,
-                    format!(
-                        "screenshot size {} exceeds limit {}",
-                        bytes.len(),
-                        DEVICE_MAX_SCREENSHOT_BYTES
-                    ),
-                )
-                .with_reason("screenshot_too_large"));
+                return Err(BackendError::limit(
+                    LimitExceeded {
+                        name: "device_screenshot_bytes",
+                        limit: DEVICE_MAX_SCREENSHOT_BYTES as u64,
+                        actual: bytes.len() as u64,
+                    },
+                    "screenshot exceeds limit:",
+                ));
             }
             Ok(DeviceActionResult {
                 ok: true,
@@ -483,7 +625,7 @@ pub(super) async fn execute_device_action(
                 args.push("--relaunch".to_owned());
             }
             args.extend(flags);
-            run_checked_tool(&prog, &args, env, "open", DEVICE_LAUNCH_TIMEOUT).await
+            run_checked_tool(&prog, &args, env, cancel, "open", DEVICE_LAUNCH_TIMEOUT).await
         }
         DeviceActionKind::Tap { target, x, y } => {
             let mut args = vec!["press".to_owned()];
@@ -495,7 +637,7 @@ pub(super) async fn execute_device_action(
                 args.push(format!("{yv}"));
             }
             args.extend(flags);
-            run_checked_tool(&prog, &args, env, "tap", DEVICE_ACTION_TIMEOUT).await
+            run_checked_tool(&prog, &args, env, cancel, "tap", DEVICE_ACTION_TIMEOUT).await
         }
         DeviceActionKind::Press {
             target,
@@ -516,7 +658,7 @@ pub(super) async fn execute_device_action(
                 args.push(hold_ms.to_string());
             }
             args.extend(flags);
-            run_checked_tool(&prog, &args, env, "press", DEVICE_ACTION_TIMEOUT).await
+            run_checked_tool(&prog, &args, env, cancel, "press", DEVICE_ACTION_TIMEOUT).await
         }
         DeviceActionKind::Type { target, text } => {
             let mut args = if let Some(t) = target {
@@ -525,7 +667,7 @@ pub(super) async fn execute_device_action(
                 vec!["type".to_owned(), text]
             };
             args.extend(flags);
-            run_checked_tool(&prog, &args, env, "type", DEVICE_ACTION_TIMEOUT).await
+            run_checked_tool(&prog, &args, env, cancel, "type", DEVICE_ACTION_TIMEOUT).await
         }
         DeviceActionKind::Swipe {
             from_x,
@@ -546,12 +688,20 @@ pub(super) async fn execute_device_action(
                 args.push(ms.to_string());
             }
             args.extend(flags);
-            run_checked_tool(&prog, &args, env, "swipe", DEVICE_ACTION_TIMEOUT).await
+            run_checked_tool(&prog, &args, env, cancel, "swipe", DEVICE_ACTION_TIMEOUT).await
         }
         DeviceActionKind::Tree => {
             let mut args = vec!["snapshot".to_owned(), "-i".to_owned()];
             args.extend(flags);
-            let (code, stdout, stderr) = run_tool(&prog, &args, env).await?;
+            let (code, stdout, total_bytes, stderr) = run_tool_with_timeout(
+                &prog,
+                &args,
+                env,
+                DEVICE_ACTION_TIMEOUT,
+                cancel,
+                Some(DEVICE_MAX_TREE_BYTES + 1),
+            )
+            .await?;
             if code != 0 {
                 let detail = tool_error_detail(&stdout, &stderr);
                 return Err(BackendError::new(
@@ -560,16 +710,21 @@ pub(super) async fn execute_device_action(
                 )
                 .with_reason("device_action_failed"));
             }
-            let capped = if stdout.len() > DEVICE_MAX_TREE_BYTES {
-                &stdout[..DEVICE_MAX_TREE_BYTES]
-            } else {
-                &stdout[..]
-            };
+            if total_bytes > DEVICE_MAX_TREE_BYTES as u64 {
+                return Err(BackendError::limit(
+                    LimitExceeded {
+                        name: "device_tree_bytes",
+                        limit: DEVICE_MAX_TREE_BYTES as u64,
+                        actual: total_bytes,
+                    },
+                    "device accessibility tree exceeds limit:",
+                ));
+            }
             Ok(DeviceActionResult {
                 ok: true,
                 png_base64: None,
-                bytes: Some(capped.len() as u64),
-                tree: Some(String::from_utf8_lossy(capped).into_owned()),
+                bytes: Some(stdout.len() as u64),
+                tree: Some(String::from_utf8_lossy(&stdout).into_owned()),
                 message: None,
             })
         }
@@ -584,7 +739,7 @@ pub(super) async fn execute_device_action(
                     install_path.display().to_string(),
                 ];
                 args.extend(flags);
-                run_checked_tool(&prog, &args, env, "install", DEVICE_ACTION_TIMEOUT).await
+                run_checked_tool(&prog, &args, env, cancel, "install", DEVICE_ACTION_TIMEOUT).await
             } else {
                 let (sim_prog, mut args) = simctl_program_and_prefix();
                 args.extend([
@@ -592,7 +747,15 @@ pub(super) async fn execute_device_action(
                     udid.to_owned(),
                     install_path.display().to_string(),
                 ]);
-                run_checked_tool(&sim_prog, &args, env, "install", DEVICE_ACTION_TIMEOUT).await
+                run_checked_tool(
+                    &sim_prog,
+                    &args,
+                    env,
+                    cancel,
+                    "install",
+                    DEVICE_ACTION_TIMEOUT,
+                )
+                .await
             }
         }
     }

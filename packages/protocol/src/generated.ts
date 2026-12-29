@@ -3968,6 +3968,8 @@ export type JobsListResult = {
   "slots"?: number;
   "paused"?: boolean;
   "batteryBlocked"?: (string | null);
+  "batteryStartFloor"?: (number | null);
+  "batteryStopFloor"?: (number | null);
   "updateReserved"?: boolean;
   "otherRunning"?: number;
   "otherQueued"?: number;
@@ -4047,6 +4049,8 @@ export type JobsActiveState = {
   "otherAppsRunning": number;
   "otherAppsQueued": number;
   "batteryBlocked"?: (string | null);
+  "batteryStartFloor"?: (number | null);
+  "batteryStopFloor"?: (number | null);
   "battery"?: JobBatteryState;
   "slotBlockedReason"?: (string | null);
   "updateReserved": boolean;

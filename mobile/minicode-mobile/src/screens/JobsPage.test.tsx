@@ -254,3 +254,81 @@ test('Jobs page navigates to JobDetail and back, grows running log, routes via p
     expect(opts?.env).not.toBe(OTHER_ENV);
   }
 });
+
+test('JobDetail shows notStarted/lost outcome reason and fileWarnings even with empty log', async () => {
+  const scheduler = createManualScheduler();
+  const base = createMockHost({ scenario: 'demo', scheduler });
+  const notStartedJob = makeJob({
+    id: 'job-refused-1',
+    seq: 4,
+    role: 'origin',
+    machineId: 'env-other-machine',
+    machineName: 'Second Mac',
+    title: 'Blocked upload',
+    status: 'ended',
+    outcome: { kind: 'notStarted', message: 'runner disk low: need 200 MB, free 50 MB' },
+  });
+
+  const state: JobsActiveState = {
+    slots: 2,
+    paused: false,
+    running: [],
+    queued: [],
+    recent: [notStartedJob],
+    otherAppsRunning: 0,
+    otherAppsQueued: 0,
+    battery: { kind: 'none' },
+    updateReserved: false,
+    acceptRemote: false,
+    remoteMachines: [],
+  };
+
+  const wrapped = Object.assign(Object.create(base) as HostDataSource, {
+    subscribe: ((topic, params, handlers, options) => {
+      if (topic === 'jobs.active') {
+        handlers.snapshot(state as never, '1');
+        return { close() {} };
+      }
+      if (topic === 'remoteAgents.active') {
+        handlers.snapshot({ children: [] } as never, '1');
+        return { close() {} };
+      }
+      return base.subscribe(topic, params, handlers, options);
+    }) as HostDataSource['subscribe'],
+    call: (async (method, params, options) => {
+      if (method === 'jobs.get') {
+        return {
+          job: notStartedJob,
+          filesDir: null,
+          fileWarnings: ['collect pattern matched no files: build/*.ipa'],
+        } as never;
+      }
+      if (method === 'jobs.log.read') {
+        return {
+          text: '',
+          droppedBefore: 0,
+          truncated: false,
+          totalBytes: 0,
+        } as never;
+      }
+      return base.call(method, params, options);
+    }) as HostDataSource['call'],
+  });
+
+  serveDemo(wrapped);
+  await render(<App />);
+  await settle(scheduler);
+
+  await act(async () => {
+    navigationRef.navigate('Jobs', { machine: MOCK_MACHINE });
+  });
+  await settle(scheduler);
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Blocked upload' }));
+  await act(async () => {
+    await Promise.resolve();
+  });
+
+  expect(screen.getByText('runner disk low: need 200 MB, free 50 MB')).toBeOnTheScreen();
+  expect(screen.getByText('collect pattern matched no files: build/*.ipa')).toBeOnTheScreen();
+});

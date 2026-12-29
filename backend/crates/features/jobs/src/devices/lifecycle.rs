@@ -9,8 +9,8 @@ use minicode_protocol::jobs::{DeviceCloseResult, DeviceRunnerCloseParams, Device
 use serde_json::json;
 
 use super::tool::{agent_device_close, simctl_shutdown};
-use super::{OriginDeviceBinding, PersistedDeviceLease, RunnerDeviceLease};
-use crate::policy::device_idle_timeout;
+use super::{BootOwnership, OriginDeviceBinding, PersistedDeviceLease, RunnerDeviceLease};
+use crate::policy::{DEVICE_ACTION_TIMEOUT, device_idle_timeout};
 use crate::service::JobsService;
 
 impl JobsService {
@@ -34,6 +34,7 @@ impl JobsService {
     pub(super) fn persist_device_lease(
         &self,
         lease: &RunnerDeviceLease,
+        boot_state: BootOwnership,
     ) -> Result<(), BackendError> {
         let Some(path) = self.persisted_device_path() else {
             return Ok(());
@@ -45,6 +46,7 @@ impl JobsService {
             runtime: lease.runtime.clone(),
             agent_session: lease.agent_session.clone(),
             booted_by_us: lease.booted_by_us,
+            boot_state: Some(boot_state),
         };
         let bytes = serde_json::to_vec(&persisted).map_err(|error| {
             BackendError::new(
@@ -90,10 +92,12 @@ impl JobsService {
         if !path.exists() {
             return;
         }
+        let Ok(guard) = std::sync::Arc::clone(&self.devices.runner_lock).try_lock_owned() else {
+            return;
+        };
         let service = self.clone();
-        let lock = std::sync::Arc::clone(&self.devices.runner_lock);
         tokio::spawn(async move {
-            let _guard = lock.lock().await;
+            let _guard = guard;
             service.recover_devices_on_boot_locked().await;
         });
     }
@@ -106,33 +110,47 @@ impl JobsService {
             return;
         };
         let env = self.device_tool_env().await;
+        let mut keep_record = false;
         if let Ok(persisted) = serde_json::from_slice::<PersistedDeviceLease>(&raw) {
             agent_device_close(&persisted.udid, &persisted.agent_session, &env).await;
-            if persisted.booted_by_us {
-                let _ = simctl_shutdown(&persisted.udid, &env).await;
+            if persisted.should_shut_down()
+                && let Err(error) = simctl_shutdown(&persisted.udid, &env).await
+            {
+                tracing::warn!(
+                    udid = %persisted.udid,
+                    %error,
+                    "boot recovery simulator shutdown failed; keeping lease record for next restart"
+                );
+                keep_record = true;
             }
         }
-        let _ = fs::remove_file(&path);
+        if !keep_record {
+            let _ = fs::remove_file(&path);
+        }
     }
 
     pub(super) async fn release_runner_lease(
         &self,
         lease: RunnerDeviceLease,
     ) -> Result<DeviceCloseResult, BackendError> {
+        lease.cancel.cancel();
+        let _ = tokio::time::timeout(DEVICE_ACTION_TIMEOUT, lease.action_lock.lock()).await;
         let env = self.device_tool_env().await;
         agent_device_close(&lease.udid, &lease.agent_session, &env).await;
-        let (shut_down, message) = if lease.booted_by_us {
+        let (shut_down, message, keep_record) = if lease.booted_by_us {
             match simctl_shutdown(&lease.udid, &env).await {
-                Ok(()) => (true, None),
+                Ok(()) => (true, None, false),
                 Err(error) => {
                     tracing::warn!(udid = %lease.udid, %error, "simulator shutdown failed");
-                    (false, Some(error))
+                    (false, Some(error), true)
                 }
             }
         } else {
-            (false, None)
+            (false, None, false)
         };
-        self.remove_persisted_device_lease();
+        if !keep_record {
+            self.remove_persisted_device_lease();
+        }
         Ok(DeviceCloseResult {
             closed: true,
             shut_down,

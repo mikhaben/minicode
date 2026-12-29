@@ -88,6 +88,7 @@ impl MachinesPage {
         self.description = None;
         self.status = None;
         self.jobs_state = None;
+        self.battery_loaded_for = None;
         self.remote_agents_status = None;
         self.remote_agents_load = None;
         self.stats = None;

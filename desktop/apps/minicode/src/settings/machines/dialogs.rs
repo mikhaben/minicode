@@ -136,6 +136,8 @@ impl MachinesPage {
             self.rename(cx);
         } else if self.adding == Some(AddKind::Link) && *field == self.link {
             self.check_link(cx);
+        } else if *field == self.battery_start || *field == self.battery_stop {
+            self.save_battery_floors(cx);
         } else if self.adding == Some(AddKind::Ssh)
             && self.setup_job.is_none()
             && [&self.target, &self.name, &self.port].contains(&field)
