@@ -540,7 +540,14 @@ impl SessionCore {
             return;
         };
         if self.agents.is_some() {
-            unknown.retain(|d| !reports::report(&state.value, d));
+            unknown.retain(|d| {
+                state
+                    .value
+                    .session
+                    .uncertain_queue_ids
+                    .contains(&d.queue_id)
+                    && !reports::report(&state.value, d)
+            });
             if unknown.is_empty() {
                 return;
             }

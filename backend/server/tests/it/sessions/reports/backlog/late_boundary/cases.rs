@@ -288,6 +288,59 @@ async fn passive_report_missing_boundary_returns_without_waking_or_looping() {
 }
 
 #[tokio::test]
+async fn a_downgrade_after_an_uncertain_passive_steer_cannot_requeue_its_body() {
+    let mut script = safe_ready();
+    script.extend([
+        submit(),
+        ScriptStep::SafeInputLifecycle {
+            first: "completed".into(),
+            gate: None,
+            then: None,
+        },
+        ScriptStep::Emit(HarnessSignal::InputCapability { supported: false }),
+        completed(),
+        submit(),
+        completed(),
+    ]);
+    let engine = engine_with(
+        Fixture::with_agents().await,
+        Handoff::SafeInput.harness().then(script),
+        vec![codex(vec![submit(), delta("Child running")])],
+    )
+    .await;
+    let parent = engine.create("parent").await;
+    let child = child_on(&engine, &parent, "codex:test").await;
+    engine.send(&parent, "first", "Coordinate").await.unwrap();
+    engine.until(&parent, "running", |s| s.session.busy).await;
+    engine
+        .send(&child, "nudge", "User nudged child")
+        .await
+        .unwrap();
+    let idle = engine
+        .until(&parent, "settled after downgrade", |s| !s.session.busy)
+        .await;
+    assert!(idle.session.queued_messages.is_empty());
+    assert_eq!(idle.session.queue_pause, None);
+    let states=engine.fixture.rows("SELECT state FROM agent_batches WHERE kind='notice' AND policy='passive' ORDER BY state").await;
+    assert_eq!(
+        states,
+        vec![vec![Some("pending".into())], vec![Some("uncertain".into())]]
+    );
+    engine.send(&parent, "second", "Next").await.unwrap();
+    let calls = engine
+        .calls_until("independent turn", |calls| submits(calls).len() == 2)
+        .await;
+    let input = &submits(&calls)[1].text;
+    assert!(input.contains("minicode-cli sessions read"), "{input}");
+    assert!(
+        !input.contains("It started a turn of the user's there."),
+        "{input}"
+    );
+    assert_eq!(safe_input_calls(&calls, 0), 1);
+    engine.stop().await;
+}
+
+#[tokio::test]
 async fn explicit_stop_preserved_when_safe_input_hits_boundary_closed() {
     let settle_stop = Gate::default();
     let mut parent_script = safe_ready();
