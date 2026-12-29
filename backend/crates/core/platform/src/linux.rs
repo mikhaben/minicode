@@ -127,7 +127,10 @@ pub(crate) fn walk(root: u32, pgid: u32, seen: &[Proc], bare: &[u32]) -> io::Res
         .copied()
         .filter(|pid| *pid > 1 && *pid != root)
         .collect();
-    let (mut procs, mut unread) = snapshot()?;
+    let Snapshot {
+        mut procs,
+        mut unread,
+    } = snapshot()?;
     procs.retain(|proc| !bare.contains(&proc.pid));
     unread.retain(|(pid, _)| !bare.contains(pid));
     let mut listed: HashSet<u32> = procs
@@ -206,7 +209,7 @@ fn members(
 }
 
 pub(crate) fn group_members(pgid: u32) -> io::Result<Vec<u32>> {
-    let (procs, _) = snapshot()?;
+    let Snapshot { procs, .. } = snapshot()?;
     Ok(procs
         .into_iter()
         .filter(|proc| proc.pgid == pgid)
@@ -274,7 +277,12 @@ pub(crate) fn reap_adopted(program: Option<u32>) -> io::Result<bool> {
     }
 }
 
-fn snapshot() -> io::Result<(Vec<Proc>, Vec<(u32, io::Error)>)> {
+struct Snapshot {
+    procs: Vec<Proc>,
+    unread: Vec<(u32, io::Error)>,
+}
+
+fn snapshot() -> io::Result<Snapshot> {
     let mut procs = Vec::new();
     let mut unread = Vec::new();
     for entry in std::fs::read_dir("/proc")? {
@@ -292,7 +300,7 @@ fn snapshot() -> io::Result<(Vec<Proc>, Vec<(u32, io::Error)>)> {
             Err(error) => unread.push((pid, error)),
         }
     }
-    Ok((procs, unread))
+    Ok(Snapshot { procs, unread })
 }
 
 pub(crate) fn read_proc(pid: u32) -> io::Result<Option<Proc>> {
