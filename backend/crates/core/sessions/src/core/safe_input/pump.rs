@@ -387,6 +387,9 @@ impl SessionCore {
                 ) || (d.phase == Phase::Uncertain
                     && matches!(lifecycle, "started" | "declined")))
         }) else {
+            if lifecycle == "started" {
+                self.late_report(session_id, process, id).await;
+            }
             return;
         };
         match lifecycle {
@@ -536,6 +539,12 @@ impl SessionCore {
         let Some(state) = self.state.sessions.get_mut(session_id) else {
             return;
         };
+        if self.agents.is_some() {
+            unknown.retain(|d| !reports::report(&state.value, d));
+            if unknown.is_empty() {
+                return;
+            }
+        }
         let was_paused = state.value.session.queue_status == Some(QueueStatus::Paused);
         let changed = notice(&mut state.value, &unknown);
         let marker = self

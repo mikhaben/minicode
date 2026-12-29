@@ -44,6 +44,74 @@ struct QueuedMatch {
 }
 
 impl AgentStore<'_> {
+    pub(crate) fn uncertain_report(
+        &mut self,
+        recipient: &str,
+        message: &AgentMessage,
+    ) -> rusqlite::Result<bool> {
+        let Some(id) = message.delivery_id.as_deref() else {
+            return Ok(false);
+        };
+        let Some((route, target)) = self
+            .conn
+            .prepare_cached(
+                "SELECT route,target_id FROM agent_batches WHERE delivery_id=?1 AND watcher_id=?2
+             AND state IN ('claimed','accepted','uncertain','pending') AND kind != 'assignment'",
+            )?
+            .query_row(params![id, recipient], |row| {
+                Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+            })
+            .optional()?
+        else {
+            return Ok(false);
+        };
+        let authorized = match Route::parse(&route) {
+            Route::Linked => self.attached_pair(recipient, &target)?,
+            Route::Team => self.same_active_team(recipient, &target)?.is_some(),
+            Route::Watch => self.can_deliver(recipient, &target)?,
+            Route::Native => recipient == target,
+            Route::Deleted => self
+                .conn
+                .prepare_cached(
+                    "SELECT 1 FROM agent_subject_history WHERE watcher_id=?1 AND subject_id=?2",
+                )?
+                .exists(params![recipient, target])?,
+        };
+        if !authorized || !self.report_still_deliverable(recipient, message)? {
+            return Ok(false);
+        }
+        self.set_one(id, BatchState::Uncertain)?;
+        let pointer = format!("uncertain:{id}");
+        let quote = minicode_platform::service::shell_quote;
+        let notice = AgentMessage {
+            version: 1,
+            kind: AgentMessageKind::Notice,
+            from: recipient.to_owned(),
+            to: recipient.to_owned(),
+            delivery_id: Some(pointer.clone()),
+            policy: Some(DeliveryPolicy::Passive),
+            body: format!(
+                "Delivery of a report from {} is uncertain. Check it before acting with\nminicode-cli sessions read --sessionId {} --deliveryId {} --offset 0",
+                message.from,
+                quote(recipient),
+                quote(id)
+            ),
+            ..AgentMessage::default()
+        };
+        self.insert(ReportBatch {
+            delivery_id: &pointer,
+            watcher: recipient,
+            target: recipient,
+            anchor: None,
+            kind: BatchKind::Notice,
+            messages: &[notice],
+            state: BatchState::Pending,
+            wake: false,
+            route: Route::Native,
+        })?;
+        Ok(true)
+    }
+
     pub(super) fn recipient_snapshot(
         &self,
         session_id: &str,

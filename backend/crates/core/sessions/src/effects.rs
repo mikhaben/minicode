@@ -300,7 +300,16 @@ pub(crate) async fn persist_and(
     let keeps_guard = crate::store::keeps_unknown_reset_auto_guard(&value);
     let unknown_reset_auto_guard = state.unknown_reset_auto_guard && keeps_guard;
     let (changed, event, agents) = (changed.clone(), event.clone(), agents.clone());
-    let (saved, stored, after, notices) = SessionStore::write(store, move |tx| {
+    let (saved, stored, after, notices, moved) = SessionStore::write(store, move |tx| {
+        let mut changed = changed;
+        let mut moved = false;
+        if value.status != SessionStatus::Running
+            && let Some(ledger) = agents.as_deref()
+        {
+            let reports = crate::core::safe_input::move_reports(tx, &mut value, ledger, now)?;
+            moved = reports.fields;
+            changed.merge(reports);
+        }
         let stored = SessionStore::save_delivered(
             tx,
             &value,
@@ -341,9 +350,12 @@ pub(crate) async fn persist_and(
             }
             _ => Vec::new(),
         };
-        Ok((value, stored, after, notices))
+        Ok((value, stored, after, notices, moved))
     })
     .await?;
+    if moved {
+        state.value.session = saved.session.clone();
+    }
     state.value.revision = saved.revision;
     state.value.updated_at = saved.updated_at;
     state.saved = saved;

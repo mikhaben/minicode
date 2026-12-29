@@ -25,6 +25,8 @@ use crate::ports::ActionFact;
 use crate::store::SessionStore;
 
 mod pump;
+mod reports;
+pub(crate) use reports::move_reports;
 
 pub(super) fn can_steer(
     state: &crate::decide::CoreState,
@@ -154,6 +156,8 @@ pub(crate) fn recover(
     tx: &rusqlite::Transaction<'_>,
     id: &str,
     value: &mut HostSession,
+    ledger: Option<&dyn crate::ports::AgentLedger>,
+    now: i64,
 ) -> Result<ChangedBlocks, SessionError> {
     let mut deliveries = SessionStore::queued_deliveries(tx, id)?;
     let mut unknown = false;
@@ -170,18 +174,25 @@ pub(crate) fn recover(
     });
     SessionStore::set_queued_deliveries(tx, id, &deliveries)?;
     let marked = mark_uncertain(value, &deliveries);
+    let mut moved = ChangedBlocks::default();
+    if let Some(ledger) = ledger {
+        moved = move_reports(tx, value, ledger, now)?;
+        deliveries.retain(|d| value.session.uncertain_queue_ids.contains(&d.queue_id));
+        unknown &= !deliveries.is_empty();
+    }
     unknown |= !deliveries.is_empty()
         && !value.session.blocks.iter().any(
             |block| matches!(&**block, Block::System(system) if is_uncertain_notice(&system.text)),
         );
-    Ok(if unknown {
+    moved.merge(if unknown {
         notice(value, &deliveries)
     } else {
         ChangedBlocks {
             ids: Vec::new(),
             fields: marked,
         }
-    })
+    });
+    Ok(moved)
 }
 
 fn queued_user_steer(session: &Session, delivery: &Delivery) -> Option<ActionFact> {
@@ -922,7 +933,7 @@ mod tests {
             )
             .unwrap();
             SessionStore::set_queued_deliveries(&tx, "safe", &[delivery(phase)]).unwrap();
-            recover(&tx, "safe", &mut value).unwrap();
+            recover(&tx, "safe", &mut value, None, 0).unwrap();
             let pending = SessionStore::queued_deliveries(&tx, "safe").unwrap();
             let unwritten = matches!(phase, Phase::Waiting | Phase::Preparing);
             assert_eq!(pending.is_empty(), unwritten);
@@ -941,7 +952,7 @@ mod tests {
                 }
             }
             let blocks = value.session.blocks.len();
-            recover(&tx, "safe", &mut value).unwrap();
+            recover(&tx, "safe", &mut value, None, 0).unwrap();
             assert_eq!(
                 value.session.blocks.len(),
                 blocks,

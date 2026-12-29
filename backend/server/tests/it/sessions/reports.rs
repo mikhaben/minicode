@@ -31,6 +31,7 @@ mod queued;
 mod scale;
 mod stops;
 mod team_revocation;
+mod uncertain;
 mod wakes;
 
 fn codex(script: Vec<ScriptStep>) -> ScriptedHarness {
