@@ -295,6 +295,12 @@ impl AgentService {
             }
         }
         let result = async {
+            const BEFORE_STOP: &str = "agents.stop_before_shutdown";
+            if waiting.is_some() && minicode_kernel::testing::pause_armed(BEFORE_STOP) {
+                let _ =
+                    tokio::task::spawn_blocking(|| minicode_kernel::testing::pause(BEFORE_STOP))
+                        .await;
+            }
             let mut result = if archive {
                 self.archive(grant, input, true).await?
             } else {

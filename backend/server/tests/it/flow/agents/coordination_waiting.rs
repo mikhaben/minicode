@@ -1,6 +1,93 @@
 use super::*;
 
 #[tokio::test(flavor = "multi_thread")]
+async fn pause_stop_claims_references_bound_during_shutdown_in_the_drop_reply() {
+    let flow = Flow::with_fake(
+        Fake::claude(&[
+            "agents/parent-reports.jsonl",
+            "agents/steer-child-claude.jsonl",
+            "agents/steer-child-claude.jsonl",
+        ])
+        .with_catalog("claude/22-catalog.jsonl"),
+        &[(
+            "MINICODE_TEST_PAUSE",
+            "agents.parent_turn,agents.stop_before_shutdown",
+        )],
+    );
+    let client = flow.daemon.connect().await;
+    let project = flow.open_project(&client).await;
+    let parent = create(&client, "parent", &project).await;
+    send(&client, "begin", &parent, "Coordinate").await.unwrap();
+    reached(&flow, "agents.parent_turn");
+    let captain = flow.fake.starts()[0].env.clone();
+    let mut ids = Vec::new();
+    for request in ["a", "b"] {
+        let started = cli_ok(
+            &flow,
+            &captain,
+            "sessions.start",
+            json!({"prompt":"Work"}),
+            Some(request),
+        )
+        .await;
+        let id = started["sessionId"].as_str().unwrap();
+        Follower::new(&client, id)
+            .await
+            .until("older task running", |v| {
+                super::super::texts(v, "assistant") == ["Working"]
+            })
+            .await;
+        ids.push(id.to_owned());
+    }
+    let (a, b) = (&ids[0], &ids[1]);
+    let held = cli_ok(
+        &flow,
+        &captain,
+        "sessions.send",
+        json!({"to":b,"mode":"queue","after":[a],"prompt":"Follow up"}),
+        Some("waiting"),
+    )
+    .await;
+    let stop = json!({"sessionId":b});
+    let add = async {
+        let path = flow
+            .daemon
+            .sandbox()
+            .root()
+            .join("pause/agents.stop_before_shutdown.reached");
+        tokio::task::spawn_blocking(move || wait_for_file(&path))
+            .await
+            .unwrap();
+        let dependent = cli_ok(
+            &flow,
+            &captain,
+            "sessions.start",
+            json!({"after":[b],"prompt":"Deliver"}),
+            Some("late"),
+        )
+        .await;
+        release(&flow, "agents.stop_before_shutdown");
+        dependent
+    };
+    let (result, dependent) = tokio::join!(
+        cli_ok(&flow, &captain, "sessions.stop", stop.clone(), Some("stop")),
+        add
+    );
+    assert_eq!(result["dropped"], json!([held["deliveryId"]]));
+    assert_eq!(
+        result["blocked"],
+        json!([{"sessionId":dependent["sessionId"],"deliveryId":dependent["deliveryId"],"prerequisite":b}])
+    );
+    assert_eq!(
+        cli_ok(&flow, &captain, "sessions.stop", stop.clone(), Some("stop")).await,
+        result
+    );
+    let later = cli_ok(&flow, &captain, "sessions.stop", stop, Some("later")).await;
+    assert!(later.get("blocked").is_none());
+    release(&flow, "agents.parent_turn");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn release_keeps_the_waiting_delivery_and_rejects_an_oversized_combination() {
     let flow = Flow::with_fake(
         Fake::claude(&[
