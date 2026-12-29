@@ -19,6 +19,9 @@ use tokio::sync::{Notify, watch};
 use super::{Engine, Fixture, Wiring, completed, run, submits};
 use crate::flow::idle;
 
+#[path = "usage_limit_expiry.rs"]
+mod expiry;
+
 const CONTINUE: &str = "Continue from where you left off.";
 const START: i64 = 1_800_000_000_000;
 const RESETS: i64 = START + 600_000;
