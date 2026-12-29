@@ -2,6 +2,7 @@ use super::*;
 use minicode_protocol::sessions::{AutomationSender, Coordination, DeliveryPolicy, QueuedMessage};
 use minicode_transcript::continuation::CONTINUE_PROMPT;
 
+mod late_boundary;
 mod refusals;
 
 #[derive(Clone, Copy, PartialEq, Eq)]

@@ -29,6 +29,7 @@ pub type SteerOutcome = Admission;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum InputWrite {
     Written,
+    BoundaryClosed,
     Refused { reason: String },
     Unknown { reason: String },
 }
