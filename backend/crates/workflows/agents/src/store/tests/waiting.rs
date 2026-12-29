@@ -152,6 +152,27 @@ fn failure_and_stop_latch_even_if_a_later_attempt_succeeds() {
 }
 
 #[test]
+fn stale_stop_reservation_cannot_consume_a_later_blocker() {
+    let conn = family();
+    let mut store = AgentStore::new(&conn);
+    admitted(&mut store, "a", "first", &[]);
+    admitted(&mut store, "b", "dependent", &["a"]);
+    let signature = crate::receipts::signature(
+        minicode_protocol::AppId::MINICODE,
+        "sessions.stop",
+        json!({"sessionId":"a"}).as_object().unwrap(),
+    );
+    conn.execute(
+        "INSERT INTO agent_receipts(session_id,request_id,signature) VALUES('parent','old',?1)",
+        [signature],
+    )
+    .unwrap();
+    store.reconcile_boot().unwrap();
+    finish(&mut store, "a", "first", "owner-stop", 1);
+    assert_eq!(pending(&store, "parent"), ["blocked:dependent"]);
+}
+
+#[test]
 fn only_a_stop_that_can_return_the_blocker_suppresses_its_wake() {
     for (command, returned) in [
         ("sessions.stop", true),

@@ -1,5 +1,31 @@
 use super::*;
 
+#[tokio::test(flavor = "multi_thread")]
+async fn pause_stop_tree_returns_blockers_before_the_worker_finishes_stopping() {
+    let (flow, _, captain, id) = running_child().await;
+    let waiting = cli_ok(
+        &flow,
+        &captain,
+        "sessions.start",
+        json!({"prompt":"Check","after":[id]}),
+        Some("waiting"),
+    )
+    .await;
+    let stop = json!({"sessionId":id,"agents":true});
+    let result = cli_ok(&flow, &captain, "sessions.stop", stop.clone(), Some("stop")).await;
+    reached(&flow, "agents.finish_stop");
+    assert_eq!(
+        result["blocked"],
+        json!([{"sessionId":waiting["sessionId"],"deliveryId":waiting["deliveryId"],"prerequisite":id}])
+    );
+    assert_eq!(
+        cli_ok(&flow, &captain, "sessions.stop", stop, Some("stop")).await,
+        result
+    );
+    release(&flow, "agents.finish_stop");
+    release(&flow, "agents.parent_turn");
+}
+
 async fn running_child() -> (Flow, String, BTreeMap<String, String>, String) {
     let flow = Flow::with_fake(
         Fake::claude(&["agents/parent-reports.jsonl", "agents/delayed-cancel.jsonl"])
