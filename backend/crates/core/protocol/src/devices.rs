@@ -226,6 +226,12 @@ pub enum DeviceActionKind {
         )]
         app_bundle_id: Option<String>,
     },
+    Launch {
+        #[serde(rename = "appBundleId")]
+        app_bundle_id: String,
+        #[serde(default)]
+        relaunch: bool,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
@@ -264,6 +270,8 @@ pub struct DeviceCloseParams {
 pub struct DeviceCloseResult {
     pub closed: bool,
     pub shut_down: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub message: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]

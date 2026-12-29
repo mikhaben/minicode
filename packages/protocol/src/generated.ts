@@ -4130,6 +4130,10 @@ export type DeviceActionKind = ({
   "jobId": string;
   "path": string;
   "appBundleId"?: (string | null);
+} | {
+  "kind": "launch";
+  "appBundleId": string;
+  "relaunch"?: boolean;
 });
 
 export type DeviceActionParams = {
@@ -4154,6 +4158,7 @@ export type DeviceCloseParams = {
 export type DeviceCloseResult = {
   "closed": boolean;
   "shutDown": boolean;
+  "message"?: (string | null);
 };
 
 export type DeviceActiveParams = {

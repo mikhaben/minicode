@@ -1,20 +1,20 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::time::Duration;
 
 use gpui::{
-    AnyElement, Context, FontWeight, IntoElement, ObjectFit, RenderImage, SharedString, Task, div,
-    prelude::*, px,
+    AnyElement, App, Context, FontWeight, IntoElement, ObjectFit, RenderImage, SharedString, Task,
+    div, prelude::*, px,
 };
 use minicode_connection::minicode_protocol::jobs::{
     DeviceActionKind, DeviceActionParams, DeviceActiveParams, DeviceCloseParams, DeviceLeaseInfo,
-    DevicesAction, DevicesActive, DevicesClose, Job, JobRole,
+    DevicesAction, DevicesActive, DevicesClose, Job,
 };
 use minicode_theme::RADIUS_DESKTOP;
 use minicode_ui::badge::{Badge, BadgeTone};
 use minicode_ui::controls::section_label;
 use minicode_ui::icon::{HugeIcon, Icon};
-use minicode_ui::photos::{decoded_img, rgba_to_render_image};
+use minicode_ui::photos::{decoded_img, release_unused_image, rgba_to_render_image};
 use minicode_ui::type_scale::{PX_12, TypeScaled};
 use minicode_ui::{Button, theme};
 
@@ -22,6 +22,8 @@ use super::view::JobsView;
 use crate::machine::Machine;
 
 pub const DEVICE_SCREENSHOT_REFRESH_INTERVAL: Duration = Duration::from_secs(2);
+const PREVIEW_MAX_WIDTH_PX: u32 = 360;
+const PREVIEW_MAX_HEIGHT_PX: u32 = 640;
 
 #[derive(Clone)]
 pub struct DeviceShot {
@@ -32,6 +34,7 @@ pub struct DeviceShot {
 pub struct DevicePreview {
     active: Vec<DeviceLeaseInfo>,
     screenshots: HashMap<String, DeviceShot>,
+    shot_errors: HashMap<String, String>,
     visible: bool,
     in_flight: bool,
     error: Option<String>,
@@ -44,6 +47,7 @@ impl Default for DevicePreview {
         Self {
             active: Vec::new(),
             screenshots: HashMap::new(),
+            shot_errors: HashMap::new(),
             visible: true,
             in_flight: false,
             error: None,
@@ -58,10 +62,47 @@ pub fn decode_png_screenshot(png_base64: &str) -> Result<Arc<RenderImage>, Strin
         .ok_or_else(|| "invalid screenshot base64".to_owned())?;
     let decoded = image::load_from_memory_with_format(&bytes, image::ImageFormat::Png)
         .map_err(|error| format!("cannot decode PNG screenshot: {error}"))?;
-    Ok(rgba_to_render_image(decoded.to_rgba8()))
+    let resized = decoded.thumbnail(PREVIEW_MAX_WIDTH_PX, PREVIEW_MAX_HEIGHT_PX);
+    Ok(rgba_to_render_image(resized.to_rgba8()))
 }
 
 impl DevicePreview {
+    pub fn error(&self) -> Option<&str> {
+        self.error.as_deref()
+    }
+
+    pub fn release_all_images(&mut self, cx: &mut App) {
+        for (_, shot) in self.screenshots.drain() {
+            release_unused_image(shot.image, cx);
+        }
+    }
+
+    fn replace_screenshot(&mut self, handle: String, shot: DeviceShot, cx: &mut App) {
+        if let Some(previous) = self.screenshots.insert(handle, shot) {
+            release_unused_image(previous.image, cx);
+        }
+    }
+
+    fn remove_screenshot(&mut self, handle: &str, cx: &mut App) {
+        if let Some(removed) = self.screenshots.remove(handle) {
+            release_unused_image(removed.image, cx);
+        }
+        self.shot_errors.remove(handle);
+    }
+
+    fn retain_screenshots(&mut self, valid: &HashSet<&str>, cx: &mut App) {
+        let stale: Vec<String> = self
+            .screenshots
+            .keys()
+            .filter(|h| !valid.contains(h.as_str()))
+            .cloned()
+            .collect();
+        for handle in stale {
+            self.remove_screenshot(&handle, cx);
+        }
+        self.shot_errors.retain(|h, _| valid.contains(h.as_str()));
+    }
+
     pub fn start(&mut self, machine: Machine, cx: &mut Context<JobsView>) {
         if !self.visible {
             self.poll_task = None;
@@ -95,11 +136,9 @@ impl DevicePreview {
                 let handles_to_capture: Vec<String> =
                     match view.update(cx, |view, cx| match active_res {
                         Ok(res) => {
-                            let valid: std::collections::HashSet<&str> =
+                            let valid: HashSet<&str> =
                                 res.devices.iter().map(|d| d.handle.as_str()).collect();
-                            view.device_preview
-                                .screenshots
-                                .retain(|h, _| valid.contains(h.as_str()));
+                            view.device_preview.retain_screenshots(&valid, cx);
                             let handles: Vec<String> =
                                 res.devices.iter().map(|d| d.handle.clone()).collect();
                             view.device_preview.active = res.devices;
@@ -141,34 +180,68 @@ impl DevicePreview {
                         Ok(fut) => fut.await,
                         Err(_) => return,
                     };
-                    if let Ok(res) = shot_res
-                        && let Some(b64) = res.png_base64
-                    {
-                        let byte_count = res.bytes.unwrap_or(0);
-                        let decoded = cx
-                            .background_executor()
-                            .spawn(async move { decode_png_screenshot(&b64) })
-                            .await;
-                        if view
-                            .update(cx, |view, cx| {
-                                if !view.device_preview.visible {
+                    match shot_res {
+                        Ok(res) => {
+                            if let Some(b64) = res.png_base64 {
+                                let byte_count = res.bytes.unwrap_or(0);
+                                let decoded = cx
+                                    .background_executor()
+                                    .spawn(async move { decode_png_screenshot(&b64) })
+                                    .await;
+                                if view
+                                    .update(cx, |view, cx| match decoded {
+                                        Ok(image) => {
+                                            if !view.device_preview.visible {
+                                                release_unused_image(image, cx);
+                                                return;
+                                            }
+                                            view.device_preview.shot_errors.remove(&handle);
+                                            view.device_preview.replace_screenshot(
+                                                handle.clone(),
+                                                DeviceShot {
+                                                    image,
+                                                    bytes: byte_count,
+                                                },
+                                                cx,
+                                            );
+                                            cx.notify();
+                                        }
+                                        Err(error) => {
+                                            view.device_preview
+                                                .shot_errors
+                                                .insert(handle.clone(), error);
+                                            cx.notify();
+                                        }
+                                    })
+                                    .is_err()
+                                {
                                     return;
                                 }
-                                if let Ok(image) = decoded {
-                                    view.device_preview.screenshots.insert(
+                            } else if view
+                                .update(cx, |view, cx| {
+                                    view.device_preview.shot_errors.insert(
                                         handle.clone(),
-                                        DeviceShot {
-                                            image,
-                                            bytes: byte_count,
-                                        },
+                                        "Simulator returned no screenshot data.".to_owned(),
                                     );
-                                    view.device_preview.error = None;
                                     cx.notify();
-                                }
-                            })
-                            .is_err()
-                        {
-                            return;
+                                })
+                                .is_err()
+                            {
+                                return;
+                            }
+                        }
+                        Err(error) => {
+                            if view
+                                .update(cx, |view, cx| {
+                                    view.device_preview
+                                        .shot_errors
+                                        .insert(handle.clone(), error.to_string());
+                                    cx.notify();
+                                })
+                                .is_err()
+                            {
+                                return;
+                            }
                         }
                     }
                 }
@@ -219,13 +292,18 @@ impl DevicePreview {
             let result = req.await;
             let _ = view.update(cx, |view, cx| {
                 match result {
-                    Ok(_) => {
+                    Ok(res) => {
                         view.device_preview.active.retain(|d| d.handle != handle);
-                        view.device_preview.screenshots.remove(&handle);
+                        view.device_preview.remove_screenshot(&handle, cx);
                         view.device_preview.error = None;
+                        view.error = res.message;
                     }
                     Err(error) => {
-                        view.device_preview.error = Some(error.to_string());
+                        let msg = error.to_string();
+                        view.device_preview
+                            .shot_errors
+                            .insert(handle.clone(), msg.clone());
+                        view.error = Some(msg);
                     }
                 }
                 cx.notify();
@@ -240,34 +318,37 @@ impl DevicePreview {
     }
 
     pub fn device_for_job(&self, job: &Job) -> Option<&DeviceLeaseInfo> {
-        if let Some(sid) = job.session_id.as_deref()
-            && let Some(found) = self.active.iter().find(|lease| lease.session_id == sid)
-        {
-            return Some(found);
-        }
-        let target_env = if job.role == JobRole::Origin {
-            job.machine_id.as_deref()
-        } else {
-            None
-        };
-        self.device_for_machine(target_env)
+        let sid = job.session_id.as_deref()?;
+        self.active.iter().find(|lease| lease.session_id == sid)
     }
 
     #[cfg(test)]
-    pub(crate) fn set_test_device(&mut self, lease: DeviceLeaseInfo, png_base64: Option<&str>) {
+    pub(crate) fn set_test_device(
+        &mut self,
+        lease: DeviceLeaseInfo,
+        png_base64: Option<&str>,
+        cx: &mut App,
+    ) {
         if let Some(b64) = png_base64
             && let Ok(image) = decode_png_screenshot(b64)
         {
-            self.screenshots.insert(
+            self.replace_screenshot(
                 lease.handle.clone(),
                 DeviceShot {
                     image,
                     bytes: b64.len() as u64,
                 },
+                cx,
             );
         }
         self.active.retain(|d| d.handle != lease.handle);
         self.active.push(lease);
+    }
+
+    #[cfg(test)]
+    pub(crate) fn set_test_shot_error(&mut self, handle: &str, message: &str) {
+        self.shot_errors
+            .insert(handle.to_owned(), message.to_owned());
     }
 }
 
@@ -281,6 +362,7 @@ impl JobsView {
         let look = *theme(cx);
         let close_handle = lease.handle.clone();
         let shot = self.device_preview.screenshots.get(&lease.handle);
+        let shot_error = self.device_preview.shot_errors.get(&lease.handle);
         Some(
             div()
                 .id(SharedString::from(format!(
@@ -316,8 +398,16 @@ impl JobsView {
                         )
                         .child(
                             div()
-                                .text_color(look.text_tertiary)
-                                .child(format!("Session {}", lease.session_id)),
+                                .text_color(if shot_error.is_some() {
+                                    look.failed
+                                } else {
+                                    look.text_tertiary
+                                })
+                                .child(
+                                    shot_error
+                                        .cloned()
+                                        .unwrap_or_else(|| format!("Session {}", lease.session_id)),
+                                ),
                         ),
                 )
                 .child(
@@ -345,6 +435,7 @@ impl JobsView {
         let look = *theme(cx);
         let close_handle = lease.handle.clone();
         let shot = self.device_preview.screenshots.get(&lease.handle);
+        let shot_error = self.device_preview.shot_errors.get(&lease.handle);
         let machine_name = lease
             .machine_name
             .clone()
@@ -370,6 +461,8 @@ impl JobsView {
                                 .flex()
                                 .flex_col()
                                 .gap(px(6.))
+                                .min_w_0()
+                                .flex_1()
                                 .child(
                                     div()
                                         .flex()
@@ -399,6 +492,16 @@ impl JobsView {
                                         .text_color(look.text_tertiary)
                                         .child(format!("Held by session {}", lease.session_id)),
                                 )
+                                .children(shot_error.map(|err| {
+                                    div()
+                                        .id(SharedString::from(format!(
+                                            "jobs-device-error-{}",
+                                            lease.handle
+                                        )))
+                                        .text_step(PX_12)
+                                        .text_color(look.failed)
+                                        .child(err.clone())
+                                }))
                                 .child(
                                     Button::secondary(
                                         SharedString::from(format!(
@@ -439,6 +542,13 @@ impl JobsView {
                                         .max_h(px(320.))
                                         .object_fit(ObjectFit::Contain)
                                         .into_any_element()
+                                } else if let Some(err) = shot_error {
+                                    div()
+                                        .p_2()
+                                        .text_step(PX_12)
+                                        .text_color(look.failed)
+                                        .child(err.clone())
+                                        .into_any_element()
                                 } else {
                                     div()
                                         .text_step(PX_12)
@@ -463,7 +573,10 @@ mod tests {
         DeviceLeaseInfo, Job, JobBatteryState, JobRole, JobStatus, JobsActiveState,
     };
 
-    use super::{DEVICE_SCREENSHOT_REFRESH_INTERVAL, decode_png_screenshot};
+    use super::{
+        DEVICE_SCREENSHOT_REFRESH_INTERVAL, PREVIEW_MAX_HEIGHT_PX, PREVIEW_MAX_WIDTH_PX,
+        decode_png_screenshot,
+    };
 
     fn encode_base64(input: &[u8]) -> String {
         const TABLE: &[u8; 64] =
@@ -490,8 +603,8 @@ mod tests {
         out
     }
 
-    fn sample_png_base64() -> String {
-        let mut img = RgbaImage::new(4, 4);
+    fn sample_png_base64(w: u32, h: u32) -> String {
+        let mut img = RgbaImage::new(w, h);
         for pixel in img.pixels_mut() {
             *pixel = Rgba([32, 140, 240, 255]);
         }
@@ -517,21 +630,21 @@ mod tests {
     }
 
     #[test]
-    fn recorded_png_decodes_to_render_image() {
-        let b64 = sample_png_base64();
+    fn recorded_png_downscales_to_preview_bounds() {
+        let b64 = sample_png_base64(1200, 2600);
         let image = decode_png_screenshot(&b64).expect("valid png must decode");
-        assert_eq!(image.size(0).width.0, 4);
-        assert_eq!(image.size(0).height.0, 4);
+        assert!(image.size(0).width.0 <= PREVIEW_MAX_WIDTH_PX as i32);
+        assert!(image.size(0).height.0 <= PREVIEW_MAX_HEIGHT_PX as i32);
     }
 
     #[gpui::test]
-    fn device_preview_renders_screenshot_closes_and_stops_polling_when_hidden(
+    fn device_preview_renders_screenshot_error_closes_and_stops_polling_when_hidden(
         cx: &mut gpui::TestAppContext,
     ) {
         let fixture = crate::settings::flow_tests::Fixture::new(cx);
         let (view, cx) =
             cx.add_window_view(|_, cx| crate::jobs::JobsView::new(fixture.machine.clone(), cx));
-        let job = Job {
+        let job_own = Job {
             id: "job-sim-1".to_owned(),
             seq: 1,
             role: JobRole::Origin,
@@ -564,11 +677,15 @@ mod tests {
             ended_at: None,
             updated_at: 2,
         };
+        let mut job_other = job_own.clone();
+        job_other.id = "job-other-sess".to_owned();
+        job_other.session_id = Some("sess-other".to_owned());
+
         let state = JobsActiveState {
             slots: 2,
             slots_configured: Some(2),
             paused: false,
-            running: vec![job],
+            running: vec![job_own, job_other],
             queued: vec![],
             recent: vec![],
             other_apps_running: 0,
@@ -581,18 +698,34 @@ mod tests {
             accept_simulators: false,
             remote_machines: vec![],
         };
-        let png_b64 = sample_png_base64();
+        let png_b64 = sample_png_base64(8, 8);
         view.update(cx, |view, cx| {
             view.apply_active_state(state, cx);
             view.device_preview
-                .set_test_device(sample_lease(), Some(&png_b64));
+                .set_test_device(sample_lease(), Some(&png_b64), cx);
+            view.select_job("job-other-sess".to_owned(), cx);
+            cx.notify();
+        });
+        cx.run_until_parked();
+        assert!(
+            cx.debug_bounds("jobs-device-shot-dev-test-1").is_none(),
+            "job from another session must not show this session's simulator"
+        );
+
+        view.update(cx, |view, cx| {
             view.select_job("job-sim-1".to_owned(), cx);
+            view.device_preview
+                .set_test_shot_error("dev-test-1", "simctl io screenshot failed");
             cx.notify();
         });
         cx.run_until_parked();
         assert!(
             cx.debug_bounds("jobs-device-shot-dev-test-1").is_some(),
             "recorded simulator screenshot must render in job detail"
+        );
+        assert!(
+            cx.debug_bounds("jobs-device-error-dev-test-1").is_some(),
+            "failed screenshot error must be visibly shown in the device panel"
         );
 
         view.update(cx, |view, cx| {

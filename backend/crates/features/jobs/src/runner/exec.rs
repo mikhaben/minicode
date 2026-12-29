@@ -258,6 +258,7 @@ impl JobsService {
         let files_dir = (!job.files.is_empty())
             .then(|| self.job_files_dir(&job.id))
             .flatten()
+            .filter(|dir| dir.exists())
             .map(|dir| dir.display().to_string());
         Ok(JobFilesListResult {
             files: job.files,

@@ -80,6 +80,7 @@ impl Module for JobsModule {
             let files_dir = (!job.files.is_empty())
                 .then(|| m.service.job_files_dir(&job.id))
                 .flatten()
+                .filter(|dir| dir.exists())
                 .map(|dir| dir.display().to_string());
             Ok(JobGetResult {
                 job,

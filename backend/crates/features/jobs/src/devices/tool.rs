@@ -1,11 +1,12 @@
 use std::fs;
 use std::path::Path;
 use std::process::Stdio;
+use std::time::Duration;
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use minicode_kernel::error::{BackendError, ErrorCode};
-use minicode_kernel::testing;
+use minicode_kernel::{EnvMap, testing};
 use minicode_protocol::jobs::{DeviceActionKind, DeviceActionResult, DeviceInfo};
 use serde_json::Value;
 use tokio::process::Command;
@@ -13,8 +14,9 @@ use uuid::Uuid;
 
 use crate::files::validate_relative_path;
 use crate::policy::{
-    DEVICE_ACTION_TIMEOUT, DEVICE_MAX_PRESS_HOLD_MS, DEVICE_MAX_SCREENSHOT_BYTES,
-    DEVICE_MAX_SWIPE_DURATION_MS, DEVICE_MAX_TREE_BYTES, DEVICE_MAX_TYPE_CHARS,
+    DEVICE_ACTION_TIMEOUT, DEVICE_LAUNCH_TIMEOUT, DEVICE_MAX_PRESS_HOLD_MS,
+    DEVICE_MAX_SCREENSHOT_BYTES, DEVICE_MAX_SWIPE_DURATION_MS, DEVICE_MAX_TREE_BYTES,
+    DEVICE_MAX_TYPE_CHARS,
 };
 use crate::service::follow::validate_job_id;
 
@@ -137,6 +139,13 @@ pub(crate) fn validate_device_action(action: &DeviceActionKind) -> Result<(), Ba
                     "type text must be non-empty without NUL bytes",
                 ));
             }
+            if text.starts_with('-') {
+                return Err(BackendError::new(
+                    ErrorCode::BadRequest,
+                    "type text cannot start with '-' because agent-device may parse it as a flag",
+                )
+                .with_reason("text_leading_dash"));
+            }
             if text.chars().count() > DEVICE_MAX_TYPE_CHARS {
                 return Err(BackendError::new(
                     ErrorCode::BadRequest,
@@ -181,6 +190,7 @@ pub(crate) fn validate_device_action(action: &DeviceActionKind) -> Result<(), Ba
             }
             Ok(())
         }
+        DeviceActionKind::Launch { app_bundle_id, .. } => validate_bundle_id(app_bundle_id),
     }
 }
 
@@ -204,22 +214,26 @@ fn agent_device_program() -> String {
     "agent-device".to_owned()
 }
 
-async fn run_tool(program: &str, args: &[String]) -> Result<(i32, Vec<u8>, String), BackendError> {
+async fn run_tool_with_timeout(
+    program: &str,
+    args: &[String],
+    env: &EnvMap,
+    timeout: Duration,
+) -> Result<(i32, Vec<u8>, String), BackendError> {
     let mut cmd = Command::new(program);
     cmd.args(args)
+        .env_clear()
+        .envs(&env.0)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .kill_on_drop(true);
-    let output = tokio::time::timeout(DEVICE_ACTION_TIMEOUT, cmd.output())
+    let output = tokio::time::timeout(timeout, cmd.output())
         .await
         .map_err(|_| {
             BackendError::new(
                 ErrorCode::Timeout,
-                format!(
-                    "{program} timed out after {}s",
-                    DEVICE_ACTION_TIMEOUT.as_secs()
-                ),
+                format!("{program} timed out after {}s", timeout.as_secs()),
             )
             .with_reason("device_tool_timeout")
         })?
@@ -235,16 +249,34 @@ async fn run_tool(program: &str, args: &[String]) -> Result<(i32, Vec<u8>, Strin
     Ok((code, output.stdout, stderr))
 }
 
+async fn run_tool(
+    program: &str,
+    args: &[String],
+    env: &EnvMap,
+) -> Result<(i32, Vec<u8>, String), BackendError> {
+    run_tool_with_timeout(program, args, env, DEVICE_ACTION_TIMEOUT).await
+}
+
+fn tool_error_detail(stdout: &[u8], stderr: &str) -> String {
+    if !stderr.is_empty() {
+        return stderr.to_owned();
+    }
+    String::from_utf8_lossy(stdout).trim().to_owned()
+}
+
 async fn run_checked_tool(
     prog: &str,
     args: &[String],
+    env: &EnvMap,
     op: &str,
+    timeout: Duration,
 ) -> Result<DeviceActionResult, BackendError> {
-    let (code, stdout, stderr) = run_tool(prog, args).await?;
+    let (code, stdout, stderr) = run_tool_with_timeout(prog, args, env, timeout).await?;
     if code != 0 {
+        let detail = tool_error_detail(&stdout, &stderr);
         return Err(BackendError::new(
             ErrorCode::Unavailable,
-            format!("{prog} {op} failed (exit {code}): {stderr}"),
+            format!("{prog} {op} failed (exit {code}): {detail}"),
         )
         .with_reason("device_action_failed"));
     }
@@ -258,7 +290,7 @@ async fn run_checked_tool(
     })
 }
 
-pub(super) async fn simctl_list_available() -> Result<Vec<DeviceInfo>, BackendError> {
+pub(super) async fn simctl_list_available(env: &EnvMap) -> Result<Vec<DeviceInfo>, BackendError> {
     let (prog, mut args) = simctl_program_and_prefix();
     args.extend([
         "list".to_owned(),
@@ -266,7 +298,7 @@ pub(super) async fn simctl_list_available() -> Result<Vec<DeviceInfo>, BackendEr
         "available".to_owned(),
         "-j".to_owned(),
     ]);
-    let (code, stdout, stderr) = run_tool(&prog, &args).await?;
+    let (code, stdout, stderr) = run_tool(&prog, &args, env).await?;
     if code != 0 {
         return Err(BackendError::new(
             ErrorCode::Unavailable,
@@ -322,10 +354,10 @@ pub(super) async fn simctl_list_available() -> Result<Vec<DeviceInfo>, BackendEr
     Ok(devices)
 }
 
-pub(super) async fn simctl_boot(udid: &str) -> Result<(), BackendError> {
+pub(super) async fn simctl_boot(udid: &str, env: &EnvMap) -> Result<(), BackendError> {
     let (prog, mut args) = simctl_program_and_prefix();
     args.extend(["boot".to_owned(), udid.to_owned()]);
-    let (code, _, stderr) = run_tool(&prog, &args).await?;
+    let (code, _, stderr) = run_tool(&prog, &args, env).await?;
     if code != 0 && !stderr.to_ascii_lowercase().contains("already booted") {
         return Err(BackendError::new(
             ErrorCode::Unavailable,
@@ -336,13 +368,27 @@ pub(super) async fn simctl_boot(udid: &str) -> Result<(), BackendError> {
     Ok(())
 }
 
-pub(super) async fn simctl_shutdown(udid: &str) {
+pub(super) async fn simctl_shutdown(udid: &str, env: &EnvMap) -> Result<(), String> {
     let (prog, mut args) = simctl_program_and_prefix();
     args.extend(["shutdown".to_owned(), udid.to_owned()]);
-    let _ = run_tool(&prog, &args).await;
+    match run_tool(&prog, &args, env).await {
+        Ok((0, _, _)) => Ok(()),
+        Ok((_, _, stderr))
+            if stderr
+                .to_ascii_lowercase()
+                .contains("current state: shutdown") =>
+        {
+            Ok(())
+        }
+        Ok((code, stdout, stderr)) => Err(format!(
+            "simctl shutdown {udid} failed (exit {code}): {}",
+            tool_error_detail(&stdout, &stderr)
+        )),
+        Err(error) => Err(error.message),
+    }
 }
 
-pub(super) async fn agent_device_close(udid: &str, session: &str) {
+pub(super) async fn agent_device_close(udid: &str, session: &str, env: &EnvMap) {
     let prog = agent_device_program();
     let args = vec![
         "close".to_owned(),
@@ -353,7 +399,7 @@ pub(super) async fn agent_device_close(udid: &str, session: &str) {
         "--session".to_owned(),
         session.to_owned(),
     ];
-    let _ = run_tool(&prog, &args).await;
+    let _ = run_tool(&prog, &args, env).await;
 }
 
 fn target_flags(udid: &str, session: &str) -> [String; 6] {
@@ -371,6 +417,7 @@ pub(super) async fn execute_device_action(
     udid: &str,
     agent_session: &str,
     shots_dir: &Path,
+    env: &EnvMap,
     action: DeviceActionKind,
     resolved_install: Option<&Path>,
 ) -> Result<DeviceActionResult, BackendError> {
@@ -380,9 +427,15 @@ pub(super) async fn execute_device_action(
         DeviceActionKind::Screenshot => {
             let _ = fs::create_dir_all(shots_dir);
             let shot_path = shots_dir.join(format!("shot-{}.png", Uuid::now_v7()));
-            let mut args = vec!["screenshot".to_owned(), shot_path.display().to_string()];
-            args.extend(flags);
-            let res = run_tool(&prog, &args).await;
+            let (sim_prog, mut args) = simctl_program_and_prefix();
+            args.extend([
+                "io".to_owned(),
+                udid.to_owned(),
+                "screenshot".to_owned(),
+                "--type=png".to_owned(),
+                shot_path.display().to_string(),
+            ]);
+            let res = run_tool(&sim_prog, &args, env).await;
             let bytes = match res {
                 Ok((0, _, _)) => fs::read(&shot_path).map_err(|error| {
                     BackendError::new(
@@ -390,9 +443,12 @@ pub(super) async fn execute_device_action(
                         format!("cannot read screenshot output: {error}"),
                     )
                 }),
-                Ok((code, _, stderr)) => Err(BackendError::new(
+                Ok((code, stdout, stderr)) => Err(BackendError::new(
                     ErrorCode::Unavailable,
-                    format!("agent-device screenshot failed (exit {code}): {stderr}"),
+                    format!(
+                        "simctl io screenshot failed (exit {code}): {}",
+                        tool_error_detail(&stdout, &stderr)
+                    ),
                 )
                 .with_reason("device_action_failed")),
                 Err(error) => Err(error),
@@ -418,6 +474,17 @@ pub(super) async fn execute_device_action(
                 message: None,
             })
         }
+        DeviceActionKind::Launch {
+            app_bundle_id,
+            relaunch,
+        } => {
+            let mut args = vec!["open".to_owned(), app_bundle_id];
+            if relaunch {
+                args.push("--relaunch".to_owned());
+            }
+            args.extend(flags);
+            run_checked_tool(&prog, &args, env, "open", DEVICE_LAUNCH_TIMEOUT).await
+        }
         DeviceActionKind::Tap { target, x, y } => {
             let mut args = vec!["press".to_owned()];
             if let Some(t) = target {
@@ -428,7 +495,7 @@ pub(super) async fn execute_device_action(
                 args.push(format!("{yv}"));
             }
             args.extend(flags);
-            run_checked_tool(&prog, &args, "tap").await
+            run_checked_tool(&prog, &args, env, "tap", DEVICE_ACTION_TIMEOUT).await
         }
         DeviceActionKind::Press {
             target,
@@ -449,7 +516,7 @@ pub(super) async fn execute_device_action(
                 args.push(hold_ms.to_string());
             }
             args.extend(flags);
-            run_checked_tool(&prog, &args, "press").await
+            run_checked_tool(&prog, &args, env, "press", DEVICE_ACTION_TIMEOUT).await
         }
         DeviceActionKind::Type { target, text } => {
             let mut args = if let Some(t) = target {
@@ -458,7 +525,7 @@ pub(super) async fn execute_device_action(
                 vec!["type".to_owned(), text]
             };
             args.extend(flags);
-            run_checked_tool(&prog, &args, "type").await
+            run_checked_tool(&prog, &args, env, "type", DEVICE_ACTION_TIMEOUT).await
         }
         DeviceActionKind::Swipe {
             from_x,
@@ -479,16 +546,17 @@ pub(super) async fn execute_device_action(
                 args.push(ms.to_string());
             }
             args.extend(flags);
-            run_checked_tool(&prog, &args, "swipe").await
+            run_checked_tool(&prog, &args, env, "swipe", DEVICE_ACTION_TIMEOUT).await
         }
         DeviceActionKind::Tree => {
             let mut args = vec!["snapshot".to_owned(), "-i".to_owned()];
             args.extend(flags);
-            let (code, stdout, stderr) = run_tool(&prog, &args).await?;
+            let (code, stdout, stderr) = run_tool(&prog, &args, env).await?;
             if code != 0 {
+                let detail = tool_error_detail(&stdout, &stderr);
                 return Err(BackendError::new(
                     ErrorCode::Unavailable,
-                    format!("agent-device snapshot failed (exit {code}): {stderr}"),
+                    format!("agent-device snapshot failed (exit {code}): {detail}"),
                 )
                 .with_reason("device_action_failed"));
             }
@@ -516,7 +584,7 @@ pub(super) async fn execute_device_action(
                     install_path.display().to_string(),
                 ];
                 args.extend(flags);
-                run_checked_tool(&prog, &args, "install").await
+                run_checked_tool(&prog, &args, env, "install", DEVICE_ACTION_TIMEOUT).await
             } else {
                 let (sim_prog, mut args) = simctl_program_and_prefix();
                 args.extend([
@@ -524,7 +592,7 @@ pub(super) async fn execute_device_action(
                     udid.to_owned(),
                     install_path.display().to_string(),
                 ]);
-                run_checked_tool(&sim_prog, &args, "install").await
+                run_checked_tool(&sim_prog, &args, env, "install", DEVICE_ACTION_TIMEOUT).await
             }
         }
     }

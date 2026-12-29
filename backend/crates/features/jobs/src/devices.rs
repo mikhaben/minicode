@@ -5,6 +5,7 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
 
 use minicode_kernel::error::{BackendError, ErrorCode};
 use minicode_protocol::jobs::{
@@ -22,8 +23,8 @@ use tokio::sync::Mutex;
 use uuid::Uuid;
 
 use self::tool::{
-    execute_device_action, simctl_boot, simctl_list_available, validate_device_action,
-    validate_handle, validate_udid,
+    execute_device_action, simctl_boot, simctl_list_available, simctl_shutdown,
+    validate_device_action, validate_handle, validate_udid,
 };
 use crate::service::{Caller, JobsService};
 
@@ -74,6 +75,7 @@ struct OriginDeviceBinding {
     handle: String,
     app: AppId,
     session_id: String,
+    project_id: String,
     remote_env: String,
     machine_name: String,
     remote_handle: String,
@@ -111,6 +113,7 @@ struct DevicesInner {
 #[derive(Default)]
 pub(crate) struct DevicesState {
     runner_lock: Arc<Mutex<()>>,
+    sweep_running: AtomicBool,
     inner: Mutex<DevicesInner>,
 }
 
@@ -127,7 +130,7 @@ impl JobsService {
         caller: &Caller,
         on: &str,
         cwd: Option<&str>,
-    ) -> Result<(AppId, String, crate::ports::RemoteMachineRef), BackendError> {
+    ) -> Result<(AppId, String, String, crate::ports::RemoteMachineRef), BackendError> {
         let Caller::Agent { app, session_id } = caller else {
             return Err(BackendError::new(
                 ErrorCode::Forbidden,
@@ -193,7 +196,7 @@ impl JobsService {
             )
             .with_reason("project_not_allowed"));
         }
-        Ok((*app, session_id.clone(), remote))
+        Ok((*app, session_id.clone(), project.id, remote))
     }
 
     async fn require_runner_simulators_enabled(
@@ -220,7 +223,7 @@ impl JobsService {
     ) -> Result<DeviceListResult, BackendError> {
         let caller = self.resolve_caller(ctx, params.app.as_ref())?;
         if let Some(on) = params.on.as_deref() {
-            let (app, _sid, remote) = self
+            let (app, _sid, _proj, remote) = self
                 .require_remote_device_consent(&caller, on, params.cwd.as_deref())
                 .await?;
             let val = self
@@ -264,7 +267,8 @@ impl JobsService {
     }
 
     async fn list_local_devices(&self) -> Result<DeviceListResult, BackendError> {
-        let devices = simctl_list_available().await?;
+        let env = self.device_tool_env().await;
+        let devices = simctl_list_available(&env).await?;
         let active = self
             .devices
             .inner
@@ -284,7 +288,7 @@ impl JobsService {
         validate_udid(&params.udid)?;
         let caller = self.resolve_caller(ctx, params.app.as_ref())?;
         if let Some(on) = params.on.as_deref() {
-            let (app, session_id, remote) = self
+            let (app, session_id, project_id, remote) = self
                 .require_remote_device_consent(&caller, on, params.cwd.as_deref())
                 .await?;
             let origin_env = self.ports.remote.local_environment_id();
@@ -310,11 +314,28 @@ impl JobsService {
                 )
             })?;
             let now = self.clock.now_ms();
+            let mut inner = self.devices.inner.lock().await;
+            if let Some(existing) = inner.origin_handles.values_mut().find(|b| {
+                b.app == app
+                    && b.session_id == session_id
+                    && b.remote_env == remote.environment_id
+                    && b.remote_handle == remote_opened.device
+            }) {
+                existing.project_id = project_id;
+                existing.last_activity_at = now;
+                let handle = existing.handle.clone();
+                let info = existing.to_wire();
+                return Ok(DeviceOpenResult {
+                    device: handle,
+                    info,
+                });
+            }
             let local_handle = format!("dev-{}", Uuid::now_v7());
             let binding = OriginDeviceBinding {
                 handle: local_handle.clone(),
                 app,
                 session_id,
+                project_id,
                 remote_env: remote.environment_id.clone(),
                 machine_name: remote.name.clone(),
                 remote_handle: remote_opened.device,
@@ -326,12 +347,7 @@ impl JobsService {
                 last_activity_at: now,
             };
             let info = binding.to_wire();
-            self.devices
-                .inner
-                .lock()
-                .await
-                .origin_handles
-                .insert(local_handle.clone(), binding);
+            inner.origin_handles.insert(local_handle.clone(), binding);
             return Ok(DeviceOpenResult {
                 device: local_handle,
                 info,
@@ -351,7 +367,7 @@ impl JobsService {
             }
             Caller::Client { app, .. } => (app, "client".to_owned()),
         };
-        self.open_local_device(app, None, session_id, params.udid)
+        self.open_local_device(app, None, session_id, params.udid, false)
             .await
     }
 
@@ -370,8 +386,14 @@ impl JobsService {
                 "originEnv and sessionId are required",
             ));
         }
-        self.open_local_device(app, Some(params.origin_env), params.session_id, params.udid)
-            .await
+        self.open_local_device(
+            app,
+            Some(params.origin_env),
+            params.session_id,
+            params.udid,
+            true,
+        )
+        .await
     }
 
     async fn open_local_device(
@@ -380,19 +402,42 @@ impl JobsService {
         origin_env: Option<String>,
         session_id: String,
         udid: String,
+        require_remote_enabled: bool,
     ) -> Result<DeviceOpenResult, BackendError> {
         let _guard = self.devices.runner_lock.lock().await;
-        if let Some(existing) = self.devices.inner.lock().await.runner_lease.clone() {
+        if require_remote_enabled && !self.live.lock().await.accept_simulators {
             return Err(BackendError::new(
-                ErrorCode::Conflict,
-                format!(
-                    "simulator {} is already held by session {}",
-                    existing.udid, existing.owner_session_id
-                ),
+                ErrorCode::Forbidden,
+                "remote simulators are turned off on this machine",
             )
-            .with_reason("device_held"));
+            .with_reason("simulators_remote_disabled"));
         }
-        let available = simctl_list_available().await?;
+        {
+            let mut inner = self.devices.inner.lock().await;
+            if let Some(existing) = inner.runner_lease.as_mut() {
+                if existing.app == app
+                    && existing.owner_origin_env == origin_env
+                    && existing.owner_session_id == session_id
+                    && existing.udid == udid
+                {
+                    existing.last_activity_at = self.clock.now_ms();
+                    return Ok(DeviceOpenResult {
+                        device: existing.handle.clone(),
+                        info: existing.to_wire(None, None),
+                    });
+                }
+                return Err(BackendError::new(
+                    ErrorCode::Conflict,
+                    format!(
+                        "simulator {} is already held by session {}",
+                        existing.udid, existing.owner_session_id
+                    ),
+                )
+                .with_reason("device_held"));
+            }
+        }
+        let env = self.device_tool_env().await;
+        let available = simctl_list_available(&env).await?;
         let Some(sim) = available.into_iter().find(|d| d.udid == udid) else {
             return Err(BackendError::new(
                 ErrorCode::NotFound,
@@ -400,12 +445,7 @@ impl JobsService {
             )
             .with_reason("device_not_found"));
         };
-        let booted_by_us = if sim.booted {
-            false
-        } else {
-            simctl_boot(&udid).await?;
-            true
-        };
+        let booted_by_us = !sim.booted;
         let now = self.clock.now_ms();
         let handle = format!("dev-{}", Uuid::now_v7());
         let agent_session = format!("mc-{handle}");
@@ -414,7 +454,7 @@ impl JobsService {
             app,
             owner_session_id: session_id,
             owner_origin_env: origin_env,
-            udid: sim.udid,
+            udid: sim.udid.clone(),
             name: sim.name,
             runtime: sim.runtime,
             agent_session,
@@ -422,7 +462,12 @@ impl JobsService {
             opened_at: now,
             last_activity_at: now,
         };
-        self.persist_device_lease(&lease);
+        self.persist_device_lease(&lease)?;
+        if booted_by_us && let Err(error) = simctl_boot(&sim.udid, &env).await {
+            let _ = simctl_shutdown(&sim.udid, &env).await;
+            self.remove_persisted_device_lease();
+            return Err(error);
+        }
         let info = lease.to_wire(None, None);
         self.devices.inner.lock().await.runner_lease = Some(lease);
         Ok(DeviceOpenResult {
@@ -458,6 +503,24 @@ impl JobsService {
                         )
                         .with_reason("device_owner"));
                     }
+                    if !self.ports.sessions.is_full_access(*app, session_id).await? {
+                        return Err(BackendError::new(
+                            ErrorCode::Forbidden,
+                            "remote simulator control requires a session in full-access mode",
+                        )
+                        .with_reason("needs_full_access"));
+                    }
+                    let allowed = self.store.allowed_machines(&binding.project_id).await?;
+                    if !allowed.iter().any(|env| env == &binding.remote_env) {
+                        return Err(BackendError::new(
+                            ErrorCode::Forbidden,
+                            format!(
+                                "project {} is no longer allowed to use {}",
+                                binding.project_id, binding.machine_name
+                            ),
+                        )
+                        .with_reason("project_not_allowed"));
+                    }
                     Some(session_id.clone())
                 }
                 Caller::Client { app, .. } => {
@@ -478,8 +541,9 @@ impl JobsService {
                     None
                 }
             };
+            let is_owner_action = caller_session.is_some();
             let origin_env = self.ports.remote.local_environment_id();
-            let val = self
+            let val = match self
                 .ports
                 .remote
                 .call(
@@ -494,29 +558,53 @@ impl JobsService {
                         action: params.action,
                     }),
                 )
-                .await?;
+                .await
+            {
+                Ok(val) => val,
+                Err(error) if error.reason.as_deref() == Some("device_not_found") => {
+                    self.devices
+                        .inner
+                        .lock()
+                        .await
+                        .origin_handles
+                        .remove(&params.device);
+                    return Err(error);
+                }
+                Err(error) => return Err(error),
+            };
             let result: DeviceActionResult = serde_json::from_value(val).map_err(|e| {
                 BackendError::new(
                     ErrorCode::Internal,
                     format!("cannot decode devices.runner.action: {e}"),
                 )
             })?;
-            let now = self.clock.now_ms();
-            if let Some(entry) = self
-                .devices
-                .inner
-                .lock()
-                .await
-                .origin_handles
-                .get_mut(&params.device)
-            {
-                entry.last_activity_at = now;
+            if is_owner_action {
+                let now = self.clock.now_ms();
+                if let Some(entry) = self
+                    .devices
+                    .inner
+                    .lock()
+                    .await
+                    .origin_handles
+                    .get_mut(&params.device)
+                {
+                    entry.last_activity_at = now;
+                }
             }
             return Ok(result);
         }
 
         let (app, caller_session, client_screenshot_only) = match &caller {
-            Caller::Agent { app, session_id } => (*app, Some(session_id.as_str()), false),
+            Caller::Agent { app, session_id } => {
+                if !self.ports.sessions.is_full_access(*app, session_id).await? {
+                    return Err(BackendError::new(
+                        ErrorCode::Forbidden,
+                        "simulator control requires full-access mode",
+                    )
+                    .with_reason("needs_full_access"));
+                }
+                (*app, Some(session_id.as_str()), false)
+            }
             Caller::Client { app, .. } => (*app, None, true),
         };
         if client_screenshot_only && !matches!(params.action, DeviceActionKind::Screenshot) {
@@ -590,16 +678,16 @@ impl JobsService {
                 )
                 .with_reason("device_owner"));
             }
-            if let Some(sid) = session_id
-                && lease.owner_session_id != sid
-            {
-                return Err(BackendError::new(
-                    ErrorCode::Forbidden,
-                    "only the session that opened this simulator may control it",
-                )
-                .with_reason("device_owner"));
+            if let Some(sid) = session_id {
+                if lease.owner_session_id != sid {
+                    return Err(BackendError::new(
+                        ErrorCode::Forbidden,
+                        "only the session that opened this simulator may control it",
+                    )
+                    .with_reason("device_owner"));
+                }
+                lease.last_activity_at = self.clock.now_ms();
             }
-            lease.last_activity_at = self.clock.now_ms();
             lease.clone()
         };
 
@@ -616,10 +704,12 @@ impl JobsService {
             .as_ref()
             .map(|rt| rt.jobs_root.join("device-shots"))
             .unwrap_or_else(std::env::temp_dir);
+        let env = self.device_tool_env().await;
         execute_device_action(
             &lease.udid,
             &lease.agent_session,
             &shots_dir,
+            &env,
             action,
             resolved_install.as_deref(),
         )
@@ -739,23 +829,32 @@ impl JobsService {
                     }),
                 )
                 .await;
-            self.devices
-                .inner
-                .lock()
-                .await
-                .origin_handles
-                .remove(&params.device);
             return match val {
-                Ok(v) => serde_json::from_value(v).map_err(|e| {
-                    BackendError::new(
-                        ErrorCode::Internal,
-                        format!("cannot decode devices.runner.close: {e}"),
-                    )
-                }),
+                Ok(v) => {
+                    self.devices
+                        .inner
+                        .lock()
+                        .await
+                        .origin_handles
+                        .remove(&params.device);
+                    serde_json::from_value(v).map_err(|e| {
+                        BackendError::new(
+                            ErrorCode::Internal,
+                            format!("cannot decode devices.runner.close: {e}"),
+                        )
+                    })
+                }
                 Err(error) if error.reason.as_deref() == Some("device_not_found") => {
+                    self.devices
+                        .inner
+                        .lock()
+                        .await
+                        .origin_handles
+                        .remove(&params.device);
                     Ok(DeviceCloseResult {
                         closed: true,
                         shut_down: false,
+                        message: None,
                     })
                 }
                 Err(error) => Err(error),
@@ -775,9 +874,7 @@ impl JobsService {
         ctx: &CallContext,
         params: DeviceRunnerCloseParams,
     ) -> Result<DeviceCloseResult, BackendError> {
-        let app = self
-            .require_runner_simulators_enabled(ctx, params.app.as_ref())
-            .await?;
+        let app = self.require_bridge(ctx, params.app.as_ref())?;
         validate_handle(&params.device)?;
         self.close_local_device(
             app,
@@ -836,6 +933,7 @@ impl JobsService {
             return Ok(DeviceCloseResult {
                 closed: false,
                 shut_down: false,
+                message: None,
             });
         };
         self.release_runner_lease(lease).await

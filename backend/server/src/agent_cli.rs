@@ -26,6 +26,8 @@ const USAGE: &str = "minicode-cli: Minicode's command line for the agent of a Mi
   minicode-cli help                    what this session can do, with an example each
   minicode-cli help <group>            a group's commands (help sessions)
   minicode-cli help <command>          one command's fields
+  minicode-cli jobs --help             queue and run builds locally or on another machine
+  minicode-cli devices --help          open and control an iOS simulator locally or on another machine
   minicode-cli <command> [--<field> <value>]...
       --<field>-file <path|->          read a text field from a file, or stdin with -
       --json '<object>'                every field at once (--input <file|-> reads it)

@@ -10,6 +10,7 @@ use minicode_ui::badge::BadgeTone;
 use minicode_ui::list::Row;
 
 pub const LOG_VIEW_MAX_BYTES: usize = 4 * 1024 * 1024;
+pub const LOG_LINE_MAX_BYTES: usize = 4 * 1024;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum JobDisplayState {
@@ -249,10 +250,11 @@ pub struct LogLine {
     pub text: SharedString,
     pub signature: u64,
     ended_with_newline: bool,
+    sealed: bool,
 }
 
 impl LogLine {
-    fn new(id: u64, raw: Vec<u8>, ended_with_newline: bool, signature: u64) -> Self {
+    fn new(id: u64, raw: Vec<u8>, ended_with_newline: bool, sealed: bool, signature: u64) -> Self {
         let text = decode_line_text(&raw, ended_with_newline);
         Self {
             id,
@@ -260,12 +262,14 @@ impl LogLine {
             text,
             signature,
             ended_with_newline,
+            sealed,
         }
     }
 
-    fn append(&mut self, bytes: &[u8], ended_with_newline: bool, signature: u64) {
+    fn append(&mut self, bytes: &[u8], ended_with_newline: bool, sealed: bool, signature: u64) {
         self.raw.extend_from_slice(bytes);
         self.ended_with_newline = ended_with_newline;
+        self.sealed = sealed;
         self.text = decode_line_text(&self.raw, self.ended_with_newline);
         self.signature = signature;
     }
@@ -275,6 +279,17 @@ impl LogLine {
         self.text = decode_line_text(&self.raw, self.ended_with_newline);
         self.signature = signature;
     }
+}
+
+fn utf8_safe_prefix_len(slice: &[u8], max_len: usize) -> usize {
+    if slice.len() <= max_len {
+        return slice.len();
+    }
+    let mut end = max_len;
+    while end > 0 && (slice[end] & 0b1100_0000) == 0b1000_0000 {
+        end -= 1;
+    }
+    end
 }
 
 fn decode_line_text(raw: &[u8], ended_with_newline: bool) -> SharedString {
@@ -361,23 +376,45 @@ impl LogBuffer {
         let mut cursor = 0;
         while cursor < data.len() {
             let rel_nl = data[cursor..].iter().position(|&b| b == b'\n');
-            let (piece, ended) = match rel_nl {
+            let (segment, seg_has_nl) = match rel_nl {
                 Some(pos) => (&data[cursor..cursor + pos + 1], true),
                 None => (&data[cursor..], false),
             };
-            cursor += piece.len();
-            self.total_bytes = self.total_bytes.saturating_add(piece.len());
-            if let Some(last) = self.lines.back_mut()
-                && !last.ended_with_newline
-            {
+            let open_space = self
+                .lines
+                .back()
+                .filter(|line| !line.sealed)
+                .map(|line| LOG_LINE_MAX_BYTES.saturating_sub(line.raw.len()));
+            let (mut can_append, mut limit) = match open_space {
+                Some(space) if space > 0 => (true, space),
+                _ => (false, LOG_LINE_MAX_BYTES),
+            };
+            let mut take = utf8_safe_prefix_len(segment, limit);
+            if take == 0 {
+                if can_append && let Some(last) = self.lines.back_mut() {
+                    last.sealed = true;
+                }
+                can_append = false;
+                limit = LOG_LINE_MAX_BYTES;
+                take = utf8_safe_prefix_len(segment, limit);
+                if take == 0 {
+                    take = limit.min(segment.len());
+                }
+            }
+            let piece = &segment[..take];
+            let ended = seg_has_nl && take == segment.len();
+            let sealed = ended || take < segment.len() || piece.len() >= limit;
+            cursor += take;
+            self.total_bytes = self.total_bytes.saturating_add(take);
+            if can_append && let Some(last) = self.lines.back_mut() {
                 let rev = self.bump_rev();
-                last.append(piece, ended, rev);
+                last.append(piece, ended, sealed, rev);
             } else {
                 let id = self.next_line_id;
                 self.next_line_id += 1;
                 let rev = self.bump_rev();
                 self.lines
-                    .push_back(LogLine::new(id, piece.to_vec(), ended, rev));
+                    .push_back(LogLine::new(id, piece.to_vec(), ended, sealed, rev));
             }
         }
         self.evict_to_budget();

@@ -268,7 +268,7 @@ impl JobsService {
             .await?;
         self.remove_pruned_artifacts(&pruned);
         self.recover_runner_on_boot().await?;
-        self.recover_devices_on_boot().await;
+        self.spawn_recover_devices_on_boot();
         if let Some(rt) = &self.runtime
             && let Ok(roots) = self.ports.projects.list_roots().await
         {
@@ -407,7 +407,7 @@ impl JobsService {
             self.handle_accept_remote_disabled().await;
         }
         if disabled_simulators {
-            self.handle_accept_simulators_disabled().await;
+            self.spawn_accept_simulators_disabled();
         }
         self.publish_active().await?;
         Ok(())

@@ -16,7 +16,7 @@ use crate::store::{JobRecord, JobState};
 impl JobsService {
     pub async fn sweep(&self) -> Result<(), BackendError> {
         if self.devices.has_open_devices().await {
-            self.sweep_devices().await;
+            self.spawn_device_sweep();
         }
         let needs_work = {
             let live = self.live.lock().await;

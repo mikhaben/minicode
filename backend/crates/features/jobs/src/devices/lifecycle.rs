@@ -1,7 +1,9 @@
 use std::fs;
 use std::path::PathBuf;
+use std::sync::atomic::Ordering;
 
-use minicode_kernel::error::BackendError;
+use minicode_kernel::EnvMap;
+use minicode_kernel::error::{BackendError, ErrorCode};
 use minicode_protocol::Method;
 use minicode_protocol::jobs::{DeviceCloseResult, DeviceRunnerCloseParams, DevicesRunnerClose};
 use serde_json::json;
@@ -12,15 +14,29 @@ use crate::policy::device_idle_timeout;
 use crate::service::JobsService;
 
 impl JobsService {
+    pub(super) async fn device_tool_env(&self) -> EnvMap {
+        let mut env = if let Some(rt) = &self.runtime {
+            rt.login.get().await
+        } else {
+            EnvMap(std::env::vars_os().collect())
+        };
+        env.0
+            .insert("AGENT_DEVICE_NO_UPDATE_NOTIFIER".into(), "1".into());
+        env
+    }
+
     fn persisted_device_path(&self) -> Option<PathBuf> {
         self.runtime
             .as_ref()
             .map(|rt| rt.jobs_root.join("active_device.json"))
     }
 
-    pub(super) fn persist_device_lease(&self, lease: &RunnerDeviceLease) {
+    pub(super) fn persist_device_lease(
+        &self,
+        lease: &RunnerDeviceLease,
+    ) -> Result<(), BackendError> {
         let Some(path) = self.persisted_device_path() else {
-            return;
+            return Ok(());
         };
         let persisted = PersistedDeviceLease {
             handle: lease.handle.clone(),
@@ -30,59 +46,108 @@ impl JobsService {
             agent_session: lease.agent_session.clone(),
             booted_by_us: lease.booted_by_us,
         };
-        let Ok(bytes) = serde_json::to_vec(&persisted) else {
-            return;
-        };
+        let bytes = serde_json::to_vec(&persisted).map_err(|error| {
+            BackendError::new(
+                ErrorCode::Internal,
+                format!("cannot encode device lease: {error}"),
+            )
+        })?;
         if let Some(parent) = path.parent() {
-            let _ = fs::create_dir_all(parent);
+            fs::create_dir_all(parent).map_err(|error| {
+                BackendError::new(
+                    ErrorCode::Internal,
+                    format!("cannot create device state dir: {error}"),
+                )
+            })?;
         }
         let tmp = path.with_extension("json.tmp");
-        if fs::write(&tmp, bytes).is_ok() {
-            let _ = fs::rename(&tmp, &path);
-        }
+        fs::write(&tmp, bytes).map_err(|error| {
+            BackendError::new(
+                ErrorCode::Internal,
+                format!("cannot write device lease {}: {error}", tmp.display()),
+            )
+        })?;
+        fs::rename(&tmp, &path).map_err(|error| {
+            let _ = fs::remove_file(&tmp);
+            BackendError::new(
+                ErrorCode::Internal,
+                format!("cannot save device lease {}: {error}", path.display()),
+            )
+        })?;
+        Ok(())
     }
 
-    fn remove_persisted_device_lease(&self) {
+    pub(super) fn remove_persisted_device_lease(&self) {
         if let Some(path) = self.persisted_device_path() {
             let _ = fs::remove_file(path);
         }
     }
 
-    pub(crate) async fn recover_devices_on_boot(&self) {
+    pub(crate) fn spawn_recover_devices_on_boot(&self) {
+        let Some(path) = self.persisted_device_path() else {
+            return;
+        };
+        if !path.exists() {
+            return;
+        }
+        let service = self.clone();
+        let lock = std::sync::Arc::clone(&self.devices.runner_lock);
+        tokio::spawn(async move {
+            let _guard = lock.lock().await;
+            service.recover_devices_on_boot_locked().await;
+        });
+    }
+
+    async fn recover_devices_on_boot_locked(&self) {
         let Some(path) = self.persisted_device_path() else {
             return;
         };
         let Ok(raw) = fs::read(&path) else {
             return;
         };
-        let _ = fs::remove_file(&path);
+        let env = self.device_tool_env().await;
         if let Ok(persisted) = serde_json::from_slice::<PersistedDeviceLease>(&raw) {
-            agent_device_close(&persisted.udid, &persisted.agent_session).await;
+            agent_device_close(&persisted.udid, &persisted.agent_session, &env).await;
             if persisted.booted_by_us {
-                simctl_shutdown(&persisted.udid).await;
+                let _ = simctl_shutdown(&persisted.udid, &env).await;
             }
         }
+        let _ = fs::remove_file(&path);
     }
 
     pub(super) async fn release_runner_lease(
         &self,
         lease: RunnerDeviceLease,
     ) -> Result<DeviceCloseResult, BackendError> {
-        agent_device_close(&lease.udid, &lease.agent_session).await;
-        let shut_down = if lease.booted_by_us {
-            simctl_shutdown(&lease.udid).await;
-            true
+        let env = self.device_tool_env().await;
+        agent_device_close(&lease.udid, &lease.agent_session, &env).await;
+        let (shut_down, message) = if lease.booted_by_us {
+            match simctl_shutdown(&lease.udid, &env).await {
+                Ok(()) => (true, None),
+                Err(error) => {
+                    tracing::warn!(udid = %lease.udid, %error, "simulator shutdown failed");
+                    (false, Some(error))
+                }
+            }
         } else {
-            false
+            (false, None)
         };
         self.remove_persisted_device_lease();
         Ok(DeviceCloseResult {
             closed: true,
             shut_down,
+            message,
         })
     }
 
-    pub(crate) async fn handle_accept_simulators_disabled(&self) {
+    pub(crate) fn spawn_accept_simulators_disabled(&self) {
+        let service = self.clone();
+        tokio::spawn(async move {
+            service.handle_accept_simulators_disabled().await;
+        });
+    }
+
+    async fn handle_accept_simulators_disabled(&self) {
         let _guard = self.devices.runner_lock.lock().await;
         let taken = {
             let mut inner = self.devices.inner.lock().await;
@@ -101,12 +166,31 @@ impl JobsService {
         }
     }
 
+    pub(crate) fn spawn_device_sweep(&self) {
+        if self
+            .devices
+            .sweep_running
+            .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+            .is_err()
+        {
+            return;
+        }
+        let service = self.clone();
+        tokio::spawn(async move {
+            service.sweep_devices().await;
+            service
+                .devices
+                .sweep_running
+                .store(false, Ordering::Release);
+        });
+    }
+
     pub(crate) async fn sweep_devices(&self) {
-        let now = self.clock.now_ms();
         let idle_ms = device_idle_timeout().as_millis() as i64;
 
         let runner_candidate = self.devices.inner.lock().await.runner_lease.clone();
         if let Some(lease) = runner_candidate {
+            let now = self.clock.now_ms();
             let timed_out = now.saturating_sub(lease.last_activity_at) >= idle_ms;
             let local_session_dead =
                 if lease.owner_origin_env.is_none() && lease.owner_session_id != "client" {
@@ -122,12 +206,13 @@ impl JobsService {
                 };
             if timed_out || local_session_dead {
                 let _guard = self.devices.runner_lock.lock().await;
+                let now_check = self.clock.now_ms();
                 let taken = {
                     let mut inner = self.devices.inner.lock().await;
-                    if inner
-                        .runner_lease
-                        .as_ref()
-                        .is_some_and(|cur| cur.handle == lease.handle)
+                    if let Some(cur) = inner.runner_lease.as_ref()
+                        && cur.handle == lease.handle
+                        && (local_session_dead
+                            || now_check.saturating_sub(cur.last_activity_at) >= idle_ms)
                     {
                         inner.runner_lease.take()
                     } else {
@@ -150,6 +235,7 @@ impl JobsService {
             .cloned()
             .collect();
         for binding in origin_bindings {
+            let now = self.clock.now_ms();
             let timed_out = now.saturating_sub(binding.last_activity_at) >= idle_ms;
             let session_dead = matches!(
                 self.ports
@@ -160,7 +246,7 @@ impl JobsService {
             );
             if timed_out || session_dead {
                 let origin_env = self.ports.remote.local_environment_id();
-                let _ = self
+                let res = self
                     .ports
                     .remote
                     .call(
@@ -175,12 +261,26 @@ impl JobsService {
                         }),
                     )
                     .await;
-                self.devices
-                    .inner
-                    .lock()
-                    .await
-                    .origin_handles
-                    .remove(&binding.handle);
+                let should_drop = match res {
+                    Ok(_) => true,
+                    Err(error) if error.reason.as_deref() == Some("device_not_found") => true,
+                    Err(_) => timed_out,
+                };
+                if should_drop {
+                    let mut inner = self.devices.inner.lock().await;
+                    if inner
+                        .origin_handles
+                        .get(&binding.handle)
+                        .is_some_and(|cur| {
+                            cur.remote_handle == binding.remote_handle
+                                && (session_dead
+                                    || self.clock.now_ms().saturating_sub(cur.last_activity_at)
+                                        >= idle_ms)
+                        })
+                    {
+                        inner.origin_handles.remove(&binding.handle);
+                    }
+                }
             }
         }
     }

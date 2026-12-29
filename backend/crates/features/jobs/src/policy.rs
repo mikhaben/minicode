@@ -28,6 +28,7 @@ pub const MAX_REPORTED_FILE_WARNINGS: usize = 20;
 pub const DEVICE_IDLE_TIMEOUT: Duration = Duration::from_secs(30 * 60);
 pub const DEVICE_SCREENSHOT_REFRESH_MS: u64 = 2_000;
 pub const DEVICE_ACTION_TIMEOUT: Duration = Duration::from_secs(60);
+pub const DEVICE_LAUNCH_TIMEOUT: Duration = Duration::from_secs(5 * 60);
 pub const DEVICE_MAX_SCREENSHOT_BYTES: usize = 8 * 1024 * 1024;
 pub const DEVICE_MAX_TREE_BYTES: usize = 2 * 1024 * 1024;
 pub const DEVICE_MAX_TYPE_CHARS: usize = 4_096;

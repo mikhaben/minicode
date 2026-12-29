@@ -57,10 +57,11 @@ pub struct JobsView {
     pub(super) log_feed: Feed<u64>,
     pub(super) device_preview: DevicePreview,
     confirm_discard_id: Option<String>,
-    error: Option<String>,
+    pub(super) error: Option<String>,
     feeds: Vec<Task<()>>,
     detail_tasks: Vec<Task<()>>,
     action_task: Option<Task<()>>,
+    _release: Option<gpui::Subscription>,
 }
 
 impl Focusable for JobsView {
@@ -100,7 +101,11 @@ impl JobsView {
             feeds: Vec::new(),
             detail_tasks: Vec::new(),
             action_task: None,
+            _release: None,
         };
+        view._release = Some(cx.on_release(|view: &mut Self, cx| {
+            view.device_preview.release_all_images(cx);
+        }));
         view.start_feeds(cx);
         view.load_history(cx);
         let machine = view.machine.clone();
@@ -961,6 +966,13 @@ impl Render for JobsView {
                     .px_4()
                     .pt_2()
                     .child(Note::new("jobs-error", NoteTone::Bad, err.clone()))
+            }))
+            .children(self.device_preview.error().map(|err| {
+                div().px_4().pt_2().child(Note::new(
+                    "jobs-device-global-error",
+                    NoteTone::Bad,
+                    err.to_owned(),
+                ))
             }))
             .child(
                 div()

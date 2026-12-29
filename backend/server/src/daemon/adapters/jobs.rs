@@ -21,7 +21,7 @@ use minicode_protocol::jobs::{
 use minicode_protocol::remote::{Machine, MachineConnection};
 use minicode_protocol::sessions::{
     Actor, AgentMessage, AgentMessageKind, AgentMessageStatus, JobSender, RuntimeMode,
-    SessionStatus, SessionsQueue,
+    SessionsQueue,
 };
 use minicode_protocol::{AppId, Method, Topic};
 use minicode_remote::gateway::call_failure;
@@ -120,10 +120,7 @@ impl SessionAccess for DaemonSessionAccess {
             let Some(session) = self.sessions.session(app, &id).await? else {
                 return Ok(false);
             };
-            if session.archived {
-                return Ok(false);
-            }
-            Ok(session.status == SessionStatus::Running)
+            Ok(!session.archived)
         }
         .boxed()
     }

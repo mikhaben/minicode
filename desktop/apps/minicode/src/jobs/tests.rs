@@ -7,8 +7,9 @@ use minicode_connection::minicode_protocol::jobs::{
 use minicode_connection::minicode_protocol::remote_agents::{RemoteAgentLink, RemoteChildState};
 
 use super::state::{
-    JobDisplayState, LOG_VIEW_MAX_BYTES, LogBuffer, can_discard_checkout, can_stop, classify_job,
-    is_discarding_checkout, is_job_machine_offline, local_output_notice, remote_child_state_label,
+    JobDisplayState, LOG_LINE_MAX_BYTES, LOG_VIEW_MAX_BYTES, LogBuffer, can_discard_checkout,
+    can_stop, classify_job, is_discarding_checkout, is_job_machine_offline, local_output_notice,
+    remote_child_state_label,
 };
 
 fn sample_job(id: &str, status: JobStatus, role: JobRole) -> Job {
@@ -206,6 +207,30 @@ fn log_buffer_matches_exact_tail_past_200_lines_and_4_mib_without_double_countin
         "dropped_before already covers the skipped prefix and must not be counted twice"
     );
     assert_eq!(rotated.text(), "after rotation\n");
+
+    let mut long_utf8 = String::new();
+    while long_utf8.len() < LOG_LINE_MAX_BYTES * 3 + 500 {
+        long_utf8.push_str("héllo🚀");
+    }
+    let mut split_buf = LogBuffer::default();
+    let mut off_u = 0_u64;
+    for chunk in long_utf8.as_bytes().chunks(512) {
+        split_buf.append_chunk(off_u, 0, chunk);
+        off_u += chunk.len() as u64;
+    }
+    assert!(
+        split_buf.len() >= 4,
+        "newline-less line must split into bounded display rows"
+    );
+    for ix in 0..split_buf.len() {
+        let row = split_buf.line(ix).unwrap();
+        assert!(row.text.len() <= LOG_LINE_MAX_BYTES);
+        assert!(
+            !row.text.contains('\u{FFFD}'),
+            "split must never cut inside a multi-byte UTF-8 character"
+        );
+    }
+    assert_eq!(split_buf.text(), long_utf8);
 }
 
 #[gpui::test]

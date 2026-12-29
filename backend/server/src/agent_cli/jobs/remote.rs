@@ -195,6 +195,11 @@ pub(super) async fn follow_remote_job(
     {
         if !result.job.files.is_empty() {
             let base = result.files_dir.map(PathBuf::from);
+            let machine = result
+                .job
+                .machine_name
+                .as_deref()
+                .unwrap_or("remote machine");
             for file in &result.job.files {
                 if let Some(dir) = &base {
                     let _ = writeln!(
@@ -203,7 +208,12 @@ pub(super) async fn follow_remote_job(
                         dir.join(&file.path).display()
                     );
                 } else {
-                    let _ = writeln!(io::stderr(), "minicode: collected: {}", file.path);
+                    let _ = writeln!(
+                        io::stderr(),
+                        "minicode: kept on {machine}: {} (job {})",
+                        file.path,
+                        result.job.id
+                    );
                 }
             }
         }

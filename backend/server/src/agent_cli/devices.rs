@@ -13,6 +13,7 @@ use minicode_protocol::jobs::{
     DevicesAction, DevicesClose, DevicesList, DevicesOpen,
 };
 use serde_json::{Value, json};
+use uuid::Uuid;
 
 use super::jobs::{ConnectFailure, EXIT_DAEMON, connect_once, parse_duration, resolve_target};
 
@@ -23,6 +24,7 @@ const DEVICES_USAGE: &str =
 
   minicode-cli devices list [--on <machine>]
   minicode-cli devices open [--on <machine>] --id <udid>
+  minicode-cli devices launch --device <handle> --app <bundleId> [--relaunch]
   minicode-cli devices screenshot --device <handle> [--out <path>]
   minicode-cli devices tap --device <handle> (--target <ref> | --x <n> --y <n>)
   minicode-cli devices press --device <handle> (--target <ref> | --x <n> --y <n>) --hold-ms <ms>
@@ -170,6 +172,7 @@ async fn run_subcommand(sub: &str, args: Vec<OsString>) -> u8 {
     let mut job_id: Option<String> = None;
     let mut install_path: Option<String> = None;
     let mut app_bundle_id: Option<String> = None;
+    let mut relaunch = false;
 
     let mut index = 0;
     while index < args.len() {
@@ -211,6 +214,10 @@ async fn run_subcommand(sub: &str, args: Vec<OsString>) -> u8 {
             "--job" | "--jobId" => next_str(&args, &mut index, flag).map(|v| job_id = Some(v)),
             "--path" => next_str(&args, &mut index, flag).map(|v| install_path = Some(v)),
             "--app" => next_str(&args, &mut index, flag).map(|v| app_bundle_id = Some(v)),
+            "--relaunch" => {
+                relaunch = true;
+                Ok(())
+            }
             other => Err(format!("unknown option {other} for `devices {sub}`")),
         };
         if let Err(msg) = parsed {
@@ -276,12 +283,21 @@ async fn run_subcommand(sub: &str, args: Vec<OsString>) -> u8 {
                 Err(err) => print_call_error(err),
             }
         }
-        "screenshot" | "tap" | "press" | "type" | "swipe" | "tree" | "install" => {
+        "screenshot" | "launch" | "tap" | "press" | "type" | "swipe" | "tree" | "install" => {
             let Some(device) = device else {
                 return usage_err(format!("devices {sub} requires --device <handle>"));
             };
             let action = match sub {
                 "screenshot" => DeviceActionKind::Screenshot,
+                "launch" => {
+                    let Some(bundle) = app_bundle_id else {
+                        return usage_err("devices launch requires --app <bundleId>".to_owned());
+                    };
+                    DeviceActionKind::Launch {
+                        app_bundle_id: bundle,
+                        relaunch,
+                    }
+                }
                 "tree" => DeviceActionKind::Tree,
                 "tap" => DeviceActionKind::Tap { target, x, y },
                 "press" => {
@@ -344,10 +360,21 @@ async fn run_subcommand(sub: &str, args: Vec<OsString>) -> u8 {
                 .await
             {
                 Ok(res) => {
-                    if sub == "screenshot"
-                        && let Some(out_file) = out_path
-                        && let Some(b64) = res.png_base64.as_deref()
-                    {
+                    if sub == "screenshot" {
+                        let Some(b64) = res.png_base64.as_deref() else {
+                            return print_json(
+                                json!({
+                                    "ok": false,
+                                    "code": "missing_screenshot",
+                                    "error": "daemon returned no screenshot bytes",
+                                }),
+                                1,
+                            );
+                        };
+                        let out_file = out_path.unwrap_or_else(|| {
+                            std::env::temp_dir()
+                                .join(format!("minicode-device-{}.png", Uuid::now_v7()))
+                        });
                         match BASE64.decode(b64) {
                             Ok(bytes) => {
                                 if let Some(parent) = out_file.parent()

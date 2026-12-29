@@ -4,13 +4,14 @@ Minicode owns one job queue per machine. Local jobs run as leases under `minicod
 
 ## Where the code lives
 
-- Wire types and methods: `backend/crates/core/protocol/src/jobs.rs` (`jobs-v1` capability), `backend/crates/core/protocol/src/remote_agents.rs` (`remote-agents-v1` capability)
-- Queue, store, snapshots, workspaces, log, files, origin and runner: `backend/crates/features/jobs/`
+- Wire types and methods: `backend/crates/core/protocol/src/jobs.rs` (`jobs-v1` capability), `backend/crates/core/protocol/src/devices.rs`, `backend/crates/core/protocol/src/remote_agents.rs` (`remote-agents-v1` capability)
+- Queue, store, snapshots, workspaces, log, files, origin, runner and simulators: `backend/crates/features/jobs/`, `backend/crates/features/jobs/src/devices.rs`, `backend/crates/features/jobs/src/devices/{lifecycle,tool}.rs`
 - Remote subagents (links, outbox, checkouts, change return, origin and runner): `backend/crates/workflows/remote-agents/`
 - Daemon ports and adapters: `backend/server/src/daemon/adapters/jobs.rs`, `backend/server/src/daemon/adapters/remote_agents.rs`, `backend/server/src/daemon/adapters/machines.rs`
-- CLI entry points: `backend/server/src/agent_cli/jobs.rs`, `backend/server/src/agent_cli/jobs/{commands,connect,remote}.rs`, `backend/crates/core/platform/src/process/held.rs`
+- CLI entry points: `backend/server/src/agent_cli/jobs.rs`, `backend/server/src/agent_cli/jobs/{commands,connect,remote}.rs`, `backend/server/src/agent_cli/devices.rs`, `backend/crates/core/platform/src/process/held.rs`
 - Machine health actions (`machines list`, `machines status`): `backend/crates/workflows/agents/src/machines.rs`
-- Settings controls on the Machines page: `desktop/apps/minicode/src/settings/machines/jobs.rs`
+- Desktop Jobs, device preview and Machines settings: `desktop/apps/minicode/src/jobs/`, `desktop/apps/minicode/src/jobs/device.rs`, `desktop/apps/minicode/src/settings/machines/jobs.rs`
+- Phone Jobs screen and shared helpers: `packages/core/src/jobs.ts`, `packages/client/src/jobs.ts`, `mobile/minicode-mobile/src/screens/JobsPage.tsx`
 - Battery and idle-sleep assertions: `backend/crates/core/platform/src/power.rs`
 
 ## Rules and limits
@@ -33,6 +34,21 @@ Minicode owns one job queue per machine. Local jobs run as leases under `minicod
 - Each runner enforces `agents.remoteLimit` (1..=8, default 1) on every turn and caps linked worktrees at `remote_agent_checkouts` (3) per project under `<data>/agents/checkouts/<workspaceKey>/<slot>`. Remote children inherit access, run with `agentMode: Off` and `remote_child: true`, and count toward the origin's 20 live children and depth 3 limits.
 - When a remote child's turn settles, the runner snapshots its worktree, validates every commit since start against secret and machine-local rules and `job_bundle_bytes`, and the origin fetches the bundle into `mc/<machine>/<short id>` without touching HEAD, index or working files. The outcome names the branch, start commit, changed file count and takeover command (`git diff --binary <start>..<branch> | git apply` for dirty starts, or `git merge`/`git cherry-pick` for clean starts).
 - Freeing a remote worktree requires its latest work to be returned with no process left, or an explicit user `sessions archive --force` (refused for agents). Children with unreturned work are kept out of auto-archive; reused worktrees mark the old session `checkout_released`.
+
+## Simulators (`minicode-cli devices`)
+
+- Commands (fixed action list with checked arguments; never passes arbitrary tool flags):
+  - `minicode-cli devices list [--on <machine>]`
+  - `minicode-cli devices open [--on <machine>] --id <udid>` (reuses an existing simulator; never creates one; reopening the same UDID by the same session returns the existing lease)
+  - `minicode-cli devices launch --device <handle> --app <bundleId> [--relaunch]` (runs `agent-device open <bundleId>` before tree or input; 5 min timeout for first-run XCTest build)
+  - `minicode-cli devices screenshot --device <handle> [--out <path>]` (uses `xcrun simctl io <udid> screenshot --type=png`, always writes a PNG file and returns path and size)
+  - `minicode-cli devices tap|press|type|swipe|tree --device <handle> ...` (`type` refuses text starting with `-` with `text_leading_dash`)
+  - `minicode-cli devices install --device <handle> --job <jobId> --path <collected path> [--app <bundleId>]` (installs strictly from the runner's stored collected files of `<jobId>`, never the workspace; pairs with `jobs run --on <machine> --collect <glob> --keep-remote`)
+  - `minicode-cli devices close --device <handle>`
+- Consents: remote simulator control requires `simulators.acceptRemote` enabled on the runner (off by default; toggle in **Settings → Connections**), a `full-access` session, and project permission for that machine. Full-access and project permission are re-checked on every agent action; `close` stays allowed even if consent or the switch is later turned off.
+- Exclusivity and release: one simulator is open per runner at a time (`device_held` names the holder); it takes no job slot so the holder can run builds concurrently. A lease releases on `close`, when the owning session is archived or deleted (idle sessions between turns keep it), after 30 minutes of owner inactivity (UI screenshots do not extend inactivity), or when the runner daemon starts. Release shuts the simulator down only if `open` booted it.
+- Tool installation: `agent-device` must be installed on the machine that runs simulators; Minicode does not install it and resolves it from the user's login-shell `PATH` with `AGENT_DEVICE_NO_UPDATE_NOTIFIER=1`.
+- Desktop preview (`desktop/apps/minicode/src/jobs/device.rs`): shows the open device's latest screenshot beside its machine and in its holding session's job detail, polling 2 s after each screenshot completes (never overlapping) and stopping when hidden.
 
 ## Using a remote subagent
 
