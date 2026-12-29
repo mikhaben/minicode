@@ -917,6 +917,8 @@ async fn native_accepted_answer_persists_when_newer_operation_replaced_last_oper
             }],
         },
     };
+    let make_record =
+        |id: &str, prompt: &str| native::AdmissionRecord::Answer(make_record(id, prompt));
 
     rig.core
         .inbox

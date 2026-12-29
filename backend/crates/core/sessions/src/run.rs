@@ -592,7 +592,7 @@ pub(crate) fn native_respond(
                 session_id,
                 operation_id,
                 admission,
-                record,
+                record: record.map(crate::native::AdmissionRecord::Answer),
             })
             .await;
     });
@@ -602,6 +602,7 @@ pub(crate) fn native(
     harness: Arc<dyn HarnessSession>,
     session_id: String,
     operation: NativeAgentOperation,
+    submitted: crate::native::Submitted,
     outbox: Outbox,
 ) {
     tokio::spawn(async move {
@@ -618,7 +619,7 @@ pub(crate) fn native(
                 session_id,
                 operation_id,
                 admission,
-                record: None,
+                record: Some(crate::native::AdmissionRecord::Operation(submitted)),
             })
             .await;
     });

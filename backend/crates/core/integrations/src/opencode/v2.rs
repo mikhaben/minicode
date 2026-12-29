@@ -965,6 +965,7 @@ fn tool_frames(session: &str, part: &Value, frames: &mut Vec<Value>) {
     frames.push(json!({"type": format!("session.tool.{phase}"), "data": data}));
 }
 
+mod log;
 mod state;
 use state::*;
 

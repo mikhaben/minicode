@@ -1,4 +1,6 @@
 use super::*;
+
+mod pointers;
 use minicode_protocol::AppId;
 use minicode_protocol::sessions::{Coordination, UsageLimit};
 use serde_json::{Value, json};
@@ -63,18 +65,26 @@ impl AgentStore<'_> {
         else {
             return Ok(None);
         };
-        let authorized = match Route::parse(&route) {
-            Route::Linked => self.attached_pair(recipient, &target)?,
-            Route::Team => self.same_active_team(recipient, &target)?.is_some(),
-            Route::Watch => self.can_deliver(recipient, &target)?,
-            Route::Native => recipient == target,
-            Route::Deleted => self
-                .conn
-                .prepare_cached(
-                    "SELECT 1 FROM agent_subject_history WHERE watcher_id=?1 AND subject_id=?2",
-                )?
-                .exists(params![recipient, target])?,
-        };
+        let authorized =
+            match Route::parse(&route) {
+                Route::Linked => self.attached_pair(recipient, &target)?,
+                Route::Team => self.same_active_team(recipient, &target)?.is_some(),
+                Route::Watch => self.can_deliver(recipient, &target)?
+                    && (message.action == Some(AgentAction::Discard)
+                        || self
+                            .conn
+                            .prepare_cached(
+                                "SELECT 1 FROM agent_watches WHERE watcher_id=?1 AND session_id=?2",
+                            )?
+                            .exists(params![recipient, target])?),
+                Route::Native => recipient == target,
+                Route::Deleted => self
+                    .conn
+                    .prepare_cached(
+                        "SELECT 1 FROM agent_subject_history WHERE watcher_id=?1 AND subject_id=?2",
+                    )?
+                    .exists(params![recipient, target])?,
+            };
         if !authorized
             || !self.report_still_deliverable(recipient, message)?
             || (id.starts_with("close:") && !self.close_due(recipient, id)?)
@@ -98,21 +108,21 @@ impl AgentStore<'_> {
             return Ok(false);
         };
         let pointer = format!("uncertain:{id}");
-        let removed = self.conn.prepare_cached(
-            "DELETE FROM agent_batches WHERE watcher_id=?1 AND delivery_id=?2 AND route='native' AND state='pending'"
-        )?.execute(params![recipient,pointer])?;
+        let handed_off = self.retire_pointer(recipient, &pointer)?;
+        let permitted = self.report_policy(recipient, message, id)?.is_some();
         if delivered {
             self.set_state(&[id.to_owned()], BatchState::Accepted)?;
+            return Ok(permitted);
+        }
+        if !permitted {
+            return Ok(false);
+        }
+        if handed_off {
             return Ok(true);
         }
-        if self.report_policy(recipient, message, id)?.is_some() {
-            if removed == 0 && self.exists(&pointer)? {
-                return Ok(true);
-            }
-            self.conn.prepare_cached(
-                "UPDATE agent_batches SET state='pending' WHERE watcher_id=?1 AND delivery_id=?2 AND state='uncertain'"
-            )?.execute(params![recipient,id])?;
-        }
+        self.conn.prepare_cached(
+            "UPDATE agent_batches SET state='pending' WHERE watcher_id=?1 AND delivery_id=?2 AND state='uncertain'"
+        )?.execute(params![recipient,id])?;
         Ok(false)
     }
 

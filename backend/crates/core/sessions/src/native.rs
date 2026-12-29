@@ -158,7 +158,10 @@ pub(crate) fn observe(
             }
         }
         if let Some(current) = &mut record.execution {
-            if !state.live() && current.ended_at.is_none() {
+            if !state.live()
+                && *state != NativeExecutionState::Unknown
+                && current.ended_at.is_none()
+            {
                 current.ended_at = Some(now);
             }
             if *state == NativeExecutionState::Stopped && current.stopped_by.is_none() {
@@ -292,50 +295,50 @@ pub(crate) fn admitted(
     true
 }
 
-pub(crate) fn daemon_notice(
-    session: &Session,
-    operation: &str,
-    admission: &NativeAdmission,
-    policy: NativeAgentPolicy,
-) -> Option<ActionFact> {
-    if let NativeAdmission::Delivered { agent_key, .. } = admission {
-        if policy.reporter != NativeReporter::Daemon {
+pub(crate) enum AdmissionRecord {
+    Answer(crate::effects::AnchoredQuestionAnswer),
+    Operation(Submitted),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Submitted {
+    pub agent_id: String,
+    name: String,
+    reporter: NativeReporter,
+    stop: bool,
+}
+
+impl Submitted {
+    pub fn daemon_notice(
+        self,
+        session: &str,
+        operation: &str,
+        admission: &NativeAdmission,
+    ) -> Option<ActionFact> {
+        if self.reporter != NativeReporter::Daemon {
             return None;
         }
-        let id = agent_id(&session.id, agent_key);
-        let agent = session.native_agents.iter().find(|r| r.id == id)?;
-        return Some(ActionFact {
-            subject: session.id.clone(),
+        let agent_id = self.agent_id;
+        let name = self.name;
+        let action = match (self.stop, admission) {
+            (true, NativeAdmission::Accepted) => ActionDetail::NativeStop { agent_id, name },
+            (false, NativeAdmission::Delivered { .. }) => {
+                ActionDetail::NativeMessage { agent_id, name }
+            }
+            _ => return None,
+        };
+        Some(ActionFact {
+            subject: session.to_owned(),
             actor: Actor::user(),
             operation: operation.to_owned(),
-            action: ActionDetail::NativeMessage {
-                agent_id: id,
-                name: agent.name.clone(),
-            },
-        });
-    }
-    let record = session.native_agents.iter().find(|record| {
-        record.last_operation.as_ref().is_some_and(|last| {
-            last.operation_id == operation
-                && last.action == NativeOperationKind::Stop
-                && last.reported_by == NativeReporter::Daemon
-                && last.admission == NativeAdmissionState::Accepted
+            action,
         })
-    })?;
-    Some(ActionFact {
-        subject: session.id.clone(),
-        actor: Actor::user(),
-        operation: operation.to_owned(),
-        action: ActionDetail::NativeStop {
-            agent_id: record.id.clone(),
-            name: record.name.clone(),
-        },
-    })
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct NativeCall {
-    pub agent_id: String,
+    pub submitted: Submitted,
     pub execution_id: String,
     pub operation_id: String,
     pub action: NativeAction,
@@ -388,7 +391,12 @@ pub(crate) fn admit_call(
         reason: None,
     });
     Ok(NativeCall {
-        agent_id: agent_id.to_owned(),
+        submitted: Submitted {
+            agent_id: agent_id.to_owned(),
+            name: record.name.clone(),
+            reporter,
+            stop: action == NativeAction::Stop,
+        },
         execution_id: execution_id.to_owned(),
         operation_id: ctx.command_id.0.clone(),
         action,

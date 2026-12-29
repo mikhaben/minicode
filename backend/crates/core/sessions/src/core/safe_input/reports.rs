@@ -1,8 +1,13 @@
 use super::*;
 use crate::agents::reports::{batch_part_text, delivery_text, fit_reports};
 use crate::ports::AgentLedger;
-use minicode_protocol::{AppId, sessions::QueuedMessage};
-use minicode_transcript::agent_app::BatchPart;
+use minicode_protocol::{
+    AppId,
+    sessions::{AgentMessage, QueuedMessage},
+};
+use minicode_transcript::agent_app::{
+    BatchPart, is_batch_text, is_partial_batch_text, is_waiting_batch_text,
+};
 use rusqlite::Transaction;
 
 fn eligible(value: &HostSession, row: &QueuedMessage) -> bool {
@@ -49,6 +54,28 @@ pub(super) fn report(value: &HostSession, d: &Delivery) -> bool {
         .any(|row| row.id == d.queue_id && eligible(value, row))
 }
 
+fn retained_text(offered: &str, count: usize, messages: &[AgentMessage]) -> String {
+    if messages.len() == count {
+        return offered.to_owned();
+    }
+    let part = if is_waiting_batch_text(offered) {
+        BatchPart::More
+    } else if is_partial_batch_text(offered) {
+        BatchPart::Later
+    } else if is_batch_text(offered) {
+        BatchPart::End
+    } else {
+        return delivery_text(messages);
+    };
+    if offered.contains("minicode-cli sessions read")
+        && let Some(short) = fit_reports(messages, Some(part), offered.chars().count())
+        && short.chars().count() <= crate::command::PROMPT_CHARS as usize
+    {
+        return short;
+    }
+    batch_part_text(messages, "", Some(part), 0)
+}
+
 fn block_id(process: Option<u64>, id: &str) -> String {
     format!("uncertain-input:{}:{id}", process.unwrap_or_default())
 }
@@ -82,6 +109,7 @@ pub(crate) fn move_reports(
                 messages.push(m.clone());
             }
         }
+        let text = retained_text(&row.text, row.agent_messages.len(), &messages);
         let pause = session.queue_pause;
         dequeue_queued_message(session, &d.queue_id);
         if pause.is_some() {
@@ -93,7 +121,7 @@ pub(crate) fn move_reports(
             let block = UserBlock {
                 id: id.clone(),
                 actor: Some(Box::new(crate::provenance::sender(primary))),
-                text: delivery_text(&messages),
+                text,
                 agent_messages: messages,
                 dispatched_at: Some(now),
                 ..UserBlock::default()
@@ -130,18 +158,19 @@ pub(crate) fn resolve_report(
     {
         return Ok(ChangedBlocks::default());
     }
+    let original_count = user.agent_messages.len();
     let mut kept = Vec::new();
     for message in std::mem::take(&mut user.agent_messages) {
         if ledger.resolve_report(tx, &session.id, &message, delivered)? {
             kept.push(message);
         }
     }
-    if delivered {
-        user.agent_messages = kept;
-        user.accepted_at = Some(now);
-    } else if let Some(primary) = crate::provenance::primary_message(&kept) {
+    if let Some(primary) = crate::provenance::primary_message(&kept) {
+        if delivered {
+            user.accepted_at = Some(now);
+        }
         user.actor = Some(Box::new(crate::provenance::sender(primary)));
-        user.text = delivery_text(&kept);
+        user.text = retained_text(&user.text, original_count, &kept);
         user.agent_messages = kept;
     } else {
         session.blocks.remove(at);

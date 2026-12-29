@@ -37,7 +37,7 @@ pub(super) fn between_turns(
     Ok(Some(
         running
             .into_iter()
-            .filter(|(child, call)| stream.stop_native(child, call).is_ok())
+            .filter(|(child, call)| stream.stop_background(child, call).is_ok())
             .map(|(child, key)| Target { child, key })
             .collect(),
     ))

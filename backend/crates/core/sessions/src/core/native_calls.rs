@@ -21,14 +21,18 @@ impl SessionCore {
             .runtime
             .get(session_id)
             .and_then(|runtime| runtime.process.as_ref())
-            .and_then(|process| process.native.target(&call.agent_id, &call.execution_id));
+            .and_then(|process| {
+                process
+                    .native
+                    .target(&call.submitted.agent_id, &call.execution_id)
+            });
         let harness = self
             .open_process(session_id)
             .map(|(_, harness)| harness)
             .filter(|harness| harness.native_agents().is_some());
         let (Some(harness), Some((agent_key, execution_key))) = (harness, target) else {
             if call.action == NativeAction::Stop {
-                return Err(native::unreachable(&call.agent_id));
+                return Err(native::unreachable(&call.submitted.agent_id));
             }
             let refused = NativeAdmission::Refused {
                 reason: NativeRefusal::Unavailable,
@@ -47,6 +51,7 @@ impl SessionCore {
             harness,
             session_id.to_owned(),
             operation,
+            call.submitted,
             self.outbox.clone(),
         );
         Ok(())
@@ -57,7 +62,7 @@ impl SessionCore {
         session_id: &str,
         operation_id: &str,
         admission: &NativeAdmission,
-        record: Option<AnchoredQuestionAnswer>,
+        record: Option<native::AdmissionRecord>,
     ) {
         let (outcome, reason) = match admission {
             NativeAdmission::Accepted | NativeAdmission::Delivered { .. } => ("ok", None),
@@ -73,6 +78,14 @@ impl SessionCore {
             operation = %operation_id,
             "native subagent operation admitted"
         );
+        let (record, fact) = match record {
+            Some(native::AdmissionRecord::Answer(answer)) => (Some(answer), None),
+            Some(native::AdmissionRecord::Operation(submitted)) => (
+                None,
+                submitted.daemon_notice(session_id, operation_id, admission),
+            ),
+            None => (None, None),
+        };
         let qa_block_id = record.as_ref().map(|anchored| anchored.block_id.clone());
         if let Err(error) = self.load(session_id).await {
             if let Some(block_id) = qa_block_id {
@@ -113,13 +126,6 @@ impl SessionCore {
                 qa_rollback = Some(snapshot);
             }
         }
-        let policy = self
-            .state
-            .harnesses
-            .get(&state.value.session.harness)
-            .map(|h| h.native_agents)
-            .unwrap_or_default();
-        let fact = native::daemon_notice(&state.value.session, operation_id, admission, policy);
         if !updated_op && qa_rollback.is_none() && fact.is_none() {
             return;
         }
@@ -197,6 +203,7 @@ impl SessionCore {
         else {
             return;
         };
+        state.native_policy = Some(policy);
         let changed = native::observe(
             &mut state.value.session,
             observation,

@@ -18,6 +18,8 @@ use serde_json::json;
 
 use super::{Engine, completed, refused};
 
+mod reporting;
+
 fn submit() -> ScriptStep {
     ScriptStep::Submit(Admission::Accepted)
 }

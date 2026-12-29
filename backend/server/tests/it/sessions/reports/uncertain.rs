@@ -2,6 +2,265 @@ use super::bounds::publish_findings;
 use super::*;
 
 #[tokio::test]
+async fn a_context_claim_is_not_a_pointer_handoff_while_preparation_waits() {
+    for late_state in ["started", "declined"] {
+        let late = Gate::default();
+        let prep = super::team_revocation::HoldMixedPreparation::new("Independent");
+        let harness = ScriptedHarness::new(vec![
+            ScriptStep::Emit(HarnessSignal::InputCapability { supported: true }),
+            submit(),
+            ScriptStep::SafeInputLifecycle {
+                first: "completed".into(),
+                gate: Some(late.clone()),
+                then: Some(late_state.into()),
+            },
+            ScriptStep::Interrupt,
+            ScriptStep::Emit(HarnessSignal::TurnSettled {
+                outcome: TurnOutcome::Cancelled,
+            }),
+            submit(),
+            ScriptStep::SafeInput,
+        ])
+        .with_safe_input();
+        let engine = Engine::wired(
+            Fixture::with_agents().await,
+            harness,
+            Clock::system(),
+            Wiring {
+                agents: Some(Arc::new(Ledger::new())),
+                preparer: Some(prep.clone()),
+                ..Wiring::default()
+            },
+        )
+        .await;
+        let parent = engine.create("parent").await;
+        let worker = attached(&engine, &parent, 1, "child").await;
+        engine.send(&parent, "first", "Coordinate").await.unwrap();
+        engine.until(&parent, "running", |s| s.session.busy).await;
+        publish_findings(&engine, &parent, &[(&worker, "run", "finding")]).await;
+        engine
+            .until(&parent, "uncertain before stop", |s| {
+                !s.session.uncertain_queue_ids.is_empty()
+            })
+            .await;
+        engine
+            .command("sessions.cancel", "stop", json!({"sessionId":parent}))
+            .await
+            .unwrap();
+        engine
+            .until(&parent, "moved before user input", |s| {
+                !s.session.busy
+                    && s.session
+                        .blocks
+                        .iter()
+                        .any(|b| b.id().starts_with("uncertain-input:"))
+            })
+            .await;
+        engine.send(&parent, "next", "Independent").await.unwrap();
+        tokio::time::timeout(super::super::WAIT, prep.started.released())
+            .await
+            .unwrap();
+        let pointer = "SELECT state FROM agent_batches WHERE delivery_id='uncertain:finding'";
+        assert_eq!(
+            engine.fixture.rows(pointer).await,
+            [vec![Some("claimed".into())]]
+        );
+        late.release();
+        engine
+            .until(&parent, "the late receipt committed", |s| {
+                let original = s.session.blocks.iter().find_map(|block| match &**block {
+                    Block::User(user) if user.id.starts_with("uncertain-input:") => Some(user),
+                    _ => None,
+                });
+                if late_state == "started" {
+                    original.is_some_and(|user| user.accepted_at.is_some())
+                } else {
+                    original.is_none()
+                }
+            })
+            .await;
+        assert!(
+            engine.fixture.rows(pointer).await.is_empty(),
+            "stale context claim after {late_state}"
+        );
+        prep.finish.release();
+        let calls = engine
+            .calls_until("user input without a withdrawn pointer", |calls| {
+                submits(calls).len() == 2
+            })
+            .await;
+        assert!(
+            !submits(&calls)[1]
+                .text
+                .contains("minicode-cli sessions read")
+        );
+        if late_state == "declined" {
+            engine
+                .calls_until(
+                    "the original finding gets a single fresh handoff",
+                    |calls| super::backlog::taken(calls).len() == 2,
+                )
+                .await;
+        }
+        let calls = engine.harness.calls();
+        let offers = super::backlog::taken(&calls);
+        assert_eq!(offers.len(), if late_state == "started" { 1 } else { 2 });
+        assert!(
+            offers
+                .iter()
+                .all(|text| text.contains("deliveryId=\"finding\""))
+        );
+        engine.stop().await;
+    }
+}
+
+#[tokio::test]
+async fn a_queued_pointer_is_rechecked_before_primary_dispatch_when_delivery_is_confirmed_late() {
+    let late = Gate::default();
+    let prep = super::team_revocation::HoldMixedPreparation::new("minicode-cli sessions read");
+    let harness = ScriptedHarness::new(vec![
+        ScriptStep::Emit(HarnessSignal::InputCapability { supported: true }),
+        submit(),
+        ScriptStep::SafeInputLifecycle {
+            first: "completed".into(),
+            gate: Some(late.clone()),
+            then: Some("started".into()),
+        },
+        completed(),
+        submit(),
+        completed(),
+    ])
+    .with_safe_input();
+    let engine = Engine::wired(
+        Fixture::with_agents().await,
+        harness,
+        Clock::system(),
+        Wiring {
+            agents: Some(Arc::new(Ledger::new())),
+            preparer: Some(prep.clone()),
+            ..Wiring::default()
+        },
+    )
+    .await;
+    let parent = engine.create("parent").await;
+    let worker = attached(&engine, &parent, 1, "child").await;
+    engine.send(&parent, "first", "Coordinate").await.unwrap();
+    engine.until(&parent, "running", |s| s.session.busy).await;
+    publish_findings(&engine, &parent, &[(&worker, "run", "finding")]).await;
+    tokio::time::timeout(super::super::WAIT, prep.started.released())
+        .await
+        .unwrap();
+    let pointer = "SELECT state FROM agent_batches WHERE delivery_id='uncertain:finding'";
+    assert_eq!(
+        engine.fixture.rows(pointer).await,
+        [vec![Some("accepted".into())]]
+    );
+    late.release();
+    engine
+        .until(&parent, "late confirmation", |s| {
+            s.session.blocks.iter().any(|b| {
+                matches!(&**b,Block::User(u)
+        if u.id.starts_with("uncertain-input:") && u.accepted_at.is_some())
+            })
+        })
+        .await;
+    prep.finish.release();
+    engine
+        .until(&parent, "the stale pointer was removed", |s| {
+            !s.session.busy && s.session.queued_messages.is_empty()
+        })
+        .await;
+    assert_eq!(submits(&engine.harness.calls()).len(), 1);
+    assert!(engine.fixture.rows(pointer).await.is_empty());
+    engine.stop().await;
+}
+
+#[tokio::test]
+async fn an_operator_unwatch_during_a_report_write_prevents_a_new_readable_block_and_wake() {
+    let finish = Gate::default();
+    let harness = ScriptedHarness::new(Vec::new())
+        .with_safe_input()
+        .then(vec![
+            ScriptStep::Emit(HarnessSignal::InputCapability { supported: true }),
+            submit(),
+            ScriptStep::Wait(finish.clone()),
+            ScriptStep::SafeInputLifecycle {
+                first: "completed".into(),
+                gate: None,
+                then: None,
+            },
+            completed(),
+        ])
+        .then(vec![submit()]);
+    let e = engine(Fixture::with_agents().await, harness).await;
+    let watcher = e
+        .command(
+            "sessions.create",
+            "watcher",
+            json!({
+                "projectId":e.fixture.project.id,"harness":"claude","model":"claude:sonnet-5",
+                "runtimeMode":"supervised","agentMode":"operator"
+            }),
+        )
+        .await
+        .unwrap()
+        .session_id;
+    let target = e.create("target").await;
+    let set_watch = |watch: bool| {
+        let (w, t) = (watcher.clone(), target.clone());
+        e.fixture.store.write(move |tx| {
+            let ledger = Ledger::new();
+            if watch {
+                ledger.watch(tx, &w, &t, false)?;
+            } else {
+                ledger.unwatch(tx, &w, &t)?;
+            }
+            Ok(())
+        })
+    };
+    set_watch(true).await.unwrap();
+    e.send(&watcher, "first", "Observe").await.unwrap();
+    e.until(&watcher, "operator running", |s| s.session.busy)
+        .await;
+    e.send(&target, "subject-turn", "Withdraw this notice")
+        .await
+        .unwrap();
+    e.calls_until("the user notice was offered", |calls| {
+        calls
+            .iter()
+            .any(|c| matches!(c, Call::SafeInput { session: 0, .. }))
+    })
+    .await;
+    assert_eq!(
+        e.fixture
+            .rows("SELECT state FROM agent_batches WHERE route='watch' AND kind='notice'")
+            .await,
+        [vec![Some("accepted".into())]]
+    );
+    set_watch(false).await.unwrap();
+    finish.release();
+    let idle = e
+        .until(&watcher, "operator stopped waiting", |s| !s.session.busy)
+        .await;
+    assert!(idle.session.queued_messages.is_empty());
+    assert!(
+        !idle
+            .session
+            .blocks
+            .iter()
+            .any(|b| matches!(&**b,Block::User(u)
+        if u.agent_messages.iter().any(|m|m.from==target)))
+    );
+    assert!(
+        e.fixture
+            .rows("SELECT 1 FROM agent_batches WHERE delivery_id LIKE 'uncertain:%'")
+            .await
+            .is_empty()
+    );
+    e.stop().await;
+}
+
+#[tokio::test]
 async fn an_uncertain_waking_report_wakes_once_and_a_decline_after_handoff_cannot_repeat_it() {
     let late = Gate::default();
     let end = Gate::default();
