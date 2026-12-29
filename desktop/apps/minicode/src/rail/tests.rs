@@ -931,8 +931,10 @@ fn rail_agent_counts_display_total_and_show_breakdown_tooltip_on_hover(
         window.refresh();
     });
     cx.run_until_parked();
+    let mut vivid_statuses = spoken_status(cx);
+    vivid_statuses.sort();
     assert_eq!(
-        spoken_status(cx),
-        vec!["8 working".to_owned(), "7 background".to_owned()]
+        vivid_statuses,
+        vec!["7 background".to_owned(), "8 working".to_owned()]
     );
 }

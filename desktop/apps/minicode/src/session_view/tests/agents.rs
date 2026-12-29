@@ -525,6 +525,79 @@ fn overview_and_burst_pending_reports_handle_1000_accumulated_children(
     });
 }
 
+#[gpui::test]
+fn paused_grouped_agent_discard_labels_single_vs_multiple_entries(cx: &mut gpui::TestAppContext) {
+    use minicode_connection::minicode_protocol::sessions::{QueueStatus, QueuedMessage};
+    let mut opened = opened(cx);
+    opened.cx.update(|_, cx| cx.set_reduce_motion(true));
+    opened.cx.simulate_a11y_activation();
+    let report = |index: usize| {
+        json!({
+            "version": 1,
+            "kind": "report",
+            "from": format!("worker-{index}"),
+            "to": "s-1",
+            "body": format!("Report {index}"),
+            "deliveryId": format!("report-{index}")
+        })
+    };
+    let single: QueuedMessage = serde_json::from_value(json!({
+        "id": "q-one",
+        "text": "raw",
+        "agentMessages": [report(1)]
+    }))
+    .expect("single queued report");
+    let triple: QueuedMessage = serde_json::from_value(json!({
+        "id": "q-three",
+        "text": "raw",
+        "agentMessages": [report(10), report(11), report(12)]
+    }))
+    .expect("grouped queued reports");
+    let large_reports: Vec<_> = (100..350).map(report).collect();
+    let large: QueuedMessage = serde_json::from_value(json!({
+        "id": "q-large",
+        "text": "raw",
+        "agentMessages": large_reports
+    }))
+    .expect("large grouped queued reports");
+    opened.view.update(opened.cx, |view, cx| {
+        view.step(snapshot(json!([])), cx);
+        view.stage_agent_delivery(
+            |host| {
+                host.session.blocks.clear();
+                host.session.busy = false;
+                host.session.queue_status = Some(QueueStatus::Paused);
+                host.session.queued_messages = vec![single, triple, large];
+                host.session.uncertain_queue_ids = vec!["q-large".into()];
+            },
+            cx,
+        );
+    });
+    redraw(opened.cx);
+    let buttons: Vec<String> = opened
+        .cx
+        .update(|window, _| minicode_ui::a11y::Tree::read(window))
+        .expect("a11y tree")
+        .controls()
+        .into_iter()
+        .filter(|control| control.role == "Button")
+        .map(|control| control.name)
+        .collect();
+    assert!(buttons.iter().any(|name| name == "Discard"), "{buttons:?}");
+    assert!(
+        !buttons.iter().any(|name| name == "Discard all 1"),
+        "{buttons:?}"
+    );
+    assert!(
+        buttons.iter().any(|name| name == "Discard all 3"),
+        "{buttons:?}"
+    );
+    assert!(
+        buttons.iter().any(|name| name == "Discard all 250"),
+        "{buttons:?}"
+    );
+}
+
 #[cfg(target_os = "macos")]
 #[test]
 #[ignore = "off-screen capture of consistent sidebar/overview 8 counts and passive delivery label"]

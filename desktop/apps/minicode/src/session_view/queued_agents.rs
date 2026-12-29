@@ -14,6 +14,14 @@ use minicode_ui::type_scale::{PX_12, PX_14, TypeScaled};
 use std::cell::Cell;
 use std::collections::HashSet;
 
+fn discard_label(count: usize) -> SharedString {
+    if count > 1 {
+        format!("Discard all {count}").into()
+    } else {
+        "Discard".into()
+    }
+}
+
 impl SessionView {
     pub(super) fn pending_backend_messages(
         &self,
@@ -167,7 +175,7 @@ impl SessionView {
                     .child(
                         crate::notice::cards::button(
                             format!("discard-pending-agent-{id}"),
-                            "Discard",
+                            discard_label(message.agent_messages.len()),
                             false,
                             disabled,
                             cx,
@@ -617,52 +625,25 @@ mod tests {
         cx.simulate_a11y_activation();
         cx.update(|window, _| window.refresh());
         cx.run_until_parked();
-        let tree = cx
-            .update(|window, _| minicode_ui::a11y::Tree::read(window))
-            .expect("reader tree");
-        assert!(
-            tree.controls()
-                .iter()
-                .any(|c| c.role == "Status" && c.name == "Passive \u{b7} next turn")
-        );
-        assert!(
-            tree.controls()
-                .iter()
-                .any(|c| c.role == "Status" && c.name == "Paused")
-        );
-        assert!(
-            !tree
+        let has_status = |cx: &mut gpui::VisualTestContext, name: &str| {
+            cx.update(|window, _| minicode_ui::a11y::Tree::read(window))
+                .expect("reader tree")
                 .controls()
                 .iter()
-                .any(|c| c.role == "Status" && c.name == "Queued for next turn")
-        );
+                .any(|c| c.role == "Status" && c.name == name)
+        };
+        assert!(has_status(cx, "Passive \u{b7} next turn"));
+        assert!(has_status(cx, "Paused"));
+        assert!(!has_status(cx, "Queued for next turn"));
         assert!(cx.debug_bounds("discard-pending-agent-finding").is_none());
         assert!(cx.debug_bounds("resume-backend-queue").is_none());
 
         view.update_in(cx, |view, _, cx| {
-            view.stage_agent_delivery(
-                |host| {
-                    host.session.queue_status = None;
-                },
-                cx,
-            )
+            view.stage_agent_delivery(|host| host.session.queue_status = None, cx);
         });
         minicode_launch::testing::render_frame(cx);
-        let unpaused_tree = cx
-            .update(|window, _| minicode_ui::a11y::Tree::read(window))
-            .expect("reader tree");
-        assert!(
-            unpaused_tree
-                .controls()
-                .iter()
-                .any(|c| c.role == "Status" && c.name == "Passive \u{b7} next turn")
-        );
-        assert!(
-            unpaused_tree
-                .controls()
-                .iter()
-                .any(|c| c.role == "Status" && c.name == "Queued for next turn")
-        );
+        assert!(has_status(cx, "Passive \u{b7} next turn"));
+        assert!(has_status(cx, "Queued for next turn"));
 
         view.update_in(cx, |view, _, cx| {
             view.stage_agent_delivery(
