@@ -56,7 +56,10 @@ impl Fixture {
             ticket: server.ticket.clone(),
         });
         let root = tempfile::tempdir().expect("synthetic device settings");
-        cx.update(|cx| super::runtime::init(root.path(), cx));
+        cx.update(|cx| {
+            crate::app::install_app_hooks(cx);
+            super::runtime::init(root.path(), cx);
+        });
         let (options, sent) = observed(crate::app::client_options());
         let machines = cx.new(|_| Machines::new(runtime.handle().clone(), options));
         machines.update(cx, |machines, cx| {

@@ -90,6 +90,35 @@ impl RefreshEvent {
 struct Signals(Entity<RefreshSignal>);
 impl Global for Signals {}
 
+struct FileWatchInvalidator(Rc<dyn Fn(&Machine, Option<&[String]>, &mut App)>);
+impl Global for FileWatchInvalidator {}
+
+pub fn install_file_watch_invalidator(
+    hook: impl Fn(&Machine, Option<&[String]>, &mut App) + 'static,
+    cx: &mut App,
+) {
+    cx.set_global(FileWatchInvalidator(Rc::new(hook)));
+}
+
+pub fn has_file_watch_invalidator(cx: &App) -> bool {
+    cx.has_global::<FileWatchInvalidator>()
+}
+
+fn invalidate_file_watches(machine: &Machine, paths: Option<&[String]>, cx: &mut App) {
+    let Some(hook) = cx
+        .try_global::<FileWatchInvalidator>()
+        .map(|global| global.0.clone())
+    else {
+        tracing::error!(
+            event = "resource.missing_file_watch_invalidator",
+            "file watch invalidator hook was not registered"
+        );
+        debug_assert!(false, "file watch invalidator hook was not registered");
+        return;
+    };
+    hook(machine, paths, cx);
+}
+
 pub fn refresh_signal(cx: &mut App) -> Entity<RefreshSignal> {
     if let Some(signal) = cx.try_global::<Signals>() {
         return signal.0.clone();
@@ -173,7 +202,7 @@ pub fn index(machine: &Machine, cwd: &str, cx: &mut App) -> Entity<Resource<GitD
             }
             if let Some(previous) = previous {
                 let paths = super::index_changes::changed_file_paths(previous, index);
-                crate::files::watch::shared::invalidate(&machine, Some(&paths), cx);
+                invalidate_file_watches(&machine, Some(&paths), cx);
                 index_changed(&machine, &cwd, cx);
             }
         }));

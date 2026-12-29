@@ -45,6 +45,13 @@ pub fn client_options() -> ClientOptions {
     }
 }
 
+pub fn install_app_hooks(cx: &mut App) {
+    crate::source_control::resource::install_file_watch_invalidator(
+        crate::files::watch::shared::invalidate,
+        cx,
+    );
+}
+
 pub fn run() {
     let launch = launch_or_exit(&APP);
     if launch.drive.is_some() && launch.screenshot.is_some() {
@@ -116,6 +123,7 @@ pub fn run() {
             })
             .detach();
             crate::confirm::draw_prompts_as_dialogs(cx);
+            install_app_hooks(cx);
             crate::settings::runtime::init(&launch.data_root, cx);
             minicode_platform::http::install_background(handle.clone(), cx, |error, cx| {
                 let mut settings = cx
@@ -205,6 +213,7 @@ fn main_shell_with_settings(
     window: &mut Window,
     cx: &mut Context<Shell>,
 ) -> Shell {
+    install_app_hooks(cx);
     let machine = main.machine;
     let glass = main.glass;
     if let Some(machine) = &machine {

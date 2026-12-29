@@ -291,3 +291,77 @@ fn a_complete_index_seed_beats_the_old_badge_read_and_survives_its_last_hold(
         "a cached badge retains its 30 second freshness on remount"
     );
 }
+
+#[gpui::test]
+fn app_hooks_register_the_file_watch_invalidator(cx: &mut TestAppContext) {
+    assert!(!cx.read(super::has_file_watch_invalidator));
+    cx.update(crate::app::install_app_hooks);
+    assert!(cx.read(super::has_file_watch_invalidator));
+}
+
+#[gpui::test]
+fn an_index_change_invalidates_shared_file_watches_for_changed_paths(cx: &mut TestAppContext) {
+    use minicode_connection::minicode_protocol::git::{
+        GitChangedFile, GitDiffIndex, GitFileStatus, GitSync,
+    };
+    use std::cell::Cell;
+    use std::rc::Rc;
+
+    struct Watcher {
+        _watch: crate::files::watch::shared::Binding,
+        changed: Rc<Cell<usize>>,
+    }
+
+    let fixture = Fixture::new(cx);
+    let cwd = "/Users/demo/code/minicode";
+    let path = format!("{cwd}/watched-by-index.txt");
+    let watcher = cx.new(|cx| {
+        let changed = Rc::new(Cell::new(0));
+        let count = changed.clone();
+        let watch = crate::files::watch::shared::follow(&fixture.machine, &path, cx, move |_, _| {
+            count.set(count.get() + 1);
+        });
+        Watcher {
+            _watch: watch,
+            changed,
+        }
+    });
+    let changed = watcher.read_with(cx, |watcher, _| watcher.changed.clone());
+    until(cx, "initial file watch settles", |_| changed.get() >= 1);
+    let before = changed.get();
+
+    let source = cx.update(|cx| super::index(&fixture.machine, cwd, cx));
+    let base = GitDiffIndex {
+        branch: Some("main".into()),
+        head: None,
+        files: vec![GitChangedFile {
+            path: path.clone(),
+            relative: "watched-by-index.txt".into(),
+            status: GitFileStatus::Modified,
+            additions: 1,
+            deletions: 0,
+            staged: false,
+            unstaged: true,
+        }],
+        additions: 1,
+        deletions: 0,
+        truncated: false,
+        total: 1,
+        staged_total: 0,
+        unstaged_total: 1,
+        sync: GitSync::default(),
+    };
+    let next = GitDiffIndex {
+        files: vec![GitChangedFile {
+            additions: 2,
+            ..base.files[0].clone()
+        }],
+        additions: 2,
+        ..base.clone()
+    };
+    source.update(cx, |resource, cx| resource.seed(base, cx));
+    assert_eq!(changed.get(), before);
+    source.update(cx, |resource, cx| resource.seed(next, cx));
+    assert_eq!(changed.get(), before + 1);
+    drop(watcher);
+}
