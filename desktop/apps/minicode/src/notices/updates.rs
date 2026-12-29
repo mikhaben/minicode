@@ -1,5 +1,3 @@
-use minicode_app_core::machine::Machine;
-use minicode_app_core::machine_settings::Data;
 use gpui::{
     App, AppContext, Context, Entity, Global, IntoElement, Render, Subscription, Task, Window, div,
     prelude::*, px,
@@ -7,6 +5,8 @@ use gpui::{
 use minicode_app_client::rules::accounts::{
     compare_semver, harness_title_text, parse_open_code_version,
 };
+use minicode_app_core::machine::Machine;
+use minicode_app_core::machine_settings::Data;
 use minicode_connection::minicode_protocol::{
     HarnessId,
     providers::{

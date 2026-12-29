@@ -216,7 +216,12 @@ pub fn run_trigger(
     automation: &Automation,
     clock: ClockFormat,
 ) -> (AutomationTriggerKind, String) {
-    run_trigger_label(run, automation, clock, &*minicode_app_core::clock::system_dates())
+    run_trigger_label(
+        run,
+        automation,
+        clock,
+        &*minicode_app_core::clock::system_dates(),
+    )
 }
 
 pub struct AutomationsView {

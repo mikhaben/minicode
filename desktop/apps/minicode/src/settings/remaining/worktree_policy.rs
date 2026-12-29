@@ -1,4 +1,3 @@
-use minicode_app_core::machine_settings::Data;
 use crate::machine::Machine;
 use gpui::{
     AnyElement, AppContext, Context, Entity, FocusHandle, Focusable, FontWeight, IntoElement,
@@ -8,6 +7,7 @@ use gpui::{
 use minicode_app_client::rules::worktrees::{
     INACTIVE_DAYS_DEFAULT, SETTLED_DAYS_DEFAULT, cleanup_name, cleanup_outcome, worktree_days,
 };
+use minicode_app_core::machine_settings::Data;
 use minicode_connection::minicode_protocol::settings::{
     BranchNamingMode, SettingChange, WorktreeKeepWhen,
 };

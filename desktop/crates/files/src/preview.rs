@@ -641,8 +641,12 @@ mod tests {
         });
         let runtime = minicode_connection::runtime().expect("the connection runtime");
         let (file, cx) = cx.add_window_view(move |window, cx| {
-            let machines =
-                cx.new(|_| Machines::new(runtime.handle().clone(), minicode_app_core::client_options::client_options()));
+            let machines = cx.new(|_| {
+                Machines::new(
+                    runtime.handle().clone(),
+                    minicode_app_core::client_options::client_options(),
+                )
+            });
             let machine = Machine {
                 machines,
                 id: MachineId::local(),

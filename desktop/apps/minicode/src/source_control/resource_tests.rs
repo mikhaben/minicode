@@ -20,9 +20,9 @@ impl gpui::Render for PollWindow {
 
 #[gpui::test]
 fn two_changes_windows_share_one_poll_clock_until_the_last_poller_leaves(cx: &mut TestAppContext) {
-    use minicode_app_core::resource::INDEX_POLL;
     use crate::settings::appearance::Preferences;
     use crate::source_control::changes::ChangesPanel;
+    use minicode_app_core::resource::INDEX_POLL;
     use minicode_connection::minicode_protocol::HarnessId;
 
     let fixture = Fixture::new(cx);
@@ -319,9 +319,10 @@ fn an_index_change_invalidates_shared_file_watches_for_changed_paths(cx: &mut Te
     let watcher = cx.new(|cx| {
         let changed = Rc::new(Cell::new(0));
         let count = changed.clone();
-        let watch = minicode_files::watch::shared::follow(&fixture.machine, &path, cx, move |_, _| {
-            count.set(count.get() + 1);
-        });
+        let watch =
+            minicode_files::watch::shared::follow(&fixture.machine, &path, cx, move |_, _| {
+                count.set(count.get() + 1);
+            });
         Watcher {
             _watch: watch,
             changed,

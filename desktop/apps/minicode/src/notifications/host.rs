@@ -29,11 +29,11 @@ use minicode_notifications::{AlertKey, AlertToggles, Cue, Permission, Subject, s
 
 use crate::machine::Machine;
 use crate::scope::{Scope, unscoped};
-use minicode_app_core::machine_settings::Data;
 use crate::settings::remaining::local::Local;
 use crate::settings::runtime::SettingsRuntime;
 use crate::usage_limit::unix_ms;
 use crate::workspace::Workspace;
+use minicode_app_core::machine_settings::Data;
 
 pub const BANNER_TITLE: &str = "Minicode";
 pub const BANNER_ALERTS: &str = "monocode.bannerAlerts";

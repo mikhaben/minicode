@@ -1,6 +1,6 @@
 use super::*;
-use minicode_app_core::testing::{MachineFixture as Fixture, until};
 use gpui::{FileDropEvent, TestAppContext};
+use minicode_app_core::testing::{MachineFixture as Fixture, until};
 use minicode_connection::minicode_protocol::workspace::FilesCreate;
 
 #[gpui::test]

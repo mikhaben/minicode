@@ -40,7 +40,10 @@ impl ReferenceMenu {
             .icon(minicode_ui::HugeIcon::File)
             .into(),
         ];
-        let local = self.local && minicode_app_core::scope::host_path(&self.path.path).0.is_none();
+        let local = self.local
+            && minicode_app_core::scope::host_path(&self.path.path)
+                .0
+                .is_none();
         let browser_path = if local && super::file_actions::is_html_file(&self.path.path) {
             resolve_workspace_path(&self.path.path, self.cwd.as_deref(), None)
         } else {

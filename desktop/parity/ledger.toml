@@ -583,7 +583,7 @@ behavior = [
   "minicode-native subagent_tab::tests::question_upload::a_pending_subagent_question_keeps_its_selected_option_until_settlement",
   "minicode-native subagent_tab::tests::question_upload::a_subagent_question_photo_opens_its_own_viewer_and_returns_to_the_answer",
   "minicode-native workspace::flow::mock::the_first_flow_lists_sends_answers_stops_and_retries_an_uncertain_send",
-  "minicode-native live::tests::the_running_turns_undecided_approvals_are_its_requests",
+  "minicode-app-core live::tests::the_running_turns_undecided_approvals_are_its_requests",
   "minicode-native workspace::flow::mock::journeys_remote::agent_feeds::a_parent_answers_its_waiting_childs_approval_and_grandchilds_question_with_their_own_ids",
   "minicode-native subagent_tab::tests::a_native_agents_question_is_the_full_question_form_as_in_a_session",
 ]
@@ -617,15 +617,15 @@ state_ids = [
   "minicode-stress-files",
 ]
 behavior = [
-  "minicode-native files::tree::transfer_tests::scrolling_the_explorer_dismisses_its_captured_path_menu",
-  "minicode-native files::tree::transfer_tests::an_external_file_drop_stops_at_the_first_refusal_and_keeps_successful_copies_selected",
-  "minicode-native files::tree::transfer_tests::explorer_name_inputs_do_not_accept_edits_while_their_create_or_rename_is_pending",
-  "minicode-native files::tree::transfer_tests::renaming_a_non_ascii_file_selects_its_stem_without_eating_the_extension",
-  "minicode-native files::tree::tests::creating_a_nested_file_makes_its_folder_and_shows_both_under_their_refreshed_parents",
-  "minicode-native files::tree::tests::a_local_tree_relists_external_changes_without_a_focus_change",
+  "minicode-files tree::transfer_tests::scrolling_the_explorer_dismisses_its_captured_path_menu",
+  "minicode-files tree::transfer_tests::an_external_file_drop_stops_at_the_first_refusal_and_keeps_successful_copies_selected",
+  "minicode-files tree::transfer_tests::explorer_name_inputs_do_not_accept_edits_while_their_create_or_rename_is_pending",
+  "minicode-files tree::transfer_tests::renaming_a_non_ascii_file_selects_its_stem_without_eating_the_extension",
+  "minicode-files tree::tests::creating_a_nested_file_makes_its_folder_and_shows_both_under_their_refreshed_parents",
+  "minicode-files tree::tests::a_local_tree_relists_external_changes_without_a_focus_change",
   "minicode-native workspace::flow::mock::reopen::find_in_files_opens_the_explorer_search_instead_of_the_global_palette",
-  "minicode-native files::project_search::tests::project_search_cancels_inflight_work_on_query_root_hide_and_release",
-  "minicode-native files::tree::tests::a_file_row_drags_its_path_into_another_surface_and_a_folder_row_does_not",
+  "minicode-files project_search::tests::project_search_cancels_inflight_work_on_query_root_hide_and_release",
+  "minicode-files tree::tests::a_file_row_drags_its_path_into_another_surface_and_a_folder_row_does_not",
 ]
 native = "wip"
 notes = ["Find in Files opens Explorer project search; style recaptured off screen in /tmp/l4-style, not visually approved."]
@@ -640,23 +640,23 @@ state_ids = [
   "minicode-view-files-editor-demo",
 ]
 behavior = [
-  "minicode-native files::editor_pane::control_tests::the_replace_shortcut_opens_the_replacement_field_ready_for_typing",
+  "minicode-files editor_pane::control_tests::the_replace_shortcut_opens_the_replacement_field_ready_for_typing",
   "minicode-native workspace::flow::mock::a_text_tab_edits_saves_and_sends_its_selection_to_the_session",
-  "minicode-native::editor_pane an_external_change_refuses_the_save_and_discard_reloads_the_disk",
+  "minicode-files::editor_pane an_external_change_refuses_the_save_and_discard_reloads_the_disk",
   "minicode-native workspace::flow::mock::reopen::a_markdown_document_loads_its_local_image_through_the_daemon",
   "minicode-native workspace::flow::mock::reopen::markdown_images_keep_loading_and_refusal_states_in_the_document",
   "minicode-native workspace::flow::mock::reopen::an_initial_file_stat_reconciles_a_write_after_the_editor_read",
-  "minicode-native files::document_preview::images::tests::a_failed_document_image_finds_its_alt_and_names_its_resolved_file",
-  "minicode-native files::document_preview::images::tests::a_document_preview_renders_its_mermaid_fence_as_a_diagram",
+  "minicode-files document_preview::images::tests::a_failed_document_image_finds_its_alt_and_names_its_resolved_file",
+  "minicode-files document_preview::images::tests::a_document_preview_renders_its_mermaid_fence_as_a_diagram",
   "minicode-ui::photos decoding_svg_never_reads_a_local_marker_or_resolves_data_images",
   "minicode-editor::complete dictionary_prefixes_follow_the_reference_order_when_the_first_match_is_accepted",
   "minicode-editor::complete fuzzy_queries_do_not_offer_inner_single_letters_or_gapped_pairs",
   "minicode-editor complete::fuzzy::tests::matching_and_ranking_replay_the_installed_codemirror_functions",
-  "minicode-native files::saver::watch_tests::open_files_share_serialized_stat_batches_and_the_same_mtime",
-  "minicode-native files::watch::shared::tests::queued_nudges_share_mtimes_and_invalidation_never_notifies_twice",
-  "minicode-native files::watch::shared::tests::two_file_windows_share_a_clock_and_the_last_release_stops_it",
-  "minicode-native files::watch::shared::tests::hidden_file_watches_wait_for_visibility_and_restore_one_fresh_sample",
-  "minicode-native files::watch::shared::tests::file_watches_on_different_machines_never_share_an_mtime",
+  "minicode-files saver::watch_tests::open_files_share_serialized_stat_batches_and_the_same_mtime",
+  "minicode-files watch::shared::tests::queued_nudges_share_mtimes_and_invalidation_never_notifies_twice",
+  "minicode-files watch::shared::tests::two_file_windows_share_a_clock_and_the_last_release_stops_it",
+  "minicode-files watch::shared::tests::hidden_file_watches_wait_for_visibility_and_restore_one_fresh_sample",
+  "minicode-files watch::shared::tests::file_watches_on_different_machines_never_share_an_mtime",
   "minicode-ui::markdown_find rendered_image_find_joins_only_visible_text_as_the_dom_walk_does",
   "minicode-ui markdown::find::tests::an_image_spanning_match_keeps_its_color_across_all_visible_fragments",
   "minicode-ui markdown::images::dimensions::tests::image_dimensions_use_css_absolute_font_viewport_and_math_units",
@@ -723,10 +723,10 @@ behavior = [
   "minicode-native workspace::flow::mock::reopen::worktree_reservations_are_followed_on_local_and_remote_machines",
   "minicode-native workspace::flow::mock::reopen::a_worktree_hold_refuses_a_new_file_and_release_allows_it",
   "minicode-native source_control::branch_picker::tests::revalidation_failure_keeps_the_last_branch_listing",
-  "minicode-native source_control::resource::tests::branch_readers_share_an_inflight_read_and_reopen_from_the_last_snapshot",
-  "minicode-native source_control::resource::tests::a_complete_index_seed_beats_the_old_badge_read_and_survives_its_last_hold",
-  "minicode-native source_control::resource::tests::an_explorer_first_index_keeps_sync_metadata_for_later_changes_readers",
-  "minicode-native source_control::resource::tests::two_changes_windows_share_one_poll_clock_until_the_last_poller_leaves",
+  "minicode-native source_control::resource_tests::branch_readers_share_an_inflight_read_and_reopen_from_the_last_snapshot",
+  "minicode-native source_control::resource_tests::a_complete_index_seed_beats_the_old_badge_read_and_survives_its_last_hold",
+  "minicode-native source_control::resource_tests::an_explorer_first_index_keeps_sync_metadata_for_later_changes_readers",
+  "minicode-native source_control::resource_tests::two_changes_windows_share_one_poll_clock_until_the_last_poller_leaves",
   "minicode-native workspace::machine_states::routes::tests::a_paired_machine_has_its_own_workspace_route_and_survives_the_hubs_outage",
   "minicode-native::diff_view clearing_a_diff_removes_old_rows_and_accepts_new_files",
   "minicode-native::diff_view reordered_diff_files_keep_the_readers_file_at_the_top",
@@ -1088,7 +1088,7 @@ state_ids = [
 ]
 behavior = [
   "minicode-native workspace::flow::mock::inbox_sessions::open_integration_lands_on_the_inbox_settings_page",
-  "minicode-native settings::remaining::data::tests::editing_one_app_setting_keeps_the_machines_other_entries_and_saves_the_daemon_key",
+  "minicode-app-core machine_settings::tests::editing_one_app_setting_keeps_the_machines_other_entries_and_saves_the_daemon_key",
   "minicode-native settings::view::inbox_target::tests::inbox_links_reveal_notifications_and_the_requested_provider",
 ]
 native = "wip"
@@ -4415,9 +4415,9 @@ state_ids = [
   "minicode-project-editor-menu",
 ]
 behavior = [
-  "minicode-native files::project_menu::tests::the_editors_sit_in_the_open_in_editor_submenu_once_found",
-  "minicode-native files::project_menu::tests::picking_an_editor_launches_it_on_the_project_and_closes",
-  "minicode-native files::project_menu::tests::a_refused_launch_stays_open_and_names_the_error_on_that_editor",
+  "minicode-files project_menu::tests::the_editors_sit_in_the_open_in_editor_submenu_once_found",
+  "minicode-files project_menu::tests::picking_an_editor_launches_it_on_the_project_and_closes",
+  "minicode-files project_menu::tests::a_refused_launch_stays_open_and_names_the_error_on_that_editor",
 ]
 native = "wip"
 phase = 3

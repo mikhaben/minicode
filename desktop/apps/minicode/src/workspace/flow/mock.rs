@@ -403,12 +403,12 @@ fn the_drafts_project_picker_moves_it_to_another_or_a_newly_added_project(cx: &m
 
 #[gpui::test]
 fn a_text_tab_edits_saves_and_sends_its_selection_to_the_session(cx: &mut TestAppContext) {
-    use minicode_files::editor_pane::EditorPaneEvent;
-    use minicode_files::saver::SaveStatus;
     use minicode_connection::minicode_protocol::workspace::{
         FileParams, FilesReadText, FilesWriteText, WriteTextParams,
     };
     use minicode_editor::{EditKind, Selection};
+    use minicode_files::editor_pane::EditorPaneEvent;
+    use minicode_files::saver::SaveStatus;
     let runtime = minicode_connection::runtime().expect("the connection runtime");
     let server = serve("demo");
     let source = Arc::new(ConnectInfo {

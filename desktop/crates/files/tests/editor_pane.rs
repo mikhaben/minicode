@@ -11,6 +11,8 @@ use minicode_app_client::rules::diff::Utf16Text;
 use minicode_app_client::rules::line_endings::LineEnding;
 use minicode_app_client::rules::unified_line::{UnifiedLine, UnifiedLineKind};
 use minicode_app_client::rules::workspace_tabs::ChangeKind;
+use minicode_app_core::diff_comment::CommentEvent;
+use minicode_app_core::machine::Machine;
 use minicode_connection::link::{CommandError, ConnectInfo};
 use minicode_connection::machines::Machines;
 use minicode_connection::minicode_protocol::git::{
@@ -22,12 +24,10 @@ use minicode_connection::minicode_protocol::workspace::{
 };
 use minicode_editor::format::FormatOutcome;
 use minicode_editor::{EditKind, Editor, EditorLook, Selection};
-use minicode_markdown::Block;
-use minicode_app_core::diff_comment::CommentEvent;
-use minicode_app_core::machine::Machine;
 use minicode_files::document_preview::{PreviewKind, ViewMode, preview_kind};
 use minicode_files::editor_pane::{EditorPane, EditorPaneEvent};
 use minicode_files::saver::{FormatPort, SaveSettings, SaveStatus, Saver, WritePort};
+use minicode_markdown::Block;
 use minicode_theme::{DEFAULT_APPEARANCE, derive_theme};
 
 #[derive(Default)]

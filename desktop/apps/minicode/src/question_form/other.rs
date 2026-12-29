@@ -22,8 +22,8 @@ use crate::composer_files::{
     self, FileAction, dropped_files, pick_files, remote_folder, send_files,
 };
 use crate::composer_menus::token_highlights;
-use minicode_files::row_drag::DraggedFile;
 use crate::machine::Machine;
+use minicode_files::row_drag::DraggedFile;
 use minicode_ui::a11y::Named;
 use minicode_ui::type_scale::{PX_11, PX_14, TextStep, TypeScaled};
 

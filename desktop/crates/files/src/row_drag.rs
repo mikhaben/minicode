@@ -1,10 +1,10 @@
 use std::path::PathBuf;
 
-use minicode_app_core::machine::Machine;
 use gpui::{
     Context, ExternalPaths, IntoElement, ParentElement, Pixels, Point, Render, Styled, Window, div,
     px, relative,
 };
+use minicode_app_core::machine::Machine;
 use minicode_connection::machines::MachineId;
 use minicode_theme::{RADIUS_DESKTOP, SHADOW_FLOAT};
 use minicode_ui::file_icon::file_type_icon;

@@ -525,8 +525,9 @@ fn an_async_ask_in_a_background_session_shows_its_toast_and_opens_the_session(
         SessionAttention, SessionAttentionKind, SessionsListEvent,
     };
     let fixture = crate::settings::flow_tests::Fixture::new(cx);
-    let data =
-        cx.update(|cx| minicode_app_core::machine_settings::Data::shared(fixture.machine.clone(), cx));
+    let data = cx.update(|cx| {
+        minicode_app_core::machine_settings::Data::shared(fixture.machine.clone(), cx)
+    });
     cx.update(minicode_ui::locator::start_locating);
     let root = tempfile::tempdir().expect("isolated async ask workspace");
     let (workspace, cx) = cx.add_window_view(|_, cx| {

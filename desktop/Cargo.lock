@@ -4738,6 +4738,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "minicode-app-core"
+version = "0.1.0"
+dependencies = [
+ "gpui-pre",
+ "gpui-pre-apple",
+ "gpui-pre-platform",
+ "jiff",
+ "minicode-app-client",
+ "minicode-app-core",
+ "minicode-connection",
+ "minicode-launch",
+ "minicode-platform",
+ "minicode-release",
+ "minicode-theme",
+ "minicode-ui",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tokio-tungstenite",
+ "tracing",
+]
+
+[[package]]
 name = "minicode-capabilities"
 version = "0.1.0"
 dependencies = [
@@ -4859,6 +4883,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "minicode-files"
+version = "0.1.0"
+dependencies = [
+ "futures",
+ "gpui-pre",
+ "gpui-pre-apple",
+ "gpui-pre-platform",
+ "image",
+ "minicode-app-client",
+ "minicode-app-core",
+ "minicode-connection",
+ "minicode-display",
+ "minicode-editor",
+ "minicode-launch",
+ "minicode-markdown",
+ "minicode-platform",
+ "minicode-syntax",
+ "minicode-theme",
+ "minicode-ui",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
 name = "minicode-kernel"
 version = "0.2.0-dev"
 dependencies = [
@@ -4918,10 +4968,12 @@ dependencies = [
  "image",
  "jiff",
  "minicode-app-client",
+ "minicode-app-core",
  "minicode-connection",
  "minicode-desktop-notifications",
  "minicode-display",
  "minicode-editor",
+ "minicode-files",
  "minicode-kernel",
  "minicode-launch",
  "minicode-markdown",
@@ -4937,6 +4989,7 @@ dependencies = [
  "tempfile",
  "tokio",
  "tokio-tungstenite",
+ "tracing",
  "uuid",
  "wry",
 ]

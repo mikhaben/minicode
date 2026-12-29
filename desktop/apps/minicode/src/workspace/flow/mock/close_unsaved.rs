@@ -3,8 +3,8 @@ use minicode_connection::minicode_protocol::workspace::{FilesWriteText, WriteTex
 
 use super::journeys::{demo_flow, until_drawn};
 use super::*;
-use minicode_files::tree::TreeEvent;
 use crate::workspace::session_menu::{DISCARD_NO, DISCARD_YES};
+use minicode_files::tree::TreeEvent;
 
 fn written(flow: &mut Flow, name: &str) -> String {
     let root = flow.workspace.read_with(flow.cx, |workspace, cx| {

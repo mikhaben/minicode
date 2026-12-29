@@ -14,8 +14,8 @@ use minicode_connection::minicode_protocol::settings::{
 use minicode_notifications::projects::ProjectRule;
 
 use crate::machine::Machine;
-use minicode_app_core::machine_settings::Data;
 use crate::usage_limit::unix_ms;
+use minicode_app_core::machine_settings::Data;
 
 pub fn now() -> u64 {
     u64::try_from(unix_ms()).unwrap_or(0)

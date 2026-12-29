@@ -1,6 +1,6 @@
 use super::*;
-use minicode_app_core::testing::{MachineFixture as Fixture, until};
 use gpui::TestAppContext;
+use minicode_app_core::testing::{MachineFixture as Fixture, until};
 use minicode_theme::{DEFAULT_APPEARANCE, derive_theme};
 
 #[gpui::test]

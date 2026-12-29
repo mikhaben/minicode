@@ -1,6 +1,6 @@
 use super::*;
-use minicode_app_core::testing::{MachineFixture as Fixture, until};
 use gpui::TestAppContext;
+use minicode_app_core::testing::{MachineFixture as Fixture, until};
 use minicode_connection::minicode_protocol::workspace::{FilesWriteText, WriteTextParams};
 use minicode_syntax::editor::{EditorCategory, EditorLanguage, categories};
 
@@ -338,12 +338,12 @@ fn right_clicking_local_html_editor_opens_default_browser_with_encoded_url(
     let opened = Arc::new(Mutex::new(Vec::<String>::new()));
     let sink = opened.clone();
     cx.update(|cx| {
-        cx.set_global(crate::file_actions::DefaultBrowserOverride(
-            Arc::new(move |url| {
+        cx.set_global(crate::file_actions::DefaultBrowserOverride(Arc::new(
+            move |url| {
                 sink.lock().expect("opened").push(url.to_owned());
                 Ok(())
-            }),
-        ));
+            },
+        )));
     });
     let (pane, cx) = cx.add_window_view(|window, cx| {
         window.activate_window();

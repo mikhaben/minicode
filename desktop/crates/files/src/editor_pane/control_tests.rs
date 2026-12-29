@@ -1,6 +1,6 @@
 use super::*;
-use minicode_app_core::testing::{MachineFixture as Fixture, until};
 use gpui::TestAppContext;
+use minicode_app_core::testing::{MachineFixture as Fixture, until};
 
 #[gpui::test]
 fn the_replace_shortcut_opens_the_replacement_field_ready_for_typing(cx: &mut TestAppContext) {
@@ -78,8 +78,8 @@ fn switching_autosave_off_stops_an_open_files_pending_save_and_format_follows_to
     cx: &mut TestAppContext,
 ) {
     use crate::saver::AUTOSAVE_DELAY;
-    use minicode_app_core::machine_settings::Data;
     use minicode_app_client::rules::settings::AppSettingChange;
+    use minicode_app_core::machine_settings::Data;
     let fixture = Fixture::new(cx);
     cx.update(minicode_editor::element::bind_keys);
     let (pane, cx) = cx.add_window_view(|window, cx| {

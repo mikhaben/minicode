@@ -2,7 +2,6 @@
 #[path = "new_chats_tests.rs"]
 mod tests;
 
-use minicode_app_core::machine_settings::Data;
 use crate::fallback_chain::{FallbackChain, FallbackChanged};
 use crate::model_picker::{ModelPicker, ModelPickerEvent};
 use gpui::{
@@ -14,6 +13,7 @@ use minicode_app_client::rules::{
     models,
     settings::{auto_archive_choices, auto_archive_label},
 };
+use minicode_app_core::machine_settings::Data;
 use minicode_connection::minicode_protocol::{
     HarnessId,
     sessions::{AgentModel, HostModelCatalog, RuntimeMode},

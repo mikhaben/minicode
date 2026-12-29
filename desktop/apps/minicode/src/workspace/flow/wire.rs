@@ -166,9 +166,9 @@ fn create_session(flow: &mut Flow, project_id: &str) -> String {
 #[gpui::test]
 #[ignore = "C-NATIVE-WIRE: needs node and an isolated daemon built from backend/"]
 fn an_edited_file_saves_to_the_isolated_daemons_disk_and_git_sees_it(cx: &mut TestAppContext) {
-    use minicode_files::saver::SaveStatus;
     use minicode_connection::minicode_protocol::git::{GitFileDiffMethod, GitFileDiffParams};
     use minicode_editor::{EditKind, Selection};
+    use minicode_files::saver::SaveStatus;
     let (driver, ready) = Driver::start_with(&["--git-project"]);
     let driver = Arc::new(Mutex::new(driver));
     let runtime = minicode_connection::runtime().expect("the connection runtime");

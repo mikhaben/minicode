@@ -1,7 +1,7 @@
 use super::*;
-use minicode_files::tree::FileTree;
 use crate::settings::flow_tests::{Fixture, until};
 use gpui::{Modifiers, MouseButton};
+use minicode_files::tree::FileTree;
 
 struct Surface {
     tree: Entity<FileTree>,

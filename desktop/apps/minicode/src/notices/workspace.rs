@@ -5,12 +5,12 @@ use crate::notice::cards::{
     reminders::{ReminderEvent, Reminders},
     updates::Updates,
 };
-use minicode_app_core::machine::Machine;
-use minicode_app_core::machine_settings::Data;
-use minicode_app_core::scope::unscoped;
 use gpui::{
     AnyElement, AppContext, Context, Entity, IntoElement, ParentElement, Subscription, Window,
 };
+use minicode_app_core::machine::Machine;
+use minicode_app_core::machine_settings::Data;
+use minicode_app_core::scope::unscoped;
 use minicode_ui::notice::NoticeStack;
 use std::{collections::HashMap, rc::Rc};
 #[cfg(test)]

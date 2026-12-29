@@ -24,10 +24,10 @@ fn open_image(flow: &mut Flow, path: &str) -> Entity<minicode_files::preview::Im
 
 #[gpui::test]
 fn an_image_tab_decodes_its_bytes_and_names_what_it_cannot_show(cx: &mut TestAppContext) {
-    use minicode_files::preview::Load;
     use minicode_connection::minicode_protocol::workspace::{
         FilesCopy, FilesRename, FilesWriteText, RenameParams, TransferParams, WriteTextParams,
     };
+    use minicode_files::preview::Load;
     let runtime = minicode_connection::runtime().expect("the connection runtime");
     let server = serve("demo");
     let source = Arc::new(ConnectInfo {

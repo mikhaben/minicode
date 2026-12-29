@@ -618,8 +618,9 @@ fn auto_resume_search_matches_label_and_aliases_and_reveals_its_chat_toggle(
         );
     }
     let fixture = crate::settings::flow_tests::Fixture::new(cx);
-    let data =
-        cx.update(|cx| minicode_app_core::machine_settings::Data::shared(fixture.machine.clone(), cx));
+    let data = cx.update(|cx| {
+        minicode_app_core::machine_settings::Data::shared(fixture.machine.clone(), cx)
+    });
     crate::settings::flow_tests::until(cx, "settings loaded", |cx| data.read(cx).loaded);
     let runtime = cx.read(|cx| cx.global::<SettingsRuntime>().clone());
     let (view, cx) = cx.add_window_view(|_, cx| {

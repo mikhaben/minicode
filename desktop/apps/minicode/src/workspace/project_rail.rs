@@ -26,10 +26,10 @@ use serde_json::Value;
 
 use super::Workspace;
 use crate::device::{DeviceSettings, WriteFailure};
-use minicode_files::project_menu::{ProjectMenu, ProjectPick};
 use crate::scope::unscoped;
 use crate::sessions::Project;
 use crate::swatches;
+use minicode_files::project_menu::{ProjectMenu, ProjectPick};
 
 pub mod drag;
 mod group_name;

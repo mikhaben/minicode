@@ -1,6 +1,6 @@
 use super::*;
-use minicode_app_core::testing::{MachineFixture as Fixture, until};
 use gpui::AppContext;
+use minicode_app_core::testing::{MachineFixture as Fixture, until};
 
 #[gpui::test]
 fn project_search_cancels_inflight_work_on_query_root_hide_and_release(

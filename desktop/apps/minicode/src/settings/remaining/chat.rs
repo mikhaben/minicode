@@ -1,11 +1,11 @@
 use super::super::{PreferencesStore, appearance::AppearancePage};
 use super::{local::Local, new_chats::NewChats};
-use minicode_app_core::machine::Machine;
-use minicode_app_core::machine_settings::{Data, observe};
 use gpui::{
     AppContext, Context, Entity, IntoElement, Render, Subscription, Window, div, prelude::*, px,
 };
 use minicode_app_client::rules::settings::AppSettingChange;
+use minicode_app_core::machine::Machine;
+use minicode_app_core::machine_settings::{Data, observe};
 use minicode_ui::controls::{Segmented, SegmentedLook, SettingsGroup, SettingsRow};
 
 pub(super) fn owns(key: &str) -> bool {

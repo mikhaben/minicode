@@ -7,8 +7,8 @@ use minicode_connection::machines::{MachineId, Machines};
 use minicode_connection::minicode_protocol::git::{GitRef, GitRefKind};
 
 use super::*;
-use minicode_app_core::clock::{Clock, system_dates};
 use minicode_app_client::rules::git_rules::commit_labels::{LabelKind, commit_labels};
+use minicode_app_core::clock::{Clock, system_dates};
 
 pub(super) const NOW_MS: i64 = 1_763_128_800_000;
 const LONG_SUBJECT_CHARS: usize = 200;

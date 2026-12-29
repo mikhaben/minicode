@@ -1,12 +1,12 @@
 use super::super::PreferencesStore;
 use super::local::{self, Local};
-use minicode_app_core::machine::Machine;
-use minicode_app_core::machine_settings::{Data, observe};
 use crate::notifications::host::{
     self, ALERT_TITLES, BANNER_ALERTS, SOUNDS_ENABLED_AT, alerts, with_alert,
 };
 use gpui::{Context, Entity, IntoElement, Render, Subscription, Window, div, prelude::*, px};
 use minicode_app_client::rules::settings::AppSettingChange;
+use minicode_app_core::machine::Machine;
+use minicode_app_core::machine_settings::{Data, observe};
 use minicode_notifications::{AlertKey, Permission};
 use minicode_ui::controls::{SettingsGroup, SettingsRow, Toggle, ToggleLook};
 use minicode_ui::type_scale::{PX_12, TextStep, TypeScaled};

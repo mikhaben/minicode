@@ -1,8 +1,8 @@
 use super::*;
-use minicode_files::file_actions::check_local_html_open;
-use minicode_files::reference_menu::ReferenceMenu;
 use minicode_app_client::rules::file_preview::{DocumentPreviewKind, document_preview_kind};
 use minicode_app_client::rules::paths::resolve_workspace_path;
+use minicode_files::file_actions::check_local_html_open;
+use minicode_files::reference_menu::ReferenceMenu;
 
 impl SessionView {
     pub(super) fn open_inline_file(&mut self, path: &CodePath, cx: &mut Context<Self>) {

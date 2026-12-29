@@ -185,9 +185,9 @@ fn branch_choices_have_a_two_point_gap_and_keep_their_icon_before_a_trailing_che
 
 #[gpui::test]
 fn the_new_branch_and_blocked_switch_dialogs_work_from_the_keyboard(cx: &mut gpui::TestAppContext) {
-    use minicode_app_core::testing::keyboard::{press, tab_to};
     use crate::settings::flow_tests::until;
     use gpui::AppContext;
+    use minicode_app_core::testing::keyboard::{press, tab_to};
     use minicode_connection::link::{ConnectInfo, MachineStatus};
     use minicode_connection::machines::Machines;
     use std::sync::Arc;
@@ -265,8 +265,8 @@ fn the_new_branch_and_blocked_switch_dialogs_work_from_the_keyboard(cx: &mut gpu
 fn the_blocked_switch_generates_and_cancels_a_message_without_switching_the_branch(
     cx: &mut gpui::TestAppContext,
 ) {
-    use minicode_app_core::testing::keyboard::press;
     use crate::settings::flow_tests::{Fixture, until};
+    use minicode_app_core::testing::keyboard::press;
     let fixture = Fixture::new(cx);
     cx.update(minicode_ui::field::bind_keys);
     let (picker, cx) = cx.add_window_view(|window, cx| {
@@ -311,8 +311,8 @@ fn the_blocked_switch_generates_and_cancels_a_message_without_switching_the_bran
 
 #[gpui::test]
 fn a_refused_branch_creation_returns_typing_to_its_name_field(cx: &mut gpui::TestAppContext) {
-    use minicode_app_core::testing::keyboard::press;
     use crate::settings::flow_tests::{Fixture, until};
+    use minicode_app_core::testing::keyboard::press;
     let fixture = Fixture::new(cx);
     cx.update(minicode_ui::field::bind_keys);
     let (picker, cx) = cx.add_window_view(|window, cx| {
@@ -352,8 +352,8 @@ fn a_refused_branch_creation_returns_typing_to_its_name_field(cx: &mut gpui::Tes
 
 #[gpui::test]
 fn a_refused_picker_create_returns_typing_to_search(cx: &mut gpui::TestAppContext) {
-    use minicode_app_core::testing::keyboard::press;
     use crate::settings::flow_tests::{Fixture, until};
+    use minicode_app_core::testing::keyboard::press;
     let fixture = Fixture::new(cx);
     cx.update(minicode_ui::field::bind_keys);
     let (picker, cx) = cx.add_window_view(|window, cx| {
@@ -400,8 +400,8 @@ fn a_refused_picker_create_returns_typing_to_search(cx: &mut gpui::TestAppContex
 fn the_current_branch_row_is_keyboard_reachable_and_closes_without_checkout(
     cx: &mut gpui::TestAppContext,
 ) {
-    use minicode_app_core::testing::keyboard::press;
     use crate::settings::flow_tests::{Fixture, until};
+    use minicode_app_core::testing::keyboard::press;
     let fixture = Fixture::new(cx);
     cx.update(minicode_ui::field::bind_keys);
     let (picker, cx) = cx.add_window_view(|window, cx| {

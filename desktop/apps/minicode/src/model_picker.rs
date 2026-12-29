@@ -151,8 +151,7 @@ impl ModelPicker {
         model: String,
         cx: &mut Context<Self>,
     ) -> Self {
-        let preferences =
-            minicode_app_core::machine_settings::Data::shared(machine.clone(), cx);
+        let preferences = minicode_app_core::machine_settings::Data::shared(machine.clone(), cx);
         let settings = cx.observe(&preferences, |picker: &mut Self, _, cx| {
             picker.read_settings(cx)
         });

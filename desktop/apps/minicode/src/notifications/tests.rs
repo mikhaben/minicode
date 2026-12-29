@@ -517,9 +517,9 @@ fn hover(cx: &mut VisualTestContext, label: &str) {
 fn the_project_menu_mutes_its_project_and_opens_the_date_form_for_a_custom_time(
     cx: &mut TestAppContext,
 ) {
+    use gpui::{point, px};
     use minicode_files::desktop_os::DesktopOs;
     use minicode_files::project_menu::ProjectMenu;
-    use gpui::{point, px};
     let fixture = Fixture::new(cx);
     let store = fixture.store.clone();
     cx.update(|cx| {
@@ -578,8 +578,8 @@ fn a_remote_project_menu_mutes_it_and_the_settings_target_expands_its_card(
     cx: &mut TestAppContext,
 ) {
     use super::settings::{ProjectNotificationSettings, request_target};
-    use minicode_files::project_menu::ProjectMenu;
     use gpui::{point, px};
+    use minicode_files::project_menu::ProjectMenu;
     let fixture = Fixture::new(cx);
     let store = fixture.store.clone();
     cx.update(|cx| {

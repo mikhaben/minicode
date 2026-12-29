@@ -3,9 +3,9 @@ use minicode_connection::minicode_protocol::workspace::{
 };
 
 use super::*;
-use minicode_files::tree::TreeEvent;
 use gpui::Focusable;
 use minicode_app_client::rules::workspace_tabs::files_in_workspace_tabs;
+use minicode_files::tree::TreeEvent;
 
 struct Served {
     _server: crate::support::MockServer,
@@ -63,7 +63,11 @@ fn click_file(flow: &mut Flow, path: &str) -> Entity<minicode_files::editor_pane
     })
 }
 
-fn type_at_end(flow: &mut Flow, pane: &Entity<minicode_files::editor_pane::EditorPane>, text: &str) {
+fn type_at_end(
+    flow: &mut Flow,
+    pane: &Entity<minicode_files::editor_pane::EditorPane>,
+    text: &str,
+) {
     let editor = pane.read_with(flow.cx, |pane, _| pane.editor().cloned().expect("loaded"));
     editor.update(flow.cx, |editor, cx| {
         editor.update_model(cx, |model| {

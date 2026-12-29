@@ -73,8 +73,12 @@ fn a_local_image_reloads_external_bytes_without_a_focus_change(cx: &mut TestAppC
     });
     let path = "/Users/demo/code/minicode/external.svg";
     let (file, cx) = cx.add_window_view(|window, cx| {
-        let machines =
-            cx.new(|_| Machines::new(runtime.handle().clone(), minicode_app_core::client_options::client_options()));
+        let machines = cx.new(|_| {
+            Machines::new(
+                runtime.handle().clone(),
+                minicode_app_core::client_options::client_options(),
+            )
+        });
         let machine = Machine::local(machines, source, cx);
         ImageFile::new(
             path.into(),
@@ -97,8 +101,7 @@ fn a_local_image_reloads_external_bytes_without_a_focus_change(cx: &mut TestAppC
     });
     write(&machine, path, 37, cx);
     assert_eq!(aspect_ratio(&file, cx), Some(1.));
-    cx.executor()
-        .advance_clock(crate::watch::POLL_INTERVAL);
+    cx.executor().advance_clock(crate::watch::POLL_INTERVAL);
     until(cx, "external image aspect 37 by 10", |cx| {
         aspect_ratio(&file, cx).is_some_and(|ratio| (ratio - 3.7).abs() <= f32::EPSILON * 3.7)
     });

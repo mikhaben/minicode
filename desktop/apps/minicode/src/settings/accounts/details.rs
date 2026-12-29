@@ -21,7 +21,9 @@ pub(super) struct UsageDisplay {
 
 pub(crate) fn clock(cx: &gpui::App) -> ClockFormat {
     let preference = cx.try_global::<crate::settings::appearance::Preferences>();
-    minicode_app_core::clock::clock_format(preference.map_or("system", |prefs| prefs.clock.as_str()))
+    minicode_app_core::clock::clock_format(
+        preference.map_or("system", |prefs| prefs.clock.as_str()),
+    )
 }
 
 pub(crate) fn usage(

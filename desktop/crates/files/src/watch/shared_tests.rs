@@ -1,6 +1,6 @@
 use super::*;
-use minicode_app_core::testing::{MachineFixture as Fixture, until};
 use gpui::{IntoElement, Render, TestAppContext, div};
+use minicode_app_core::testing::{MachineFixture as Fixture, until};
 use minicode_connection::minicode_protocol::workspace::{FilesWriteText, WriteTextParams};
 use std::cell::Cell;
 
