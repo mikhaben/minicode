@@ -1,4 +1,5 @@
 import type {
+  DeviceLeaseInfo,
   Job,
   JobsActiveState,
   RemoteAgentLink,
@@ -12,6 +13,7 @@ interface JobsSlice {
   logs: Record<string, string>;
   projectMachines: Record<string, string[]>;
   remoteChildren: RemoteAgentLink[];
+  activeDevices: DeviceLeaseInfo[];
 }
 
 declare module "../state" {
@@ -78,6 +80,7 @@ export const jobsDomain = {
       logs: {},
       projectMachines: {},
       remoteChildren: [],
+      activeDevices: [],
     },
   }),
   methods: {
@@ -152,11 +155,13 @@ export const jobsDomain = {
         localFilesDir: null,
       };
     },
-    "devices.active": () => ({ devices: [] }),
-    "devices.list": () => ({ devices: [], active: null }),
-    "devices.open": (_ctx, params) => ({
-      device: `dev-mock-${params.udid}`,
-      info: {
+    "devices.active": (ctx) => ({ devices: structuredClone(ctx.slice("jobs").activeDevices) }),
+    "devices.list": (ctx) => ({
+      devices: [],
+      active: structuredClone(ctx.slice("jobs").activeDevices[0] ?? null),
+    }),
+    "devices.open": (ctx, params) => {
+      const info: DeviceLeaseInfo = {
         handle: `dev-mock-${params.udid}`,
         udid: params.udid,
         name: "Mock Simulator",
@@ -167,10 +172,23 @@ export const jobsDomain = {
         bootedByUs: true,
         openedAt: 0,
         lastActivityAt: 0,
-      },
-    }),
+      };
+      const devices = ctx.slice("jobs").activeDevices;
+      if (!devices.some((d) => d.handle === info.handle)) {
+        devices.push(info);
+      }
+      return {
+        device: info.handle,
+        info: structuredClone(info),
+      };
+    },
     "devices.action": () => ({ ok: true }),
-    "devices.close": () => ({ closed: true, shutDown: false }),
+    "devices.close": (ctx, params) => {
+      ctx.slice("jobs").activeDevices = ctx
+        .slice("jobs")
+        .activeDevices.filter((d) => d.handle !== params.device);
+      return { closed: true, shutDown: false };
+    },
     "remoteAgents.discardCheckout": (ctx, params) => {
       const slice = ctx.slice("jobs");
       const child = slice.remoteChildren.find((entry) => entry.childId === params.childId);

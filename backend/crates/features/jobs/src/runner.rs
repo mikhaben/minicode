@@ -121,7 +121,7 @@ impl JobsService {
         })
     }
 
-    fn require_bridge(
+    pub(crate) fn require_bridge(
         &self,
         ctx: &CallContext,
         call_app: Option<&AppId>,

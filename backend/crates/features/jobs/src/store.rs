@@ -9,7 +9,7 @@ use minicode_protocol::AppId;
 use minicode_protocol::jobs::{
     Job, JobFileEntry, JobOutcome, JobRemoteSpec, JobRole, JobStatus, JobStopBy, ProcessRef,
 };
-use rusqlite::params;
+use rusqlite::{Connection, params};
 
 use self::decode::{SELECT_JOBS, decode_row, find_row, prune_ended_rows, require_row};
 
@@ -751,7 +751,7 @@ impl JobStore {
                     "UPDATE jobs SET acknowledged = 1, updated_at = ?2 WHERE id = ?1",
                     params![id, now],
                 )?;
-                prune_ended_rows(tx)
+                Ok(prune_ended_rows(tx)?)
             })
             .await
             .map_err(store_failed)
@@ -765,7 +765,7 @@ impl JobStore {
                     "UPDATE jobs SET delivered = 1, updated_at = ?2 WHERE id = ?1",
                     params![id, now],
                 )?;
-                prune_ended_rows(tx)
+                Ok(prune_ended_rows(tx)?)
             })
             .await
             .map_err(store_failed)

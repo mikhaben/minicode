@@ -215,6 +215,7 @@ impl JobStore {
         queued_at: Option<i64>,
         started_at: Option<i64>,
         ended_at: Option<i64>,
+        mark_acknowledged: bool,
         now: i64,
     ) -> Result<(JobRecord, bool, Vec<String>), BackendError> {
         let id = id.to_owned();
@@ -253,7 +254,8 @@ impl JobStore {
                         command_json = CASE WHEN ?10 = 1 THEN NULL ELSE command_json END,
                         transfer_manifest_json = CASE WHEN ?10 = 1 THEN NULL ELSE transfer_manifest_json END,
                         updated_at = ?11,
-                        file_warnings_json = COALESCE(?12, file_warnings_json)
+                        file_warnings_json = COALESCE(?12, file_warnings_json),
+                        acknowledged = CASE WHEN ?13 = 1 THEN 1 ELSE acknowledged END
                      WHERE id = ?1",
                     params![
                         id,
@@ -268,6 +270,7 @@ impl JobStore {
                         i64::from(clear_cmd),
                         now,
                         file_warnings_json,
+                        i64::from(mark_acknowledged),
                     ],
                 )
                 .map_err(sqlite_failed)?;

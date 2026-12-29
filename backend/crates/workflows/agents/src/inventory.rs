@@ -222,6 +222,7 @@ impl AgentService {
             .transpose()?;
         let parent = (grant.mode == AgentMode::Orchestrate).then(|| grant.session_id.clone());
         let owner = grant.app;
+        let project_filter = project.clone();
         let mut summaries = SessionStore::read(self.sessions.store(), move |conn| {
             let agents = AgentStore::new(conn);
             let child_ids: Option<HashSet<String>> = match parent.as_deref() {
@@ -230,7 +231,7 @@ impl AgentService {
             };
             let mut summaries = Vec::new();
             for listed in SessionStore::projects(conn)? {
-                if project
+                if project_filter
                     .as_ref()
                     .is_some_and(|project| *project != listed.id)
                 {

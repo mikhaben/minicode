@@ -637,7 +637,14 @@ impl RemoteAgentsService {
                         return;
                     }
                 }
-                Err(DriverStepError::MachineRemoved(_)) => {
+                Err(DriverStepError::MachineRemoved(error)) => {
+                    tracing::debug!(
+                        event = "remote_agents.machine_removed",
+                        subsystem = "remote_agents",
+                        child_id,
+                        "remote machine removed: {}",
+                        error.message
+                    );
                     let now = self.clock.now_ms();
                     let reason = format!(
                         "remote machine {} was removed from settings",
@@ -741,7 +748,14 @@ impl RemoteAgentsService {
                     self.publish_links(link.app).await;
                     return;
                 }
-                Err(DriverStepError::Transient(_)) => {
+                Err(DriverStepError::Transient(error)) => {
+                    tracing::debug!(
+                        event = "remote_agents.transient",
+                        subsystem = "remote_agents",
+                        child_id,
+                        "remote agent driver transient error: {}",
+                        error.message
+                    );
                     if !link.offline && link.state != RemoteChildState::Archiving {
                         let now = self.clock.now_ms();
                         let _ = self.store.set_offline(child_id, true, now).await;

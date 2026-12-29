@@ -163,12 +163,12 @@ mod tests {
                 fallback: Some(TurnFallback {
                     reason: FallbackReason::Overloaded,
                     from: TurnModel {
-                        harness: HarnessId::Claude,
+                        harness: HarnessId::new("claude"),
                         id: "m1".to_owned(),
                         name: "M1".to_owned(),
                     },
                     to: TurnModel {
-                        harness: HarnessId::Claude,
+                        harness: HarnessId::new("claude"),
                         id: "m2".to_owned(),
                         name: "M2".to_owned(),
                     },

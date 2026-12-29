@@ -6,6 +6,7 @@ use gpui::{
     AnyElement, App, Context, FontWeight, IntoElement, ObjectFit, RenderImage, SharedString, Task,
     div, prelude::*, px,
 };
+use minicode_connection::link::CommandError;
 use minicode_connection::minicode_protocol::jobs::{
     DeviceActionKind, DeviceActionParams, DeviceActiveParams, DeviceCloseParams, DeviceLeaseInfo,
     DevicesAction, DevicesActive, DevicesClose, Job,
@@ -230,11 +231,13 @@ impl DevicePreview {
                                 return;
                             }
                         }
+                        Err(CommandError::Server(wire))
+                            if wire.reason.as_deref() == Some("device_busy") =>
+                        {
+                            continue;
+                        }
                         Err(error) => {
                             let message = error.to_string();
-                            if message.contains("device_busy") {
-                                continue;
-                            }
                             if view
                                 .update(cx, |view, cx| {
                                     view.device_preview
@@ -788,5 +791,45 @@ mod tests {
         );
         faults.send(serde_json::json!({"action": "release", "method": "devices.active"}));
         drop(view);
+    }
+
+    #[gpui::test]
+    fn device_preview_ignores_typed_device_busy_reason_without_recording_error(
+        cx: &mut gpui::TestAppContext,
+    ) {
+        use minicode_connection::minicode_protocol::jobs::{DeviceOpenParams, DevicesOpen};
+
+        let fixture = crate::settings::flow_tests::Fixture::new(cx);
+        let faults = fixture.faults();
+        faults.call::<DevicesOpen>(DeviceOpenParams {
+            app: None,
+            on: None,
+            cwd: None,
+            udid: "SIM-BUSY".to_owned(),
+        });
+        faults.send(serde_json::json!({
+            "action": "fail",
+            "method": "devices.action",
+            "times": 1,
+            "error": {
+                "code": "busy",
+                "reason": "device_busy",
+                "message": "simulator is busy running another action",
+                "retryable": true,
+                "uncertain": false
+            }
+        }));
+        let (view, cx) =
+            cx.add_window_view(|_, cx| crate::jobs::JobsView::new(fixture.machine.clone(), cx));
+        cx.run_until_parked();
+
+        crate::settings::flow_tests::until(cx, "devices.action receives busy reply", |cx| {
+            !fixture.calls("devices.action").is_empty()
+                && view.read_with(cx, |view, _| !view.device_preview.in_flight)
+        });
+        assert!(
+            view.read_with(cx, |view, _| view.device_preview.shot_errors.is_empty()),
+            "typed device_busy reason must be ignored without showing a screenshot error"
+        );
     }
 }

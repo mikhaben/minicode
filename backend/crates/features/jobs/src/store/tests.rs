@@ -149,7 +149,9 @@ async fn store_adds_jobs_module_with_automatic_backup_and_backup_restores_older_
     );
     reopened.close().await.unwrap();
 
-    let refused = Store::open(&db, &[base_schema()]).unwrap_err();
+    let Err(refused) = Store::open(&db, &[base_schema()]) else {
+        panic!("expected schema mismatch refusal");
+    };
     assert!(
         matches!(
             refused,

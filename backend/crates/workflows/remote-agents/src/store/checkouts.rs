@@ -81,9 +81,10 @@ impl RemoteAgentsStore {
         let cid = child_id.to_owned();
         self.store
             .read(move |conn| {
-                conn.prepare_cached(&format!("{CHECKOUT_SELECT} WHERE child_id = ?1"))?
+                Ok(conn
+                    .prepare_cached(&format!("{CHECKOUT_SELECT} WHERE child_id = ?1"))?
                     .query_row([cid], decode_checkout)
-                    .optional()
+                    .optional()?)
             })
             .await
             .map_err(store_err)
@@ -93,10 +94,11 @@ impl RemoteAgentsStore {
         let sid = session_id.to_owned();
         self.store
             .read(move |conn| {
-                conn.prepare_cached(
-                    "SELECT 1 FROM remote_agent_checkouts WHERE session_id = ?1 LIMIT 1",
-                )?
-                .exists([sid])
+                Ok(conn
+                    .prepare_cached(
+                        "SELECT 1 FROM remote_agent_checkouts WHERE session_id = ?1 LIMIT 1",
+                    )?
+                    .exists([sid])?)
             })
             .await
             .map_err(store_err)
@@ -130,7 +132,7 @@ impl RemoteAgentsStore {
                         rec.worktree_path,
                         rec.branch_name,
                         rec.child_id,
-                        rec.app.map(|a| a.as_str()),
+                        rec.app.as_ref().map(AppId::as_str),
                         rec.session_id,
                         rec.start_commit,
                         rec.last_turn_id,
@@ -295,11 +297,12 @@ impl RemoteAgentsStore {
         let cmd = command_id.to_owned();
         self.store
             .read(move |conn| {
-                conn.prepare_cached(
-                    "SELECT op FROM remote_agent_send_ops WHERE child_id = ?1 AND command_id = ?2",
-                )?
-                .query_row(params![cid, cmd], |row| row.get(0))
-                .optional()
+                Ok(conn
+                    .prepare_cached(
+                        "SELECT op FROM remote_agent_send_ops WHERE child_id = ?1 AND command_id = ?2",
+                    )?
+                    .query_row(params![cid, cmd], |row| row.get(0))
+                    .optional()?)
             })
             .await
             .map_err(store_err)
@@ -372,10 +375,11 @@ impl RemoteAgentsStore {
         let cid = child_id.to_owned();
         self.store
             .read(move |conn| {
-                conn.prepare_cached(
-                    "SELECT 1 FROM remote_agent_tombstones WHERE child_id = ?1 LIMIT 1",
-                )?
-                .exists([cid])
+                Ok(conn
+                    .prepare_cached(
+                        "SELECT 1 FROM remote_agent_tombstones WHERE child_id = ?1 LIMIT 1",
+                    )?
+                    .exists([cid])?)
             })
             .await
             .map_err(store_err)
@@ -412,13 +416,7 @@ const CHECKOUT_SELECT: &str = "SELECT
 
 fn decode_checkout(row: &Row<'_>) -> rusqlite::Result<CheckoutRecord> {
     let app_str: Option<String> = row.get(5)?;
-    let app = app_str.map(|s| {
-        if s == AppId::MINIBOT.as_str() {
-            AppId::MINIBOT
-        } else {
-            AppId::MINICODE
-        }
-    });
+    let app = app_str.map(|s| s.parse::<AppId>().unwrap_or(AppId::MINICODE));
     Ok(CheckoutRecord {
         workspace_key: row.get(0)?,
         slot: row.get(1)?,

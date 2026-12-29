@@ -824,13 +824,14 @@ async fn battery_stop_floor_stops_runner_hosted_job() {
         1,
     )
     .await;
-    service
-        .apply_setting(SettingChange::JobsBattery(JobsBatteryPolicy {
+    settings
+        .set(SettingChange::JobsBattery(JobsBatteryPolicy {
             start: Some(30),
             stop: Some(25),
         }))
-        .await;
-    drop(settings);
+        .await
+        .unwrap();
+    service.reload_settings().await.unwrap();
 
     let now = service.clock.now_ms();
     let runner_job = crate::store::NewJob {
@@ -905,7 +906,7 @@ async fn new_active_subscriber_does_not_suppress_live_update_and_list_summaries_
     )
     .await;
 
-    let ctx = desktop_ctx();
+    let ctx = cli_ctx();
     let mut sub1 = service.subscribe_active(&ctx, None).await.unwrap();
     let _ = sub1.borrow_and_update();
 

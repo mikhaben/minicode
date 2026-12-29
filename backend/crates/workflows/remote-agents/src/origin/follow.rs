@@ -938,6 +938,7 @@ pub(super) fn apply_sync(known: Option<&HostSession>, sync: SessionSync) -> Opti
                 .collect();
             Some(value)
         }
+        SessionSync::Unknown => None,
     }
 }
 

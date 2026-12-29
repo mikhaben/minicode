@@ -272,8 +272,7 @@ async fn incomplete_log_topic_streams_wait_for_eof_and_clear_still_arriving_warn
         )
         .await
         .unwrap();
-    let init_chunk: JobLogChunk =
-        serde_json::from_value(init_before.data.as_ref().clone()).unwrap();
+    let init_chunk: JobLogChunk = serde_json::from_value(init_before.data.to_value()).unwrap();
     assert!(!init_chunk.eof);
 
     let job = service.store.get("h11-eof-job").await.unwrap().unwrap();
@@ -286,7 +285,7 @@ async fn incomplete_log_topic_streams_wait_for_eof_and_clear_still_arriving_warn
     ));
     let step1 = stream_before.next().await.unwrap();
     let chunk1: JobLogChunk = match step1 {
-        TopicStep::Event(item) => serde_json::from_value(item.data.as_ref().clone()).unwrap(),
+        TopicStep::Event(item) => serde_json::from_value(item.data.to_value()).unwrap(),
         other => panic!("expected part1 chunk event, got {other:?}"),
     };
     assert_eq!(BASE64.decode(&chunk1.data_base64).unwrap(), b"part1\n");
@@ -323,8 +322,7 @@ async fn incomplete_log_topic_streams_wait_for_eof_and_clear_still_arriving_warn
         )
         .await
         .unwrap();
-    let after_chunk: JobLogChunk =
-        serde_json::from_value(init_after.data.as_ref().clone()).unwrap();
+    let after_chunk: JobLogChunk = serde_json::from_value(init_after.data.to_value()).unwrap();
     assert_eq!(BASE64.decode(&after_chunk.data_base64).unwrap(), b"part1\n");
     assert!(
         !after_chunk.eof,
@@ -366,7 +364,7 @@ async fn incomplete_log_topic_streams_wait_for_eof_and_clear_still_arriving_warn
             .unwrap()
         {
             TopicStep::Event(item) => {
-                let c: JobLogChunk = serde_json::from_value(item.data.as_ref().clone()).unwrap();
+                let c: JobLogChunk = serde_json::from_value(item.data.to_value()).unwrap();
                 before_rest.extend_from_slice(&BASE64.decode(&c.data_base64).unwrap());
                 before_eof = c.eof;
             }
@@ -384,7 +382,7 @@ async fn incomplete_log_topic_streams_wait_for_eof_and_clear_still_arriving_warn
             .unwrap()
         {
             TopicStep::Event(item) => {
-                let c: JobLogChunk = serde_json::from_value(item.data.as_ref().clone()).unwrap();
+                let c: JobLogChunk = serde_json::from_value(item.data.to_value()).unwrap();
                 after_rest.extend_from_slice(&BASE64.decode(&c.data_base64).unwrap());
                 after_eof = c.eof;
             }
@@ -480,4 +478,156 @@ async fn incomplete_log_delivers_outcome_without_acking_until_gone() {
             .iter()
             .any(|w| w.contains("remote log incomplete"))
     );
+}
+
+struct FailAckOnceRemote {
+    ack_calls: Arc<AtomicUsize>,
+    fail_next_ack: Arc<std::sync::atomic::AtomicBool>,
+}
+
+impl RemoteLinks for FailAckOnceRemote {
+    fn local_environment_id(&self) -> String {
+        "env-origin".to_owned()
+    }
+
+    fn idle_machines(&self, _: &[String]) -> Vec<String> {
+        Vec::new()
+    }
+
+    fn resolve_machine<'a>(
+        &'a self,
+        _: &'a str,
+    ) -> BoxFuture<'a, Result<RemoteMachineRef, BackendError>> {
+        async { Err(BackendError::new(ErrorCode::NotFound, "unused")) }.boxed()
+    }
+
+    fn call<'a>(
+        &'a self,
+        _: &'a str,
+        _: AppId,
+        method: &'a str,
+        _: Value,
+    ) -> BoxFuture<'a, Result<Value, BackendError>> {
+        let ack_calls = Arc::clone(&self.ack_calls);
+        let fail_next = Arc::clone(&self.fail_next_ack);
+        let method = method.to_owned();
+        async move {
+            if method == JobsAck::NAME {
+                ack_calls.fetch_add(1, Ordering::SeqCst);
+                if fail_next.swap(false, Ordering::SeqCst) {
+                    return Err(BackendError::new(
+                        ErrorCode::Unavailable,
+                        "transient link drop during ack",
+                    ));
+                }
+                return Ok(json!({ "ok": true }));
+            }
+            Ok(json!({ "files": [] }))
+        }
+        .boxed()
+    }
+
+    fn subscribe<'a>(
+        &'a self,
+        _: &'a str,
+        _: AppId,
+        _: &'a str,
+        params: Value,
+    ) -> BoxFuture<'a, Result<RemoteTopicStream, BackendError>> {
+        let offset = params.get("offset").and_then(Value::as_u64).unwrap_or(0);
+        async move {
+            let s = futures::stream::once(async move {
+                json!({
+                    "offset": offset,
+                    "droppedBefore": 0,
+                    "dataBase64": "",
+                    "eof": true
+                })
+            });
+            Ok(Box::pin(s) as RemoteTopicStream)
+        }
+        .boxed()
+    }
+}
+
+#[tokio::test]
+async fn runner_reported_lost_retries_ack_until_runner_acknowledges() {
+    let dir = tempfile::tempdir().unwrap();
+    let ack_calls = Arc::new(AtomicUsize::new(0));
+    let fail_next_ack = Arc::new(std::sync::atomic::AtomicBool::new(true));
+    let db = dir.path().join("jobs.db");
+    let schemas = [
+        ModuleSchema {
+            id: "backend",
+            schema: minicode_runtime::backend::SCHEMA,
+            migrations: &[],
+        },
+        ModuleSchema {
+            id: "settings",
+            schema: minicode_runtime::settings::SCHEMA,
+            migrations: &[],
+        },
+        ModuleSchema {
+            id: "jobs",
+            schema: include_str!("../schema.sql"),
+            migrations: &[],
+        },
+    ];
+    let store = Store::open(&db, &schemas).unwrap();
+    let clock = Clock::system();
+    let settings = SettingsService::new(store.clone(), clock.clone(), KnownIds::default());
+    let fence = WorkFence::open(store.clone()).await.unwrap();
+    let mut ports = JobsPorts::default();
+    ports.remote = Arc::new(FailAckOnceRemote {
+        ack_calls: Arc::clone(&ack_calls),
+        fail_next_ack: Arc::clone(&fail_next_ack),
+    });
+    let login = Arc::new(LoginEnvironment::inherited_only(EnvMap::default()));
+    let guard = GuardConfig {
+        guard_exe: dir.path().join("no-guard"),
+        admission: None,
+    };
+    let git = GitRunner::new(Arc::clone(&login), guard.clone()).unwrap();
+    let storage = Storage::new(
+        "test-origin".to_owned(),
+        Arc::new(HomeVolume::new(dir.path().to_path_buf())),
+    );
+    let runtime = RunnerRuntime::new(dir.path().to_path_buf(), git, guard, login, storage);
+    let service = Arc::new(JobsService::new(JobsDeps {
+        store: JobStore::new(store),
+        settings,
+        fence,
+        clock,
+        ports,
+        runtime: Some(runtime),
+        default_slots: None,
+    }));
+    insert_running_origin(&service, "runner-lost-ack").await;
+    let job = service.store.get("runner-lost-ack").await.unwrap().unwrap();
+    let lost = JobOutcome::Lost {
+        message: "runner daemon restarted".to_owned(),
+    };
+    let first = service
+        .finish_origin_ended(&job, "env-runner", lost.clone(), Vec::new(), Vec::new(), false, true)
+        .await;
+    assert!(first.is_err(), "first ack fails transiently");
+    assert_eq!(ack_calls.load(Ordering::SeqCst), 1);
+    let stored = service.store.get("runner-lost-ack").await.unwrap().unwrap();
+    assert_eq!(stored.state.status(), JobStatus::Ended);
+    assert!(
+        !stored.acknowledged,
+        "runner-reported Lost must remain unacknowledged until runner acknowledges"
+    );
+
+    service
+        .finalize_origin_post_end(&stored, "env-runner", lost, false, false)
+        .await
+        .unwrap();
+    assert_eq!(
+        ack_calls.load(Ordering::SeqCst),
+        2,
+        "retry must send jobs.ack to the runner"
+    );
+    let after = service.store.get("runner-lost-ack").await.unwrap().unwrap();
+    assert!(after.acknowledged);
 }

@@ -81,7 +81,7 @@ pub async fn snapshot_and_validate_turn(
             "diff_failed".to_owned(),
             format!(
                 "cannot diff child changes: {}",
-                String::from_utf8_lossy(&diff_out.stderr).trim()
+                diff_out.stderr.trim()
             ),
             wt_display,
         ));
@@ -199,7 +199,7 @@ async fn scan_commits_since_start(
             "rev_list_failed".to_owned(),
             format!(
                 "cannot inspect commit range {range}: {}",
-                String::from_utf8_lossy(&rev_out.stderr).trim()
+                rev_out.stderr.trim()
             ),
         )));
     }
@@ -235,7 +235,7 @@ async fn scan_commits_since_start(
                 "diff_tree_failed".to_owned(),
                 format!(
                     "cannot inspect commit {sha} for secrets: {}",
-                    String::from_utf8_lossy(&out.stderr).trim()
+                    out.stderr.trim()
                 ),
             )));
         }
@@ -372,7 +372,7 @@ pub async fn fetch_return_bundle_into_branch(
             ErrorCode::Internal,
             format!(
                 "git fetch return bundle failed: {}",
-                String::from_utf8_lossy(&fetch.stderr).trim()
+                fetch.stderr.trim()
             ),
         ));
     }
@@ -423,7 +423,7 @@ pub async fn update_branch_to_commit(
             ErrorCode::Conflict,
             format!(
                 "git update-ref {target_ref} failed: {}",
-                String::from_utf8_lossy(&update.stderr).trim()
+                update.stderr.trim()
             ),
         )
         .with_reason("branch_cas_mismatch"));
@@ -653,7 +653,7 @@ mod tests {
         if let Some(path) = std::env::var_os("PATH") {
             env.0.insert("PATH".into(), path);
         }
-        let login = Arc::new(LoginEnvironment::fixed(env, true));
+        let login = Arc::new(LoginEnvironment::inherited_only(env));
         let guard = GuardConfig {
             guard_exe: std::env::current_exe().unwrap(),
             admission: None,

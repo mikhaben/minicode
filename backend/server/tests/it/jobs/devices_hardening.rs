@@ -374,6 +374,24 @@ async fn h9_boot_ownership_handles_transitional_already_booted_failed_boot_and_f
         "failed shutdown must keep active_device.json for next startup recovery"
     );
 
+    let open_blocked = cli
+        .call::<DevicesOpen>(DeviceOpenParams {
+            app: None,
+            on: None,
+            cwd: None,
+            udid: "SIM-BOOTED".to_owned(),
+        })
+        .await
+        .expect_err("opening another simulator while prior shutdown still fails must be refused");
+    assert!(
+        open_blocked.to_string().contains("SIM-SHUTDOWN"),
+        "error should name the simulator still needing shutdown: {open_blocked}"
+    );
+    assert!(
+        persisted.exists(),
+        "active_device.json must not be overwritten while shutdown still fails"
+    );
+
     fs::write(&tools.shutdown_mode_file, b"ok").unwrap();
     daemon.stop();
     daemon.restart();

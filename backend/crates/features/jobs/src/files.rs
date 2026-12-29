@@ -284,7 +284,8 @@ fn walk_workspace(
             refused_secrets.push(rel_str.into_owned());
             continue;
         }
-        matched_files.push((full, rel.to_path_buf()));
+        let rel_owned = rel.to_path_buf();
+        matched_files.push((full, rel_owned));
     }
     Ok(())
 }

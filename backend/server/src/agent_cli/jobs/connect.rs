@@ -23,17 +23,17 @@ use super::{
 use crate::daemon::cli;
 
 #[derive(Clone)]
-pub(super) struct ConnectionTarget {
+pub(in crate::agent_cli) struct ConnectionTarget {
     pub(super) socket: PathBuf,
     pub(super) grant: Option<String>,
 }
 
-pub(super) enum ConnectFailure {
+pub(in crate::agent_cli) enum ConnectFailure {
     Transient(String),
     Fatal(String),
 }
 
-pub(super) fn resolve_target(
+pub(in crate::agent_cli) fn resolve_target(
     data_dir: Option<&Path>,
     namespace: Option<Namespace>,
 ) -> Result<ConnectionTarget, String> {
@@ -53,7 +53,7 @@ pub(super) fn resolve_target(
             grant: Some(token),
         });
     }
-    let home = testing::user_home().map_err(|error| error.message)?;
+    let home = testing::user_home().map_err(|error| error.to_string())?;
     let namespace = match namespace {
         Some(ns) => ns,
         None => match std::env::var("MINICODE_NAMESPACE").ok().as_deref() {
@@ -76,7 +76,9 @@ pub(super) fn resolve_target(
     })
 }
 
-pub(super) async fn connect_once(target: &ConnectionTarget) -> Result<Client, ConnectFailure> {
+pub(in crate::agent_cli) async fn connect_once(
+    target: &ConnectionTarget,
+) -> Result<Client, ConnectFailure> {
     if !std::fs::metadata(&target.socket).is_ok_and(|meta| meta.file_type().is_socket()) {
         return Err(ConnectFailure::Transient(format!(
             "socket {} is not listening",

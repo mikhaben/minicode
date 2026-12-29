@@ -14,7 +14,7 @@ fn test_git() -> GitRunner {
     if let Some(path) = std::env::var_os("PATH") {
         env.0.insert("PATH".into(), path);
     }
-    let login = Arc::new(LoginEnvironment::fixed(env, true));
+    let login = Arc::new(LoginEnvironment::inherited_only(env));
     let guard = GuardConfig {
         guard_exe: std::env::current_exe().unwrap(),
         admission: None,

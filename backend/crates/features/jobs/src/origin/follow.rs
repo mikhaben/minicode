@@ -43,20 +43,8 @@ pub(super) const LOG_STILL_ARRIVING_WARNING: &str =
     "remote log still arriving; check job log again shortly";
 
 pub(crate) fn is_log_complete(job: &JobRecord) -> bool {
-    match &job.state {
-        JobState::Ended { outcome, .. } => {
-            if job.role != JobRole::Origin {
-                true
-            } else {
-                job.acknowledged
-                    || matches!(
-                        outcome,
-                        JobOutcome::NotStarted { .. } | JobOutcome::Lost { .. }
-                    )
-            }
-        }
-        _ => false,
-    }
+    matches!(job.state, JobState::Ended { .. })
+        && (job.role != JobRole::Origin || job.acknowledged)
 }
 
 pub(super) enum LinkWait {
@@ -193,6 +181,7 @@ impl JobsService {
                 remote.queued_at,
                 remote.started_at,
                 None,
+                false,
                 now,
             )
             .await?;
@@ -439,15 +428,18 @@ impl JobsService {
             .await
         {
             Ok(stream) => stream,
-            Err(error) if error.code == ErrorCode::NotFound => {
+            Err(error)
+                if error.code == ErrorCode::NotFound
+                    || error.reason.as_deref() == Some("unknown_environment") =>
+            {
                 return Ok(LogDrainResult::Gone(error.message));
             }
             Err(error) => return Err(error),
         };
         let log = match self.job_log_dir(&job.id) {
             Some(dir) => {
-                let opened = JobLog::open(dir)?;
-                opened.truncate_to(current.log_bytes)?;
+                let opened = JobLog::open(dir).map_err(io_failed)?;
+                opened.truncate_to(current.log_bytes).map_err(io_failed)?;
                 Some(opened)
             }
             None => None,
@@ -468,7 +460,8 @@ impl JobsService {
             })?;
             if let Some(log) = &log {
                 if chunk.dropped_before > 0 {
-                    log.record_remote_dropped(chunk.dropped_before)?;
+                    log.record_remote_dropped(chunk.dropped_before)
+                        .map_err(io_failed)?;
                 }
                 let bytes = BASE64.decode(&chunk.data_base64).map_err(|error| {
                     BackendError::new(
@@ -477,7 +470,7 @@ impl JobsService {
                     )
                 })?;
                 if !bytes.is_empty() {
-                    let total = log.append(&bytes)?;
+                    let total = log.append(&bytes).map_err(io_failed)?;
                     let next_offset = chunk.offset + bytes.len() as u64;
                     latest = Some((next_offset, total));
                     let live = self.live.lock().await;
@@ -570,6 +563,7 @@ impl JobsService {
                 None,
                 None,
                 Some(now),
+                skip_remote_calls,
                 now,
             )
             .await?;
@@ -696,7 +690,9 @@ impl JobsService {
                     .await
                 {
                     Ok(_) => {}
-                    Err(error) if error.code == ErrorCode::NotFound => {}
+                    Err(error)
+                        if error.code == ErrorCode::NotFound
+                            || error.reason.as_deref() == Some("unknown_environment") => {}
                     Err(error) => return Err(error),
                 }
             }
@@ -771,4 +767,8 @@ async fn next_opt_stream(
         Some(s) => s.next().await,
         None => std::future::pending().await,
     }
+}
+
+fn io_failed(error: std::io::Error) -> BackendError {
+    BackendError::new(ErrorCode::Internal, format!("job log I/O error: {error}"))
 }

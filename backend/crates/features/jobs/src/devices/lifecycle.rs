@@ -28,7 +28,7 @@ impl JobsService {
     fn persisted_device_path(&self) -> Option<PathBuf> {
         self.runtime
             .as_ref()
-            .map(|rt| rt.jobs_root.join("active_device.json"))
+            .map(|rt| rt.data_dir.join("jobs").join("active_device.json"))
     }
 
     pub(super) fn persist_device_lease(
@@ -83,6 +83,38 @@ impl JobsService {
         if let Some(path) = self.persisted_device_path() {
             let _ = fs::remove_file(path);
         }
+    }
+
+    pub(super) async fn retry_persisted_device_shutdown(
+        &self,
+        env: &EnvMap,
+    ) -> Result<(), BackendError> {
+        let Some(path) = self.persisted_device_path() else {
+            return Ok(());
+        };
+        if !path.exists() {
+            return Ok(());
+        }
+        let Ok(raw) = fs::read(&path) else {
+            return Ok(());
+        };
+        if let Ok(persisted) = serde_json::from_slice::<PersistedDeviceLease>(&raw)
+            && persisted.should_shut_down()
+        {
+            agent_device_close(&persisted.udid, &persisted.agent_session, env).await;
+            if let Err(error) = simctl_shutdown(&persisted.udid, env).await {
+                return Err(BackendError::new(
+                    ErrorCode::Unavailable,
+                    format!(
+                        "previous simulator {} still failed to shut down: {error}",
+                        persisted.udid
+                    ),
+                )
+                .with_reason("device_shutdown_pending"));
+            }
+        }
+        let _ = fs::remove_file(&path);
+        Ok(())
     }
 
     pub(crate) fn spawn_recover_devices_on_boot(&self) {

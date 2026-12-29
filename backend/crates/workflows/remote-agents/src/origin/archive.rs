@@ -6,7 +6,7 @@ use futures::StreamExt;
 use minicode_kernel::error::{BackendError, ErrorCode};
 use minicode_protocol::remote_agents::{
     RemoteAgentArchiveParams, RemoteAgentArchiveResult, RemoteAgentTurnStopParams,
-    RemoteAgentsArchive, RemoteAgentsTurnStop, RemoteChildState,
+    RemoteAgentsArchive, RemoteAgentsTurnStop,
 };
 use minicode_protocol::sessions::{
     HostSession, SessionStatus, SessionSync, SessionTopic, SessionTopicParams, SessionView,

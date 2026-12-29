@@ -275,9 +275,10 @@ impl RemoteAgentsStore {
         let id = child_id.to_owned();
         self.store
             .read(move |conn| {
-                conn.prepare_cached(&format!("{LINK_SELECT} WHERE child_id = ?1"))?
+                Ok(conn
+                    .prepare_cached(&format!("{LINK_SELECT} WHERE child_id = ?1"))?
                     .query_row([id], decode_link)
-                    .optional()
+                    .optional()?)
             })
             .await
             .map_err(store_err)
@@ -335,11 +336,12 @@ impl RemoteAgentsStore {
         let pid = parent_id.to_owned();
         self.store
             .read(move |conn| {
-                conn.prepare_cached(
-                    "SELECT 1 FROM remote_agent_links
+                Ok(conn
+                    .prepare_cached(
+                        "SELECT 1 FROM remote_agent_links
                      WHERE parent_session_id = ?1 AND state != 'archived' LIMIT 1",
-                )?
-                .exists([pid])
+                    )?
+                    .exists([pid])?)
             })
             .await
             .map_err(store_err)
@@ -651,14 +653,14 @@ impl RemoteAgentsStore {
     ) -> Result<bool, BackendError> {
         self.store
             .write(move |tx| {
-                writer.enqueue_remote_outcome(
+                Ok(writer.enqueue_remote_outcome(
                     tx,
                     &delivery_id,
                     &parent_id,
                     &child_id,
                     &anchor_id,
                     &message,
-                )
+                )?)
             })
             .await
             .map_err(store_err)
@@ -815,12 +817,8 @@ fn decode_link(row: &Row<'_>) -> rusqlite::Result<LinkRecord> {
     let settings_str: String = row.get(16)?;
     let mode_str: String = row.get(17)?;
     let state_raw: String = row.get(29)?;
-    let app = if app_str == AppId::MINIBOT.as_str() {
-        AppId::MINIBOT
-    } else {
-        AppId::MINICODE
-    };
-    let harness = harness_str.parse().unwrap_or(HarnessId::Claude);
+    let app = app_str.parse::<AppId>().unwrap_or(AppId::MINICODE);
+    let harness = harness_str.parse().unwrap_or_else(|_| HarnessId::new("claude"));
     let model_settings = serde_json::from_str(&settings_str).unwrap_or_default();
     let runtime_mode = serde_json::from_value(serde_json::Value::String(mode_str))
         .unwrap_or(RuntimeMode::FullAccess);

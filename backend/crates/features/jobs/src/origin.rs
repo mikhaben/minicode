@@ -431,11 +431,6 @@ impl JobsService {
             match step_result {
                 Ok(OriginProgress::Complete) | Err(OriginStepError::Shutdown) => return,
                 Ok(OriginProgress::Continue) => continue,
-                Ok(OriginProgress::Wait) => {
-                    if !wait_for_wake_or_link(&wake, &mut link_rx, ORIGIN_POLL_INTERVAL).await {
-                        return;
-                    }
-                }
                 Err(OriginStepError::FatalTransfer(error)) => {
                     let outcome = JobOutcome::NotStarted {
                         message: error.message,
@@ -565,11 +560,7 @@ impl JobsService {
             .await?;
 
         if let JobState::Ended { outcome, .. } = &job.state {
-            let skip_remote = matches!(
-                outcome,
-                JobOutcome::NotStarted { .. } | JobOutcome::Lost { .. }
-            );
-            self.finalize_origin_post_end(job, env_id, outcome.clone(), skip_remote, skip_remote)
+            self.finalize_origin_post_end(job, env_id, outcome.clone(), false, false)
                 .await?;
             return Ok(OriginProgress::Complete);
         }
@@ -976,5 +967,4 @@ impl JobsService {
 enum OriginProgress {
     Complete,
     Continue,
-    Wait,
 }

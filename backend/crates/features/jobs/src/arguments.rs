@@ -213,13 +213,14 @@ pub fn prepare_includes(
             ));
         }
         let sha256 = sha256_file(&archive_path)?;
+        let remote_rel = format!("{INCLUDES_DIR_NAME}/{name}/{file_name}");
         prepared.push(PreparedInclude {
             name: name.clone(),
             local_path: canon,
             archive_path,
             bytes: archive_bytes,
             sha256,
-            remote_rel: format!("{INCLUDES_DIR_NAME}/{name}/{file_name}"),
+            remote_rel,
             is_dir: meta.is_dir(),
         });
     }

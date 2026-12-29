@@ -15,7 +15,7 @@ use minicode_protocol::jobs::{
     ProcessRef,
 };
 use minicode_protocol::settings::{JobsBatteryPolicy, SettingChange, SettingKey};
-use minicode_protocol::{AppId, ClientKind};
+use minicode_protocol::{AppId, ClientKind, Method};
 use minicode_runtime::settings::SettingsService;
 use minicode_runtime::{CallContext, TopicItem, WorkFence, WorkKind, WorkLease, app_mismatch};
 use tokio::sync::{Mutex, Notify, broadcast, mpsc, watch};
@@ -106,13 +106,13 @@ impl Caller {
     }
 }
 
-struct FollowerEntry {
-    tx: broadcast::Sender<JobFollowEvent>,
-    subscribers: usize,
+pub(crate) struct FollowerEntry {
+    pub(crate) tx: broadcast::Sender<JobFollowEvent>,
+    pub(crate) subscribers: usize,
     last_queued: Option<(u32, u32)>,
 }
 
-struct CachedBattery {
+pub(crate) struct CachedBattery {
     at: Instant,
     state: JobBatteryState,
     error: Option<String>,

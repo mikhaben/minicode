@@ -299,7 +299,7 @@ mod tests {
         assert_eq!(tail.text.len(), 8);
 
         let remote_dir = tempfile::tempdir().unwrap();
-        let remote_log = JobLog::with_limits(remote_dir.path().to_path_buf(), 16, 32);
+        let remote_log = JobLog::with_limit(remote_dir.path().to_path_buf(), 16).unwrap();
         remote_log.record_remote_dropped(1024).unwrap();
         remote_log.append(b"hello").unwrap();
         let chunk = remote_log.read_from(0, 64).unwrap();
