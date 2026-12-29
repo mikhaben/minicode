@@ -597,9 +597,22 @@ async fn an_attached_parent_can_queue_a_followup_only_to_its_own_child() {
     .await;
     let next = overtaking["nextAction"].as_str().unwrap();
     assert!(
-        next.starts_with("The recipient has not read 1 earlier queued message(s) from you: down."),
+        next.starts_with(
+            "The recipient's queue still holds 1 earlier message(s) from you: down. Their receipt \
+             is unconfirmed"
+        ),
         "{next}"
     );
+    let question = cli_ok(
+        &flow,
+        &lead_env,
+        "sessions.ask",
+        json!({"to":id,"prompt":"Which update?"}),
+        Some("ask-later"),
+    )
+    .await;
+    let next = question["nextAction"].as_str().unwrap();
+    assert!(!next.contains("still holds"), "{next}");
     release(&flow, "agents.leaf_work");
     let accepted = feed
         .until("queued assignment starts a later turn", |v| {

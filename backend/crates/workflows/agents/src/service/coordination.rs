@@ -229,7 +229,8 @@ impl AgentService {
                     queued_assignment,
                     route,
                 )?;
-                if !queued_assignment
+                if addressed
+                    && !queued_assignment
                     && let Some(note) = store.still_queued_note(&target, sender)?
                 {
                     next_action = format!("{note} {next_action}");

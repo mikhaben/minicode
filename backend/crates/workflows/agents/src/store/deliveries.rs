@@ -246,8 +246,9 @@ impl AgentStore<'_> {
             .collect::<rusqlite::Result<Vec<_>>>()?;
         Ok((!waiting.is_empty()).then(|| {
             format!(
-                "The recipient has not read {} earlier queued message(s) from you: {}. This one \
-                 can arrive before them, so do not refer to them as received.",
+                "The recipient's queue still holds {} earlier message(s) from you: {}. Their \
+                 receipt is unconfirmed and this one can arrive first, so do not refer to them \
+                 as received.",
                 waiting.len(),
                 waiting.join(", ")
             )
