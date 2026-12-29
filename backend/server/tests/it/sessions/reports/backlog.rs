@@ -466,7 +466,7 @@ async fn a_send_after_its_undo_window_takes_a_mixed_backlog_in_order() {
             .await;
         let given = taken(&calls);
         assert_eq!(given.len(), steers);
-        assert!(given.iter().all(|text| !text.contains("kind=\"batch\"")));
+        assert!(given.iter().all(|text| !text.contains(PARTIAL)));
         let given = given.join("\n");
         let mut rest = given.as_str();
         for id in &order {

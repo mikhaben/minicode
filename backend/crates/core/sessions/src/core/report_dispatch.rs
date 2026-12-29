@@ -9,7 +9,7 @@ use minicode_protocol::sessions::{
     AgentMessage, AgentMessageKind, Coordination, DeliveryPolicy, HostSession, QueueStatus,
     UserBlock,
 };
-use minicode_transcript::agent_app::{AgentTextSize, BatchPart};
+use minicode_transcript::agent_app::AgentTextSize;
 use minicode_transcript::apply::ChangedBlocks;
 use minicode_transcript::handoff::split_handoff;
 use minicode_transcript::message_queue::dequeue_queued_message;
@@ -429,7 +429,7 @@ impl SessionCore {
         })
         .await?;
         *text = self
-            .batch_text(session_id, &messages, &delivery_text(&messages))
+            .batch_text(session_id, &messages, &delivery_text(&messages), 0)
             .await;
         if let Some(actor) =
             crate::provenance::primary_message(&messages).map(crate::provenance::sender)
@@ -553,7 +553,7 @@ impl SessionCore {
         } else {
             delivery_text(&updated)
         };
-        let text = self.batch_text(recipient, &updated, &text).await;
+        let text = self.batch_text(recipient, &updated, &text, 0).await;
         if unchanged && message.text == text {
             return Ok(Some(message));
         }
@@ -636,7 +636,7 @@ impl SessionCore {
         let native = self.state.sessions.get(session_id).is_some_and(|s| {
             super::intents::raw_command(&self.state, &s.value.session, &input.text)
         });
-        let (current_findings, queued_findings, own_report) = self
+        let (current_findings, queued_findings) = self
             .state
             .sessions
             .get(session_id)
@@ -656,7 +656,6 @@ impl SessionCore {
                             .iter()
                             .flat_map(|entry| &entry.agent_messages),
                     ),
-                    has_report(current),
                 )
             })
             .unwrap_or_default();
@@ -668,8 +667,8 @@ impl SessionCore {
         let reports = context.reports;
         let ledger = self.agents.clone();
         let watcher = session_id.to_owned();
-        let room = (crate::command::PROMPT_CHARS as usize)
-            .saturating_sub(input.text.chars().count() + 2 + BatchPart::MAX_CHARS);
+        let used = input.text.chars().count() + 2;
+        let room = (crate::command::PROMPT_CHARS as usize).saturating_sub(used);
         let selected = SessionStore::read(&self.store, move |conn| {
             let mut kept: Vec<ClaimedReport> = Vec::new();
             let mut size = minicode_transcript::agent_app::AgentTextSize::default();
@@ -690,7 +689,11 @@ impl SessionCore {
                     for message in &report.messages {
                         size.push(message);
                     }
-                    if size.chars() > room
+                    let fits = match size.single_chars() {
+                        Some(chars) => chars <= room,
+                        None => !exceeds_packet(&size, used),
+                    };
+                    if !fits
                         && (!kept.is_empty()
                             || delivery_text(&report.messages).chars().count() > room)
                     {
@@ -725,18 +728,10 @@ impl SessionCore {
             .iter()
             .flat_map(|r| r.messages.iter().cloned())
             .collect();
-        let used = input.text.chars().count() + 2;
-        let part = self.batch_part(session_id, &messages, used).await;
-        let text = delivery_text(&messages);
-        context.text = part.map_or_else(|| text.clone(), |part| part.close(&text));
-        let closes_input = part.filter(|_| own_report);
-        let text = match closes_input {
-            Some(_) => {
-                input.text.truncate(BatchPart::strip(&input.text).len());
-                text
-            }
-            None => context.text.clone(),
-        };
+        let text = self
+            .batch_text(session_id, &messages, &delivery_text(&messages), used)
+            .await;
+        context.text.clone_from(&text);
         input.text = if kept
             .iter()
             .any(|report| outcome_follows(report, &current_findings))
@@ -748,9 +743,6 @@ impl SessionCore {
                 None => format!("{text}\n\n{}", input.text),
             }
         };
-        if let Some(part) = closes_input {
-            input.text = part.close(&input.text);
-        }
         context.reports = kept;
         self.runtime
             .entry(session_id.to_owned())
@@ -807,7 +799,7 @@ impl SessionCore {
         } else {
             delivery_text(&updated)
         };
-        let new_text = self.batch_text(session_id, &updated, &text).await;
+        let new_text = self.batch_text(session_id, &updated, &text, 0).await;
         let Some(state) = self.state.sessions.get(session_id) else {
             return PrimarySubmit::Aborted;
         };

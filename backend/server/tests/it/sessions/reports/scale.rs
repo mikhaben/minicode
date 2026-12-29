@@ -115,11 +115,14 @@ fn delivered_ids(value: &HostSession) -> Vec<String> {
 }
 
 #[tokio::test]
-async fn a_thousand_pending_reports_batch_into_one_turn_when_small_and_split_when_large() {
+async fn a_thousand_pending_reports_reach_the_parent_in_bounded_turns_and_steers() {
+    let mut turns_only = ScriptedHarness::new(Vec::new()).descriptor().clone();
+    turns_only.capabilities.steer = false;
     let small_fixture = Fixture::with_agents().await;
     let small_engine = engine(
         small_fixture,
-        ScriptedHarness::new(vec![submit(), completed()]),
+        ScriptedHarness::new(vec![submit(), completed(), submit(), completed()])
+            .with_descriptor(turns_only.clone()),
     )
     .await;
     let parent = small_engine.create("create-parent").await;
@@ -140,14 +143,13 @@ async fn a_thousand_pending_reports_batch_into_one_turn_when_small_and_split_whe
     assert_eq!(delivered_ids(&done), expected);
     let calls = small_engine.harness.calls();
     let small_submits = submits(&calls);
-    assert_eq!(
-        small_submits.len(),
-        1,
-        "1000 small outcomes should fit in one turn"
-    );
-    let small_chars = small_submits[0].text.chars().count();
-    assert!(small_chars <= 256_000, "small_chars={small_chars}");
-    assert!(!small_submits[0].text.contains("kind=\"batch\""));
+    assert_eq!(small_submits.len(), 2);
+    let packets: Vec<_> = small_submits
+        .iter()
+        .map(|input| input.text.as_str())
+        .collect();
+    assert_batch_closed(&packets);
+    let small_chars = packets[0].chars().count();
     eprintln!(
         "scale_pending_small: reports=1000 turns={} chars={} elapsed_ms={}",
         small_submits.len(),
@@ -161,10 +163,8 @@ async fn a_thousand_pending_reports_batch_into_one_turn_when_small_and_split_whe
         large_script.extend([submit(), completed()]);
     }
     let non_steerable = ScriptedHarness::new(large_script);
-    let mut descriptor = non_steerable.descriptor().clone();
-    descriptor.capabilities.steer = false;
     let large_fixture = Fixture::with_agents().await;
-    let large_engine = engine(large_fixture, non_steerable.with_descriptor(descriptor)).await;
+    let large_engine = engine(large_fixture, non_steerable.with_descriptor(turns_only)).await;
     let parent = large_engine.create("create-parent").await;
     seed_children(&large_engine.fixture, &parent, 1_000).await;
     let body = "x".repeat(2_000);
@@ -453,11 +453,7 @@ async fn queued_reports_across_children_coalesce_on_resume_without_crossing_barr
         "expected CONTINUE + 3 coalesced report groups + user barrier + task barrier"
     );
     assert_eq!(inputs[0].text, CONTINUE_PROMPT);
-    assert!(
-        inputs
-            .iter()
-            .all(|input| !input.text.contains("kind=\"batch\""))
-    );
+    assert!(inputs.iter().all(|input| !input.text.contains(PARTIAL)));
     assert!(inputs[1].text.contains("deliveryId=\"qd-0000\""));
     assert!(inputs[1].text.contains("deliveryId=\"qd-0499\""));
     assert!(inputs[1].text.contains("newerAttemptId=\"run-newer-5\""));

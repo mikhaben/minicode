@@ -3,7 +3,7 @@ use std::collections::HashSet;
 use minicode_kernel::LogCause;
 use minicode_protocol::sessions::{AgentMessage, Block, Session};
 use minicode_protocol::settings::FollowUpBehavior;
-use minicode_transcript::agent_app::{AgentTextSize, BatchPart};
+use minicode_transcript::agent_app::{AgentTextSize, BatchPart, is_partial_batch_text};
 use minicode_transcript::turns::since_reset;
 
 use super::SessionCore;
@@ -53,7 +53,7 @@ impl<'a> Packet<'a> {
             .iter()
             .rfind(|entry| batched_report(session, &entry.agent_messages));
         if let Some(entry) = ahead {
-            return BatchPart::is_partial(&entry.text);
+            return is_partial_batch_text(&entry.text);
         }
         let blocks = since_reset(&session.blocks);
         let end = blocks
@@ -67,7 +67,7 @@ impl<'a> Packet<'a> {
             .rev()
             .find_map(|block| match &**block {
                 Block::User(user) if batched_report(session, &user.agent_messages) => {
-                    Some(BatchPart::is_partial(&user.text))
+                    Some(is_partial_batch_text(&user.text))
                 }
                 _ => None,
             })
@@ -81,12 +81,13 @@ impl SessionCore {
         session_id: &str,
         messages: &[AgentMessage],
         text: &str,
+        used: usize,
     ) -> String {
-        let part = self.batch_part(session_id, messages, 0).await;
-        batch_part_text(messages, text, part)
+        let part = self.batch_part(session_id, messages, used).await;
+        batch_part_text(messages, text, part, used)
     }
 
-    pub(super) async fn batch_part(
+    async fn batch_part(
         &self,
         session_id: &str,
         messages: &[AgentMessage],

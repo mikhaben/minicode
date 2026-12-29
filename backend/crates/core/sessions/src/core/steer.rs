@@ -560,7 +560,7 @@ impl SessionCore {
                     } else {
                         crate::agents::reports::delivery_text(&messages)
                     };
-                    let text = self.batch_text(session_id, &messages, &text).await;
+                    let text = self.batch_text(session_id, &messages, &text, 0).await;
                     if text != message.text || messages != message.agent_messages {
                         message.text = text;
                         message.agent_messages = messages;

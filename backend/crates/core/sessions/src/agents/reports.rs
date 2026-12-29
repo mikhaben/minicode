@@ -1,7 +1,9 @@
 use std::collections::HashMap;
 
 use minicode_protocol::sessions::{AgentMessage, Block, TurnState};
-use minicode_transcript::agent_app::{AgentTextSize, BatchPart, agent_turn_text};
+use minicode_transcript::agent_app::{
+    AgentTextSize, BatchPart, agent_batch_notice, agent_batch_text, agent_turn_text, is_batch_text,
+};
 use rusqlite::Connection;
 use sha2::{Digest, Sha256};
 
@@ -75,7 +77,7 @@ pub fn add_report_capacity(size: &mut AgentTextSize, messages: &[AgentMessage]) 
 }
 
 pub fn exceeds_packet(size: &AgentTextSize, used: usize) -> bool {
-    (used + size.chars() + BatchPart::MAX_CHARS) as u64 > crate::command::PROMPT_CHARS
+    (used + size.batch_chars()) as u64 > crate::command::PROMPT_CHARS
 }
 
 pub fn delivery_text(messages: &[AgentMessage]) -> String {
@@ -84,23 +86,35 @@ pub fn delivery_text(messages: &[AgentMessage]) -> String {
     if chars as u64 <= crate::command::PROMPT_CHARS {
         return rendered;
     }
-    stored_report_text(messages, chars).unwrap_or(rendered)
+    match stored_report_text(messages, chars) {
+        Some(stored) if messages.len() > 1 => agent_batch_notice(messages, BatchPart::End, &stored),
+        Some(stored) => stored,
+        None => rendered,
+    }
 }
 
 pub(crate) fn batch_part_text(
     messages: &[AgentMessage],
     text: &str,
     part: Option<BatchPart>,
+    used: usize,
 ) -> String {
-    let text = BatchPart::strip(text);
     let Some(part) = part else {
-        return text.to_owned();
+        return if messages.len() > 1 || is_batch_text(text) {
+            delivery_text(messages)
+        } else {
+            text.to_owned()
+        };
     };
-    let closed = part.close(text);
-    if closed.chars().count() as u64 <= crate::command::PROMPT_CHARS {
-        return closed;
+    let batch = agent_batch_text(messages, part);
+    if (used + batch.chars().count()) as u64 <= crate::command::PROMPT_CHARS {
+        return batch;
     }
-    stored_report_text(messages, text.chars().count()).map_or(closed, |stored| part.close(&stored))
+    let chars = agent_turn_text(messages).chars().count();
+    match stored_report_text(messages, chars) {
+        Some(stored) => agent_batch_notice(messages, part, &stored),
+        None => batch,
+    }
 }
 
 fn stored_report_text(messages: &[AgentMessage], chars: usize) -> Option<String> {
@@ -136,41 +150,53 @@ mod tests {
         message
     }
 
+    fn batched(chars: usize) -> AgentMessage {
+        let mut size = AgentTextSize::default();
+        size.push(&sized(1_000));
+        sized(chars - (size.batch_chars() - 1_000))
+    }
+
     #[test]
-    fn a_packet_keeps_room_for_its_batch_notice_at_the_limit() {
-        let fits = PROMPT_CHARS as usize - BatchPart::MAX_CHARS;
-        for (chars, exceeds) in [(fits, false), (fits + 1, true)] {
+    fn a_packet_is_measured_with_its_batch_element_at_the_limit() {
+        let limit = PROMPT_CHARS as usize;
+        for (chars, exceeds) in [(limit, false), (limit + 1, true)] {
             let mut size = AgentTextSize::default();
-            add_report_capacity(&mut size, &[sized(chars)]);
+            add_report_capacity(&mut size, &[batched(chars)]);
+            assert_eq!(size.batch_chars(), chars);
             assert_eq!(exceeds_packet(&size, 0), exceeds, "{chars}");
+            assert_eq!(exceeds_packet(&size, 1), size.batch_chars() + 1 > limit);
         }
+        let whole = [batched(limit)];
         for part in [BatchPart::More, BatchPart::Later, BatchPart::End] {
-            let whole = [sized(fits)];
-            let text = batch_part_text(&whole, &delivery_text(&whole), Some(part));
-            assert_eq!(text, part.close(&agent_turn_text(&whole)));
-            assert!(part.close("").len() <= BatchPart::MAX_CHARS);
-            assert!(text.chars().count() as u64 <= PROMPT_CHARS);
+            let text = batch_part_text(&whole, &delivery_text(&whole), Some(part), 0);
+            assert_eq!(text, agent_batch_text(&whole, part));
+            assert!(text.chars().count() <= limit);
         }
     }
 
     #[test]
-    fn a_lone_report_without_room_for_the_notice_is_read_in_pages() {
+    fn a_lone_report_too_large_for_a_batch_element_is_read_in_pages() {
         let lone = [sized(PROMPT_CHARS as usize)];
         let whole = delivery_text(&lone);
         assert_eq!(whole, agent_turn_text(&lone));
-        assert_eq!(batch_part_text(&lone, &whole, None), whole);
-        let text = batch_part_text(&lone, &whole, Some(BatchPart::More));
+        assert_eq!(batch_part_text(&lone, &whole, None, 0), whole);
+        let text = batch_part_text(&lone, &whole, Some(BatchPart::More), 0);
+        assert!(text.starts_with("<minicode kind=\"batch\" updates=\"1\""));
+        assert!(text.contains("stored the complete 256000-character report"));
         assert!(text.contains("sessions read --sessionId parent --deliveryId delivery --offset 0"));
-        assert_eq!(BatchPart::More.close(BatchPart::strip(&text)), text);
+        assert!(text.ends_with("do not poll.\n</minicode>"));
     }
 
     #[test]
-    fn a_batch_notice_is_replaced_and_never_repeated() {
+    fn a_lone_report_returns_to_its_own_envelope_when_nothing_follows() {
         let report = [sized(400)];
         let whole = delivery_text(&report);
-        let more = batch_part_text(&report, &whole, Some(BatchPart::More));
-        let end = batch_part_text(&report, &more, Some(BatchPart::End));
-        assert_eq!(end, BatchPart::End.close(&whole));
-        assert_eq!(batch_part_text(&report, &end, None), whole);
+        let more = batch_part_text(&report, &whole, Some(BatchPart::More), 0);
+        assert_ne!(more, whole);
+        assert_eq!(batch_part_text(&report, &more, None, 0), whole);
+        assert_eq!(
+            batch_part_text(&report, "as it came", None, 0),
+            "as it came"
+        );
     }
 }
