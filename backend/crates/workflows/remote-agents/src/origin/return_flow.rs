@@ -141,7 +141,21 @@ impl RemoteAgentsService {
             );
             return Ok((None, None, None, Some(reason), text));
         };
-        let expected_sha = snap.bundle_sha256.clone().unwrap_or_default();
+        let Some(expected_sha) = snap.bundle_sha256.clone() else {
+            let reason = format!(
+                "snapshot ready without bundle sha256, they are at {remote_wt} on {}",
+                link.machine_name
+            );
+            let text = format_takeover_section(
+                &link.checkout_root,
+                &link.start_commit,
+                link.dirty_start,
+                0,
+                None,
+                Some(&reason),
+            );
+            return Ok((None, None, None, Some(reason), text));
+        };
         let bundle_file = match self
             .download_return_bundle(link, turn_id, &expected_sha)
             .await

@@ -85,3 +85,11 @@ CREATE TABLE remote_agent_tombstones (
     app TEXT NOT NULL,
     created_at INTEGER NOT NULL
 ) STRICT;
+
+CREATE TABLE remote_agent_send_ops (
+    child_id TEXT NOT NULL,
+    command_id TEXT NOT NULL,
+    op TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (child_id, command_id)
+) STRICT;

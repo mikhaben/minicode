@@ -44,7 +44,7 @@ impl RemoteAgentsService {
             return Ok(DriverProgress::Done);
         };
 
-        self.flush_outbox(link, remote_sid).await?;
+        self.flush_outbox(link, remote_sid, false).await?;
 
         let mut stream = match self
             .remote
@@ -71,6 +71,7 @@ impl RemoteAgentsService {
         let mut known: Option<HostSession> = None;
         let mut waiting_notified_for: Option<String> = None;
         let mut retry_collect = false;
+        let mut reconciled_initial = false;
         let mut poll = tokio::time::interval(Duration::from_secs(3));
         poll.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
         poll.tick().await;
@@ -82,7 +83,11 @@ impl RemoteAgentsService {
                     if latest.as_ref().is_some_and(|l| l.state == RemoteChildState::Archiving) {
                         return Ok(DriverProgress::Continue);
                     }
-                    self.flush_outbox(latest.as_ref().unwrap_or(link), remote_sid).await?;
+                    let current = latest.as_ref().unwrap_or(link);
+                    let allow_send = reconciled_initial && !has_uncollected_terminal_turn(known.as_ref(), current);
+                    if !self.flush_outbox(current, remote_sid, allow_send).await? {
+                        return Ok(DriverProgress::Continue);
+                    }
                 }
                 changed = wait_link_change(link_rx) => {
                     if !changed {
@@ -109,6 +114,7 @@ impl RemoteAgentsService {
                         {
                             Ok(next_stream) => {
                                 stream = next_stream;
+                                reconciled_initial = false;
                                 continue;
                             }
                             Err(error) if error.reason.as_deref() == Some("session_not_found") => {
@@ -117,9 +123,12 @@ impl RemoteAgentsService {
                             Err(error) => return Err(classify_follow_error(error)),
                         }
                     };
-                    let Ok(sync) = serde_json::from_value::<SessionSync>(value) else {
-                        continue;
-                    };
+                    let sync = serde_json::from_value::<SessionSync>(value).map_err(|error| {
+                        DriverStepError::Transient(BackendError::new(
+                            ErrorCode::Internal,
+                            format!("cannot decode remote session topic update: {error}"),
+                        ))
+                    })?;
                     let Some(host) = apply_sync(known.as_ref(), sync) else {
                         continue;
                     };
@@ -225,6 +234,12 @@ impl RemoteAgentsService {
                                 .await;
                             self.publish_links(current.app).await;
                         }
+                        if !reconciled_initial {
+                            reconciled_initial = true;
+                            if !self.flush_outbox(&current, remote_sid, true).await? {
+                                return Ok(DriverProgress::Continue);
+                            }
+                        }
                         continue;
                     }
 
@@ -244,6 +259,7 @@ impl RemoteAgentsService {
                                 retry_collect = false;
                             }
                         }
+                        reconciled_initial = true;
                         let fresh = self
                             .store
                             .get_link(&current.child_id)
@@ -252,7 +268,14 @@ impl RemoteAgentsService {
                         if fresh.state == RemoteChildState::Archiving {
                             return Ok(DriverProgress::Continue);
                         }
-                        self.flush_outbox(&fresh, remote_sid).await?;
+                        if !self.flush_outbox(&fresh, remote_sid, true).await? {
+                            return Ok(DriverProgress::Continue);
+                        }
+                    } else if !reconciled_initial {
+                        reconciled_initial = true;
+                        if !self.flush_outbox(&current, remote_sid, true).await? {
+                            return Ok(DriverProgress::Continue);
+                        }
                     }
                 }
                 _ = poll.tick() => {
@@ -260,7 +283,7 @@ impl RemoteAgentsService {
                     if latest.as_ref().is_some_and(|l| l.state == RemoteChildState::Archiving) {
                         return Ok(DriverProgress::Continue);
                     }
-                    let current = latest.as_ref().unwrap_or(link);
+                    let mut current = latest.unwrap_or_else(|| link.clone());
                     if retry_collect
                         && let Some(host) = known.as_ref()
                         && let Some((turn_id, turn_state)) = latest_turn_anchor(&host.session)
@@ -268,16 +291,23 @@ impl RemoteAgentsService {
                         && current.last_observed_turn.as_deref() != Some(turn_id.as_str())
                     {
                         match self
-                            .collect_and_deliver_turn(current, host, &turn_id, turn_state)
+                            .collect_and_deliver_turn(&current, host, &turn_id, turn_state)
                             .await?
                         {
                             CollectOutcome::StillRunning => {}
                             CollectOutcome::Done => {
                                 retry_collect = false;
+                                reconciled_initial = true;
+                                if let Some(refreshed) = self.store.get_link(&current.child_id).await? {
+                                    current = refreshed;
+                                }
                             }
                         }
                     }
-                    self.flush_outbox(current, remote_sid).await?;
+                    let allow_send = reconciled_initial && !has_uncollected_terminal_turn(known.as_ref(), &current);
+                    if !self.flush_outbox(&current, remote_sid, allow_send).await? {
+                        return Ok(DriverProgress::Continue);
+                    }
                 }
             }
         }
@@ -287,7 +317,8 @@ impl RemoteAgentsService {
         &self,
         link: &LinkRecord,
         remote_sid: &str,
-    ) -> Result<(), DriverStepError> {
+        allow_send: bool,
+    ) -> Result<bool, DriverStepError> {
         let items = self.store.pending_outbox(&link.child_id).await?;
         for item in items {
             let now = self.clock.now_ms();
@@ -323,6 +354,9 @@ impl RemoteAgentsService {
                     }
                 }
                 OutboxKind::Send => {
+                    if !allow_send {
+                        break;
+                    }
                     let text = item.payload.unwrap_or_default();
                     let res = self
                         .remote
@@ -359,6 +393,9 @@ impl RemoteAgentsService {
                         Err(error) if is_machine_removed(&error) => {
                             return Err(DriverStepError::MachineRemoved(error));
                         }
+                        Err(error) if error.reason.as_deref() == Some("snapshot_pending") => {
+                            return Ok(false);
+                        }
                         Err(error)
                             if !item.steer
                                 && (error.code == ErrorCode::Busy
@@ -378,9 +415,6 @@ impl RemoteAgentsService {
                                     | ErrorCode::NotFound
                             ) =>
                         {
-                            self.store
-                                .mark_outbox_state(item.seq, "cancelled", now)
-                                .await?;
                             let delivery_id =
                                 format!("remote:{}:send-refused:{}", link.child_id, item.seq);
                             let msg = AgentMessage {
@@ -397,17 +431,18 @@ impl RemoteAgentsService {
                                 ),
                                 ..AgentMessage::default()
                             };
-                            let _ = self
-                                .store
-                                .enqueue_child_message_with_writer(
+                            self.store
+                                .cancel_outbox_with_writer(
                                     Arc::clone(&self.outcomes),
-                                    delivery_id,
-                                    link.parent_session_id.clone(),
+                                    item.seq,
                                     link.child_id.clone(),
+                                    link.parent_session_id.clone(),
                                     format!("send-refused-{}", item.seq),
+                                    delivery_id,
                                     msg,
+                                    now,
                                 )
-                                .await;
+                                .await?;
                             self.sessions.reports_ready().await;
                         }
                         Err(error) => return Err(DriverStepError::Transient(error)),
@@ -415,7 +450,7 @@ impl RemoteAgentsService {
                 }
             }
         }
-        Ok(())
+        Ok(true)
     }
 
     async fn handle_runner_session_deleted(
@@ -536,22 +571,18 @@ impl RemoteAgentsService {
             ..AgentMessage::default()
         };
         self.store
-            .record_turn_outcome_with_writer(
+            .record_session_deleted_outcome_with_writer(
                 Arc::clone(&self.outcomes),
                 fresh.child_id.clone(),
                 fresh.parent_session_id.clone(),
                 turn_id.to_owned(),
-                RemoteChildState::Failed,
                 returned_commit,
                 branch_used,
                 tip_used,
-                Some(reason),
+                reason,
                 msg,
                 now,
             )
-            .await?;
-        self.store
-            .mark_session_deleted_flag(&fresh.child_id, now)
             .await?;
         self.sessions.reports_ready().await;
         self.publish_links(fresh.app).await;
@@ -783,6 +814,16 @@ pub(super) fn apply_sync(known: Option<&HostSession>, sync: SessionSync) -> Opti
             Some(value)
         }
     }
+}
+
+fn has_uncollected_terminal_turn(known: Option<&HostSession>, link: &LinkRecord) -> bool {
+    let Some(host) = known else {
+        return false;
+    };
+    let Some((turn_id, turn_state)) = latest_turn_anchor(&host.session) else {
+        return false;
+    };
+    is_terminal_turn(turn_state) && link.last_observed_turn.as_deref() != Some(turn_id.as_str())
 }
 
 fn will_wake_for_own_work(host: &HostSession) -> bool {

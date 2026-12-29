@@ -217,17 +217,17 @@ impl RemoteAgentsStore {
         &self,
         child_id: &str,
         turn_id: &str,
-        commit: &str,
+        commit: Option<&str>,
         now: i64,
     ) -> Result<(), BackendError> {
         let cid = child_id.to_owned();
         let tid = turn_id.to_owned();
-        let sha = commit.to_owned();
+        let sha = commit.map(str::to_owned);
         self.store
             .write(move |tx| {
                 tx.execute(
                     "UPDATE remote_agent_checkouts
-                     SET last_turn_id = ?2, last_snapshot_commit = ?3, updated_at = ?4
+                     SET last_turn_id = ?2, last_snapshot_commit = COALESCE(?3, last_snapshot_commit), updated_at = ?4
                      WHERE child_id = ?1",
                     params![cid, tid, sha, now],
                 )?;
@@ -273,6 +273,74 @@ impl RemoteAgentsStore {
                      SET archived = 1, released = MAX(released, ?2), updated_at = ?3
                      WHERE child_id = ?1",
                     params![cid, i64::from(released), now],
+                )?;
+                if released {
+                    tx.execute(
+                        "DELETE FROM remote_agent_send_ops WHERE child_id = ?1",
+                        params![cid],
+                    )?;
+                }
+                Ok(())
+            })
+            .await
+            .map_err(store_err)
+    }
+
+    pub async fn get_send_op(
+        &self,
+        child_id: &str,
+        command_id: &str,
+    ) -> Result<Option<String>, BackendError> {
+        let cid = child_id.to_owned();
+        let cmd = command_id.to_owned();
+        self.store
+            .read(move |conn| {
+                conn.prepare_cached(
+                    "SELECT op FROM remote_agent_send_ops WHERE child_id = ?1 AND command_id = ?2",
+                )?
+                .query_row(params![cid, cmd], |row| row.get(0))
+                .optional()
+            })
+            .await
+            .map_err(store_err)
+    }
+
+    pub async fn set_send_op(
+        &self,
+        child_id: &str,
+        command_id: &str,
+        op: &str,
+        now: i64,
+    ) -> Result<(), BackendError> {
+        let cid = child_id.to_owned();
+        let cmd = command_id.to_owned();
+        let op = op.to_owned();
+        self.store
+            .write(move |tx| {
+                tx.execute(
+                    "INSERT INTO remote_agent_send_ops (child_id, command_id, op, created_at)
+                     VALUES (?1, ?2, ?3, ?4)
+                     ON CONFLICT(child_id, command_id) DO UPDATE SET op = excluded.op",
+                    params![cid, cmd, op, now],
+                )?;
+                Ok(())
+            })
+            .await
+            .map_err(store_err)
+    }
+
+    pub async fn delete_send_op(
+        &self,
+        child_id: &str,
+        command_id: &str,
+    ) -> Result<(), BackendError> {
+        let cid = child_id.to_owned();
+        let cmd = command_id.to_owned();
+        self.store
+            .write(move |tx| {
+                tx.execute(
+                    "DELETE FROM remote_agent_send_ops WHERE child_id = ?1 AND command_id = ?2",
+                    params![cid, cmd],
                 )?;
                 Ok(())
             })

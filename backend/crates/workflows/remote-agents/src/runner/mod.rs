@@ -1,4 +1,5 @@
 mod lifecycle;
+mod turns;
 
 use std::collections::BTreeMap;
 use std::fs::{self, OpenOptions};
@@ -15,12 +16,10 @@ use minicode_protocol::remote_agents::{
     RemoteAgentActiveChild, RemoteAgentPreflightParams, RemoteAgentPreflightResult,
     RemoteAgentPrepareParams, RemoteAgentPrepareResult, RemoteAgentSourceHaveParams,
     RemoteAgentSourceHaveResult, RemoteAgentSourcePutParams, RemoteAgentSourcePutResult,
-    RemoteAgentStatusParams, RemoteAgentStatusResult, RemoteAgentTurnSendParams,
-    RemoteAgentTurnSendResult, RemoteAgentTurnStopParams, RemoteAgentTurnStopResult,
+    RemoteAgentStatusParams, RemoteAgentStatusResult,
 };
 use minicode_protocol::sessions::{
-    AgentModeSetting, AttrValue, SessionStatus, SessionsCancel, SessionsCreate, SessionsSend,
-    SessionsSteer,
+    AgentModeSetting, AttrValue, SessionStatus, SessionsCreate, SessionsSend,
 };
 use minicode_protocol::settings::{SettingChange, SettingKey};
 use minicode_protocol::{AppId, ClientKind, HarnessId, Method};
@@ -28,12 +27,10 @@ use minicode_runtime::CallContext;
 use minicode_runtime::storage::StorageUse;
 use minicode_sessions::api::CommandContext;
 use serde_json::json;
-use uuid::Uuid;
 
 use crate::checkouts::{REMOTE_AGENT_CHECKOUTS, REMOTE_AGENT_DEFAULT_LIMIT};
 use crate::service::RemoteAgentsService;
 use crate::store::CheckoutRecord;
-use crate::turn::{latest_turn_anchor, target_reaches_anchor};
 
 struct ReusableSlot {
     slot: u32,
@@ -516,7 +513,7 @@ impl RemoteAgentsService {
         if let (Some(old_app), Some(old_sid)) = (chosen.old_app, chosen.old_session_id) {
             let mut changes = BTreeMap::new();
             changes.insert("checkout_released".to_owned(), Some(AttrValue::Bool(true)));
-            let _ = self
+            match self
                 .attributes
                 .patch(
                     old_app,
@@ -524,7 +521,12 @@ impl RemoteAgentsService {
                     CommandId(format!("checkout-released:{}", params.child_id)),
                     changes,
                 )
-                .await;
+                .await
+            {
+                Ok(_) => {}
+                Err(error) if error.code == ErrorCode::NotFound => {}
+                Err(error) => return Err(error),
+            }
         }
 
         let wt_path = self
@@ -679,17 +681,15 @@ impl RemoteAgentsService {
                 });
             }
             let summary = match &rec.session_id {
-                Some(sid) => self
-                    .sessions
-                    .summary_any_app(&SessionId(sid.clone()))
-                    .await
-                    .ok()
-                    .flatten(),
+                Some(sid) => match self.sessions.summary_any_app(&SessionId(sid.clone())).await {
+                    Ok(found) => found,
+                    Err(_) => continue,
+                },
                 None => None,
             };
             if summary
                 .as_ref()
-                .is_some_and(|s| s.status == SessionStatus::Running)
+                .is_some_and(|s| s.status == SessionStatus::Running || !s.archived)
             {
                 continue;
             }
@@ -698,9 +698,7 @@ impl RemoteAgentsService {
                 (Some(_), Some(s)) => s.archived,
                 (None, _) => false,
             };
-            let reusable = if rec.released {
-                true
-            } else if rec.archived || user_archived_or_deleted {
+            let reusable = if rec.released || rec.archived || user_archived_or_deleted {
                 let baseline = rec
                     .last_returned_commit
                     .as_deref()
@@ -731,116 +729,6 @@ impl RemoteAgentsService {
             ),
         )
         .with_reason("remote_agent_checkouts_full"))
-    }
-
-    pub async fn runner_turn_send(
-        &self,
-        ctx: &CallContext,
-        params: RemoteAgentTurnSendParams,
-    ) -> Result<RemoteAgentTurnSendResult, BackendError> {
-        let app = self.require_bridge(ctx, params.app.as_ref())?;
-        validate_child_id(&params.child_id)?;
-        let limit = self.require_accept_agents().await?;
-
-        let _prepare_guard = self.prepare_lock.lock().await;
-        let _active = self
-            .check_runner_limit(limit, Some(&params.child_id))
-            .await?;
-        let checkout = self.require_runner_checkout(app, &params.child_id).await?;
-        if checkout.released {
-            return Err(BackendError::new(
-                ErrorCode::Conflict,
-                "this child's checkout has been released to another session",
-            )
-            .with_reason("checkout_released"));
-        }
-        let session_id = Self::require_runner_session_id(&checkout, &params.child_id)?;
-
-        let method = if params.steer {
-            SessionsSteer::NAME
-        } else {
-            SessionsSend::NAME
-        };
-        let send_ctx = CommandContext::system(CommandId(params.command_id.clone()), app);
-        let res = self
-            .sessions
-            .command(
-                method,
-                json!({ "sessionId": session_id, "text": params.text }),
-                send_ctx,
-            )
-            .await;
-        let steered = match res {
-            Ok(_) => params.steer,
-            Err(error) if params.steer && error.reason.as_deref() == Some("not_running") => {
-                let fallback_ctx =
-                    CommandContext::system(CommandId(format!("{}:send", params.command_id)), app);
-                self.sessions
-                    .command(
-                        SessionsSend::NAME,
-                        json!({ "sessionId": session_id, "text": params.text }),
-                        fallback_ctx,
-                    )
-                    .await?;
-                false
-            }
-            Err(error) => return Err(error),
-        };
-        self.store
-            .mark_checkout_turn_started(&params.child_id, self.clock.now_ms())
-            .await?;
-        self.sync_runner_guards().await;
-        crate::origin::test_pause("remote_agents.runner.after_send").await;
-        Ok(RemoteAgentTurnSendResult {
-            session_id,
-            steered,
-        })
-    }
-
-    pub async fn runner_turn_stop(
-        &self,
-        ctx: &CallContext,
-        params: RemoteAgentTurnStopParams,
-    ) -> Result<RemoteAgentTurnStopResult, BackendError> {
-        let app = self.require_bridge(ctx, params.app.as_ref())?;
-        validate_child_id(&params.child_id)?;
-        let checkout = self.require_runner_checkout(app, &params.child_id).await?;
-        let session_id = Self::require_runner_session_id(&checkout, &params.child_id)?;
-        if let Some(target_turn) = params.target_turn.as_deref()
-            && let Ok(Some(session)) = self
-                .sessions
-                .session(app, &SessionId(session_id.clone()))
-                .await
-            && latest_turn_anchor(&session.session)
-                .is_some_and(|(cur, _)| !target_reaches_anchor(&session.session, target_turn, &cur))
-        {
-            return Ok(RemoteAgentTurnStopResult {
-                session_id,
-                stopped: false,
-            });
-        }
-        let cancel_ctx = CommandContext::system(
-            CommandId(format!("remote-stop-{}", Uuid::new_v4().simple())),
-            app,
-        );
-        let stopped = match self
-            .sessions
-            .command(
-                SessionsCancel::NAME,
-                json!({ "sessionId": session_id }),
-                cancel_ctx,
-            )
-            .await
-        {
-            Ok(_) => true,
-            Err(error) if error.reason.as_deref() == Some("stale_run") => false,
-            Err(error) => return Err(error),
-        };
-        self.sync_runner_guards().await;
-        Ok(RemoteAgentTurnStopResult {
-            session_id,
-            stopped,
-        })
     }
 }
 

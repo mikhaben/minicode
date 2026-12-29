@@ -51,7 +51,7 @@ impl TopicHandler for JobsFollowHandler {
 impl JobsService {
     pub async fn active_state(&self, app: AppId) -> Result<JobsActiveState, BackendError> {
         let all = self.store.list_all().await?;
-        let remote_machines = self.ports.remote.cached_machines();
+        let remote_machines = self.ports.remote.cached_machines()?;
         let mut live = self.live.lock().await;
         self.refresh_battery_if_stale(&mut live);
         Ok(build_active_state(&all, &live, app, remote_machines))
@@ -65,7 +65,7 @@ impl JobsService {
         let caller = self.resolve_caller(ctx, app)?;
         let owner = caller.app();
         let all = self.store.list_all().await?;
-        let remote_machines = self.ports.remote.cached_machines();
+        let remote_machines = self.ports.remote.cached_machines()?;
         let mut live = self.live.lock().await;
         self.refresh_battery_if_stale(&mut live);
         let state = build_active_state(&all, &live, owner, remote_machines);
@@ -206,7 +206,18 @@ impl JobsService {
     }
 
     pub(super) async fn publish_active_with(&self, all: &[JobRecord]) {
-        let remote_machines = self.ports.remote.cached_machines();
+        let remote_machines = match self.ports.remote.cached_machines() {
+            Ok(machines) => machines,
+            Err(error) => {
+                tracing::error!(
+                    event = "jobs.active_machines_decode",
+                    subsystem = "jobs",
+                    "cannot read saved machines while publishing jobs.active: {}",
+                    error.message
+                );
+                return;
+            }
+        };
         let mut live = self.live.lock().await;
         live.has_unfinished = all.iter().any(|job| job.state.status().is_active());
         let apps: Vec<AppId> = live.active_topics.keys().copied().collect();

@@ -1,4 +1,5 @@
 mod checkouts;
+mod outcomes;
 mod queries;
 
 use std::collections::BTreeMap;
@@ -556,52 +557,6 @@ impl RemoteAgentsStore {
             .map_err(store_err)
     }
 
-    pub async fn mark_session_deleted_flag(
-        &self,
-        child_id: &str,
-        now: i64,
-    ) -> Result<(), BackendError> {
-        let id = child_id.to_owned();
-        self.store
-            .write(move |tx| {
-                tx.execute(
-                    "UPDATE remote_agent_links
-                     SET session_deleted = 1, updated_at = ?2
-                     WHERE child_id = ?1",
-                    params![id, now],
-                )?;
-                Ok(())
-            })
-            .await
-            .map_err(store_err)
-    }
-
-    pub async fn mark_machine_removed(
-        &self,
-        child_id: &str,
-        reason: String,
-        now: i64,
-    ) -> Result<(), BackendError> {
-        let id = child_id.to_owned();
-        self.store
-            .write(move |tx| {
-                tx.execute(
-                    "UPDATE remote_agent_links
-                     SET state = CASE WHEN state IN ('archiving', 'archived') THEN state ELSE 'failed' END,
-                         current_turn = NULL,
-                         offline = 1,
-                         machine_removed = 1,
-                         last_error = ?2,
-                         updated_at = ?3
-                     WHERE child_id = ?1",
-                    params![id, reason, now],
-                )?;
-                Ok(())
-            })
-            .await
-            .map_err(store_err)
-    }
-
     pub async fn request_forced_discard(
         &self,
         child_id: &str,
@@ -671,66 +626,6 @@ impl RemoteAgentsStore {
                     &anchor_id,
                     &message,
                 )
-            })
-            .await
-            .map_err(store_err)
-    }
-
-    #[allow(
-        clippy::too_many_arguments,
-        reason = "atomic turn-outcome commit updates link metadata and enqueues parent delivery"
-    )]
-    pub async fn record_turn_outcome_with_writer(
-        &self,
-        writer: std::sync::Arc<dyn RemoteOutcomeWriter>,
-        child_id: String,
-        parent_id: String,
-        turn_id: String,
-        next_state: RemoteChildState,
-        returned_commit: Option<String>,
-        return_branch: Option<String>,
-        return_branch_tip: Option<String>,
-        last_error: Option<String>,
-        message: AgentMessage,
-        now: i64,
-    ) -> Result<bool, BackendError> {
-        let delivery_id = format!("remote:{child_id}:{turn_id}");
-        self.store
-            .write(move |tx| {
-                let inserted = writer.enqueue_remote_outcome(
-                    tx,
-                    &delivery_id,
-                    &parent_id,
-                    &child_id,
-                    &turn_id,
-                    &message,
-                )?;
-                tx.execute(
-                    "UPDATE remote_agent_links
-                     SET current_turn = NULL,
-                         last_observed_turn = ?2,
-                         last_returned_commit = COALESCE(?3, last_returned_commit),
-                         return_branch = COALESCE(?4, return_branch),
-                         return_branch_tip = COALESCE(?5, return_branch_tip),
-                         pending_branch_name = NULL,
-                         state = CASE WHEN state IN ('archiving', 'archived') THEN state ELSE ?6 END,
-                         offline = 0,
-                         last_error = ?7,
-                         last_seen_at = ?8,
-                         updated_at = ?8
-                     WHERE child_id = ?1",
-                    params![
-                        child_id,
-                        turn_id,
-                        returned_commit,
-                        return_branch,
-                        return_branch_tip,
-                        state_str(next_state),
-                        last_error,
-                        now,
-                    ],
-                )?;
-                Ok(inserted)
             })
             .await
             .map_err(store_err)

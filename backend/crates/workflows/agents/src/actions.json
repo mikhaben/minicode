@@ -493,7 +493,7 @@
       "fields": {
         "after": {"type":"stringArray","app":"minicode","modes":["orchestrate"],"description":"With --mode queue, wait for the current assignments of up to 12 attached children. Use --after '[]' to release a waiting task with your prompt in front."},
         "to": {"type":"string","modes":["own","orchestrate"],"description":"Attached recipient: parent or an attached child's session id."},
-        "mode": {"app":"minicode","type":"string","enum":["passive","queue","interrupt"],"modes":["own","orchestrate"],"description":"Optional. Omit for standard wake-on-handoff (milestones, review/merge handoffs, blockers). passive is FYI-only when no action is needed (steers running, rides next turn without waking idle). For your attached child only, queue schedules a follow-up after active work and interrupt replaces the active turn."},
+        "mode": {"app":"minicode","type":"string","enum":["passive","queue","interrupt"],"modes":["own","orchestrate"],"description":"Optional. Omit for standard wake-on-handoff (milestones, review/merge handoffs, blockers). passive is FYI-only when no action is needed (steers running, rides next turn without waking idle; not supported for remote children, where you should omit --mode or use --mode queue). For your attached child only, queue schedules a follow-up after active work and interrupt replaces the active turn."},
         "sessionId": {
           "description": "Session id.",
           "type": "string",

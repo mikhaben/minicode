@@ -638,18 +638,6 @@ impl RemoteAgentsService {
                         "remote machine {} was removed from settings",
                         link.machine_name
                     );
-                    let _ = self
-                        .store
-                        .mark_machine_removed(child_id, reason.clone(), now)
-                        .await;
-                    remove_origin_start_ref(
-                        &self.git,
-                        Path::new(&link.repo_common_dir),
-                        &link.child_id,
-                    )
-                    .await;
-                    let staging = self.checkouts.upload_dir(&link.child_id);
-                    let _ = tokio::task::spawn_blocking(move || fs::remove_dir_all(staging)).await;
                     let msg = AgentMessage {
                         version: 1,
                         kind: AgentMessageKind::Outcome,
@@ -664,33 +652,46 @@ impl RemoteAgentsService {
                         ),
                         ..AgentMessage::default()
                     };
-                    let _ = self
+                    if let Err(error) = self
                         .store
-                        .enqueue_child_message_with_writer(
+                        .mark_machine_removed_with_writer(
                             Arc::clone(&self.outcomes),
-                            format!("remote:{}:machine-removed", link.child_id),
-                            link.parent_session_id.clone(),
                             link.child_id.clone(),
-                            "machine-removed".to_owned(),
+                            link.parent_session_id.clone(),
+                            reason,
                             msg,
+                            now,
                         )
-                        .await;
+                        .await
+                    {
+                        tracing::warn!(
+                            event = "remote_agents.machine_removed_commit",
+                            subsystem = "remote_agents",
+                            child_id,
+                            "cannot commit machine-removed notice: {}",
+                            error.message
+                        );
+                        if !follow::wait_wake_or_link(&wake, &mut link_rx, DRIVER_RETRY_BACKOFF)
+                            .await
+                        {
+                            return;
+                        }
+                        continue;
+                    }
+                    remove_origin_start_ref(
+                        &self.git,
+                        Path::new(&link.repo_common_dir),
+                        &link.child_id,
+                    )
+                    .await;
+                    let staging = self.checkouts.upload_dir(&link.child_id);
+                    let _ = tokio::task::spawn_blocking(move || fs::remove_dir_all(staging)).await;
                     self.sessions.reports_ready().await;
                     self.publish_links(link.app).await;
                     return;
                 }
                 Err(DriverStepError::Fatal(error)) => {
                     let now = self.clock.now_ms();
-                    let _ = self
-                        .store
-                        .update_link_state(
-                            child_id,
-                            RemoteChildState::Failed,
-                            None,
-                            Some(error.message.clone()),
-                            now,
-                        )
-                        .await;
                     let msg = AgentMessage {
                         version: 1,
                         kind: AgentMessageKind::Outcome,
@@ -705,17 +706,32 @@ impl RemoteAgentsService {
                         ),
                         ..AgentMessage::default()
                     };
-                    let _ = self
+                    if let Err(commit_err) = self
                         .store
-                        .enqueue_child_message_with_writer(
+                        .mark_start_failed_with_writer(
                             Arc::clone(&self.outcomes),
-                            format!("remote:{}:start-failed", link.child_id),
-                            link.parent_session_id.clone(),
                             link.child_id.clone(),
-                            "start-failed".to_owned(),
+                            link.parent_session_id.clone(),
+                            error.message.clone(),
                             msg,
+                            now,
                         )
-                        .await;
+                        .await
+                    {
+                        tracing::warn!(
+                            event = "remote_agents.start_failed_commit",
+                            subsystem = "remote_agents",
+                            child_id,
+                            "cannot commit start-failed notice: {}",
+                            commit_err.message
+                        );
+                        if !follow::wait_wake_or_link(&wake, &mut link_rx, DRIVER_RETRY_BACKOFF)
+                            .await
+                        {
+                            return;
+                        }
+                        continue;
+                    }
                     self.sessions.reports_ready().await;
                     self.publish_links(link.app).await;
                     return;

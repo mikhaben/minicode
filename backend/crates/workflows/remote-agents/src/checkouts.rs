@@ -393,17 +393,41 @@ impl CheckoutManager {
         child_id: &str,
         branch_name: &str,
         worktree_path: &Path,
+        discard_to_commit: Option<&str>,
     ) {
         self.remove_pin_ref(workspace_key, child_id).await;
         if worktree_path.exists() {
-            let _ = self
-                .git
-                .output(
-                    worktree_path,
-                    &["checkout", "--detach", "HEAD"],
-                    self.git.options(),
-                )
-                .await;
+            if let Some(target) = discard_to_commit {
+                let _ = self
+                    .git
+                    .output(
+                        worktree_path,
+                        &["checkout", "--detach", "-f", target],
+                        self.git.options(),
+                    )
+                    .await;
+                let _ = self
+                    .git
+                    .output(
+                        worktree_path,
+                        &["reset", "--hard", target],
+                        self.git.options(),
+                    )
+                    .await;
+                let _ = self
+                    .git
+                    .output(worktree_path, &["clean", "-ffd"], self.git.options())
+                    .await;
+            } else {
+                let _ = self
+                    .git
+                    .output(
+                        worktree_path,
+                        &["checkout", "--detach", "HEAD"],
+                        self.git.options(),
+                    )
+                    .await;
+            }
         }
         self.delete_branch(workspace_key, branch_name).await;
         let upload_dir = self.upload_dir(child_id);

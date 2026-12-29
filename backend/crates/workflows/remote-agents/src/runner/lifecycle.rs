@@ -1,6 +1,8 @@
+use std::collections::BTreeMap;
 use std::fs::{self, File};
 use std::io::{Read, Seek, SeekFrom};
 use std::path::Path;
+use std::time::Duration;
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as BASE64;
@@ -13,7 +15,7 @@ use minicode_protocol::remote_agents::{
     RemoteAgentBundleGetResult, RemoteAgentReturnAckParams, RemoteAgentReturnAckResult,
     RemoteAgentSnapshotParams, RemoteAgentSnapshotResult, RemoteSnapshotStatus,
 };
-use minicode_protocol::sessions::{SessionStatus, SessionsCancel, TurnState};
+use minicode_protocol::sessions::{AttrValue, SessionStatus, SessionsCancel, TurnState};
 use minicode_runtime::CallContext;
 use minicode_sessions::api::{CommandContext, SessionPatch};
 use serde_json::json;
@@ -58,15 +60,20 @@ impl RemoteAgentsService {
         )
         .await?;
         let now = self.clock.now_ms();
-        if let Some(commit) = &result.commit {
+        self.store
+            .record_checkout_snapshot(
+                &params.child_id,
+                &params.turn_id,
+                result.commit.as_deref(),
+                now,
+            )
+            .await?;
+        if result.status == RemoteSnapshotStatus::NoChanges
+            && let Some(commit) = &result.commit
+        {
             self.store
-                .record_checkout_snapshot(&params.child_id, &params.turn_id, commit, now)
+                .mark_checkout_returned(&params.child_id, commit, now)
                 .await?;
-            if result.status == RemoteSnapshotStatus::NoChanges {
-                self.store
-                    .mark_checkout_returned(&params.child_id, commit, now)
-                    .await?;
-            }
         }
         crate::origin::test_pause("remote_agents.runner.after_snapshot").await;
         Ok(result)
@@ -160,16 +167,17 @@ impl RemoteAgentsService {
             ));
         }
         let force_allowed = params.force && params.caller_is_user;
-        let running = match &checkout.session_id {
-            Some(sid) => self
-                .sessions
-                .summary_any_app(&SessionId(sid.clone()))
-                .await
-                .ok()
-                .flatten()
-                .is_some_and(|s| s.status == SessionStatus::Running),
-            None => false,
+        let summary = match &checkout.session_id {
+            Some(sid) => {
+                self.sessions
+                    .summary_any_app(&SessionId(sid.clone()))
+                    .await?
+            }
+            None => None,
         };
+        let running = summary
+            .as_ref()
+            .is_some_and(|s| s.status == SessionStatus::Running);
         if running && !force_allowed {
             return Ok(RemoteAgentArchiveResult {
                 archived: false,
@@ -178,22 +186,40 @@ impl RemoteAgentsService {
                 session_id: checkout.session_id.clone(),
             });
         }
-        if let Some(sid) = &checkout.session_id {
+        if let (Some(sid), Some(_)) = (&checkout.session_id, &summary) {
             if running {
                 let cancel_ctx = CommandContext::system(
                     CommandId(format!("remote-arch-stop-{}", Uuid::new_v4().simple())),
                     app,
                 );
-                let _ = self
+                match self
                     .sessions
                     .command(
                         SessionsCancel::NAME,
                         json!({ "sessionId": sid }),
                         cancel_ctx,
                     )
-                    .await;
+                    .await
+                {
+                    Ok(_) => {}
+                    Err(error)
+                        if error.code == ErrorCode::NotFound
+                            || error.reason.as_deref() == Some("not_running") => {}
+                    Err(error) => return Err(error),
+                }
+                let stop_deadline = tokio::time::Instant::now() + Duration::from_secs(2);
+                while tokio::time::Instant::now() < stop_deadline {
+                    let cur = self
+                        .sessions
+                        .summary_any_app(&SessionId(sid.clone()))
+                        .await?;
+                    if cur.is_none_or(|s| s.status != SessionStatus::Running) {
+                        break;
+                    }
+                    tokio::time::sleep(Duration::from_millis(50)).await;
+                }
             }
-            let _ = self
+            match self
                 .sessions
                 .update_session(
                     app,
@@ -203,45 +229,123 @@ impl RemoteAgentsService {
                         ..SessionPatch::default()
                     },
                 )
-                .await;
+                .await
+            {
+                Ok(_) => {}
+                Err(error) if error.code == ErrorCode::NotFound => {}
+                Err(error) => return Err(error),
+            }
         }
-        let unreturned = if force_allowed || checkout.released {
+        let baseline = checkout
+            .last_returned_commit
+            .as_deref()
+            .or(checkout.start_commit.as_deref());
+        let unreturned_before_freeze = if force_allowed {
             false
         } else {
-            let baseline = checkout
-                .last_returned_commit
-                .as_deref()
-                .or(checkout.start_commit.as_deref());
             self.checkouts
                 .worktree_has_unreturned_changes(Path::new(&checkout.worktree_path), baseline)
                 .await
         };
-        let can_release = (!unreturned && !running) || force_allowed;
-        self.store
-            .mark_checkout_archived(&params.child_id, can_release, now)
-            .await?;
-        if can_release {
-            self.checkouts
-                .cleanup_released_checkout(
-                    &checkout.workspace_key,
-                    &params.child_id,
-                    &checkout.branch_name,
-                    Path::new(&checkout.worktree_path),
-                )
-                .await;
+        if unreturned_before_freeze {
+            self.store
+                .mark_checkout_archived(&params.child_id, false, now)
+                .await?;
+            self.sync_runner_guards().await;
+            return Ok(RemoteAgentArchiveResult {
+                archived: true,
+                checkout_released: false,
+                kept_reason: Some(
+                    "checkout kept until latest changes are returned to origin".to_owned(),
+                ),
+                session_id: checkout.session_id,
+            });
         }
+        if let (Some(sid), Some(_)) = (&checkout.session_id, &summary) {
+            let mut changes = BTreeMap::new();
+            changes.insert("checkout_released".to_owned(), Some(AttrValue::Bool(true)));
+            match self
+                .attributes
+                .patch(
+                    app,
+                    &SessionId(sid.clone()),
+                    CommandId(format!("checkout-released:archive:{}", params.child_id)),
+                    changes,
+                )
+                .await
+            {
+                Ok(_) => {}
+                Err(error) if error.code == ErrorCode::NotFound => {}
+                Err(error) => return Err(error),
+            }
+        }
+        let still_running = match &checkout.session_id {
+            Some(sid) => self
+                .sessions
+                .summary_any_app(&SessionId(sid.clone()))
+                .await?
+                .is_some_and(|s| s.status == SessionStatus::Running),
+            None => false,
+        };
+        let still_unreturned = if force_allowed {
+            false
+        } else {
+            self.checkouts
+                .worktree_has_unreturned_changes(Path::new(&checkout.worktree_path), baseline)
+                .await
+        };
+        if still_running || still_unreturned {
+            let reason = if still_running {
+                "remote child is still running"
+            } else {
+                "checkout kept until latest changes are returned to origin"
+            };
+            self.store
+                .mark_checkout_archived(&params.child_id, false, now)
+                .await?;
+            self.sync_runner_guards().await;
+            return Ok(RemoteAgentArchiveResult {
+                archived: true,
+                checkout_released: false,
+                kept_reason: Some(reason.to_owned()),
+                session_id: checkout.session_id,
+            });
+        }
+        self.store
+            .mark_checkout_archived(&params.child_id, true, now)
+            .await?;
+        let discard_commit = force_allowed.then_some(baseline).flatten();
+        self.checkouts
+            .cleanup_released_checkout(
+                &checkout.workspace_key,
+                &params.child_id,
+                &checkout.branch_name,
+                Path::new(&checkout.worktree_path),
+                discard_commit,
+            )
+            .await;
         self.sync_runner_guards().await;
         Ok(RemoteAgentArchiveResult {
             archived: true,
-            checkout_released: can_release,
-            kept_reason: (!can_release)
-                .then(|| "checkout kept until latest changes are returned to origin".to_owned()),
+            checkout_released: true,
+            kept_reason: None,
             session_id: checkout.session_id,
         })
     }
 
     pub(crate) async fn sync_runner_guards(&self) {
-        let active = self.active_runner_children().await.unwrap_or_default();
+        let active = match self.active_runner_children().await {
+            Ok(active) => active,
+            Err(error) => {
+                tracing::warn!(
+                    event = "remote_agents.guards",
+                    subsystem = "remote_agents",
+                    "cannot read active runner children: {}",
+                    error.message
+                );
+                return;
+            }
+        };
         let mut live = self.live.lock().await;
         let active_ids: std::collections::HashSet<String> =
             active.iter().map(|c| c.child_id.clone()).collect();

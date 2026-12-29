@@ -83,10 +83,8 @@ impl DaemonMachines {
         }
     }
 
-    fn saved_machines(&self) -> Vec<Machine> {
-        let value = self.remote.machines().borrow().data.to_value();
-        serde_json::from_value(value.get("machines").cloned().unwrap_or_else(|| json!([])))
-            .unwrap_or_default()
+    fn saved_machines(&self) -> Result<Vec<Machine>, BackendError> {
+        super::saved_machines(&self.remote)
     }
 
     async fn allowed_sessions(&self, caller: &AgentCaller) -> BTreeSet<String> {
@@ -210,7 +208,18 @@ impl DaemonMachines {
             .ok()??;
         match step {
             RawStep::Snapshot { data, .. } | RawStep::Event { data, .. } => {
-                serde_json::from_value::<T>(data).ok()
+                match serde_json::from_value::<T>(data) {
+                    Ok(parsed) => Some(parsed),
+                    Err(error) => {
+                        tracing::warn!(
+                            event = "machines.remote_topic_decode",
+                            subsystem = "machines",
+                            topic,
+                            "cannot decode remote topic snapshot: {error}"
+                        );
+                        None
+                    }
+                }
             }
             _ => None,
         }
@@ -248,7 +257,7 @@ impl DaemonMachines {
                     json!({ "app": caller.app }),
                 )
                 .await;
-                let remote_agents = tokio::time::timeout(
+                let remote_agents = match tokio::time::timeout(
                     SAMPLE_TIMEOUT,
                     link.client.request(RawRequest {
                         method: RemoteAgentsStatus::NAME.to_owned(),
@@ -258,9 +267,20 @@ impl DaemonMachines {
                     }),
                 )
                 .await
-                .ok()
-                .and_then(Result::ok)
-                .and_then(|val| serde_json::from_value::<RemoteAgentStatusResult>(val).ok());
+                {
+                    Ok(Ok(val)) => match serde_json::from_value::<RemoteAgentStatusResult>(val) {
+                        Ok(parsed) => Some(parsed),
+                        Err(error) => {
+                            tracing::warn!(
+                                event = "machines.remote_agents_decode",
+                                subsystem = "machines",
+                                "cannot decode remoteAgents.status: {error}"
+                            );
+                            None
+                        }
+                    },
+                    _ => None,
+                };
                 let storage = backend.as_ref().and_then(|status| status.storage);
                 let running_work = backend.as_ref().map(|status| status.running.total);
                 let version = machine.version.clone();
@@ -425,7 +445,7 @@ impl AgentMachines for DaemonMachines {
                 "acceptRemote": value_or_unknown(local_jobs.as_ref().map(|s| s.accept_remote)),
             })];
             let connected_links = self.remote.connected_links();
-            for machine in self.saved_machines() {
+            for machine in self.saved_machines()? {
                 let link = connected_links
                     .iter()
                     .find(|link| link.environment_id == machine.environment_id);
@@ -481,7 +501,7 @@ impl AgentMachines for DaemonMachines {
             {
                 return self.local_status(caller).await;
             }
-            let machines = self.saved_machines();
+            let machines = self.saved_machines()?;
             let found = machines.into_iter().find(|machine| {
                 machine.id == selector
                     || machine.environment_id == selector

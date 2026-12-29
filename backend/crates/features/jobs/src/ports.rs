@@ -85,8 +85,8 @@ pub trait RemoteLinks: Send + Sync {
 
     fn idle_machines(&self, allowed_envs: &[String]) -> Vec<String>;
 
-    fn cached_machines(&self) -> Vec<RemoteMachineJobsStatus> {
-        Vec::new()
+    fn cached_machines(&self) -> Result<Vec<RemoteMachineJobsStatus>, BackendError> {
+        Ok(Vec::new())
     }
 
     fn on_remote_cache_change(&self) -> Option<tokio::sync::watch::Receiver<()>> {

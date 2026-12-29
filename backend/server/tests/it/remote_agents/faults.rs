@@ -1,31 +1,34 @@
 use std::fs;
 
-use minicode_client::Step;
+use minicode_client::{CallError, Step};
 use minicode_protocol::remote::{MachineIdParams, MachinesConnect, MachinesDisconnect};
 use minicode_protocol::remote_agents::RemoteChildState;
 use minicode_protocol::sessions::{
-    AttrValue, SessionSync, SessionTopic, SessionTopicParams, SessionView,
+    AttrValue, Block, SessionSync, SessionTopic, SessionTopicParams, SessionView, SessionsSend,
+    SessionsUpdate,
 };
+use serde_json::json;
 
 use super::{
     enable_remote_agents, find_remote_checkout, reached_daemon, release_daemon, run_agent_cli_json,
     wait_for_link, wait_for_link_state,
 };
 use crate::flow::agents::{HELD_TURNS, release};
-use crate::jobs::two_daemon::{allow_project, bridged_flow, start_held_session};
+use crate::flow::command;
+use crate::jobs::two_daemon::{allow_project, bridged_flow, run_git, start_held_session};
 use crate::remote::gateway::until_connected;
 use crate::support::daemon::Daemon;
 use crate::support::fake::Fake;
 
 #[tokio::test(flavor = "multi_thread")]
 async fn lost_answers_for_prepare_send_steer_and_snapshot_recover_without_duplicates() {
-    let runner_fake = Fake::claude(&["agents/operator.jsonl", "flow/turn.jsonl"]);
+    let runner_fake = Fake::claude(&["agents/operator.jsonl", "agents/operator-second.jsonl"]);
     let mut runner_opts = runner_fake.options();
     runner_opts.env.push((
         "MINICODE_TEST_PAUSE".to_owned(),
         format!(
-            "{},remote_agents.runner.after_prepare,remote_agents.runner.after_send,remote_agents.runner.after_snapshot",
-            HELD_TURNS[0]
+            "{},{},remote_agents.runner.after_prepare,remote_agents.runner.after_send,remote_agents.runner.after_snapshot",
+            HELD_TURNS[0], HELD_TURNS[1]
         ),
     ));
     let runner = Daemon::start(runner_opts);
@@ -154,7 +157,29 @@ async fn lost_answers_for_prepare_send_steer_and_snapshot_recover_without_duplic
         ],
     );
     assert!(ok_send2, "{stderr_send2}");
-    let _ = wait_for_link(&origin_cli, &child_id, |l| {
+    reached_daemon(&runner, "remote_agents.runner.after_send").await;
+    origin_cli
+        .call::<MachinesDisconnect>(MachineIdParams {
+            id: "m1".to_owned(),
+        })
+        .await
+        .unwrap();
+    release_daemon(&runner, "remote_agents.runner.after_send");
+    origin_cli
+        .call::<MachinesConnect>(MachineIdParams {
+            id: "m1".to_owned(),
+        })
+        .await
+        .unwrap();
+    until_connected(&origin_cli).await;
+    reached_daemon(&runner, "remote_agents.runner.after_send").await;
+    release_daemon(&runner, "remote_agents.runner.after_send");
+    release_daemon(&runner, HELD_TURNS[1]);
+
+    reached_daemon(&runner, "remote_agents.runner.after_snapshot").await;
+    release_daemon(&runner, "remote_agents.runner.after_snapshot");
+
+    let settled2 = wait_for_link(&origin_cli, &child_id, |l| {
         l.state == RemoteChildState::Idle && l.last_observed_turn != settled.last_observed_turn
     })
     .await;
@@ -162,6 +187,44 @@ async fn lost_answers_for_prepare_send_steer_and_snapshot_recover_without_duplic
         runner_fake.starts().len(),
         2,
         "lost steer and send answers must never duplicate turns"
+    );
+
+    let remote_sid = settled2.remote_session_id.clone().unwrap();
+    let mut sub = runner_cli
+        .subscribe::<SessionTopic>(SessionTopicParams {
+            app: None,
+            session_id: remote_sid,
+            view: SessionView::Full,
+            window: None,
+        })
+        .await
+        .unwrap();
+    let snap = match sub.next().await {
+        Step::Snapshot {
+            data: SessionSync::Snapshot { value, .. },
+            ..
+        } => value,
+        other => panic!("expected runner session snapshot, got {other:?}"),
+    };
+    let steer_hits = snap
+        .session
+        .blocks
+        .iter()
+        .filter(|b| matches!(&***b, Block::User(u) if u.text.contains("steer while running")))
+        .count();
+    let send2_hits = snap
+        .session
+        .blocks
+        .iter()
+        .filter(|b| matches!(&***b, Block::User(u) if u.text.contains("turn 2 after idle")))
+        .count();
+    assert_eq!(
+        steer_hits, 1,
+        "lost steer reply must inject steer prompt exactly once"
+    );
+    assert_eq!(
+        send2_hits, 1,
+        "lost idle-send reply retried while turn 2 runs must inject prompt exactly once"
     );
 
     release(&flow, HELD_TURNS[0]);
@@ -267,7 +330,6 @@ async fn old_session_woken_after_worktree_reuse_is_refused_with_checkout_release
     )
     .await;
 
-    let mut first_id = String::new();
     let mut first_remote_sid = String::new();
     for idx in 0..4 {
         let (ok, started, stderr) = run_agent_cli_json(
@@ -286,61 +348,389 @@ async fn old_session_woken_after_worktree_reuse_is_refused_with_checkout_release
         let id = started["sessionId"].as_str().unwrap().to_owned();
         let done = wait_for_link_state(&origin_cli, &id, |s| s == RemoteChildState::Idle).await;
         if idx == 0 {
-            first_id = id.clone();
             first_remote_sid = done.remote_session_id.clone().unwrap();
             let (ok_arch, _, stderr_arch) =
                 run_agent_cli_json(&flow, &env, &["sessions", "archive", "--sessionId", &id]);
             assert!(ok_arch, "{stderr_arch}");
             let _ =
                 wait_for_link_state(&origin_cli, &id, |s| s == RemoteChildState::Archived).await;
+
+            let mut sub_before_reuse = runner_cli
+                .subscribe::<SessionTopic>(SessionTopicParams {
+                    app: None,
+                    session_id: first_remote_sid.clone(),
+                    view: SessionView::Full,
+                    window: None,
+                })
+                .await
+                .unwrap();
+            let snap_before = match sub_before_reuse.next().await {
+                Step::Snapshot {
+                    data: SessionSync::Snapshot { value, .. },
+                    ..
+                } => value,
+                other => panic!("expected runner session snapshot, got {other:?}"),
+            };
+            assert_eq!(
+                snap_before
+                    .attributes
+                    .get("module:remote-agents")
+                    .and_then(|ns| ns.get("checkout_released")),
+                Some(&AttrValue::Bool(true)),
+                "clean archive must freeze runner session with checkout_released before slot reuse"
+            );
+            command::<SessionsUpdate>(
+                &runner_cli,
+                "unarchive-direct-0",
+                json!({
+                    "projectId": snap_before.project_id,
+                    "sessionId": first_remote_sid,
+                    "archived": false
+                }),
+            )
+            .await
+            .unwrap();
+            let direct_send = command::<SessionsSend>(
+                &runner_cli,
+                "direct-wake-after-archive",
+                json!({
+                    "sessionId": first_remote_sid,
+                    "text": "try direct wake on runner"
+                }),
+            )
+            .await;
+            match direct_send {
+                Err(CallError::Server(err)) => {
+                    assert_eq!(
+                        err.reason.as_deref(),
+                        Some("checkout_released"),
+                        "runner must refuse direct wake with checkout_released: {err:?}"
+                    );
+                }
+                other => panic!("expected checkout_released refusal on direct wake, got {other:?}"),
+            }
+            command::<SessionsUpdate>(
+                &runner_cli,
+                "rearchive-direct-0",
+                json!({
+                    "projectId": snap_before.project_id,
+                    "sessionId": first_remote_sid,
+                    "archived": true
+                }),
+            )
+            .await
+            .unwrap();
         }
     }
 
-    let mut sub = runner_cli
-        .subscribe::<SessionTopic>(SessionTopicParams {
-            app: None,
-            session_id: first_remote_sid,
-            view: SessionView::Full,
-            window: None,
-        })
-        .await
-        .unwrap();
-    let snap = match sub.next().await {
-        Step::Snapshot {
-            data: SessionSync::Snapshot { value, .. },
-            ..
-        } => value,
-        other => panic!("expected runner session snapshot, got {other:?}"),
-    };
-    assert_eq!(
-        snap.attributes
-            .get("module:remote-agents")
-            .and_then(|ns| ns.get("checkout_released")),
-        Some(&AttrValue::Bool(true)),
-        "old runner session must record checkout_released once its slot is reused"
-    );
-
-    let (ok_wake, _, stderr_wake) = run_agent_cli_json(
-        &flow,
-        &env,
-        &[
-            "sessions",
-            "send",
-            "--to",
-            &first_id,
-            "--prompt",
-            "wake archived child",
-        ],
-    );
-    assert!(!ok_wake, "waking released/archived child must be refused");
-    assert!(
-        stderr_wake.contains("archived") || stderr_wake.contains("released"),
-        "refusal must explain archived/released checkout: {stderr_wake}"
-    );
     assert_eq!(
         runner_fake.starts().len(),
         4,
-        "reused slot must never start another turn for the old child"
+        "released runner session must never start another turn"
+    );
+
+    release(&flow, HELD_TURNS[0]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn machines_list_and_status_see_saved_connected_machine() {
+    let runner_fake = Fake::claude(&[]);
+    let runner = Daemon::start(runner_fake.options());
+    let runner_cli = runner.connect().await;
+    let runner_env = runner_cli.welcome().environment_id.clone();
+    enable_remote_agents(&runner_cli, 1).await;
+
+    let (_tools, flow) = bridged_flow(
+        &runner,
+        &runner_env,
+        &["agents/operator.jsonl"],
+        &[("MINICODE_TEST_PAUSE", HELD_TURNS[0])],
+    );
+    let origin_cli = flow.daemon.connect().await;
+    until_connected(&origin_cli).await;
+    let project = flow.open_project(&origin_cli).await;
+    let (_sid, env) = start_held_session(
+        &flow,
+        &origin_cli,
+        &project,
+        "fullAccess",
+        "create-machines-c1",
+        0,
+    )
+    .await;
+
+    let (ok_list, listed, stderr_list) = run_agent_cli_json(&flow, &env, &["machines", "list"]);
+    assert!(ok_list, "{stderr_list}");
+    let machines = listed["machines"].as_array().unwrap();
+    assert!(
+        machines.iter().any(|m| m["name"] == "box"),
+        "machines list must decode top-level array and show saved machine box: {listed}"
+    );
+
+    let (ok_status, status, stderr_status) =
+        run_agent_cli_json(&flow, &env, &["machines", "status", "--name", "box"]);
+    assert!(ok_status, "{stderr_status} {status}");
+    assert_eq!(status["name"], "box");
+    assert_eq!(status["local"], false);
+
+    release(&flow, HELD_TURNS[0]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn unreturned_edit_after_archive_blocks_slot_reuse_and_preserves_file() {
+    let runner_fake = Fake::claude(&[
+        "flow/turn.jsonl",
+        "flow/turn.jsonl",
+        "flow/turn.jsonl",
+        "flow/turn.jsonl",
+    ]);
+    let runner = Daemon::start(runner_fake.options());
+    let runner_cli = runner.connect().await;
+    let runner_env = runner_cli.welcome().environment_id.clone();
+    enable_remote_agents(&runner_cli, 1).await;
+
+    let (_tools, flow) = bridged_flow(
+        &runner,
+        &runner_env,
+        &["agents/operator.jsonl"],
+        &[("MINICODE_TEST_PAUSE", HELD_TURNS[0])],
+    );
+    let origin_cli = flow.daemon.connect().await;
+    until_connected(&origin_cli).await;
+    let project = flow.open_project(&origin_cli).await;
+    allow_project(&origin_cli, &project.id, &runner_env).await;
+    let (_sid, env) = start_held_session(
+        &flow,
+        &origin_cli,
+        &project,
+        "fullAccess",
+        "create-c2-edit",
+        0,
+    )
+    .await;
+
+    let mut archived_wt = None;
+    for idx in 0..3 {
+        let (ok, started, stderr) = run_agent_cli_json(
+            &flow,
+            &env,
+            &[
+                "sessions",
+                "start",
+                "--on",
+                "box",
+                "--prompt",
+                &format!("c2 slot {idx}"),
+            ],
+        );
+        assert!(ok, "{stderr}");
+        let id = started["sessionId"].as_str().unwrap().to_owned();
+        let _ = wait_for_link_state(&origin_cli, &id, |s| s == RemoteChildState::Idle).await;
+        if idx == 0 {
+            let wt = find_remote_checkout(&runner);
+            let (ok_arch, _, stderr_arch) =
+                run_agent_cli_json(&flow, &env, &["sessions", "archive", "--sessionId", &id]);
+            assert!(ok_arch, "{stderr_arch}");
+            let _ =
+                wait_for_link_state(&origin_cli, &id, |s| s == RemoteChildState::Archived).await;
+            fs::write(wt.join("unreturned-after-release.txt"), "keep me\n").unwrap();
+            archived_wt = Some(wt);
+        }
+    }
+
+    let (ok_fourth, started4, stderr4) = run_agent_cli_json(
+        &flow,
+        &env,
+        &["sessions", "start", "--on", "box", "--prompt", "slot 4"],
+    );
+    if ok_fourth {
+        let id4 = started4["sessionId"].as_str().unwrap().to_owned();
+        let failed =
+            wait_for_link_state(&origin_cli, &id4, |s| s == RemoteChildState::Failed).await;
+        assert!(
+            failed
+                .last_error
+                .as_deref()
+                .unwrap_or("")
+                .contains("remote_agent_checkouts"),
+            "slot with unreturned edits must block reuse: {:?}",
+            failed.last_error
+        );
+    } else {
+        assert!(
+            stderr4.contains("remote_agent_checkouts"),
+            "expected remote_agent_checkouts_full refusal: {stderr4}"
+        );
+    }
+    let wt = archived_wt.unwrap();
+    assert_eq!(
+        fs::read_to_string(wt.join("unreturned-after-release.txt")).unwrap(),
+        "keep me\n",
+        "slot reuse check must never erase unreturned edits on disk"
+    );
+
+    release(&flow, HELD_TURNS[0]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn queued_followup_reconciles_settled_turn_before_sending_after_reconnect() {
+    let runner_fake = Fake::claude(&["agents/operator.jsonl", "flow/turn.jsonl"]);
+    let mut runner_opts = runner_fake.options();
+    runner_opts.env.push((
+        "MINICODE_TEST_PAUSE".to_owned(),
+        format!("{},remote_agents.runner.after_snapshot", HELD_TURNS[0]),
+    ));
+    let runner = Daemon::start(runner_opts);
+    let runner_cli = runner.connect().await;
+    let runner_env = runner_cli.welcome().environment_id.clone();
+    enable_remote_agents(&runner_cli, 1).await;
+
+    let (_tools, flow) = bridged_flow(
+        &runner,
+        &runner_env,
+        &["agents/operator.jsonl"],
+        &[("MINICODE_TEST_PAUSE", HELD_TURNS[0])],
+    );
+    let origin_cli = flow.daemon.connect().await;
+    until_connected(&origin_cli).await;
+    let project = flow.open_project(&origin_cli).await;
+    allow_project(&origin_cli, &project.id, &runner_env).await;
+    let (_sid, env) = start_held_session(
+        &flow,
+        &origin_cli,
+        &project,
+        "fullAccess",
+        "create-h5-reconcile",
+        0,
+    )
+    .await;
+
+    let (ok, started, stderr) = run_agent_cli_json(
+        &flow,
+        &env,
+        &["sessions", "start", "--on", "box", "--prompt", "turn A"],
+    );
+    assert!(ok, "{stderr}");
+    let child_id = started["sessionId"].as_str().unwrap().to_owned();
+    let _ = wait_for_link_state(&origin_cli, &child_id, |s| s == RemoteChildState::Running).await;
+
+    origin_cli
+        .call::<MachinesDisconnect>(MachineIdParams {
+            id: "m1".to_owned(),
+        })
+        .await
+        .unwrap();
+
+    let wt = find_remote_checkout(&runner);
+    fs::write(wt.join("turn-a-only.txt"), "from turn A\n").unwrap();
+    release_daemon(&runner, HELD_TURNS[0]);
+
+    let (ok_q, _, stderr_q) = run_agent_cli_json(
+        &flow,
+        &env,
+        &[
+            "sessions", "send", "--to", &child_id, "--mode", "queue", "--prompt", "turn B",
+        ],
+    );
+    assert!(ok_q, "{stderr_q}");
+
+    origin_cli
+        .call::<MachinesConnect>(MachineIdParams {
+            id: "m1".to_owned(),
+        })
+        .await
+        .unwrap();
+    until_connected(&origin_cli).await;
+
+    reached_daemon(&runner, "remote_agents.runner.after_snapshot").await;
+    assert_eq!(
+        runner_fake.starts().len(),
+        1,
+        "queued follow-up B must not start before settled turn A is snapshotted"
+    );
+    release_daemon(&runner, "remote_agents.runner.after_snapshot");
+
+    reached_daemon(&runner, "remote_agents.runner.after_snapshot").await;
+    release_daemon(&runner, "remote_agents.runner.after_snapshot");
+
+    let done = wait_for_link(&origin_cli, &child_id, |l| {
+        l.state == RemoteChildState::Idle
+            && l.return_branch.is_some()
+            && runner_fake.starts().len() >= 2
+    })
+    .await;
+    let branch = done.return_branch.unwrap();
+    let show = run_git(
+        &flow.project_dir,
+        &["show", &format!("{branch}:turn-a-only.txt")],
+    );
+    assert_eq!(
+        show, "from turn A\n",
+        "turn A's work must be snapshotted and returned before turn B runs"
+    );
+
+    release(&flow, HELD_TURNS[0]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn passive_send_to_idle_remote_child_is_refused_without_waking_it() {
+    let runner_fake = Fake::claude(&["flow/turn.jsonl"]);
+    let runner = Daemon::start(runner_fake.options());
+    let runner_cli = runner.connect().await;
+    let runner_env = runner_cli.welcome().environment_id.clone();
+    enable_remote_agents(&runner_cli, 1).await;
+
+    let (_tools, flow) = bridged_flow(
+        &runner,
+        &runner_env,
+        &["agents/operator.jsonl"],
+        &[("MINICODE_TEST_PAUSE", HELD_TURNS[0])],
+    );
+    let origin_cli = flow.daemon.connect().await;
+    until_connected(&origin_cli).await;
+    let project = flow.open_project(&origin_cli).await;
+    allow_project(&origin_cli, &project.id, &runner_env).await;
+    let (_sid, env) = start_held_session(
+        &flow,
+        &origin_cli,
+        &project,
+        "fullAccess",
+        "create-h7-passive",
+        0,
+    )
+    .await;
+
+    let (ok, started, stderr) = run_agent_cli_json(
+        &flow,
+        &env,
+        &["sessions", "start", "--on", "box", "--prompt", "turn 1"],
+    );
+    assert!(ok, "{stderr}");
+    let child_id = started["sessionId"].as_str().unwrap().to_owned();
+    let _ = wait_for_link_state(&origin_cli, &child_id, |s| s == RemoteChildState::Idle).await;
+
+    let (ok_passive, passive_json, stderr_passive) = run_agent_cli_json(
+        &flow,
+        &env,
+        &[
+            "sessions", "send", "--to", &child_id, "--mode", "passive", "--prompt", "fyi only",
+        ],
+    );
+    assert!(
+        !ok_passive,
+        "passive send to a remote child must be refused: {passive_json} {stderr_passive}"
+    );
+    assert!(
+        stderr_passive.contains("passive")
+            || passive_json
+                .to_string()
+                .contains("remote_child_passive_unsupported"),
+        "refusal must clearly name passive mode: {passive_json} {stderr_passive}"
+    );
+    assert_eq!(
+        runner_fake.starts().len(),
+        1,
+        "refused passive send must never wake an idle remote child"
     );
 
     release(&flow, HELD_TURNS[0]);

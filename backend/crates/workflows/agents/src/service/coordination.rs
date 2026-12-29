@@ -78,6 +78,14 @@ impl AgentService {
                     )
                     .with_data(json!({ "reason": "remote_child_use_send" })));
                 }
+                if passive {
+                    return Err(AgentFailure::new(
+                        AgentErrorCode::Unsupported,
+                        "passive mode is not supported for a remote child; omit --mode or use \
+                         --mode queue",
+                    )
+                    .with_data(json!({ "reason": "remote_child_passive_unsupported" })));
+                }
                 if force {
                     let stop_cmd = format!("stop:{}:{request}", grant.session_id);
                     let _ = remote

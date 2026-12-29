@@ -193,9 +193,12 @@ impl RemoteAgentsService {
                         "remote session stream ended during archive",
                     ))
                 })?;
-            let Ok(sync) = serde_json::from_value::<SessionSync>(next_val) else {
-                continue;
-            };
+            let sync = serde_json::from_value::<SessionSync>(next_val).map_err(|error| {
+                DriverStepError::Transient(BackendError::new(
+                    ErrorCode::Internal,
+                    format!("cannot decode remote session topic update during archive: {error}"),
+                ))
+            })?;
             let Some(host) = apply_sync(known.as_ref(), sync) else {
                 continue;
             };

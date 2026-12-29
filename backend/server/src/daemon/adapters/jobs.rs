@@ -433,24 +433,34 @@ async fn watch_remote_jobs_link(
                 () = stop.cancelled() => break,
                 step = sub.next() => match step {
                     Some(RawStep::Snapshot { data, .. } | RawStep::Event { data, .. }) => {
-                        if let Ok(state) = serde_json::from_value::<JobsActiveState>(data) {
-                            let summary = RemoteJobsSummary::from_state(&state);
-                            let mut map = cache.lock().unwrap_or_else(PoisonError::into_inner);
-                            let changed = map
-                                .get(&env_id)
-                                .is_none_or(|prev| prev.summary != summary || prev.name != name);
-                            map.insert(
-                                env_id.clone(),
-                                CachedRemoteJobs {
-                                    name: name.clone(),
-                                    incarnation,
-                                    summary,
-                                    state,
-                                },
-                            );
-                            drop(map);
-                            if changed {
-                                let _ = cache_tx.send(());
+                        match serde_json::from_value::<JobsActiveState>(data) {
+                            Ok(state) => {
+                                let summary = RemoteJobsSummary::from_state(&state);
+                                let mut map = cache.lock().unwrap_or_else(PoisonError::into_inner);
+                                let changed = map
+                                    .get(&env_id)
+                                    .is_none_or(|prev| prev.summary != summary || prev.name != name);
+                                map.insert(
+                                    env_id.clone(),
+                                    CachedRemoteJobs {
+                                        name: name.clone(),
+                                        incarnation,
+                                        summary,
+                                        state,
+                                    },
+                                );
+                                drop(map);
+                                if changed {
+                                    let _ = cache_tx.send(());
+                                }
+                            }
+                            Err(error) => {
+                                tracing::warn!(
+                                    event = "jobs.remote_active_decode",
+                                    subsystem = "jobs",
+                                    environment = %env_id,
+                                    "cannot decode remote jobs.active snapshot: {error}"
+                                );
                             }
                         }
                     }
@@ -506,15 +516,8 @@ impl RemoteLinks for DaemonRemoteLinks {
         idle
     }
 
-    fn cached_machines(&self) -> Vec<RemoteMachineJobsStatus> {
-        let snapshot = self.remote.machines().borrow().data.to_value();
-        let machines: Vec<Machine> = serde_json::from_value(
-            snapshot
-                .get("machines")
-                .cloned()
-                .unwrap_or_else(|| json!([])),
-        )
-        .unwrap_or_default();
+    fn cached_machines(&self) -> Result<Vec<RemoteMachineJobsStatus>, BackendError> {
+        let machines = super::saved_machines(&self.remote)?;
         let cache = self
             .cached_jobs
             .lock()
@@ -570,7 +573,7 @@ impl RemoteLinks for DaemonRemoteLinks {
                 .cmp(&b.name)
                 .then_with(|| a.environment_id.cmp(&b.environment_id))
         });
-        out
+        Ok(out)
     }
 
     fn on_remote_cache_change(&self) -> Option<tokio::sync::watch::Receiver<()>> {
@@ -668,14 +671,7 @@ impl RemoteLinks for DaemonRemoteLinks {
     ) -> BoxFuture<'a, Result<RemoteMachineRef, BackendError>> {
         let selector = selector.to_owned();
         async move {
-            let snapshot = self.remote.machines().borrow().data.to_value();
-            let machines: Vec<Machine> = serde_json::from_value(
-                snapshot
-                    .get("machines")
-                    .cloned()
-                    .unwrap_or_else(|| json!([])),
-            )
-            .unwrap_or_default();
+            let machines = super::saved_machines(&self.remote)?;
             let matches: Vec<Machine> = machines
                 .into_iter()
                 .filter(|machine| {
