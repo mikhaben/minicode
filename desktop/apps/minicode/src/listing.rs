@@ -15,8 +15,8 @@ use minicode_app_client::rules::session_filters::{
     SessionSidebarFilters, StatusSets, keeps_archive, time_filter_start,
 };
 use minicode_app_client::rules::session_list::{
-    ActivityEntry, RowIndicatorKind, RowLabel, SESSION_PRIORITY, SessionRowStatus, WorkingKeys,
-    flat_list_roots, hold_working_places, is_session_busy, is_session_working, is_unseen,
+    ActivityEntry, RowLabel, SESSION_PRIORITY, SessionRowStatus, WorkingKeys, flat_list_roots,
+    hold_working_places, is_session_busy, is_session_working, is_unseen,
     order_sessions_by_activity, session_activity_at, session_row_label, waits_for_answer,
 };
 use minicode_app_client::rules::time::{ClockFormat, DateText, format_relative};
@@ -491,6 +491,7 @@ mod tests {
     mod roots;
     mod status_tests;
     use minicode_app_client::rules::navigator::StatusBucket;
+    use minicode_app_client::rules::session_list::RowIndicatorKind;
     use minicode_connection::minicode_protocol::history::FoldersState;
     use minicode_connection::minicode_protocol::organization::PinsView;
     use serde_json::{Value, json};

@@ -171,4 +171,7 @@ test('Send expands its touch target without overlapping Stop, while Stop stays c
   await view.rerender(<ComposerField text="" attached={false} placeholder="Ask" editable mode="stop" sendDisabled={false} attachDisabled={false}
     onChangeText={() => {}} onSelectionChange={() => {}} onAttach={() => {}} onSend={() => {}} />);
   expect(screen.getByRole('button', { name: 'Stop' }).props.hitSlop).toBeUndefined();
+  await view.rerender(<ComposerField text="" attached={false} placeholder="Ask" editable mode="idle" sendDisabled attachDisabled={false}
+    onChangeText={() => {}} onSelectionChange={() => {}} onAttach={() => {}} onSend={() => {}} />);
+  expect(screen.getByRole('button', { name: 'Send' }).props.hitSlop).toBeUndefined();
 });

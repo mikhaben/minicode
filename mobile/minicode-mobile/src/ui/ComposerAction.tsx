@@ -1,4 +1,4 @@
-import { useState, type ComponentType, type ReactNode } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 import { Platform, Pressable, type AccessibilityRole, type AccessibilityState, type StyleProp, type ViewProps, type ViewStyle } from 'react-native';
 import { requireNativeView, requireOptionalNativeModule } from 'expo';
 
@@ -10,8 +10,8 @@ type NativeComposerActionProps = ViewProps & {
   hitSlopRight: number;
   hitSlopBottom: number;
   hitSlopLeft: number;
+  pressedScale: number;
   onActionPress: () => void;
-  onPressStateChange: (event: { nativeEvent: { pressed: boolean } }) => void;
 };
 
 const NativeComposerAction: ComponentType<NativeComposerActionProps> | null = Platform.OS === 'ios' && requireOptionalNativeModule('ComposerAction')
@@ -28,12 +28,13 @@ export function normalizeHitSlop(hitSlop: ActionHitSlop | undefined): { top: num
   };
 }
 
-export function ComposerAction({
+export function renderComposerAction({
   accessibilityRole = 'button',
   accessibilityLabel,
   accessibilityState,
   disabled = false,
   hitSlop,
+  pressedScale = 1,
   onPress,
   style,
   children,
@@ -43,12 +44,11 @@ export function ComposerAction({
   accessibilityState?: AccessibilityState;
   disabled?: boolean;
   hitSlop?: ActionHitSlop;
+  pressedScale?: number;
   onPress: () => void;
   style?: StyleProp<ViewStyle> | ((state: { pressed: boolean }) => StyleProp<ViewStyle>);
   children?: ReactNode;
 }) {
-  const [pressed, setPressed] = useState(false);
-  if (disabled && pressed) setPressed(false);
   if (!NativeComposerAction) {
     return <Pressable
       accessibilityRole={accessibilityRole}
@@ -62,7 +62,7 @@ export function ComposerAction({
     </Pressable>;
   }
   const slop = normalizeHitSlop(hitSlop);
-  const resolvedStyle = typeof style === 'function' ? style({ pressed }) : style;
+  const resolvedStyle = typeof style === 'function' ? style({ pressed: false }) : style;
   return <NativeComposerAction
     accessible
     accessibilityRole={accessibilityRole}
@@ -73,8 +73,8 @@ export function ComposerAction({
     hitSlopRight={slop.right}
     hitSlopBottom={slop.bottom}
     hitSlopLeft={slop.left}
+    pressedScale={pressedScale}
     onActionPress={onPress}
-    onPressStateChange={event => setPressed(event.nativeEvent.pressed)}
     style={resolvedStyle}>
     {children}
   </NativeComposerAction>;

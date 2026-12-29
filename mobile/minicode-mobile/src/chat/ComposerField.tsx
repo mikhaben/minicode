@@ -12,7 +12,7 @@ import { useStyles, useTheme } from '../theme/ThemeProvider';
 import { Icon, type IconName } from '../ui/Icon';
 import { KeyboardInput } from '../ui/KeyboardInput';
 import { operatorSky, operatorTint } from './operatorTint';
-import { ComposerAction } from '../ui/ComposerAction';
+import { renderComposerAction } from '../ui/ComposerAction';
 import { useSlashParts } from './CommandKinds';
 
 
@@ -109,7 +109,7 @@ export function ComposerField({ text, attached, placeholder, editable, mode, sen
     setShown(operator);
     setRing(operatorToggled ? { on: operator, id: (ring?.id ?? 0) + 1 } : undefined);
   }
-  const sendHitSlop = extraStop ? SEND_HIT_SLOP_BESIDE_STOP : SEND_HIT_SLOP;
+  const sendHitSlop = sendDisabled ? undefined : extraStop ? SEND_HIT_SLOP_BESIDE_STOP : SEND_HIT_SLOP;
   return <View testID="composer-field" onAccessibilityEscape={mode === 'undo' ? onSend : undefined} style={[styles.field, operator && styles.operator, ...(edit ? [styles.edit] : []), ...(answer ? [styles.answer] : [])]}>
     {ring && <OperatorRing key={ring.id} on={ring.on} />}
     {/* A trailing zero-width space makes a final newline count as a line, as it does in the input. */}
@@ -133,17 +133,33 @@ export function ComposerField({ text, attached, placeholder, editable, mode, sen
       style={({ pressed }) => [styles.send, styles.stopAction, pressed && styles.pressed]}>
       <View style={styles.stop} />
     </Pressable>}
-    {edit && mode !== 'undo' ? <ComposerAction accessibilityRole="button" accessibilityLabel={edit.label} accessibilityState={{ disabled: sendDisabled }} disabled={sendDisabled} hitSlop={sendHitSlop} onPress={onSend}
-      style={({ pressed }) => [styles.send, !sendDisabled && (edit.danger ? styles.sendDanger : styles.sendOn), pressed && styles.pressed]}>
-      <Icon name={edit.icon} size={19} color={sendDisabled ? theme.textFaint : edit.danger ? theme.failed : theme.onAccent} strokeWidth={2} />
-    </ComposerAction> : mode === 'stop' ? <Pressable accessibilityRole="button" accessibilityLabel="Stop" accessibilityState={{ disabled: sendDisabled }} disabled={sendDisabled} onPress={onSend}
+    {edit && mode !== 'undo' ? renderComposerAction({
+      accessibilityRole: 'button',
+      accessibilityLabel: edit.label,
+      accessibilityState: { disabled: sendDisabled },
+      disabled: sendDisabled,
+      hitSlop: sendHitSlop,
+      pressedScale: 0.92,
+      onPress: onSend,
+      style: ({ pressed }) => [styles.send, !sendDisabled && (edit.danger ? styles.sendDanger : styles.sendOn), pressed && styles.pressed],
+      children: <Icon name={edit.icon} size={19} color={sendDisabled ? theme.textFaint : edit.danger ? theme.failed : theme.onAccent} strokeWidth={2} />,
+    }) : mode === 'stop' ? <Pressable accessibilityRole="button" accessibilityLabel="Stop" accessibilityState={{ disabled: sendDisabled }} disabled={sendDisabled} onPress={onSend}
       style={({ pressed }) => [styles.send, styles.sendOn, pressed && styles.pressed]}>
       <View style={[styles.stop, styles.stopOn]} />
-    </Pressable> : <ComposerAction accessibilityRole="button" accessibilityLabel={answer ? 'Continue' : mode === 'undo' ? 'Undo send' : 'Send'} accessibilityState={{ disabled: sendDisabled }} disabled={sendDisabled} hitSlop={sendHitSlop} onPress={onSend}
-      style={({ pressed }) => [styles.send, mode !== 'idle' && styles.sendOn, pressed && styles.pressed]}>
-      {mode === 'undo' && deadlineAt !== undefined && <UndoBorder deadlineAt={deadlineAt} />}
-      <Icon name={mode === 'undo' ? 'undo' : 'send'} size={19} color={mode === 'send' || mode === 'undo' ? theme.onAccent : theme.textFaint} strokeWidth={2} />
-    </ComposerAction>}
+    </Pressable> : renderComposerAction({
+      accessibilityRole: 'button',
+      accessibilityLabel: answer ? 'Continue' : mode === 'undo' ? 'Undo send' : 'Send',
+      accessibilityState: { disabled: sendDisabled },
+      disabled: sendDisabled,
+      hitSlop: sendHitSlop,
+      pressedScale: 0.92,
+      onPress: onSend,
+      style: ({ pressed }) => [styles.send, mode !== 'idle' && styles.sendOn, pressed && styles.pressed],
+      children: <>
+        {mode === 'undo' && deadlineAt !== undefined && <UndoBorder deadlineAt={deadlineAt} />}
+        <Icon name={mode === 'undo' ? 'undo' : 'send'} size={19} color={mode === 'send' || mode === 'undo' ? theme.onAccent : theme.textFaint} strokeWidth={2} />
+      </>,
+    })}
   </View>;
 }
 

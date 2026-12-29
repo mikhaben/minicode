@@ -6,7 +6,7 @@ public final class ComposerActionModule: Module {
     Name("ComposerAction")
 
     View(ComposerActionView.self) {
-      Events("onActionPress", "onPressStateChange")
+      Events("onActionPress")
 
       Prop("disabled") { (view: ComposerActionView, disabled: Bool) in
         view.setDisabled(disabled)
@@ -27,13 +27,16 @@ public final class ComposerActionModule: Module {
       Prop("hitSlopLeft") { (view: ComposerActionView, value: Double) in
         view.hitSlopLeft = CGFloat(value)
       }
+
+      Prop("pressedScale") { (view: ComposerActionView, value: Double) in
+        view.setPressedScale(CGFloat(value))
+      }
     }
   }
 }
 
 final class ComposerActionView: ExpoView {
   let onActionPress = EventDispatcher()
-  let onPressStateChange = EventDispatcher()
 
   var hitSlopTop: CGFloat = 0
   var hitSlopRight: CGFloat = 0
@@ -42,6 +45,7 @@ final class ComposerActionView: ExpoView {
 
   private var disabled = false
   private var pressed = false
+  private var pressedScale: CGFloat = 1
   private weak var activeTouch: UITouch?
 
   required init(appContext: AppContext? = nil) {
@@ -56,6 +60,17 @@ final class ComposerActionView: ExpoView {
       activeTouch = nil
       setPressed(false)
     }
+  }
+
+  func setPressedScale(_ value: CGFloat) {
+    pressedScale = value
+    applyPressedTransform()
+  }
+
+  private func applyPressedTransform() {
+    transform = pressed && pressedScale != 1
+      ? CGAffineTransform(scaleX: pressedScale, y: pressedScale)
+      : .identity
   }
 
   private func expandedBounds() -> CGRect {
@@ -77,7 +92,7 @@ final class ComposerActionView: ExpoView {
   private func setPressed(_ next: Bool) {
     guard pressed != next else { return }
     pressed = next
-    onPressStateChange(["pressed": next])
+    applyPressedTransform()
   }
 
   private func dispatchOrderedPress() {

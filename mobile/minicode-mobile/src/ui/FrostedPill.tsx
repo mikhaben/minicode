@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { NATIVE_SHADOW } from '@minicode/theme';
-import { ComposerAction } from './ComposerAction';
+import { renderComposerAction } from './ComposerAction';
 import { font, size, space } from '../theme/type';
 import { useTheme } from '../theme/ThemeProvider';
 import { Frosted } from './Frosted';
@@ -25,9 +25,17 @@ export function FrostedPill({ icon, label, accessibilityLabel, onPress, disabled
   </Frosted>;
   const pillStyle = ({ pressed }: { pressed: boolean }) => [styles.pill, !label && styles.round, style, pressed && styles.pressed];
   if (ordered) {
-    return <ComposerAction accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{ disabled }} disabled={disabled} hitSlop={(size.hit - PILL) / 2} onPress={onPress} style={pillStyle}>
-      {content}
-    </ComposerAction>;
+    return renderComposerAction({
+      accessibilityRole: 'button',
+      accessibilityLabel,
+      accessibilityState: { disabled },
+      disabled,
+      hitSlop: (size.hit - PILL) / 2,
+      pressedScale: 0.95,
+      onPress,
+      style: pillStyle,
+      children: content,
+    });
   }
   return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{ disabled }} disabled={disabled} hitSlop={(size.hit - PILL) / 2} onPress={onPress} style={pillStyle}>
     {content}

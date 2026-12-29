@@ -14,7 +14,8 @@ afterEach(() => { disposeMachineData(); jest.runOnlyPendingTimers(); jest.useRea
 function report(index: number, to = 'parent'): AgentMessage {
   return {
     version: 1,
-    kind: 'report',
+    kind: 'outcome',
+    status: 'settled',
     from: `worker-${index}`,
     to,
     body: `Report body ${index}`,

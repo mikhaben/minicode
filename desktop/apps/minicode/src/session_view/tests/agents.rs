@@ -528,7 +528,7 @@ fn overview_and_burst_pending_reports_handle_1000_accumulated_children(
 #[gpui::test]
 fn paused_grouped_agent_discard_labels_single_vs_multiple_entries(cx: &mut gpui::TestAppContext) {
     use minicode_connection::minicode_protocol::sessions::{QueueStatus, QueuedMessage};
-    let mut opened = opened(cx);
+    let opened = opened(cx);
     opened.cx.update(|_, cx| cx.set_reduce_motion(true));
     opened.cx.simulate_a11y_activation();
     let report = |index: usize| {
