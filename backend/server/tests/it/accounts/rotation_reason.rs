@@ -358,6 +358,7 @@ async fn a_refused_pause_survives_a_restart(armed: bool) {
     include(&client, &other.id, false).await;
     rotation(&client, true).await;
     let session = create_session(&flow, &client).await;
+    let before_refusal = minicode_kernel::now_ms();
     let mut follower = refused(&client, &session).await;
     says(&mut follower, Some(NONE_SELECTED)).await;
     if armed {
@@ -372,7 +373,19 @@ async fn a_refused_pause_survives_a_restart(armed: bool) {
     flow.daemon.restart();
     let client = flow.daemon.connect().await;
     readings(&flow, &current, 50.0, &other, 60.0);
+    let restored_at: i64 = store(&flow.daemon)
+        .query_row(
+            "SELECT fetched_at FROM account_usage WHERE source='place:codex:default'",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert!(
+        restored_at <= before_refusal,
+        "fresh same-account capacity after refusal would clear the unarmed limit"
+    );
     let mut follower = Follower::new(&client, &session).await;
+    assert!(follower.value.session.usage_limit.is_some());
     include(&client, &other.id, true).await;
     continued(&mut follower).await;
     assert_eq!(bound(&client).await, Some(other.id.clone()));
