@@ -121,7 +121,7 @@ pub(super) async fn status_command(args: Vec<OsString>) -> u8 {
         return 0;
     }
     let mut sub = match client
-        .subscribe::<JobsActiveTopic>(JobsActiveParams { app: None })
+        .subscribe::<JobsActiveTopic>(JobsActiveParams { app: None }, None)
         .await
     {
         Ok(sub) => sub,
@@ -130,7 +130,7 @@ pub(super) async fn status_command(args: Vec<OsString>) -> u8 {
             return EXIT_DAEMON;
         }
     };
-    let Step::Snapshot { data: state, .. } = sub.next().await else {
+    let Some(Ok(Step::Snapshot { data: state, .. })) = sub.next().await else {
         let _ = writeln!(
             io::stderr(),
             "minicode: did not receive jobs status snapshot"
@@ -342,10 +342,13 @@ pub(super) async fn wait_command(args: Vec<OsString>) -> u8 {
         }
     };
     let mut sub = match client
-        .subscribe::<JobsFollowTopic>(JobFollowParams {
-            app: None,
-            job_id: job_id.clone(),
-        })
+        .subscribe::<JobsFollowTopic>(
+            JobFollowParams {
+                app: None,
+                job_id: job_id.clone(),
+            },
+            None,
+        )
         .await
     {
         Ok(sub) => sub,
@@ -357,15 +360,17 @@ pub(super) async fn wait_command(args: Vec<OsString>) -> u8 {
     };
     loop {
         match sub.next().await {
-            Step::Snapshot {
-                data: JobFollowEvent::Ended { .. },
-                ..
-            }
-            | Step::Event {
-                data: JobFollowEvent::Ended { .. },
-                ..
-            } => break,
-            Step::End { .. } => break,
+            Some(Ok(
+                Step::Snapshot {
+                    data: JobFollowEvent::Ended { .. },
+                    ..
+                }
+                | Step::Event {
+                    data: JobFollowEvent::Ended { .. },
+                    ..
+                },
+            )) => break,
+            Some(Ok(Step::End { .. })) | Some(Err(_)) | None => break,
             _ => {}
         }
     }

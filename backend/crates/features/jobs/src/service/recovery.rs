@@ -30,9 +30,9 @@ impl JobsService {
             return Ok(());
         }
         let slots_reopened = self.recheck_blocked_slots().await;
-        let all = self.store.list_all().await?;
+        let all = self.store.list_summaries().await?;
         let boot_cleared = self.check_startup_grace().await;
-        let leases_pruned = self.reconcile_leases(&all).await;
+        let leases_pruned = self.reconcile_leases().await?;
         let uploads_reaped = self.reap_stale_uploads().await;
         let ended_disconnected = self.check_disconnected_owners(&all).await?;
         let ended_abandoned = self.check_abandoned_running(&all).await?;
@@ -147,7 +147,7 @@ impl JobsService {
             };
             if !alive {
                 let _ = self
-                    .finish_job(
+                    .finish_job_if_waiting_or_starting(
                         job_id,
                         JobOutcome::Stopped {
                             by: JobStopBy::OwnerGone,
@@ -175,7 +175,15 @@ impl JobsService {
         false
     }
 
-    async fn reconcile_leases(&self, all: &[JobRecord]) -> bool {
+    async fn reconcile_leases(&self) -> Result<bool, BackendError> {
+        if minicode_kernel::testing::pause_armed("jobs.sweep.before_reconcile") {
+            let _ = tokio::task::spawn_blocking(|| {
+                minicode_kernel::testing::pause("jobs.sweep.before_reconcile")
+            })
+            .await;
+        }
+        let _sched = self.schedule_lock.lock().await;
+        let all = self.store.list_summaries().await?;
         let active_holders: HashSet<&str> = all
             .iter()
             .filter(|job| {
@@ -193,7 +201,7 @@ impl JobsService {
         if pruned {
             self.sync_awake_guard(&mut live);
         }
-        pruned
+        Ok(pruned)
     }
 
     async fn check_disconnected_owners(&self, all: &[JobRecord]) -> Result<bool, BackendError> {
@@ -212,14 +220,6 @@ impl JobsService {
                     live.disconnected_since.remove(&job.id);
                     continue;
                 }
-                let has_subscriber = live
-                    .followers
-                    .get(&job.id)
-                    .is_some_and(|entry| entry.subscribers > 0);
-                if has_subscriber {
-                    live.disconnected_since.remove(&job.id);
-                    continue;
-                }
                 let alive = match &job.owner {
                     Some(owner) => self
                         .ports
@@ -232,6 +232,14 @@ impl JobsService {
                     expired.push(job.id.clone());
                     continue;
                 }
+                let has_subscriber = live
+                    .followers
+                    .get(&job.id)
+                    .is_some_and(|entry| entry.subscribers > 0);
+                if has_subscriber {
+                    live.disconnected_since.remove(&job.id);
+                    continue;
+                }
                 let since = *live
                     .disconnected_since
                     .entry(job.id.clone())
@@ -241,16 +249,20 @@ impl JobsService {
                 }
             }
         }
-        let changed = !expired.is_empty();
+        let mut changed = false;
         for id in expired {
-            let _ = self
-                .finish_job(
+            if let Ok((_, recorded)) = self
+                .finish_job_if_waiting_or_starting(
                     &id,
                     JobOutcome::Stopped {
                         by: JobStopBy::OwnerGone,
                     },
                 )
-                .await;
+                .await
+                && recorded
+            {
+                changed = true;
+            }
         }
         Ok(changed)
     }
@@ -272,14 +284,6 @@ impl JobsService {
                     live.abandoned_since.remove(&job.id);
                     continue;
                 };
-                let has_subscriber = live
-                    .followers
-                    .get(&job.id)
-                    .is_some_and(|entry| entry.subscribers > 0);
-                if has_subscriber {
-                    live.abandoned_since.remove(&job.id);
-                    continue;
-                }
                 if !matches!(
                     self.ports
                         .process
@@ -394,16 +398,20 @@ impl JobsService {
                 }
             }
         }
-        let changed = !expired.is_empty();
+        let mut changed = false;
         for id in expired {
-            let _ = self
-                .finish_job(
+            if let Ok((_, recorded)) = self
+                .finish_job_if_waiting(
                     &id,
                     JobOutcome::Stopped {
                         by: JobStopBy::MaxWait,
                     },
                 )
-                .await;
+                .await
+                && recorded
+            {
+                changed = true;
+            }
         }
         Ok(changed)
     }
@@ -456,16 +464,16 @@ impl JobsService {
     }
 
     async fn check_battery_stop(&self, all: &[JobRecord]) -> Result<bool, BackendError> {
-        let running_local: Vec<String> = all
+        let running_on_this_machine: Vec<String> = all
             .iter()
             .filter(|job| {
-                job.role == JobRole::Local
+                job.role != JobRole::Origin
                     && job.state.status() == JobStatus::Running
                     && job.stop_requested.is_none()
             })
             .map(|job| job.id.clone())
             .collect();
-        if running_local.is_empty() {
+        if running_on_this_machine.is_empty() {
             return Ok(false);
         }
         let (stop_floor, state, error) = {
@@ -501,7 +509,7 @@ impl JobsService {
                     "stopping running jobs below the battery stop floor"
                 );
                 let now = self.clock.now_ms();
-                for id in running_local {
+                for id in running_on_this_machine {
                     let _ = self
                         .store
                         .set_stop_requested(&id, JobStopBy::Battery, now)
@@ -512,6 +520,9 @@ impl JobsService {
                             by: JobStopBy::Battery,
                             grace_ms: BATTERY_STOP_GRACE_MS,
                         });
+                    }
+                    if let Some(stop_tx) = live.runner_handles.get(&id) {
+                        let _ = stop_tx.send(JobStopBy::Battery);
                     }
                 }
                 Ok(true)

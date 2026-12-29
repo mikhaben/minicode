@@ -1,4 +1,5 @@
 pub(crate) mod follow;
+mod lifecycle;
 mod recovery;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -10,11 +11,11 @@ use minicode_kernel::Clock;
 use minicode_kernel::error::{BackendError, ErrorCode};
 use minicode_protocol::jobs::{
     JobBatteryState, JobFollowEvent, JobOutcome, JobRole, JobStartedParams, JobStartedResult,
-    JobStatus, JobStopBy, JobStopParams, JobStopResult, JobSubmitParams, JobSubmitResult,
-    JobsActiveState, JobsFinished, ProcessRef,
+    JobStatus, JobStopBy, JobSubmitParams, JobSubmitResult, JobsActiveState, JobsFinished,
+    ProcessRef,
 };
 use minicode_protocol::settings::{JobsBatteryPolicy, SettingChange, SettingKey};
-use minicode_protocol::{AppId, ClientKind, Method};
+use minicode_protocol::{AppId, ClientKind};
 use minicode_runtime::settings::SettingsService;
 use minicode_runtime::{CallContext, TopicItem, WorkFence, WorkKind, WorkLease, app_mismatch};
 use tokio::sync::{Mutex, Notify, broadcast, mpsc, watch};
@@ -23,8 +24,7 @@ use tokio_util::sync::CancellationToken;
 
 pub(crate) use self::follow::JobsFollowHandler;
 use self::follow::{
-    check_local_owner, detect_default_slots, queue_position_of, submit_fingerprint,
-    validate_job_id, validate_submit,
+    check_local_owner, detect_default_slots, queue_position_of, submit_fingerprint, validate_submit,
 };
 use crate::devices::DevicesState;
 use crate::ports::{
@@ -276,7 +276,7 @@ impl JobsService {
                 crate::snapshot::cleanup_stale_job_refs(&rt.git, &root).await;
             }
         }
-        let jobs = self.store.list_all().await?;
+        let jobs = self.store.list_summaries().await?;
         let permissions = self.store.list_project_permissions().await?;
         let reserved = self.fence.reserved().await;
         let mut live = self.live.lock().await;
@@ -513,7 +513,7 @@ impl JobsService {
         }
         self.schedule_local().await?;
         let current = self.store.get(&record.id).await?.unwrap_or(record);
-        let all = self.store.list_all().await?;
+        let all = self.store.list_summaries().await?;
         let position = queue_position_of(&all, &current.id);
         let ahead = position.map_or(0, |pos| pos.saturating_sub(1));
         let idle_machines = if current.state.status() == JobStatus::Queued {
@@ -614,122 +614,9 @@ impl JobsService {
         Ok(minicode_protocol::jobs::JobFinishedResult { ok: true, recorded })
     }
 
-    pub async fn stop(
-        &self,
-        ctx: &CallContext,
-        params: JobStopParams,
-    ) -> Result<JobStopResult, BackendError> {
-        let caller = self.resolve_caller(ctx, params.app.as_ref())?;
-        let by = match (params.by, &caller) {
-            (Some(JobStopBy::Unknown), _) => {
-                return Err(BackendError::new(
-                    ErrorCode::BadRequest,
-                    "unknown stop reason",
-                ));
-            }
-            (
-                Some(JobStopBy::User | JobStopBy::Battery | JobStopBy::OwnerGone),
-                Caller::Agent { .. },
-            ) => {
-                return Err(BackendError::new(
-                    ErrorCode::Forbidden,
-                    "an agent may stop a job only as agent, timeout or maxWait",
-                )
-                .with_reason("stop_by_refused"));
-            }
-            (Some(by), _) => by,
-            (None, Caller::Agent { .. }) => JobStopBy::Agent,
-            (None, Caller::Client { .. }) => JobStopBy::User,
-        };
-        let job = match self.require_visible_job(&caller, &params.job_id).await {
-            Ok(job) => job,
-            Err(error)
-                if error.code == ErrorCode::NotFound
-                    && ctx.client.kind == ClientKind::Bridge
-                    && ctx.grant.is_none() =>
-            {
-                validate_job_id(&params.job_id)?;
-                let now = self.clock.now_ms();
-                let tombstone = self
-                    .store
-                    .insert_stop_tombstone(&params.job_id, caller.app(), by, now)
-                    .await?;
-                return Ok(JobStopResult {
-                    job: tombstone.to_wire(None),
-                });
-            }
-            Err(error) => return Err(error),
-        };
-        let now = self.clock.now_ms();
-        if job.role == JobRole::Origin {
-            let updated = self.store.set_stop_requested(&job.id, by, now).await?;
-            self.publish_active().await?;
-            self.notify_origin_driver(&updated.id).await;
-            if let Some(env_id) = updated.machine_id.as_deref() {
-                let _ = self
-                    .ports
-                    .remote
-                    .call(
-                        env_id,
-                        updated.app,
-                        minicode_protocol::jobs::JobsStop::NAME,
-                        serde_json::json!(JobStopParams {
-                            app: Some(updated.app),
-                            job_id: updated.id.clone(),
-                            by: Some(by),
-                        }),
-                    )
-                    .await;
-            }
-            self.spawn_origin_driver(updated.id.clone()).await;
-            return Ok(JobStopResult {
-                job: updated.to_wire(None),
-            });
-        }
-        let updated = match job.state {
-            JobState::Preparing | JobState::Queued { .. } => {
-                if job.role == JobRole::Runner {
-                    let mut live = self.live.lock().await;
-                    live.uploads.remove(&job.id);
-                    live.upload_reservations.remove(&job.id);
-                    drop(live);
-                    if let Some(rt) = &self.runtime {
-                        let dir = rt.workspaces.upload_dir(&job.id);
-                        let _ =
-                            tokio::task::spawn_blocking(move || std::fs::remove_dir_all(dir)).await;
-                    }
-                }
-                let (ended, _) = self.finish_job(&job.id, JobOutcome::Stopped { by }).await?;
-                ended
-            }
-            JobState::Starting { .. } | JobState::Running { .. } => {
-                let updated = self.store.set_stop_requested(&job.id, by, now).await?;
-                let live = self.live.lock().await;
-                if let Some(entry) = live.followers.get(&job.id) {
-                    let _ = entry.tx.send(JobFollowEvent::Stop {
-                        by,
-                        grace_ms: USER_STOP_GRACE_MS,
-                    });
-                }
-                if let Some(stop_tx) = live.runner_handles.get(&job.id) {
-                    let _ = stop_tx.send(by);
-                }
-                drop(live);
-                self.publish_active().await?;
-                updated
-            }
-            JobState::Ended { .. } => job,
-        };
-        let all = self.store.list_all().await?;
-        let pos = queue_position_of(&all, &updated.id);
-        Ok(JobStopResult {
-            job: updated.to_wire(pos),
-        })
-    }
-
     pub async fn schedule_local(&self) -> Result<(), BackendError> {
         let _sched = self.schedule_lock.lock().await;
-        let all = self.store.list_all().await?;
+        let all = self.store.list_summaries().await?;
         let has_queued = all
             .iter()
             .any(|job| job.role != JobRole::Origin && job.state.status() == JobStatus::Queued);
@@ -884,7 +771,7 @@ impl JobsService {
             }
         }
         let updated_all = if admitted_any {
-            self.store.list_all().await?
+            self.store.list_summaries().await?
         } else {
             all
         };
@@ -894,37 +781,6 @@ impl JobsService {
             self.spawn_runner_job(record, slot, stop_rx);
         }
         Ok(())
-    }
-
-    pub(crate) async fn finish_job(
-        &self,
-        job_id: &str,
-        outcome: JobOutcome,
-    ) -> Result<(JobRecord, bool), BackendError> {
-        let now = self.clock.now_ms();
-        let (record, recorded, pruned) =
-            self.store.mark_ended(job_id, outcome.clone(), now).await?;
-        self.remove_pruned_artifacts(&pruned);
-        if recorded {
-            let mut live = self.live.lock().await;
-            live.leases.remove(job_id);
-            live.disconnected_since.remove(job_id);
-            live.abandoned_since.remove(job_id);
-            live.pending_reconnect_on_boot.remove(job_id);
-            self.sync_awake_guard(&mut live);
-            if let Some(entry) = live.followers.get(job_id) {
-                let _ = entry.tx.send(JobFollowEvent::Ended { outcome });
-                if entry.subscribers == 0 {
-                    live.followers.remove(job_id);
-                }
-            }
-            if let Some(tx) = live.log_notifiers.remove(job_id) {
-                let _ = tx.send(u64::MAX);
-            }
-            drop(live);
-            self.schedule_local().await?;
-        }
-        Ok((record, recorded))
     }
 
     pub(crate) async fn notify_origin_driver(&self, job_id: &str) {

@@ -807,3 +807,152 @@ async fn agent_list_reports_slots_and_other_counts_and_stop_rejects_user_by() {
         .unwrap_err();
     assert_eq!(err.reason.as_deref(), Some("stop_by_refused"));
 }
+
+#[tokio::test]
+async fn battery_stop_floor_stops_runner_hosted_job() {
+    let battery = ScriptedBattery::new(Ok(Some(BatteryReading {
+        percent: 80,
+        charging: false,
+    })));
+    let awake = Arc::new(AtomicUsize::new(0));
+    let processes = ScriptedProcesses::all_alive();
+    let (_dir, service, settings, _fence) = harness_with(
+        Arc::clone(&battery),
+        awake,
+        processes,
+        Arc::new(FixedSessions(HashMap::new())),
+        1,
+    )
+    .await;
+    service
+        .apply_setting(SettingChange::JobsBattery(JobsBatteryPolicy {
+            start: Some(30),
+            stop: Some(25),
+        }))
+        .await;
+    drop(settings);
+
+    let now = service.clock.now_ms();
+    let runner_job = crate::store::NewJob {
+        id: "runner-batt-1".to_owned(),
+        role: minicode_protocol::jobs::JobRole::Runner,
+        app: AppId::MINICODE,
+        machine_id: None,
+        machine_name: None,
+        origin_env: Some("env-origin".to_owned()),
+        session_id: None,
+        project_id: None,
+        cwd: "ws-key".to_owned(),
+        rel_dir: None,
+        title: "remote build".to_owned(),
+        command: None,
+        locks: vec![],
+        timeout_ms: None,
+        max_wait_ms: None,
+        commit_sha: Some("abc123".to_owned()),
+        base_commit: None,
+        initial_state: crate::store::JobState::Running {
+            queued_at: now,
+            started_at: now,
+            process: Some(ProcessRef {
+                pid: 4242,
+                started_at: "t1".to_owned(),
+            }),
+        },
+        owner: None,
+        transfer_manifest: None,
+        detached: false,
+        acknowledged: false,
+        delivered: true,
+        request_fingerprint: "fp-batt".to_owned(),
+        created_at: now,
+    };
+    let _ = service.store.insert_or_match(runner_job).await.unwrap();
+    let (stop_tx, mut stop_rx) = tokio::sync::mpsc::unbounded_channel();
+    {
+        let mut live = service.live.lock().await;
+        live.has_unfinished = true;
+        live.runner_handles
+            .insert("runner-batt-1".to_owned(), stop_tx);
+    }
+
+    battery.set(Ok(Some(BatteryReading {
+        percent: 20,
+        charging: true,
+    })));
+    service.sweep().await.unwrap();
+
+    assert_eq!(
+        stop_rx.try_recv().ok(),
+        Some(JobStopBy::Battery),
+        "battery stop floor must signal runner-hosted jobs through runner_handles"
+    );
+    let stored = service.store.get("runner-batt-1").await.unwrap().unwrap();
+    assert_eq!(stored.stop_requested, Some(JobStopBy::Battery));
+}
+
+#[tokio::test]
+async fn new_active_subscriber_does_not_suppress_live_update_and_list_summaries_omits_files() {
+    let battery = ScriptedBattery::new(Ok(None));
+    let awake = Arc::new(AtomicUsize::new(0));
+    let processes = ScriptedProcesses::all_alive();
+    let (_dir, service, _settings, _fence) = harness_with(
+        battery,
+        awake,
+        processes,
+        Arc::new(FixedSessions(HashMap::new())),
+        1,
+    )
+    .await;
+
+    let ctx = desktop_ctx();
+    let mut sub1 = service.subscribe_active(&ctx, None).await.unwrap();
+    let _ = sub1.borrow_and_update();
+
+    assert!(
+        service
+            .submit(&ctx, submit_params("m1-job"))
+            .await
+            .unwrap()
+            .admitted
+    );
+    let _ = sub1.changed().await;
+    let _ = sub1.borrow_and_update();
+
+    let now = service.clock.now_ms();
+    let many_files: Vec<minicode_protocol::jobs::JobFileEntry> = (0..50)
+        .map(|i| minicode_protocol::jobs::JobFileEntry {
+            path: format!("out/file-{i}.txt"),
+            size: 10,
+            sha256: "deadbeef".to_owned(),
+        })
+        .collect();
+    service
+        .store
+        .update_files("m1-job", many_files, now)
+        .await
+        .unwrap();
+    let _ = service
+        .store
+        .mark_ended("m1-job", JobOutcome::Exited { code: 0 }, now + 1)
+        .await
+        .unwrap();
+
+    let _sub2 = service.subscribe_active(&ctx, None).await.unwrap();
+    assert!(
+        sub1.has_changed().unwrap(),
+        "new subscriber must update watch channel together with equality cache so existing subscribers do not miss updates"
+    );
+
+    let summaries = service.store.list_summaries().await.unwrap();
+    let row = summaries.iter().find(|r| r.id == "m1-job").unwrap();
+    assert!(
+        row.files.is_empty(),
+        "list_summaries must omit files manifest"
+    );
+    assert!(row.command.is_none(), "list_summaries must omit command");
+    assert_eq!(
+        row.files_count, 50,
+        "list_summaries must preserve files_count via json_array_length"
+    );
+}

@@ -50,7 +50,7 @@ impl TopicHandler for JobsFollowHandler {
 
 impl JobsService {
     pub async fn active_state(&self, app: AppId) -> Result<JobsActiveState, BackendError> {
-        let all = self.store.list_all().await?;
+        let all = self.store.list_summaries().await?;
         let remote_machines = self.ports.remote.cached_machines()?;
         let mut live = self.live.lock().await;
         self.refresh_battery_if_stale(&mut live);
@@ -64,19 +64,27 @@ impl JobsService {
     ) -> Result<watch::Receiver<TopicItem>, BackendError> {
         let caller = self.resolve_caller(ctx, app)?;
         let owner = caller.app();
-        let all = self.store.list_all().await?;
+        let all = self.store.list_summaries().await?;
         let remote_machines = self.ports.remote.cached_machines()?;
         let mut live = self.live.lock().await;
         self.refresh_battery_if_stale(&mut live);
         let state = build_active_state(&all, &live, owner, remote_machines);
-        let revision = live.revision;
-        let item = active_topic_item(&state, revision);
+        if let Some(sender) = live.active_topics.get(&owner) {
+            let rx = sender.subscribe();
+            if live.last_active_state.get(&owner) != Some(&state) {
+                live.revision += 1;
+                let item = active_topic_item(&state, live.revision);
+                live.last_active_state.insert(owner, state);
+                if let Some(sender) = live.active_topics.get(&owner) {
+                    sender.send_replace(item);
+                }
+            }
+            return Ok(rx);
+        }
+        let item = active_topic_item(&state, live.revision);
         live.last_active_state.insert(owner, state);
-        let rx = live
-            .active_topics
-            .entry(owner)
-            .or_insert_with(|| watch::channel(item.clone()).0)
-            .subscribe();
+        let (tx, rx) = watch::channel(item);
+        live.active_topics.insert(owner, tx);
         Ok(rx)
     }
 
@@ -107,7 +115,7 @@ impl JobsService {
         };
         let loaded = async {
             let job = self.require_visible_job(&caller, &params.job_id).await?;
-            let all = self.store.list_all().await?;
+            let all = self.store.list_summaries().await?;
             Ok::<_, BackendError>((job, all))
         }
         .await;
@@ -154,7 +162,7 @@ impl JobsService {
 
     pub(super) async fn fresh_follow_event(&self, job_id: &str) -> Option<JobFollowEvent> {
         let job = self.store.get(job_id).await.ok()??;
-        let all = self.store.list_all().await.ok()?;
+        let all = self.store.list_summaries().await.ok()?;
         let pos = queue_position_of(&all, &job.id);
         let idle_machines = if job.state.status() == JobStatus::Queued {
             self.idle_machines_for(job.project_id.as_deref()).await
@@ -200,7 +208,7 @@ impl JobsService {
     }
 
     pub(crate) async fn publish_active(&self) -> Result<(), BackendError> {
-        let all = self.store.list_all().await?;
+        let all = self.store.list_summaries().await?;
         self.publish_active_with(&all).await;
         Ok(())
     }
@@ -581,7 +589,7 @@ impl JobsService {
         let caller = self.resolve_caller(ctx, app)?;
         let job = self.require_visible_job(&caller, job_id).await?;
         let warnings = self.file_warnings_for(&job);
-        let all = self.store.list_all().await?;
+        let all = self.store.list_summaries().await?;
         let pos = queue_position_of(&all, &job.id);
         Ok((job.to_wire(pos), warnings))
     }
@@ -601,7 +609,7 @@ impl JobsService {
             }
             Caller::Client { .. } => None,
         };
-        let all = self.store.list_all().await?;
+        let all = self.store.list_summaries().await?;
         let app = caller.app();
         let include_ended = params.include_ended.unwrap_or(true);
         let limit = params.limit.map(|value| value as usize);

@@ -616,7 +616,8 @@ impl JobsService {
         }
         let _ = self.publish_active().await;
 
-        let (_stdin, mut stdout, mut stderr, mut handle) = child.into_parts();
+        let (stdin, mut stdout, mut stderr, mut handle) = child.into_parts();
+        drop(stdin);
         let log_dir = runtime.workspaces.log_dir(&job_id);
         let (log_tx, mut log_rx) = mpsc::channel::<Vec<u8>>(64);
         let tx_out = log_tx.clone();
@@ -759,33 +760,53 @@ impl JobsService {
                 BackendError::new(ErrorCode::Internal, format!("collect task failed: {error}"))
             })
             .and_then(|res| res);
+            let mut runner_warnings = Vec::new();
             match collected {
                 Ok(out) => {
-                    let _ = self.store.update_files(&job_id, out.entries, now).await;
-                    for missing in out.unmatched_patterns {
+                    if let Err(error) = self.store.update_files(&job_id, out.entries, now).await {
+                        let msg =
+                            format!("failed to store collected file manifest: {}", error.message);
+                        tracing::warn!(
+                            event = "jobs.collect_manifest_failed",
+                            subsystem = "jobs",
+                            job_id = job_id.as_str(),
+                            "{msg}"
+                        );
+                        runner_warnings.push(msg.clone());
                         self.append_runner_log_note(
                             &job_id,
                             &log_dir,
-                            &format!("minicode: --collect pattern {missing:?} matched no files\n"),
+                            &format!("minicode: {msg}\n"),
+                        )
+                        .await;
+                    }
+                    for missing in out.unmatched_patterns {
+                        let msg = format!("--collect pattern {missing:?} matched no files");
+                        runner_warnings.push(msg.clone());
+                        self.append_runner_log_note(
+                            &job_id,
+                            &log_dir,
+                            &format!("minicode: {msg}\n"),
                         )
                         .await;
                     }
                 }
                 Err(error) => {
+                    let msg = format!("failed to collect outputs: {}", error.message);
                     tracing::warn!(
                         event = "jobs.collect_failed",
                         subsystem = "jobs",
                         job_id = job_id.as_str(),
-                        "failed to collect job outputs: {}",
-                        error.message
+                        "{msg}"
                     );
-                    self.append_runner_log_note(
-                        &job_id,
-                        &log_dir,
-                        &format!("minicode: failed to collect outputs: {}\n", error.message),
-                    )
-                    .await;
+                    runner_warnings.push(msg.clone());
+                    self.append_runner_log_note(&job_id, &log_dir, &format!("minicode: {msg}\n"))
+                        .await;
                 }
+            }
+            if !runner_warnings.is_empty() {
+                let capped = crate::policy::cap_file_warnings(&runner_warnings);
+                let _ = self.store.update_file_warnings(&job_id, capped, now).await;
             }
         }
 

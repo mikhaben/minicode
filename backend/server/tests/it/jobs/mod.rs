@@ -1,4 +1,5 @@
 mod devices;
+mod hardening;
 mod reconnect;
 mod recovery;
 mod remote;

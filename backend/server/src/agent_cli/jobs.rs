@@ -642,6 +642,7 @@ async fn run_queued(opts: RunOptions) -> u8 {
     let mut int_deadline: Option<tokio::time::Instant> = None;
     let mut stop_override: Option<(JobStopBy, u8)> = None;
     let mut stop_tree: Option<ChildTree> = None;
+    let mut forwarded_tree: Option<ChildTree> = None;
     let mut kill_deadline: Option<tokio::time::Instant> = None;
 
     let exit_status = loop {
@@ -650,9 +651,17 @@ async fn run_queued(opts: RunOptions) -> u8 {
                 break res.ok().and_then(Result::ok);
             }
             _ = sigterm.recv() => {
+                match forwarded_tree.as_mut() {
+                    Some(tree) => tree.refresh(),
+                    None => forwarded_tree = Some(ChildTree::capture(child_pid)),
+                }
                 send_signal(child_pid, libc::SIGTERM);
             }
             _ = recv_opt(&mut sighup) => {
+                match forwarded_tree.as_mut() {
+                    Some(tree) => tree.refresh(),
+                    None => forwarded_tree = Some(ChildTree::capture(child_pid)),
+                }
                 send_signal(child_pid, libc::SIGHUP);
             }
             _ = sigint.recv() => {
@@ -662,6 +671,10 @@ async fn run_queued(opts: RunOptions) -> u8 {
             }
             _ = sleep_until_opt(int_deadline) => {
                 int_deadline = None;
+                match forwarded_tree.as_mut() {
+                    Some(tree) => tree.refresh(),
+                    None => forwarded_tree = Some(ChildTree::capture(child_pid)),
+                }
                 send_signal(child_pid, libc::SIGINT);
             }
             _ = sleep_until_opt(run_timeout), if stop_override.is_none() => {
@@ -703,6 +716,17 @@ async fn run_queued(opts: RunOptions) -> u8 {
 
     if let Some(mut tree) = stop_tree {
         tree.kill();
+    } else if let Some(mut tree) = forwarded_tree
+        && !tree.is_empty()
+    {
+        tree.signal(libc::SIGTERM);
+        let deadline = tokio::time::Instant::now() + STOP_GRACE;
+        while tokio::time::Instant::now() < deadline && !tree.is_empty() {
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        if !tree.is_empty() {
+            tree.kill();
+        }
     }
     follow_cancel.cancel();
     let recovered_client = follow_task.await.ok().flatten();

@@ -352,4 +352,113 @@ impl JobStore {
             .await
             .map_err(store_failed)
     }
+
+    pub async fn list_summaries(&self) -> Result<Vec<JobRecord>, BackendError> {
+        self.store
+            .read(move |conn| {
+                let mut stmt =
+                    conn.prepare_cached(&format!("{SELECT_JOBS_SUMMARY} ORDER BY seq ASC"))?;
+                let rows = stmt.query_map([], decode_summary_row)?;
+                rows.collect::<Result<Vec<_>, _>>()
+                    .map_err(minicode_platform::store::StoreError::from)
+            })
+            .await
+            .map_err(store_failed)
+    }
+
+    pub async fn end_if_waiting(
+        &self,
+        id: &str,
+        outcome: JobOutcome,
+        now: i64,
+    ) -> Result<(JobRecord, bool, Vec<String>), BackendError> {
+        self.end_if_in_states(id, false, outcome, now).await
+    }
+
+    pub async fn end_if_waiting_or_starting(
+        &self,
+        id: &str,
+        outcome: JobOutcome,
+        now: i64,
+    ) -> Result<(JobRecord, bool, Vec<String>), BackendError> {
+        self.end_if_in_states(id, true, outcome, now).await
+    }
+
+    async fn end_if_in_states(
+        &self,
+        id: &str,
+        allow_starting: bool,
+        outcome: JobOutcome,
+        now: i64,
+    ) -> Result<(JobRecord, bool, Vec<String>), BackendError> {
+        let id = id.to_owned();
+        self.store
+            .write_job(
+                move |tx| -> Result<(JobRecord, bool, Vec<String>), BackendError> {
+                    let current = require_row(tx, &id)?;
+                    let eligible = match current.state {
+                        JobState::Preparing | JobState::Queued { .. } => true,
+                        JobState::Starting { .. } => allow_starting,
+                        JobState::Running { .. } | JobState::Ended { .. } => false,
+                    };
+                    if !eligible {
+                        return Ok((current, false, Vec::new()));
+                    }
+                    let outcome_json = serde_json::to_string(&outcome).map_err(encode_failed)?;
+                    tx.execute(
+                        "UPDATE jobs SET state = 'ended', command_json = NULL, \
+                         transfer_manifest_json = NULL, outcome_json = ?2, \
+                         ended_at = ?3, updated_at = ?3 WHERE id = ?1",
+                        params![id, outcome_json, now],
+                    )
+                    .map_err(sqlite_failed)?;
+                    let pruned = prune_ended_rows(tx).map_err(sqlite_failed)?;
+                    Ok((require_row(tx, &id)?, true, pruned))
+                },
+            )
+            .await
+            .map_err(store_failed)?
+    }
+
+    pub async fn update_file_warnings(
+        &self,
+        id: &str,
+        warnings: Vec<String>,
+        now: i64,
+    ) -> Result<(), BackendError> {
+        let id = id.to_owned();
+        let encoded = if warnings.is_empty() {
+            None
+        } else {
+            Some(serde_json::to_string(&warnings).map_err(encode_failed)?)
+        };
+        self.store
+            .write(move |tx| {
+                tx.execute(
+                    "UPDATE jobs SET file_warnings_json = ?2, updated_at = ?3 WHERE id = ?1",
+                    params![id, encoded, now],
+                )?;
+                Ok(())
+            })
+            .await
+            .map_err(store_failed)
+    }
+}
+
+const SELECT_JOBS_SUMMARY: &str = "SELECT
+    id, seq, role, app, machine_id, machine_name, origin_env, session_id,
+    project_id, cwd, rel_dir, title, NULL, locks_json, timeout_ms,
+    max_wait_ms, commit_sha, base_commit, state, outcome_json, owner_pid,
+    owner_started_at, process_pid, process_started_at, runner_slot, detached, stop_requested,
+    NULL, transfer_offset, log_offset, log_bytes, NULL,
+    acknowledged, delivered, request_fingerprint, created_at, queued_at,
+    started_at, ended_at, updated_at, NULL,
+    COALESCE(json_array_length(files_json), 0)
+FROM jobs";
+
+fn decode_summary_row(row: &rusqlite::Row<'_>) -> Result<JobRecord, rusqlite::Error> {
+    let mut record = super::decode_row(row)?;
+    let count: i64 = row.get(41)?;
+    record.files_count = u32::try_from(count.max(0)).unwrap_or(u32::MAX);
+    Ok(record)
 }

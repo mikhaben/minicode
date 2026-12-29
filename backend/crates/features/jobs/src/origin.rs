@@ -1,3 +1,4 @@
+mod files;
 mod follow;
 
 use std::fs;
@@ -63,7 +64,7 @@ struct OriginIncludeRef {
 }
 
 enum RemoteLookup {
-    Found(Job),
+    Found(Job, Vec<String>),
     NotFound,
     MachineRemoved,
 }
@@ -269,6 +270,7 @@ impl JobsService {
         let rewritten_argv = match rewrite_arguments(
             &spec.argv,
             &project.checkout_root,
+            Path::new(&params.cwd),
             &prepared_includes,
             home.as_deref(),
             WORKSPACE_PLACEHOLDER,
@@ -434,7 +436,15 @@ impl JobsService {
                         message: error.message,
                     };
                     if self
-                        .finish_origin_ended(&job, &env_id, outcome, Vec::new(), true)
+                        .finish_origin_ended(
+                            &job,
+                            &env_id,
+                            outcome,
+                            Vec::new(),
+                            Vec::new(),
+                            true,
+                            true,
+                        )
                         .await
                         .is_ok()
                     {
@@ -447,7 +457,15 @@ impl JobsService {
                 Err(OriginStepError::Lost(message)) => {
                     let outcome = JobOutcome::Lost { message };
                     if self
-                        .finish_origin_ended(&job, &env_id, outcome, Vec::new(), true)
+                        .finish_origin_ended(
+                            &job,
+                            &env_id,
+                            outcome,
+                            Vec::new(),
+                            Vec::new(),
+                            true,
+                            true,
+                        )
                         .await
                         .is_ok()
                     {
@@ -542,7 +560,7 @@ impl JobsService {
             .await?;
 
         if let JobState::Ended { outcome, .. } = &job.state {
-            self.finalize_origin_post_end(job, env_id, outcome.clone(), false)
+            self.finalize_origin_post_end(job, env_id, outcome.clone(), false, false)
                 .await?;
             return Ok(OriginProgress::Complete);
         }
@@ -554,25 +572,49 @@ impl JobsService {
                     "remote machine was removed before the job finished".to_owned(),
                 ));
             }
-            RemoteLookup::Found(remote_job) if remote_job.status == JobStatus::Ended => {
+            RemoteLookup::Found(remote_job, mut runner_warnings)
+                if remote_job.status == JobStatus::Ended =>
+            {
                 pause_if_armed("jobs.origin.before_result_read").await;
-                if matches!(
-                    self.drain_remote_log_once(env_id, job).await?,
-                    LogDrainResult::Cut
-                ) {
-                    return Err(OriginStepError::Transient(BackendError::new(
-                        ErrorCode::Unavailable,
-                        "remote log stream closed before EOF",
-                    )));
-                }
+                let log_complete = match self.drain_remote_log_once(env_id, job).await? {
+                    LogDrainResult::Eof => true,
+                    LogDrainResult::Gone(why) => {
+                        runner_warnings.push(format!("remote log incomplete: {why}"));
+                        true
+                    }
+                    LogDrainResult::TimedOut => {
+                        runner_warnings.push(
+                            "remote log still arriving; check job log again shortly".to_owned(),
+                        );
+                        false
+                    }
+                    LogDrainResult::Cut => {
+                        return Err(OriginStepError::Transient(BackendError::new(
+                            ErrorCode::Unavailable,
+                            "remote log stream closed before EOF",
+                        )));
+                    }
+                };
                 let outcome = remote_job.outcome.unwrap_or_else(|| JobOutcome::Lost {
                     message: "runner ended job without an outcome".to_owned(),
                 });
-                self.finish_origin_ended(job, env_id, outcome, remote_job.files, false)
-                    .await?;
-                return Ok(OriginProgress::Complete);
+                self.finish_origin_ended(
+                    job,
+                    env_id,
+                    outcome,
+                    remote_job.files,
+                    runner_warnings,
+                    false,
+                    log_complete,
+                )
+                .await?;
+                return Ok(if log_complete {
+                    OriginProgress::Complete
+                } else {
+                    OriginProgress::Continue
+                });
             }
-            RemoteLookup::Found(remote_job) if remote_job.status != JobStatus::Preparing => {
+            RemoteLookup::Found(remote_job, _) if remote_job.status != JobStatus::Preparing => {
                 self.mirror_active_remote(job, &remote_job).await?;
                 self.follow_active_remote(env_id, job, wake, link_rx)
                     .await?;
@@ -592,7 +634,7 @@ impl JobsService {
                     ));
                 }
             }
-            RemoteLookup::Found(_) => {}
+            RemoteLookup::Found(_, _) => {}
         }
 
         self.upload_and_start_on_runner(job, env_id).await?;
@@ -625,7 +667,7 @@ impl JobsService {
                         format!("cannot decode runner jobs.get response: {error}"),
                     )
                 })?;
-                Ok(RemoteLookup::Found(parsed.job))
+                Ok(RemoteLookup::Found(parsed.job, parsed.file_warnings))
             }
             Err(error)
                 if error.code == ErrorCode::NotFound
@@ -757,6 +799,17 @@ impl JobsService {
             source_meta
         };
 
+        for inc in &manifest.includes {
+            if !Path::new(&inc.archive_path).is_file() {
+                return Err(OriginStepError::FatalTransfer(BackendError::new(
+                    ErrorCode::Internal,
+                    format!(
+                        "staged include archive {} is missing on origin",
+                        inc.archive_path
+                    ),
+                )));
+            }
+        }
         let include_metas: Vec<TransferPartMeta> = manifest
             .includes
             .iter()
@@ -835,7 +888,7 @@ impl JobsService {
             let outcome = started.job.outcome.unwrap_or(JobOutcome::Stopped {
                 by: JobStopBy::User,
             });
-            self.finish_origin_ended(job, env_id, outcome, Vec::new(), false)
+            self.finish_origin_ended(job, env_id, outcome, Vec::new(), Vec::new(), false, true)
                 .await?;
             return Ok(());
         }

@@ -1,5 +1,5 @@
-use std::fs::{self, File, OpenOptions};
-use std::io::{Read, Seek, SeekFrom, Write};
+use std::fs::File;
+use std::io::{Read, Seek, SeekFrom};
 use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -11,10 +11,9 @@ use futures::StreamExt;
 use minicode_kernel::error::{BackendError, ErrorCode};
 use minicode_kernel::testing;
 use minicode_protocol::jobs::{
-    Job, JobAckParams, JobFilesGetParams, JobFilesGetResult, JobFilesListParams,
-    JobFilesListResult, JobFollowEvent, JobFollowParams, JobLogChunk, JobLogParams, JobOutcome,
-    JobSourcePutParams, JobSourcePutResult, JobStatus, JobStopParams, JobsAck, JobsFilesGet,
-    JobsFilesList, JobsFollowTopic, JobsLogTopic, JobsSourcePut, JobsStop,
+    Job, JobAckParams, JobFilesListParams, JobFilesListResult, JobFollowEvent, JobFollowParams,
+    JobLogChunk, JobLogParams, JobOutcome, JobSourcePutParams, JobSourcePutResult, JobStatus,
+    JobStopParams, JobsAck, JobsFilesList, JobsFollowTopic, JobsLogTopic, JobsSourcePut, JobsStop,
 };
 use minicode_protocol::{Method, Topic};
 use serde_json::json;
@@ -22,15 +21,22 @@ use tokio::sync::Notify;
 use tokio::time::Instant;
 
 use super::{ORIGIN_LOG_FLUSH_INTERVAL, ORIGIN_POLL_INTERVAL, OriginStepError, RemoteLookup};
-use crate::files::{validate_collected_manifest, validate_relative_path};
 use crate::log::JobLog;
 use crate::policy::UPLOAD_CHUNK_BYTES;
 use crate::ports::JobResultNotice;
 use crate::service::JobsService;
-use crate::snapshot::sha256_file;
 use crate::store::JobRecord;
 
-const DRAIN_LOG_TIMEOUT: Duration = Duration::from_secs(2);
+fn drain_log_timeout() -> Duration {
+    #[cfg(test)]
+    {
+        Duration::from_millis(50)
+    }
+    #[cfg(not(test))]
+    {
+        Duration::from_secs(2)
+    }
+}
 
 pub(super) enum LinkWait {
     Changed,
@@ -41,6 +47,7 @@ pub(super) enum LogDrainResult {
     Eof,
     TimedOut,
     Cut,
+    Gone(String),
 }
 
 impl JobsService {
@@ -82,19 +89,29 @@ impl JobsService {
                     )
                 })?;
                 file.seek(SeekFrom::Start(read_offset)).map_err(|error| {
-                    BackendError::new(ErrorCode::Internal, format!("seek failed: {error}"))
+                    BackendError::new(
+                        ErrorCode::Internal,
+                        format!("seek failed for {}: {error}", read_path.display()),
+                    )
                 })?;
                 let mut buf = vec![0_u8; UPLOAD_CHUNK_BYTES];
                 let n = file.read(&mut buf).map_err(|error| {
-                    BackendError::new(ErrorCode::Internal, format!("read failed: {error}"))
+                    BackendError::new(
+                        ErrorCode::Internal,
+                        format!("read failed for {}: {error}", read_path.display()),
+                    )
                 })?;
                 buf.truncate(n);
                 Ok(buf)
             })
             .await
             .map_err(|error| {
-                BackendError::new(ErrorCode::Internal, format!("read task failed: {error}"))
-            })??;
+                OriginStepError::FatalTransfer(BackendError::new(
+                    ErrorCode::Internal,
+                    format!("read task failed: {error}"),
+                ))
+            })?
+            .map_err(OriginStepError::FatalTransfer)?;
 
             if bytes.is_empty() && offset > 0 {
                 break;
@@ -151,7 +168,7 @@ impl JobsService {
                 None,
                 None,
                 None,
-                Some(remote.log_bytes),
+                None,
                 remote.queued_at,
                 remote.started_at,
                 None,
@@ -250,9 +267,12 @@ impl JobsService {
                 }
                 item = log_stream.next() => match item {
                     Some(value) => {
-                        let Ok(chunk) = serde_json::from_value::<JobLogChunk>(value) else {
-                            continue;
-                        };
+                        let chunk = serde_json::from_value::<JobLogChunk>(value).map_err(|error| {
+                            OriginStepError::Transient(BackendError::new(
+                                ErrorCode::Internal,
+                                format!("cannot decode remote jobs.log chunk: {error}"),
+                            ))
+                        })?;
                         if let Some(log) = &log {
                             if chunk.dropped_before > 0 {
                                 let _ = log.record_remote_dropped(chunk.dropped_before);
@@ -291,35 +311,39 @@ impl JobsService {
                 },
                 item = next_opt_stream(&mut follow_stream), if follow_stream.is_some() => match item {
                     Some(value) => {
-                        if let Ok(event) = serde_json::from_value::<JobFollowEvent>(value) {
-                            match event {
-                                JobFollowEvent::Ended { .. } => break Ok(()),
-                                JobFollowEvent::Admitted => {
-                                    if let Ok(RemoteLookup::Found(remote_job)) =
-                                        self.fetch_remote_job(env_id, &current).await
-                                    {
-                                        if remote_job.status == JobStatus::Ended {
-                                            break Ok(());
-                                        }
-                                        let _ = self.mirror_active_remote(&current, &remote_job).await;
-                                        if let Ok(Some(fresh)) = self.store.get(&job.id).await {
-                                            current = fresh;
-                                        }
+                        let event = serde_json::from_value::<JobFollowEvent>(value).map_err(|error| {
+                            OriginStepError::Transient(BackendError::new(
+                                ErrorCode::Internal,
+                                format!("cannot decode remote jobs.follow event: {error}"),
+                            ))
+                        })?;
+                        match event {
+                            JobFollowEvent::Ended { .. } => break Ok(()),
+                            JobFollowEvent::Admitted => {
+                                if let Ok(RemoteLookup::Found(remote_job, _)) =
+                                    self.fetch_remote_job(env_id, &current).await
+                                {
+                                    if remote_job.status == JobStatus::Ended {
+                                        break Ok(());
+                                    }
+                                    let _ = self.mirror_active_remote(&current, &remote_job).await;
+                                    if let Ok(Some(fresh)) = self.store.get(&job.id).await {
+                                        current = fresh;
                                     }
                                 }
-                                JobFollowEvent::Queued { position, ahead, .. } => {
-                                    let live = self.live.lock().await;
-                                    if let Some(entry) = live.followers.get(&job.id) {
-                                        let _ = entry.tx.send(JobFollowEvent::Queued {
-                                            position,
-                                            ahead,
-                                            idle_machines: Vec::new(),
-                                            wait_reason: None,
-                                        });
-                                    }
-                                }
-                                _ => {}
                             }
+                            JobFollowEvent::Queued { position, ahead, .. } => {
+                                let live = self.live.lock().await;
+                                if let Some(entry) = live.followers.get(&job.id) {
+                                    let _ = entry.tx.send(JobFollowEvent::Queued {
+                                        position,
+                                        ahead,
+                                        idle_machines: Vec::new(),
+                                        wait_reason: None,
+                                    });
+                                }
+                            }
+                            _ => {}
                         }
                     }
                     None => {
@@ -343,7 +367,7 @@ impl JobsService {
                                 "runner no longer has this job".to_owned(),
                             ));
                         }
-                        Ok(RemoteLookup::Found(remote_job)) => {
+                        Ok(RemoteLookup::Found(remote_job, _)) => {
                             if remote_job.status == JobStatus::Ended {
                                 break Ok(());
                             }
@@ -376,11 +400,9 @@ impl JobsService {
         let current = self
             .store
             .get(&job.id)
-            .await
-            .ok()
-            .flatten()
+            .await?
             .unwrap_or_else(|| job.clone());
-        let mut stream = self
+        let mut stream = match self
             .ports
             .remote
             .subscribe(
@@ -393,31 +415,48 @@ impl JobsService {
                     offset: current.log_offset,
                 }),
             )
-            .await?;
-        let log_dir = self.job_log_dir(&job.id);
-        let log = log_dir.and_then(|dir| JobLog::open(dir).ok());
-        if let Some(log) = &log {
-            let _ = log.truncate_to(current.log_bytes);
-        }
+            .await
+        {
+            Ok(stream) => stream,
+            Err(error) if error.code == ErrorCode::NotFound => {
+                return Ok(LogDrainResult::Gone(error.message));
+            }
+            Err(error) => return Err(error),
+        };
+        let log = match self.job_log_dir(&job.id) {
+            Some(dir) => {
+                let opened = JobLog::open(dir)?;
+                opened.truncate_to(current.log_bytes)?;
+                Some(opened)
+            }
+            None => None,
+        };
         let mut latest: Option<(u64, u64)> = None;
         let outcome = loop {
-            let next = tokio::time::timeout(DRAIN_LOG_TIMEOUT, stream.next()).await;
+            let next = tokio::time::timeout(drain_log_timeout(), stream.next()).await;
             let item = match next {
                 Ok(Some(item)) => item,
                 Ok(None) => break LogDrainResult::Cut,
                 Err(_) => break LogDrainResult::TimedOut,
             };
-            let Ok(chunk) = serde_json::from_value::<JobLogChunk>(item) else {
-                continue;
-            };
+            let chunk = serde_json::from_value::<JobLogChunk>(item).map_err(|error| {
+                BackendError::new(
+                    ErrorCode::Internal,
+                    format!("cannot decode remote jobs.log chunk: {error}"),
+                )
+            })?;
             if let Some(log) = &log {
                 if chunk.dropped_before > 0 {
-                    let _ = log.record_remote_dropped(chunk.dropped_before);
+                    log.record_remote_dropped(chunk.dropped_before)?;
                 }
-                if let Ok(bytes) = BASE64.decode(&chunk.data_base64)
-                    && !bytes.is_empty()
-                    && let Ok(total) = log.append(&bytes)
-                {
+                let bytes = BASE64.decode(&chunk.data_base64).map_err(|error| {
+                    BackendError::new(
+                        ErrorCode::Internal,
+                        format!("invalid base64 in remote jobs.log chunk: {error}"),
+                    )
+                })?;
+                if !bytes.is_empty() {
+                    let total = log.append(&bytes)?;
                     let next_offset = chunk.offset + bytes.len() as u64;
                     latest = Some((next_offset, total));
                     let live = self.live.lock().await;
@@ -432,21 +471,26 @@ impl JobsService {
         };
         if let Some((offset, total)) = latest {
             let now = self.clock.now_ms();
-            let _ = self
-                .store
+            self.store
                 .update_log_progress(&job.id, offset, total, now)
-                .await;
+                .await?;
         }
         Ok(outcome)
     }
 
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "ending an origin job carries files, runner warnings, and log completion state"
+    )]
     pub(super) async fn finish_origin_ended(
         &self,
         job: &JobRecord,
         env_id: &str,
         outcome: JobOutcome,
         mut files: Vec<minicode_protocol::jobs::JobFileEntry>,
+        extra_warnings: Vec<String>,
         skip_remote_calls: bool,
+        log_complete: bool,
     ) -> Result<(), BackendError> {
         if !skip_remote_calls && files.is_empty() {
             match self
@@ -464,21 +508,29 @@ impl JobsService {
                 .await
             {
                 Ok(val) => {
-                    if let Ok(listed) = serde_json::from_value::<JobFilesListResult>(val) {
-                        files = listed.files;
-                    }
+                    let listed: JobFilesListResult =
+                        serde_json::from_value(val).map_err(|error| {
+                            BackendError::new(
+                                ErrorCode::Internal,
+                                format!("cannot decode jobs.files.list: {error}"),
+                            )
+                        })?;
+                    files = listed.files;
                 }
                 Err(error) if is_link_failure(&error) => return Err(error),
                 Err(_) => {}
             }
         }
         let keep_remote = job.command.as_ref().is_some_and(|spec| spec.keep_remote);
-        let (arrived_files, file_warnings) =
+        let (arrived_files, download_warnings) =
             if !skip_remote_calls && !keep_remote && !files.is_empty() {
                 self.download_collected_files(env_id, job, &files).await?
             } else {
                 (files, Vec::new())
             };
+        let mut combined_warnings = extra_warnings;
+        combined_warnings.extend(download_warnings);
+        let file_warnings = crate::policy::cap_file_warnings(&combined_warnings);
         if !file_warnings.is_empty() {
             self.write_file_warnings(&job.id, &file_warnings).await;
         }
@@ -512,290 +564,16 @@ impl JobsService {
                     live.followers.remove(&job.id);
                 }
             }
-            if let Some(tx) = live.log_notifiers.remove(&job.id) {
-                let _ = tx.send(u64::MAX);
+            if log_complete || skip_remote_calls {
+                if let Some(tx) = live.log_notifiers.remove(&job.id) {
+                    let _ = tx.send(u64::MAX);
+                }
             }
         }
         self.publish_active().await?;
 
-        self.finalize_origin_post_end(&updated, env_id, outcome, skip_remote_calls)
+        self.finalize_origin_post_end(&updated, env_id, outcome, skip_remote_calls, log_complete)
             .await?;
-        Ok(())
-    }
-
-    pub(crate) fn read_file_warnings(&self, job_id: &str) -> Vec<String> {
-        let Some(log_dir) = self.job_log_dir(job_id) else {
-            return Vec::new();
-        };
-        let path = log_dir.join("missing-files.json");
-        fs::read_to_string(path)
-            .ok()
-            .and_then(|raw| serde_json::from_str::<Vec<String>>(&raw).ok())
-            .map(|list| crate::policy::cap_file_warnings(&list))
-            .unwrap_or_default()
-    }
-
-    pub(crate) fn file_warnings_for(&self, job: &JobRecord) -> Vec<String> {
-        if !job.file_warnings.is_empty() {
-            return crate::policy::cap_file_warnings(&job.file_warnings);
-        }
-        self.read_file_warnings(&job.id)
-    }
-
-    async fn write_file_warnings(&self, job_id: &str, warnings: &[String]) {
-        let Some(log_dir) = self.job_log_dir(job_id) else {
-            return;
-        };
-        let encoded = match serde_json::to_string(warnings) {
-            Ok(encoded) => encoded,
-            Err(_) => return,
-        };
-        let _ = tokio::task::spawn_blocking(move || {
-            let _ = fs::create_dir_all(&log_dir);
-            let _ = fs::write(log_dir.join("missing-files.json"), encoded);
-        })
-        .await;
-    }
-
-    async fn download_collected_files(
-        &self,
-        env_id: &str,
-        job: &JobRecord,
-        files: &[minicode_protocol::jobs::JobFileEntry],
-    ) -> Result<(Vec<minicode_protocol::jobs::JobFileEntry>, Vec<String>), BackendError> {
-        let mut warnings = Vec::new();
-        let mut overflow = 0_usize;
-        if let Err(error) = validate_collected_manifest(files) {
-            push_file_warning(
-                &mut warnings,
-                &mut overflow,
-                format!("collected files refused: {}", error.message),
-            );
-            for entry in files {
-                push_file_warning(
-                    &mut warnings,
-                    &mut overflow,
-                    format!("{}: skipped ({})", entry.path, error.message),
-                );
-            }
-            return Ok((Vec::new(), finish_file_warnings(warnings, overflow)));
-        }
-        let Some(rt) = &self.runtime else {
-            return Ok((files.to_vec(), Vec::new()));
-        };
-        let files_dir = rt.workspaces.files_dir(&job.id);
-        let tmp_dir = rt.workspaces.tmp_dir(&job.id);
-        let f_dir = files_dir.clone();
-        let t_dir = tmp_dir.clone();
-        let setup = tokio::task::spawn_blocking(move || -> Result<(), BackendError> {
-            fs::create_dir_all(&f_dir).map_err(|error| {
-                BackendError::new(
-                    ErrorCode::Internal,
-                    format!("cannot create files directory: {error}"),
-                )
-            })?;
-            fs::create_dir_all(&t_dir).map_err(|error| {
-                BackendError::new(
-                    ErrorCode::Internal,
-                    format!("cannot create tmp directory: {error}"),
-                )
-            })
-        })
-        .await
-        .map_err(|error| {
-            BackendError::new(
-                ErrorCode::Internal,
-                format!("dir setup task failed: {error}"),
-            )
-        });
-        if let Err(error) | Ok(Err(error)) = setup {
-            for entry in files {
-                push_file_warning(
-                    &mut warnings,
-                    &mut overflow,
-                    format!("{}: {}", entry.path, error.message),
-                );
-            }
-            return Ok((Vec::new(), finish_file_warnings(warnings, overflow)));
-        }
-
-        let mut downloaded_total: u64 = 0;
-        let mut arrived = Vec::new();
-        for (idx, entry) in files.iter().enumerate() {
-            match self
-                .download_one_collected_file(
-                    env_id,
-                    job,
-                    entry,
-                    idx,
-                    &files_dir,
-                    &tmp_dir,
-                    &mut downloaded_total,
-                )
-                .await
-            {
-                Ok(()) => arrived.push(entry.clone()),
-                Err(DownloadFileError::Link(error)) => return Err(error),
-                Err(DownloadFileError::LocalDisk(message)) => {
-                    push_file_warning(
-                        &mut warnings,
-                        &mut overflow,
-                        format!("{}: {message}", entry.path),
-                    );
-                    for remaining in &files[idx + 1..] {
-                        push_file_warning(
-                            &mut warnings,
-                            &mut overflow,
-                            format!("{}: skipped ({message})", remaining.path),
-                        );
-                    }
-                    break;
-                }
-                Err(DownloadFileError::File(message)) => {
-                    push_file_warning(
-                        &mut warnings,
-                        &mut overflow,
-                        format!("{}: {message}", entry.path),
-                    );
-                }
-            }
-        }
-        let _ = tokio::task::spawn_blocking(move || fs::remove_dir_all(tmp_dir)).await;
-        Ok((arrived, finish_file_warnings(warnings, overflow)))
-    }
-
-    #[allow(
-        clippy::too_many_arguments,
-        reason = "per-file download tracks destination directories and shared byte cap"
-    )]
-    async fn download_one_collected_file(
-        &self,
-        env_id: &str,
-        job: &JobRecord,
-        entry: &minicode_protocol::jobs::JobFileEntry,
-        idx: usize,
-        files_dir: &Path,
-        tmp_dir: &Path,
-        downloaded_total: &mut u64,
-    ) -> Result<(), DownloadFileError> {
-        let rel = validate_relative_path(&entry.path)
-            .map_err(|error| DownloadFileError::File(error.message))?;
-        let target = files_dir.join(&rel);
-        let target_check = target.clone();
-        let expected_hash = entry.sha256.clone();
-        let already_present = tokio::task::spawn_blocking(move || {
-            target_check.is_file()
-                && sha256_file(&target_check).ok().as_deref() == Some(expected_hash.as_str())
-        })
-        .await
-        .unwrap_or(false);
-        if already_present {
-            *downloaded_total = downloaded_total.saturating_add(entry.size);
-            return Ok(());
-        }
-        let tmp = tmp_dir.join(format!("file-{idx}.part"));
-        let mut offset = 0_u64;
-        loop {
-            let val = self
-                .ports
-                .remote
-                .call(
-                    env_id,
-                    job.app,
-                    JobsFilesGet::NAME,
-                    json!(JobFilesGetParams {
-                        app: Some(job.app),
-                        job_id: job.id.clone(),
-                        path: entry.path.clone(),
-                        offset,
-                        max_bytes: None,
-                    }),
-                )
-                .await
-                .map_err(|error| {
-                    if is_link_failure(&error) {
-                        DownloadFileError::Link(error)
-                    } else {
-                        DownloadFileError::File(error.message)
-                    }
-                })?;
-            let chunk: JobFilesGetResult = serde_json::from_value(val).map_err(|error| {
-                DownloadFileError::File(format!("cannot decode jobs.files.get: {error}"))
-            })?;
-            let bytes = BASE64.decode(&chunk.bytes_base64).map_err(|error| {
-                DownloadFileError::File(format!("invalid base64 in jobs.files.get: {error}"))
-            })?;
-            let bytes_len = bytes.len() as u64;
-            *downloaded_total = downloaded_total.saturating_add(bytes_len);
-            if *downloaded_total > crate::policy::JOB_FILES_BYTES {
-                let rm_tmp = tmp.clone();
-                let _ = tokio::task::spawn_blocking(move || fs::remove_file(rm_tmp)).await;
-                return Err(DownloadFileError::File(format!(
-                    "collected files exceed size limit: job_files_bytes={}, asked for {}",
-                    crate::policy::JOB_FILES_BYTES,
-                    *downloaded_total
-                )));
-            }
-            if !bytes.is_empty() {
-                let write_tmp = tmp.clone();
-                let write_off = offset;
-                tokio::task::spawn_blocking(move || -> Result<(), String> {
-                    let mut file = OpenOptions::new()
-                        .create(true)
-                        .write(true)
-                        .truncate(write_off == 0)
-                        .open(&write_tmp)
-                        .map_err(|error| format!("cannot create temp file: {error}"))?;
-                    file.seek(SeekFrom::Start(write_off))
-                        .map_err(|error| format!("seek failed: {error}"))?;
-                    file.write_all(&bytes)
-                        .map_err(|error| format!("cannot write collected file: {error}"))
-                })
-                .await
-                .map_err(|error| {
-                    DownloadFileError::LocalDisk(format!("write task failed: {error}"))
-                })?
-                .map_err(DownloadFileError::LocalDisk)?;
-                offset += bytes_len;
-            } else if offset == 0 {
-                let touch_tmp = tmp.clone();
-                tokio::task::spawn_blocking(move || {
-                    fs::write(&touch_tmp, [])
-                        .map_err(|error| format!("cannot create empty collected file: {error}"))
-                })
-                .await
-                .map_err(|error| {
-                    DownloadFileError::LocalDisk(format!("write task failed: {error}"))
-                })?
-                .map_err(DownloadFileError::LocalDisk)?;
-            }
-            if chunk.eof || bytes_len == 0 {
-                break;
-            }
-        }
-        let verify_tmp = tmp.clone();
-        let move_target = target.clone();
-        let expected = entry.sha256.clone();
-        let entry_path = entry.path.clone();
-        tokio::task::spawn_blocking(move || -> Result<(), DownloadFileError> {
-            let actual = sha256_file(&verify_tmp)
-                .map_err(|error| DownloadFileError::LocalDisk(error.message))?;
-            if actual != expected {
-                let _ = fs::remove_file(&verify_tmp);
-                return Err(DownloadFileError::File(format!(
-                    "digest mismatch: expected {expected}, got {actual} for {entry_path}"
-                )));
-            }
-            if let Some(parent) = move_target.parent() {
-                fs::create_dir_all(parent).map_err(|error| {
-                    DownloadFileError::LocalDisk(format!("cannot create parent dir: {error}"))
-                })?;
-            }
-            fs::rename(&verify_tmp, &move_target)
-                .map_err(|error| DownloadFileError::LocalDisk(format!("rename failed: {error}")))
-        })
-        .await
-        .map_err(|error| DownloadFileError::LocalDisk(format!("verify task failed: {error}")))??;
         Ok(())
     }
 
@@ -805,6 +583,7 @@ impl JobsService {
         env_id: &str,
         outcome: JobOutcome,
         skip_remote_ack: bool,
+        log_already_complete: bool,
     ) -> Result<(), BackendError> {
         let now = self.clock.now_ms();
         if !job.delivered {
@@ -839,6 +618,36 @@ impl JobsService {
             self.remove_pruned_artifacts(&pruned);
         }
         if !job.acknowledged {
+            if !skip_remote_ack && !log_already_complete {
+                match self.drain_remote_log_once(env_id, job).await? {
+                    LogDrainResult::Eof => {
+                        let mut live = self.live.lock().await;
+                        if let Some(tx) = live.log_notifiers.remove(&job.id) {
+                            let _ = tx.send(u64::MAX);
+                        }
+                    }
+                    LogDrainResult::Gone(why) => {
+                        let mut warnings = self.file_warnings_for(job);
+                        warnings.push(format!("remote log incomplete: {why}"));
+                        let capped = crate::policy::cap_file_warnings(&warnings);
+                        let _ = self
+                            .store
+                            .update_file_warnings(&job.id, capped.clone(), now)
+                            .await;
+                        self.write_file_warnings(&job.id, &capped).await;
+                        let mut live = self.live.lock().await;
+                        if let Some(tx) = live.log_notifiers.remove(&job.id) {
+                            let _ = tx.send(u64::MAX);
+                        }
+                    }
+                    LogDrainResult::TimedOut | LogDrainResult::Cut => {
+                        return Err(BackendError::new(
+                            ErrorCode::Unavailable,
+                            "remote log has not reached EOF yet",
+                        ));
+                    }
+                }
+            }
             pause_if_armed("jobs.origin.before_ack").await;
             if !skip_remote_ack {
                 if testing::fault("jobs.origin.fail_ack_once") {
@@ -877,28 +686,7 @@ impl JobsService {
     }
 }
 
-enum DownloadFileError {
-    Link(BackendError),
-    LocalDisk(String),
-    File(String),
-}
-
-fn push_file_warning(warnings: &mut Vec<String>, overflow: &mut usize, message: String) {
-    if warnings.len() < crate::policy::MAX_REPORTED_FILE_WARNINGS {
-        warnings.push(message);
-    } else {
-        *overflow += 1;
-    }
-}
-
-fn finish_file_warnings(mut warnings: Vec<String>, overflow: usize) -> Vec<String> {
-    if overflow > 0 {
-        warnings.push(format!("and {overflow} more"));
-    }
-    warnings
-}
-
-fn is_link_failure(error: &BackendError) -> bool {
+pub(super) fn is_link_failure(error: &BackendError) -> bool {
     matches!(error.code, ErrorCode::Unavailable | ErrorCode::Timeout)
         || error.reason.as_deref() == Some("environment_offline")
 }
@@ -956,5 +744,250 @@ async fn next_opt_stream(
     match stream {
         Some(s) => s.next().await,
         None => std::future::pending().await,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    use futures::FutureExt;
+    use futures::future::BoxFuture;
+    use minicode_kernel::Clock;
+    use minicode_platform::store::{ModuleSchema, Store};
+    use minicode_protocol::AppId;
+    use minicode_protocol::jobs::{JobOutcome, JobRole, JobStatus};
+    use minicode_runtime::WorkFence;
+    use minicode_runtime::settings::{KnownIds, SettingsService};
+    use serde_json::{Value, json};
+    use tokio_util::sync::CancellationToken;
+
+    use super::*;
+    use crate::ports::{
+        JobResultNotice, RemoteLinks, RemoteMachineRef, RemoteTopicStream, ResultDelivery,
+    };
+    use crate::service::{JobsDeps, JobsPorts};
+    use crate::store::{JobState, JobStore, NewJob};
+
+    struct ScriptedLogRemote {
+        ack_calls: Arc<AtomicUsize>,
+        log_mode: Arc<AtomicUsize>,
+    }
+
+    impl RemoteLinks for ScriptedLogRemote {
+        fn local_environment_id(&self) -> String {
+            "env-origin".to_owned()
+        }
+
+        fn idle_machines(&self, _: &[String]) -> Vec<String> {
+            Vec::new()
+        }
+
+        fn resolve_machine<'a>(
+            &'a self,
+            _: &'a str,
+        ) -> BoxFuture<'a, Result<RemoteMachineRef, BackendError>> {
+            async { Err(BackendError::new(ErrorCode::NotFound, "unused")) }.boxed()
+        }
+
+        fn call<'a>(
+            &'a self,
+            _: &'a str,
+            _: AppId,
+            method: &'a str,
+            _: Value,
+        ) -> BoxFuture<'a, Result<Value, BackendError>> {
+            let ack_calls = Arc::clone(&self.ack_calls);
+            let method = method.to_owned();
+            async move {
+                if method == JobsAck::NAME {
+                    ack_calls.fetch_add(1, Ordering::SeqCst);
+                    return Ok(json!({ "ok": true }));
+                }
+                Ok(json!({ "files": [] }))
+            }
+            .boxed()
+        }
+
+        fn subscribe<'a>(
+            &'a self,
+            _: &'a str,
+            _: AppId,
+            _: &'a str,
+            _: Value,
+        ) -> BoxFuture<'a, Result<RemoteTopicStream, BackendError>> {
+            let mode = self.log_mode.load(Ordering::SeqCst);
+            async move {
+                if mode == 0 {
+                    let s = futures::stream::once(async {
+                        json!({
+                            "offset": 0,
+                            "droppedBefore": 0,
+                            "dataBase64": BASE64.encode(b"part1\n"),
+                            "eof": false,
+                            "totalBytes": 6
+                        })
+                    })
+                    .chain(futures::stream::pending());
+                    Ok(Box::pin(s) as RemoteTopicStream)
+                } else {
+                    Err(BackendError::new(ErrorCode::NotFound, "runner log removed"))
+                }
+            }
+            .boxed()
+        }
+    }
+
+    struct CaptureDelivery(Arc<std::sync::Mutex<Vec<Vec<String>>>>);
+
+    impl ResultDelivery for CaptureDelivery {
+        fn job_ended<'a>(
+            &'a self,
+            notice: JobResultNotice<'a>,
+        ) -> BoxFuture<'a, Result<(), BackendError>> {
+            let warnings = notice.missing_files.to_vec();
+            let store = Arc::clone(&self.0);
+            async move {
+                store.lock().unwrap().push(warnings);
+                Ok(())
+            }
+            .boxed()
+        }
+    }
+
+    #[tokio::test]
+    async fn incomplete_log_delivers_outcome_without_acking_until_gone_or_eof() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = dir.path().join("jobs.db");
+        let schemas = [
+            ModuleSchema {
+                id: "backend",
+                schema: minicode_runtime::backend::SCHEMA,
+                migrations: &[],
+            },
+            ModuleSchema {
+                id: "settings",
+                schema: minicode_runtime::settings::SCHEMA,
+                migrations: &[],
+            },
+            ModuleSchema {
+                id: "jobs",
+                schema: include_str!("../schema.sql"),
+                migrations: &[],
+            },
+        ];
+        let store = Store::open(&db, &schemas).unwrap();
+        let clock = Clock::system();
+        let settings = SettingsService::new(store.clone(), clock.clone(), KnownIds::default());
+        let fence = WorkFence::open(store.clone()).await.unwrap();
+        let ack_calls = Arc::new(AtomicUsize::new(0));
+        let log_mode = Arc::new(AtomicUsize::new(0));
+        let delivered = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let mut ports = JobsPorts::default();
+        ports.remote = Arc::new(ScriptedLogRemote {
+            ack_calls: Arc::clone(&ack_calls),
+            log_mode: Arc::clone(&log_mode),
+        });
+        ports.delivery = Arc::new(CaptureDelivery(Arc::clone(&delivered)));
+        let service = JobsService::new(JobsDeps {
+            store: JobStore::new(store),
+            settings,
+            fence,
+            clock,
+            ports,
+            runtime: None,
+            stop: CancellationToken::new(),
+        });
+        let now = service.clock.now_ms();
+        let _ = service
+            .store
+            .insert_or_match(NewJob {
+                id: "h11-job".to_owned(),
+                role: JobRole::Origin,
+                app: AppId::MINICODE,
+                machine_id: Some("env-runner".to_owned()),
+                machine_name: Some("box".to_owned()),
+                origin_env: Some("env-origin".to_owned()),
+                session_id: Some("sess-1".to_owned()),
+                project_id: Some("proj-1".to_owned()),
+                cwd: "/tmp/repo".to_owned(),
+                rel_dir: None,
+                title: "h11 test".to_owned(),
+                command: None,
+                locks: vec![],
+                timeout_ms: None,
+                max_wait_ms: None,
+                commit_sha: Some("abc123".to_owned()),
+                base_commit: None,
+                initial_state: JobState::Running {
+                    queued_at: now,
+                    started_at: now,
+                    process: None,
+                },
+                owner: None,
+                transfer_manifest: None,
+                detached: true,
+                acknowledged: false,
+                delivered: false,
+                request_fingerprint: "fp-h11".to_owned(),
+                created_at: now,
+            })
+            .await
+            .unwrap();
+        let job = service.store.get("h11-job").await.unwrap().unwrap();
+        assert!(matches!(
+            service
+                .drain_remote_log_once("env-runner", &job)
+                .await
+                .unwrap(),
+            LogDrainResult::TimedOut
+        ));
+
+        let res = service
+            .finish_origin_ended(
+                &job,
+                "env-runner",
+                JobOutcome::Exited { code: 0 },
+                Vec::new(),
+                vec!["remote log still arriving; check job log again shortly".to_owned()],
+                false,
+                false,
+            )
+            .await;
+        assert!(
+            res.is_err(),
+            "post-end ack must not succeed while log drain timed out before EOF"
+        );
+        assert_eq!(ack_calls.load(Ordering::SeqCst), 0);
+        let stored = service.store.get("h11-job").await.unwrap().unwrap();
+        assert_eq!(stored.state.status(), JobStatus::Ended);
+        assert!(stored.delivered, "command outcome must not be delayed");
+        assert!(!stored.acknowledged, "runner must not be acknowledged yet");
+        assert!(
+            delivered.lock().unwrap()[0]
+                .iter()
+                .any(|w| w.contains("still arriving"))
+        );
+
+        log_mode.store(1, Ordering::SeqCst);
+        service
+            .finalize_origin_post_end(
+                &stored,
+                "env-runner",
+                JobOutcome::Exited { code: 0 },
+                false,
+                false,
+            )
+            .await
+            .unwrap();
+        assert_eq!(ack_calls.load(Ordering::SeqCst), 1);
+        let after = service.store.get("h11-job").await.unwrap().unwrap();
+        assert!(after.acknowledged);
+        assert!(
+            after
+                .file_warnings
+                .iter()
+                .any(|w| w.contains("remote log incomplete"))
+        );
     }
 }

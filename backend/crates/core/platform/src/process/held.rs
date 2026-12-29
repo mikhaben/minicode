@@ -112,6 +112,15 @@ impl ChildTree {
         self.tree.signal_all(sig);
     }
 
+    pub fn refresh(&mut self) {
+        self.tree.track();
+    }
+
+    pub fn is_empty(&mut self) -> bool {
+        self.tree.track();
+        self.tree.is_empty()
+    }
+
     pub fn kill(&mut self) {
         self.tree.kill_each(None);
     }

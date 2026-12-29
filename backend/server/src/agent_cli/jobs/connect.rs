@@ -214,10 +214,13 @@ pub(super) async fn follow_while_running(
         };
         let sub_res = tokio::select! {
             () = cancel.cancelled() => return client,
-            res = conn.subscribe::<JobsFollowTopic>(JobFollowParams {
-                app: None,
-                job_id: job_id.clone(),
-            }) => res,
+            res = conn.subscribe::<JobsFollowTopic>(
+                JobFollowParams {
+                    app: None,
+                    job_id: job_id.clone(),
+                },
+                None,
+            ) => res,
         };
         let mut sub = match sub_res {
             Ok(sub) => {
@@ -238,15 +241,19 @@ pub(super) async fn follow_while_running(
             tokio::select! {
                 () = cancel.cancelled() => return client,
                 step = sub.next() => match step {
-                    Step::Snapshot { data: JobFollowEvent::Stop { by, grace_ms }, .. }
-                    | Step::Event { data: JobFollowEvent::Stop { by, grace_ms }, .. } => {
+                    Some(Ok(
+                        Step::Snapshot { data: JobFollowEvent::Stop { by, grace_ms }, .. }
+                        | Step::Event { data: JobFollowEvent::Stop { by, grace_ms }, .. }
+                    )) => {
                         let _ = stop_tx.send((by, grace_ms));
                     }
-                    Step::Snapshot { data: JobFollowEvent::Ended { .. }, .. }
-                    | Step::Event { data: JobFollowEvent::Ended { .. }, .. } => {
+                    Some(Ok(
+                        Step::Snapshot { data: JobFollowEvent::Ended { .. }, .. }
+                        | Step::Event { data: JobFollowEvent::Ended { .. }, .. }
+                    )) => {
                         return client;
                     }
-                    Step::End { .. } => {
+                    Some(Ok(Step::End { .. })) | Some(Err(_)) | None => {
                         client = None;
                         break;
                     }
@@ -276,10 +283,13 @@ pub(super) async fn wait_for_admission(
     let mut last_idle: Vec<String> = Vec::new();
     loop {
         let mut sub = match client
-            .subscribe::<JobsFollowTopic>(JobFollowParams {
-                app: None,
-                job_id: job_id.to_owned(),
-            })
+            .subscribe::<JobsFollowTopic>(
+                JobFollowParams {
+                    app: None,
+                    job_id: job_id.to_owned(),
+                },
+                None,
+            )
             .await
         {
             Ok(sub) => sub,
@@ -302,7 +312,7 @@ pub(super) async fn wait_for_admission(
                 tokio::time::Instant::now() + NOTICE_REPEAT.saturating_sub(last_notice.elapsed());
             tokio::select! {
                 step = sub.next() => match step {
-                    Step::Snapshot { data, .. } | Step::Event { data, .. } => match data {
+                    Some(Ok(Step::Snapshot { data, .. } | Step::Event { data, .. })) => match data {
                         JobFollowEvent::Queued { position, ahead, idle_machines, .. } => {
                             last_ahead = ahead;
                             last_idle = idle_machines.clone();
@@ -326,7 +336,7 @@ pub(super) async fn wait_for_admission(
                         }
                         JobFollowEvent::Unknown => {}
                     },
-                    Step::End { .. } => {
+                    Some(Ok(Step::End { .. })) | Some(Err(_)) | None => {
                         *client = connect_until(
                             target,
                             deadline,
@@ -338,7 +348,7 @@ pub(super) async fn wait_for_admission(
                         .await?;
                         break;
                     }
-                    Step::Bytes { .. } | Step::Replay { .. } => {}
+                    Some(Ok(Step::Bytes { .. } | Step::Replay { .. })) => {}
                 },
                 _ = tokio::time::sleep_until(repeat_at) => {
                     last_notice = Instant::now();
@@ -435,16 +445,19 @@ pub(super) async fn report_finished(
     }
 }
 
-pub(super) async fn withdraw_job(client: &Client, job_id: &str, by: Option<JobStopBy>) {
-    let _ = tokio::time::timeout(
-        Duration::from_secs(2),
-        client.call::<JobsStop>(JobStopParams {
-            app: None,
-            job_id: job_id.to_owned(),
-            by,
-        }),
+pub(super) async fn withdraw_job(client: &Client, job_id: &str, by: Option<JobStopBy>) -> bool {
+    matches!(
+        tokio::time::timeout(
+            Duration::from_secs(2),
+            client.call::<JobsStop>(JobStopParams {
+                app: None,
+                job_id: job_id.to_owned(),
+                by,
+            }),
+        )
+        .await,
+        Ok(Ok(_))
     )
-    .await;
 }
 
 fn ended_before_start(outcome: JobOutcome) -> u8 {

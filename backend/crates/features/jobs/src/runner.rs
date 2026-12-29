@@ -268,7 +268,7 @@ impl JobsService {
                 }
             }
             let fresh = self.store.get(&params.job_id).await?.unwrap_or(existing);
-            let all = self.store.list_all().await?;
+            let all = self.store.list_summaries().await?;
             let pos = queue_position_of(&all, &fresh.id);
             return Ok(JobStartResult {
                 job: fresh.to_wire(pos),
@@ -400,7 +400,7 @@ impl JobsService {
                         .upload_reservations
                         .remove(&params.job_id);
                 }
-                let all = self.store.list_all().await?;
+                let all = self.store.list_summaries().await?;
                 let pos = queue_position_of(&all, &row.id);
                 return Ok(JobStartResult {
                     job: row.to_wire(pos),
@@ -469,7 +469,7 @@ impl JobsService {
         }
 
         let current = self.store.get(&record.id).await?.unwrap_or(record);
-        let all = self.store.list_all().await?;
+        let all = self.store.list_summaries().await?;
         let pos = queue_position_of(&all, &current.id);
         Ok(JobStartResult {
             job: current.to_wire(pos),
@@ -758,7 +758,7 @@ impl JobsService {
                 Err(error) => {
                     drop(lease);
                     let _ = self
-                        .finish_job(
+                        .finish_job_if_waiting(
                             &params.job_id,
                             JobOutcome::NotStarted {
                                 message: error.message.clone(),
@@ -782,7 +782,7 @@ impl JobsService {
                 Err(error) => {
                     drop(lease);
                     let _ = self
-                        .finish_job(
+                        .finish_job_if_waiting(
                             &params.job_id,
                             JobOutcome::NotStarted {
                                 message: error.message.clone(),
@@ -803,7 +803,7 @@ impl JobsService {
                 "remote job has neither bundle nor commit",
             );
             let _ = self
-                .finish_job(
+                .finish_job_if_waiting(
                     &params.job_id,
                     JobOutcome::NotStarted {
                         message: error.message.clone(),

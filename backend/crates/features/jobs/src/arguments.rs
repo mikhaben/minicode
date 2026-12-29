@@ -169,7 +169,7 @@ pub fn prepare_includes(
             .and_then(|n| n.to_str())
             .filter(|n| !n.is_empty() && !n.contains('/') && *n != "." && *n != "..")
             .unwrap_or("item");
-        let name = format!("inc-{index}-{file_name}");
+        let name = format!("inc-{index}");
         let archive_path = staging_dir.join(format!("{name}.tar"));
         let mut archive_file = File::create(&archive_path).map_err(io_failed)?;
         let mut tar_builder = tar::Builder::new(&mut archive_file);
@@ -344,12 +344,14 @@ fn expand_tilde(raw: &str, home_dir: Option<&Path>) -> PathBuf {
 pub fn rewrite_arguments(
     argv: &[String],
     checkout_root: &Path,
+    caller_cwd: &Path,
     includes: &[PreparedInclude],
     home_dir: Option<&Path>,
     workspace_placeholder: &str,
 ) -> Result<Vec<String>, BackendError> {
     let canon_checkout =
         fs::canonicalize(checkout_root).unwrap_or_else(|_| checkout_root.to_path_buf());
+    let canon_cwd = fs::canonicalize(caller_cwd).unwrap_or_else(|_| caller_cwd.to_path_buf());
     let mut out = Vec::with_capacity(argv.len());
     let mut refused = Vec::new();
     let mut prev_was_dash_c = false;
@@ -361,6 +363,7 @@ pub fn rewrite_arguments(
                 arg,
                 checkout_root,
                 &canon_checkout,
+                &canon_cwd,
                 includes,
                 workspace_placeholder,
                 &mut refused,
@@ -374,10 +377,20 @@ pub fn rewrite_arguments(
             continue;
         }
         if let Some((flag, value)) = split_long_flag(arg) {
+            if !value.starts_with('/')
+                && !value.starts_with("~/")
+                && !value.starts_with('-')
+                && let Some(mapped) =
+                    map_include_path(&canon_cwd.join(value), includes, workspace_placeholder)
+            {
+                out.push(format!("{flag}={mapped}"));
+                continue;
+            }
             let rewritten_val = rewrite_inline_text(
                 value,
                 checkout_root,
                 &canon_checkout,
+                &canon_cwd,
                 includes,
                 workspace_placeholder,
                 &mut refused,
@@ -386,10 +399,20 @@ pub fn rewrite_arguments(
             continue;
         }
         if let Some((name, value)) = split_env_assignment(arg) {
+            if !value.starts_with('/')
+                && !value.starts_with("~/")
+                && !value.starts_with('-')
+                && let Some(mapped) =
+                    map_include_path(&canon_cwd.join(value), includes, workspace_placeholder)
+            {
+                out.push(format!("{name}={mapped}"));
+                continue;
+            }
             let rewritten_val = rewrite_inline_text(
                 value,
                 checkout_root,
                 &canon_checkout,
+                &canon_cwd,
                 includes,
                 workspace_placeholder,
                 &mut refused,
@@ -412,6 +435,14 @@ pub fn rewrite_arguments(
             } else {
                 refused.push(arg.clone());
             }
+            continue;
+        }
+        if !arg.starts_with('-')
+            && !includes.is_empty()
+            && let Some(mapped) =
+                map_include_path(&canon_cwd.join(arg), includes, workspace_placeholder)
+        {
+            out.push(mapped);
             continue;
         }
         out.push(arg.clone());
@@ -461,10 +492,8 @@ fn is_allowed_system_path(path: &str) -> bool {
     })
 }
 
-fn map_known_path(
+fn map_include_path(
     candidate: &Path,
-    checkout_root: &Path,
-    canon_checkout: &Path,
     includes: &[PreparedInclude],
     workspace_placeholder: &str,
 ) -> Option<String> {
@@ -482,6 +511,20 @@ fn map_known_path(
             });
         }
     }
+    None
+}
+
+fn map_known_path(
+    candidate: &Path,
+    checkout_root: &Path,
+    canon_checkout: &Path,
+    includes: &[PreparedInclude],
+    workspace_placeholder: &str,
+) -> Option<String> {
+    if let Some(mapped) = map_include_path(candidate, includes, workspace_placeholder) {
+        return Some(mapped);
+    }
+    let resolved = fs::canonicalize(candidate).unwrap_or_else(|_| normalize_lexical(candidate));
     for root in [canon_checkout, checkout_root] {
         if let Ok(rel) = resolved.strip_prefix(root) {
             return Some(if rel.as_os_str().is_empty() {
@@ -505,16 +548,24 @@ fn rewrite_inline_text(
     text: &str,
     checkout_root: &Path,
     canon_checkout: &Path,
+    canon_cwd: &Path,
     includes: &[PreparedInclude],
     workspace_placeholder: &str,
     refused: &mut Vec<String>,
 ) -> String {
     let mut result = text.to_owned();
     for inc in includes {
+        let target = format!("{workspace_placeholder}/{}", inc.remote_rel);
         let inc_str = inc.local_path.to_string_lossy();
         if !inc_str.is_empty() {
-            let target = format!("{workspace_placeholder}/{}", inc.remote_rel);
             result = replace_path_component(&result, inc_str.as_ref(), &target);
+        }
+        if let Ok(rel) = inc.local_path.strip_prefix(canon_cwd) {
+            let rel_str = rel.to_string_lossy();
+            if !rel_str.is_empty() {
+                result = replace_path_component(&result, &format!("./{rel_str}"), &target);
+                result = replace_path_component(&result, rel_str.as_ref(), &target);
+            }
         }
     }
     for root in [canon_checkout, checkout_root] {
@@ -708,7 +759,8 @@ mod tests {
             sub.display().to_string(),
             "--filter=/bar/".to_owned(),
         ];
-        let rewritten = rewrite_arguments(&argv, &checkout, &[], None, "$WORKSPACE").unwrap();
+        let rewritten =
+            rewrite_arguments(&argv, &checkout, &checkout, &[], None, "$WORKSPACE").unwrap();
         assert_eq!(rewritten[0], "/bin/zsh");
         assert_eq!(rewritten[2], "grep /foo/ README.md");
         assert_eq!(rewritten[3], "$WORKSPACE/scripts/check.sh");
@@ -719,11 +771,13 @@ mod tests {
             "-c".to_owned(),
             "cat /Users/alice/secret.txt".to_owned(),
         ];
-        let err = rewrite_arguments(&bad_inline, &checkout, &[], None, "$WORKSPACE").unwrap_err();
+        let err = rewrite_arguments(&bad_inline, &checkout, &checkout, &[], None, "$WORKSPACE")
+            .unwrap_err();
         assert_eq!(err.reason.as_deref(), Some("local_paths"));
 
         let bad_arg = vec!["cargo".to_owned(), "/var/custom/file".to_owned()];
-        let err = rewrite_arguments(&bad_arg, &checkout, &[], None, "$WORKSPACE").unwrap_err();
+        let err =
+            rewrite_arguments(&bad_arg, &checkout, &checkout, &[], None, "$WORKSPACE").unwrap_err();
         assert_eq!(err.reason.as_deref(), Some("local_paths"));
 
         let sibling = dir.path().join("repo-old/a.txt");
@@ -732,7 +786,8 @@ mod tests {
             "-c".to_owned(),
             format!("cat {}", sibling.display()),
         ];
-        let err = rewrite_arguments(&sibling_argv, &checkout, &[], None, "$WORKSPACE").unwrap_err();
+        let err = rewrite_arguments(&sibling_argv, &checkout, &checkout, &[], None, "$WORKSPACE")
+            .unwrap_err();
         assert_eq!(err.reason.as_deref(), Some("local_paths"));
 
         let env_argv = vec![
@@ -740,11 +795,13 @@ mod tests {
             "cargo".to_owned(),
             "test".to_owned(),
         ];
-        let rewritten = rewrite_arguments(&env_argv, &checkout, &[], None, "$WORKSPACE").unwrap();
+        let rewritten =
+            rewrite_arguments(&env_argv, &checkout, &checkout, &[], None, "$WORKSPACE").unwrap();
         assert_eq!(rewritten[0], "CONFIG=$WORKSPACE/scripts/check.sh");
 
         let bad_env = vec!["CONFIG=/var/custom/file".to_owned(), "cargo".to_owned()];
-        let err = rewrite_arguments(&bad_env, &checkout, &[], None, "$WORKSPACE").unwrap_err();
+        let err =
+            rewrite_arguments(&bad_env, &checkout, &checkout, &[], None, "$WORKSPACE").unwrap_err();
         assert_eq!(err.reason.as_deref(), Some("local_paths"));
 
         let shell_ops = vec![
@@ -756,8 +813,57 @@ mod tests {
                 checkout.display()
             ),
         ];
-        let rewritten = rewrite_arguments(&shell_ops, &checkout, &[], None, "$WORKSPACE").unwrap();
+        let rewritten =
+            rewrite_arguments(&shell_ops, &checkout, &checkout, &[], None, "$WORKSPACE").unwrap();
         assert_eq!(rewritten[2], "cd $WORKSPACE&& make >$WORKSPACE/out.log");
+    }
+
+    #[test]
+    fn relative_includes_and_spaces_or_unicode_names_pack_and_rewrite() {
+        let dir = tempfile::tempdir().unwrap();
+        let checkout = dir.path().join("repo");
+        let staging = dir.path().join("staging");
+        let fixtures = checkout.join("fixtures");
+        fs::create_dir_all(&fixtures).unwrap();
+        fs::write(fixtures.join("data.bin"), b"abc").unwrap();
+        let spaced = checkout.join("test data café.json");
+        fs::write(&spaced, b"{}").unwrap();
+
+        let prepared = prepare_includes(
+            &["fixtures".to_owned(), "test data café.json".to_owned()],
+            &checkout,
+            None,
+            dir.path(),
+            &staging,
+        )
+        .unwrap();
+        assert_eq!(prepared[0].name, "inc-0");
+        assert_eq!(prepared[1].name, "inc-1");
+        assert_eq!(
+            prepared[1].remote_rel,
+            ".minicode-includes/inc-1/test data café.json"
+        );
+
+        let argv = vec![
+            "tool".to_owned(),
+            "fixtures/data.bin".to_owned(),
+            "--input=fixtures/data.bin".to_owned(),
+            "DATA=test data café.json".to_owned(),
+        ];
+        let rewritten =
+            rewrite_arguments(&argv, &checkout, &checkout, &prepared, None, "$WORKSPACE").unwrap();
+        assert_eq!(
+            rewritten[1],
+            "$WORKSPACE/.minicode-includes/inc-0/fixtures/data.bin"
+        );
+        assert_eq!(
+            rewritten[2],
+            "--input=$WORKSPACE/.minicode-includes/inc-0/fixtures/data.bin"
+        );
+        assert_eq!(
+            rewritten[3],
+            "DATA=$WORKSPACE/.minicode-includes/inc-1/test data café.json"
+        );
     }
 
     #[test]
