@@ -23754,11 +23754,13 @@
         "createdAt": { "format": "int64", "type": "integer" },
         "dirtyStart": { "type": "boolean" },
         "harness": { "$ref": "#/$defs/HarnessId" },
+        "lastError": { "type": ["string", "null"] },
         "lastObservedTurn": { "type": ["string", "null"] },
         "lastReturnedCommit": { "type": ["string", "null"] },
         "lastSeenAt": { "format": "int64", "type": ["integer", "null"] },
         "machineName": { "type": "string" },
         "model": { "type": "string" },
+        "offline": { "default": false, "type": "boolean" },
         "originEnv": { "type": "string" },
         "parentSessionId": { "type": "string" },
         "remoteEnv": { "type": "string" },
@@ -23995,15 +23997,17 @@
     },
     "WatchedRemote": {
       "properties": {
+        "environmentId": { "type": "string" },
+        "harness": { "anyOf": [{ "$ref": "#/$defs/HarnessId" }, { "type": "null" }] },
         "lastSeenAt": { "format": "int64", "type": ["integer", "null"] },
         "machineName": { "type": "string" },
-        "remoteEnvironmentId": { "type": "string" },
+        "model": { "type": ["string", "null"] },
+        "offline": { "default": false, "type": "boolean" },
         "remoteSessionId": { "type": ["string", "null"] },
-        "returnBranch": { "type": ["string", "null"] },
         "state": { "type": "string" },
         "title": { "type": "string" }
       },
-      "required": ["machineName", "remoteEnvironmentId", "title", "state"],
+      "required": ["environmentId", "machineName", "title", "state"],
       "type": "object"
     },
     "WatchedSession": {

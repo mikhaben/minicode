@@ -1,0 +1,370 @@
+use minicode_kernel::error::BackendError;
+use minicode_protocol::AppId;
+use rusqlite::{Connection, OptionalExtension, Row, params};
+
+use super::{RemoteAgentsStore, store_err};
+
+#[derive(Debug, Clone)]
+pub struct CheckoutRecord {
+    pub workspace_key: String,
+    pub slot: u32,
+    pub worktree_path: String,
+    pub branch_name: String,
+    pub child_id: Option<String>,
+    pub app: Option<AppId>,
+    pub session_id: Option<String>,
+    pub start_commit: Option<String>,
+    pub last_turn_id: Option<String>,
+    pub last_snapshot_commit: Option<String>,
+    pub last_returned_commit: Option<String>,
+    pub archived: bool,
+    pub released: bool,
+    pub updated_at: i64,
+}
+
+impl CheckoutRecord {
+    pub fn has_unreturned_work(&self) -> bool {
+        if self.released || self.child_id.is_none() {
+            return false;
+        }
+        match (&self.last_snapshot_commit, &self.last_returned_commit) {
+            (Some(snap), Some(returned)) => snap != returned,
+            (Some(_), None) => true,
+            (None, _) => true,
+        }
+    }
+}
+
+impl RemoteAgentsStore {
+    pub async fn list_checkouts(
+        &self,
+        workspace_key: &str,
+    ) -> Result<Vec<CheckoutRecord>, BackendError> {
+        let key = workspace_key.to_owned();
+        self.store
+            .read(move |conn| {
+                let mut stmt = conn.prepare_cached(&format!(
+                    "{CHECKOUT_SELECT} WHERE workspace_key = ?1 ORDER BY slot ASC"
+                ))?;
+                let mut rows = Vec::new();
+                let mut iter = stmt.query([key])?;
+                while let Some(row) = iter.next()? {
+                    rows.push(decode_checkout(row)?);
+                }
+                Ok(rows)
+            })
+            .await
+            .map_err(store_err)
+    }
+
+    pub async fn list_all_checkouts(&self) -> Result<Vec<CheckoutRecord>, BackendError> {
+        self.store
+            .read(move |conn| {
+                let mut stmt = conn.prepare_cached(&format!(
+                    "{CHECKOUT_SELECT} ORDER BY workspace_key ASC, slot ASC"
+                ))?;
+                let mut rows = Vec::new();
+                let mut iter = stmt.query([])?;
+                while let Some(row) = iter.next()? {
+                    rows.push(decode_checkout(row)?);
+                }
+                Ok(rows)
+            })
+            .await
+            .map_err(store_err)
+    }
+
+    pub async fn checkout_by_child(
+        &self,
+        child_id: &str,
+    ) -> Result<Option<CheckoutRecord>, BackendError> {
+        let cid = child_id.to_owned();
+        self.store
+            .read(move |conn| {
+                conn.prepare_cached(&format!("{CHECKOUT_SELECT} WHERE child_id = ?1"))?
+                    .query_row([cid], decode_checkout)
+                    .optional()
+            })
+            .await
+            .map_err(store_err)
+    }
+
+    pub async fn is_known_runner_session(&self, session_id: &str) -> Result<bool, BackendError> {
+        let sid = session_id.to_owned();
+        self.store
+            .read(move |conn| {
+                conn.prepare_cached(
+                    "SELECT 1 FROM remote_agent_checkouts WHERE session_id = ?1 LIMIT 1",
+                )?
+                .exists([sid])
+            })
+            .await
+            .map_err(store_err)
+    }
+
+    pub async fn upsert_checkout(&self, rec: CheckoutRecord) -> Result<(), BackendError> {
+        self.store
+            .write(move |tx| {
+                tx.execute(
+                    "INSERT INTO remote_agent_checkouts (
+                        workspace_key, slot, worktree_path, branch_name, child_id, app, session_id,
+                        start_commit, last_turn_id, last_snapshot_commit, last_returned_commit,
+                        archived, released, updated_at
+                    ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
+                    ON CONFLICT(workspace_key, slot) DO UPDATE SET
+                        worktree_path = excluded.worktree_path,
+                        branch_name = excluded.branch_name,
+                        child_id = excluded.child_id,
+                        app = excluded.app,
+                        session_id = excluded.session_id,
+                        start_commit = excluded.start_commit,
+                        last_turn_id = excluded.last_turn_id,
+                        last_snapshot_commit = excluded.last_snapshot_commit,
+                        last_returned_commit = excluded.last_returned_commit,
+                        archived = excluded.archived,
+                        released = excluded.released,
+                        updated_at = excluded.updated_at",
+                    params![
+                        rec.workspace_key,
+                        rec.slot,
+                        rec.worktree_path,
+                        rec.branch_name,
+                        rec.child_id,
+                        rec.app.map(|a| a.as_str()),
+                        rec.session_id,
+                        rec.start_commit,
+                        rec.last_turn_id,
+                        rec.last_snapshot_commit,
+                        rec.last_returned_commit,
+                        i64::from(rec.archived),
+                        i64::from(rec.released),
+                        rec.updated_at,
+                    ],
+                )?;
+                Ok(())
+            })
+            .await
+            .map_err(store_err)
+    }
+
+    pub async fn set_checkout_session(
+        &self,
+        child_id: &str,
+        session_id: &str,
+        now: i64,
+    ) -> Result<(), BackendError> {
+        let cid = child_id.to_owned();
+        let sid = session_id.to_owned();
+        self.store
+            .write(move |tx| {
+                tx.execute(
+                    "UPDATE remote_agent_checkouts
+                     SET session_id = ?2, updated_at = ?3
+                     WHERE child_id = ?1",
+                    params![cid, sid, now],
+                )?;
+                Ok(())
+            })
+            .await
+            .map_err(store_err)
+    }
+
+    pub async fn clear_unstarted_checkout(
+        &self,
+        workspace_key: &str,
+        slot: u32,
+        child_id: &str,
+        now: i64,
+    ) -> Result<(), BackendError> {
+        let key = workspace_key.to_owned();
+        let cid = child_id.to_owned();
+        self.store
+            .write(move |tx| {
+                tx.execute(
+                    "UPDATE remote_agent_checkouts
+                     SET child_id = NULL, app = NULL, session_id = NULL,
+                         start_commit = NULL, archived = 0, released = 1, updated_at = ?4
+                     WHERE workspace_key = ?1 AND slot = ?2 AND child_id = ?3 AND session_id IS NULL",
+                    params![key, slot, cid, now],
+                )?;
+                Ok(())
+            })
+            .await
+            .map_err(store_err)
+    }
+
+    pub async fn mark_checkout_turn_started(
+        &self,
+        child_id: &str,
+        now: i64,
+    ) -> Result<(), BackendError> {
+        let cid = child_id.to_owned();
+        self.store
+            .write(move |tx| {
+                tx.execute(
+                    "UPDATE remote_agent_checkouts
+                     SET last_snapshot_commit = NULL, updated_at = ?2
+                     WHERE child_id = ?1",
+                    params![cid, now],
+                )?;
+                Ok(())
+            })
+            .await
+            .map_err(store_err)
+    }
+
+    pub async fn record_checkout_snapshot(
+        &self,
+        child_id: &str,
+        turn_id: &str,
+        commit: &str,
+        now: i64,
+    ) -> Result<(), BackendError> {
+        let cid = child_id.to_owned();
+        let tid = turn_id.to_owned();
+        let sha = commit.to_owned();
+        self.store
+            .write(move |tx| {
+                tx.execute(
+                    "UPDATE remote_agent_checkouts
+                     SET last_turn_id = ?2, last_snapshot_commit = ?3, updated_at = ?4
+                     WHERE child_id = ?1",
+                    params![cid, tid, sha, now],
+                )?;
+                Ok(())
+            })
+            .await
+            .map_err(store_err)
+    }
+
+    pub async fn mark_checkout_returned(
+        &self,
+        child_id: &str,
+        commit: &str,
+        now: i64,
+    ) -> Result<(), BackendError> {
+        let cid = child_id.to_owned();
+        let sha = commit.to_owned();
+        self.store
+            .write(move |tx| {
+                tx.execute(
+                    "UPDATE remote_agent_checkouts
+                     SET last_returned_commit = ?2, updated_at = ?3
+                     WHERE child_id = ?1",
+                    params![cid, sha, now],
+                )?;
+                Ok(())
+            })
+            .await
+            .map_err(store_err)
+    }
+
+    pub async fn mark_checkout_archived(
+        &self,
+        child_id: &str,
+        released: bool,
+        now: i64,
+    ) -> Result<(), BackendError> {
+        let cid = child_id.to_owned();
+        self.store
+            .write(move |tx| {
+                tx.execute(
+                    "UPDATE remote_agent_checkouts
+                     SET archived = 1, released = MAX(released, ?2), updated_at = ?3
+                     WHERE child_id = ?1",
+                    params![cid, i64::from(released), now],
+                )?;
+                Ok(())
+            })
+            .await
+            .map_err(store_err)
+    }
+
+    pub async fn insert_tombstone(
+        &self,
+        child_id: &str,
+        app: AppId,
+        now: i64,
+    ) -> Result<(), BackendError> {
+        let cid = child_id.to_owned();
+        self.store
+            .write(move |tx| {
+                tx.execute(
+                    "INSERT OR IGNORE INTO remote_agent_tombstones (child_id, app, created_at)
+                     VALUES (?1, ?2, ?3)",
+                    params![cid, app.as_str(), now],
+                )?;
+                Ok(())
+            })
+            .await
+            .map_err(store_err)
+    }
+
+    pub async fn has_tombstone(&self, child_id: &str) -> Result<bool, BackendError> {
+        let cid = child_id.to_owned();
+        self.store
+            .read(move |conn| {
+                conn.prepare_cached(
+                    "SELECT 1 FROM remote_agent_tombstones WHERE child_id = ?1 LIMIT 1",
+                )?
+                .exists([cid])
+            })
+            .await
+            .map_err(store_err)
+    }
+}
+
+pub fn has_unreturned_checkout_for_sessions(
+    conn: &Connection,
+    session_ids: &[String],
+) -> rusqlite::Result<bool> {
+    let mut stmt = conn.prepare_cached(
+        "SELECT 1 FROM remote_agent_checkouts
+         WHERE session_id = ?1 AND released = 0 AND child_id IS NOT NULL
+           AND (
+               last_snapshot_commit IS NULL
+               OR last_returned_commit IS NULL
+               OR last_snapshot_commit != last_returned_commit
+           )
+         LIMIT 1",
+    )?;
+    for sid in session_ids {
+        if stmt.exists([sid])? {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+const CHECKOUT_SELECT: &str = "SELECT
+    workspace_key, slot, worktree_path, branch_name, child_id, app, session_id,
+    start_commit, last_turn_id, last_snapshot_commit, last_returned_commit,
+    archived, released, updated_at
+    FROM remote_agent_checkouts";
+
+fn decode_checkout(row: &Row<'_>) -> rusqlite::Result<CheckoutRecord> {
+    let app_str: Option<String> = row.get(5)?;
+    let app = app_str.map(|s| {
+        if s == AppId::MINIBOT.as_str() {
+            AppId::MINIBOT
+        } else {
+            AppId::MINICODE
+        }
+    });
+    Ok(CheckoutRecord {
+        workspace_key: row.get(0)?,
+        slot: row.get(1)?,
+        worktree_path: row.get(2)?,
+        branch_name: row.get(3)?,
+        child_id: row.get(4)?,
+        app,
+        session_id: row.get(6)?,
+        start_commit: row.get(7)?,
+        last_turn_id: row.get(8)?,
+        last_snapshot_commit: row.get(9)?,
+        last_returned_commit: row.get(10)?,
+        archived: row.get::<_, i64>(11)? != 0,
+        released: row.get::<_, i64>(12)? != 0,
+        updated_at: row.get(13)?,
+    })
+}

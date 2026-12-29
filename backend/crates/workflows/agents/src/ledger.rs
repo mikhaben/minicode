@@ -23,6 +23,12 @@ pub fn enqueue_remote_outcome(
     turn_id: &str,
     message: &AgentMessage,
 ) -> rusqlite::Result<bool> {
+    let parent_exists = tx
+        .prepare_cached("SELECT 1 FROM sessions WHERE id = ?1 LIMIT 1")?
+        .exists([parent_id])?;
+    if !parent_exists {
+        return Ok(false);
+    }
     let kind = if message.kind == AgentMessageKind::Attention {
         "attention"
     } else {

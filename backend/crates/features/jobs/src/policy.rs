@@ -30,6 +30,13 @@ pub fn cap_file_warnings(warnings: &[String]) -> Vec<String> {
     if warnings.len() <= MAX_REPORTED_FILE_WARNINGS {
         return warnings.to_vec();
     }
+    if warnings.len() == MAX_REPORTED_FILE_WARNINGS + 1
+        && warnings
+            .last()
+            .is_some_and(|tail| is_more_summary_line(tail))
+    {
+        return warnings.to_vec();
+    }
     let mut out: Vec<String> = warnings
         .iter()
         .take(MAX_REPORTED_FILE_WARNINGS)
@@ -40,6 +47,16 @@ pub fn cap_file_warnings(warnings: &[String]) -> Vec<String> {
         warnings.len() - MAX_REPORTED_FILE_WARNINGS
     ));
     out
+}
+
+fn is_more_summary_line(line: &str) -> bool {
+    let Some(rest) = line.strip_prefix("and ") else {
+        return false;
+    };
+    let Some(digits) = rest.strip_suffix(" more") else {
+        return false;
+    };
+    !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit())
 }
 
 #[cfg(test)]
@@ -54,6 +71,7 @@ mod tests {
         assert_eq!(capped[0], "file-1: missing");
         assert_eq!(capped[19], "file-20: missing");
         assert_eq!(capped[20], "and 5 more");
+        assert_eq!(cap_file_warnings(&capped), capped);
 
         let exact: Vec<String> = (1..=20).map(|i| format!("file-{i}: missing")).collect();
         assert_eq!(cap_file_warnings(&exact), exact);

@@ -1,44 +1,49 @@
+mod lifecycle;
+
 use std::collections::BTreeMap;
-use std::fs::{self, File, OpenOptions};
-use std::io::{Read, Seek, SeekFrom, Write};
-use std::path::{Path, PathBuf};
+use std::fs::{self, OpenOptions};
+use std::io::{Seek, SeekFrom, Write};
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as BASE64;
-use minicode_jobs::policy::{JOB_BUNDLE_BYTES, REMOTE_DISK_MIN_FREE_BYTES, UPLOAD_CHUNK_BYTES};
+use minicode_jobs::policy::{JOB_BUNDLE_BYTES, REMOTE_DISK_MIN_FREE_BYTES};
 use minicode_jobs::snapshot::sha256_file;
 use minicode_jobs::workspace::WorkspaceManager;
 use minicode_kernel::error::{BackendError, ErrorCode};
 use minicode_kernel::{CommandId, LimitExceeded, SessionId};
 use minicode_protocol::remote_agents::{
-    RemoteAgentActiveChild, RemoteAgentArchiveParams, RemoteAgentArchiveResult,
-    RemoteAgentBundleGetParams, RemoteAgentBundleGetResult, RemoteAgentPreflightParams,
-    RemoteAgentPreflightResult, RemoteAgentPrepareParams, RemoteAgentPrepareResult,
-    RemoteAgentReturnAckParams, RemoteAgentReturnAckResult, RemoteAgentSnapshotParams,
-    RemoteAgentSnapshotResult, RemoteAgentSourceHaveParams, RemoteAgentSourceHaveResult,
-    RemoteAgentSourcePutParams, RemoteAgentSourcePutResult, RemoteAgentStatusParams,
-    RemoteAgentStatusResult, RemoteAgentTurnSendParams, RemoteAgentTurnSendResult,
-    RemoteAgentTurnStopParams, RemoteAgentTurnStopResult, RemoteSnapshotStatus,
+    RemoteAgentActiveChild, RemoteAgentPreflightParams, RemoteAgentPreflightResult,
+    RemoteAgentPrepareParams, RemoteAgentPrepareResult, RemoteAgentSourceHaveParams,
+    RemoteAgentSourceHaveResult, RemoteAgentSourcePutParams, RemoteAgentSourcePutResult,
+    RemoteAgentStatusParams, RemoteAgentStatusResult, RemoteAgentTurnSendParams,
+    RemoteAgentTurnSendResult, RemoteAgentTurnStopParams, RemoteAgentTurnStopResult,
 };
 use minicode_protocol::sessions::{
-    AgentModeSetting, AttrValue, Block, SessionStatus, SessionsCancel, SessionsCreate,
-    SessionsSend, SessionsSteer,
+    AgentModeSetting, AttrValue, SessionStatus, SessionsCancel, SessionsCreate, SessionsSend,
+    SessionsSteer,
 };
 use minicode_protocol::settings::{SettingChange, SettingKey};
 use minicode_protocol::{AppId, ClientKind, HarnessId, Method};
 use minicode_runtime::CallContext;
 use minicode_runtime::storage::StorageUse;
-use minicode_sessions::api::{CommandContext, SessionPatch};
+use minicode_sessions::api::CommandContext;
 use serde_json::json;
 use uuid::Uuid;
 
-use crate::changes::snapshot_and_validate_turn;
 use crate::checkouts::{REMOTE_AGENT_CHECKOUTS, REMOTE_AGENT_DEFAULT_LIMIT};
 use crate::service::RemoteAgentsService;
 use crate::store::CheckoutRecord;
+use crate::turn::latest_turn_anchor;
+
+struct ReusableSlot {
+    slot: u32,
+    old_app: Option<AppId>,
+    old_session_id: Option<String>,
+    old_branch: Option<String>,
+}
 
 impl RemoteAgentsService {
-    fn require_bridge(
+    pub(super) fn require_bridge(
         &self,
         ctx: &CallContext,
         app: Option<&AppId>,
@@ -56,6 +61,38 @@ impl RemoteAgentsService {
                 "bridge calls must specify an explicit app",
             )
             .with_reason("app_required")
+        })
+    }
+
+    pub(super) async fn require_runner_checkout(
+        &self,
+        app: AppId,
+        child_id: &str,
+    ) -> Result<CheckoutRecord, BackendError> {
+        let Some(checkout) = self.store.checkout_by_child(child_id).await? else {
+            return Err(BackendError::new(
+                ErrorCode::NotFound,
+                format!("remote child {child_id} was not found on runner"),
+            ));
+        };
+        if checkout.app != Some(app) {
+            return Err(BackendError::new(
+                ErrorCode::NotFound,
+                format!("remote child {child_id} was not found on runner"),
+            ));
+        }
+        Ok(checkout)
+    }
+
+    pub(super) fn require_runner_session_id(
+        checkout: &CheckoutRecord,
+        child_id: &str,
+    ) -> Result<String, BackendError> {
+        checkout.session_id.clone().ok_or_else(|| {
+            BackendError::new(
+                ErrorCode::NotFound,
+                format!("remote child {child_id} has no session on runner"),
+            )
         })
     }
 
@@ -91,7 +128,9 @@ impl RemoteAgentsService {
         Ok(limit)
     }
 
-    async fn active_runner_children(&self) -> Result<Vec<RemoteAgentActiveChild>, BackendError> {
+    pub(super) async fn active_runner_children(
+        &self,
+    ) -> Result<Vec<RemoteAgentActiveChild>, BackendError> {
         let checkouts = self.store.list_all_checkouts().await?;
         let mut active = Vec::new();
         for rec in checkouts {
@@ -293,6 +332,13 @@ impl RemoteAgentsService {
         let _limit = self.require_accept_agents().await?;
         validate_child_id(&params.child_id)?;
         WorkspaceManager::validate_key(&params.workspace_key)?;
+        if self.store.has_tombstone(&params.child_id).await? {
+            return Err(BackendError::new(
+                ErrorCode::Conflict,
+                "remote child was archived before starting",
+            )
+            .with_reason("child_archived"));
+        }
         if params.source.bytes > JOB_BUNDLE_BYTES {
             return Err(BackendError::limit(
                 LimitExceeded {
@@ -373,42 +419,60 @@ impl RemoteAgentsService {
         validate_child_id(&params.child_id)?;
         WorkspaceManager::validate_key(&params.workspace_key)?;
         let limit = self.require_accept_agents().await?;
-        let _active = self
-            .check_runner_limit(limit, Some(&params.child_id))
-            .await?;
         let (_, resolved_model) = self
             .check_harness_and_model(params.harness, Some(&params.model))
             .await?;
 
         let _prepare_guard = self.prepare_lock.lock().await;
-        if let Some(existing) = self.store.checkout_by_child(&params.child_id).await?
-            && let Some(session_id) = existing.session_id.clone()
-        {
-            let project = self
-                .sessions
-                .open_project(
-                    self.checkouts
-                        .repo_dir(&params.workspace_key)
-                        .display()
-                        .to_string(),
-                )
-                .await?;
-            let send_ctx = CommandContext::system(CommandId(params.send_command_id.clone()), app);
-            let _ = self
-                .sessions
-                .command(
-                    SessionsSend::NAME,
-                    json!({ "sessionId": session_id, "text": params.prompt }),
-                    send_ctx,
-                )
-                .await?;
-            self.sync_runner_guards().await;
-            return Ok(RemoteAgentPrepareResult {
-                session_id,
-                project_id: project.id,
-                worktree_cwd: existing.worktree_path,
-                branch_name: existing.branch_name,
-            });
+        if self.store.has_tombstone(&params.child_id).await? {
+            let rm_dir = self.checkouts.upload_dir(&params.child_id);
+            let _ = tokio::task::spawn_blocking(move || fs::remove_dir_all(rm_dir)).await;
+            return Err(BackendError::new(
+                ErrorCode::Conflict,
+                "remote child was archived before starting",
+            )
+            .with_reason("child_archived"));
+        }
+        let _active = self
+            .check_runner_limit(limit, Some(&params.child_id))
+            .await?;
+
+        let existing = self.store.checkout_by_child(&params.child_id).await?;
+        if let Some(ref rec) = existing {
+            if rec.app.is_some() && rec.app != Some(app) {
+                return Err(BackendError::new(
+                    ErrorCode::NotFound,
+                    format!("remote child {} was not found on runner", params.child_id),
+                ));
+            }
+            if let Some(session_id) = rec.session_id.clone() {
+                let project = self
+                    .sessions
+                    .open_project(
+                        self.checkouts
+                            .repo_dir(&params.workspace_key)
+                            .display()
+                            .to_string(),
+                    )
+                    .await?;
+                let send_ctx =
+                    CommandContext::system(CommandId(params.send_command_id.clone()), app);
+                let _ = self
+                    .sessions
+                    .command(
+                        SessionsSend::NAME,
+                        json!({ "sessionId": session_id, "text": params.prompt }),
+                        send_ctx,
+                    )
+                    .await?;
+                self.sync_runner_guards().await;
+                return Ok(RemoteAgentPrepareResult {
+                    session_id,
+                    project_id: project.id,
+                    worktree_cwd: rec.worktree_path.clone(),
+                    branch_name: rec.branch_name.clone(),
+                });
+            }
         }
 
         let bundle_path = self
@@ -436,8 +500,66 @@ impl RemoteAgentsService {
                 .await?;
         }
 
-        let (slot, old_session) = self.pick_free_checkout_slot(&params.workspace_key).await?;
-        if let Some((old_app, old_sid)) = old_session {
+        let chosen = if let Some(rec) = existing {
+            ReusableSlot {
+                slot: rec.slot,
+                old_app: None,
+                old_session_id: None,
+                old_branch: None,
+            }
+        } else {
+            self.pick_free_checkout_slot(&params.workspace_key).await?
+        };
+
+        self.check_runner_disk(0).await?;
+
+        let wt_path = self
+            .checkouts
+            .worktree_dir(&params.workspace_key, chosen.slot);
+        let now = self.clock.now_ms();
+        self.store
+            .upsert_checkout(CheckoutRecord {
+                workspace_key: params.workspace_key.clone(),
+                slot: chosen.slot,
+                worktree_path: wt_path.display().to_string(),
+                branch_name: params.branch_name.clone(),
+                child_id: Some(params.child_id.clone()),
+                app: Some(app),
+                session_id: None,
+                start_commit: Some(params.start_commit.clone()),
+                last_turn_id: None,
+                last_snapshot_commit: None,
+                last_returned_commit: None,
+                archived: false,
+                released: false,
+                updated_at: now,
+            })
+            .await?;
+
+        let setup_res = self
+            .prepare_checkout_and_session(app, &params, chosen.slot, &resolved_model)
+            .await;
+        let (session_id, project_id, wt_dir) = match setup_res {
+            Ok(ok) => ok,
+            Err(error) => {
+                let _ = self
+                    .store
+                    .clear_unstarted_checkout(
+                        &params.workspace_key,
+                        chosen.slot,
+                        &params.child_id,
+                        self.clock.now_ms(),
+                    )
+                    .await;
+                return Err(error);
+            }
+        };
+
+        self.store
+            .set_checkout_session(&params.child_id, &session_id, self.clock.now_ms())
+            .await?;
+
+        if let (Some(old_app), Some(old_sid)) = (chosen.old_app, chosen.old_session_id) {
             let mut changes = BTreeMap::new();
             changes.insert("checkout_released".to_owned(), Some(AttrValue::Bool(true)));
             let _ = self
@@ -450,8 +572,40 @@ impl RemoteAgentsService {
                 )
                 .await;
         }
+        if let Some(old_branch) = chosen.old_branch
+            && old_branch != params.branch_name
+        {
+            self.checkouts
+                .delete_branch(&params.workspace_key, &old_branch)
+                .await;
+        }
 
-        self.check_runner_disk(0).await?;
+        let send_ctx = CommandContext::system(CommandId(params.send_command_id), app);
+        self.sessions
+            .command(
+                SessionsSend::NAME,
+                json!({ "sessionId": session_id, "text": params.prompt }),
+                send_ctx,
+            )
+            .await?;
+
+        self.sync_runner_guards().await;
+        crate::origin::test_pause("remote_agents.runner.after_prepare").await;
+        Ok(RemoteAgentPrepareResult {
+            session_id,
+            project_id,
+            worktree_cwd: wt_dir.display().to_string(),
+            branch_name: params.branch_name,
+        })
+    }
+
+    async fn prepare_checkout_and_session(
+        &self,
+        app: AppId,
+        params: &RemoteAgentPrepareParams,
+        slot: u32,
+        resolved_model: &str,
+    ) -> Result<(String, String, std::path::PathBuf), BackendError> {
         let (repo_dir, wt_dir) = self
             .checkouts
             .prepare_worktree(
@@ -492,81 +646,66 @@ impl RemoteAgentsService {
         });
         let create_ctx = CommandContext {
             module: Some(module_creation),
-            ..CommandContext::system(CommandId(params.create_command_id), app)
+            ..CommandContext::system(CommandId(params.create_command_id.clone()), app)
         };
         let created = self
             .sessions
             .command(SessionsCreate::NAME, create_params, create_ctx)
             .await?;
-        let session_id = created.session_id;
-
-        let now = self.clock.now_ms();
-        self.store
-            .upsert_checkout(CheckoutRecord {
-                workspace_key: params.workspace_key.clone(),
-                slot,
-                worktree_path: wt_dir.display().to_string(),
-                branch_name: params.branch_name.clone(),
-                child_id: Some(params.child_id.clone()),
-                app: Some(app),
-                session_id: Some(session_id.clone()),
-                start_commit: Some(params.start_commit),
-                last_turn_id: None,
-                last_snapshot_commit: None,
-                last_returned_commit: None,
-                archived: false,
-                released: false,
-                updated_at: now,
-            })
-            .await?;
-
-        let send_ctx = CommandContext::system(CommandId(params.send_command_id), app);
-        self.sessions
-            .command(
-                SessionsSend::NAME,
-                json!({ "sessionId": session_id, "text": params.prompt }),
-                send_ctx,
-            )
-            .await?;
-
-        self.sync_runner_guards().await;
-        Ok(RemoteAgentPrepareResult {
-            session_id,
-            project_id: project.id,
-            worktree_cwd: wt_dir.display().to_string(),
-            branch_name: params.branch_name,
-        })
+        Ok((created.session_id, project.id, wt_dir))
     }
 
     async fn pick_free_checkout_slot(
         &self,
         workspace_key: &str,
-    ) -> Result<(u32, Option<(AppId, String)>), BackendError> {
+    ) -> Result<ReusableSlot, BackendError> {
         let rows = self.store.list_checkouts(workspace_key).await?;
         for slot in 0..REMOTE_AGENT_CHECKOUTS {
             let Some(rec) = rows.iter().find(|r| r.slot == slot) else {
-                return Ok((slot, None));
+                return Ok(ReusableSlot {
+                    slot,
+                    old_app: None,
+                    old_session_id: None,
+                    old_branch: None,
+                });
             };
             if rec.child_id.is_none() {
-                return Ok((slot, None));
+                return Ok(ReusableSlot {
+                    slot,
+                    old_app: None,
+                    old_session_id: None,
+                    old_branch: None,
+                });
             }
-            let running = match &rec.session_id {
+            let summary = match &rec.session_id {
                 Some(sid) => self
                     .sessions
                     .summary_any_app(&SessionId(sid.clone()))
                     .await
                     .ok()
-                    .flatten()
-                    .is_some_and(|s| s.status == SessionStatus::Running),
-                None => false,
+                    .flatten(),
+                None => None,
             };
-            if running {
+            if summary
+                .as_ref()
+                .is_some_and(|s| s.status == SessionStatus::Running)
+            {
                 continue;
             }
-            let reusable = rec.released || (rec.archived && !rec.has_unreturned_work());
+            let user_archived_or_deleted = match (&rec.session_id, &summary) {
+                (Some(_), None) => true,
+                (Some(_), Some(s)) => s.archived,
+                (None, _) => false,
+            };
+            let reusable = rec.released
+                || ((rec.archived || user_archived_or_deleted) && !rec.has_unreturned_work());
             if reusable {
-                let old = rec.app.zip(rec.session_id.clone());
-                return Ok((slot, old));
+                return Ok(ReusableSlot {
+                    slot,
+                    old_app: rec.app,
+                    old_session_id: rec.session_id.clone(),
+                    old_branch: Some(rec.branch_name.clone()),
+                });
             }
         }
         Err(BackendError::new(
@@ -586,19 +725,12 @@ impl RemoteAgentsService {
         let app = self.require_bridge(ctx, params.app.as_ref())?;
         validate_child_id(&params.child_id)?;
         let limit = self.require_accept_agents().await?;
+
+        let _prepare_guard = self.prepare_lock.lock().await;
         let _active = self
             .check_runner_limit(limit, Some(&params.child_id))
             .await?;
-        let checkout = self
-            .store
-            .checkout_by_child(&params.child_id)
-            .await?
-            .ok_or_else(|| {
-                BackendError::new(
-                    ErrorCode::NotFound,
-                    format!("remote child {} was not found on runner", params.child_id),
-                )
-            })?;
+        let checkout = self.require_runner_checkout(app, &params.child_id).await?;
         if checkout.released {
             return Err(BackendError::new(
                 ErrorCode::Conflict,
@@ -606,31 +738,31 @@ impl RemoteAgentsService {
             )
             .with_reason("checkout_released"));
         }
+        let session_id = Self::require_runner_session_id(&checkout, &params.child_id)?;
+
         let method = if params.steer {
             SessionsSteer::NAME
         } else {
             SessionsSend::NAME
         };
-        let send_ctx = CommandContext::system(CommandId(params.command_id), app);
+        let send_ctx = CommandContext::system(CommandId(params.command_id.clone()), app);
         let res = self
             .sessions
             .command(
                 method,
-                json!({ "sessionId": params.session_id, "text": params.text }),
+                json!({ "sessionId": session_id, "text": params.text }),
                 send_ctx,
             )
             .await;
         let steered = match res {
             Ok(_) => params.steer,
-            Err(_) if params.steer => {
-                let fallback_ctx = CommandContext::system(
-                    CommandId(format!("send-fallback-{}", Uuid::new_v4().simple())),
-                    app,
-                );
+            Err(error) if params.steer && error.reason.as_deref() == Some("not_running") => {
+                let fallback_ctx =
+                    CommandContext::system(CommandId(format!("{}:send", params.command_id)), app);
                 self.sessions
                     .command(
                         SessionsSend::NAME,
-                        json!({ "sessionId": params.session_id, "text": params.text }),
+                        json!({ "sessionId": session_id, "text": params.text }),
                         fallback_ctx,
                     )
                     .await?;
@@ -638,9 +770,13 @@ impl RemoteAgentsService {
             }
             Err(error) => return Err(error),
         };
+        self.store
+            .mark_checkout_turn_started(&params.child_id, self.clock.now_ms())
+            .await?;
         self.sync_runner_guards().await;
+        crate::origin::test_pause("remote_agents.runner.after_send").await;
         Ok(RemoteAgentTurnSendResult {
-            session_id: params.session_id,
+            session_id,
             steered,
         })
     }
@@ -652,27 +788,19 @@ impl RemoteAgentsService {
     ) -> Result<RemoteAgentTurnStopResult, BackendError> {
         let app = self.require_bridge(ctx, params.app.as_ref())?;
         validate_child_id(&params.child_id)?;
+        let checkout = self.require_runner_checkout(app, &params.child_id).await?;
+        let session_id = Self::require_runner_session_id(&checkout, &params.child_id)?;
         if let Some(target_turn) = params.target_turn.as_deref()
             && let Ok(Some(session)) = self
                 .sessions
-                .session(app, &SessionId(params.session_id.clone()))
+                .session(app, &SessionId(session_id.clone()))
                 .await
+            && latest_turn_anchor(&session.session).is_some_and(|(cur, _)| cur != target_turn)
         {
-            let latest_turn_id = session
-                .session
-                .blocks
-                .iter()
-                .rev()
-                .find_map(|b| match &**b {
-                    Block::User(u) => Some(u.id.as_str()),
-                    _ => None,
-                });
-            if latest_turn_id.is_some_and(|cur| cur != target_turn) {
-                return Ok(RemoteAgentTurnStopResult {
-                    session_id: params.session_id,
-                    stopped: false,
-                });
-            }
+            return Ok(RemoteAgentTurnStopResult {
+                session_id,
+                stopped: false,
+            });
         }
         let cancel_ctx = CommandContext::system(
             CommandId(format!("remote-stop-{}", Uuid::new_v4().simple())),
@@ -682,7 +810,7 @@ impl RemoteAgentsService {
             .sessions
             .command(
                 SessionsCancel::NAME,
-                json!({ "sessionId": params.session_id }),
+                json!({ "sessionId": session_id }),
                 cancel_ctx,
             )
             .await
@@ -693,217 +821,9 @@ impl RemoteAgentsService {
         };
         self.sync_runner_guards().await;
         Ok(RemoteAgentTurnStopResult {
-            session_id: params.session_id,
+            session_id,
             stopped,
         })
-    }
-
-    pub async fn runner_snapshot(
-        &self,
-        ctx: &CallContext,
-        params: RemoteAgentSnapshotParams,
-    ) -> Result<RemoteAgentSnapshotResult, BackendError> {
-        let _app = self.require_bridge(ctx, params.app.as_ref())?;
-        validate_child_id(&params.child_id)?;
-        let checkout = self
-            .store
-            .checkout_by_child(&params.child_id)
-            .await?
-            .ok_or_else(|| {
-                BackendError::new(
-                    ErrorCode::NotFound,
-                    format!("remote child {} was not found on runner", params.child_id),
-                )
-            })?;
-        let result = snapshot_and_validate_turn(
-            &self.git,
-            &self.checkouts,
-            &checkout.workspace_key,
-            Path::new(&checkout.worktree_path),
-            &params.child_id,
-            &params.turn_id,
-            &params.start_commit,
-            &params.have,
-        )
-        .await?;
-        let now = self.clock.now_ms();
-        if let Some(commit) = &result.commit {
-            self.store
-                .record_checkout_snapshot(&params.child_id, &params.turn_id, commit, now)
-                .await?;
-            if result.status == RemoteSnapshotStatus::NoChanges {
-                self.store
-                    .mark_checkout_returned(&params.child_id, commit, now)
-                    .await?;
-            }
-        }
-        Ok(result)
-    }
-
-    pub async fn runner_bundle_get(
-        &self,
-        ctx: &CallContext,
-        params: RemoteAgentBundleGetParams,
-    ) -> Result<RemoteAgentBundleGetResult, BackendError> {
-        let _app = self.require_bridge(ctx, params.app.as_ref())?;
-        validate_child_id(&params.child_id)?;
-        let path = self
-            .checkouts
-            .return_bundle_path(&params.child_id, &params.turn_id);
-        let offset = params.offset;
-        let cap = params
-            .limit
-            .map(|n| (n as usize).clamp(1, UPLOAD_CHUNK_BYTES))
-            .unwrap_or(UPLOAD_CHUNK_BYTES);
-        let (bytes, eof) =
-            tokio::task::spawn_blocking(move || -> Result<(Vec<u8>, bool), BackendError> {
-                let mut file = File::open(&path).map_err(|_| {
-                    BackendError::new(ErrorCode::NotFound, "return bundle was not found")
-                })?;
-                let size = file.metadata().map_err(io_err)?.len();
-                let start = offset.min(size);
-                file.seek(SeekFrom::Start(start)).map_err(io_err)?;
-                let mut buf = vec![0_u8; cap];
-                let n = file.read(&mut buf).map_err(io_err)?;
-                buf.truncate(n);
-                let eof = start + (n as u64) >= size;
-                Ok((buf, eof))
-            })
-            .await
-            .map_err(join_err)??;
-        let next_offset = offset + bytes.len() as u64;
-        Ok(RemoteAgentBundleGetResult {
-            data_base64: BASE64.encode(&bytes),
-            next_offset,
-            eof,
-        })
-    }
-
-    pub async fn runner_return_ack(
-        &self,
-        ctx: &CallContext,
-        params: RemoteAgentReturnAckParams,
-    ) -> Result<RemoteAgentReturnAckResult, BackendError> {
-        let _app = self.require_bridge(ctx, params.app.as_ref())?;
-        validate_child_id(&params.child_id)?;
-        let now = self.clock.now_ms();
-        self.store
-            .mark_checkout_returned(&params.child_id, &params.commit, now)
-            .await?;
-        let bundle_path = self
-            .checkouts
-            .return_bundle_path(&params.child_id, &params.turn_id);
-        let _ = tokio::task::spawn_blocking(move || fs::remove_file(bundle_path)).await;
-        Ok(RemoteAgentReturnAckResult { ok: true })
-    }
-
-    pub async fn runner_archive(
-        &self,
-        ctx: &CallContext,
-        params: RemoteAgentArchiveParams,
-    ) -> Result<RemoteAgentArchiveResult, BackendError> {
-        let app = self.require_bridge(ctx, params.app.as_ref())?;
-        validate_child_id(&params.child_id)?;
-        let Some(checkout) = self.store.checkout_by_child(&params.child_id).await? else {
-            return Ok(RemoteAgentArchiveResult {
-                archived: true,
-                checkout_released: true,
-                kept_reason: None,
-            });
-        };
-        let force_allowed = params.force && params.caller_is_user;
-        let running = match &checkout.session_id {
-            Some(sid) => self
-                .sessions
-                .summary_any_app(&SessionId(sid.clone()))
-                .await
-                .ok()
-                .flatten()
-                .is_some_and(|s| s.status == SessionStatus::Running),
-            None => false,
-        };
-        if running && !force_allowed {
-            return Ok(RemoteAgentArchiveResult {
-                archived: false,
-                checkout_released: false,
-                kept_reason: Some("remote child is still running".to_owned()),
-            });
-        }
-        if let Some(sid) = &checkout.session_id {
-            if running {
-                let cancel_ctx = CommandContext::system(
-                    CommandId(format!("remote-arch-stop-{}", Uuid::new_v4().simple())),
-                    app,
-                );
-                let _ = self
-                    .sessions
-                    .command(
-                        SessionsCancel::NAME,
-                        json!({ "sessionId": sid }),
-                        cancel_ctx,
-                    )
-                    .await;
-            }
-            let _ = self
-                .sessions
-                .update_session(
-                    app,
-                    &SessionId(sid.clone()),
-                    SessionPatch {
-                        archived: Some(true),
-                        ..SessionPatch::default()
-                    },
-                )
-                .await;
-        }
-        let unreturned = checkout.has_unreturned_work();
-        let can_release = (!unreturned && !running) || force_allowed;
-        let now = self.clock.now_ms();
-        self.store
-            .mark_checkout_archived(&params.child_id, can_release, now)
-            .await?;
-        if can_release {
-            self.checkouts
-                .remove_pin_ref(&checkout.workspace_key, &params.child_id)
-                .await;
-        }
-        self.sync_runner_guards().await;
-        Ok(RemoteAgentArchiveResult {
-            archived: true,
-            checkout_released: can_release,
-            kept_reason: (!can_release)
-                .then(|| "checkout kept until latest changes are returned to origin".to_owned()),
-        })
-    }
-
-    pub(crate) async fn sync_runner_guards(&self) {
-        let active = self.active_runner_children().await.unwrap_or_default();
-        let mut live = self.live.lock().await;
-        let active_ids: std::collections::HashSet<String> =
-            active.iter().map(|c| c.child_id.clone()).collect();
-        live.runner_leases.retain(|id, _| active_ids.contains(id));
-        for child in &active {
-            if !live.runner_leases.contains_key(&child.child_id)
-                && let Ok(lease) = self
-                    .fence
-                    .admit(crate::WORK_REMOTE_AGENTS, &child.child_id)
-                    .await
-            {
-                live.runner_leases.insert(child.child_id.clone(), lease);
-            }
-        }
-        if live.runner_leases.is_empty() {
-            live.awake_guard = None;
-        } else if live.awake_guard.is_none() {
-            match self.awake.acquire("Minicode remote agent running") {
-                Ok(guard) => live.awake_guard = Some(guard),
-                Err(error) => tracing::warn!(
-                    event = "remote_agents.awake",
-                    subsystem = "remote_agents",
-                    "cannot acquire idle-sleep assertion: {error}"
-                ),
-            }
-        }
     }
 }
 
@@ -922,10 +842,10 @@ pub(crate) fn validate_child_id(id: &str) -> Result<(), BackendError> {
     Ok(())
 }
 
-fn io_err(error: std::io::Error) -> BackendError {
+pub(super) fn io_err(error: std::io::Error) -> BackendError {
     BackendError::new(ErrorCode::Internal, format!("runner I/O error: {error}"))
 }
 
-fn join_err(error: tokio::task::JoinError) -> BackendError {
+pub(super) fn join_err(error: tokio::task::JoinError) -> BackendError {
     BackendError::new(ErrorCode::Internal, format!("runner task failed: {error}"))
 }

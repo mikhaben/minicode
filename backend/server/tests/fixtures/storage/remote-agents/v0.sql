@@ -8,6 +8,7 @@ CREATE TABLE remote_agent_links (
     remote_session_id TEXT,
     project_id TEXT NOT NULL,
     checkout_root TEXT NOT NULL,
+    repo_common_dir TEXT NOT NULL,
     workspace_key TEXT NOT NULL,
     repository_key TEXT,
     title TEXT NOT NULL,
@@ -21,12 +22,14 @@ CREATE TABLE remote_agent_links (
     bundle_path TEXT,
     bundle_bytes INTEGER,
     bundle_sha256 TEXT,
+    current_turn TEXT,
     last_observed_turn TEXT,
     last_returned_commit TEXT,
     return_branch TEXT,
     return_branch_tip TEXT,
     pending_branch_name TEXT,
     state TEXT NOT NULL,
+    offline INTEGER NOT NULL DEFAULT 0,
     last_error TEXT,
     last_seen_at INTEGER,
     archive_force INTEGER NOT NULL DEFAULT 0,
@@ -73,3 +76,9 @@ CREATE TABLE remote_agent_checkouts (
 
 CREATE INDEX idx_remote_agent_checkouts_child ON remote_agent_checkouts (child_id);
 CREATE INDEX idx_remote_agent_checkouts_session ON remote_agent_checkouts (session_id);
+
+CREATE TABLE remote_agent_tombstones (
+    child_id TEXT PRIMARY KEY,
+    app TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+) STRICT;

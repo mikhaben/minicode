@@ -10,10 +10,9 @@ use futures::StreamExt;
 use minicode_jobs::snapshot::sha256_file;
 use minicode_kernel::error::{BackendError, ErrorCode};
 use minicode_protocol::remote_agents::{
-    RemoteAgentArchiveParams, RemoteAgentArchiveResult, RemoteAgentBundleGetParams,
-    RemoteAgentBundleGetResult, RemoteAgentReturnAckParams, RemoteAgentSnapshotParams,
-    RemoteAgentSnapshotResult, RemoteAgentTurnSendParams, RemoteAgentTurnStopParams,
-    RemoteAgentsArchive, RemoteAgentsBundleGet, RemoteAgentsReturnAck, RemoteAgentsSnapshot,
+    RemoteAgentBundleGetParams, RemoteAgentBundleGetResult, RemoteAgentReturnAckParams,
+    RemoteAgentSnapshotParams, RemoteAgentSnapshotResult, RemoteAgentTurnSendParams,
+    RemoteAgentTurnStopParams, RemoteAgentsBundleGet, RemoteAgentsReturnAck, RemoteAgentsSnapshot,
     RemoteAgentsTurnSend, RemoteAgentsTurnStop, RemoteChildState, RemoteSnapshotStatus,
 };
 use minicode_protocol::sessions::{
@@ -25,17 +24,16 @@ use minicode_transcript::session::session_needs_input;
 use serde_json::json;
 use tokio::sync::Notify;
 
-use super::DriverStepError;
+use super::{DriverStepError, is_link_failure, is_machine_removed};
 use crate::changes::{
     choose_return_branch, fetch_return_bundle_into_branch, format_takeover_section,
-    remove_origin_start_ref,
 };
 use crate::service::RemoteAgentsService;
 use crate::store::{LinkRecord, OutboxKind};
+use crate::turn::{is_terminal_turn, latest_turn_anchor};
 
 pub(super) enum DriverProgress {
     Continue,
-    Idle,
     Done,
 }
 
@@ -47,7 +45,7 @@ impl RemoteAgentsService {
         link_rx: &mut Option<tokio::sync::watch::Receiver<()>>,
     ) -> Result<DriverProgress, DriverStepError> {
         let Some(remote_sid) = link.remote_session_id.as_deref() else {
-            return Ok(DriverProgress::Idle);
+            return Ok(DriverProgress::Done);
         };
 
         self.flush_outbox(link, remote_sid).await?;
@@ -65,7 +63,8 @@ impl RemoteAgentsService {
                     window: None,
                 }),
             )
-            .await?;
+            .await
+            .map_err(classify_follow_error)?;
 
         let mut known: Option<HostSession> = None;
         let mut waiting_notified_for: Option<String> = None;
@@ -111,34 +110,48 @@ impl RemoteAgentsService {
                     if current.state == RemoteChildState::Archiving {
                         return Ok(DriverProgress::Continue);
                     }
+                    if current.offline {
+                        let _ = self.store.set_offline(&current.child_id, false, now).await;
+                        self.publish_links(current.app).await;
+                    }
+
+                    let anchor = latest_turn_anchor(&host.session);
 
                     if session_needs_input(&host.session) {
-                        let _ = self
-                            .store
-                            .update_link_state(
-                                &current.child_id,
-                                RemoteChildState::WaitingForUser,
-                                Some(now),
-                                None,
-                                now,
-                            )
-                            .await;
-                        self.publish_links(current.app).await;
-                        let anchor = latest_turn_anchor(&host)
-                            .map(|(id, _)| id)
+                        if let Some((turn_id, _)) = &anchor {
+                            let _ = self
+                                .store
+                                .set_current_turn(&current.child_id, Some(turn_id), now)
+                                .await;
+                        }
+                        if current.state != RemoteChildState::WaitingForUser {
+                            let _ = self
+                                .store
+                                .update_link_state(
+                                    &current.child_id,
+                                    RemoteChildState::WaitingForUser,
+                                    Some(now),
+                                    None,
+                                    now,
+                                )
+                                .await;
+                            self.publish_links(current.app).await;
+                        }
+                        let anchor_id = anchor
+                            .as_ref()
+                            .map(|(id, _)| id.clone())
                             .unwrap_or_else(|| "pending".to_owned());
-                        if waiting_notified_for.as_deref() != Some(anchor.as_str()) {
-                            waiting_notified_for = Some(anchor.clone());
+                        if waiting_notified_for.as_deref() != Some(anchor_id.as_str()) {
+                            waiting_notified_for = Some(anchor_id.clone());
+                            let delivery_id =
+                                format!("remote:{}:attention:{anchor_id}", current.child_id);
                             let msg = AgentMessage {
                                 version: 1,
                                 kind: AgentMessageKind::Attention,
                                 from: current.child_id.clone(),
                                 to: current.parent_session_id.clone(),
                                 origin: Some(Actor::daemon()),
-                                delivery_id: Some(format!(
-                                    "remote:{}:attention:{anchor}",
-                                    current.child_id
-                                )),
+                                delivery_id: Some(delivery_id.clone()),
                                 body: format!(
                                     "Remote child `{}` on {} is waiting for user approval or input.",
                                     current.title, current.machine_name
@@ -147,17 +160,13 @@ impl RemoteAgentsService {
                             };
                             let _ = self
                                 .store
-                                .record_turn_outcome_with_writer(
+                                .enqueue_child_message_with_writer(
                                     Arc::clone(&self.outcomes),
-                                    current.child_id.clone(),
+                                    delivery_id,
                                     current.parent_session_id.clone(),
-                                    format!("attention-{anchor}"),
-                                    RemoteChildState::WaitingForUser,
-                                    None,
-                                    None,
-                                    None,
+                                    current.child_id.clone(),
+                                    format!("attention-{anchor_id}"),
                                     msg,
-                                    now,
                                 )
                                 .await;
                             self.sessions.reports_ready().await;
@@ -165,7 +174,21 @@ impl RemoteAgentsService {
                         continue;
                     }
 
-                    if host.status == SessionStatus::Running || will_wake_for_own_work(&host) {
+                    let turn_running = anchor
+                        .as_ref()
+                        .is_some_and(|(_, st)| *st == TurnState::Running);
+                    if host.status == SessionStatus::Running
+                        || turn_running
+                        || will_wake_for_own_work(&host)
+                    {
+                        if let Some((turn_id, _)) = &anchor
+                            && current.current_turn.as_deref() != Some(turn_id.as_str())
+                        {
+                            let _ = self
+                                .store
+                                .set_current_turn(&current.child_id, Some(turn_id), now)
+                                .await;
+                        }
                         if current.state != RemoteChildState::Running {
                             let _ = self
                                 .store
@@ -182,13 +205,21 @@ impl RemoteAgentsService {
                         continue;
                     }
 
-                    if let Some((turn_id, turn_state)) = latest_turn_anchor(&host)
+                    if let Some((turn_id, turn_state)) = anchor
                         && is_terminal_turn(turn_state)
                         && current.last_observed_turn.as_deref() != Some(turn_id.as_str())
                     {
                         self.collect_and_deliver_turn(&current, &host, &turn_id, turn_state)
                             .await?;
-                        return Ok(DriverProgress::Idle);
+                        let fresh = self
+                            .store
+                            .get_link(&current.child_id)
+                            .await?
+                            .unwrap_or(current);
+                        if fresh.state == RemoteChildState::Archiving {
+                            return Ok(DriverProgress::Continue);
+                        }
+                        self.flush_outbox(&fresh, remote_sid).await?;
                     }
                 }
                 _ = poll.tick() => {
@@ -212,7 +243,8 @@ impl RemoteAgentsService {
             let now = self.clock.now_ms();
             match item.kind {
                 OutboxKind::Stop => {
-                    self.remote
+                    let res = self
+                        .remote
                         .call(
                             &link.remote_env,
                             link.app,
@@ -224,8 +256,21 @@ impl RemoteAgentsService {
                                 target_turn: item.target_turn.clone(),
                             }),
                         )
-                        .await?;
-                    self.store.mark_outbox_state(item.seq, "sent", now).await?;
+                        .await;
+                    match res {
+                        Ok(_) => {
+                            self.store.mark_outbox_state(item.seq, "sent", now).await?;
+                        }
+                        Err(error) if is_machine_removed(&error) => {
+                            return Err(DriverStepError::MachineRemoved(error));
+                        }
+                        Err(error) if error.code == ErrorCode::NotFound => {
+                            self.store
+                                .mark_outbox_state(item.seq, "cancelled", now)
+                                .await?;
+                        }
+                        Err(error) => return Err(DriverStepError::Transient(error)),
+                    }
                 }
                 OutboxKind::Send => {
                     let text = item.payload.unwrap_or_default();
@@ -258,17 +303,36 @@ impl RemoteAgentsService {
                                     now,
                                 )
                                 .await;
+                            let _ = self.store.set_offline(&link.child_id, false, now).await;
                             self.publish_links(link.app).await;
+                        }
+                        Err(error) if is_machine_removed(&error) => {
+                            return Err(DriverStepError::MachineRemoved(error));
+                        }
+                        Err(error)
+                            if !item.steer
+                                && (error.code == ErrorCode::Busy
+                                    || matches!(
+                                        error.reason.as_deref(),
+                                        Some("session_running" | "snapshot_in_progress")
+                                    )) =>
+                        {
+                            break;
                         }
                         Err(error)
                             if matches!(
                                 error.code,
-                                ErrorCode::Forbidden | ErrorCode::Conflict | ErrorCode::BadRequest
+                                ErrorCode::Forbidden
+                                    | ErrorCode::Conflict
+                                    | ErrorCode::BadRequest
+                                    | ErrorCode::NotFound
                             ) =>
                         {
                             self.store
                                 .mark_outbox_state(item.seq, "cancelled", now)
                                 .await?;
+                            let delivery_id =
+                                format!("remote:{}:send-refused:{}", link.child_id, item.seq);
                             let msg = AgentMessage {
                                 version: 1,
                                 kind: AgentMessageKind::Outcome,
@@ -276,10 +340,7 @@ impl RemoteAgentsService {
                                 to: link.parent_session_id.clone(),
                                 origin: Some(Actor::daemon()),
                                 status: Some(AgentMessageStatus::Failed),
-                                delivery_id: Some(format!(
-                                    "remote:{}:send-refused:{}",
-                                    link.child_id, item.seq
-                                )),
+                                delivery_id: Some(delivery_id.clone()),
                                 body: format!(
                                     "Follow-up message to `{}` on {} was refused: {}",
                                     link.title, link.machine_name, error.message
@@ -288,17 +349,13 @@ impl RemoteAgentsService {
                             };
                             let _ = self
                                 .store
-                                .record_turn_outcome_with_writer(
+                                .enqueue_child_message_with_writer(
                                     Arc::clone(&self.outcomes),
-                                    link.child_id.clone(),
+                                    delivery_id,
                                     link.parent_session_id.clone(),
+                                    link.child_id.clone(),
                                     format!("send-refused-{}", item.seq),
-                                    RemoteChildState::Idle,
-                                    None,
-                                    None,
-                                    None,
                                     msg,
-                                    now,
                                 )
                                 .await;
                             self.sessions.reports_ready().await;
@@ -311,7 +368,7 @@ impl RemoteAgentsService {
         Ok(())
     }
 
-    async fn collect_and_deliver_turn(
+    pub(super) async fn collect_and_deliver_turn(
         &self,
         link: &LinkRecord,
         host: &HostSession,
@@ -322,7 +379,7 @@ impl RemoteAgentsService {
         if let Some(prev) = &link.last_returned_commit {
             have.push(prev.clone());
         }
-        let snap_val = self
+        let snap_res = self
             .remote
             .call(
                 &link.remote_env,
@@ -336,102 +393,87 @@ impl RemoteAgentsService {
                     have,
                 }),
             )
-            .await?;
-        let snap: RemoteAgentSnapshotResult = serde_json::from_value(snap_val).map_err(|e| {
-            BackendError::new(
-                ErrorCode::Internal,
-                format!("cannot decode remoteAgents.snapshot: {e}"),
-            )
-        })?;
+            .await;
 
         let now = self.clock.now_ms();
-        let (returned_commit, branch_used, tip_used, takeover_text) = match snap.status {
-            RemoteSnapshotStatus::NoChanges => (
-                snap.commit.clone(),
-                None,
-                None,
-                format_takeover_section(&link.start_commit, link.dirty_start, 0, None, None),
-            ),
-            RemoteSnapshotStatus::Refused => {
-                let reason = snap
-                    .message
-                    .clone()
-                    .or(snap.reason.clone())
-                    .unwrap_or_else(|| "changes were refused".to_owned());
-                (
-                    None,
-                    None,
-                    None,
-                    format_takeover_section(
-                        &link.start_commit,
-                        link.dirty_start,
-                        0,
-                        None,
-                        Some(&reason),
-                    ),
-                )
+        let (returned_commit, branch_used, tip_used, last_error, takeover_text) = match snap_res {
+            Err(error) if is_machine_removed(&error) => {
+                return Err(DriverStepError::MachineRemoved(error));
             }
-            RemoteSnapshotStatus::Ready | RemoteSnapshotStatus::Unknown => {
-                let target_commit = snap.commit.clone().ok_or_else(|| {
-                    BackendError::new(ErrorCode::Internal, "snapshot ready without commit sha")
-                })?;
-                let expected_sha = snap.bundle_sha256.clone().unwrap_or_default();
-                let bundle_file = self
-                    .download_return_bundle(link, turn_id, &expected_sha)
-                    .await?;
-                let repo_root = Path::new(&link.checkout_root);
-                let branch = choose_return_branch(
-                    &self.git,
-                    repo_root,
-                    &link.machine_name,
-                    &link.child_id,
-                    link.return_branch.as_deref(),
-                    link.return_branch_tip.as_deref(),
-                    link.pending_branch_name.as_deref(),
-                )
-                .await?;
-                self.store
-                    .set_pending_branch(&link.child_id, Some(branch.clone()), now)
-                    .await?;
-                fetch_return_bundle_into_branch(
-                    &self.git,
-                    repo_root,
-                    &bundle_file,
-                    &target_commit,
-                    &branch,
-                )
-                .await?;
-                let rm = bundle_file.clone();
-                let _ = tokio::task::spawn_blocking(move || fs::remove_file(rm)).await;
-
-                let _ = self
-                    .remote
-                    .call(
-                        &link.remote_env,
-                        link.app,
-                        RemoteAgentsReturnAck::NAME,
-                        json!(RemoteAgentReturnAckParams {
-                            app: Some(link.app),
-                            child_id: link.child_id.clone(),
-                            turn_id: turn_id.to_owned(),
-                            commit: target_commit.clone(),
-                        }),
-                    )
-                    .await?;
-
+            Err(error)
+                if is_link_failure(&error)
+                    || error.reason.as_deref() == Some("session_running") =>
+            {
+                return Err(DriverStepError::Transient(error));
+            }
+            Err(error) => {
+                let reason = format!(
+                    "{}, they are at remote checkout on {}",
+                    error.message, link.machine_name
+                );
                 let text = format_takeover_section(
+                    &link.checkout_root,
                     &link.start_commit,
                     link.dirty_start,
-                    snap.changed_files,
-                    Some(&branch),
+                    0,
                     None,
+                    Some(&reason),
                 );
-                (
-                    Some(target_commit.clone()),
-                    Some(branch),
-                    Some(target_commit),
-                    text,
-                )
+                (None, None, None, Some(reason), text)
+            }
+            Ok(snap_val) => {
+                let snap: RemoteAgentSnapshotResult =
+                    serde_json::from_value(snap_val).map_err(|e| {
+                        BackendError::new(
+                            ErrorCode::Internal,
+                            format!("cannot decode remoteAgents.snapshot: {e}"),
+                        )
+                    })?;
+                let remote_wt = snap
+                    .worktree_path
+                    .as_deref()
+                    .unwrap_or("the remote worktree");
+                match snap.status {
+                    RemoteSnapshotStatus::NoChanges => (
+                        snap.commit.clone(),
+                        None,
+                        None,
+                        None,
+                        format_takeover_section(
+                            &link.checkout_root,
+                            &link.start_commit,
+                            link.dirty_start,
+                            0,
+                            None,
+                            None,
+                        ),
+                    ),
+                    RemoteSnapshotStatus::Refused => {
+                        let reason = snap
+                            .message
+                            .clone()
+                            .or(snap.reason.clone())
+                            .unwrap_or_else(|| "changes were refused".to_owned());
+                        (
+                            None,
+                            None,
+                            None,
+                            Some(reason.clone()),
+                            format_takeover_section(
+                                &link.checkout_root,
+                                &link.start_commit,
+                                link.dirty_start,
+                                0,
+                                None,
+                                Some(&reason),
+                            ),
+                        )
+                    }
+                    RemoteSnapshotStatus::Ready | RemoteSnapshotStatus::Unknown => {
+                        self.fetch_and_apply_return(link, turn_id, &snap, remote_wt, now)
+                            .await?
+                    }
+                }
             }
         };
 
@@ -492,6 +534,7 @@ impl RemoteAgentsService {
                 returned_commit,
                 branch_used,
                 tip_used,
+                last_error,
                 message,
                 now,
             )
@@ -499,6 +542,192 @@ impl RemoteAgentsService {
         self.sessions.reports_ready().await;
         self.publish_links(link.app).await;
         Ok(())
+    }
+
+    async fn fetch_and_apply_return(
+        &self,
+        link: &LinkRecord,
+        turn_id: &str,
+        snap: &RemoteAgentSnapshotResult,
+        remote_wt: &str,
+        now: i64,
+    ) -> Result<
+        (
+            Option<String>,
+            Option<String>,
+            Option<String>,
+            Option<String>,
+            String,
+        ),
+        DriverStepError,
+    > {
+        let Some(target_commit) = snap.commit.clone() else {
+            let reason = format!(
+                "snapshot ready without commit sha, they are at {remote_wt} on {}",
+                link.machine_name
+            );
+            let text = format_takeover_section(
+                &link.checkout_root,
+                &link.start_commit,
+                link.dirty_start,
+                0,
+                None,
+                Some(&reason),
+            );
+            return Ok((None, None, None, Some(reason), text));
+        };
+        let expected_sha = snap.bundle_sha256.clone().unwrap_or_default();
+        let bundle_file = match self
+            .download_return_bundle(link, turn_id, &expected_sha)
+            .await
+        {
+            Ok(path) => path,
+            Err(error) if is_machine_removed(&error) => {
+                return Err(DriverStepError::MachineRemoved(error));
+            }
+            Err(error) if is_link_failure(&error) => {
+                return Err(DriverStepError::Transient(error));
+            }
+            Err(error) => {
+                let reason = format!(
+                    "{}, they are at {remote_wt} on {}",
+                    error.message, link.machine_name
+                );
+                let text = format_takeover_section(
+                    &link.checkout_root,
+                    &link.start_commit,
+                    link.dirty_start,
+                    0,
+                    None,
+                    Some(&reason),
+                );
+                return Ok((None, None, None, Some(reason), text));
+            }
+        };
+
+        let repo_dir = Path::new(&link.repo_common_dir);
+        let apply_res = self
+            .apply_return_bundle_with_cas(link, repo_dir, &bundle_file, &target_commit, now)
+            .await;
+        let rm = bundle_file.clone();
+        let _ = tokio::task::spawn_blocking(move || fs::remove_file(rm)).await;
+
+        let branch = match apply_res {
+            Ok(branch) => branch,
+            Err(error) => {
+                let reason = format!(
+                    "{}, they are at {remote_wt} on {}",
+                    error.message, link.machine_name
+                );
+                let text = format_takeover_section(
+                    &link.checkout_root,
+                    &link.start_commit,
+                    link.dirty_start,
+                    0,
+                    None,
+                    Some(&reason),
+                );
+                return Ok((None, None, None, Some(reason), text));
+            }
+        };
+
+        if let Err(error) = self
+            .remote
+            .call(
+                &link.remote_env,
+                link.app,
+                RemoteAgentsReturnAck::NAME,
+                json!(RemoteAgentReturnAckParams {
+                    app: Some(link.app),
+                    child_id: link.child_id.clone(),
+                    turn_id: turn_id.to_owned(),
+                    commit: target_commit.clone(),
+                }),
+            )
+            .await
+            && is_link_failure(&error)
+        {
+            return Err(DriverStepError::Transient(error));
+        }
+
+        let text = format_takeover_section(
+            &link.checkout_root,
+            &link.start_commit,
+            link.dirty_start,
+            snap.changed_files,
+            Some(&branch),
+            None,
+        );
+        Ok((
+            Some(target_commit.clone()),
+            Some(branch),
+            Some(target_commit),
+            None,
+            text,
+        ))
+    }
+
+    async fn apply_return_bundle_with_cas(
+        &self,
+        link: &LinkRecord,
+        repo_dir: &Path,
+        bundle_file: &Path,
+        target_commit: &str,
+        now: i64,
+    ) -> Result<String, BackendError> {
+        let (branch, expected_old) = choose_return_branch(
+            &self.git,
+            repo_dir,
+            &link.machine_name,
+            &link.child_id,
+            link.return_branch.as_deref(),
+            link.return_branch_tip.as_deref(),
+            link.pending_branch_name.as_deref(),
+            target_commit,
+        )
+        .await?;
+        self.store
+            .set_pending_branch(&link.child_id, Some(branch.clone()), now)
+            .await?;
+        match fetch_return_bundle_into_branch(
+            &self.git,
+            repo_dir,
+            bundle_file,
+            target_commit,
+            &branch,
+            expected_old.as_deref(),
+        )
+        .await
+        {
+            Ok(()) => Ok(branch),
+            Err(error) if error.reason.as_deref() == Some("branch_cas_mismatch") => {
+                let (fresh_branch, fresh_old) = choose_return_branch(
+                    &self.git,
+                    repo_dir,
+                    &link.machine_name,
+                    &link.child_id,
+                    None,
+                    None,
+                    None,
+                    target_commit,
+                )
+                .await?;
+                self.store
+                    .set_pending_branch(&link.child_id, Some(fresh_branch.clone()), now)
+                    .await?;
+                fetch_return_bundle_into_branch(
+                    &self.git,
+                    repo_dir,
+                    bundle_file,
+                    target_commit,
+                    &fresh_branch,
+                    fresh_old.as_deref(),
+                )
+                .await?;
+                Ok(fresh_branch)
+            }
+            Err(error) => Err(error),
+        }
     }
 
     async fn download_return_bundle(
@@ -580,7 +809,8 @@ impl RemoteAgentsService {
                     return Err(BackendError::new(
                         ErrorCode::Internal,
                         format!("return bundle digest mismatch: expected {expected}, got {actual}"),
-                    ));
+                    )
+                    .with_reason("return_digest_mismatch"));
                 }
                 Ok(())
             })
@@ -589,69 +819,13 @@ impl RemoteAgentsService {
         }
         Ok(dest)
     }
+}
 
-    pub(super) async fn step_archive_child(
-        &self,
-        link: &LinkRecord,
-    ) -> Result<DriverProgress, DriverStepError> {
-        if let Some(remote_sid) = link.remote_session_id.as_deref() {
-            let _ = self
-                .remote
-                .call(
-                    &link.remote_env,
-                    link.app,
-                    RemoteAgentsTurnStop::NAME,
-                    json!(RemoteAgentTurnStopParams {
-                        app: Some(link.app),
-                        child_id: link.child_id.clone(),
-                        session_id: remote_sid.to_owned(),
-                        target_turn: None,
-                    }),
-                )
-                .await;
-            let val = self
-                .remote
-                .call(
-                    &link.remote_env,
-                    link.app,
-                    RemoteAgentsArchive::NAME,
-                    json!(RemoteAgentArchiveParams {
-                        app: Some(link.app),
-                        child_id: link.child_id.clone(),
-                        force: link.archive_force,
-                        caller_is_user: link.archive_caller_is_user,
-                    }),
-                )
-                .await?;
-            let res: RemoteAgentArchiveResult = serde_json::from_value(val).map_err(|e| {
-                BackendError::new(
-                    ErrorCode::Internal,
-                    format!("cannot decode remoteAgents.archive: {e}"),
-                )
-            })?;
-            if !res.archived {
-                return Err(DriverStepError::Transient(BackendError::new(
-                    ErrorCode::Unavailable,
-                    res.kept_reason
-                        .unwrap_or_else(|| "remote child still running".to_owned()),
-                )));
-            }
-        }
-        remove_origin_start_ref(&self.git, Path::new(&link.checkout_root), &link.child_id).await;
-        let staging = self.checkouts.upload_dir(&link.child_id);
-        let _ = tokio::task::spawn_blocking(move || fs::remove_dir_all(staging)).await;
-        let now = self.clock.now_ms();
-        self.store
-            .update_link_state(
-                &link.child_id,
-                RemoteChildState::Archived,
-                Some(now),
-                None,
-                now,
-            )
-            .await?;
-        self.publish_links(link.app).await;
-        Ok(DriverProgress::Done)
+fn classify_follow_error(error: BackendError) -> DriverStepError {
+    if is_machine_removed(&error) {
+        DriverStepError::MachineRemoved(error)
+    } else {
+        DriverStepError::Transient(error)
     }
 }
 
@@ -674,7 +848,7 @@ async fn wait_link_change(link_rx: &mut Option<tokio::sync::watch::Receiver<()>>
     }
 }
 
-fn apply_sync(known: Option<&HostSession>, sync: SessionSync) -> Option<HostSession> {
+pub(super) fn apply_sync(known: Option<&HostSession>, sync: SessionSync) -> Option<HostSession> {
     match sync {
         SessionSync::Snapshot { value, .. } => Some(value),
         SessionSync::Unchanged { .. } => known.cloned(),
@@ -706,24 +880,6 @@ fn apply_sync(known: Option<&HostSession>, sync: SessionSync) -> Option<HostSess
             Some(value)
         }
     }
-}
-
-fn latest_turn_anchor(host: &HostSession) -> Option<(String, TurnState)> {
-    host.session
-        .blocks
-        .iter()
-        .rev()
-        .find_map(|block| match &**block {
-            Block::User(user) => user.turn.as_ref().map(|t| (user.id.clone(), t.state)),
-            _ => None,
-        })
-}
-
-fn is_terminal_turn(state: TurnState) -> bool {
-    matches!(
-        state,
-        TurnState::Settled | TurnState::Failed | TurnState::Stopped | TurnState::Interrupted
-    )
 }
 
 fn will_wake_for_own_work(host: &HostSession) -> bool {

@@ -1,23 +1,18 @@
+mod archive;
 pub(crate) mod follow;
+mod prepare;
 
 use std::collections::BTreeMap;
-use std::fs::{self, File};
-use std::io::{Read, Seek, SeekFrom};
+use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
-use base64::Engine;
-use base64::engine::general_purpose::STANDARD as BASE64;
 use minicode_jobs::arguments::workspace_key;
-use minicode_jobs::policy::UPLOAD_CHUNK_BYTES;
-use minicode_jobs::snapshot::{bundle, snapshot};
+use minicode_jobs::snapshot::snapshot;
 use minicode_kernel::error::{BackendError, ErrorCode};
-use minicode_protocol::jobs::TransferPartMeta;
 use minicode_protocol::remote_agents::{
     REMOTE_AGENTS_CAPABILITY, RemoteAgentPreflightParams, RemoteAgentPreflightResult,
-    RemoteAgentPrepareParams, RemoteAgentPrepareResult, RemoteAgentSourceHaveParams,
-    RemoteAgentSourceHaveResult, RemoteAgentSourcePutParams, RemoteAgentSourcePutResult,
     RemoteChildState,
 };
 use minicode_protocol::sessions::{
@@ -29,7 +24,7 @@ use serde_json::{Value, json};
 use tokio::sync::Notify;
 use uuid::Uuid;
 
-use crate::changes::{pin_origin_start_ref, short_id};
+use crate::changes::{pin_origin_start_ref, remove_origin_start_ref};
 use crate::service::RemoteAgentsService;
 use crate::store::LinkRecord;
 
@@ -62,14 +57,52 @@ pub struct StartRemoteChildReply {
 
 pub(super) enum DriverStepError {
     Fatal(BackendError),
+    MachineRemoved(BackendError),
     Transient(BackendError),
     Shutdown,
 }
 
 impl From<BackendError> for DriverStepError {
     fn from(error: BackendError) -> DriverStepError {
-        DriverStepError::Transient(error)
+        if is_machine_removed(&error) {
+            DriverStepError::MachineRemoved(error)
+        } else {
+            DriverStepError::Transient(error)
+        }
     }
+}
+
+pub(super) fn is_machine_removed(error: &BackendError) -> bool {
+    error.reason.as_deref() == Some("unknown_environment")
+}
+
+pub(super) fn is_link_failure(error: &BackendError) -> bool {
+    if is_machine_removed(error) {
+        return false;
+    }
+    if matches!(
+        error.reason.as_deref(),
+        Some(
+            "runner_agents_refused"
+                | "runner_disk_low"
+                | "harness_unavailable"
+                | "model_unavailable"
+                | "remote_agent_limit"
+                | "remote_agent_checkouts_full"
+                | "checkout_released"
+                | "remote_agents_unsupported"
+                | "child_archived"
+                | "upload_digest_mismatch"
+                | "upload_size_exceeded"
+        )
+    ) {
+        return false;
+    }
+    matches!(error.code, ErrorCode::Unavailable | ErrorCode::Timeout)
+        || matches!(
+            error.reason.as_deref(),
+            Some("environment_offline" | "bridge_disconnected" | "link_closed" | "transport")
+        )
 }
 
 impl RemoteAgentsService {
@@ -155,9 +188,31 @@ impl RemoteAgentsService {
                 )
             })?;
 
+        let common_out = self
+            .git
+            .checked(
+                &req.checkout_root,
+                &["rev-parse", "--git-common-dir"],
+                self.git.options(),
+            )
+            .await
+            .map_err(|e| {
+                BackendError::new(
+                    ErrorCode::Internal,
+                    format!("cannot resolve git common dir: {e}"),
+                )
+            })?;
+        let common_raw = PathBuf::from(common_out.trim());
+        let repo_common_dir = if common_raw.is_absolute() {
+            common_raw
+        } else {
+            req.checkout_root.join(common_raw)
+        };
+        let repo_common_dir = fs::canonicalize(&repo_common_dir).unwrap_or(repo_common_dir);
+
         let child_id = Uuid::now_v7().to_string();
         let snap = snapshot(&self.git, &req.checkout_root, &format!("agent-{child_id}")).await?;
-        pin_origin_start_ref(&self.git, &req.checkout_root, &child_id, &snap.commit).await?;
+        pin_origin_start_ref(&self.git, &repo_common_dir, &child_id, &snap.commit).await?;
 
         let now = self.clock.now_ms();
         let link = LinkRecord {
@@ -170,6 +225,7 @@ impl RemoteAgentsService {
             remote_session_id: None,
             project_id: req.project_id,
             checkout_root: req.checkout_root.display().to_string(),
+            repo_common_dir: repo_common_dir.display().to_string(),
             workspace_key: ws_key,
             repository_key: req.repository_key,
             title: req.title,
@@ -183,12 +239,14 @@ impl RemoteAgentsService {
             bundle_path: None,
             bundle_bytes: None,
             bundle_sha256: None,
+            current_turn: None,
             last_observed_turn: None,
             last_returned_commit: None,
             return_branch: None,
             return_branch_tip: None,
             pending_branch_name: None,
             state: RemoteChildState::Preparing,
+            offline: false,
             last_error: None,
             last_seen_at: Some(now),
             archive_force: false,
@@ -196,7 +254,10 @@ impl RemoteAgentsService {
             created_at: now,
             updated_at: now,
         };
-        self.store.insert_link(link).await?;
+        if let Err(error) = self.store.insert_link(link).await {
+            remove_origin_start_ref(&self.git, &repo_common_dir, &child_id).await;
+            return Err(error);
+        }
         self.publish_links(req.app).await;
         self.spawn_or_wake_driver(child_id.clone()).await;
 
@@ -258,6 +319,17 @@ impl RemoteAgentsService {
                     .with_reason("session_archived"),
             );
         }
+        if link.remote_session_id.is_none() && link.state == RemoteChildState::Failed {
+            let why = link
+                .last_error
+                .as_deref()
+                .unwrap_or("remote child failed to start");
+            return Err(BackendError::new(
+                ErrorCode::Conflict,
+                format!("remote child never started: {why}"),
+            )
+            .with_reason("start_failed"));
+        }
         let now = self.clock.now_ms();
         self.store
             .enqueue_send(child_id, command_id, prompt, steer, now)
@@ -284,7 +356,7 @@ impl RemoteAgentsService {
             .require_visible_link(app, caller_session_id, operator_mode, child_id)
             .await?;
         let now = self.clock.now_ms();
-        let target_turn = link.last_observed_turn.clone();
+        let target_turn = link.current_turn.clone();
         self.store
             .enqueue_stop(child_id, command_id, target_turn, now)
             .await?;
@@ -292,7 +364,9 @@ impl RemoteAgentsService {
         Ok(json!({
             "sessionId": child_id,
             "machine": link.machine_name,
-            "stopped": true,
+            "stopped": false,
+            "stopStored": true,
+            "message": "stop stored",
         }))
     }
 
@@ -401,49 +475,57 @@ impl RemoteAgentsService {
     }
 
     pub fn describe_link(link: &LinkRecord) -> Value {
-        let (work_state, work_reason, next_action) = match link.state {
-            RemoteChildState::Preparing => (
-                "working",
-                "preparing_remote_child",
-                "Uploading snapshot and starting child on the remote machine; do not poll.",
-            ),
-            RemoteChildState::Running => (
-                "working",
-                "running_turn",
-                "Wait for the remote child turn to settle; outcome and branch arrive automatically.",
-            ),
-            RemoteChildState::Offline => (
+        let (work_state, work_reason, next_action) = if link.offline && link.is_working() {
+            (
                 "working",
                 "machine_offline",
                 "Remote machine is offline; child still counts as working until the link returns.",
-            ),
-            RemoteChildState::WaitingForUser => (
-                "waiting_for_input",
-                "pending_interaction",
-                "Remote child is waiting for the user on that machine.",
-            ),
-            RemoteChildState::Idle => (
-                "idle",
-                "settled",
-                "Send a follow-up with sessions send, or archive when done.",
-            ),
-            RemoteChildState::Stopped => (
-                "stopped",
-                "stopped_by_agent",
-                "Stopped; send a follow-up if more work is needed.",
-            ),
-            RemoteChildState::Failed => (
-                "idle",
-                "last_turn_failed",
-                "Inspect the failure before retrying.",
-            ),
-            RemoteChildState::Archiving => (
-                "working",
-                "archiving",
-                "Finishing return of changes and archiving on the remote machine.",
-            ),
-            RemoteChildState::Archived | RemoteChildState::Unknown => {
-                ("idle", "archived", "Session is archived.")
+            )
+        } else {
+            match link.state {
+                RemoteChildState::Preparing => (
+                    "working",
+                    "preparing_remote_child",
+                    "Uploading snapshot and starting child on the remote machine; do not poll.",
+                ),
+                RemoteChildState::Running => (
+                    "working",
+                    "running_turn",
+                    "Wait for the remote child turn to settle; outcome and branch arrive automatically.",
+                ),
+                RemoteChildState::Offline => (
+                    "working",
+                    "machine_offline",
+                    "Remote machine is offline; child still counts as working until the link returns.",
+                ),
+                RemoteChildState::WaitingForUser => (
+                    "waiting_for_input",
+                    "pending_interaction",
+                    "Remote child is waiting for the user on that machine.",
+                ),
+                RemoteChildState::Idle => (
+                    "idle",
+                    "settled",
+                    "Send a follow-up with sessions send, or archive when done.",
+                ),
+                RemoteChildState::Stopped => (
+                    "stopped",
+                    "stopped_by_agent",
+                    "Stopped; send a follow-up if more work is needed.",
+                ),
+                RemoteChildState::Failed => (
+                    "idle",
+                    "last_turn_failed",
+                    "Inspect the failure before retrying.",
+                ),
+                RemoteChildState::Archiving => (
+                    "working",
+                    "archiving",
+                    "Finishing return of changes and archiving on the remote machine.",
+                ),
+                RemoteChildState::Archived | RemoteChildState::Unknown => {
+                    ("idle", "archived", "Session is archived.")
+                }
             }
         };
         let mut out = json!({
@@ -458,6 +540,7 @@ impl RemoteAgentsService {
             "workState": work_state,
             "workReason": work_reason,
             "nextAction": next_action,
+            "offline": link.offline,
             "parentId": link.parent_session_id,
             "startCommit": link.start_commit,
             "lastSeen": link.last_seen_at,
@@ -474,6 +557,7 @@ impl RemoteAgentsService {
         if let Ok(active) = self.store.list_active_links().await {
             for link in active {
                 if link.state != RemoteChildState::Idle
+                    || link.offline
                     || !self
                         .store
                         .pending_outbox(&link.child_id)
@@ -526,21 +610,59 @@ impl RemoteAgentsService {
             match step {
                 Ok(follow::DriverProgress::Done) | Err(DriverStepError::Shutdown) => return,
                 Ok(follow::DriverProgress::Continue) => continue,
-                Ok(follow::DriverProgress::Idle) => {
-                    let has_outbox = !self
+                Err(DriverStepError::MachineRemoved(_)) => {
+                    let now = self.clock.now_ms();
+                    let reason = format!(
+                        "remote machine {} was removed from settings",
+                        link.machine_name
+                    );
+                    let _ = self
                         .store
-                        .pending_outbox(child_id)
-                        .await
-                        .unwrap_or_default()
-                        .is_empty();
-                    if has_outbox {
-                        continue;
-                    }
-                    if !follow::wait_wake_or_link(&wake, &mut link_rx, Duration::from_secs(30))
-                        .await
-                    {
-                        return;
-                    }
+                        .update_link_state(
+                            child_id,
+                            RemoteChildState::Failed,
+                            None,
+                            Some(reason.clone()),
+                            now,
+                        )
+                        .await;
+                    let _ = self.store.set_offline(child_id, true, now).await;
+                    remove_origin_start_ref(
+                        &self.git,
+                        Path::new(&link.repo_common_dir),
+                        &link.child_id,
+                    )
+                    .await;
+                    let staging = self.checkouts.upload_dir(&link.child_id);
+                    let _ = tokio::task::spawn_blocking(move || fs::remove_dir_all(staging)).await;
+                    let msg = AgentMessage {
+                        version: 1,
+                        kind: AgentMessageKind::Outcome,
+                        from: link.child_id.clone(),
+                        to: link.parent_session_id.clone(),
+                        origin: Some(Actor::daemon()),
+                        status: Some(AgentMessageStatus::Failed),
+                        delivery_id: Some(format!("remote:{}:machine-removed", link.child_id)),
+                        body: format!(
+                            "Remote child `{}` on {} was lost: {reason}.",
+                            link.title, link.machine_name
+                        ),
+                        ..AgentMessage::default()
+                    };
+                    let _ = self
+                        .store
+                        .enqueue_child_message_with_writer(
+                            Arc::clone(&self.outcomes),
+                            format!("remote:{}:machine-removed", link.child_id),
+                            link.parent_session_id.clone(),
+                            link.child_id.clone(),
+                            "machine-removed".to_owned(),
+                            msg,
+                        )
+                        .await;
+                    self.sessions.reports_ready().await;
+                    self.publish_links(link.app).await;
+                    return;
                 }
                 Err(DriverStepError::Fatal(error)) => {
                     let now = self.clock.now_ms();
@@ -570,17 +692,13 @@ impl RemoteAgentsService {
                     };
                     let _ = self
                         .store
-                        .record_turn_outcome_with_writer(
+                        .enqueue_child_message_with_writer(
                             Arc::clone(&self.outcomes),
-                            link.child_id.clone(),
+                            format!("remote:{}:start-failed", link.child_id),
                             link.parent_session_id.clone(),
+                            link.child_id.clone(),
                             "start-failed".to_owned(),
-                            RemoteChildState::Failed,
-                            None,
-                            None,
-                            None,
                             msg,
-                            now,
                         )
                         .await;
                     self.sessions.reports_ready().await;
@@ -588,13 +706,9 @@ impl RemoteAgentsService {
                     return;
                 }
                 Err(DriverStepError::Transient(_)) => {
-                    if link.remote_session_id.is_some() && link.state != RemoteChildState::Archiving
-                    {
+                    if !link.offline && link.state != RemoteChildState::Archiving {
                         let now = self.clock.now_ms();
-                        let _ = self
-                            .store
-                            .update_link_state(child_id, RemoteChildState::Offline, None, None, now)
-                            .await;
+                        let _ = self.store.set_offline(child_id, true, now).await;
                         self.publish_links(link.app).await;
                     }
                     if !follow::wait_wake_or_link(&wake, &mut link_rx, DRIVER_RETRY_BACKOFF).await {
@@ -604,217 +718,11 @@ impl RemoteAgentsService {
             }
         }
     }
-
-    async fn step_prepare_child(
-        &self,
-        link: &LinkRecord,
-    ) -> Result<follow::DriverProgress, DriverStepError> {
-        let have_val = self
-            .remote
-            .call(
-                &link.remote_env,
-                link.app,
-                minicode_protocol::remote_agents::RemoteAgentsSourceHave::NAME,
-                json!(RemoteAgentSourceHaveParams {
-                    app: Some(link.app),
-                    workspace_key: link.workspace_key.clone(),
-                }),
-            )
-            .await
-            .map_err(classify_error)?;
-        let have: RemoteAgentSourceHaveResult = serde_json::from_value(have_val).map_err(|e| {
-            BackendError::new(
-                ErrorCode::Internal,
-                format!("cannot decode remoteAgents.source.have: {e}"),
-            )
-        })?;
-
-        let (bundle_path, bundle_meta) = if let (Some(path), Some(bytes), Some(sha)) =
-            (&link.bundle_path, link.bundle_bytes, &link.bundle_sha256)
-            && Path::new(path).is_file()
-        {
-            (
-                Some(PathBuf::from(path)),
-                Some(TransferPartMeta {
-                    name: "bundle".to_owned(),
-                    bytes,
-                    sha256: sha.clone(),
-                }),
-            )
-        } else if have.commits.iter().any(|c| c == &link.start_commit) {
-            (None, None)
-        } else {
-            let staging = self.checkouts.upload_dir(&link.child_id);
-            let snap = minicode_jobs::snapshot::Snapshot {
-                commit: link.start_commit.clone(),
-                tree: String::new(),
-                dirty: link.dirty_start,
-                relative_cwd: None,
-                repo_root: PathBuf::from(&link.checkout_root),
-            };
-            let bundled = bundle(
-                &self.git,
-                &snap,
-                &format!("agent-{}", link.child_id),
-                &have.commits,
-                &staging,
-            )
-            .await
-            .map_err(DriverStepError::Fatal)?;
-            if let Some(artifact) = bundled {
-                let now = self.clock.now_ms();
-                let _ = self
-                    .store
-                    .set_bundle_info(
-                        &link.child_id,
-                        Some(artifact.path.display().to_string()),
-                        Some(artifact.bytes),
-                        Some(artifact.sha256.clone()),
-                        now,
-                    )
-                    .await;
-                (
-                    Some(artifact.path),
-                    Some(TransferPartMeta {
-                        name: "bundle".to_owned(),
-                        bytes: artifact.bytes,
-                        sha256: artifact.sha256,
-                    }),
-                )
-            } else {
-                (None, None)
-            }
-        };
-
-        if let (Some(path), Some(meta)) = (bundle_path, bundle_meta) {
-            self.upload_child_bundle(link, &path, &meta).await?;
-        }
-
-        let branch_name = format!("mc/{}", short_id(&link.child_id));
-        let prep_val = self
-            .remote
-            .call(
-                &link.remote_env,
-                link.app,
-                minicode_protocol::remote_agents::RemoteAgentsPrepare::NAME,
-                json!(RemoteAgentPrepareParams {
-                    app: Some(link.app),
-                    child_id: link.child_id.clone(),
-                    origin_env: link.origin_env.clone(),
-                    workspace_key: link.workspace_key.clone(),
-                    repository_key: link.repository_key.clone(),
-                    start_commit: link.start_commit.clone(),
-                    branch_name,
-                    title: link.title.clone(),
-                    prompt: link.prompt.clone(),
-                    harness: link.harness,
-                    model: link.model.clone(),
-                    model_settings: link.model_settings.clone(),
-                    runtime_mode: link.runtime_mode,
-                    create_command_id: format!("remote-create:{}", link.child_id),
-                    send_command_id: format!("remote-send:{}:0", link.child_id),
-                }),
-            )
-            .await
-            .map_err(classify_error)?;
-        let prep: RemoteAgentPrepareResult = serde_json::from_value(prep_val).map_err(|e| {
-            BackendError::new(
-                ErrorCode::Internal,
-                format!("cannot decode remoteAgents.prepare: {e}"),
-            )
-        })?;
-        let now = self.clock.now_ms();
-        self.store
-            .set_remote_started(&link.child_id, &prep.session_id, now)
-            .await?;
-        let staging = self.checkouts.upload_dir(&link.child_id);
-        let _ = tokio::task::spawn_blocking(move || fs::remove_dir_all(staging)).await;
-        self.publish_links(link.app).await;
-        Ok(follow::DriverProgress::Continue)
-    }
-
-    async fn upload_child_bundle(
-        &self,
-        link: &LinkRecord,
-        path: &Path,
-        meta: &TransferPartMeta,
-    ) -> Result<(), DriverStepError> {
-        let mut offset = 0_u64;
-        loop {
-            let p = path.to_path_buf();
-            let off = offset;
-            let bytes = tokio::task::spawn_blocking(move || -> Result<Vec<u8>, BackendError> {
-                let mut file = File::open(&p).map_err(|e| {
-                    BackendError::new(ErrorCode::Internal, format!("open bundle failed: {e}"))
-                })?;
-                file.seek(SeekFrom::Start(off)).map_err(|e| {
-                    BackendError::new(ErrorCode::Internal, format!("seek bundle failed: {e}"))
-                })?;
-                let mut buf = vec![0_u8; UPLOAD_CHUNK_BYTES];
-                let n = file.read(&mut buf).map_err(|e| {
-                    BackendError::new(ErrorCode::Internal, format!("read bundle failed: {e}"))
-                })?;
-                buf.truncate(n);
-                Ok(buf)
-            })
-            .await
-            .map_err(|e| {
-                BackendError::new(ErrorCode::Internal, format!("bundle read task failed: {e}"))
-            })??;
-            let eof = offset + (bytes.len() as u64) >= meta.bytes || bytes.is_empty();
-            let val = self
-                .remote
-                .call(
-                    &link.remote_env,
-                    link.app,
-                    minicode_protocol::remote_agents::RemoteAgentsSourcePut::NAME,
-                    json!(RemoteAgentSourcePutParams {
-                        app: Some(link.app),
-                        child_id: link.child_id.clone(),
-                        workspace_key: link.workspace_key.clone(),
-                        source: meta.clone(),
-                        offset,
-                        data_base64: BASE64.encode(&bytes),
-                        eof,
-                    }),
-                )
-                .await
-                .map_err(classify_error)?;
-            let reply: RemoteAgentSourcePutResult = serde_json::from_value(val).map_err(|e| {
-                BackendError::new(
-                    ErrorCode::Internal,
-                    format!("cannot decode remoteAgents.source.put: {e}"),
-                )
-            })?;
-            offset = reply.next_offset;
-            if reply.done || eof {
-                break;
-            }
-        }
-        Ok(())
-    }
 }
 
-fn classify_error(error: BackendError) -> DriverStepError {
-    let fatal = matches!(
-        error.code,
-        ErrorCode::Forbidden | ErrorCode::BadRequest | ErrorCode::LimitExceeded
-    ) || matches!(
-        error.reason.as_deref(),
-        Some(
-            "runner_agents_refused"
-                | "runner_disk_low"
-                | "harness_unavailable"
-                | "model_unavailable"
-                | "remote_agent_limit"
-                | "remote_agent_checkouts_full"
-                | "checkout_released"
-        )
-    );
-    if fatal {
-        DriverStepError::Fatal(error)
-    } else {
-        DriverStepError::Transient(error)
+pub(crate) async fn test_pause(point: &'static str) {
+    if minicode_kernel::testing::pause_armed(point) {
+        let _ = tokio::task::spawn_blocking(move || minicode_kernel::testing::pause(point)).await;
     }
 }
 

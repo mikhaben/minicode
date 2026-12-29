@@ -172,6 +172,16 @@ pub struct WatchedRemote {
     pub machine_name: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub remote_session_id: Option<String>,
+    pub title: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub harness: Option<HarnessId>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
+    pub state: String,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub offline: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_seen_at: Option<i64>,
 }
 
 /// A deleted watched session as its watcher last knew it.

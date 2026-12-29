@@ -1,12 +1,13 @@
 mod changes;
+mod faults;
 mod follow;
 
 use std::fs;
 use std::time::Duration;
 
 use minicode_protocol::remote_agents::{
-    RemoteAgentListParams, RemoteAgentStatusParams, RemoteAgentsList, RemoteAgentsStatus,
-    RemoteChildState,
+    RemoteAgentLink, RemoteAgentListParams, RemoteAgentStatusParams, RemoteAgentsList,
+    RemoteAgentsStatus, RemoteChildState,
 };
 use minicode_protocol::settings::{SettingKey, SettingsSet, SettingsSetParams};
 use serde_json::{Value, json};
@@ -23,6 +24,22 @@ pub(super) fn release_daemon(daemon: &Daemon, point: &str) {
     let pause = daemon.sandbox().root().join("pause");
     let _ = fs::create_dir_all(&pause);
     fs::write(pause.join(format!("{point}.release")), b"").unwrap();
+}
+
+pub(super) async fn reached_daemon(daemon: &Daemon, point: &str) {
+    let reached = daemon
+        .sandbox()
+        .root()
+        .join("pause")
+        .join(format!("{point}.reached"));
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(15);
+    while !reached.exists() {
+        assert!(
+            tokio::time::Instant::now() < deadline,
+            "timed out waiting for pause point {point}"
+        );
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
 }
 
 pub(super) fn find_remote_checkout(runner: &Daemon) -> std::path::PathBuf {
@@ -69,11 +86,11 @@ pub(super) fn run_agent_cli_json(
     (out.status.success(), parsed, stderr)
 }
 
-pub(super) async fn wait_for_link_state(
+pub(super) async fn wait_for_link(
     origin_cli: &TestClient,
     child_id: &str,
-    want: impl Fn(RemoteChildState) -> bool,
-) -> minicode_protocol::remote_agents::RemoteAgentLink {
+    want: impl Fn(&RemoteAgentLink) -> bool,
+) -> RemoteAgentLink {
     let deadline = tokio::time::Instant::now() + Duration::from_secs(15);
     loop {
         let listed = origin_cli
@@ -85,16 +102,24 @@ pub(super) async fn wait_for_link_state(
             .await
             .unwrap();
         if let Some(link) = listed.children.into_iter().find(|c| c.child_id == child_id)
-            && want(link.state)
+            && want(&link)
         {
             return link;
         }
         assert!(
             tokio::time::Instant::now() < deadline,
-            "timed out waiting for remote child {child_id} state"
+            "timed out waiting for remote child {child_id}"
         );
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
+}
+
+pub(super) async fn wait_for_link_state(
+    origin_cli: &TestClient,
+    child_id: &str,
+    want: impl Fn(RemoteChildState) -> bool,
+) -> RemoteAgentLink {
+    wait_for_link(origin_cli, child_id, |link| want(link.state)).await
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -330,5 +355,102 @@ async fn remote_child_sees_uncommitted_change_and_enforces_limit_one() {
 
     release_daemon(&runner, HELD_TURNS[0]);
     let _ = wait_for_link_state(&origin_cli, &first_id, |s| s == RemoteChildState::Idle).await;
+    release(&flow, HELD_TURNS[0]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn concurrent_starts_at_limit_one_allow_at_most_one_running_child() {
+    let runner_fake = Fake::claude(&["agents/operator.jsonl", "agents/operator.jsonl"]);
+    let mut runner_opts = runner_fake.options();
+    runner_opts
+        .env
+        .push(("MINICODE_TEST_PAUSE".to_owned(), HELD_TURNS[0].to_owned()));
+    let runner = Daemon::start(runner_opts);
+    let runner_cli = runner.connect().await;
+    let runner_env = runner_cli.welcome().environment_id.clone();
+    enable_remote_agents(&runner_cli, 1).await;
+
+    let (_tools, flow) = bridged_flow(
+        &runner,
+        &runner_env,
+        &["agents/operator.jsonl"],
+        &[("MINICODE_TEST_PAUSE", HELD_TURNS[0])],
+    );
+    let origin_cli = flow.daemon.connect().await;
+    until_connected(&origin_cli).await;
+    let project = flow.open_project(&origin_cli).await;
+    allow_project(&origin_cli, &project.id, &runner_env).await;
+    let (_session_id, env) =
+        start_held_session(&flow, &origin_cli, &project, "fullAccess", "create-race", 0).await;
+
+    let cli_a = link_cli(flow.daemon.sandbox().root());
+    let cli_b = cli_a.clone();
+    let mut cmd_a = agent_cli_cmd(&flow, &env, &cli_a);
+    cmd_a.args([
+        "sessions",
+        "start",
+        "--on",
+        "box",
+        "--prompt",
+        "race A",
+        "--request-id",
+        "race-a",
+    ]);
+    let mut cmd_b = agent_cli_cmd(&flow, &env, &cli_b);
+    cmd_b.args([
+        "sessions",
+        "start",
+        "--on",
+        "box",
+        "--prompt",
+        "race B",
+        "--request-id",
+        "race-b",
+    ]);
+
+    let (res_a, res_b) = tokio::join!(
+        tokio::task::spawn_blocking(move || cmd_a.output().unwrap()),
+        tokio::task::spawn_blocking(move || cmd_b.output().unwrap()),
+    );
+    let out_a = res_a.unwrap();
+    let out_b = res_b.unwrap();
+    let mut ids = Vec::new();
+    for out in [out_a, out_b] {
+        if out.status.success() {
+            let v: Value = serde_json::from_slice(&out.stdout).unwrap();
+            ids.push(v["sessionId"].as_str().unwrap().to_owned());
+        }
+    }
+    assert!(
+        !ids.is_empty(),
+        "at least one concurrent start must succeed"
+    );
+
+    if ids.len() == 2 {
+        let mut running = 0;
+        let mut failed = 0;
+        for id in &ids {
+            let link = wait_for_link_state(&origin_cli, id, |s| {
+                matches!(s, RemoteChildState::Running | RemoteChildState::Failed)
+            })
+            .await;
+            if link.state == RemoteChildState::Running {
+                running += 1;
+            } else if link.state == RemoteChildState::Failed {
+                failed += 1;
+                assert!(
+                    link.last_error
+                        .as_deref()
+                        .is_some_and(|e| e.contains("limit")),
+                    "rejected racer must report limit error: {:?}",
+                    link.last_error
+                );
+            }
+        }
+        assert_eq!(running, 1, "at limit 1 only one racer may run");
+        assert_eq!(failed, 1, "second racer must fail with limit error");
+    }
+
+    release_daemon(&runner, HELD_TURNS[0]);
     release(&flow, HELD_TURNS[0]);
 }

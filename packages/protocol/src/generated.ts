@@ -9872,11 +9872,13 @@ export type RemoteAgentLink = {
   "createdAt": number;
   "dirtyStart": boolean;
   "harness": HarnessId;
+  "lastError"?: (string | null);
   "lastObservedTurn"?: (string | null);
   "lastReturnedCommit"?: (string | null);
   "lastSeenAt"?: (number | null);
   "machineName": string;
   "model": string;
+  "offline"?: boolean;
   "originEnv": string;
   "parentSessionId": string;
   "remoteEnv": string;
@@ -10037,11 +10039,13 @@ export type RemoteChildState = ("preparing" | "running" | "idle" | "waiting_for_
 export type RemoteSnapshotStatus = ("ready" | "no_changes" | "refused" | "unknown");
 
 export type WatchedRemote = {
+  "environmentId": string;
+  "harness"?: (HarnessId | null);
   "lastSeenAt"?: (number | null);
   "machineName": string;
-  "remoteEnvironmentId": string;
+  "model"?: (string | null);
+  "offline"?: boolean;
   "remoteSessionId"?: (string | null);
-  "returnBranch"?: (string | null);
   "state": string;
   "title": string;
 };

@@ -118,9 +118,29 @@ impl RemoteAgentsService {
     }
 
     pub async fn initialize(&self) -> Result<(), BackendError> {
+        self.cleanup_orphaned_uploads().await;
         self.resume_origin_drivers().await;
         self.sync_runner_guards().await;
         Ok(())
+    }
+
+    async fn cleanup_orphaned_uploads(&self) {
+        let mut keep = HashSet::new();
+        if let Ok(active) = self.store.list_active_links().await {
+            for link in active {
+                keep.insert(link.child_id);
+            }
+        }
+        if let Ok(checkouts) = self.store.list_all_checkouts().await {
+            for rec in checkouts {
+                if !rec.released
+                    && let Some(cid) = rec.child_id
+                {
+                    keep.insert(cid);
+                }
+            }
+        }
+        self.checkouts.cleanup_stale_uploads(&keep).await;
     }
 
     pub async fn run_monitor(self, stop: CancellationToken) {
@@ -133,17 +153,28 @@ impl RemoteAgentsService {
                 ev = session_events.recv() => {
                     match ev {
                         Ok(SessionEvent::ListChanged { session: Some(id), .. }) => {
-                            self.sync_runner_guards().await;
-                            self.notify_children_for_parents(&[id.0]).await;
+                            if self.store.is_known_runner_session(&id.0).await.unwrap_or(false) {
+                                self.sync_runner_guards().await;
+                            }
+                            if self
+                                .store
+                                .has_active_children_for_parent(&id.0)
+                                .await
+                                .unwrap_or(false)
+                            {
+                                self.notify_children_for_parents(&[id.0]).await;
+                            }
                         }
                         Ok(SessionEvent::ListChanged { session: None, .. }) => {
                             self.sync_runner_guards().await;
                             self.resume_origin_drivers().await;
                         }
-                        Ok(_) => {
+                        Ok(_) => {}
+                        Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => {
                             self.sync_runner_guards().await;
+                            self.resume_origin_drivers().await;
                         }
-                        Err(_) => {}
+                        Err(tokio::sync::broadcast::error::RecvError::Closed) => break,
                     }
                 }
                 _ = ticker.tick() => {

@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashSet};
 use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -157,6 +157,7 @@ impl CheckoutManager {
         let repo = self.ensure_repo(workspace_key, None).await?;
         let bundle_str = bundle_path.to_string_lossy().into_owned();
         let ref_spec = format!("refs/minicode/agents/{child_id}:refs/minicode/agents/{child_id}");
+        let import_prefix = format!("refs/minicode/import/{child_id}");
         let res = self
             .git
             .output(
@@ -166,7 +167,8 @@ impl CheckoutManager {
             )
             .await
             .map_err(|e| git_err(GitError::Command(e)))?;
-        if res.code != Some(0) {
+        let used_import_prefix = res.code != Some(0);
+        if used_import_prefix {
             let _ = self
                 .git
                 .checked(
@@ -175,15 +177,20 @@ impl CheckoutManager {
                         "fetch",
                         "--no-tags",
                         &bundle_str,
-                        &format!("+refs/*:refs/minicode/import/{child_id}/*"),
+                        &format!("+refs/*:{import_prefix}/*"),
                     ],
                     self.git.options(),
                 )
                 .await
                 .map_err(git_err)?;
         }
-        self.pin_commit(workspace_key, child_id, expected_commit)
-            .await
+        let pin_result = self
+            .pin_commit(workspace_key, child_id, expected_commit)
+            .await;
+        if used_import_prefix {
+            self.delete_refs_with_prefix(&repo, &import_prefix).await;
+        }
+        pin_result
     }
 
     pub async fn pin_commit(
@@ -288,19 +295,23 @@ impl CheckoutManager {
 
         let local_files = self.local_files_dir(workspace_key);
         let wt_copy = wt.clone();
-        let git_dir_out = self
+        let exclude_out = self
             .git
-            .checked(&wt, &["rev-parse", "--git-dir"], self.git.options())
+            .checked(
+                &wt,
+                &["rev-parse", "--git-path", "info/exclude"],
+                self.git.options(),
+            )
             .await
             .map_err(git_err)?;
-        let git_dir_raw = PathBuf::from(git_dir_out.trim());
-        let git_dir = if git_dir_raw.is_absolute() {
-            git_dir_raw
+        let exclude_raw = PathBuf::from(exclude_out.trim());
+        let exclude_path = if exclude_raw.is_absolute() {
+            exclude_raw
         } else {
-            wt.join(git_dir_raw)
+            wt.join(exclude_raw)
         };
         tokio::task::spawn_blocking(move || {
-            copy_local_files_and_exclude(&local_files, &wt_copy, &git_dir)
+            copy_local_files_and_exclude(&local_files, &wt_copy, &exclude_path)
         })
         .await
         .map_err(join_err)??;
@@ -325,6 +336,82 @@ impl CheckoutManager {
             .git
             .output(&repo, &["update-ref", "-d", &pin_ref], self.git.options())
             .await;
+    }
+
+    pub async fn delete_branch(&self, workspace_key: &str, branch_name: &str) {
+        let repo = self.repo_dir(workspace_key);
+        if !repo.join(".git").exists() || branch_name.is_empty() {
+            return;
+        }
+        let _ = self
+            .git
+            .output(&repo, &["branch", "-D", branch_name], self.git.options())
+            .await;
+    }
+
+    pub async fn cleanup_released_checkout(
+        &self,
+        workspace_key: &str,
+        child_id: &str,
+        branch_name: &str,
+        worktree_path: &Path,
+    ) {
+        self.remove_pin_ref(workspace_key, child_id).await;
+        if worktree_path.exists() {
+            let _ = self
+                .git
+                .output(
+                    worktree_path,
+                    &["checkout", "--detach", "HEAD"],
+                    self.git.options(),
+                )
+                .await;
+        }
+        self.delete_branch(workspace_key, branch_name).await;
+        let upload_dir = self.upload_dir(child_id);
+        let _ = tokio::task::spawn_blocking(move || fs::remove_dir_all(upload_dir)).await;
+    }
+
+    pub async fn cleanup_stale_uploads(&self, keep: &HashSet<String>) {
+        let uploads_root = self.data_dir.join("agents").join("uploads");
+        let keep = keep.clone();
+        let _ = tokio::task::spawn_blocking(move || {
+            let Ok(entries) = fs::read_dir(&uploads_root) else {
+                return;
+            };
+            for entry in entries.flatten() {
+                let name = entry.file_name();
+                let name_str = name.to_string_lossy();
+                if !keep.contains(name_str.as_ref()) {
+                    let _ = fs::remove_dir_all(entry.path());
+                }
+            }
+        })
+        .await;
+    }
+
+    async fn delete_refs_with_prefix(&self, repo: &Path, prefix: &str) {
+        let out = self
+            .git
+            .output(
+                repo,
+                &["for-each-ref", "--format=%(refname)", prefix],
+                self.git.options(),
+            )
+            .await;
+        if let Ok(out) = out
+            && out.code == Some(0)
+        {
+            for ref_name in String::from_utf8_lossy(&out.stdout).lines() {
+                let trimmed = ref_name.trim();
+                if !trimmed.is_empty() {
+                    let _ = self
+                        .git
+                        .output(repo, &["update-ref", "-d", trimmed], self.git.options())
+                        .await;
+                }
+            }
+        }
     }
 }
 
@@ -358,7 +445,7 @@ pub fn clean_origin_url(repository_key: &str) -> Option<String> {
 fn copy_local_files_and_exclude(
     local_dir: &Path,
     worktree: &Path,
-    git_dir: &Path,
+    exclude_path: &Path,
 ) -> Result<(), BackendError> {
     if !local_dir.is_dir() {
         return Ok(());
@@ -368,23 +455,35 @@ fn copy_local_files_and_exclude(
     if copied.is_empty() {
         return Ok(());
     }
-    let exclude_path = git_dir.join("info").join("exclude");
     if let Some(parent) = exclude_path.parent() {
         fs::create_dir_all(parent).map_err(io_err)?;
     }
-    let existing = fs::read_to_string(&exclude_path).unwrap_or_default();
+    let existing = fs::read_to_string(exclude_path).unwrap_or_default();
     let existing_lines: BTreeSet<&str> = existing.lines().collect();
     let mut file = OpenOptions::new()
         .create(true)
         .append(true)
-        .open(&exclude_path)
+        .open(exclude_path)
         .map_err(io_err)?;
     for rel in copied {
-        if !existing_lines.contains(rel.as_str()) {
-            writeln!(file, "{rel}").map_err(io_err)?;
+        let pattern = format_exclude_pattern(&rel);
+        if !existing_lines.contains(pattern.as_str()) {
+            writeln!(file, "{pattern}").map_err(io_err)?;
         }
     }
     Ok(())
+}
+
+fn format_exclude_pattern(rel: &str) -> String {
+    let mut out = String::with_capacity(rel.len() + 2);
+    out.push('/');
+    for ch in rel.chars() {
+        if matches!(ch, '\\' | '*' | '?' | '[' | ']' | '#' | '!') {
+            out.push('\\');
+        }
+        out.push(ch);
+    }
+    out
 }
 
 fn copy_dir_recursive(
@@ -455,7 +554,52 @@ fn join_err(error: tokio::task::JoinError) -> BackendError {
 
 #[cfg(test)]
 mod tests {
-    use super::clean_origin_url;
+    use std::fs;
+    use std::path::Path;
+    use std::process::Command;
+    use std::sync::Arc;
+
+    use minicode_kernel::{EnvMap, GuardConfig};
+    use minicode_platform::process::LoginEnvironment;
+    use minicode_platform::process::git::GitRunner;
+    use minicode_protocol::remote_agents::RemoteSnapshotStatus;
+
+    use super::{CheckoutManager, clean_origin_url};
+    use crate::changes::snapshot_and_validate_turn;
+
+    fn test_git() -> GitRunner {
+        let mut env = EnvMap::default();
+        if let Some(path) = std::env::var_os("PATH") {
+            env.0.insert("PATH".into(), path);
+        }
+        let login = Arc::new(LoginEnvironment::fixed(env, true));
+        let guard = GuardConfig {
+            guard_exe: std::env::current_exe().unwrap(),
+            admission: None,
+        };
+        GitRunner::with_user_umask(login, guard, 0o022)
+            .unwrap()
+            .without_path_refresh()
+    }
+
+    fn run_git(dir: &Path, args: &[&str]) -> String {
+        let out = Command::new("git")
+            .current_dir(dir)
+            .env("GIT_AUTHOR_NAME", "Tester")
+            .env("GIT_AUTHOR_EMAIL", "tester@localhost")
+            .env("GIT_COMMITTER_NAME", "Tester")
+            .env("GIT_COMMITTER_EMAIL", "tester@localhost")
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "git {:?} failed: {}",
+            args,
+            String::from_utf8_lossy(&out.stderr)
+        );
+        String::from_utf8_lossy(&out.stdout).trim().to_owned()
+    }
 
     #[test]
     fn clean_origin_url_strips_credentials_and_query_and_normalizes_https() {
@@ -468,5 +612,52 @@ mod tests {
             Some("https://github.com/acme/app.git".to_owned())
         );
         assert_eq!(clean_origin_url(""), None);
+    }
+
+    #[tokio::test]
+    async fn linked_worktree_excludes_machine_local_env_file_during_snapshot() {
+        let tmp = tempfile::tempdir().unwrap();
+        let git = test_git();
+        let mgr = CheckoutManager::new(tmp.path().to_path_buf(), git.clone());
+        let ws_key = "ws-local-exclude";
+        let repo = mgr.ensure_repo(ws_key, None).await.unwrap();
+        fs::write(repo.join("app.txt"), "v1\n").unwrap();
+        run_git(&repo, &["add", "app.txt"]);
+        run_git(&repo, &["commit", "-q", "-m", "init"]);
+        let start = run_git(&repo, &["rev-parse", "HEAD"]);
+
+        let local_dir = mgr.local_files_dir(ws_key);
+        fs::create_dir_all(&local_dir).unwrap();
+        fs::write(local_dir.join(".env"), "TOKEN=machine-local\n").unwrap();
+
+        let (_repo, wt) = mgr
+            .prepare_worktree(ws_key, None, 0, "mc/child-env", &start)
+            .await
+            .unwrap();
+        assert_eq!(
+            fs::read_to_string(wt.join(".env")).unwrap(),
+            "TOKEN=machine-local\n"
+        );
+        let status = run_git(&wt, &["status", "--porcelain"]);
+        assert!(
+            status.is_empty(),
+            ".env must be excluded from git status in linked worktree: {status}"
+        );
+
+        fs::write(wt.join("app.txt"), "v2\n").unwrap();
+        let snap = snapshot_and_validate_turn(
+            &git,
+            &mgr,
+            ws_key,
+            &wt,
+            "child-env",
+            "turn-1",
+            &start,
+            std::slice::from_ref(&start),
+        )
+        .await
+        .unwrap();
+        assert_eq!(snap.status, RemoteSnapshotStatus::Ready);
+        assert_eq!(snap.changed_files, 1);
     }
 }

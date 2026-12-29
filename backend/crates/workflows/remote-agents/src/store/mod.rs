@@ -1,3 +1,5 @@
+mod checkouts;
+
 use std::collections::BTreeMap;
 
 use minicode_kernel::error::{BackendError, ErrorCode};
@@ -7,6 +9,8 @@ use minicode_protocol::remote_agents::{RemoteAgentLink, RemoteChildState};
 use minicode_protocol::sessions::{AgentMessage, RuntimeMode};
 use minicode_protocol::{AppId, HarnessId};
 use rusqlite::{Connection, OptionalExtension, Row, Transaction, params};
+
+pub use checkouts::{CheckoutRecord, has_unreturned_checkout_for_sessions};
 
 pub trait RemoteOutcomeWriter: Send + Sync {
     fn enqueue_remote_outcome(
@@ -31,6 +35,7 @@ pub struct LinkRecord {
     pub remote_session_id: Option<String>,
     pub project_id: String,
     pub checkout_root: String,
+    pub repo_common_dir: String,
     pub workspace_key: String,
     pub repository_key: Option<String>,
     pub title: String,
@@ -44,12 +49,14 @@ pub struct LinkRecord {
     pub bundle_path: Option<String>,
     pub bundle_bytes: Option<u64>,
     pub bundle_sha256: Option<String>,
+    pub current_turn: Option<String>,
     pub last_observed_turn: Option<String>,
     pub last_returned_commit: Option<String>,
     pub return_branch: Option<String>,
     pub return_branch_tip: Option<String>,
     pub pending_branch_name: Option<String>,
     pub state: RemoteChildState,
+    pub offline: bool,
     pub last_error: Option<String>,
     pub last_seen_at: Option<i64>,
     pub archive_force: bool,
@@ -77,6 +84,8 @@ impl LinkRecord {
             last_returned_commit: self.last_returned_commit.clone(),
             return_branch: self.return_branch.clone(),
             state: self.state,
+            offline: self.offline,
+            last_error: self.last_error.clone(),
             last_seen_at: self.last_seen_at,
             created_at: self.created_at,
             updated_at: self.updated_at,
@@ -88,7 +97,6 @@ impl LinkRecord {
             self.state,
             RemoteChildState::Preparing
                 | RemoteChildState::Running
-                | RemoteChildState::Offline
                 | RemoteChildState::WaitingForUser
                 | RemoteChildState::Archiving
         )
@@ -130,37 +138,6 @@ pub struct OutboxItem {
     pub created_at: i64,
 }
 
-#[derive(Debug, Clone)]
-pub struct CheckoutRecord {
-    pub workspace_key: String,
-    pub slot: u32,
-    pub worktree_path: String,
-    pub branch_name: String,
-    pub child_id: Option<String>,
-    pub app: Option<AppId>,
-    pub session_id: Option<String>,
-    pub start_commit: Option<String>,
-    pub last_turn_id: Option<String>,
-    pub last_snapshot_commit: Option<String>,
-    pub last_returned_commit: Option<String>,
-    pub archived: bool,
-    pub released: bool,
-    pub updated_at: i64,
-}
-
-impl CheckoutRecord {
-    pub fn has_unreturned_work(&self) -> bool {
-        if self.released || self.child_id.is_none() {
-            return false;
-        }
-        match (&self.last_snapshot_commit, &self.last_returned_commit) {
-            (Some(snap), Some(returned)) => snap != returned,
-            (Some(_), None) => true,
-            (None, _) => !self.archived,
-        }
-    }
-}
-
 pub fn state_str(state: RemoteChildState) -> &'static str {
     match state {
         RemoteChildState::Preparing => "preparing",
@@ -193,7 +170,7 @@ pub fn parse_state(raw: &str) -> RemoteChildState {
 
 #[derive(Clone)]
 pub struct RemoteAgentsStore {
-    store: Store,
+    pub(super) store: Store,
 }
 
 impl RemoteAgentsStore {
@@ -217,20 +194,22 @@ impl RemoteAgentsStore {
                 tx.execute(
                     "INSERT INTO remote_agent_links (
                         child_id, app, parent_session_id, origin_env, remote_env, machine_name,
-                        remote_session_id, project_id, checkout_root, workspace_key, repository_key,
-                        title, prompt, harness, model, model_settings_json, runtime_mode,
-                        start_commit, dirty_start, bundle_path, bundle_bytes, bundle_sha256,
-                        last_observed_turn, last_returned_commit, return_branch, return_branch_tip,
-                        pending_branch_name, state, last_error, last_seen_at, archive_force,
-                        archive_caller_is_user, created_at, updated_at
+                        remote_session_id, project_id, checkout_root, repo_common_dir,
+                        workspace_key, repository_key, title, prompt, harness, model,
+                        model_settings_json, runtime_mode, start_commit, dirty_start,
+                        bundle_path, bundle_bytes, bundle_sha256, current_turn,
+                        last_observed_turn, last_returned_commit, return_branch,
+                        return_branch_tip, pending_branch_name, state, offline, last_error,
+                        last_seen_at, archive_force, archive_caller_is_user, created_at, updated_at
                     ) VALUES (
                         ?1, ?2, ?3, ?4, ?5, ?6,
-                        ?7, ?8, ?9, ?10, ?11,
-                        ?12, ?13, ?14, ?15, ?16, ?17,
-                        ?18, ?19, ?20, ?21, ?22,
-                        ?23, ?24, ?25, ?26,
-                        ?27, ?28, ?29, ?30, ?31,
-                        ?32, ?33, ?34
+                        ?7, ?8, ?9, ?10,
+                        ?11, ?12, ?13, ?14, ?15, ?16,
+                        ?17, ?18, ?19, ?20,
+                        ?21, ?22, ?23, ?24,
+                        ?25, ?26, ?27,
+                        ?28, ?29, ?30, ?31, ?32,
+                        ?33, ?34, ?35, ?36, ?37
                     )",
                     params![
                         link.child_id,
@@ -242,6 +221,7 @@ impl RemoteAgentsStore {
                         link.remote_session_id,
                         link.project_id,
                         link.checkout_root,
+                        link.repo_common_dir,
                         link.workspace_key,
                         link.repository_key,
                         link.title,
@@ -255,12 +235,14 @@ impl RemoteAgentsStore {
                         link.bundle_path,
                         link.bundle_bytes.map(|b| b as i64),
                         link.bundle_sha256,
+                        link.current_turn,
                         link.last_observed_turn,
                         link.last_returned_commit,
                         link.return_branch,
                         link.return_branch_tip,
                         link.pending_branch_name,
                         state_str(link.state),
+                        i64::from(link.offline),
                         link.last_error,
                         link.last_seen_at,
                         i64::from(link.archive_force),
@@ -332,6 +314,23 @@ impl RemoteAgentsStore {
             .map_err(store_err)
     }
 
+    pub async fn has_active_children_for_parent(
+        &self,
+        parent_id: &str,
+    ) -> Result<bool, BackendError> {
+        let pid = parent_id.to_owned();
+        self.store
+            .read(move |conn| {
+                conn.prepare_cached(
+                    "SELECT 1 FROM remote_agent_links
+                     WHERE parent_session_id = ?1 AND state != 'archived' LIMIT 1",
+                )?
+                .exists([pid])
+            })
+            .await
+            .map_err(store_err)
+    }
+
     pub async fn set_bundle_info(
         &self,
         child_id: &str,
@@ -369,9 +368,10 @@ impl RemoteAgentsStore {
                     "UPDATE remote_agent_links
                      SET remote_session_id = ?2,
                          state = CASE WHEN state = 'preparing' THEN 'running' ELSE state END,
+                         offline = 0,
                          last_seen_at = ?3,
                          updated_at = ?3
-                     WHERE child_id = ?1",
+                     WHERE child_id = ?1 AND state != 'archived'",
                     params![id, sid, now],
                 )?;
                 Ok(())
@@ -389,6 +389,7 @@ impl RemoteAgentsStore {
         now: i64,
     ) -> Result<(), BackendError> {
         let id = child_id.to_owned();
+        let state_val = state_str(state);
         self.store
             .write(move |tx| {
                 tx.execute(
@@ -397,8 +398,77 @@ impl RemoteAgentsStore {
                          last_seen_at = COALESCE(?3, last_seen_at),
                          last_error = COALESCE(?4, last_error),
                          updated_at = ?5
+                     WHERE child_id = ?1
+                       AND state != 'archived'
+                       AND (state != 'archiving' OR ?2 = 'archived')",
+                    params![id, state_val, last_seen_at, last_error, now],
+                )?;
+                Ok(())
+            })
+            .await
+            .map_err(store_err)
+    }
+
+    pub async fn set_offline(
+        &self,
+        child_id: &str,
+        offline: bool,
+        now: i64,
+    ) -> Result<(), BackendError> {
+        let id = child_id.to_owned();
+        let seen = (!offline).then_some(now);
+        self.store
+            .write(move |tx| {
+                tx.execute(
+                    "UPDATE remote_agent_links
+                     SET offline = ?2,
+                         last_seen_at = COALESCE(?3, last_seen_at),
+                         updated_at = ?4
+                     WHERE child_id = ?1 AND state != 'archived'",
+                    params![id, i64::from(offline), seen, now],
+                )?;
+                Ok(())
+            })
+            .await
+            .map_err(store_err)
+    }
+
+    pub async fn set_current_turn(
+        &self,
+        child_id: &str,
+        current_turn: Option<&str>,
+        now: i64,
+    ) -> Result<(), BackendError> {
+        let id = child_id.to_owned();
+        let turn = current_turn.map(str::to_owned);
+        self.store
+            .write(move |tx| {
+                tx.execute(
+                    "UPDATE remote_agent_links
+                     SET current_turn = ?2, updated_at = ?3
+                     WHERE child_id = ?1 AND state != 'archived'",
+                    params![id, turn, now],
+                )?;
+                Ok(())
+            })
+            .await
+            .map_err(store_err)
+    }
+
+    pub async fn set_last_error(
+        &self,
+        child_id: &str,
+        error: Option<String>,
+        now: i64,
+    ) -> Result<(), BackendError> {
+        let id = child_id.to_owned();
+        self.store
+            .write(move |tx| {
+                tx.execute(
+                    "UPDATE remote_agent_links
+                     SET last_error = ?2, updated_at = ?3
                      WHERE child_id = ?1",
-                    params![id, state_str(state), last_seen_at, last_error, now],
+                    params![id, error, now],
                 )?;
                 Ok(())
             })
@@ -427,6 +497,30 @@ impl RemoteAgentsStore {
             .map_err(store_err)
     }
 
+    pub async fn enqueue_child_message_with_writer(
+        &self,
+        writer: std::sync::Arc<dyn RemoteOutcomeWriter>,
+        delivery_id: String,
+        parent_id: String,
+        child_id: String,
+        anchor_id: String,
+        message: AgentMessage,
+    ) -> Result<bool, BackendError> {
+        self.store
+            .write(move |tx| {
+                writer.enqueue_remote_outcome(
+                    tx,
+                    &delivery_id,
+                    &parent_id,
+                    &child_id,
+                    &anchor_id,
+                    &message,
+                )
+            })
+            .await
+            .map_err(store_err)
+    }
+
     #[allow(
         clippy::too_many_arguments,
         reason = "atomic turn-outcome commit updates link metadata and enqueues parent delivery"
@@ -441,6 +535,7 @@ impl RemoteAgentsStore {
         returned_commit: Option<String>,
         return_branch: Option<String>,
         return_branch_tip: Option<String>,
+        last_error: Option<String>,
         message: AgentMessage,
         now: i64,
     ) -> Result<bool, BackendError> {
@@ -457,14 +552,17 @@ impl RemoteAgentsStore {
                 )?;
                 tx.execute(
                     "UPDATE remote_agent_links
-                     SET last_observed_turn = ?2,
+                     SET current_turn = NULL,
+                         last_observed_turn = ?2,
                          last_returned_commit = COALESCE(?3, last_returned_commit),
                          return_branch = COALESCE(?4, return_branch),
                          return_branch_tip = COALESCE(?5, return_branch_tip),
                          pending_branch_name = NULL,
-                         state = CASE WHEN state = 'archiving' THEN 'archiving' ELSE ?6 END,
-                         last_seen_at = ?7,
-                         updated_at = ?7
+                         state = CASE WHEN state IN ('archiving', 'archived') THEN state ELSE ?6 END,
+                         offline = 0,
+                         last_error = ?7,
+                         last_seen_at = ?8,
+                         updated_at = ?8
                      WHERE child_id = ?1",
                     params![
                         child_id,
@@ -473,6 +571,7 @@ impl RemoteAgentsStore {
                         return_branch,
                         return_branch_tip,
                         state_str(next_state),
+                        last_error,
                         now,
                     ],
                 )?;
@@ -615,171 +714,6 @@ impl RemoteAgentsStore {
             .await
             .map_err(store_err)
     }
-
-    pub async fn list_checkouts(
-        &self,
-        workspace_key: &str,
-    ) -> Result<Vec<CheckoutRecord>, BackendError> {
-        let key = workspace_key.to_owned();
-        self.store
-            .read(move |conn| {
-                let mut stmt = conn.prepare_cached(&format!(
-                    "{CHECKOUT_SELECT} WHERE workspace_key = ?1 ORDER BY slot ASC"
-                ))?;
-                let mut rows = Vec::new();
-                let mut iter = stmt.query([key])?;
-                while let Some(row) = iter.next()? {
-                    rows.push(decode_checkout(row)?);
-                }
-                Ok(rows)
-            })
-            .await
-            .map_err(store_err)
-    }
-
-    pub async fn list_all_checkouts(&self) -> Result<Vec<CheckoutRecord>, BackendError> {
-        self.store
-            .read(move |conn| {
-                let mut stmt = conn.prepare_cached(&format!(
-                    "{CHECKOUT_SELECT} ORDER BY workspace_key ASC, slot ASC"
-                ))?;
-                let mut rows = Vec::new();
-                let mut iter = stmt.query([])?;
-                while let Some(row) = iter.next()? {
-                    rows.push(decode_checkout(row)?);
-                }
-                Ok(rows)
-            })
-            .await
-            .map_err(store_err)
-    }
-
-    pub async fn checkout_by_child(
-        &self,
-        child_id: &str,
-    ) -> Result<Option<CheckoutRecord>, BackendError> {
-        let cid = child_id.to_owned();
-        self.store
-            .read(move |conn| {
-                conn.prepare_cached(&format!("{CHECKOUT_SELECT} WHERE child_id = ?1"))?
-                    .query_row([cid], decode_checkout)
-                    .optional()
-            })
-            .await
-            .map_err(store_err)
-    }
-
-    pub async fn upsert_checkout(&self, rec: CheckoutRecord) -> Result<(), BackendError> {
-        self.store
-            .write(move |tx| {
-                tx.execute(
-                    "INSERT INTO remote_agent_checkouts (
-                        workspace_key, slot, worktree_path, branch_name, child_id, app, session_id,
-                        start_commit, last_turn_id, last_snapshot_commit, last_returned_commit,
-                        archived, released, updated_at
-                    ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
-                    ON CONFLICT(workspace_key, slot) DO UPDATE SET
-                        worktree_path = excluded.worktree_path,
-                        branch_name = excluded.branch_name,
-                        child_id = excluded.child_id,
-                        app = excluded.app,
-                        session_id = excluded.session_id,
-                        start_commit = excluded.start_commit,
-                        last_turn_id = excluded.last_turn_id,
-                        last_snapshot_commit = excluded.last_snapshot_commit,
-                        last_returned_commit = excluded.last_returned_commit,
-                        archived = excluded.archived,
-                        released = excluded.released,
-                        updated_at = excluded.updated_at",
-                    params![
-                        rec.workspace_key,
-                        rec.slot,
-                        rec.worktree_path,
-                        rec.branch_name,
-                        rec.child_id,
-                        rec.app.map(|a| a.as_str()),
-                        rec.session_id,
-                        rec.start_commit,
-                        rec.last_turn_id,
-                        rec.last_snapshot_commit,
-                        rec.last_returned_commit,
-                        i64::from(rec.archived),
-                        i64::from(rec.released),
-                        rec.updated_at,
-                    ],
-                )?;
-                Ok(())
-            })
-            .await
-            .map_err(store_err)
-    }
-
-    pub async fn record_checkout_snapshot(
-        &self,
-        child_id: &str,
-        turn_id: &str,
-        commit: &str,
-        now: i64,
-    ) -> Result<(), BackendError> {
-        let cid = child_id.to_owned();
-        let tid = turn_id.to_owned();
-        let sha = commit.to_owned();
-        self.store
-            .write(move |tx| {
-                tx.execute(
-                    "UPDATE remote_agent_checkouts
-                     SET last_turn_id = ?2, last_snapshot_commit = ?3, updated_at = ?4
-                     WHERE child_id = ?1",
-                    params![cid, tid, sha, now],
-                )?;
-                Ok(())
-            })
-            .await
-            .map_err(store_err)
-    }
-
-    pub async fn mark_checkout_returned(
-        &self,
-        child_id: &str,
-        commit: &str,
-        now: i64,
-    ) -> Result<(), BackendError> {
-        let cid = child_id.to_owned();
-        let sha = commit.to_owned();
-        self.store
-            .write(move |tx| {
-                tx.execute(
-                    "UPDATE remote_agent_checkouts
-                     SET last_returned_commit = ?2, updated_at = ?3
-                     WHERE child_id = ?1",
-                    params![cid, sha, now],
-                )?;
-                Ok(())
-            })
-            .await
-            .map_err(store_err)
-    }
-
-    pub async fn mark_checkout_archived(
-        &self,
-        child_id: &str,
-        released: bool,
-        now: i64,
-    ) -> Result<(), BackendError> {
-        let cid = child_id.to_owned();
-        self.store
-            .write(move |tx| {
-                tx.execute(
-                    "UPDATE remote_agent_checkouts
-                     SET archived = 1, released = MAX(released, ?2), updated_at = ?3
-                     WHERE child_id = ?1",
-                    params![cid, i64::from(released), now],
-                )?;
-                Ok(())
-            })
-            .await
-            .map_err(store_err)
-    }
 }
 
 pub fn has_link_conn(
@@ -797,7 +731,7 @@ pub fn has_working_child_conn(conn: &Connection, parent_id: &str) -> rusqlite::R
     conn.prepare_cached(
         "SELECT 1 FROM remote_agent_links
          WHERE parent_session_id = ?1
-           AND state IN ('preparing', 'running', 'offline', 'waiting_for_user', 'archiving')
+           AND state IN ('preparing', 'running', 'waiting_for_user', 'archiving')
          LIMIT 1",
     )?
     .exists([parent_id])
@@ -807,7 +741,8 @@ pub fn live_child_count_conn(conn: &Connection, parent_id: &str) -> rusqlite::Re
     let count: i64 = conn
         .prepare_cached(
             "SELECT COUNT(*) FROM remote_agent_links
-             WHERE parent_session_id = ?1 AND state != 'archived'",
+             WHERE parent_session_id = ?1
+               AND state IN ('preparing', 'running', 'waiting_for_user', 'archiving')",
         )?
         .query_row([parent_id], |row| row.get(0))?;
     Ok(usize::try_from(count).unwrap_or(0))
@@ -818,7 +753,8 @@ pub fn watching_for_conn(
     parent_id: &str,
 ) -> rusqlite::Result<Vec<WatchedSession>> {
     let mut stmt = conn.prepare_cached(
-        "SELECT child_id, remote_env, machine_name, remote_session_id, title, harness, model, state, last_seen_at
+        "SELECT child_id, remote_env, machine_name, remote_session_id, title, harness, model,
+                state, offline, last_seen_at
          FROM remote_agent_links
          WHERE parent_session_id = ?1 AND state != 'archived'
          ORDER BY created_at ASC, child_id ASC",
@@ -842,7 +778,8 @@ pub fn watching_for_conn(
                 harness: harness_str.parse().ok(),
                 model: Some(row.get(6)?),
                 state: row.get(7)?,
-                last_seen_at: row.get(8)?,
+                offline: row.get::<_, i64>(8)? != 0,
+                last_seen_at: row.get(9)?,
             }),
         });
     }
@@ -873,49 +810,22 @@ pub fn mark_children_archiving_for_parents(
     Ok(changed)
 }
 
-pub fn has_unreturned_checkout_for_sessions(
-    conn: &Connection,
-    session_ids: &[String],
-) -> rusqlite::Result<bool> {
-    let mut stmt = conn.prepare_cached(
-        "SELECT 1 FROM remote_agent_checkouts
-         WHERE session_id = ?1 AND released = 0 AND child_id IS NOT NULL
-           AND (
-               (last_snapshot_commit IS NOT NULL AND (last_returned_commit IS NULL OR last_snapshot_commit != last_returned_commit))
-               OR (last_snapshot_commit IS NULL AND archived = 0)
-           )
-         LIMIT 1",
-    )?;
-    for sid in session_ids {
-        if stmt.exists([sid])? {
-            return Ok(true);
-        }
-    }
-    Ok(false)
-}
-
 const LINK_SELECT: &str = "SELECT
     child_id, app, parent_session_id, origin_env, remote_env, machine_name,
-    remote_session_id, project_id, checkout_root, workspace_key, repository_key,
+    remote_session_id, project_id, checkout_root, repo_common_dir, workspace_key, repository_key,
     title, prompt, harness, model, model_settings_json, runtime_mode,
     start_commit, dirty_start, bundle_path, bundle_bytes, bundle_sha256,
-    last_observed_turn, last_returned_commit, return_branch, return_branch_tip,
-    pending_branch_name, state, last_error, last_seen_at, archive_force,
+    current_turn, last_observed_turn, last_returned_commit, return_branch, return_branch_tip,
+    pending_branch_name, state, offline, last_error, last_seen_at, archive_force,
     archive_caller_is_user, created_at, updated_at
     FROM remote_agent_links";
 
-const CHECKOUT_SELECT: &str = "SELECT
-    workspace_key, slot, worktree_path, branch_name, child_id, app, session_id,
-    start_commit, last_turn_id, last_snapshot_commit, last_returned_commit,
-    archived, released, updated_at
-    FROM remote_agent_checkouts";
-
 fn decode_link(row: &Row<'_>) -> rusqlite::Result<LinkRecord> {
     let app_str: String = row.get(1)?;
-    let harness_str: String = row.get(13)?;
-    let settings_str: String = row.get(15)?;
-    let mode_str: String = row.get(16)?;
-    let state_raw: String = row.get(27)?;
+    let harness_str: String = row.get(14)?;
+    let settings_str: String = row.get(16)?;
+    let mode_str: String = row.get(17)?;
+    let state_raw: String = row.get(29)?;
     let app = if app_str == AppId::MINIBOT.as_str() {
         AppId::MINIBOT
     } else {
@@ -935,62 +845,38 @@ fn decode_link(row: &Row<'_>) -> rusqlite::Result<LinkRecord> {
         remote_session_id: row.get(6)?,
         project_id: row.get(7)?,
         checkout_root: row.get(8)?,
-        workspace_key: row.get(9)?,
-        repository_key: row.get(10)?,
-        title: row.get(11)?,
-        prompt: row.get(12)?,
+        repo_common_dir: row.get(9)?,
+        workspace_key: row.get(10)?,
+        repository_key: row.get(11)?,
+        title: row.get(12)?,
+        prompt: row.get(13)?,
         harness,
-        model: row.get(14)?,
+        model: row.get(15)?,
         model_settings,
         runtime_mode,
-        start_commit: row.get(17)?,
-        dirty_start: row.get::<_, i64>(18)? != 0,
-        bundle_path: row.get(19)?,
-        bundle_bytes: row.get::<_, Option<i64>>(20)?.map(|b| b.max(0) as u64),
-        bundle_sha256: row.get(21)?,
-        last_observed_turn: row.get(22)?,
-        last_returned_commit: row.get(23)?,
-        return_branch: row.get(24)?,
-        return_branch_tip: row.get(25)?,
-        pending_branch_name: row.get(26)?,
+        start_commit: row.get(18)?,
+        dirty_start: row.get::<_, i64>(19)? != 0,
+        bundle_path: row.get(20)?,
+        bundle_bytes: row.get::<_, Option<i64>>(21)?.map(|b| b.max(0) as u64),
+        bundle_sha256: row.get(22)?,
+        current_turn: row.get(23)?,
+        last_observed_turn: row.get(24)?,
+        last_returned_commit: row.get(25)?,
+        return_branch: row.get(26)?,
+        return_branch_tip: row.get(27)?,
+        pending_branch_name: row.get(28)?,
         state: parse_state(&state_raw),
-        last_error: row.get(28)?,
-        last_seen_at: row.get(29)?,
-        archive_force: row.get::<_, i64>(30)? != 0,
-        archive_caller_is_user: row.get::<_, i64>(31)? != 0,
-        created_at: row.get(32)?,
-        updated_at: row.get(33)?,
+        offline: row.get::<_, i64>(30)? != 0,
+        last_error: row.get(31)?,
+        last_seen_at: row.get(32)?,
+        archive_force: row.get::<_, i64>(33)? != 0,
+        archive_caller_is_user: row.get::<_, i64>(34)? != 0,
+        created_at: row.get(35)?,
+        updated_at: row.get(36)?,
     })
 }
 
-fn decode_checkout(row: &Row<'_>) -> rusqlite::Result<CheckoutRecord> {
-    let app_str: Option<String> = row.get(5)?;
-    let app = app_str.map(|s| {
-        if s == AppId::MINIBOT.as_str() {
-            AppId::MINIBOT
-        } else {
-            AppId::MINICODE
-        }
-    });
-    Ok(CheckoutRecord {
-        workspace_key: row.get(0)?,
-        slot: row.get(1)?,
-        worktree_path: row.get(2)?,
-        branch_name: row.get(3)?,
-        child_id: row.get(4)?,
-        app,
-        session_id: row.get(6)?,
-        start_commit: row.get(7)?,
-        last_turn_id: row.get(8)?,
-        last_snapshot_commit: row.get(9)?,
-        last_returned_commit: row.get(10)?,
-        archived: row.get::<_, i64>(11)? != 0,
-        released: row.get::<_, i64>(12)? != 0,
-        updated_at: row.get(13)?,
-    })
-}
-
-fn store_err(error: StoreError) -> BackendError {
+pub(super) fn store_err(error: StoreError) -> BackendError {
     BackendError::new(
         ErrorCode::Internal,
         format!("remote-agents store error: {error}"),

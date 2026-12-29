@@ -219,6 +219,7 @@ async fn scan_commits_since_start(
                 worktree_path,
                 &[
                     "diff-tree",
+                    "-m",
                     "--no-commit-id",
                     "--name-status",
                     "-r",
@@ -230,7 +231,13 @@ async fn scan_commits_since_start(
             .await
             .map_err(|e| git_err(GitError::Command(e)))?;
         if out.code != Some(0) {
-            continue;
+            return Ok(Some((
+                "diff_tree_failed".to_owned(),
+                format!(
+                    "cannot inspect commit {sha} for secrets: {}",
+                    String::from_utf8_lossy(&out.stderr).trim()
+                ),
+            )));
         }
         let mut parts = out.stdout.split(|b| *b == 0);
         while let Some(status_bytes) = parts.next() {
@@ -289,19 +296,27 @@ async fn scan_commits_since_start(
 
 pub async fn choose_return_branch(
     git: &GitRunner,
-    repo_root: &Path,
+    repo_dir: &Path,
     machine_name: &str,
     child_id: &str,
     existing_branch: Option<&str>,
     existing_tip: Option<&str>,
     pending_branch: Option<&str>,
-) -> Result<String, BackendError> {
+    target_commit: &str,
+) -> Result<(String, Option<String>), BackendError> {
+    let checked_out = checked_out_branches(git, repo_dir).await?;
     if let Some(pending) = pending_branch
         && !pending.is_empty()
+        && !checked_out.contains(pending)
     {
-        return Ok(pending.to_owned());
+        let current_tip = read_branch_tip(git, repo_dir, pending).await?;
+        if current_tip.is_none()
+            || current_tip.as_deref() == existing_tip
+            || current_tip.as_deref() == Some(target_commit)
+        {
+            return Ok((pending.to_owned(), current_tip));
+        }
     }
-    let checked_out = checked_out_branches(git, repo_root).await?;
     let base = format!(
         "mc/{}/{}",
         sanitize_branch_segment(machine_name),
@@ -309,9 +324,12 @@ pub async fn choose_return_branch(
     );
     let candidate = existing_branch.unwrap_or(&base);
     if !checked_out.contains(candidate) {
-        let current_tip = read_branch_tip(git, repo_root, candidate).await?;
-        if current_tip.is_none() || current_tip.as_deref() == existing_tip {
-            return Ok(candidate.to_owned());
+        let current_tip = read_branch_tip(git, repo_dir, candidate).await?;
+        if current_tip.is_none()
+            || current_tip.as_deref() == existing_tip
+            || current_tip.as_deref() == Some(target_commit)
+        {
+            return Ok((candidate.to_owned(), current_tip));
         }
     }
     for n in 2..=999_u32 {
@@ -319,8 +337,8 @@ pub async fn choose_return_branch(
         if checked_out.contains(&numbered) {
             continue;
         }
-        if read_branch_tip(git, repo_root, &numbered).await?.is_none() {
-            return Ok(numbered);
+        if read_branch_tip(git, repo_dir, &numbered).await?.is_none() {
+            return Ok((numbered, None));
         }
     }
     Err(BackendError::new(
@@ -331,24 +349,25 @@ pub async fn choose_return_branch(
 
 pub async fn fetch_return_bundle_into_branch(
     git: &GitRunner,
-    repo_root: &Path,
+    repo_dir: &Path,
     bundle_path: &Path,
     target_commit: &str,
     branch_name: &str,
+    expected_old_tip: Option<&str>,
 ) -> Result<(), BackendError> {
     let tmp_ref = format!("refs/minicode/return-tmp/{}", Uuid::new_v4().simple());
     let bundle_str = bundle_path.to_string_lossy().into_owned();
     let fetch_spec = format!("+refs/*:{tmp_ref}/*");
     let fetch = git
         .output(
-            repo_root,
+            repo_dir,
             &["fetch", "--no-tags", &bundle_str, &fetch_spec],
             git.options(),
         )
         .await
         .map_err(|e| git_err(GitError::Command(e)))?;
     if fetch.code != Some(0) {
-        cleanup_tmp_refs(git, repo_root, &tmp_ref).await;
+        cleanup_tmp_refs(git, repo_dir, &tmp_ref).await;
         return Err(BackendError::new(
             ErrorCode::Internal,
             format!(
@@ -358,34 +377,45 @@ pub async fn fetch_return_bundle_into_branch(
         ));
     }
     let check = git
-        .output(repo_root, &["cat-file", "-t", target_commit], git.options())
+        .output(repo_dir, &["cat-file", "-t", target_commit], git.options())
         .await
         .map_err(|e| git_err(GitError::Command(e)))?;
     if check.code != Some(0) || String::from_utf8_lossy(&check.stdout).trim() != "commit" {
-        cleanup_tmp_refs(git, repo_root, &tmp_ref).await;
+        cleanup_tmp_refs(git, repo_dir, &tmp_ref).await;
         return Err(BackendError::new(
             ErrorCode::Internal,
             format!("return bundle did not contain expected commit {target_commit}"),
         ));
     }
+    let checked_out = checked_out_branches(git, repo_dir).await?;
+    if checked_out.contains(branch_name) {
+        cleanup_tmp_refs(git, repo_dir, &tmp_ref).await;
+        return Err(BackendError::new(
+            ErrorCode::Conflict,
+            format!("return branch {branch_name} is currently checked out"),
+        )
+        .with_reason("branch_cas_mismatch"));
+    }
     let target_ref = format!("refs/heads/{branch_name}");
+    let old_val = expected_old_tip.unwrap_or("0000000000000000000000000000000000000000");
     let update = git
         .output(
-            repo_root,
-            &["update-ref", &target_ref, target_commit],
+            repo_dir,
+            &["update-ref", &target_ref, target_commit, old_val],
             git.options(),
         )
         .await
         .map_err(|e| git_err(GitError::Command(e)))?;
-    cleanup_tmp_refs(git, repo_root, &tmp_ref).await;
+    cleanup_tmp_refs(git, repo_dir, &tmp_ref).await;
     if update.code != Some(0) {
         return Err(BackendError::new(
-            ErrorCode::Internal,
+            ErrorCode::Conflict,
             format!(
                 "git update-ref {target_ref} failed: {}",
                 String::from_utf8_lossy(&update.stderr).trim()
             ),
-        ));
+        )
+        .with_reason("branch_cas_mismatch"));
     }
     Ok(())
 }
@@ -415,6 +445,7 @@ pub async fn remove_origin_start_ref(git: &GitRunner, repo_root: &Path, child_id
 }
 
 pub fn format_takeover_section(
+    checkout_root: &str,
     start_commit: &str,
     dirty_start: bool,
     changed_files: u32,
@@ -431,17 +462,29 @@ pub fn format_takeover_section(
     }
     let branch_name = branch.unwrap_or("unknown");
     let start_short = &start_commit[..start_commit.len().min(12)];
+    let root_arg = shell_quote(checkout_root);
     if dirty_start {
         format!(
             "Changes: {changed_files} file(s) on branch `{branch_name}` (start commit {start_short}, dirty start).\n\
-             Take over with: `git diff --binary {start_commit}..{branch_name} | git apply`"
+             Take over with: `git -C {root_arg} diff --binary {start_commit}..{branch_name} | git -C {root_arg} apply`"
         )
     } else {
         format!(
             "Changes: {changed_files} file(s) on branch `{branch_name}` (start commit {start_short}).\n\
-             Take over with: `git merge {branch_name}` or `git cherry-pick {start_commit}..{branch_name}`"
+             Take over with: `git -C {root_arg} merge {branch_name}` or `git -C {root_arg} cherry-pick {start_commit}..{branch_name}`"
         )
     }
+}
+
+fn shell_quote(path: &str) -> String {
+    if !path.is_empty()
+        && path
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'/' | b'-' | b'_' | b'.' | b':'))
+    {
+        return path.to_owned();
+    }
+    format!("'{}'", path.replace('\'', "'\\''"))
 }
 
 pub fn sanitize_branch_segment(raw: &str) -> String {
@@ -558,22 +601,127 @@ fn git_err(error: GitError) -> BackendError {
 
 #[cfg(test)]
 mod tests {
-    use super::format_takeover_section;
+    use std::fs;
+    use std::path::Path;
+    use std::process::Command;
+    use std::sync::Arc;
+
+    use minicode_kernel::{EnvMap, GuardConfig};
+    use minicode_platform::process::LoginEnvironment;
+    use minicode_platform::process::git::GitRunner;
+    use minicode_protocol::remote_agents::RemoteSnapshotStatus;
+
+    use super::{format_takeover_section, snapshot_and_validate_turn};
+    use crate::checkouts::CheckoutManager;
+
+    fn test_git() -> GitRunner {
+        let mut env = EnvMap::default();
+        if let Some(path) = std::env::var_os("PATH") {
+            env.0.insert("PATH".into(), path);
+        }
+        let login = Arc::new(LoginEnvironment::fixed(env, true));
+        let guard = GuardConfig {
+            guard_exe: std::env::current_exe().unwrap(),
+            admission: None,
+        };
+        GitRunner::with_user_umask(login, guard, 0o022)
+            .unwrap()
+            .without_path_refresh()
+    }
+
+    fn run_git(dir: &Path, args: &[&str]) -> String {
+        let out = Command::new("git")
+            .current_dir(dir)
+            .env("GIT_AUTHOR_NAME", "Tester")
+            .env("GIT_AUTHOR_EMAIL", "tester@localhost")
+            .env("GIT_COMMITTER_NAME", "Tester")
+            .env("GIT_COMMITTER_EMAIL", "tester@localhost")
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "git {:?} failed: {}",
+            args,
+            String::from_utf8_lossy(&out.stderr)
+        );
+        String::from_utf8_lossy(&out.stdout).trim().to_owned()
+    }
 
     #[test]
-    fn takeover_command_uses_git_apply_for_dirty_start_and_merge_for_clean_start() {
-        let dirty =
-            format_takeover_section("abcdef1234567890", true, 3, Some("mc/box/12345678"), None);
-        assert!(dirty.contains("git diff --binary abcdef1234567890..mc/box/12345678 | git apply"));
-        assert!(!dirty.contains("git merge"));
+    fn takeover_command_uses_git_c_root_for_dirty_and_clean_starts() {
+        let dirty = format_takeover_section(
+            "/work/my repo",
+            "abcdef1234567890",
+            true,
+            3,
+            Some("mc/box/12345678"),
+            None,
+        );
+        assert!(dirty.contains(
+            "git -C '/work/my repo' diff --binary abcdef1234567890..mc/box/12345678 | git -C '/work/my repo' apply"
+        ));
+        assert!(!dirty.contains("git -C '/work/my repo' merge"));
 
-        let clean =
-            format_takeover_section("abcdef1234567890", false, 2, Some("mc/box/12345678"), None);
-        assert!(clean.contains("git merge mc/box/12345678"));
-        assert!(clean.contains("git cherry-pick abcdef1234567890..mc/box/12345678"));
+        let clean = format_takeover_section(
+            "/work/repo",
+            "abcdef1234567890",
+            false,
+            2,
+            Some("mc/box/12345678"),
+            None,
+        );
+        assert!(clean.contains("git -C /work/repo merge mc/box/12345678"));
+        assert!(clean.contains("git -C /work/repo cherry-pick abcdef1234567890..mc/box/12345678"));
 
-        let none = format_takeover_section("abcdef1234567890", true, 0, None, None);
+        let none = format_takeover_section("/work/repo", "abcdef1234567890", true, 0, None, None);
         assert!(none.contains("0 files changed"));
         assert!(!none.contains("mc/"));
+    }
+
+    #[tokio::test]
+    async fn snapshot_refuses_secret_introduced_in_merge_commit() {
+        let tmp = tempfile::tempdir().unwrap();
+        let git = test_git();
+        let mgr = CheckoutManager::new(tmp.path().to_path_buf(), git.clone());
+        let repo = mgr.ensure_repo("ws-merge", None).await.unwrap();
+        fs::write(repo.join("a.txt"), "base\n").unwrap();
+        run_git(&repo, &["add", "a.txt"]);
+        run_git(&repo, &["commit", "-q", "-m", "base"]);
+        let start = run_git(&repo, &["rev-parse", "HEAD"]);
+
+        let (_repo, wt) = mgr
+            .prepare_worktree("ws-merge", None, 0, "mc/merge-test", &start)
+            .await
+            .unwrap();
+        run_git(&wt, &["checkout", "-q", "-b", "side"]);
+        fs::write(wt.join("side.txt"), "side\n").unwrap();
+        run_git(&wt, &["add", "side.txt"]);
+        run_git(&wt, &["commit", "-q", "-m", "side"]);
+
+        run_git(&wt, &["checkout", "-q", "mc/merge-test"]);
+        fs::write(wt.join("main.txt"), "main\n").unwrap();
+        run_git(&wt, &["add", "main.txt"]);
+        run_git(&wt, &["commit", "-q", "-m", "main"]);
+
+        run_git(&wt, &["merge", "--no-ff", "--no-commit", "side"]);
+        fs::write(wt.join(".env"), "SECRET=1\n").unwrap();
+        run_git(&wt, &["add", ".env"]);
+        run_git(&wt, &["commit", "-q", "-m", "merge with secret"]);
+
+        let res = snapshot_and_validate_turn(
+            &git,
+            &mgr,
+            "ws-merge",
+            &wt,
+            "child-merge",
+            "t1",
+            &start,
+            std::slice::from_ref(&start),
+        )
+        .await
+        .unwrap();
+        assert_eq!(res.status, RemoteSnapshotStatus::Refused);
+        assert_eq!(res.reason.as_deref(), Some("secret_file_refused"));
     }
 }

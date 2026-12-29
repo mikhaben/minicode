@@ -456,6 +456,10 @@ pub struct RemoteAgentLink {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub return_branch: Option<String>,
     pub state: RemoteChildState,
+    #[serde(default)]
+    pub offline: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_error: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_seen_at: Option<i64>,
     pub created_at: i64,
