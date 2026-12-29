@@ -264,6 +264,7 @@ impl SessionsApi {
             &Value,
         ) -> Result<(), minicode_platform::store::StoreError>
         + Send
+        + Sync
         + 'static,
     ) -> Result<Value, BackendError> {
         self.core.pause_tree(grant, Box::new(save)).await

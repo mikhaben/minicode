@@ -4,7 +4,7 @@ use minicode_platform::store::StoreError;
 use minicode_protocol::sessions::{Actor, AgentMessageKind};
 use rusqlite::Transaction;
 
-type Save = Box<dyn FnOnce(&Transaction<'_>, &Value) -> Result<(), StoreError> + Send>;
+type Save = Box<dyn FnOnce(&Transaction<'_>, &Value) -> Result<(), StoreError> + Send + Sync>;
 
 pub(crate) struct Pause {
     grant: TurnGrant,
