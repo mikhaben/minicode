@@ -3,7 +3,7 @@ use super::*;
 #[tokio::test]
 async fn a_group_decline_preserves_only_the_pointer_that_fit_the_dispatched_context() {
     let late = Gate::default();
-    let settle = Gate::default();
+    let preparation = HoldMixedPreparation::new("Claim second");
     let harness = ScriptedHarness::new(vec![
         ScriptStep::Emit(HarnessSignal::InputCapability { supported: true }),
         submit(),
@@ -18,13 +18,14 @@ async fn a_group_decline_preserves_only_the_pointer_that_fit_the_dispatched_cont
             outcome: TurnOutcome::Cancelled,
         }),
         submit(),
-        ScriptStep::Wait(settle.clone()),
+        completed(),
+        submit(),
         completed(),
         submit(),
         completed(),
     ])
     .with_safe_input();
-    let e = engine(Fixture::with_agents().await, harness).await;
+    let e = preparing_engine(Fixture::with_agents().await, preparation.clone(), harness).await;
     let parent = e.create("parent").await;
     seed_children(&e.fixture, &parent, 2).await;
     e.send(&parent, "first", "Coordinate").await.unwrap();
@@ -47,10 +48,13 @@ async fn a_group_decline_preserves_only_the_pointer_that_fit_the_dispatched_cont
     let rows=e.fixture.rows("SELECT messages FROM agent_batches WHERE delivery_id LIKE 'uncertain:%' ORDER BY rowid").await;
     assert_eq!(rows.len(), 2);
     let first: Vec<AgentMessage> = serde_json::from_str(rows[0][0].as_deref().unwrap()).unwrap();
-    let room = minicode_transcript::agent_app::agent_turn_text(&first)
-        .chars()
-        .count();
-    e.send(&parent, "large", &"x".repeat(256_000 - room - 2))
+    let envelope = minicode_transcript::agent_app::agent_batch_text(
+        &first,
+        minicode_transcript::agent_app::BatchPart::Later,
+    );
+    let room = envelope.chars().count() + "[prepared]\n".len() + 2;
+    let limit = minicode_sessions::command::PROMPT_CHARS as usize;
+    e.send(&parent, "large", &"x".repeat(limit - room))
         .await
         .unwrap();
     let calls = e
@@ -59,27 +63,53 @@ async fn a_group_decline_preserves_only_the_pointer_that_fit_the_dispatched_cont
         })
         .await;
     let text = &submits(&calls)[1].text;
-    assert!(text.contains("--deliveryId 's-0000'") && !text.contains("s-0001"));
+    assert!(
+        text.starts_with(&envelope),
+        "{}",
+        text.chars().take(900).collect::<String>()
+    );
     e.until(&parent, "the context was delivered", |s| {
-        s.session.blocks.iter().any(|b| {
-            matches!(&**b,Block::User(u)
-        if u.id.ends_with(":context") && u.accepted_at.is_some())
+        !s.session.busy && s.session.blocks.iter().any(|b| {
+            matches!(&**b, Block::User(u) if u.id.ends_with(":context") && u.accepted_at.is_some())
         })
     })
     .await;
+    e.send(&parent, "claim", "Claim second").await.unwrap();
+    tokio::time::timeout(WAIT, preparation.started.released())
+        .await
+        .unwrap();
+    let states = e
+        .fixture
+        .rows("SELECT state FROM agent_batches WHERE delivery_id LIKE 'uncertain:%' ORDER BY rowid")
+        .await;
+    assert_eq!(
+        states,
+        [vec![Some("accepted".into())], vec![Some("claimed".into())]]
+    );
     late.release();
-    e.until(&parent,"only one body remains uncertain",|s|s.session.blocks.iter().any(|b|matches!(&**b,Block::User(u)
-        if u.id.starts_with("uncertain-input:") && u.agent_messages.len()==1 && u.agent_messages[0].delivery_id.as_deref()==Some("s-0000")))).await;
-    settle.release();
-    e.until(&parent, "the large turn settled", |s| !s.session.busy)
+    e.until(&parent, "only one body remains uncertain", |s| {
+        s.session.blocks.iter().any(|b| {
+            matches!(&**b, Block::User(u)
+            if u.id.starts_with("uncertain-input:") && u.agent_messages.len() == 1
+            && u.agent_messages[0].delivery_id.as_deref() == Some("s-0000"))
+        })
+    })
+    .await;
+    preparation.finish.release();
+    e.until(&parent, "the third turn settled", |s| !s.session.busy)
         .await;
     e.send(&parent, "last", "Continue").await.unwrap();
     let calls = e
         .calls_until("the second finding was restored", |calls| {
-            submits(calls).len() == 3
+            submits(calls).len() == 4
         })
         .await;
-    let text = &submits(&calls)[2].text;
+    assert!(
+        !submits(&calls)[2]
+            .text
+            .contains("minicode-cli sessions read")
+    );
+    let text = &submits(&calls)[3].text;
     assert!(
         text.contains("second body")
             && !text.contains("first body")

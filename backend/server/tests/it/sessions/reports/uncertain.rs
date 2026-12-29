@@ -65,11 +65,18 @@ async fn a_context_claim_is_not_a_pointer_handoff_while_preparation_waits() {
             engine.fixture.rows(pointer).await,
             [vec![Some("claimed".into())]]
         );
-        let revision = engine.fixture.find(&parent).await.unwrap().revision;
         late.release();
         engine
             .until(&parent, "the late receipt committed", |s| {
-                s.revision > revision
+                let original = s.session.blocks.iter().find_map(|block| match &**block {
+                    Block::User(user) if user.id.starts_with("uncertain-input:") => Some(user),
+                    _ => None,
+                });
+                if late_state == "started" {
+                    original.is_some_and(|user| user.accepted_at.is_some())
+                } else {
+                    original.is_none()
+                }
             })
             .await;
         assert!(
