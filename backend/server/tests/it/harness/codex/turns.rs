@@ -14,6 +14,7 @@ async fn plain_turn() {
                 transcript: None,
             },
             status("Unknown key `foo` in config.toml"),
+            HarnessSignal::InputCapability { supported: false },
             event(HarnessEvent::TurnStarted {
                 provider_turn_id: "turn_1".into()
             }),

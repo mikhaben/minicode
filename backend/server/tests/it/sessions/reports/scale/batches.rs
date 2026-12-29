@@ -67,27 +67,32 @@ pub(in super::super) async fn record_report(
     message: &AgentMessage,
     state: &'static str,
 ) {
-    let message = message.clone();
-    let policy = match message.policy {
-        Some(DeliveryPolicy::Passive) => "passive",
-        _ => "wake",
-    };
+    record_reports(fixture, vec![message.clone()], state).await
+}
+
+async fn record_reports(fixture: &Fixture, messages: Vec<AgentMessage>, state: &'static str) {
     fixture
         .store
         .write(move |tx| {
-            tx.execute(
-                "INSERT INTO agent_batches(delivery_id, watcher_id, target_id, kind, messages, \
+            for message in messages {
+                let policy = match message.policy {
+                    Some(DeliveryPolicy::Passive) => "passive",
+                    _ => "wake",
+                };
+                tx.execute(
+                    "INSERT INTO agent_batches(delivery_id, watcher_id, target_id, kind, messages, \
                  state, policy, route) \
                  VALUES (?1, ?2, ?3, 'coordination', ?4, ?5, ?6, 'linked')",
-                rusqlite::params![
-                    message.delivery_id,
-                    message.to,
-                    message.from,
-                    json!([message]).to_string(),
-                    state,
-                    policy
-                ],
-            )?;
+                    rusqlite::params![
+                        message.delivery_id,
+                        message.to,
+                        message.from,
+                        json!([message]).to_string(),
+                        state,
+                        policy
+                    ],
+                )?;
+            }
             Ok(())
         })
         .await
@@ -776,16 +781,15 @@ async fn split_shrinks_before_its_first_handoff(native: bool) {
         tokio::time::timeout(WAIT, preparation.started.released())
             .await
             .unwrap();
-        for (at, chars) in [70_000, 70_000, 100_000, 70_000, 70_000]
+        let questions = [70_000, 70_000, 100_000, 70_000, 70_000]
             .into_iter()
             .enumerate()
-        {
-            let asked = AgentMessage {
+            .map(|(at, chars)| AgentMessage {
                 to: parent.clone(),
                 ..question(at, &"q".repeat(chars))
-            };
-            record_report(&engine.fixture, &asked, "pending").await;
-        }
+            })
+            .collect();
+        record_reports(&engine.fixture, questions, "pending").await;
         engine.module.api().reports_ready().await;
         engine
             .until(&parent, "the first part waits", |value| {
