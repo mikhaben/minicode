@@ -1,7 +1,6 @@
 use std::hash::{Hash, Hasher};
 use std::rc::Rc;
 
-use crate::window::TitlebarDrag;
 use gpui::{
     AnyElement, AppContext, ClickEvent, Context, CursorStyle, DragMoveEvent, Empty,
     InteractiveElement, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent, MouseUpEvent,
@@ -12,6 +11,7 @@ use minicode_app_client::rules::inbox::{
     InboxSource, empty_list_text, errors_by_source, item_key, provider_error_text, visible_sources,
 };
 use minicode_app_client::rules::inbox_start::matches_linked;
+use minicode_app_core::titlebar::TitlebarDrag;
 use minicode_connection::minicode_protocol::inbox::InboxItem;
 use minicode_theme::{RADIUS_DESKTOP, Theme};
 use minicode_ui::focus::{Reachable, minicode_outline};
@@ -412,7 +412,7 @@ impl Inbox {
         selected: Option<&str>,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        #[cfg(test)]
+        #[cfg(any(test, feature = "testing"))]
         gpui::frame_stats::count("inbox rows rendered");
         let theme = *theme(cx);
         let Some(item) = visible.get(index) else {

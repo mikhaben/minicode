@@ -15,8 +15,8 @@ use minicode_ui::icon::{HugeIcon, Icon};
 use minicode_ui::row_fill::{ROW_FILL_GROUP, row_fill};
 use minicode_ui::{forge_mark, paint_color, tabular_nums};
 
-use crate::project_appearance::{MarkPlace, project_mark};
-use crate::rail::ProjectMark;
+use minicode_app_client::rules::appearance::ProjectMark;
+use minicode_app_core::project_mark::{MarkPlace, project_mark};
 use minicode_ui::a11y::Named;
 use minicode_ui::type_scale::{PX_10, PX_11, PX_13, TextStep, TypeScaled};
 

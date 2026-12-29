@@ -8,14 +8,14 @@ struct Configurations(HashMap<String, u64>);
 
 impl Global for Configurations {}
 
-pub(crate) fn configured(machine: &str, cx: &mut App) {
+pub fn configured(machine: &str, cx: &mut App) {
     *cx.default_global::<Configurations>()
         .0
         .entry(machine.to_owned())
         .or_default() += 1;
 }
 
-pub(crate) fn key(
+pub fn key(
     machine: &str,
     item: &minicode_connection::minicode_protocol::inbox::InboxItem,
     cx: &App,

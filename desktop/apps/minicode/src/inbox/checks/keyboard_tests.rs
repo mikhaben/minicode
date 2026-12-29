@@ -1,7 +1,7 @@
 use super::*;
 use crate::inbox::control_tests::tab_activate;
-use crate::settings::flow_tests::{Fixture, until};
 use gpui::{Entity, TestAppContext, VisualTestContext};
+use minicode_app_core::testing::{MachineFixture as Fixture, until};
 use minicode_connection::minicode_protocol::inbox::{GithubAnnotation, GithubCheckStep};
 
 fn mount(cx: &mut TestAppContext) -> (Entity<PrChecks>, &mut VisualTestContext, Fixture) {

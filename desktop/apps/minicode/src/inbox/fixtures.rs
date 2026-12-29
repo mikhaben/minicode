@@ -3,7 +3,7 @@ use minicode_connection::minicode_protocol::inbox::{
     InboxAssignee, InboxComment, InboxCommit, InboxLabel, InboxThread, ItemDetails,
 };
 
-pub(crate) const PROJECTS: [&str; 3] = [
+pub const PROJECTS: [&str; 3] = [
     "/synthetic/working",
     "/synthetic/mobile",
     "/synthetic/backend",
@@ -22,7 +22,7 @@ fn at(minutes_ago: usize) -> String {
     at.to_string()
 }
 
-pub(crate) fn item(index: usize) -> InboxItem {
+pub fn item(index: usize) -> InboxItem {
     let pr = index % 3 != 2;
     let provider = if index % 5 == 4 { "gitlab" } else { "github" };
     let project = PROJECTS[index % PROJECTS.len()];
@@ -69,7 +69,7 @@ pub(crate) fn item(index: usize) -> InboxItem {
     }
 }
 
-pub(crate) fn items(count: usize) -> Vec<InboxItem> {
+pub fn items(count: usize) -> Vec<InboxItem> {
     (0..count).map(item).collect()
 }
 
@@ -77,7 +77,7 @@ const COMMITS: usize = 24;
 const FENCE: &str = "```rust\nfn render_row(index: usize, rows: &[Row]) -> AnyElement {\n    let row = &rows[index];\n    div().child(row.title.clone()).into_any_element()\n}\n```";
 const TABLE: &str = "| Case | Before | After |\n|---|---|---|\n| Swipe | 14.2 ms | 3.1 ms |\n| Open | 40.8 ms | 9.7 ms |\n| Update | 12.0 ms | 2.2 ms |";
 
-pub(crate) fn description(sections: usize) -> String {
+pub fn description(sections: usize) -> String {
     let mut body = String::from(
         "## Summary\n\nThis synthetic pull request description is long, like a real one that walks through a change in several sections with code, tables, lists and screenshots.\n\n",
     );
@@ -116,7 +116,7 @@ fn comment(id: String, minutes_ago: usize, body: String) -> InboxComment {
     }
 }
 
-pub(crate) fn thread(comments: usize) -> InboxThread {
+pub fn thread(comments: usize) -> InboxThread {
     let comments = (0..comments)
         .map(|index| {
             let minutes = (comments - index) * 30;
@@ -172,7 +172,7 @@ fn comment_reply(id: String, minutes_ago: usize, index: usize) -> InboxComment {
     )
 }
 
-pub(crate) fn details(sections: usize) -> ItemDetails {
+pub fn details(sections: usize) -> ItemDetails {
     ItemDetails {
         body: description(sections),
         author: "author0".into(),
@@ -184,7 +184,7 @@ pub(crate) fn details(sections: usize) -> ItemDetails {
 }
 
 impl Inbox {
-    pub(crate) fn seed(&mut self, items: Vec<InboxItem>, cx: &mut Context<Self>) {
+    pub fn seed(&mut self, items: Vec<InboxItem>, cx: &mut Context<Self>) {
         self.connections = SourceConnections {
             github: Some(true),
             gitlab: Some(true),
@@ -204,7 +204,7 @@ impl Inbox {
         cx.notify();
     }
 
-    pub(crate) fn seed_reads(
+    pub fn seed_reads(
         &mut self,
         item: &InboxItem,
         details: ItemDetails,
@@ -221,18 +221,18 @@ impl Inbox {
         });
     }
 
-    pub(crate) fn add_item(&mut self, item: InboxItem, cx: &mut Context<Self>) {
+    pub fn add_item(&mut self, item: InboxItem, cx: &mut Context<Self>) {
         self.items.insert(0, item);
         cx.notify();
     }
 
-    pub(crate) fn list_state(&self) -> &gpui::ListState {
+    pub fn list_state(&self) -> &gpui::ListState {
         self.list.state()
     }
 }
 
 impl detail::InboxDetail {
-    pub(crate) fn summary_state(&self) -> &gpui::ListState {
+    pub fn summary_state(&self) -> &gpui::ListState {
         self.summary.state()
     }
 }

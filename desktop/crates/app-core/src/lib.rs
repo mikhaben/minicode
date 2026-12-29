@@ -10,9 +10,13 @@ pub mod machine;
 pub mod machine_settings;
 pub mod picker_project;
 pub mod problem;
+pub mod project_mark;
 pub mod resource;
 pub mod scope;
 pub mod session_notice;
 pub mod shortcuts;
+pub mod sound;
 #[cfg(feature = "testing")]
 pub mod testing;
+pub mod titlebar;
+pub mod video;

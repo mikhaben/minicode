@@ -1,37 +1,17 @@
 use super::*;
-use crate::settings::flow_tests::{Fixture, until};
-use crate::settings::view::control_tests::{click, click_role};
 use gpui::{Modifiers, TestAppContext, VisualTestContext, px, size};
+use minicode_app_core::testing::controls::{click, click_role};
 use minicode_app_core::testing::keyboard::keyboard_activate;
 pub(crate) use minicode_app_core::testing::keyboard::{shift_tab_activate, tab_activate};
+use minicode_app_core::testing::{MachineFixture as Fixture, until};
 
-pub(crate) fn mount_shell(
-    cx: &mut TestAppContext,
-) -> (Entity<Inbox>, &mut VisualTestContext, Fixture) {
-    mount_shell_scenario(cx, "demo")
-}
-
-fn mount_shell_scenario<'a>(
-    cx: &'a mut TestAppContext,
-    scenario: &str,
-) -> (Entity<Inbox>, &'a mut VisualTestContext, Fixture) {
-    let (workspace, cx, fixture) =
-        crate::workspace::linked_panels::tests::shell_scenario(cx, scenario);
-    workspace.update_in(cx, |workspace, window, cx| workspace.open_inbox(window, cx));
-    let inbox = workspace.read_with(cx, |workspace, _| workspace.inbox().expect("Inbox").clone());
-    cx.simulate_resize(size(px(1440.), px(900.)));
-    cx.simulate_a11y_activation();
-    until(cx, "inbox loaded", |cx| {
-        !inbox.read(cx).loading && !inbox.read(cx).items.is_empty()
-    });
-    (inbox, cx, fixture)
-}
+pub(crate) use super::workspace_tests::mount_shell;
 
 fn mount(cx: &mut TestAppContext) -> (Entity<Inbox>, &mut VisualTestContext, Fixture) {
     mount_scenario(cx, "demo")
 }
 
-struct KeyboardInbox(Entity<Inbox>);
+pub(crate) struct KeyboardInbox(pub(crate) Entity<Inbox>);
 
 impl gpui::Render for KeyboardInbox {
     fn render(
@@ -46,8 +26,17 @@ impl gpui::Render for KeyboardInbox {
     }
 }
 
-fn mount_keyboard(cx: &mut TestAppContext) -> (Entity<Inbox>, &mut VisualTestContext, Fixture) {
-    let (inbox, cx, fixture) = mount(cx);
+pub(crate) fn mount_keyboard(
+    cx: &mut TestAppContext,
+) -> (Entity<Inbox>, &mut VisualTestContext, Fixture) {
+    mount_keyboard_scenario(cx, "demo")
+}
+
+pub(crate) fn mount_keyboard_scenario<'a>(
+    cx: &'a mut TestAppContext,
+    scenario: &str,
+) -> (Entity<Inbox>, &'a mut VisualTestContext, Fixture) {
+    let (inbox, cx, fixture) = mount_scenario(cx, scenario);
     cx.update(|window, cx| {
         window.replace_root(cx, |_, _| KeyboardInbox(inbox.clone()));
     });
@@ -59,7 +48,10 @@ fn mount_scenario<'a>(
     scenario: &str,
 ) -> (Entity<Inbox>, &'a mut VisualTestContext, Fixture) {
     let fixture = Fixture::with_scenario(cx, scenario);
-    cx.update(minicode_ui::field::bind_keys);
+    cx.update(|cx| {
+        minicode_ui::field::bind_keys(cx);
+        minicode_app_core::sound::install_ui_sound_player(|_, _| false, cx);
+    });
     let state = cx.new(|cx| state::InboxState::new(fixture.machine.clone(), cx));
     let (inbox, cx) = cx.add_window_view(|window, cx| {
         window.activate_window();
@@ -73,7 +65,7 @@ fn mount_scenario<'a>(
             .map(|(name, directory)| {
                 let path = format!("/Users/demo/{directory}/{name}");
                 InboxProjectRow {
-                    mark: crate::project_picker::plain_mark(&path),
+                    mark: minicode_app_core::picker_project::plain_mark(&path),
                     path,
                     name: name.into(),
                 }
@@ -493,7 +485,7 @@ fn reopening_the_code_tab_retries_a_failed_diff_read(cx: &mut TestAppContext) {
     let detail = inbox.read_with(cx, |inbox, _| inbox.detail().expect("detail").clone());
     fixture.faults().send(serde_json::json!({
         "action": "fail", "method": "inbox.diff", "times": 1,
-        "error": crate::support::mock_fault::wire_error("unavailable", "synthetic diff failure")
+        "error": minicode_app_core::testing::support::mock_fault::wire_error("unavailable", "synthetic diff failure")
     }));
     click(cx, "Code");
     until(cx, "the diff read fails", |cx| {
@@ -516,7 +508,7 @@ fn reopening_the_code_tab_retries_a_failed_diff_read(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn tab_reaches_inbox_refresh_and_enter_refreshes(cx: &mut TestAppContext) {
-    let (_inbox, cx, fixture) = mount_shell(cx);
+    let (_inbox, cx, fixture) = mount_keyboard(cx);
     let before = fixture.calls("inbox.list").len();
     tab_activate(cx, "Button", "Refresh", "enter");
     until(cx, "Enter refreshes the inbox", |_| {
@@ -526,7 +518,7 @@ fn tab_reaches_inbox_refresh_and_enter_refreshes(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn tab_switches_sources_marks_read_and_requests_the_next_page(cx: &mut TestAppContext) {
-    let (inbox, cx, fixture) = mount_shell_scenario(cx, "stress");
+    let (inbox, cx, fixture) = mount_keyboard_scenario(cx, "stress");
     for (name, source) in [
         ("GitLab", InboxSource::Gitlab),
         ("GitHub", InboxSource::Github),
@@ -569,7 +561,7 @@ fn tab_switches_sources_marks_read_and_requests_the_next_page(cx: &mut TestAppCo
 
 #[gpui::test]
 fn tab_opens_connect_and_each_provider_emits_its_settings_target(cx: &mut TestAppContext) {
-    let (inbox, cx, fixture) = mount_shell(cx);
+    let (inbox, cx, _fixture) = mount_keyboard(cx);
     let events = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
     let output = events.clone();
     let _events = cx.update(|_, cx| {
@@ -597,75 +589,7 @@ fn tab_opens_connect_and_each_provider_emits_its_settings_target(cx: &mut TestAp
                 .contains(&InboxEvent::OpenIntegrations(source))
         );
         assert_eq!(inbox.read_with(cx, |inbox, _| inbox.menu), None);
-        fixture
-            .workspace()
-            .update_in(cx, |workspace, window, cx| workspace.open_inbox(window, cx));
     }
-}
-
-#[gpui::test]
-fn tab_restarts_and_closes_the_ask_conversation(cx: &mut TestAppContext) {
-    let (inbox, cx, fixture) = mount_shell(cx);
-    let item = inbox.read_with(cx, |inbox, cx| {
-        inbox.detail().expect("detail").read(cx).item().clone()
-    });
-    tab_activate(cx, "Button", "Ask", "enter");
-    until(cx, "Ask draft ready", |cx| {
-        fixture.workspace().read(cx).ask_draft(&item).is_some()
-    });
-    let before = fixture.workspace().read_with(cx, |workspace, _| {
-        workspace.ask_draft(&item).expect("Ask draft").entity_id()
-    });
-    shift_tab_activate(cx, "Button", discussion::RESTART, "space");
-    until(cx, "Ask draft replaced", |cx| {
-        fixture
-            .workspace()
-            .read(cx)
-            .ask_draft(&item)
-            .is_some_and(|draft| draft.entity_id() != before)
-    });
-    shift_tab_activate(cx, "Button", discussion::CLOSE, "enter");
-    assert!(inbox.read_with(cx, |inbox, _| inbox.discussion().is_none()));
-}
-
-#[gpui::test]
-fn tab_sends_an_issue_to_an_agent_and_opens_and_removes_its_card(cx: &mut TestAppContext) {
-    let (inbox, cx, fixture) = mount_shell(cx);
-    let item = inbox.read_with(cx, |inbox, _| {
-        inbox
-            .items
-            .iter()
-            .find(|item| item.kind == InboxKind::Issue)
-            .expect("issue")
-            .clone()
-    });
-    inbox.update(cx, |inbox, cx| inbox.select(&item, cx));
-    tab_activate(cx, "Button", "Send to agent", "enter");
-    let draft = fixture.workspace().read_with(cx, |workspace, _| {
-        workspace.new_session_draft().expect("agent draft").clone()
-    });
-    let composer = draft.read_with(cx, |draft, _| draft.composer().clone());
-    fixture.workspace().update(cx, |workspace, cx| {
-        workspace
-            .terminals()
-            .update(cx, |terminals, cx| terminals.hide(cx))
-    });
-    cx.update(|window, cx| window.focus(&composer.read(cx).focus_handle(cx), cx));
-    let card = composer.read_with(cx, |composer, _| {
-        composer
-            .inbox_draft()
-            .expect("Inbox draft")
-            .card
-            .clone()
-            .expect("card")
-    });
-    assert_eq!(card.url, item.url);
-    tab_activate(cx, "Button", &card.open_label(), "space");
-    assert_eq!(cx.cx.opened_url(), Some(item.url));
-    tab_activate(cx, "Button", &card.remove_label(), "enter");
-    assert!(composer.read_with(cx, |composer, _| {
-        composer.inbox_draft().expect("draft").card.is_none()
-    }));
 }
 
 mod traversal {

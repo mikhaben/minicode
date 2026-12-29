@@ -22,7 +22,7 @@ use minicode_ui::icon::{HugeIcon, Icon};
 use minicode_ui::photos::{Decoded, decoded_image, decoded_img};
 
 use crate::inbox::state::InboxState;
-use crate::video::Video;
+use minicode_app_core::video::Video;
 use minicode_ui::type_scale::{PX_11, PX_13, TypeScaled};
 
 const MEDIA_MAX_WIDTH: f32 = 576.;
@@ -316,10 +316,10 @@ fn link(id: SharedString, url: &str, alt: &str, theme: &Theme) -> gpui::Stateful
 
 fn play(url: &str, alt: &str, video: &Video, state: &WeakEntity<InboxState>, cx: &mut App) {
     let (failed_url, state) = (url.to_owned(), state.clone());
-    let failed: crate::video::Failed = Rc::new(move |reason, cx| {
+    let failed: minicode_app_core::video::Failed = Rc::new(move |reason, cx| {
         let _closed = state.update(cx, |state, cx| state.media_failed(&failed_url, &reason, cx));
     });
-    crate::video::play(url, &video_name(alt), video.clone(), failed, cx);
+    minicode_app_core::video::play(url, &video_name(alt), video.clone(), failed, cx);
 }
 
 fn video_card(
@@ -479,7 +479,7 @@ mod tests {
     use minicode_theme::{DEFAULT_APPEARANCE, derive_theme};
 
     use super::*;
-    use crate::video::CANT_PLAY;
+    use minicode_app_core::video::CANT_PLAY;
 
     #[test]
     fn the_ninth_media_read_waits_instead_of_exceeding_the_backends_eight_blob_slots() {
@@ -732,7 +732,7 @@ mod tests {
             panic!("an mp4 is a video");
         };
         assert_eq!(video.mime, "video/mp4");
-        let crate::video::VideoSource::Memory(bytes) = &video.source else {
+        let minicode_app_core::video::VideoSource::Memory(bytes) = &video.source else {
             panic!("memory video");
         };
         assert_eq!(&bytes[..], &mp4[..]);

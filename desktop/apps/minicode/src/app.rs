@@ -26,6 +26,21 @@ pub use minicode_app_core::client_options::client_options;
 
 pub fn install_app_hooks(cx: &mut App) {
     minicode_files::watch::shared::install(cx);
+    minicode_app_core::project_mark::install_project_logo_renderer(
+        crate::project_appearance::logo,
+        cx,
+    );
+    minicode_app_core::sound::install_ui_sound_player(
+        |sound, cx| {
+            let sound = match sound {
+                minicode_app_core::sound::UiSound::Scan => {
+                    minicode_notifications::sounds::Sound::Scan
+                }
+            };
+            crate::notifications::host::play_ui_sound(sound, cx)
+        },
+        cx,
+    );
 }
 
 pub fn run() {

@@ -504,7 +504,7 @@ impl InboxDetail {
                     let _ = detail.update(cx, |detail, cx| {
                         let item = detail.item.clone();
                         detail.state.update(cx, |state, _| {
-                            state.record_self_activity(&item, crate::usage_limit::unix_ms())
+                            state.record_self_activity(&item, minicode_app_core::clock::unix_ms())
                         });
                         detail.comment.update(cx, |field, cx| field.set_text("", cx));
                         detail.cancel_reply(cx);
@@ -557,7 +557,7 @@ impl InboxDetail {
 
     fn copy_branch(&mut self, branch: String, cx: &mut Context<Self>) {
         cx.write_to_clipboard(ClipboardItem::new_string(branch));
-        crate::notifications::host::play_ui_sound(minicode_notifications::sounds::Sound::Scan, cx);
+        minicode_app_core::sound::play_ui_sound(minicode_app_core::sound::UiSound::Scan, cx);
         self.copied = true;
         self._copied = Some(cx.spawn(async move |detail, cx| {
             cx.background_executor().timer(COPIED_FOR).await;
@@ -571,6 +571,19 @@ impl InboxDetail {
 
     pub(super) fn media(&self, url: &str, cx: &mut App) -> MediaLoad {
         media_load(&self.state, url, cx)
+    }
+
+    #[cfg(any(test, feature = "testing"))]
+    pub fn description_open(&self) -> bool {
+        self.description_open
+    }
+
+    #[cfg(any(test, feature = "testing"))]
+    pub fn set_test_description(&mut self, body: &str, cx: &mut Context<Self>) {
+        assert!(self.context.panel);
+        self.details.data.as_mut().expect("details").body = body.to_owned();
+        self.description = rendered(body);
+        cx.notify();
     }
 
     pub(super) fn person(
@@ -604,7 +617,7 @@ impl InboxDetail {
             .min_w_0()
             .text_color(theme.text_secondary)
             .children(parts.iter().enumerate().map(|(index, part)| {
-                #[cfg(test)]
+                #[cfg(any(test, feature = "testing"))]
                 gpui::frame_stats::count("inbox body parts built");
                 match part {
                     Rendered::Markdown(blocks) => Markdown::new(

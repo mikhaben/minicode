@@ -154,7 +154,8 @@ impl PrPane {
                     |detail, _, event: &PrActionsEvent, cx| match event {
                         PrActionsEvent::Changed(next) => {
                             detail.state.update(cx, |state, _| {
-                                state.record_self_activity(next, crate::usage_limit::unix_ms())
+                                state
+                                    .record_self_activity(next, minicode_app_core::clock::unix_ms())
                             });
                             detail.set_item(next.clone(), cx);
                             cx.emit(DetailEvent::ItemChanged(Box::new(next.clone())));

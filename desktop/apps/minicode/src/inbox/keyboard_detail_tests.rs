@@ -1,17 +1,27 @@
 use super::*;
-use crate::inbox::control_tests::{mount_shell, shift_tab_activate, tab_activate};
-use crate::settings::flow_tests::{Fixture, until};
+use crate::inbox::control_tests::{mount_keyboard, shift_tab_activate, tab_activate};
 use gpui::{TestAppContext, VisualTestContext, px, size};
+use minicode_app_core::testing::{MachineFixture as Fixture, until};
+
+struct KeyboardDetail(Entity<detail::InboxDetail>);
+
+impl gpui::Render for KeyboardDetail {
+    fn render(
+        &mut self,
+        _: &mut gpui::Window,
+        _: &mut gpui::Context<Self>,
+    ) -> impl gpui::IntoElement {
+        gpui::div()
+            .size_full()
+            .on_key_down(minicode_ui::focus::traverse)
+            .child(self.0.clone())
+    }
+}
 
 pub(super) fn pr(
     cx: &mut TestAppContext,
 ) -> (Entity<detail::InboxDetail>, &mut VisualTestContext, Fixture) {
-    let (inbox, cx, fixture) = mount_shell(cx);
-    crate::workspace::linked_panels::tests::isolate_surface(
-        fixture.workspace(),
-        inbox.clone().into(),
-        cx,
-    );
+    let (inbox, cx, fixture) = mount_keyboard(cx);
     let item = inbox.read_with(cx, |inbox, cx| {
         inbox
             .visible(cx)
@@ -69,55 +79,6 @@ fn returning_to_pr_code_restarts_the_review_but_selecting_the_active_tab_does_no
     assert!(
         is_open(cx),
         "returning to Code mounts a fresh review with its first file open"
-    );
-}
-
-#[gpui::test]
-fn copying_a_pr_branch_plays_the_copy_cue_only_while_sounds_are_enabled(cx: &mut TestAppContext) {
-    use crate::notifications::host::{self, Effects};
-    let (_detail, cx, fixture) = pr(cx);
-    let played = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
-    let heard = played.clone();
-    cx.update(|window, cx| {
-        host::install(
-            fixture.machine.clone(),
-            Effects {
-                player: Some(std::rc::Rc::new(move |cue| {
-                    heard.borrow_mut().push(format!("{cue:?}"));
-                    true
-                })),
-                ..Effects::silent()
-            },
-            cx,
-        );
-        host::attach(fixture.workspace(), window, cx);
-    });
-    cx.run_until_parked();
-    played.borrow_mut().clear();
-    tab_activate(cx, "Button", "Copy branch name", "enter");
-    assert_eq!(
-        cx.read(|cx| cx.read_from_clipboard().expect("test clipboard").text()),
-        Some("ui/sidebar-polish".into())
-    );
-    assert_eq!(
-        &*played.borrow(),
-        &["Scan"],
-        "copy uses the existing Scan recipe, not a notification cue"
-    );
-    cx.update(|_, cx| {
-        cx.update_global::<crate::settings::remaining::local::Local, _>(|local, _| {
-            local.sounds = false
-        })
-    });
-    tab_activate(cx, "Button", "Copied", "space");
-    assert_eq!(
-        &*played.borrow(),
-        &["Scan"],
-        "muting sounds suppresses copy feedback without suppressing copying"
-    );
-    assert_eq!(
-        cx.read(|cx| cx.read_from_clipboard().expect("test clipboard").text()),
-        Some("ui/sidebar-polish".into())
     );
 }
 
@@ -185,61 +146,6 @@ fn inbox_markdown_web_links_are_reachable_by_tab_and_open_with_enter_and_space(
             cx.opened_url().as_deref(),
             Some("https://example.invalid/keyboard")
         );
-    }
-}
-
-#[gpui::test]
-#[ignore = "audit rows 39-40: returning to cached Hunks emits no inbox.diff request"]
-fn tab_expands_the_description_and_requests_full_and_hunk_diff_context(cx: &mut TestAppContext) {
-    let (workspace, cx, fixture, session, _) =
-        crate::workspace::linked_panels::tests::mount(cx, false);
-    let detail = workspace.read_with(cx, |workspace, cx| {
-        workspace
-            .linked_panel(&session)
-            .expect("panel")
-            .read(cx)
-            .detail()
-            .expect("detail")
-            .clone()
-    });
-    let panel = workspace.read_with(cx, |workspace, _| {
-        workspace.linked_panel(&session).expect("panel").clone()
-    });
-    crate::workspace::linked_panels::tests::isolate_surface(&workspace, panel.into(), cx);
-    until(cx, "linked details loaded", |cx| {
-        detail.read(cx).details().data.is_some()
-    });
-    detail.update(cx, |detail, cx| {
-        assert!(detail.context.panel);
-        let body = (0..12)
-            .map(|line| format!("Description paragraph {line}.\n\n"))
-            .collect::<String>();
-        assert!(body.lines().filter(|line| !line.trim().is_empty()).count() > 4);
-        detail.details.data.as_mut().expect("details").body = body.clone();
-        detail.description = detail::rendered(&body);
-        cx.notify();
-    });
-    tab_activate(cx, "Button", "Show full description", "space");
-    assert!(detail.read_with(cx, |detail, _| detail.description_open));
-    tab_activate(cx, "Button", "Show less", "enter");
-    assert!(!detail.read_with(cx, |detail, _| detail.description_open));
-    tab_activate(cx, "Tab", "Code", "enter");
-    until(cx, "initial diff", |cx| {
-        detail.read(cx).pr().expect("PR").diff.data.is_some()
-    });
-    for (name, full) in [("Full file", true), ("Hunks", false)] {
-        let before = fixture.calls("inbox.diff").len();
-        tab_activate(cx, "Button", name, "space");
-        until(cx, "diff context requested", |_| {
-            fixture.calls("inbox.diff").len() > before
-        });
-        assert_eq!(
-            fixture.calls("inbox.diff").last().expect("request")["params"]["fullContext"],
-            full
-        );
-        until(cx, "diff context loaded", |cx| {
-            detail.read(cx).pr().expect("PR").diff.data.is_some()
-        });
     }
 }
 
@@ -323,12 +229,7 @@ fn tab_replies_cancels_expands_comments_opens_evidence_and_posts(cx: &mut TestAp
 
 #[gpui::test]
 fn tab_picks_a_gitlab_destination_and_opens_a_related_thread(cx: &mut TestAppContext) {
-    let (inbox, cx, fixture) = mount_shell(cx);
-    crate::workspace::linked_panels::tests::isolate_surface(
-        fixture.workspace(),
-        inbox.clone().into(),
-        cx,
-    );
+    let (inbox, cx, _fixture) = mount_keyboard(cx);
     inbox.update(cx, |inbox, cx| inbox.set_source(InboxSource::Gitlab, cx));
     until(cx, "GitLab loaded", |cx| !inbox.read(cx).loading);
     let mut item = inbox.read_with(cx, |inbox, cx| {
@@ -355,11 +256,9 @@ fn tab_picks_a_gitlab_destination_and_opens_a_related_thread(cx: &mut TestAppCon
     let target = detail.read_with(cx, |detail, _| {
         detail.context.projects.last().expect("destination").clone()
     });
-    crate::workspace::linked_panels::tests::isolate_surface(
-        fixture.workspace(),
-        detail.clone().into(),
-        cx,
-    );
+    cx.update(|window, cx| {
+        window.replace_root(cx, |_, _| KeyboardDetail(detail.clone()));
+    });
     minicode_launch::testing::render_frame(cx);
     assert!(cx.update(|window, _| {
         minicode_ui::a11y::Tree::read(window)

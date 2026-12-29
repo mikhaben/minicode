@@ -244,7 +244,7 @@ impl InboxDetail {
         look: &Rc<MarkdownLook>,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        #[cfg(test)]
+        #[cfg(any(test, feature = "testing"))]
         gpui::frame_stats::count("inbox detail rows rendered");
         let theme = *theme(cx);
         let Some(row) = self.summary.list.rows().get(index).map(|row| row.key) else {

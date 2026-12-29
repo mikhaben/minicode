@@ -9,8 +9,8 @@ pub mod detail;
 pub mod detail_rows;
 pub mod detail_view;
 pub mod discussion;
-#[cfg(test)]
-pub(crate) mod fixtures;
+#[cfg(any(test, feature = "testing"))]
+pub mod fixtures;
 #[cfg(test)]
 mod keyboard_detail_tests;
 pub mod link_dialog;
@@ -22,11 +22,13 @@ pub mod menus;
 pub mod mini_card;
 pub mod overview;
 pub mod pr;
-pub(crate) mod read_cache;
+pub mod read_cache;
 mod reveal;
 pub mod state;
 pub mod update_notice;
-mod visibility;
+pub mod visibility;
+#[cfg(test)]
+pub(crate) mod workspace_tests;
 
 use std::collections::BTreeMap;
 
@@ -54,7 +56,7 @@ use minicode_ui::list::RowList;
 use minicode_ui::{AnchorSlot, Field, FieldEvent, FieldKind};
 
 use crate::inbox::state::{InboxState, InboxStateEvent};
-use crate::rail::ProjectMark;
+use minicode_app_client::rules::appearance::ProjectMark;
 
 pub const FILTERS_KEY: &str = "minicode.inboxFilters";
 pub const SOURCE_KEY: &str = "minicode.inboxSource";
@@ -182,7 +184,7 @@ pub struct Inbox {
     _status: Task<()>,
     _subscriptions: Vec<Subscription>,
     polling: bool,
-    pub(crate) title_inset: f32,
+    pub title_inset: f32,
 }
 
 impl EventEmitter<InboxEvent> for Inbox {}
@@ -365,7 +367,7 @@ impl Inbox {
     }
 
     pub fn visible(&self, cx: &App) -> Vec<InboxItem> {
-        #[cfg(test)]
+        #[cfg(any(test, feature = "testing"))]
         gpui::frame_stats::count("inbox visible lists built");
         if !self.source_available() {
             return Vec::new();
