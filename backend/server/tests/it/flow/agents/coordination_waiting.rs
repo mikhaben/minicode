@@ -29,24 +29,45 @@ async fn release_keeps_the_waiting_delivery_and_rejects_an_oversized_combination
     .await;
     let a = first["sessionId"].as_str().unwrap();
     reached(&flow, "agents.leaf_work");
-    let waiting = cli_ok(
+    let path = flow.daemon.sandbox().root().join("task.txt");
+    std::fs::write(&path, "x".repeat(200_000)).unwrap();
+    let (reply, ok) = cli_args(
         &flow,
         &captain,
-        "sessions.start",
-        json!({"prompt":"x".repeat(200_000),"after":[a]}),
-        Some("pending"),
+        &[
+            "sessions",
+            "start",
+            "--prompt-file",
+            path.to_str().unwrap(),
+            "--after",
+            &json!([a]).to_string(),
+            "--request-id",
+            "pending",
+        ],
     )
     .await;
+    assert!(ok, "{reply}");
+    let waiting = &reply["result"];
     let b = waiting["sessionId"].as_str().unwrap();
-    let limited = cli_refused(
+    std::fs::write(&path, "y".repeat(230_000)).unwrap();
+    let (limited, ok) = cli_args(
         &flow,
         &captain,
-        "sessions.start",
-        json!({"prompt":"y".repeat(230_000),"workspaceMode":"worktree","after":[a,b]}),
-        Some("too-big"),
-        "limit",
+        &[
+            "sessions",
+            "start",
+            "--prompt-file",
+            path.to_str().unwrap(),
+            "--workspace-mode",
+            "worktree",
+            "--after",
+            &json!([a, b]).to_string(),
+            "--request-id",
+            "too-big",
+        ],
     )
     .await;
+    assert!(!ok && limited["code"] == "limit", "{limited}");
     assert!(limited.to_string().contains("report_chars=256000"));
     let refusal = cli_refused(
         &flow,
@@ -179,4 +200,170 @@ async fn a_waiting_worker_starts_itself_once_with_the_bound_result_before_its_ta
     );
     assert_eq!(flow.fake.starts().len(), 3);
     release(&flow, "agents.parent_turn");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn opposite_requests_bind_to_existing_work_and_run_once_each() {
+    let flow = Flow::with_fake(
+        Fake::claude(&[
+            "agents/parent-reports.jsonl",
+            "agents/coordination-leaf.jsonl",
+            "agents/coordination-leaf.jsonl",
+        ])
+        .with_catalog("claude/22-catalog.jsonl"),
+        &[("MINICODE_TEST_PAUSE", "agents.parent_turn,agents.leaf_work")],
+    );
+    let client = flow.daemon.connect().await;
+    let project = flow.open_project(&client).await;
+    let parent = create(&client, "parent", &project).await;
+    send(&client, "begin", &parent, "Coordinate the review")
+        .await
+        .unwrap();
+    reached(&flow, "agents.parent_turn");
+    let captain = flow.fake.starts()[0].env.clone();
+    let mut ids = Vec::new();
+    for request in ["a", "b"] {
+        let start = cli_ok(
+            &flow,
+            &captain,
+            "sessions.start",
+            json!({"prompt":"Review"}),
+            Some(request),
+        )
+        .await;
+        ids.push(start["sessionId"].as_str().unwrap().to_owned());
+    }
+    let (a, b) = (&ids[0], &ids[1]);
+    let (next_a, next_b) = tokio::join!(
+        cli_ok(
+            &flow,
+            &captain,
+            "sessions.send",
+            json!({"to":a,"mode":"queue","after":[b],"prompt":"Follow up A"}),
+            Some("next-a")
+        ),
+        cli_ok(
+            &flow,
+            &captain,
+            "sessions.send",
+            json!({"to":b,"mode":"queue","after":[a],"prompt":"Follow up B"}),
+            Some("next-b")
+        )
+    );
+    assert_eq!(next_a["after"], json!([b]));
+    assert_eq!(next_b["after"], json!([a]));
+    release(&flow, "agents.leaf_work");
+    for (id, next) in [(a, next_a), (b, next_b)] {
+        let mut feed = Follower::new(&client, id).await;
+        let done = feed
+            .until("opposite assignment completed", |v| {
+                idle(v)
+                    && super::super::texts(v, "assistant")
+                        == ["Review complete", "Follow-up complete"]
+            })
+            .await;
+        let inputs = agent_blocks(&done);
+        assert_eq!(inputs.len(), 2);
+        assert_eq!(
+            inputs[1]
+                .agent_messages
+                .last()
+                .unwrap()
+                .delivery_id
+                .as_deref(),
+            next["deliveryId"].as_str()
+        );
+    }
+    release(&flow, "agents.parent_turn");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn stopping_the_prerequisite_then_dropping_the_middle_reports_each_blocker_once() {
+    let flow = Flow::with_fake(
+        Fake::claude(&[
+            "agents/parent-reports.jsonl",
+            "agents/steer-child-claude.jsonl",
+        ])
+        .with_catalog("claude/22-catalog.jsonl"),
+        &[("MINICODE_TEST_PAUSE", "agents.parent_turn")],
+    );
+    let client = flow.daemon.connect().await;
+    let project = flow.open_project(&client).await;
+    let parent = create(&client, "parent", &project).await;
+    send(&client, "begin", &parent, "Coordinate the review")
+        .await
+        .unwrap();
+    reached(&flow, "agents.parent_turn");
+    let captain = flow.fake.starts()[0].env.clone();
+    let first = cli_ok(
+        &flow,
+        &captain,
+        "sessions.start",
+        json!({"prompt":"Work"}),
+        Some("first"),
+    )
+    .await;
+    let a = first["sessionId"].as_str().unwrap();
+    Follower::new(&client, a)
+        .await
+        .until("first working", |v| {
+            super::super::texts(v, "assistant") == ["Working"]
+        })
+        .await;
+    let middle = cli_ok(
+        &flow,
+        &captain,
+        "sessions.start",
+        json!({"prompt":"Verify","after":[a]}),
+        Some("middle"),
+    )
+    .await;
+    let b = middle["sessionId"].as_str().unwrap();
+    let last = cli_ok(
+        &flow,
+        &captain,
+        "sessions.start",
+        json!({"prompt":"Deliver","after":[b]}),
+        Some("last"),
+    )
+    .await;
+    for (source, next, request) in [(a, &middle, "stop"), (b, &last, "drop")] {
+        let input = json!({"sessionId":source});
+        let result = cli_ok(
+            &flow,
+            &captain,
+            "sessions.stop",
+            input.clone(),
+            Some(request),
+        )
+        .await;
+        assert_eq!(
+            result["blocked"],
+            json!([{"sessionId":next["sessionId"],"deliveryId":next["deliveryId"],"prerequisite":source}])
+        );
+        if source == b {
+            assert_eq!(result["dropped"], json!([middle["deliveryId"]]));
+        }
+        assert_eq!(
+            result,
+            cli_ok(&flow, &captain, "sessions.stop", input, Some(request)).await
+        );
+    }
+    let refusal = cli_refused(
+        &flow,
+        &captain,
+        "sessions.start",
+        json!({"prompt":"Try again","after":[a]}),
+        Some("new"),
+        "blocked",
+    )
+    .await;
+    assert_eq!(refusal["data"]["reason"], "prerequisite_failed");
+    release(&flow, "agents.parent_turn");
+    let done = Follower::new(&client, &parent)
+        .await
+        .until("caller done", idle)
+        .await;
+    assert!(agent_blocks(&done).is_empty());
+    assert_eq!(flow.fake.starts().len(), 2);
 }

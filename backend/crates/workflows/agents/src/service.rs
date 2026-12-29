@@ -320,13 +320,13 @@ impl AgentService {
                 } else if !stopped {
                     result["alreadyStopped"] = Value::Bool(true);
                 }
-                self.with_blockers(grant, result).await
+                self.with_blockers(grant, result, request_id).await
             }
             AgentAction::SessionsArchive | AgentAction::SessionsUnarchive => {
                 let archived = action == AgentAction::SessionsArchive;
                 let result = self.archive(grant, input, archived).await?;
                 if archived {
-                    self.with_blockers(grant, result).await
+                    self.with_blockers(grant, result, request_id).await
                 } else {
                     Ok(result)
                 }

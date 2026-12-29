@@ -298,7 +298,7 @@ impl AgentStore<'_> {
                         "SELECT 1 FROM agent_batches WHERE watcher_id=?1 AND target_id=?2 AND state='superseded' AND kind='assignment'
                          AND json_extract(messages,'$[0].dropped')=1 AND json_extract(messages,'$[0].requestId')=?3"
                     )?.exists(params![source,owner,reference.request_id])?;
-                    if dropped || (by_owner && !self.tree_paused(owner)?) {
+                    if dropped || (by_owner && self.stop_or_archive_in_progress(owner, source)?) {
                         assignment.waiting.direct = Some(source.clone());
                     } else {
                         self.notify_blocked(
@@ -321,6 +321,43 @@ impl AgentStore<'_> {
             changed = true;
         }
         Ok(changed)
+    }
+
+    fn stop_or_archive_in_progress(&self, owner: &str, source: &str) -> rusqlite::Result<bool> {
+        let mut lookup = self.conn.prepare_cached("SELECT 1 FROM agent_receipts WHERE session_id=?1 AND reply_json IS NULL AND signature=?2")?;
+        let mut target = serde_json::Map::new();
+        target.insert("sessionId".into(), json!(source));
+        for (command, agents) in [
+            ("sessions.stop", None),
+            ("sessions.archive", None),
+            ("sessions.stop", Some(false)),
+            ("sessions.stop", Some(true)),
+        ] {
+            if let Some(all) = agents {
+                target.insert("agents".into(), json!(all));
+            }
+            let signature =
+                crate::receipts::signature(minicode_protocol::AppId::MINICODE, command, &target);
+            if lookup.exists(params![owner, signature])? {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+
+    pub(super) fn recover_blocked(&mut self) -> rusqlite::Result<()> {
+        for mut assignment in self.held_assignments()? {
+            if let Some(source) = assignment.waiting.direct.take() {
+                self.notify_blocked(
+                    &assignment.task.from,
+                    &assignment.task.to,
+                    &source,
+                    &assignment.delivery,
+                )?;
+                self.save_waiting(&assignment)?;
+            }
+        }
+        Ok(())
     }
 
     fn notify_blocked(

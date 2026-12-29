@@ -276,18 +276,25 @@ impl AgentService {
         &self,
         grant: &TurnGrant,
         mut result: Value,
+        request: &str,
     ) -> Result<Value, AgentFailure> {
         if grant.app == AppId::MINICODE && grant.mode == AgentMode::Orchestrate {
             let owner = grant.session_id.clone();
             let id = result["sessionId"].as_str().unwrap_or_default().to_owned();
-            let blocked = self
+            let request = request.to_owned();
+            result = self
                 .sessions
                 .store()
-                .write(move |tx| Ok(AgentStore::new(tx).take_blocked(&owner, &id)?))
+                .write(move |tx| {
+                    let blocked = AgentStore::new(tx).take_blocked(&owner, &id)?;
+                    if !blocked.is_empty() {
+                        result["blocked"] = json!(blocked);
+                    }
+                    let reply = AgentReply::success(&request, result.clone());
+                    receipts::finish(tx, &owner, &request, &json!(reply).to_string())?;
+                    Ok(result)
+                })
                 .await?;
-            if !blocked.is_empty() {
-                result["blocked"] = json!(blocked);
-            }
         }
         Ok(result)
     }

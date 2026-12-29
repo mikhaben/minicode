@@ -57,6 +57,10 @@ fn finish(store: &mut AgentStore<'_>, id: &str, request: &str, state: &str, at: 
     let mut provenance = task_provenance();
     provenance["task"]["requestId"] = json!(request);
     let mut turn = record(&format!("r{at}"), state, provenance);
+    if state == "owner-stop" {
+        turn["state"] = json!("stopped");
+        turn["stoppedBy"] = json!({"kind":"agent","sessionId":"parent"});
+    }
     if state == "stopped" {
         turn["stoppedBy"] = json!({"kind":"user"});
     }
@@ -78,7 +82,7 @@ fn finish(store: &mut AgentStore<'_>, id: &str, request: &str, state: &str, at: 
         .conn
         .execute(
             "UPDATE sessions SET turn_block_id=?1,turn_state=?2 WHERE id=?3",
-            params![anchor, state, id],
+            params![anchor, turn["state"].as_str(), id],
         )
         .unwrap();
     store.set_one(request, BatchState::Accepted).unwrap();
@@ -144,6 +148,50 @@ fn failure_and_stop_latch_even_if_a_later_attempt_succeeds() {
             packet[0].messages.last().unwrap().body,
             "Override\n\nDo dependent"
         );
+    }
+}
+
+#[test]
+fn only_a_stop_that_can_return_the_blocker_suppresses_its_wake() {
+    for (command, returned) in [
+        ("sessions.stop", true),
+        ("sessions.stop", false),
+        ("sessions.pause", false),
+    ] {
+        let conn = family();
+        let mut store = AgentStore::new(&conn);
+        admitted(&mut store, "a", "first", &[]);
+        admitted(&mut store, "b", "dependent", &["a"]);
+        let input = if command == "sessions.stop" {
+            json!({"sessionId":"a"})
+        } else {
+            json!({})
+        };
+        let signature = crate::receipts::signature(
+            minicode_protocol::AppId::MINICODE,
+            command,
+            input.as_object().unwrap(),
+        );
+        conn.execute("INSERT INTO agent_receipts(session_id,request_id,signature) VALUES('parent','request',?1)",[signature]).unwrap();
+        finish(&mut store, "a", "first", "owner-stop", 1);
+        assert_eq!(
+            pending(&store, "parent").is_empty(),
+            command == "sessions.stop"
+        );
+        if returned {
+            let blocked = store.take_blocked("parent", "a").unwrap();
+            assert_eq!(
+                blocked,
+                [json!({"sessionId":"b","deliveryId":"dependent","prerequisite":"a"})]
+            );
+        }
+        store.reconcile_boot().unwrap();
+        store.reconcile_boot().unwrap();
+        if returned {
+            assert!(pending(&store, "parent").is_empty());
+        } else {
+            assert_eq!(pending(&store, "parent"), ["blocked:dependent"]);
+        }
     }
 }
 
