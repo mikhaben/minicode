@@ -20,24 +20,17 @@ use tokio_util::sync::CancellationToken;
 use super::{
     Seen, assert_checked, assert_skips_only, events, model_config, prompt, settled, watched,
 };
-use crate::support::FAKE;
-use crate::support::guard;
 use crate::support::requests::open_request;
 use crate::support::sandbox::Sandbox;
-
-#[path = "antigravity_edits.rs"]
-mod edits;
-
-#[path = "antigravity_edits_stop.rs"]
-mod edits_stop;
+use crate::support::{fake_exe, guard, scenarios_dir};
 
 pub(super) const TIMEOUT: Duration = Duration::from_secs(20);
 
 pub(super) const MODEL: &str = "gemini-3.5-pro";
 
 pub(super) fn scenario_path(name: &str) -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/scenarios/antigravity")
+    scenarios_dir()
+        .join("antigravity")
         .join(format!("{name}.jsonl"))
 }
 
@@ -118,7 +111,7 @@ impl Lab {
         open_request(
             &format!("session-{name}"),
             self.path("work"),
-            PathBuf::from(FAKE),
+            fake_exe(),
             self.env(scenario, &self.log(name)),
             config,
             self.path("state"),
@@ -537,7 +530,7 @@ async fn the_catalog_lists_the_session_models_with_thinking_levels() {
     let harness = antigravity::harness();
     let models = harness
         .catalog(CatalogContext {
-            binary: PathBuf::from(FAKE),
+            binary: fake_exe(),
             env: lab.env(&scenario_path("11-catalog"), &lab.log("catalog")),
             cwd: lab.path("work"),
             guard: guard(),
@@ -553,7 +546,7 @@ async fn the_catalog_lists_the_session_models_with_thinking_levels() {
 
 fn probe(lab: &Lab, scenario: &str) -> ProbeSpawn {
     ProbeSpawn {
-        binary: PathBuf::from(FAKE),
+        binary: fake_exe(),
         env: lab.env(&scenario_path(scenario), &lab.log(scenario)),
         cwd: lab.path("work"),
         guard: guard(),

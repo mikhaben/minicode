@@ -28,10 +28,9 @@ use super::{
     Seen, agent_grant, assert_checked, events, foreign_environment, settled as outcomes, skips,
     watched,
 };
-use crate::support::FAKE;
-use crate::support::guard;
 use crate::support::requests::{open_request, text_request};
 use crate::support::sandbox::Sandbox;
+use crate::support::{fake_exe, guard, scenarios_dir};
 
 mod contract_cases;
 mod extensions;
@@ -53,11 +52,11 @@ const MODEL: &str = "anthropic/claude-sonnet-5";
 const MODE_ENV: &str = "MINICODE_PI_PERMISSION_MODE";
 
 fn fake_harness() -> PathBuf {
-    PathBuf::from(FAKE)
+    fake_exe()
 }
 
 fn scenario_path(name: &str) -> PathBuf {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/scenarios/pi");
+    let dir = scenarios_dir().join("pi");
     let file = dir.join(format!("{name}.jsonl"));
     if file.is_file() { file } else { dir.join(name) }
 }

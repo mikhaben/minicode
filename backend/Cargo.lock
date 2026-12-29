@@ -1530,6 +1530,7 @@ name = "minicode-harness"
 version = "0.2.0-dev"
 dependencies = [
  "async-trait",
+ "axum",
  "base64 0.23.1",
  "bytes",
  "futures",
@@ -1675,6 +1676,7 @@ dependencies = [
  "minicode-kernel",
  "minicode-platform",
  "minicode-protocol",
+ "minicode-testkit",
  "minicode-transcript",
  "rand 0.10.3",
  "rustix",

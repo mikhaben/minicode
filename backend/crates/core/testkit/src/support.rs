@@ -13,6 +13,17 @@ pub const GONE_WITHIN: Duration = Duration::from_secs(3);
 
 const POLL: Duration = Duration::from_millis(20);
 
+pub fn backend_root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../..")
+        .canonicalize()
+        .expect("backend workspace root")
+}
+
+pub fn scenarios_dir() -> PathBuf {
+    backend_root().join("server/tests/scenarios")
+}
+
 pub fn example_bin(name: &str, package: &str) -> PathBuf {
     let exe = std::env::current_exe().expect("current test executable");
     let mut dir = exe.parent().expect("test executable directory");

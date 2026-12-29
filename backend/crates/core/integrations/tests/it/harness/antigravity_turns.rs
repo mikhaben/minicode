@@ -397,7 +397,7 @@ async fn a_terminal_not_found_warning_fails_a_text_run_instead_of_returning_warn
         .run(
             minicode_harness::api::TextRunRequest {
                 cwd: lab.path("work"),
-                binary: PathBuf::from(crate::support::FAKE),
+                binary: crate::support::fake_exe(),
                 env: lab.env(&scenario_path("51-not-found-warning"), &lab.log("text-404")),
                 model: Some(MODEL.into()),
                 settings: Default::default(),

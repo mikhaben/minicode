@@ -33,9 +33,9 @@ use super::{
     cli_and_grandchild_gone, end_at_partial, foreign_environment, position, position_of, settled,
     skips, started, watched,
 };
-use crate::support::FAKE;
 use crate::support::fake::stdin;
 use crate::support::sandbox::Sandbox;
+use crate::support::{fake_exe, guard, scenarios_dir};
 
 mod background;
 mod catalog;
@@ -54,7 +54,6 @@ mod turns;
 mod updates;
 
 use super::recorder::{Call, Recorded, Recorder, Relay, relay};
-use crate::support::guard;
 use crate::support::requests::{open_request, text_request};
 use support::*;
 
@@ -71,11 +70,11 @@ const STATE_EVENTS: (&str, &str) = ("CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS", "1"
 const TIMEOUT: Duration = Duration::from_secs(10);
 
 fn fake_harness() -> PathBuf {
-    PathBuf::from(FAKE)
+    fake_exe()
 }
 
 fn scenario_dir() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/scenarios/claude")
+    scenarios_dir().join("claude")
 }
 
 fn scenario_path(name: &str) -> PathBuf {
@@ -764,14 +763,18 @@ fn every_scenario_has_a_test() {
         include_str!("claude/updates.rs"),
     ]
     .concat();
+    let fallback = std::fs::read_to_string(
+        crate::support::backend_root().join("server/tests/it/harness/antigravity_fallback.rs"),
+    )
+    .expect("antigravity_fallback.rs");
     for entry in std::fs::read_dir(scenario_dir()).expect("scenarios") {
         let name = entry.expect("entry").file_name();
         let name = name.to_string_lossy();
         let stem = name.trim_end_matches(".jsonl");
         assert!(
             source.contains(&format!("\"{stem}\""))
-                || include_str!("antigravity_fallback.rs").contains(&format!("\"claude/{name}\""))
-                || super::captures::covers("claude", stem),
+                || fallback.contains(&format!("\"claude/{name}\""))
+                || minicode_testkit::captures::covers("claude", stem),
             "no test plays {stem}"
         );
     }

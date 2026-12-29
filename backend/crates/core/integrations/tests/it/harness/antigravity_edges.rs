@@ -11,7 +11,7 @@ use tokio_util::sync::CancellationToken;
 
 use super::antigravity::{Lab, MODEL, Run, TIMEOUT, approval, prompts, scenario_path};
 use super::{model_config, prompt, settled};
-use crate::support::FAKE;
+use crate::support::fake_exe;
 
 const CONFIG_PARKED: &str = "antigravity.config_parked";
 const AGY_IDLE: &str = "antigravity.agy_idle";
@@ -53,7 +53,7 @@ async fn an_agy_key_refusal_in_the_catalog_carries_the_same_fixed_hint() {
     let scenario = scenario_path("45-auth-key-refused");
     let result = antigravity::harness()
         .catalog(minicode_harness::api::CatalogContext {
-            binary: std::path::PathBuf::from(FAKE),
+            binary: fake_exe(),
             env: lab.env(&scenario, &lab.log("catalog-key")),
             cwd: lab.path("work"),
             guard: crate::support::guard(),
@@ -87,7 +87,7 @@ async fn an_initialize_timeout_keeps_redacted_stderr_as_diagnostics() {
     let binary = lab.path("agy");
     std::fs::write(
         &binary,
-        format!("#!/bin/sh\nprintf '%s\\n' 'Permission denied: /synthetic/workspace Authorization: Bearer fake.secret' >&2\nexec '{}' \"$@\"\n", FAKE),
+        format!("#!/bin/sh\nprintf '%s\\n' 'Permission denied: /synthetic/workspace Authorization: Bearer fake.secret' >&2\nexec '{}' \"$@\"\n", fake_exe().display()),
     ).unwrap();
     std::fs::set_permissions(&binary, std::fs::Permissions::from_mode(0o755)).unwrap();
     let mut request = lab.request_at("init-timeout", &script, model_config(MODEL));
@@ -368,7 +368,7 @@ fn usage_probe(lab: &Lab, scenario: &str, version: &str) -> ProbeSpawn {
     env.0.insert("WAYLAND_DISPLAY".into(), "wayland-0".into());
     env.0.insert("BROWSER".into(), "/usr/bin/open".into());
     ProbeSpawn {
-        binary: FAKE.into(),
+        binary: fake_exe(),
         env,
         cwd: lab.path("work"),
         guard: crate::support::guard(),

@@ -11,28 +11,28 @@ use minicode_protocol::sessions::RequestId;
 use tokio::sync::mpsc;
 
 #[derive(Default)]
-pub(super) struct Recorded {
-    pub(super) signals: Vec<HarnessSignal>,
-    pub(super) process: Option<ProcessIdentity>,
-    pub(super) continuity: Option<Continuity>,
-    pub(super) calls: Vec<String>,
-    pub(super) text_signals: Vec<TextRunSignal>,
-    pub(super) text_outcome: Option<Result<String, HarnessError>>,
+pub struct Recorded {
+    pub signals: Vec<HarnessSignal>,
+    pub process: Option<ProcessIdentity>,
+    pub continuity: Option<Continuity>,
+    pub calls: Vec<String>,
+    pub text_signals: Vec<TextRunSignal>,
+    pub text_outcome: Option<Result<String, HarnessError>>,
 }
 
 #[derive(Clone, Default)]
-pub(super) struct Recorder(Arc<Mutex<Recorded>>);
+pub struct Recorder(Arc<Mutex<Recorded>>);
 
 impl Recorder {
-    pub(super) fn lock(&self) -> MutexGuard<'_, Recorded> {
+    pub fn lock(&self) -> MutexGuard<'_, Recorded> {
         self.0.lock().expect("recorded")
     }
 
-    pub(super) fn take(&self) -> Recorded {
+    pub fn take(&self) -> Recorded {
         std::mem::take(&mut *self.lock())
     }
 
-    pub(super) fn opened<F, Fut>(&self, opened: OpenedSession, forward: F) -> OpenedSession
+    pub fn opened<F, Fut>(&self, opened: OpenedSession, forward: F) -> OpenedSession
     where
         F: FnOnce(mpsc::Receiver<HarnessSignal>, mpsc::Sender<HarnessSignal>) -> Fut,
         Fut: Future<Output = ()> + Send + 'static,
@@ -54,7 +54,7 @@ impl Recorder {
         }
     }
 
-    pub(super) async fn text_run(
+    pub async fn text_run(
         &self,
         runner: &dyn TextRunner,
         req: TextRunRequest,
@@ -74,7 +74,7 @@ impl Recorder {
     }
 }
 
-pub(super) enum Call {
+pub enum Call {
     Respond(RequestId, InteractionReply),
     RespondThenSteer(RequestId, InteractionReply),
     KeepOpenThenReply(RequestId, UserQuestionReply),
@@ -119,12 +119,12 @@ async fn perform(session: Arc<dyn HarnessSession>, call: Call) -> Vec<String> {
     results
 }
 
-pub(super) struct Relay {
-    pub(super) hold_settled: bool,
-    pub(super) interrupt_in_line: bool,
+pub struct Relay {
+    pub hold_settled: bool,
+    pub interrupt_in_line: bool,
 }
 
-pub(super) async fn relay(
+pub async fn relay(
     mut inner: mpsc::Receiver<HarnessSignal>,
     outer: mpsc::Sender<HarnessSignal>,
     session: Weak<dyn HarnessSession>,

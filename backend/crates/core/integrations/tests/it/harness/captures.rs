@@ -4,43 +4,26 @@ use std::time::Duration;
 
 use minicode_harness::api::stream_text::join_stream_text;
 use minicode_harness::api::{
-    HarnessEvent, HarnessSignal, InteractionReply, PermissionDecision, SteerInput, TurnConfig,
-    TurnInput, TurnOutcome, UserQuestionReply,
+    HarnessEvent, HarnessSignal, InteractionReply, PermissionDecision, SteerInput, TurnInput,
+    TurnOutcome, UserQuestionReply,
 };
-use minicode_protocol::sessions::RuntimeMode;
 use minicode_testkit::contract::{self, CaptureAction, CaptureScenario, Fixture, Invariant};
 use minicode_testkit::scenario::{self, LOG_ENV, SCENARIO_ENV, VERSION_ENV};
 use serde_json::{Value, json};
 
-use crate::support::FAKE;
+use crate::support::fake_exe;
 use crate::support::requests::open_request;
 use crate::support::sandbox::Sandbox;
+use minicode_testkit::captures::{
+    CLAUDE, CODEX, EXCLUDED, OPENCODE, PI, capture_config, capture_input,
+    claude_sdk_input_barriers, covers, pi_idle_barriers, prompt_text,
+};
 
 const TIMEOUT: Duration = Duration::from_secs(25);
 const COMPLETE: &str = "capture.complete";
 
 fn repository() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .expect("workspace")
-        .to_owned()
-}
-
-pub(super) fn capture_input(harness: &str, name: &str) -> (Value, Vec<Value>) {
-    let root = repository();
-    let receipt: Value = serde_json::from_str(
-        &std::fs::read_to_string(root.join(format!(
-            "server/tests/captures/receipts/{harness}-{name}.json"
-        )))
-        .expect("receipt"),
-    )
-    .expect("receipt JSON");
-    let records = std::fs::read_to_string(root.join(receipt["source"].as_str().expect("source")))
-        .expect("primary recording")
-        .lines()
-        .map(|line| serde_json::from_str(line).expect("primary record"))
-        .collect();
-    (receipt, records)
+    crate::support::backend_root()
 }
 
 async fn replay(harness_id: &str, name: &str) {
@@ -55,7 +38,7 @@ async fn replay(harness_id: &str, name: &str) {
     std::fs::set_permissions(&state_dir, std::fs::Permissions::from_mode(0o700))
         .expect("private state");
     let binary = sandbox.root().join(harness_id);
-    std::os::unix::fs::symlink(FAKE, &binary).expect("named fake");
+    std::os::unix::fs::symlink(fake_exe(), &binary).expect("named fake");
     let path = sandbox.root().join("capture.jsonl");
     let mut steps: Vec<String> = std::fs::read_to_string(&source)
         .expect("scenario")
@@ -329,34 +312,6 @@ async fn replay(harness_id: &str, name: &str) {
     assert_shown(harness_id, name, &shown(&report.signals), &records);
 }
 
-pub(super) fn claude_sdk_input_barriers(steps: &mut Vec<String>) {
-    let is_init = |line: &String| {
-        let value: Value = serde_json::from_str(line).expect("step JSON");
-        value["emit"]["type"] == "system" && value["emit"]["subtype"] == "init"
-    };
-    let Some(init) = steps.iter().position(is_init) else {
-        return;
-    };
-    let offered: Vec<_> = steps[..init]
-        .iter()
-        .enumerate()
-        .filter_map(|(i, line)| {
-            let value: Value = serde_json::from_str(line).expect("step JSON");
-            (value["expect_stdin"]["type"] == "user").then_some(i)
-        })
-        .skip(1)
-        .collect();
-    let mut pending = Vec::new();
-    for i in offered.into_iter().rev() {
-        pending.push(steps.remove(i));
-    }
-    let init = steps
-        .iter()
-        .position(is_init)
-        .expect("native init retained");
-    steps.splice(init + 1..init + 1, pending.into_iter().rev());
-}
-
 #[test]
 fn sdk_offers_do_not_block_init_or_reorder_native_frames_and_inputs() {
     let first = r#"{"expect_stdin":{"type":"user","message":"first"}}"#.to_owned();
@@ -392,56 +347,6 @@ fn sdk_offers_do_not_block_init_or_reorder_native_frames_and_inputs() {
     let mut steps = single.clone();
     claude_sdk_input_barriers(&mut steps);
     assert_eq!(steps, single);
-}
-
-pub(super) fn pi_idle_barriers(steps: &mut Vec<String>) {
-    let stats: Vec<_> = steps
-        .iter()
-        .enumerate()
-        .filter_map(|(index, line)| {
-            let value: Value = serde_json::from_str(line).expect("step JSON");
-            (value["expect_stdin"]["type"] == "get_session_stats").then_some(index)
-        })
-        .collect();
-    for index in stats.into_iter().rev() {
-        steps.splice(index..index, [
-            r#"{"expect_stdin":{"type":"get_state"}}"#.into(),
-            r#"{"respond":{"type":"response","id":"$id","command":"get_state","success":true,"data":{"isStreaming":false,"isCompacting":false,"pendingMessageCount":0}}}"#.into(),
-        ]);
-    }
-}
-
-pub(super) fn opencode_instructions(steps: &mut Vec<String>) {
-    let prompt = steps.iter().position(|line| {
-        let value: Value = serde_json::from_str(line).expect("step JSON");
-        value["expect_http"]["method"] == "POST"
-            && value["expect_http"]["path"]
-                .as_str()
-                .is_some_and(|path| path.ends_with("/prompt"))
-    });
-    let Some(index) = prompt else {
-        return;
-    };
-    let mut expect: Value = serde_json::from_str(&steps[index]).expect("step JSON");
-    let path = expect["expect_http"]["path"].as_str().expect("path");
-    let session = path
-        .strip_prefix("/api/session/")
-        .and_then(|rest| rest.strip_suffix("/prompt"))
-        .expect("a prompt path")
-        .to_owned();
-    expect["expect_http"]["method"] = "PUT".into();
-    expect["expect_http"]["path"] =
-        format!("/api/experimental/session/{session}/instructions/entries/minicode").into();
-    if let Some(fields) = expect["expect_http"].as_object_mut() {
-        fields.remove("body");
-    }
-    steps.splice(
-        index..index,
-        [
-            expect.to_string(),
-            r#"{"http_respond":{"status":200,"body":{"data":true}}}"#.into(),
-        ],
-    );
 }
 
 fn shown(signals: &[HarnessSignal]) -> Value {
@@ -610,156 +515,14 @@ fn assert_shown(harness: &str, name: &str, actual: &Value, records: &[Value]) {
     );
 }
 
-pub(super) fn capture_config(harness: &str, receipt: &Value, records: &[Value]) -> TurnConfig {
-    let drivers = receipt["driverRecords"].as_array().expect("drivers");
-    let first = |kind: &str| {
-        drivers
-            .iter()
-            .find(|driver| {
-                let frame = &driver["record"]["frame"];
-                frame["method"] == kind || frame["type"] == kind
-            })
-            .expect("captured request")["record"]["frame"]
-            .clone()
-    };
-    let (model, mode, model_settings) = match harness {
-        "claude" => {
-            let model = records
-                .iter()
-                .find_map(|record| {
-                    let frame = &record["frame"];
-                    (frame["type"] == "system" && frame["subtype"] == "init")
-                        .then(|| frame["model"].as_str())
-                        .flatten()
-                })
-                .or_else(|| receipt["captureHeader"]["metadata"]["model"].as_str())
-                .unwrap_or("claude-sonnet-4-6");
-            let permission = records
-                .iter()
-                .find_map(|record| record["frame"]["permissionMode"].as_str())
-                .or_else(|| {
-                    drivers.iter().find_map(|driver| {
-                        driver["record"]["frame"]["options"]["permissionMode"].as_str()
-                    })
-                });
-            let mode = if permission == Some("default") {
-                RuntimeMode::Supervised
-            } else {
-                RuntimeMode::FullAccess
-            };
-            (model.to_owned(), mode, BTreeMap::new())
-        }
-        "codex" => {
-            let frame = first("turn/start");
-            let params = &frame["params"];
-            let mode = match params["sandboxPolicy"]["type"]
-                .as_str()
-                .expect("sandbox type")
-            {
-                "dangerFullAccess" => RuntimeMode::FullAccess,
-                "workspaceWrite" => RuntimeMode::AutoAcceptEdits,
-                "readOnly" => RuntimeMode::Supervised,
-                other => panic!("unsupported captured sandbox {other}"),
-            };
-            (
-                params["model"].as_str().expect("captured model").to_owned(),
-                mode,
-                BTreeMap::new(),
-            )
-        }
-        "pi" => {
-            let model = records
-                .iter()
-                .find_map(|record| {
-                    (record["frame"]["command"] == "get_state")
-                        .then_some(&record["frame"]["data"]["model"])
-                })
-                .expect("recorded Pi state");
-            (
-                format!(
-                    "{}/{}",
-                    model["provider"].as_str().expect("provider"),
-                    model["id"].as_str().expect("model id")
-                ),
-                RuntimeMode::FullAccess,
-                BTreeMap::new(),
-            )
-        }
-        "opencode" => {
-            let model = records
-                .iter()
-                .find_map(|record| {
-                    let frame = &record["frame"];
-                    if frame["operation"] == "session.create" {
-                        Some(&frame["data"]["data"]["model"])
-                    } else {
-                        None
-                    }
-                })
-                .expect("recorded OpenCode session model");
-            let settings = model["variant"]
-                .as_str()
-                .map(|variant| [("variant".into(), variant.into())].into())
-                .unwrap_or_default();
-            (
-                format!(
-                    "{}/{}",
-                    model["providerID"].as_str().expect("provider"),
-                    model["id"].as_str().expect("model")
-                ),
-                RuntimeMode::Supervised,
-                settings,
-            )
-        }
-        _ => panic!("unknown harness {harness}"),
-    };
-    TurnConfig {
-        model: Some(model),
-        runtime_mode: mode,
-        model_settings,
-    }
-}
-
-pub(super) fn prompt_text(record: &Value, source_line: usize, records: &[Value]) -> String {
-    let frame = &record["frame"];
-    if let Some(text) = record["text"]
-        .as_str()
-        .or_else(|| frame["message"]["message"]["content"].as_str())
-        .or_else(|| frame["message"].as_str())
-    {
-        return text.to_owned();
-    }
-    if let Some(parts) = frame["params"]["input"]
-        .as_array()
-        .or_else(|| frame["input"]["parts"].as_array())
-    {
-        return parts
-            .iter()
-            .filter_map(|part| part["text"].as_str())
-            .collect::<Vec<_>>()
-            .join("\n");
-    }
-    records[source_line..]
-        .iter()
-        .find_map(|record| {
-            let response = &record["frame"];
-            (response["operation"] == "session.prompt")
-                .then(|| response["data"]["data"]["payload"]["text"].as_str())
-                .flatten()
-        })
-        .expect("recorded prompt payload")
-        .to_owned()
-}
-
 macro_rules! capture_tests {
-    ($registry:ident, $harness:literal; $($test:ident => $name:literal),+ $(,)?) => {
-        pub(super) const $registry: &[&str] = &[$($name),+];
+    ($harness:literal; $($test:ident => $name:literal),+ $(,)?) => {
         $(#[tokio::test]
         async fn $test() { replay($harness, $name).await; })+
     };
 }
 
-capture_tests!(CLAUDE, "claude";
+capture_tests!("claude";
     claude_claude_adapter_capture_early_steer => "import-orca-claude-adapter-capture-early-steer",
     claude_claude_adapter_capture_fold => "import-orca-claude-adapter-capture-fold",
     claude_claude_adapter_capture_miss => "import-orca-claude-adapter-capture-miss",
@@ -780,7 +543,7 @@ capture_tests!(CLAUDE, "claude";
     claude_turn_interrupt_mid_tool => "import-t3code-turn_interrupt_mid_tool"
 );
 
-capture_tests!(CODEX, "codex";
+capture_tests!("codex";
     codex_message_steering => "import-t3code-message_steering",
     codex_multi_turn => "import-t3code-multi_turn",
     codex_simple => "import-t3code-simple",
@@ -794,7 +557,7 @@ capture_tests!(CODEX, "codex";
     codex_web_search => "import-t3code-web_search"
 );
 
-capture_tests!(OPENCODE, "opencode";
+capture_tests!("opencode";
     opencode_opencode2_compaction => "import-t3code-opencode2_compaction",
     opencode_opencode2_interrupt => "import-t3code-opencode2_interrupt",
     opencode_opencode2_permission => "import-t3code-opencode2_permission",
@@ -804,34 +567,13 @@ capture_tests!(OPENCODE, "opencode";
     opencode_opencode2_subagent => "import-t3code-opencode2_subagent"
 );
 
-capture_tests!(PI, "pi";
+capture_tests!("pi";
     pi_message_steering => "import-t3code-message_steering",
     pi_multi_turn => "import-t3code-multi_turn",
     pi_pi_compaction => "import-t3code-pi_compaction",
     pi_simple => "import-t3code-simple",
     pi_turn_interrupt_mid_tool => "import-t3code-turn_interrupt_mid_tool"
 );
-
-pub(super) const EXCLUDED: &[(&str, &str)] = &[
-    ("claude", "import-orca-claude-lifecycle-capture-batch-lead"),
-    (
-        "claude",
-        "import-orca-claude-lifecycle-capture-cancel-async",
-    ),
-    ("claude", "import-t3code-tool_call_denied_write"),
-    ("pi", "import-t3code-thread_rollback"),
-];
-
-pub(super) fn covers(harness: &str, name: &str) -> bool {
-    let replayed = match harness {
-        "claude" => CLAUDE,
-        "codex" => CODEX,
-        "opencode" => OPENCODE,
-        "pi" => PI,
-        _ => panic!("unknown harness {harness}"),
-    };
-    replayed.contains(&name) || EXCLUDED.contains(&(harness, name))
-}
 
 #[test]
 fn capture_inventory_has_41_full_flows_and_four_named_exclusions() {
