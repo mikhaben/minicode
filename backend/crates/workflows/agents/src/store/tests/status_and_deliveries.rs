@@ -511,3 +511,124 @@ fn recovery_summary_stays_compact_and_marks_checkpoint_as_edit_undo_state() {
         "recoverySummary must not duplicate previousResult body"
     );
 }
+
+#[test]
+fn a_thousand_accumulated_children_and_pending_outcomes_stay_fast_and_accurate() {
+    let conn = conn(&[("parent", "orchestrate")], &[]);
+    let parent = host_session("parent", "idle", serde_json::json!({}));
+    save_session(&conn, &parent);
+    let body = "x".repeat(2_000);
+    {
+        let mut insert_session = conn
+            .prepare(
+                "INSERT INTO sessions (id, project_id, app, status, revision, created_at, \
+                 updated_at, title, harness, archived, has_user_message, needs_input, \
+                 turn_block_id, turn_run_id, turn_state, body) \
+                 VALUES (?1, 'p', 'minicode', 'idle', 1, 0, ?2, ?1, 'claude', 0, 1, 0, \
+                 'u1', ?3, 'settled', ?4)",
+            )
+            .unwrap();
+        let mut insert_creation = conn
+            .prepare(
+                "INSERT INTO agent_creations (session_id, creator_id, creator_harness, parent_id, \
+                 kind, depth, may_orchestrate, reports_at_creation) \
+                 VALUES (?1, 'parent', 'claude', 'parent', 'attached', 1, 0, 1)",
+            )
+            .unwrap();
+        let mut insert_watch = conn
+            .prepare(
+                "INSERT INTO agent_watches (watcher_id, session_id, creation, revision) \
+                 VALUES ('parent', ?1, 1, 1)",
+            )
+            .unwrap();
+        let mut insert_batch = conn
+            .prepare(
+                "INSERT INTO agent_batches (delivery_id, watcher_id, target_id, anchor_id, kind, \
+                 messages, state, wake, policy, route, created_at, updated_at) \
+                 VALUES (?1, 'parent', ?2, 'u1', 'outcome', ?3, 'pending', 0, 'wake', 'watch', 1000, 1000)",
+            )
+            .unwrap();
+        for i in 0..1_000 {
+            let cid = format!("child-{i:04}");
+            let run_id = format!("run-{i:04}");
+            let did = format!("out-{i:04}");
+            let session_json = serde_json::json!({
+                "projectId": "p",
+                "app": "minicode",
+                "revision": 1,
+                "status": "idle",
+                "createdAt": 0,
+                "updatedAt": 1000 + i,
+                "session": {
+                    "id": cid,
+                    "parentSessionId": "parent",
+                    "harness": "claude",
+                    "model": "claude:sonnet-5",
+                    "modelSettings": {},
+                    "runtimeMode": "supervised",
+                    "title": cid,
+                    "cwd": "/repo",
+                }
+            })
+            .to_string();
+            insert_session
+                .execute(params![cid, 1000 + i as i64, run_id, session_json])
+                .unwrap();
+            insert_creation.execute([&cid]).unwrap();
+            insert_watch.execute([&cid]).unwrap();
+            let msg = serde_json::json!([{
+                "version": 1,
+                "kind": "outcome",
+                "from": cid,
+                "to": "parent",
+                "deliveryId": did,
+                "attemptId": run_id,
+                "status": "settled",
+                "policy": "wake",
+                "body": body,
+            }])
+            .to_string();
+            insert_batch.execute(params![did, cid, msg]).unwrap();
+        }
+    }
+
+    let mut store = AgentStore::new(&conn);
+    let t_reeval = std::time::Instant::now();
+    let changed = store.reevaluate().unwrap();
+    let reeval_ms = t_reeval.elapsed().as_millis();
+    assert!(!changed);
+
+    let t_watchers = std::time::Instant::now();
+    let watchers = store.pending_watchers().unwrap();
+    let watchers_ms = t_watchers.elapsed().as_millis();
+    assert_eq!(watchers, ["parent"]);
+
+    let t_deliverable = std::time::Instant::now();
+    let deliverable = store.deliverable("parent", &|_| false).unwrap();
+    let deliverable_ms = t_deliverable.elapsed().as_millis();
+    assert_eq!(deliverable.len(), 1_000);
+    assert_eq!(deliverable[0].delivery_id, "out-0000");
+    assert_eq!(deliverable[999].delivery_id, "out-0999");
+
+    let t_status = std::time::Instant::now();
+    let status = store.work_status(&parent, false, "parent").unwrap();
+    let status_ms = t_status.elapsed().as_millis();
+    assert_eq!(status.state, "queued");
+    assert_eq!(status.reason, "queued_report");
+
+    let t_inspect = std::time::Instant::now();
+    let inspected = store.inspection(&parent, "parent").unwrap();
+    let inspect_ms = t_inspect.elapsed().as_millis();
+    assert_eq!(inspected["recoverySummary"]["workState"], "queued");
+    assert!(
+        inspected["recoverySummary"]["blockers"]
+            .as_array()
+            .unwrap()
+            .is_empty()
+    );
+    assert_eq!(store.children("parent").unwrap().len(), 1_000);
+    eprintln!(
+        "scale_store_1000: reeval_ms={reeval_ms} watchers_ms={watchers_ms} \
+         deliverable_ms={deliverable_ms} status_ms={status_ms} inspect_ms={inspect_ms}"
+    );
+}

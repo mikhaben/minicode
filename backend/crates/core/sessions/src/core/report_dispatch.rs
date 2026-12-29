@@ -42,13 +42,15 @@ pub(super) fn filter_deliverable_messages(
 
 pub(super) fn context_report_ids(reports: Vec<PendingReport>, quota_resume: bool) -> Vec<String> {
     let mut selected = Vec::new();
+    let mut selected_ids = HashSet::new();
     for report in reports {
         if (report.passive || (quota_resume && !report.assignment))
             && report
                 .prior_findings
                 .iter()
-                .all(|finding| selected.contains(finding))
+                .all(|finding| selected_ids.contains(finding.as_str()))
         {
+            selected_ids.insert(report.delivery_id.clone());
             selected.push(report.delivery_id);
         }
     }
@@ -64,23 +66,6 @@ fn interaction_holds_report(session: &Session) -> bool {
         session.queue_status,
         Some(QueueStatus::Paused | QueueStatus::Resuming)
     ) || pending_interaction(session).is_some()
-}
-
-fn report_attempt(messages: &[AgentMessage]) -> Option<(&str, &str)> {
-    let first = messages.first()?;
-    let attempt = first.attempt_id.as_deref()?;
-    messages
-        .iter()
-        .all(|message| {
-            message.delivery_id.is_some()
-                && matches!(
-                    message.kind,
-                    AgentMessageKind::Message | AgentMessageKind::Outcome
-                )
-                && message.from == first.from
-                && message.attempt_id.as_deref() == Some(attempt)
-        })
-        .then_some((&first.from, attempt))
 }
 
 fn child_report(value: &HostSession, message: &AgentMessage) -> bool {
@@ -151,18 +136,42 @@ pub(super) fn only_reports_queued(session: &Session) -> bool {
         })
 }
 
-fn queued_report_attempt<'a>(
-    session: &Session,
+fn queued_report_eligible(value: &HostSession, entry: &QueuedMessage) -> bool {
+    let session = &value.session;
+    value.app == AppId::MINICODE
+        && entry.follow_up == Some(minicode_protocol::settings::FollowUpBehavior::Queue)
+        && !session.uncertain_queue_ids.contains(&entry.id)
+        && session.editing_queued_message_id.as_deref() != Some(&entry.id)
+        && carries_only_messages(entry)
+        && !entry.agent_messages.is_empty()
+}
+
+fn pure_queued_report(value: &HostSession, entry: &QueuedMessage) -> bool {
+    queued_report_eligible(value, entry)
+        && entry
+            .agent_messages
+            .iter()
+            .all(|message| reports_to(&value.session, message) && message.automation.is_none())
+}
+
+fn legacy_same_attempt<'a>(
+    value: &HostSession,
     entry: &'a QueuedMessage,
 ) -> Option<(&'a str, &'a str)> {
-    if entry.follow_up != Some(minicode_protocol::settings::FollowUpBehavior::Queue)
-        || session.uncertain_queue_ids.contains(&entry.id)
-        || session.editing_queued_message_id.as_deref() == Some(&entry.id)
-        || !carries_only_messages(entry)
-    {
+    if !queued_report_eligible(value, entry) {
         return None;
     }
-    report_attempt(&entry.agent_messages)
+    let first = entry.agent_messages.first()?;
+    let attempt = first.attempt_id.as_deref()?;
+    entry
+        .agent_messages
+        .iter()
+        .all(|message| {
+            child_report(value, message)
+                && message.from == first.from
+                && message.attempt_id.as_deref() == Some(attempt)
+        })
+        .then_some((first.from.as_str(), attempt))
 }
 
 fn queued_report_siblings<'a>(
@@ -170,38 +179,47 @@ fn queued_report_siblings<'a>(
     head: &QueuedMessage,
 ) -> Vec<&'a QueuedMessage> {
     let session = &value.session;
-    let Some(attempt) = queued_report_attempt(session, head) else {
-        return Vec::new();
-    };
-    if !child_report(value, &head.agent_messages[0])
-        || !session
-            .queued_messages
-            .first()
-            .is_some_and(|entry| entry.id == head.id)
+    if !session
+        .queued_messages
+        .first()
+        .is_some_and(|entry| entry.id == head.id)
     {
+        return Vec::new();
+    }
+    let pure = pure_queued_report(value, head);
+    let legacy = (!pure).then(|| legacy_same_attempt(value, head)).flatten();
+    if !pure && legacy.is_none() {
         return Vec::new();
     }
     let mut group = Vec::new();
     let mut size = AgentTextSize::default();
     add_report_capacity(&mut size, &head.agent_messages);
     for entry in session.queued_messages.iter().skip(1) {
-        if queued_report_attempt(session, entry) != Some(attempt) {
+        let matches = if pure {
+            pure_queued_report(value, entry)
+        } else {
+            legacy_same_attempt(value, entry) == legacy
+        };
+        if !matches {
             break;
         }
-        add_report_capacity(&mut size, &entry.agent_messages);
-        if size.chars() as u64 > crate::command::PROMPT_CHARS {
+        let mut candidate = size.clone();
+        add_report_capacity(&mut candidate, &entry.agent_messages);
+        if candidate.chars() as u64 > crate::command::PROMPT_CHARS {
             break;
         }
+        size = candidate;
         group.push(entry);
     }
     group
 }
 
 pub(super) fn remove_projected(messages: &mut Vec<AgentMessage>, transferred: &[String]) {
+    let transferred: HashSet<&str> = transferred.iter().map(String::as_str).collect();
     messages.retain(|message| {
         message
             .delivery_id
-            .as_ref()
+            .as_deref()
             .is_none_or(|id| !transferred.contains(id))
     });
 }

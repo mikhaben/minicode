@@ -28,6 +28,7 @@ mod bounds;
 mod delivery;
 mod pauses;
 mod queued;
+mod scale;
 mod stops;
 mod team_revocation;
 mod wakes;

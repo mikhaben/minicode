@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use minicode_protocol::sessions::{AgentMessage, Block, TurnState};
 use minicode_transcript::agent_app::{AgentTextSize, agent_turn_text};
 use rusqlite::Connection;
@@ -13,27 +15,39 @@ pub fn refresh_attempts(
     conn: &Connection,
     messages: &mut [AgentMessage],
 ) -> Result<(), SessionError> {
+    let mut cache: HashMap<String, (bool, Option<(String, TurnState)>)> = HashMap::new();
     for message in messages {
         let Some(source) = message.attempt_id.as_ref() else {
             continue;
         };
-        let latest = SessionStore::latest_turn_row(conn, &message.from)?;
-        if latest.is_none() && SessionStore::app(conn, &message.from)?.is_none() {
+        let (missing, latest_turn) = match cache.get(&message.from) {
+            Some(cached) => cached,
+            None => {
+                let latest = SessionStore::latest_turn_row(conn, &message.from)?;
+                let missing = latest.is_none() && SessionStore::app(conn, &message.from)?.is_none();
+                let current = match latest {
+                    Some((anchor, _)) => SessionStore::block(conn, &message.from, &anchor)?,
+                    None => None,
+                };
+                let turn = match current {
+                    Some(Block::User(user)) => user.turn.map(|turn| (turn.run_id, turn.state)),
+                    _ => None,
+                };
+                cache.entry(message.from.clone()).or_insert((missing, turn))
+            }
+        };
+        if *missing {
             message.historical = true;
             if message.coordination == Some(minicode_protocol::sessions::Coordination::Finding) {
                 message.policy = Some(minicode_protocol::sessions::DeliveryPolicy::Passive);
             }
         }
-        let current = match latest {
-            Some((anchor, _)) => SessionStore::block(conn, &message.from, &anchor)?,
-            None => None,
-        };
-        let newer = match current {
-            Some(Block::User(user)) => user.turn.filter(|turn| turn.run_id != *source),
-            _ => None,
-        };
-        message.newer_attempt_state = newer.as_ref().map(|turn| turn.state);
-        message.newer_attempt_id = newer.map(|turn| turn.run_id);
+        let newer = latest_turn
+            .as_ref()
+            .filter(|(run_id, _)| run_id != source)
+            .cloned();
+        message.newer_attempt_state = newer.as_ref().map(|(_, state)| *state);
+        message.newer_attempt_id = newer.map(|(run_id, _)| run_id);
     }
     Ok(())
 }
