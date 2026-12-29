@@ -662,7 +662,14 @@ impl NativeAgentControl for OpenCodeSession {
             }
         }
         match shared.client.abort(&op.agent_key).await {
-            Ok(()) => NativeAdmission::Accepted,
+            Ok(true) => NativeAdmission::Accepted,
+            Ok(false) => {
+                shared.core().stream.stop_refused(&op.execution_key);
+                NativeAdmission::Refused {
+                    reason: NativeRefusal::Stale,
+                    message: "OpenCode reported no active execution to interrupt.".into(),
+                }
+            }
             Err(error) if is_definite(&error) => {
                 shared.core().stream.stop_refused(&op.execution_key);
                 NativeAdmission::Refused {

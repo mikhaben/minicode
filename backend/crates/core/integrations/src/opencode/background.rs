@@ -45,8 +45,10 @@ pub(super) async fn stop(api: &V2, children: Vec<String>) -> Result<(), HarnessE
     }
     let mut refused = Vec::new();
     for child in &children {
-        if let Err(error) = api.abort(child).await {
-            refused.push(format!("{child}: {}", describe(&error)));
+        match api.abort(child).await {
+            Ok(true) => {}
+            Ok(false) => refused.push(format!("{child}: no active execution to interrupt")),
+            Err(error) => refused.push(format!("{child}: {}", describe(&error))),
         }
     }
     if refused.is_empty() {

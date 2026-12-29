@@ -530,9 +530,12 @@ pub(super) fn text(value: &Value) -> String {
     }
 }
 
-pub(super) fn native_stop_qualified(version: &str) -> bool {
-    let (from, upto) = NATIVE_STOP_RELEASES;
+pub(super) fn qualified(version: &str, ranges: &[ReleaseRange]) -> bool {
     super::super::protocol::parse_version(version)
         .filter(|(text, _)| text == version)
-        .is_some_and(|(_, release)| from <= release && release <= upto)
+        .is_some_and(|(_, release)| {
+            ranges
+                .iter()
+                .any(|(from, upto)| *from <= release && release <= *upto)
+        })
 }

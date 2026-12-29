@@ -19,7 +19,20 @@ use minicode_protocol::sessions::RuntimeMode;
 
 const INFO: &str = "/api/info";
 
-const NATIVE_STOP_RELEASES: ([u64; 3], [u64; 3]) = ([2, 0, 32], [2, 1, 4]);
+type ReleaseRange = ([u64; 3], [u64; 3]);
+const VERIFIED_RELEASES: &[ReleaseRange] = &[
+    ([2, 0, 32], [2, 0, 32]),
+    ([2, 1, 0], [2, 1, 4]),
+    ([2, 2, 0], [2, 2, 7]),
+    ([2, 3, 0], [2, 3, 2]),
+    ([2, 4, 0], [2, 4, 6]),
+    ([2, 5, 0], [2, 5, 1]),
+    ([2, 6, 0], [2, 6, 1]),
+    ([2, 6, 3], [2, 6, 7]),
+    ([2, 7, 0], [2, 7, 0]),
+];
+const INPUT_RELEASES: &[ReleaseRange] = VERIFIED_RELEASES;
+const NATIVE_STOP_RELEASES: &[ReleaseRange] = VERIFIED_RELEASES;
 
 const INSTRUCTIONS_ENTRY: &str = "minicode";
 
@@ -315,8 +328,9 @@ impl V2 {
         if !version.is_some_and(|v| v.starts_with("2.")) {
             return Err("OpenCode /api/info did not return a supported 2.x JSON response.".into());
         }
-        self.state().safe_input = version == Some("2.0.32");
-        self.state().native_stop = version.is_some_and(native_stop_qualified);
+        let mut state = self.state();
+        state.safe_input = version.is_some_and(|v| qualified(v, INPUT_RELEASES));
+        state.native_stop = version.is_some_and(|v| qualified(v, NATIVE_STOP_RELEASES));
         Ok(())
     }
 
@@ -453,11 +467,14 @@ impl V2 {
         Ok(())
     }
 
-    pub(crate) async fn abort(&self, id: &str) -> Result<(), HttpError> {
+    pub(crate) async fn abort(&self, id: &str) -> Result<bool, HttpError> {
         let path = format!("/api/session/{}/interrupt", encode(id));
-        self.call(Method::POST, &path, None, ABORT_TIMEOUT, true)
-            .await
-            .map(drop)
+        let reply = self
+            .call(Method::POST, &path, None, ABORT_TIMEOUT, true)
+            .await?;
+        reply["interrupted"]
+            .as_bool()
+            .ok_or_else(|| HttpError::Decode("OpenCode did not confirm the interrupt.".into()))
     }
 
     pub(crate) async fn withdraw(&self, id: &str, inbox: &str) -> Result<(), HttpError> {
