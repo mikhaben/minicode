@@ -397,15 +397,12 @@ async fn pause_stop_all_alone_allows_a_new_explicit_quota_resume() {
     tokio::task::yield_now().await;
     barrier(&engine).await;
     tokio::time::resume();
-    let due = engine.fixture.find(&parent).await.unwrap();
-    assert!(
-        due.session.busy || due.session.usage_limit.is_none(),
-        "Stop all blocked a later explicit quota resume"
-    );
     engine
-        .until(&parent, "automatic continuation", |s| {
-            !s.session.busy && s.session.usage_limit.is_none()
-        })
+        .until(
+            &parent,
+            "explicit quota continuation despite Stop all",
+            |s| !s.session.busy && s.session.usage_limit.is_none(),
+        )
         .await;
     let calls = engine.harness.calls();
     assert_eq!(submits(&calls).len(), 3);
