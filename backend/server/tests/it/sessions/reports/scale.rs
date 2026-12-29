@@ -3,6 +3,9 @@ use super::*;
 use minicode_protocol::minibot::MINIBOT_APP;
 use minicode_protocol::sessions::{Coordination, DeliveryPolicy, QueuedMessage};
 use minicode_transcript::continuation::CONTINUE_PROMPT;
+use tokio::time::{Instant, timeout_at};
+
+use crate::support::test_module::WAIT;
 
 mod batches;
 
@@ -100,6 +103,63 @@ async fn seed_pending_outcomes(fixture: &Fixture, parent: &str, count: usize, bo
         .unwrap();
 }
 
+async fn saved_deliveries(fixture: &Fixture, session: &str) -> i64 {
+    let session = session.to_owned();
+    minicode_sessions::store::SessionStore::read(&fixture.store, move |conn| {
+        Ok(conn.query_row(
+            "SELECT coalesce(sum(json_array_length(body, '$.agentMessages')), 0) \
+             FROM session_blocks WHERE session_id = ?1",
+            [&session],
+            |row| row.get(0),
+        )?)
+    })
+    .await
+    .unwrap()
+}
+
+async fn until_delivered(
+    engine: &Engine,
+    session: &str,
+    total: usize,
+    done: impl Fn(&HostSession) -> bool,
+) -> HostSession {
+    let mut events = engine.events();
+    let mut delivered = 0;
+    let mut deadline = Instant::now() + WAIT;
+    loop {
+        let saved = saved_deliveries(&engine.fixture, session).await;
+        if saved > delivered {
+            delivered = saved;
+            deadline = Instant::now() + WAIT;
+        }
+        if delivered >= total as i64
+            && let Some(value) = engine.fixture.find(session).await
+            && done(&value)
+        {
+            return value;
+        }
+        assert!(
+            timeout_at(deadline, events.recv()).await.is_ok(),
+            "{session} stayed at {delivered} of {total} deliveries for {WAIT:?}"
+        );
+    }
+}
+
+fn settled(value: &HostSession) -> bool {
+    !value.session.busy && value.session.queued_messages.is_empty()
+}
+
+fn record(path: &str, packets: &[&str], started: Instant) {
+    let peak = packets.iter().map(|text| text.chars().count()).max();
+    let peak = peak.expect("no packet was handed over");
+    assert!(peak <= 256_000, "{path}: {peak}");
+    eprintln!(
+        "{path}: inputs={} peak_chars={peak} elapsed_ms={}",
+        packets.len(),
+        started.elapsed().as_millis()
+    );
+}
+
 fn delivered_ids(value: &HostSession) -> Vec<String> {
     value
         .session
@@ -129,16 +189,9 @@ async fn a_thousand_pending_reports_reach_the_parent_in_bounded_turns_and_steers
     seed_children(&small_engine.fixture, &parent, 1_000).await;
     seed_pending_outcomes(&small_engine.fixture, &parent, 1_000, "ok").await;
 
-    let started = std::time::Instant::now();
+    let started = Instant::now();
     small_engine.module.api().reports_ready().await;
-    let done = small_engine
-        .until(&parent, "1000 small pending reports delivered", |v| {
-            !v.session.busy
-                && v.session.queued_messages.is_empty()
-                && delivered_ids(v).len() == 1_000
-        })
-        .await;
-    let small_ms = started.elapsed().as_millis();
+    let done = until_delivered(&small_engine, &parent, 1_000, settled).await;
     let expected: Vec<String> = (0..1_000).map(|i| format!("d-{i:04}")).collect();
     assert_eq!(delivered_ids(&done), expected);
     let calls = small_engine.harness.calls();
@@ -149,13 +202,7 @@ async fn a_thousand_pending_reports_reach_the_parent_in_bounded_turns_and_steers
         .map(|input| input.text.as_str())
         .collect();
     assert_batch_closed(&packets);
-    let small_chars = packets[0].chars().count();
-    eprintln!(
-        "scale_pending_small: reports=1000 turns={} chars={} elapsed_ms={}",
-        small_submits.len(),
-        small_chars,
-        small_ms
-    );
+    record("scale_pending_small", &packets, started);
     small_engine.stop().await;
 
     let mut large_script = Vec::new();
@@ -170,20 +217,9 @@ async fn a_thousand_pending_reports_reach_the_parent_in_bounded_turns_and_steers
     let body = "x".repeat(2_000);
     seed_pending_outcomes(&large_engine.fixture, &parent, 1_000, &body).await;
 
-    let started = std::time::Instant::now();
+    let started = Instant::now();
     large_engine.module.api().reports_ready().await;
-    let done = large_engine
-        .until(
-            &parent,
-            "1000 large pending reports delivered in order",
-            |v| {
-                !v.session.busy
-                    && v.session.queued_messages.is_empty()
-                    && delivered_ids(v).len() == 1_000
-            },
-        )
-        .await;
-    let large_ms = started.elapsed().as_millis();
+    let done = until_delivered(&large_engine, &parent, 1_000, settled).await;
     assert_eq!(delivered_ids(&done), expected);
     let calls = large_engine.harness.calls();
     let large_submits = submits(&calls);
@@ -197,18 +233,7 @@ async fn a_thousand_pending_reports_reach_the_parent_in_bounded_turns_and_steers
         .map(|input| input.text.as_str())
         .collect();
     assert_batch_closed(&packets);
-    let max_chars = large_submits
-        .iter()
-        .map(|input| input.text.chars().count())
-        .max()
-        .unwrap_or(0);
-    assert!(max_chars <= 256_000, "max_chars={max_chars}");
-    eprintln!(
-        "scale_pending_large_turns: reports=1000 turns={} max_chars={} elapsed_ms={}",
-        large_submits.len(),
-        max_chars,
-        large_ms
-    );
+    record("scale_pending_large_turns", &packets, started);
     large_engine.stop().await;
 
     let mut steer_script = vec![submit()];
@@ -220,50 +245,17 @@ async fn a_thousand_pending_reports_reach_the_parent_in_bounded_turns_and_steers
     seed_children(&steer_engine.fixture, &parent, 1_000).await;
     seed_pending_outcomes(&steer_engine.fixture, &parent, 1_000, &body).await;
 
-    let started = std::time::Instant::now();
+    let started = Instant::now();
     steer_engine.module.api().reports_ready().await;
-    let done = steer_engine
-        .until(
-            &parent,
-            "1000 large pending reports steered in order",
-            |v| {
-                !v.session.busy
-                    && v.session.queued_messages.is_empty()
-                    && delivered_ids(v).len() == 1_000
-            },
-        )
-        .await;
-    let steer_ms = started.elapsed().as_millis();
+    let done = until_delivered(&steer_engine, &parent, 1_000, settled).await;
     assert_eq!(delivered_ids(&done), expected);
     let calls = steer_engine.harness.calls();
-    let steer_inputs: Vec<_> = calls
-        .iter()
-        .filter_map(|call| match call {
-            Call::Steer { input, .. } => Some(input.text.chars().count()),
-            _ => None,
-        })
-        .collect();
     assert_eq!(submits(&calls).len(), 1);
-    assert_eq!(steer_inputs.len(), 8);
+    assert_eq!(taken(&calls).len(), 8);
     let mut packets = vec![submits(&calls)[0].text.as_str()];
     packets.extend(taken(&calls));
     assert_batch_closed(&packets);
-    let steer_max_chars = steer_inputs
-        .iter()
-        .copied()
-        .chain(submits(&calls).iter().map(|i| i.text.chars().count()))
-        .max()
-        .unwrap_or(0);
-    assert!(
-        steer_max_chars <= 256_000,
-        "steer_max_chars={steer_max_chars}"
-    );
-    eprintln!(
-        "scale_pending_large_steers: reports=1000 turns=1 steers={} max_chars={} elapsed_ms={}",
-        steer_inputs.len(),
-        steer_max_chars,
-        steer_ms
-    );
+    record("scale_pending_large_steers", &packets, started);
     steer_engine.stop().await;
 }
 
@@ -415,7 +407,7 @@ async fn queued_reports_across_children_coalesce_on_resume_without_crossing_barr
         .await;
 
     let eng = engine(fixture, ScriptedHarness::new(script)).await;
-    let started = std::time::Instant::now();
+    let started = Instant::now();
     eng.command(
         "sessions.queue.resume",
         "resume-burst",
@@ -423,14 +415,7 @@ async fn queued_reports_across_children_coalesce_on_resume_without_crossing_barr
     )
     .await
     .unwrap();
-    let done = eng
-        .until(
-            "parent",
-            "coalesced queued burst and barriers settled",
-            |v| !v.session.busy && v.session.queued_messages.is_empty(),
-        )
-        .await;
-    let elapsed_ms = started.elapsed().as_millis();
+    let done = until_delivered(&eng, "parent", expected_ids.len(), settled).await;
     assert_eq!(delivered_ids(&done), expected_ids);
     let refreshed = done
         .session
@@ -464,18 +449,8 @@ async fn queued_reports_across_children_coalesce_on_resume_without_crossing_barr
     assert!(inputs[4].text.contains("deliveryId=\"explicit-task\""));
     assert!(inputs[5].text.contains("deliveryId=\"qd-0750\""));
     assert!(inputs[5].text.contains("deliveryId=\"qd-0999\""));
-    let max_chars = inputs
-        .iter()
-        .map(|input| input.text.chars().count())
-        .max()
-        .unwrap_or(0);
-    assert!(max_chars <= 256_000, "max_chars={max_chars}");
-    eprintln!(
-        "scale_queued_mixed: entries=1002 turns={} max_chars={} elapsed_ms={}",
-        inputs.len(),
-        max_chars,
-        elapsed_ms
-    );
+    let packets: Vec<_> = inputs.iter().map(|input| input.text.as_str()).collect();
+    record("scale_queued_mixed", &packets, started);
     eng.stop().await;
 }
 
@@ -525,7 +500,7 @@ async fn a_thousand_queued_large_reports_across_children_split_at_prompt_limit()
     seed_children(&fixture, "parent", 1_000).await;
 
     let eng = engine(fixture, ScriptedHarness::new(script)).await;
-    let started = std::time::Instant::now();
+    let started = Instant::now();
     eng.command(
         "sessions.queue.resume",
         "resume-large",
@@ -533,14 +508,7 @@ async fn a_thousand_queued_large_reports_across_children_split_at_prompt_limit()
     )
     .await
     .unwrap();
-    let done = eng
-        .until(
-            "parent",
-            "1000 large queued reports split and settled",
-            |v| !v.session.busy && v.session.queued_messages.is_empty(),
-        )
-        .await;
-    let elapsed_ms = started.elapsed().as_millis();
+    let done = until_delivered(&eng, "parent", 1_000, settled).await;
     let expected: Vec<String> = (0..1_000).map(|i| format!("ql-{i:04}")).collect();
     assert_eq!(delivered_ids(&done), expected);
     let calls = eng.harness.calls();
@@ -556,16 +524,7 @@ async fn a_thousand_queued_large_reports_across_children_split_at_prompt_limit()
         report_turns > 1 && report_turns <= 20,
         "expected bounded split turns, got {report_turns}"
     );
-    let max_chars = inputs
-        .iter()
-        .map(|input| input.text.chars().count())
-        .max()
-        .unwrap_or(0);
-    assert!(max_chars <= 256_000, "max_chars={max_chars}");
-    eprintln!(
-        "scale_queued_large: reports=1000 report_turns={} max_chars={} elapsed_ms={}",
-        report_turns, max_chars, elapsed_ms
-    );
+    record("scale_queued_large", &packets, started);
     eng.stop().await;
 }
 

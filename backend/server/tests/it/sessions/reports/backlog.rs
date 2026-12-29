@@ -334,6 +334,10 @@ async fn held_reports_reach_the_users_first_turn_after_a_restart() {
         })
         .await;
     done.release();
+    again
+        .until(&root, "the turn ended", |value| !value.session.busy)
+        .await;
+    assert_eq!(taken(&again.harness.calls()).len(), 1);
     again.stop().await;
 }
 

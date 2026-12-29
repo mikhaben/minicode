@@ -91,14 +91,9 @@ async fn a_stopped_backlog_of_a_thousand_reaches_the_users_turn_in_bounded_steer
             harness
         };
         let engine = engine(fixture, harness).await;
-        let started = std::time::Instant::now();
+        let started = Instant::now();
         engine.send("parent", "go-on", "Go on").await.unwrap();
-        let running = engine
-            .until("parent", "the backlog reached the running turn", |value| {
-                delivered_ids(value).len() == 1_000
-            })
-            .await;
-        let elapsed_ms = started.elapsed().as_millis();
+        let running = until_delivered(&engine, "parent", 1_000, |_| true).await;
         assert!(running.session.busy);
         assert!(running.session.queued_messages.is_empty());
         let expected: Vec<String> = (0..1_000).map(|at| format!("s-{at:04}")).collect();
@@ -117,9 +112,10 @@ async fn a_stopped_backlog_of_a_thousand_reaches_the_users_turn_in_bounded_steer
         } else {
             assert_batch_closed(&packets);
         }
-        eprintln!(
-            "scale_stopped: native={native} body={chars} steers={} elapsed_ms={elapsed_ms}",
-            packets.len()
+        record(
+            &format!("scale_stopped native={native} body={chars}"),
+            &packets,
+            started,
         );
         done.release();
         engine
@@ -226,17 +222,9 @@ async fn a_thousand_pending_coordination_messages_reach_a_running_parent_in_two_
         })
         .await
         .unwrap();
-    let started = std::time::Instant::now();
+    let started = Instant::now();
     engine.module.api().reports_ready().await;
-    let running = engine
-        .until(&parent, "every message reached the turn", |value| {
-            delivered_ids(value).len() == 1_000
-        })
-        .await;
-    eprintln!(
-        "scale_pending_coordination: elapsed_ms={}",
-        started.elapsed().as_millis()
-    );
+    let running = until_delivered(&engine, &parent, 1_000, |_| true).await;
     let expected: Vec<String> = (0..1_000).map(|at| format!("c-{at:04}")).collect();
     assert_eq!(delivered_ids(&running), expected);
     assert!(running.session.pending_agent_messages.is_empty());
@@ -247,6 +235,7 @@ async fn a_thousand_pending_coordination_messages_reach_a_running_parent_in_two_
         .await;
     assert_eq!(taken(&calls).len(), 2);
     assert_batch_closed(&taken(&calls));
+    record("scale_pending_coordination", &taken(&calls), started);
     done.release();
     engine
         .until(&parent, "the turn ended", |value| !value.session.busy)
