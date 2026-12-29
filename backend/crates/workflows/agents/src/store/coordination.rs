@@ -13,6 +13,10 @@ pub(super) struct DeliveryAuth<'a> {
 }
 
 impl AgentStore<'_> {
+    pub(crate) fn tree_paused(&self, id: &str) -> rusqlite::Result<bool> {
+        self.conn.prepare_cached("SELECT 1 FROM sessions WHERE id=?1 AND json_array_length(body,'$.stopHold.pauses')>0")?.exists([id])
+    }
+
     pub(crate) fn confirmed_child_stop(
         &self,
         child: &str,

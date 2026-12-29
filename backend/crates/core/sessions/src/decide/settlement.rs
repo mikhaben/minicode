@@ -250,7 +250,20 @@ pub(crate) fn interrupt_recovered(
         if let Some(limit) = next.session.usage_limit.as_mut() {
             limit.resume_at_reset = false;
         }
-        queue::pause(&mut next.session);
+        let stopped_by_agent = value.app == AppId::MINICODE
+            && last_turn_block(&next.session.blocks).is_some_and(|index| {
+                let Block::User(input) = &*next.session.blocks[index] else {
+                    return false;
+                };
+                input
+                    .turn
+                    .as_ref()
+                    .and_then(|turn| turn.stopped_by.as_deref())
+                    .is_some_and(|actor| actor.kind == ActorKind::Agent)
+            });
+        if !stopped_by_agent {
+            queue::pause(&mut next.session);
+        }
         return (next, changed, None);
     }
     let notice = notice_block(

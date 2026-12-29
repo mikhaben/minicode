@@ -51,6 +51,8 @@ impl Pending {
     }
 }
 
+mod pause;
+
 #[derive(Default)]
 pub(crate) struct Steers {
     waiting: VecDeque<Pending>,

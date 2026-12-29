@@ -80,7 +80,7 @@ impl<'t> AgentStore<'t> {
                 .prepare_cached(concat!(
                     "UPDATE agent_batches SET state = 'pending', updated_at = ",
                     now_ms!(),
-                    " WHERE delivery_id = ?1 AND policy = 'passive' \
+                    " WHERE delivery_id = ?1 AND kind != 'assignment' \
                      AND state IN ('claimed', 'accepted')"
                 ))?
                 .execute([id])?

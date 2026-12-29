@@ -18,13 +18,15 @@ use minicode_protocol::sessions::{
 use minicode_runtime::receipts;
 use minicode_transcript::turns::last_turn_block;
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct StopHold {
     root: String,
     paused: bool,
     #[serde(default)]
     users: bool,
+    #[serde(default, skip_serializing_if = "std::collections::BTreeSet::is_empty")]
+    pub(super) pauses: std::collections::BTreeSet<String>,
 }
 
 pub(super) enum UserAct {
@@ -255,6 +257,7 @@ impl SessionCore {
                     root: root.clone(),
                     paused,
                     users,
+                    ..Default::default()
                 });
             changed.push(id);
         }
@@ -332,7 +335,7 @@ impl SessionCore {
                 let ended: Vec<String> = self
                     .held_reports
                     .iter()
-                    .filter(|(_, hold)| hold.root == session_id)
+                    .filter(|(_, hold)| hold.root == session_id && hold.pauses.is_empty())
                     .map(|(id, _)| id.clone())
                     .collect();
                 for id in &ended {
@@ -460,7 +463,25 @@ pub(crate) fn read_hold(conn: &Connection, id: &str) -> Result<Option<StopHold>,
     .transpose()
 }
 
-fn write_hold(tx: &Transaction<'_>, id: &str, hold: Option<&str>) -> Result<(), SessionError> {
+impl StopHold {
+    pub(super) fn only_pause(&self) -> bool {
+        self.root.is_empty()
+    }
+
+    pub(super) fn write(&self, tx: &Transaction<'_>, id: &str) -> Result<(), SessionError> {
+        let json = serde_json::to_string(self).map_err(|source| SessionError::Encode {
+            what: "tree pause".into(),
+            source,
+        })?;
+        write_hold(tx, id, Some(&json))
+    }
+}
+
+pub(super) fn write_hold(
+    tx: &Transaction<'_>,
+    id: &str,
+    hold: Option<&str>,
+) -> Result<(), SessionError> {
     tx.execute(
         "UPDATE sessions SET body = CASE WHEN ?2 IS NULL THEN json_remove(body, '$.stopHold') \
          ELSE json_set(body, '$.stopHold', json(?2)) END WHERE id = ?1",

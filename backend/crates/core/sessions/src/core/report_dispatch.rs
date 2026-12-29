@@ -417,6 +417,11 @@ impl SessionCore {
         action: queue::DrainAction,
     ) -> Result<Option<queue::DrainAction>, SessionError> {
         use queue::DrainAction::{Nothing, Send, Steer};
+        if self.tree_paused(recipient)
+            && matches!(&action, Send(entry) | Steer(entry) if !entry.agent_messages.is_empty())
+        {
+            return Ok(Some(Nothing));
+        }
         Ok(match action {
             Send(message) => self
                 .refresh_queue_report(recipient, message)
@@ -545,6 +550,14 @@ impl SessionCore {
         else {
             return;
         };
+        if self.tree_paused(session_id) {
+            self.context_waits(
+                session_id,
+                context.reports.into_iter().map(|r| r.delivery_id).collect(),
+            )
+            .await;
+            return;
+        }
         let native = self.state.sessions.get(session_id).is_some_and(|s| {
             super::intents::raw_command(&self.state, &s.value.session, &input.text)
         });
@@ -735,6 +748,11 @@ impl SessionCore {
         let Block::User(user) = &*state.value.session.blocks[index] else {
             return PrimarySubmit::Aborted;
         };
+        if self.tree_paused(session_id) && batched_report(&state.value.session, &current) {
+            let waiting = updated.into_iter().filter_map(|m| m.delivery_id).collect();
+            boxed(|| self.abort_primary_submit(session_id, run_id, index, waiting)).await;
+            return PrimarySubmit::Aborted;
+        }
         if updated == user.agent_messages && new_text == user.text {
             return PrimarySubmit::Ready;
         }

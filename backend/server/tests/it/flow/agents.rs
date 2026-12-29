@@ -52,6 +52,7 @@ mod child_checkouts;
 mod coordination;
 mod coordination_delivery;
 mod coordination_limits;
+mod coordination_pause;
 mod coordination_quota;
 mod coordination_recovery_journey;
 mod coordination_status;

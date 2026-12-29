@@ -129,6 +129,9 @@ impl AgentService {
     ) -> Result<Value, AgentFailure> {
         let invalid = |message: &str| AgentFailure::new(AgentErrorCode::InvalidInput, message);
         let body = actions::prompt(input.get("prompt"))?;
+        if grant.app == AppId::MINICODE {
+            self.check_tree(&grant.session_id).await?;
+        }
         self.storage
             .admit(StorageUse::AgentSession)
             .map_err(from_backend)?;

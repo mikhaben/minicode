@@ -21,6 +21,7 @@ pub(crate) mod memory_audit;
 pub(crate) mod memory_tests;
 mod messages;
 mod native_calls;
+mod pause_tree;
 pub(crate) mod preparation;
 mod processes;
 pub(crate) mod queue;
@@ -425,7 +426,7 @@ pub(crate) async fn start(
 ) -> Result<(), BackendError> {
     let agents = &handle.deps.agents;
     removals::reconcile(&ctx.store, &handle.events, agents).await?;
-    let continues = recovery::recover(
+    let mut continues = recovery::recover(
         &ctx.store,
         &handle.events,
         &ctx.fence,
@@ -439,6 +440,11 @@ pub(crate) async fn start(
     let (resumes, recoverable) = usage_resume::limits_at_boot(&ctx.store).await?;
     let sendings = sending::armed_at_boot(&ctx.store).await?;
     let held_reports = stop_all::held_at_boot(&ctx.store).await?;
+    continues.retain(|entry| {
+        held_reports
+            .get(&entry.session_id)
+            .is_none_or(|hold| hold.pauses.is_empty())
+    });
     if let Some(hooks) = &handle.deps.checkpoints {
         checkpoints::sweep_orphans(&**hooks, &ctx.store).await;
         let (hooks, store) = (Arc::clone(hooks), ctx.store.clone());

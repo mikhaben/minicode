@@ -1,5 +1,7 @@
 use super::*;
 
+mod tree;
+
 #[tokio::test]
 async fn a_stopped_lead_with_a_waiting_message_is_released_by_the_roots_turn() {
     let root_done = Gate::default();

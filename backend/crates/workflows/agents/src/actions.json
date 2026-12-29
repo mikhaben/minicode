@@ -506,6 +506,15 @@
       "ownExample": "minicode-cli sessions send --to parent --prompt 'Found the missing input'",
       "returns": {"own":"sessionId, deliveryId, requestId, deliveryState, deliveryReason and nextAction (inspect later with deliveries get --id <deliveryId>).","orchestrate":"Addressed sends return sessionId, deliveryId, requestId, deliveryState, deliveryReason and nextAction (plus queueId for queued child assignments; inspect later with deliveries get --id <deliveryId>). Direct sends return sessionId, submitted, steered and next.","operator":"sessionId, submitted, steered and next."}
     },
+    "sessions.pause": {
+      "app": "minicode",
+      "modes": ["orchestrate"],
+      "effectful": true,
+      "fields": {},
+      "summary": "Stop attached workers and hold reports and assignments across restarts. Your turn continues. A user message or queue Resume here releases this pause.",
+      "example": "minicode-cli sessions pause",
+      "returns": "sessionId, settled, stopping and held."
+    },
     "sessions.stop": {
       "modes": [
         "operator",

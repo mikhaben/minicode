@@ -118,6 +118,7 @@ impl AgentService {
                     "An interrupt requires an attached child",
                 )
             })?;
+            self.check_tree(&child.session.id).await?;
             let run = child.run_id.as_ref().ok_or_else(|| {
                 AgentFailure::blocked("stale_run", "The child has no active turn to interrupt")
             })?;
@@ -191,6 +192,11 @@ impl AgentService {
                     }
                     policy
                 };
+                if message.kind == AgentMessageKind::Task
+                    && (store.tree_paused(sender)? || store.tree_paused(&target)?)
+                {
+                    return Ok(Err(commands::tree_paused()));
+                }
                 if let Some(run) = &interrupted
                     && !store.confirmed_child_stop(&target, sender, run)?
                 {

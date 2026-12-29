@@ -292,6 +292,16 @@ impl AgentService {
             AgentAction::ArtifactsList => self.list_artifacts(grant).await,
             AgentAction::ArtifactsRead => self.read_artifact(grant, input).await,
             AgentAction::SessionsRead => self.read_session(grant, &caller, input).await,
+            AgentAction::SessionsPause => {
+                let (owner, request) = (grant.session_id.clone(), request_id.to_owned());
+                self.sessions
+                    .pause_tree(grant.clone(), move |tx, result| {
+                        let reply = AgentReply::success(&request, result.clone());
+                        receipts::finish(tx, &owner, &request, &json!(reply).to_string())
+                    })
+                    .await
+                    .map_err(from_backend)
+            }
             AgentAction::SessionsStop => {
                 let target = self.target(grant, input).await?;
                 let id = SessionId(target.session.id.clone());

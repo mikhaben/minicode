@@ -107,7 +107,10 @@ fn help_lists_what_the_session_may_do_with_an_example_each() {
         ]
     );
     assert!(!operator.iter().any(|name| name.contains("respond")));
-    assert_eq!(orchestrate.len(), 39);
+    assert!(orchestrate.contains(&"sessions pause".to_owned()));
+    assert!(!operator.contains(&"sessions pause".to_owned()));
+    assert!(!names(AgentMode::Orchestrate, MINIBOT_APP).contains(&"sessions pause".to_owned()));
+    assert_eq!(orchestrate.len(), 40);
     assert_eq!(operator.len(), 44);
     for mode in [AgentMode::Orchestrate, AgentMode::Operator, AgentMode::Own] {
         for command in commands(mode, MINICODE).as_array().unwrap() {

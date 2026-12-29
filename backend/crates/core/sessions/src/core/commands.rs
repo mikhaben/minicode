@@ -45,6 +45,7 @@ impl SessionCore {
         {
             return Err(SessionError::Retiring(session_id.to_owned()));
         }
+        self.check_tree_admission(&command, &ctx, creator)?;
         match (&command, command.session_id()) {
             (ParsedCommand::Create(create), _) => {
                 self.load_project(&create.params.project_id).await?;
@@ -201,13 +202,21 @@ impl SessionCore {
         self.run_effects(&session_id, signals).await?;
         let clear_unknown_reset_auto_guard =
             ctx.user_origin && matches!(&command, ParsedCommand::UsageLimitUpdate(_));
+        let releases = self.pause_releases(&command, &ctx, &outcome);
         let committed = self
-            .commit(&ctx, signature, &outcome, clear_unknown_reset_auto_guard)
+            .commit(
+                &ctx,
+                signature,
+                &outcome,
+                clear_unknown_reset_auto_guard,
+                releases.clone(),
+            )
             .await;
         self.reports_dirty = true;
         if let Committed::Replayed(receipt) = committed? {
             return Ok(receipt);
         }
+        let released = self.apply_pause_releases(releases);
         if idle_compaction::command_is_maintenance(&ctx.command_id.0) {
             self.idle_attempted(&session_id);
         }
@@ -277,7 +286,9 @@ impl SessionCore {
         if ctx.queued_message_id.is_some() {
             testing::pause(QUEUE_AFTER_ADMIT);
         }
-        let effects = self.with_context(&session_id, &ctx, effects).await;
+        let effects = self
+            .with_context(&session_id, &ctx, effects, released.contains(&session_id))
+            .await;
         if let Err(error) = self.run_effects(&session_id, effects).await {
             tracing::error!(
                 event = "sessions.admit",
@@ -286,6 +297,9 @@ impl SessionCore {
                 session = %session_id,
                 "an admitted command's effect failed: {error}"
             );
+        }
+        for id in released {
+            boxed(|| self.drain(&id)).await;
         }
         Ok(outcome.receipt)
     }
@@ -396,6 +410,7 @@ impl SessionCore {
         signature: String,
         outcome: &decide::AdmitOutcome,
         clear_unknown_reset_auto_guard: bool,
+        releases: pause_tree::Releases,
     ) -> Result<Committed, SessionError> {
         let previous = self
             .state
@@ -472,6 +487,7 @@ impl SessionCore {
                 &SaveEvent::Changed,
                 agents.as_deref(),
             )?;
+            pause_tree::save_releases(tx, &releases)?;
             if clear_unknown_reset_auto_guard && crate::store::keeps_unknown_reset_auto_guard(&next)
             {
                 SessionStore::set_unknown_reset_auto_guard(tx, &next.session.id, false)?;
