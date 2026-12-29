@@ -1,6 +1,6 @@
 use super::*;
 use crate::agents::reports::{routine, self_stop};
-use crate::ports::ClaimedReport;
+use crate::ports::{ClaimedReport, PendingReport};
 use minicode_protocol::sessions::AgentMessage;
 use minicode_transcript::turns::last_turn_block;
 
@@ -64,19 +64,37 @@ impl SessionCore {
     pub(super) async fn claim_packet(
         &self,
         id: &str,
-        ids: Vec<String>,
+        reports: Vec<PendingReport>,
         ledger: Arc<dyn crate::ports::AgentLedger>,
     ) -> Result<Vec<ClaimedReport>, SessionError> {
         let policy = self.report_policy(id);
         let id = id.to_owned();
         SessionStore::write(&self.store, move |tx| {
+            let offered = reports.len();
+            let mut ids: Vec<_> = reports.iter().map(|r| r.delivery_id.clone()).collect();
             let packet = ledger.claim(tx, &id, &ids, None)?;
-            if !packet.is_empty() && policy.waits(packet.iter().flat_map(|r| &r.messages)) {
-                let taken: Vec<_> = packet.into_iter().map(|r| r.delivery_id).collect();
+            if packet.is_empty() || !policy.waits(packet.iter().flat_map(|r| &r.messages)) {
+                return Ok(packet);
+            }
+            let taken: Vec<_> = packet.into_iter().map(|r| r.delivery_id).collect();
+            ledger.unclaim(tx, &taken)?;
+            ids.clear();
+            ids.extend(
+                reports
+                    .into_iter()
+                    .filter(|r| !r.passive || !r.messages.iter().all(self_stop))
+                    .map(|r| r.delivery_id),
+            );
+            if ids.len() == offered || ids.is_empty() {
+                return Ok(vec![]);
+            }
+            let retry = ledger.claim(tx, &id, &ids, None)?;
+            if policy.waits(retry.iter().flat_map(|r| &r.messages)) {
+                let taken: Vec<_> = retry.into_iter().map(|r| r.delivery_id).collect();
                 ledger.unclaim(tx, &taken)?;
                 return Ok(vec![]);
             }
-            Ok(packet)
+            Ok(retry)
         })
         .await
     }

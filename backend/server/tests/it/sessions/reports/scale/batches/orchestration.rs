@@ -241,10 +241,7 @@ async fn ten_self_stops_neither_steer_nor_wake_the_parent() {
     let grant = engine.core().grants().resolve(&token).unwrap();
     for at in 0..10 {
         let id = attached(&engine, &parent, 1, &format!("create-{at}")).await;
-        engine
-            .send(&id, &format!("work-{at}"), "Work")
-            .await
-            .unwrap();
+        delegate(&engine, &parent, &id, &format!("work-{at}"), "Work").await;
         engine
             .calls_until("worker started", |calls| submits(calls).len() == at + 2)
             .await;
