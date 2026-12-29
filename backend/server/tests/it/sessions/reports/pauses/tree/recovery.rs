@@ -305,13 +305,29 @@ use minicode_sessions::core::usage_resume::RECHECK;
 
 #[tokio::test]
 async fn pause_quota_reset_is_unspent_until_release_on_either_side_of_restart() {
+    quota_reset(false).await;
+}
+
+#[tokio::test]
+async fn pause_quota_reset_rearms_when_stop_all_and_tree_end_together() {
+    quota_reset(true).await;
+}
+
+async fn quota_reset(stop_all: bool) {
     for overdue in [false, true] {
         let start_ms = 1_800_000_000_000;
         let reset = start_ms + 600_000;
         let clock = ManualClock::new(start_ms);
         let done = Gate::default();
+        let parent_steps = if stop_all {
+            stopped_turn()
+        } else {
+            vec![submit(), ScriptStep::Wait(done.clone()), completed()]
+        };
+        let mut delayed = stopped_turn();
+        delayed.insert(2, ScriptStep::Wait(done.clone()));
         let harness = ScriptedHarness::new(vec![])
-            .then(vec![submit(), ScriptStep::Wait(done.clone()), completed()])
+            .then(parent_steps)
             .then(vec![
                 submit(),
                 ScriptStep::Emit(HarnessSignal::Event(HarnessEvent::UsageLimited {
@@ -319,7 +335,8 @@ async fn pause_quota_reset_is_unspent_until_release_on_either_side_of_restart() 
                     window: None,
                 })),
                 completed(),
-            ]);
+            ])
+            .then(delayed);
         let mut descriptor = harness.descriptor().clone();
         descriptor.capabilities.steer = false;
         let engine = boot(
@@ -345,12 +362,43 @@ async fn pause_quota_reset_is_unspent_until_release_on_either_side_of_restart() 
             )
             .await
             .unwrap();
+        let grandchild = if stop_all {
+            let id = attached(&engine, &child, 2, "grandchild").await;
+            delegate(&engine, &child, &id, "review", "Review more").await;
+            engine
+                .calls_until("grandchild running", |calls| submits(calls).len() == 3)
+                .await;
+            Some(id)
+        } else {
+            None
+        };
         engine
             .module
             .api()
             .pause_tree(grant, |_, _| Ok(()))
             .await
             .unwrap();
+        if let Some(id) = grandchild {
+            engine
+                .command(
+                    "sessions.cancel",
+                    "all",
+                    json!({"sessionId":parent, "agents":true}),
+                )
+                .await
+                .unwrap();
+            let roots = engine.fixture.rows("SELECT id,json_extract(body,'$.stopHold.root') FROM sessions WHERE json_array_length(body,'$.stopHold.pauses')>0").await;
+            assert!(
+                roots
+                    .iter()
+                    .any(|r| r[0].as_ref() == Some(&child) && r[1].as_ref() == Some(&parent)),
+                "{roots:?}"
+            );
+            done.release();
+            engine
+                .until(&id, "grandchild stopped", |s| !s.session.busy)
+                .await;
+        }
         done.release();
         engine.until(&parent, "settled", |v| !v.session.busy).await;
         let fixture = engine.stop().await;
