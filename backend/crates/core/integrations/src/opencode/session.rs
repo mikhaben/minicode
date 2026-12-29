@@ -115,7 +115,7 @@ struct ResyncPoint {
     start: Option<String>,
     full: bool,
     waiting: Vec<String>,
-    agents: Vec<String>,
+    agents: Vec<super::events::BackgroundAgent>,
 }
 
 enum Resolved {
@@ -250,7 +250,7 @@ impl Shared {
                 start: core.stream.prompt(),
                 full: !core.recovered,
                 waiting: core.stream.waiting_requests(),
-                agents: core.stream.background_agents(),
+                agents: core.stream.observed_agents(),
             }
         };
         let shared = self.clone();
@@ -280,12 +280,19 @@ impl Shared {
             if current != point.seq {
                 return !core.recovered;
             }
-            let again = core.revision != point.revision;
+            let mut again = core.revision != point.revision;
             match result {
                 Ok(mut found) => {
                     self.apply_recovery(&mut core, point, &mut found, &mut out);
+                    again |= !core.recovered;
                     if !again && let Some(seq) = point.seq {
                         self.apply_status(&mut core, seq, point, found, &mut out);
+                    } else if core.recovered
+                        && !point.full
+                        && point.steers.is_empty()
+                        && found.status.get("type").and_then(Value::as_str) == Some("running")
+                    {
+                        again = false;
                     }
                 }
                 Err(_) if again && !point.steers.is_empty() => {}
@@ -330,20 +337,22 @@ impl Shared {
         found: &mut Reconciliation,
         out: &mut Out,
     ) {
-        if core.revision != point.revision && core.stream.missing_background_agent(&found.active) {
-            core.recovered = false;
-            return;
-        }
         for frame in std::mem::take(&mut found.recovery.frames) {
             for mapped in self.client.normalize_recovered(frame) {
                 core.stream.frame(&mapped, out);
             }
         }
-        core.recovered = true;
         if found.recovery.complete {
             core.stream
                 .withdraw_unlisted(&point.waiting, &found.recovery.listed, out);
-            core.stream.settle_lost(&point.agents, &found.active, out);
+        }
+        core.recovered = core.stream.reconcile_agents(
+            &point.agents,
+            &found.active,
+            found.recovery.complete,
+            out,
+        );
+        if core.recovered && found.recovery.complete {
             core.stream.execution_recovered(&found.active, out);
         }
     }

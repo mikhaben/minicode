@@ -139,6 +139,13 @@ impl Turn {
     }
 }
 
+#[derive(PartialEq, Eq)]
+pub(crate) struct BackgroundAgent {
+    call: String,
+    child: Option<String>,
+    execution: Option<String>,
+}
+
 #[derive(Debug, Clone)]
 struct NativeChild {
     call: String,
@@ -378,20 +385,50 @@ impl Stream {
         self.sync_native(out);
     }
 
-    pub(crate) fn settle_lost(&mut self, known: &[String], descendants: &[String], out: &mut Out) {
+    pub(crate) fn observed_agents(&self) -> Vec<BackgroundAgent> {
+        self.background_agents()
+            .into_iter()
+            .map(|call| {
+                let child = self
+                    .subagents
+                    .iter()
+                    .find(|(_, owner)| **owner == call)
+                    .map(|(id, _)| id.clone());
+                let execution = child.as_deref().and_then(|id| self.child_execution(id));
+                BackgroundAgent {
+                    call,
+                    child,
+                    execution,
+                }
+            })
+            .collect()
+    }
+
+    pub(crate) fn reconcile_agents(
+        &mut self,
+        known: &[BackgroundAgent],
+        descendants: &[String],
+        complete: bool,
+        out: &mut Out,
+    ) -> bool {
         let mut lost = false;
-        for call in known {
-            let child = self
-                .subagents
-                .iter()
-                .find(|(_, owner)| *owner == call)
-                .map(|(child, _)| child.clone());
-            if child
+        let mut fresh = true;
+        for agent in self.observed_agents() {
+            if agent
+                .child
                 .as_ref()
                 .is_some_and(|child| descendants.contains(child))
             {
                 continue;
             }
+            if !known.contains(&agent) {
+                fresh = false;
+                continue;
+            }
+            if !complete {
+                continue;
+            }
+            let call = &agent.call;
             let Some((title, _)) = self.background.get(call).cloned() else {
                 continue;
             };
@@ -411,7 +448,7 @@ impl Stream {
             );
             self.background.remove(call);
             lost = true;
-            if let Some(native) = child.and_then(|child| self.natives.get_mut(&child)) {
+            if let Some(native) = agent.child.and_then(|child| self.natives.get_mut(&child)) {
                 native.state = if self.stopping.contains(&native.key) {
                     NativeExecutionState::Stopped
                 } else {
@@ -426,6 +463,7 @@ impl Stream {
                 self.forget_parts();
             }
         }
+        fresh
     }
 
     pub(crate) fn execution_recovered(&mut self, descendants: &[String], out: &mut Out) {
@@ -438,21 +476,11 @@ impl Stream {
         let untracked = descendants.iter().any(|session| {
             !self.subagents.contains_key(session) && self.native_owner(session).is_none()
         });
-        if untracked || self.missing_background_agent(descendants) {
+        if untracked {
             return;
         }
         self.execution_known = true;
         out.signals.push(self.execution_snapshot(true));
-    }
-
-    pub(crate) fn missing_background_agent(&self, active: &[String]) -> bool {
-        self.background.iter().any(|(call, (_, agent))| {
-            *agent
-                && !self
-                    .subagents
-                    .iter()
-                    .any(|(child, owner)| owner == call && active.contains(child))
-        })
     }
 
     pub(crate) fn refuse(&mut self, seq: u64) {
