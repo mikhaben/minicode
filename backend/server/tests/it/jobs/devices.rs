@@ -2,7 +2,6 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
-use std::process::Command;
 use std::time::Duration;
 
 use minicode_protocol::jobs::{
@@ -189,13 +188,13 @@ fn run_cli_args(
     args: &[&str],
 ) -> (bool, String, String) {
     let cli = link_cli(flow.daemon.sandbox().root());
-    let out = Command::new(&cli)
+    let out = flow
+        .daemon
+        .sandbox()
+        .command(&cli)
         .current_dir(&flow.project_dir)
-        .env("HOME", flow.daemon.sandbox().home())
         .env("MINICODE_CLI_ENDPOINT", &env["MINICODE_CLI_ENDPOINT"])
         .env("MINICODE_CLI_TOKEN", &env["MINICODE_CLI_TOKEN"])
-        .env("MINICODE_TEST", "1")
-        .env("MINICODE_TEST_ROOT", flow.daemon.sandbox().root())
         .env("MINICODE_NAMESPACE", "dev")
         .args(args)
         .output()
@@ -248,17 +247,17 @@ async fn remote_device_lifecycle_enforces_consent_owner_exclusivity_and_slot_ind
     let (_bridge_tools, flow) = bridged_flow(
         &runner,
         &runner_env,
-        &["agents/operator.jsonl", "agents/operator.jsonl"],
+        &["jobs/held-full.jsonl", "jobs/held-full-second.jsonl"],
         &[("MINICODE_TEST_PAUSE", pause_both.as_str())],
     );
-    let origin_cli = flow.daemon.connect().await;
+    let origin_cli = flow.daemon.connect_desktop(None).await;
     until_connected(&origin_cli).await;
     let project = flow.open_project(&origin_cli).await;
     allow_project(&origin_cli, &project.id, &runner_env).await;
     let (_s1, env1) =
-        start_held_session(&flow, &origin_cli, &project, "fullAccess", "dev-sess-1", 0).await;
+        start_held_session(&flow, &origin_cli, &project, "full-access", "dev-sess-1", 0).await;
     let (_s2, env2) =
-        start_held_session(&flow, &origin_cli, &project, "fullAccess", "dev-sess-2", 1).await;
+        start_held_session(&flow, &origin_cli, &project, "full-access", "dev-sess-2", 1).await;
 
     let (ok_off, off_json, _) = run_cli_json(&flow, &env1, &["devices", "list", "--on", "box"]);
     assert!(!ok_off, "remote simulators must be off by default");
@@ -653,15 +652,15 @@ async fn idle_session_keeps_simulator_until_archived_and_runner_restart_clears_l
     let (_bridge_tools, flow) = bridged_flow(
         &runner,
         &runner_env,
-        &["agents/operator.jsonl"],
+        &["jobs/held-full.jsonl"],
         &[("MINICODE_TEST_PAUSE", HELD_TURNS[0])],
     );
-    let origin_cli = flow.daemon.connect().await;
+    let origin_cli = flow.daemon.connect_desktop(None).await;
     until_connected(&origin_cli).await;
     let project = flow.open_project(&origin_cli).await;
     allow_project(&origin_cli, &project.id, &runner_env).await;
     let (s1, env1) =
-        start_held_session(&flow, &origin_cli, &project, "fullAccess", "dev-end-1", 0).await;
+        start_held_session(&flow, &origin_cli, &project, "full-access", "dev-end-1", 0).await;
 
     let (ok_open, open_json, stderr) = run_cli_json(
         &flow,
@@ -697,7 +696,13 @@ async fn idle_session_keeps_simulator_until_archived_and_runner_restart_clears_l
         "archiving the holding session must release its open simulator",
     )
     .await;
-    assert!(tools.read_log().contains("simctl shutdown SIM-SHUTDOWN"));
+    assert!(
+        tools.read_log().contains("simctl shutdown SIM-SHUTDOWN"),
+        "expected simctl shutdown SIM-SHUTDOWN in log:\n{}\n--- origin ---\n{}\n--- runner ---\n{}",
+        tools.read_log(),
+        flow.daemon.output(),
+        runner.output()
+    );
 
     let persisted = runner.data_dir().join("jobs/active_device.json");
     fs::create_dir_all(persisted.parent().unwrap()).unwrap();
@@ -739,18 +744,18 @@ async fn ui_screenshots_do_not_extend_idle_timeout() {
     let (_bridge_tools, flow) = bridged_flow(
         &runner,
         &runner_env,
-        &["agents/operator.jsonl"],
+        &["jobs/held-full.jsonl"],
         &[
             ("MINICODE_TEST_PAUSE", HELD_TURNS[0]),
             ("MINICODE_TEST_DEVICE_IDLE_MS", "500"),
         ],
     );
-    let origin_cli = flow.daemon.connect().await;
+    let origin_cli = flow.daemon.connect_desktop(None).await;
     until_connected(&origin_cli).await;
     let project = flow.open_project(&origin_cli).await;
     allow_project(&origin_cli, &project.id, &runner_env).await;
     let (_s1, env1) =
-        start_held_session(&flow, &origin_cli, &project, "fullAccess", "dev-idle-1", 0).await;
+        start_held_session(&flow, &origin_cli, &project, "full-access", "dev-idle-1", 0).await;
 
     let (ok_open, open_json, stderr) = run_cli_json(
         &flow,
@@ -791,7 +796,13 @@ async fn ui_screenshots_do_not_extend_idle_timeout() {
         shots_captured >= 1,
         "test must actually capture UI screenshots while waiting for idle release"
     );
-    assert!(tools.read_log().contains("simctl shutdown SIM-SHUTDOWN"));
+    assert!(
+        tools.read_log().contains("simctl shutdown SIM-SHUTDOWN"),
+        "expected simctl shutdown SIM-SHUTDOWN in log:\n{}\n--- origin ---\n{}\n--- runner ---\n{}",
+        tools.read_log(),
+        flow.daemon.output(),
+        runner.output()
+    );
     release(&flow, HELD_TURNS[0]);
 }
 
@@ -807,15 +818,15 @@ async fn turning_remote_simulators_off_releases_remote_lease_and_keeps_local_lea
     let (_bridge_tools, flow) = bridged_flow(
         &runner,
         &runner_env,
-        &["agents/operator.jsonl"],
+        &["jobs/held-full.jsonl"],
         &[("MINICODE_TEST_PAUSE", HELD_TURNS[0])],
     );
-    let origin_cli = flow.daemon.connect().await;
+    let origin_cli = flow.daemon.connect_desktop(None).await;
     until_connected(&origin_cli).await;
     let project = flow.open_project(&origin_cli).await;
     allow_project(&origin_cli, &project.id, &runner_env).await;
     let (_s1, env1) =
-        start_held_session(&flow, &origin_cli, &project, "fullAccess", "dev-sw-1", 0).await;
+        start_held_session(&flow, &origin_cli, &project, "full-access", "dev-sw-1", 0).await;
 
     let (ok_open, open_json, stderr) = run_cli_json(
         &flow,
@@ -831,7 +842,13 @@ async fn turning_remote_simulators_off_releases_remote_lease_and_keeps_local_lea
         "turning remote simulators off must release a remote lease",
     )
     .await;
-    assert!(tools.read_log().contains("simctl shutdown SIM-SHUTDOWN"));
+    assert!(
+        tools.read_log().contains("simctl shutdown SIM-SHUTDOWN"),
+        "expected simctl shutdown SIM-SHUTDOWN in log:\n{}\n--- origin ---\n{}\n--- runner ---\n{}",
+        tools.read_log(),
+        flow.daemon.output(),
+        runner.output()
+    );
 
     set_remote_simulators(&runner_cli, true).await;
     let local_open = runner_cli
@@ -874,7 +891,7 @@ async fn slow_device_tool_does_not_block_local_job_scheduling() {
     let simctl_str = tools.simctl.display().to_string();
     let agent_str = tools.agent_device.display().to_string();
     let flow = Flow::with_fake(
-        Fake::claude(&["agents/operator.jsonl"]),
+        Fake::claude(&["jobs/held-full.jsonl"]),
         &[
             ("MINICODE_TEST_PAUSE", HELD_TURNS[0]),
             ("MINICODE_TEST_SIMCTL_BIN", &simctl_str),
@@ -885,7 +902,7 @@ async fn slow_device_tool_does_not_block_local_job_scheduling() {
     let cli = flow.daemon.connect().await;
     let project = flow.open_project(&cli).await;
     let (_s1, env1) =
-        start_held_session(&flow, &cli, &project, "fullAccess", "dev-slow-1", 0).await;
+        start_held_session(&flow, &cli, &project, "full-access", "dev-slow-1", 0).await;
 
     let _opened = cli
         .call::<DevicesOpen>(DeviceOpenParams {

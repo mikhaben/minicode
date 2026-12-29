@@ -243,16 +243,35 @@ impl RemoteAgentsService {
             }
             requested.to_owned()
         } else {
-            listed.first().map(|m| m.id.clone()).ok_or_else(|| {
-                BackendError::new(
-                    ErrorCode::Unavailable,
-                    format!(
-                        "no models available for {} on this machine",
-                        harness.as_str()
-                    ),
-                )
-                .with_reason("model_unavailable")
-            })?
+            match listed.first() {
+                Some(m) => m.id.clone(),
+                None => {
+                    let all_catalog = self.sessions.catalog(None, None).await?;
+                    let available: Vec<&str> = ready
+                        .iter()
+                        .filter(|h| {
+                            all_catalog
+                                .models
+                                .get(h)
+                                .is_some_and(|models| !models.is_empty())
+                        })
+                        .map(|h| h.as_str())
+                        .collect();
+                    let ready_list = if available.is_empty() {
+                        "none".to_owned()
+                    } else {
+                        available.join(", ")
+                    };
+                    return Err(BackendError::new(
+                        ErrorCode::Unavailable,
+                        format!(
+                            "no models available for {} on this machine (ready: {ready_list})",
+                            harness.as_str()
+                        ),
+                    )
+                    .with_reason("model_unavailable"));
+                }
+            }
         };
         Ok((ready, chosen))
     }
@@ -648,7 +667,6 @@ impl RemoteAgentsService {
             "runtimeMode": params.runtime_mode,
             "agentMode": AgentModeSetting::Off,
             "worktreeCwd": wt_dir.display().to_string(),
-            "autoWorktreeBranch": params.branch_name,
             "presentation": { "title": params.title },
         });
         let create_ctx = CommandContext {

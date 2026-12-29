@@ -58,7 +58,7 @@ async fn connect_bridge(daemon: &Daemon) -> TestClient {
     TestClient::connect(
         Endpoint::Socket(daemon.endpoint().socket),
         ClientOptions {
-            id: "bridge-runner-test".to_owned(),
+            id: format!("bridge-runner-test-{}", uuid::Uuid::new_v4()),
             kind: ClientKind::Bridge,
             name: "bridge".to_owned(),
             app: None,
@@ -266,7 +266,7 @@ async fn runner_enforces_bridge_only_consent_warm_workspace_fresh_corrupt_chunk_
             command: vec![
                 "/bin/sh".to_owned(),
                 "-c".to_owned(),
-                "test -f target/marker && test ! -e gone.txt && echo overwrite > out/res.txt"
+                "test -f target/marker && test ! -e gone.txt && mkdir -p out && echo overwrite > out/res.txt"
                     .to_owned(),
             ],
             env: BTreeMap::new(),

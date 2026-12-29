@@ -76,7 +76,7 @@ pub(crate) fn bridged_flow(
         (BRIDGE_ROOT_ENV, &runner_root),
     ];
     env.extend_from_slice(extra_env);
-    let mut flow = Flow::with_fake(Fake::claude(scenarios), &env);
+    let mut flow = Flow::with_fake(Fake::new_in("claude", scenarios, tools.root()), &env);
     init_git_repo(&flow.project_dir);
     flow.daemon.stop();
     {
@@ -118,13 +118,10 @@ pub(crate) async fn start_held_session(
 }
 
 pub(crate) fn agent_cli_cmd(flow: &Flow, env: &BTreeMap<String, String>, cli: &Path) -> Command {
-    let mut cmd = Command::new(cli);
+    let mut cmd = flow.daemon.sandbox().command(cli);
     cmd.current_dir(&flow.project_dir)
-        .env("HOME", flow.daemon.sandbox().home())
         .env("MINICODE_CLI_ENDPOINT", &env["MINICODE_CLI_ENDPOINT"])
         .env("MINICODE_CLI_TOKEN", &env["MINICODE_CLI_TOKEN"])
-        .env("MINICODE_TEST", "1")
-        .env("MINICODE_TEST_ROOT", flow.daemon.sandbox().root())
         .env("MINICODE_NAMESPACE", "dev");
     cmd
 }
@@ -167,15 +164,15 @@ async fn two_daemon_remote_run_streams_output_mirrors_states_exits_and_isolates_
     let (_tools, flow) = bridged_flow(
         &runner,
         &runner_env,
-        &["agents/operator.jsonl"],
+        &["jobs/held-full.jsonl"],
         &[("MINICODE_TEST_PAUSE", HELD_TURNS[0])],
     );
-    let origin_cli = flow.daemon.connect().await;
+    let origin_cli = flow.daemon.connect_desktop(None).await;
     until_connected(&origin_cli).await;
     let project = flow.open_project(&origin_cli).await;
     allow_project(&origin_cli, &project.id, &runner_env).await;
     let (_session_id, env) =
-        start_held_session(&flow, &origin_cli, &project, "fullAccess", "create-1", 0).await;
+        start_held_session(&flow, &origin_cli, &project, "full-access", "create-1", 0).await;
 
     let cli = link_cli(flow.daemon.sandbox().root());
 
@@ -188,32 +185,20 @@ async fn two_daemon_remote_run_streams_output_mirrors_states_exits_and_isolates_
     let run_cli = cli.clone();
     let run_env = env.clone();
     let run_dir = flow.project_dir.clone();
-    let run_home = flow.daemon.sandbox().home().to_path_buf();
-    let run_root = flow.daemon.sandbox().root().to_path_buf();
-    let job1_handle = tokio::task::spawn_blocking(move || {
-        Command::new(&run_cli)
-            .current_dir(&run_dir)
-            .env("HOME", &run_home)
-            .env("MINICODE_CLI_ENDPOINT", &run_env["MINICODE_CLI_ENDPOINT"])
-            .env("MINICODE_CLI_TOKEN", &run_env["MINICODE_CLI_TOKEN"])
-            .env("MINICODE_TEST", "1")
-            .env("MINICODE_TEST_ROOT", &run_root)
-            .env("MINICODE_NAMESPACE", "dev")
-            .args([
-                "jobs",
-                "run",
-                "--on",
-                "box",
-                "--collect",
-                "out/*.txt",
-                "--",
-                "/bin/sh",
-                "-c",
-                "mkdir -p out && echo job-one-artifact > out/result.txt && echo streamed-from-runner && sleep 0.3",
-            ])
-            .output()
-            .unwrap()
-    });
+    let mut job1_cmd = agent_cli_cmd(&flow, &run_env, &run_cli);
+    job1_cmd.current_dir(&run_dir).args([
+        "jobs",
+        "run",
+        "--on",
+        "box",
+        "--collect",
+        "out/*.txt",
+        "--",
+        "/bin/sh",
+        "-c",
+        "mkdir -p out && echo job-one-artifact > out/result.txt && echo streamed-from-runner && sleep 0.3",
+    ]);
+    let job1_handle = tokio::task::spawn_blocking(move || job1_cmd.output().unwrap());
 
     let mut saw_running = false;
     let mut saw_ended = false;
@@ -310,22 +295,22 @@ async fn two_daemon_remote_refusals_and_bridge_path_validation() {
     let (_tools, flow) = bridged_flow(
         &runner,
         &runner_env,
-        &["agents/operator.jsonl", "agents/operator-second.jsonl"],
+        &["jobs/held-supervised.jsonl", "jobs/held-full-second.jsonl"],
         &[(
             "MINICODE_TEST_PAUSE",
             &format!("{},{}", HELD_TURNS[0], HELD_TURNS[1]),
         )],
     );
-    let origin_cli = flow.daemon.connect().await;
+    let origin_cli = flow.daemon.connect_desktop(None).await;
     until_connected(&origin_cli).await;
     let project = flow.open_project(&origin_cli).await;
     let cli = link_cli(flow.daemon.sandbox().root());
 
-    let bare = Command::new(&cli)
+    let bare = flow
+        .daemon
+        .sandbox()
+        .command(&cli)
         .current_dir(&flow.project_dir)
-        .env("HOME", flow.daemon.sandbox().home())
-        .env("MINICODE_TEST", "1")
-        .env("MINICODE_TEST_ROOT", flow.daemon.sandbox().root())
         .env("MINICODE_NAMESPACE", "dev")
         .args([
             "jobs",
@@ -353,13 +338,20 @@ async fn two_daemon_remote_refusals_and_bridge_path_validation() {
         .unwrap();
     assert_ne!(sup_out.status.code(), Some(0));
     assert!(
-        String::from_utf8_lossy(&sup_out.stderr).contains("full access"),
+        String::from_utf8_lossy(&sup_out.stderr).contains("full-access"),
         "{}",
         String::from_utf8_lossy(&sup_out.stderr)
     );
 
-    let (_full_sid, full_env) =
-        start_held_session(&flow, &origin_cli, &project, "fullAccess", "create-full", 1).await;
+    let (_full_sid, full_env) = start_held_session(
+        &flow,
+        &origin_cli,
+        &project,
+        "full-access",
+        "create-full",
+        1,
+    )
+    .await;
 
     let not_allowed = agent_cli_cmd(&flow, &full_env, &cli)
         .args([
@@ -405,6 +397,8 @@ async fn two_daemon_remote_refusals_and_bridge_path_validation() {
             "run",
             "--on",
             "box",
+            "--inline-env",
+            "FOO",
             "--",
             "/bin/sh",
             "-c",
@@ -564,7 +558,7 @@ async fn two_concurrent_uploads_exceeding_free_space_reserve_atomically() {
         .unwrap();
     fs::write(
         root.path().join("free-space"),
-        format!("{} {}", 2 * GIB + 600 * MIB, 100 * GIB),
+        format!("{} {}", 25 * GIB + 600 * MIB, 100 * GIB),
     )
     .unwrap();
     let runner = Daemon::start(DaemonOptions {
@@ -638,15 +632,15 @@ async fn remote_job_ending_in_runner_queue_ends_on_origin() {
     let (_tools, flow) = bridged_flow(
         &runner,
         &runner_env,
-        &["agents/operator.jsonl"],
+        &["jobs/held-full.jsonl"],
         &[("MINICODE_TEST_PAUSE", HELD_TURNS[0])],
     );
-    let origin_cli = flow.daemon.connect().await;
+    let origin_cli = flow.daemon.connect_desktop(None).await;
     until_connected(&origin_cli).await;
     let project = flow.open_project(&origin_cli).await;
     allow_project(&origin_cli, &project.id, &runner_env).await;
     let (_session_id, env) =
-        start_held_session(&flow, &origin_cli, &project, "fullAccess", "create-q", 0).await;
+        start_held_session(&flow, &origin_cli, &project, "full-access", "create-q", 0).await;
 
     let cli = link_cli(flow.daemon.sandbox().root());
     let out = agent_cli_cmd(&flow, &env, &cli)

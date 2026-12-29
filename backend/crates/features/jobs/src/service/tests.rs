@@ -692,6 +692,18 @@ async fn five_hour_wait_without_max_wait_stays_queued_and_admits_when_slot_frees
             .unwrap()
             .admitted
     );
+    service
+        .started(
+            &ctx,
+            JobStartedParams {
+                app: None,
+                job_id: "long-holder".to_owned(),
+                pid: 1,
+                started_at: "t0".to_owned(),
+            },
+        )
+        .await
+        .unwrap();
     let waiter = service
         .submit(&ctx, submit_params("patient"))
         .await

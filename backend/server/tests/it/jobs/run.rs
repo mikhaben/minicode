@@ -22,11 +22,8 @@ fn link_cli(dir: &Path) -> PathBuf {
 }
 
 fn cli_cmd(daemon: &Daemon, cli: &Path) -> Command {
-    let mut cmd = Command::new(cli);
-    cmd.env("HOME", daemon.sandbox().home())
-        .env("MINICODE_TEST", "1")
-        .env("MINICODE_TEST_ROOT", daemon.sandbox().root())
-        .env("MINICODE_NAMESPACE", "dev");
+    let mut cmd = daemon.sandbox().command(cli);
+    cmd.env("MINICODE_NAMESPACE", "dev");
     cmd
 }
 

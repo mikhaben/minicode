@@ -629,52 +629,7 @@ fn join_err(error: tokio::task::JoinError) -> BackendError {
 
 #[cfg(test)]
 mod tests {
-    use std::fs;
-    use std::path::Path;
-    use std::process::Command;
-    use std::sync::Arc;
-
-    use minicode_kernel::{EnvMap, GuardConfig};
-    use minicode_platform::process::LoginEnvironment;
-    use minicode_platform::process::git::GitRunner;
-    use minicode_protocol::remote_agents::RemoteSnapshotStatus;
-
-    use super::{CheckoutManager, clean_origin_url};
-    use crate::changes::snapshot_and_validate_turn;
-
-    fn test_git() -> GitRunner {
-        let mut env = EnvMap::default();
-        if let Some(path) = std::env::var_os("PATH") {
-            env.0.insert("PATH".into(), path);
-        }
-        let login = Arc::new(LoginEnvironment::inherited_only(env));
-        let guard = GuardConfig {
-            guard_exe: std::env::current_exe().unwrap(),
-            admission: None,
-        };
-        GitRunner::with_user_umask(login, guard, 0o022)
-            .unwrap()
-            .without_path_refresh()
-    }
-
-    fn run_git(dir: &Path, args: &[&str]) -> String {
-        let out = Command::new("git")
-            .current_dir(dir)
-            .env("GIT_AUTHOR_NAME", "Tester")
-            .env("GIT_AUTHOR_EMAIL", "tester@localhost")
-            .env("GIT_COMMITTER_NAME", "Tester")
-            .env("GIT_COMMITTER_EMAIL", "tester@localhost")
-            .args(args)
-            .output()
-            .unwrap();
-        assert!(
-            out.status.success(),
-            "git {:?} failed: {}",
-            args,
-            String::from_utf8_lossy(&out.stderr)
-        );
-        String::from_utf8_lossy(&out.stdout).trim().to_owned()
-    }
+    use super::clean_origin_url;
 
     #[test]
     fn clean_origin_url_strips_credentials_and_query_and_normalizes_https() {
@@ -687,52 +642,5 @@ mod tests {
             Some("https://github.com/acme/app.git".to_owned())
         );
         assert_eq!(clean_origin_url(""), None);
-    }
-
-    #[tokio::test]
-    async fn linked_worktree_excludes_machine_local_env_file_during_snapshot() {
-        let tmp = tempfile::tempdir().unwrap();
-        let git = test_git();
-        let mgr = CheckoutManager::new(tmp.path().to_path_buf(), git.clone());
-        let ws_key = "ws-local-exclude";
-        let repo = mgr.ensure_repo(ws_key, None).await.unwrap();
-        fs::write(repo.join("app.txt"), "v1\n").unwrap();
-        run_git(&repo, &["add", "app.txt"]);
-        run_git(&repo, &["commit", "-q", "-m", "init"]);
-        let start = run_git(&repo, &["rev-parse", "HEAD"]);
-
-        let local_dir = mgr.local_files_dir(ws_key);
-        fs::create_dir_all(&local_dir).unwrap();
-        fs::write(local_dir.join(".env"), "TOKEN=machine-local\n").unwrap();
-
-        let (_repo, wt) = mgr
-            .prepare_worktree(ws_key, None, 0, "mc/child-env", &start)
-            .await
-            .unwrap();
-        assert_eq!(
-            fs::read_to_string(wt.join(".env")).unwrap(),
-            "TOKEN=machine-local\n"
-        );
-        let status = run_git(&wt, &["status", "--porcelain"]);
-        assert!(
-            status.is_empty(),
-            ".env must be excluded from git status in linked worktree: {status}"
-        );
-
-        fs::write(wt.join("app.txt"), "v2\n").unwrap();
-        let snap = snapshot_and_validate_turn(
-            &git,
-            &mgr,
-            ws_key,
-            &wt,
-            "child-env",
-            "turn-1",
-            &start,
-            std::slice::from_ref(&start),
-        )
-        .await
-        .unwrap();
-        assert_eq!(snap.status, RemoteSnapshotStatus::Ready);
-        assert_eq!(snap.changed_files, 1);
     }
 }

@@ -380,6 +380,29 @@ pub fn rewrite_arguments(
             continue;
         }
         if let Some((flag, value)) = split_long_flag(arg) {
+            if (value.starts_with('/') || value.starts_with("~/"))
+                && !value.chars().any(char::is_whitespace)
+            {
+                if is_regex_literal(value) {
+                    out.push(arg.clone());
+                } else {
+                    let expanded = expand_tilde(value, home_dir);
+                    if let Some(mapped) = map_known_path(
+                        &expanded,
+                        checkout_root,
+                        &canon_checkout,
+                        includes,
+                        workspace_placeholder,
+                    ) {
+                        out.push(format!("{flag}={mapped}"));
+                    } else if is_allowed_system_path(value) {
+                        out.push(arg.clone());
+                    } else {
+                        refused.push(arg.clone());
+                    }
+                }
+                continue;
+            }
             if !value.starts_with('/')
                 && !value.starts_with("~/")
                 && !value.starts_with('-')
@@ -402,6 +425,29 @@ pub fn rewrite_arguments(
             continue;
         }
         if let Some((name, value)) = split_env_assignment(arg) {
+            if (value.starts_with('/') || value.starts_with("~/"))
+                && !value.chars().any(char::is_whitespace)
+            {
+                if is_regex_literal(value) {
+                    out.push(arg.clone());
+                } else {
+                    let expanded = expand_tilde(value, home_dir);
+                    if let Some(mapped) = map_known_path(
+                        &expanded,
+                        checkout_root,
+                        &canon_checkout,
+                        includes,
+                        workspace_placeholder,
+                    ) {
+                        out.push(format!("{name}={mapped}"));
+                    } else if is_allowed_system_path(value) {
+                        out.push(arg.clone());
+                    } else {
+                        refused.push(arg.clone());
+                    }
+                }
+                continue;
+            }
             if !value.starts_with('/')
                 && !value.starts_with("~/")
                 && !value.starts_with('-')
@@ -488,6 +534,13 @@ fn split_env_assignment(arg: &str) -> Option<(&str, &str)> {
         return None;
     }
     Some((name, value))
+}
+
+fn is_regex_literal(value: &str) -> bool {
+    value.len() >= 2
+        && value.starts_with('/')
+        && value.ends_with('/')
+        && !value[1..value.len() - 1].contains('/')
 }
 
 fn is_allowed_system_path(path: &str) -> bool {

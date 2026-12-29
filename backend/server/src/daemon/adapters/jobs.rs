@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use futures::future::BoxFuture;
-use futures::{FutureExt, stream};
+use futures::{FutureExt, StreamExt, stream};
 use minicode_client::{RawRequest, RawStep, RawSubscribe};
 use minicode_jobs::{
     AwakeKeeper, BatteryReader, BatteryReading, JobResultNotice, JobStore, ProjectInfo, Projects,
@@ -23,7 +23,7 @@ use minicode_protocol::sessions::{
     Actor, AgentMessage, AgentMessageKind, AgentMessageStatus, JobSender, RuntimeMode,
     SessionsQueue,
 };
-use minicode_protocol::{AppId, Method, Topic};
+use minicode_protocol::{AppId, EndReason, Method, Topic};
 use minicode_remote::gateway::call_failure;
 use minicode_remote::setup::{ConnectedLink, RemoteService};
 use minicode_runtime::backend::BootInfo;
@@ -773,7 +773,7 @@ impl RemoteLinks for DaemonRemoteLinks {
             if let Some(fields) = params.as_object_mut() {
                 fields.insert("app".to_owned(), json!(app));
             }
-            let sub = link
+            let mut sub = link
                 .client
                 .subscribe_raw(RawSubscribe {
                     topic: topic.to_owned(),
@@ -791,7 +791,53 @@ impl RemoteLinks for DaemonRemoteLinks {
                         None,
                     )
                 })?;
-            let items = stream::unfold(sub, |mut sub| async move {
+            let first = loop {
+                match sub.next().await {
+                    Some(RawStep::Snapshot { data, .. } | RawStep::Event { data, .. }) => {
+                        break data;
+                    }
+                    Some(RawStep::End {
+                        error: Some(error), ..
+                    }) => return Err(error),
+                    Some(RawStep::End { reason, .. }) => {
+                        let error = match reason {
+                            EndReason::NotFound => BackendError::new(
+                                ErrorCode::NotFound,
+                                format!("remote {topic} subscription ended: not found"),
+                            )
+                            .with_reason(if topic == "session" {
+                                "session_not_found"
+                            } else {
+                                "not_found"
+                            }),
+                            _ => BackendError::new(
+                                ErrorCode::Unavailable,
+                                format!("remote {topic} subscription ended ({reason:?})"),
+                            )
+                            .with_reason("environment_offline"),
+                        };
+                        return Err(error);
+                    }
+                    Some(RawStep::Error { error }) => {
+                        return Err(call_failure(
+                            error,
+                            &link.name,
+                            &format!("subscribed to {topic}"),
+                            &format!("subscribed to {topic} as something"),
+                            None,
+                        ));
+                    }
+                    None => {
+                        return Err(BackendError::new(
+                            ErrorCode::Unavailable,
+                            format!("{} closed the {topic} subscription", link.name),
+                        )
+                        .with_reason("environment_offline"));
+                    }
+                    _ => continue,
+                }
+            };
+            let rest = stream::unfold(sub, |mut sub| async move {
                 loop {
                     match sub.next().await {
                         Some(RawStep::Snapshot { data, .. } | RawStep::Event { data, .. }) => {
@@ -802,6 +848,7 @@ impl RemoteLinks for DaemonRemoteLinks {
                     }
                 }
             });
+            let items = stream::once(std::future::ready(first)).chain(rest);
             Ok(Box::pin(items) as RemoteTopicStream)
         }
         .boxed()

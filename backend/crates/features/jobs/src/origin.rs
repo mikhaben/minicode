@@ -818,6 +818,7 @@ impl JobsService {
             })
             .collect();
 
+        pause_if_armed("jobs.origin.before_start").await;
         let skipped_bundle = source_meta.is_none();
         let start_res = self
             .ports

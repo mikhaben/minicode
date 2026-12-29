@@ -41,6 +41,8 @@ pub struct DevicePreview {
     error: Option<String>,
     poll_task: Option<Task<()>>,
     close_task: Option<Task<()>>,
+    #[cfg(test)]
+    initial_poll_done: bool,
 }
 
 impl Default for DevicePreview {
@@ -54,6 +56,8 @@ impl Default for DevicePreview {
             error: None,
             poll_task: None,
             close_task: None,
+            #[cfg(test)]
+            initial_poll_done: false,
         }
     }
 }
@@ -252,6 +256,10 @@ impl DevicePreview {
                 let keep_going = view
                     .update(cx, |view, _| {
                         view.device_preview.in_flight = false;
+                        #[cfg(test)]
+                        {
+                            view.device_preview.initial_poll_done = true;
+                        }
                         view.device_preview.visible
                     })
                     .unwrap_or(false);
@@ -352,6 +360,11 @@ impl DevicePreview {
     pub(crate) fn set_test_shot_error(&mut self, handle: &str, message: &str) {
         self.shot_errors
             .insert(handle.to_owned(), message.to_owned());
+    }
+
+    #[cfg(test)]
+    pub(crate) fn initial_poll_done(&self) -> bool {
+        self.initial_poll_done
     }
 }
 
@@ -496,42 +509,43 @@ impl JobsView {
                                         .child(format!("Held by session {}", lease.session_id)),
                                 )
                                 .children(shot_error.map(|err| {
+                                    let err_sel = format!("jobs-device-error-{}", lease.handle);
                                     div()
-                                        .id(SharedString::from(format!(
-                                            "jobs-device-error-{}",
-                                            lease.handle
-                                        )))
+                                        .id(SharedString::from(err_sel.clone()))
+                                        .debug_selector(move || err_sel.clone())
                                         .text_step(PX_12)
                                         .text_color(look.failed)
                                         .child(err.clone())
                                 }))
-                                .child(
-                                    Button::secondary(
-                                        SharedString::from(format!(
-                                            "jobs-device-close-{}",
-                                            lease.handle
-                                        )),
-                                        "Close",
+                                .child({
+                                    let close_sel = format!("jobs-device-close-{}", lease.handle);
+                                    div().debug_selector(move || close_sel.clone()).child(
+                                        Button::secondary(
+                                            SharedString::from(format!(
+                                                "jobs-device-close-{}",
+                                                lease.handle
+                                            )),
+                                            "Close",
+                                        )
+                                        .danger(true)
+                                        .on_click(
+                                            cx.listener(move |view, _, _, cx| {
+                                                let machine = view.machine.clone();
+                                                view.device_preview.close_device(
+                                                    close_handle.clone(),
+                                                    machine,
+                                                    cx,
+                                                );
+                                            }),
+                                        ),
                                     )
-                                    .danger(true)
-                                    .on_click(cx.listener(
-                                        move |view, _, _, cx| {
-                                            let machine = view.machine.clone();
-                                            view.device_preview.close_device(
-                                                close_handle.clone(),
-                                                machine,
-                                                cx,
-                                            );
-                                        },
-                                    )),
-                                ),
+                                }),
                         )
-                        .child(
+                        .child({
+                            let shot_sel = format!("jobs-device-shot-{}", lease.handle);
                             div()
-                                .id(SharedString::from(format!(
-                                    "jobs-device-shot-{}",
-                                    lease.handle
-                                )))
+                                .id(SharedString::from(shot_sel.clone()))
+                                .debug_selector(move || shot_sel.clone())
                                 .w(px(180.))
                                 .min_h(px(120.))
                                 .flex()
@@ -558,8 +572,8 @@ impl JobsView {
                                         .text_color(look.text_tertiary)
                                         .child("Waiting for screenshot")
                                         .into_any_element()
-                                }),
-                        ),
+                                })
+                        }),
                 )
                 .into_any_element(),
         )
@@ -570,6 +584,7 @@ impl JobsView {
 mod tests {
     use std::io::Cursor;
 
+    use gpui::VisualContext;
     use image::{ImageFormat, Rgba, RgbaImage};
     use minicode_connection::minicode_protocol::AppId;
     use minicode_connection::minicode_protocol::jobs::{
@@ -647,6 +662,14 @@ mod tests {
         let fixture = crate::settings::flow_tests::Fixture::new(cx);
         let (view, cx) =
             cx.add_window_view(|_, cx| crate::jobs::JobsView::new(fixture.machine.clone(), cx));
+        cx.simulate_window_resize(
+            cx.window_handle(),
+            gpui::size(gpui::px(1200.), gpui::px(900.)),
+        );
+        crate::settings::flow_tests::until(cx, "initial devices.active settles", |cx| {
+            view.read(cx).device_preview.initial_poll_done()
+        });
+        cx.run_until_parked();
         let job_own = Job {
             id: "job-sim-1".to_owned(),
             seq: 1,
@@ -724,6 +747,10 @@ mod tests {
             cx.notify();
         });
         cx.run_until_parked();
+        cx.update(|window, cx| {
+            window.simulate_next_frame(cx);
+            minicode_ui::locator::fresh_frame(window, cx);
+        });
         assert!(
             cx.debug_bounds("jobs-device-shot-dev-test-1").is_some(),
             "recorded simulator screenshot must render in job detail"

@@ -190,7 +190,7 @@ async fn make_service(
         guard_exe: dir.path().join("no-guard"),
         admission: None,
     };
-    let git = GitRunner::new(Arc::clone(&login), guard.clone()).unwrap();
+    let git = GitRunner::with_user_umask(Arc::clone(&login), guard.clone(), 0o022).unwrap();
     let storage = Storage::new(
         "test-origin".to_owned(),
         Arc::new(HomeVolume::new(dir.path().to_path_buf())),
@@ -587,7 +587,7 @@ async fn runner_reported_lost_retries_ack_until_runner_acknowledges() {
         guard_exe: dir.path().join("no-guard"),
         admission: None,
     };
-    let git = GitRunner::new(Arc::clone(&login), guard.clone()).unwrap();
+    let git = GitRunner::with_user_umask(Arc::clone(&login), guard.clone(), 0o022).unwrap();
     let storage = Storage::new(
         "test-origin".to_owned(),
         Arc::new(HomeVolume::new(dir.path().to_path_buf())),

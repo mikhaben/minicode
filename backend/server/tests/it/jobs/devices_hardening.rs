@@ -2,7 +2,6 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::time::Duration;
 
 use minicode_protocol::jobs::{
@@ -161,13 +160,13 @@ fn run_cli_args(
     args: &[&str],
 ) -> (bool, String, String) {
     let cli = link_cli(flow.daemon.sandbox().root());
-    let out = Command::new(&cli)
+    let out = flow
+        .daemon
+        .sandbox()
+        .command(&cli)
         .current_dir(&flow.project_dir)
-        .env("HOME", flow.daemon.sandbox().home())
         .env("MINICODE_CLI_ENDPOINT", &env["MINICODE_CLI_ENDPOINT"])
         .env("MINICODE_CLI_TOKEN", &env["MINICODE_CLI_TOKEN"])
-        .env("MINICODE_TEST", "1")
-        .env("MINICODE_TEST_ROOT", flow.daemon.sandbox().root())
         .env("MINICODE_NAMESPACE", "dev")
         .args(args)
         .output()
@@ -195,7 +194,7 @@ async fn h8_ui_screenshot_skips_while_action_runs_and_close_cancels_in_flight_ac
     let simctl_str = tools.simctl.display().to_string();
     let agent_str = tools.agent_device.display().to_string();
     let flow = Flow::with_fake(
-        Fake::claude(&["agents/operator.jsonl"]),
+        Fake::claude(&["jobs/held-full.jsonl"]),
         &[
             ("MINICODE_TEST_PAUSE", HELD_TURNS[0]),
             ("MINICODE_TEST_SIMCTL_BIN", &simctl_str),
@@ -204,7 +203,7 @@ async fn h8_ui_screenshot_skips_while_action_runs_and_close_cancels_in_flight_ac
     );
     let cli = flow.daemon.connect().await;
     let project = flow.open_project(&cli).await;
-    let (_s1, env1) = start_held_session(&flow, &cli, &project, "fullAccess", "dev-h8", 0).await;
+    let (_s1, env1) = start_held_session(&flow, &cli, &project, "full-access", "dev-h8", 0).await;
 
     let (ok_open, open_json, stderr) =
         run_cli_json(&flow, &env1, &["devices", "open", "--id", "SIM-BOOTED"]);
@@ -213,32 +212,14 @@ async fn h8_ui_screenshot_skips_while_action_runs_and_close_cancels_in_flight_ac
 
     fs::write(&tools.slow_action_flag, b"1").unwrap();
     let cli_bin = link_cli(flow.daemon.sandbox().root());
-    let project_dir = flow.project_dir.clone();
-    let home = flow.daemon.sandbox().home().to_path_buf();
-    let root = flow.daemon.sandbox().root().to_path_buf();
-    let ep = env1["MINICODE_CLI_ENDPOINT"].clone();
-    let tok = env1["MINICODE_CLI_TOKEN"].clone();
-    let handle_for_tap = handle.clone();
-    let tap_task = tokio::task::spawn_blocking(move || {
-        Command::new(&cli_bin)
-            .current_dir(&project_dir)
-            .env("HOME", &home)
-            .env("MINICODE_CLI_ENDPOINT", &ep)
-            .env("MINICODE_CLI_TOKEN", &tok)
-            .env("MINICODE_TEST", "1")
-            .env("MINICODE_TEST_ROOT", &root)
-            .env("MINICODE_NAMESPACE", "dev")
-            .args([
-                "devices",
-                "tap",
-                "--device",
-                &handle_for_tap,
-                "--target",
-                "@e1",
-            ])
-            .output()
-            .unwrap()
-    });
+    let mut tap_cmd = flow.daemon.sandbox().command(&cli_bin);
+    tap_cmd
+        .current_dir(&flow.project_dir)
+        .env("MINICODE_CLI_ENDPOINT", &env1["MINICODE_CLI_ENDPOINT"])
+        .env("MINICODE_CLI_TOKEN", &env1["MINICODE_CLI_TOKEN"])
+        .env("MINICODE_NAMESPACE", "dev")
+        .args(["devices", "tap", "--device", &handle, "--target", "@e1"]);
+    let tap_task = tokio::task::spawn_blocking(move || tap_cmd.output().unwrap());
 
     crate::support::pause::wait_for(&tools.action_started_file, true).await;
 
@@ -444,7 +425,7 @@ async fn m4_device_tree_and_input_limits_fail_with_house_limit_error() {
     let simctl_str = tools.simctl.display().to_string();
     let agent_str = tools.agent_device.display().to_string();
     let flow = Flow::with_fake(
-        Fake::claude(&["agents/operator.jsonl"]),
+        Fake::claude(&["jobs/held-full.jsonl"]),
         &[
             ("MINICODE_TEST_PAUSE", HELD_TURNS[0]),
             ("MINICODE_TEST_SIMCTL_BIN", &simctl_str),
@@ -453,7 +434,7 @@ async fn m4_device_tree_and_input_limits_fail_with_house_limit_error() {
     );
     let cli = flow.daemon.connect().await;
     let project = flow.open_project(&cli).await;
-    let (_s1, env1) = start_held_session(&flow, &cli, &project, "fullAccess", "dev-m4", 0).await;
+    let (_s1, env1) = start_held_session(&flow, &cli, &project, "full-access", "dev-m4", 0).await;
 
     let (ok_open, open_json, stderr) =
         run_cli_json(&flow, &env1, &["devices", "open", "--id", "SIM-BOOTED"]);
@@ -464,7 +445,7 @@ async fn m4_device_tree_and_input_limits_fail_with_house_limit_error() {
     let (ok_tree, tree_json, _) =
         run_cli_json(&flow, &env1, &["devices", "tree", "--device", &handle]);
     assert!(!ok_tree, "tree above 2 MiB must fail, never truncate");
-    assert_eq!(tree_json["code"], "limit");
+    assert_eq!(tree_json["code"], "limit_exceeded");
     let tree_msg = tree_json["error"].as_str().unwrap_or("");
     assert!(
         tree_msg.contains("device_tree_bytes=2097152") && tree_msg.contains("asked for 2200000"),
@@ -486,7 +467,7 @@ async fn m4_device_tree_and_input_limits_fail_with_house_limit_error() {
         ],
     );
     assert!(!ok_press);
-    assert_eq!(press_json["code"], "limit");
+    assert_eq!(press_json["code"], "limit_exceeded");
     assert!(
         press_json["error"]
             .as_str()
@@ -570,15 +551,15 @@ async fn point_c_and_m11_keep_remote_caps_file_lines_and_jobs_status_prints_batt
     let (_bridge_tools, flow) = bridged_flow(
         &runner,
         &runner_env,
-        &["agents/operator.jsonl"],
+        &["jobs/held-full.jsonl"],
         &[("MINICODE_TEST_PAUSE", HELD_TURNS[0])],
     );
-    let origin_cli = flow.daemon.connect().await;
+    let origin_cli = flow.daemon.connect_desktop(None).await;
     until_connected(&origin_cli).await;
     let project = flow.open_project(&origin_cli).await;
     allow_project(&origin_cli, &project.id, &runner_env).await;
     let (_s1, env1) =
-        start_held_session(&flow, &origin_cli, &project, "fullAccess", "dev-c-m11", 0).await;
+        start_held_session(&flow, &origin_cli, &project, "full-access", "dev-c-m11", 0).await;
 
     origin_cli
         .call::<SettingsSet>(SettingsSetParams {
@@ -645,15 +626,15 @@ async fn keep_remote_collect_installs_specific_job_build_and_rejects_path_escape
     let (_bridge_tools, flow) = bridged_flow(
         &runner,
         &runner_env,
-        &["agents/operator.jsonl"],
+        &["jobs/held-full.jsonl"],
         &[("MINICODE_TEST_PAUSE", HELD_TURNS[0])],
     );
-    let origin_cli = flow.daemon.connect().await;
+    let origin_cli = flow.daemon.connect_desktop(None).await;
     until_connected(&origin_cli).await;
     let project = flow.open_project(&origin_cli).await;
     allow_project(&origin_cli, &project.id, &runner_env).await;
     let (_s1, env1) =
-        start_held_session(&flow, &origin_cli, &project, "fullAccess", "dev-inst-1", 0).await;
+        start_held_session(&flow, &origin_cli, &project, "full-access", "dev-inst-1", 0).await;
 
     let (ok1, out1, err1) = run_cli_args(
         &flow,

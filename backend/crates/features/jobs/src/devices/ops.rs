@@ -475,12 +475,19 @@ impl JobsService {
                 )
                 .with_reason("device_not_found"));
             };
-            if lease.handle != handle || lease.app != app || lease.cancel.is_cancelled() {
+            if lease.handle != handle || lease.app != app {
                 return Err(BackendError::new(
                     ErrorCode::NotFound,
                     format!("device {handle} is not open"),
                 )
                 .with_reason("device_not_found"));
+            }
+            if lease.cancel.is_cancelled() {
+                return Err(BackendError::new(
+                    ErrorCode::Busy,
+                    format!("device {handle} is closing"),
+                )
+                .with_reason("device_closing"));
             }
             if let Some(expected_origin) = origin_env
                 && lease.owner_origin_env.as_deref() != Some(expected_origin)

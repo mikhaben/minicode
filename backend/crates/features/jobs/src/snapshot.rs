@@ -57,7 +57,17 @@ pub fn is_secret_path(path: &Path) -> bool {
 }
 
 pub fn job_ref_name(job_id: &str) -> String {
-    format!("refs/minicode/jobs/{job_id}")
+    let safe: String = job_id
+        .chars()
+        .map(|ch| {
+            if ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_') {
+                ch
+            } else {
+                '-'
+            }
+        })
+        .collect();
+    format!("refs/minicode/jobs/{safe}")
 }
 
 pub async fn snapshot(

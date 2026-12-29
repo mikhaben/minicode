@@ -668,7 +668,7 @@ impl RemoteAgentsService {
         }
 
         let reason = format!("remote session was deleted on {}", fresh.machine_name);
-        let was_idle_and_clean = !fresh.is_working()
+        let was_idle_and_clean = fresh.state == RemoteChildState::Idle
             && fresh.current_turn.is_none()
             && returned_commit.is_none()
             && branch_used.is_none()

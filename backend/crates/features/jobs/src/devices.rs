@@ -415,7 +415,7 @@ impl JobsService {
     ) -> Result<DeviceCloseResult, BackendError> {
         let _guard = self.devices.runner_lock.lock().await;
         let lease = {
-            let mut inner = self.devices.inner.lock().await;
+            let inner = self.devices.inner.lock().await;
             let Some(current) = inner.runner_lease.as_ref() else {
                 return Err(BackendError::new(
                     ErrorCode::NotFound,
@@ -448,7 +448,7 @@ impl JobsService {
                 )
                 .with_reason("device_owner"));
             }
-            inner.runner_lease.take()
+            inner.runner_lease.clone()
         };
         let Some(lease) = lease else {
             return Ok(DeviceCloseResult {
@@ -457,7 +457,17 @@ impl JobsService {
                 message: None,
             });
         };
-        self.release_runner_lease(lease).await
+        let closed_handle = lease.handle.clone();
+        let result = self.release_runner_lease(lease).await;
+        let mut inner = self.devices.inner.lock().await;
+        if inner
+            .runner_lease
+            .as_ref()
+            .is_some_and(|cur| cur.handle == closed_handle)
+        {
+            inner.runner_lease = None;
+        }
+        result
     }
 
     pub async fn devices_active(

@@ -278,12 +278,16 @@ impl JobsView {
                             ),
                     )
                     .children(can_stop(&job).then(|| {
-                        Button::secondary("jobs-detail-stop", "Stop")
-                            .danger(true)
-                            .disabled(stop_disabled)
-                            .on_click(cx.listener(move |view, _, _, cx| {
-                                view.stop_job(stop_id.clone(), cx);
-                            }))
+                        div()
+                            .debug_selector(|| "jobs-detail-stop".to_owned())
+                            .child(
+                                Button::secondary("jobs-detail-stop", "Stop")
+                                    .danger(true)
+                                    .disabled(stop_disabled)
+                                    .on_click(cx.listener(move |view, _, _, cx| {
+                                        view.stop_job(stop_id.clone(), cx);
+                                    })),
+                            )
                     })),
             )
             .child(facts)

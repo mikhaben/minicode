@@ -310,20 +310,25 @@ impl JobsService {
 
     async fn handle_accept_simulators_disabled(&self) {
         let _guard = self.devices.runner_lock.lock().await;
-        let taken = {
+        let lease = {
+            let inner = self.devices.inner.lock().await;
+            inner
+                .runner_lease
+                .as_ref()
+                .filter(|lease| lease.owner_origin_env.is_some())
+                .cloned()
+        };
+        if let Some(lease) = lease {
+            let handle = lease.handle.clone();
+            let _ = self.release_runner_lease(lease).await;
             let mut inner = self.devices.inner.lock().await;
             if inner
                 .runner_lease
                 .as_ref()
-                .is_some_and(|lease| lease.owner_origin_env.is_some())
+                .is_some_and(|cur| cur.handle == handle)
             {
-                inner.runner_lease.take()
-            } else {
-                None
+                inner.runner_lease = None;
             }
-        };
-        if let Some(lease) = taken {
-            let _ = self.release_runner_lease(lease).await;
         }
     }
 
@@ -368,20 +373,31 @@ impl JobsService {
             if timed_out || local_session_dead {
                 let _guard = self.devices.runner_lock.lock().await;
                 let now_check = self.clock.now_ms();
-                let taken = {
-                    let mut inner = self.devices.inner.lock().await;
-                    if let Some(cur) = inner.runner_lease.as_ref()
-                        && cur.handle == lease.handle
-                        && (local_session_dead
-                            || now_check.saturating_sub(cur.last_activity_at) >= idle_ms)
-                    {
-                        inner.runner_lease.take()
-                    } else {
-                        None
-                    }
+                let expired = {
+                    let inner = self.devices.inner.lock().await;
+                    inner
+                        .runner_lease
+                        .as_ref()
+                        .filter(|cur| {
+                            cur.handle == lease.handle
+                                && (local_session_dead
+                                    || now_check.saturating_sub(cur.last_activity_at) >= idle_ms)
+                        })
+                        .cloned()
                 };
-                if let Some(expired) = taken {
-                    let _ = self.release_runner_lease(expired).await;
+                if let Some(expired) = expired {
+                    let handle = expired.handle.clone();
+                    if let Err(error) = self.release_runner_lease(expired).await {
+                        tracing::warn!(%error, handle = %handle, "runner idle device release failed");
+                    }
+                    let mut inner = self.devices.inner.lock().await;
+                    if inner
+                        .runner_lease
+                        .as_ref()
+                        .is_some_and(|cur| cur.handle == handle)
+                    {
+                        inner.runner_lease = None;
+                    }
                 }
             }
         }
@@ -425,7 +441,14 @@ impl JobsService {
                 let should_drop = match res {
                     Ok(_) => true,
                     Err(error) if error.reason.as_deref() == Some("device_not_found") => true,
-                    Err(_) => timed_out,
+                    Err(error) if error.reason.as_deref() == Some("environment_offline") => {
+                        tracing::warn!(%error, handle = %binding.handle, "origin sweep close saw runner offline");
+                        timed_out
+                    }
+                    Err(error) => {
+                        tracing::warn!(%error, handle = %binding.handle, "origin sweep close failed");
+                        false
+                    }
                 };
                 if should_drop {
                     let mut inner = self.devices.inner.lock().await;

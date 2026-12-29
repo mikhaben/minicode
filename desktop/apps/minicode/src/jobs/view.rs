@@ -59,6 +59,8 @@ pub struct JobsView {
     detail_tasks: Vec<Task<()>>,
     action_task: Option<Task<()>>,
     _release: Option<gpui::Subscription>,
+    #[cfg(test)]
+    remote_agents_snapshot_seen: bool,
 }
 
 impl Focusable for JobsView {
@@ -99,6 +101,8 @@ impl JobsView {
             detail_tasks: Vec::new(),
             action_task: None,
             _release: None,
+            #[cfg(test)]
+            remote_agents_snapshot_seen: false,
         };
         view._release = Some(cx.on_release(|view: &mut Self, cx| {
             view.device_preview.release_all_images(cx);
@@ -172,6 +176,10 @@ impl JobsView {
                     .update(cx, |view, cx| {
                         if let Ok(Step::Snapshot { data, .. } | Step::Event { data, .. }) = step {
                             view.remote_agents = data.children;
+                            #[cfg(test)]
+                            {
+                                view.remote_agents_snapshot_seen = true;
+                            }
                             cx.notify();
                         }
                     })
@@ -233,6 +241,11 @@ impl JobsView {
     #[cfg(test)]
     pub(crate) fn set_test_remote_agents(&mut self, children: Vec<RemoteAgentLink>) {
         self.remote_agents = children;
+    }
+
+    #[cfg(test)]
+    pub(crate) fn remote_agents_snapshot_seen(&self) -> bool {
+        self.remote_agents_snapshot_seen
     }
 
     fn load_history(&mut self, cx: &mut Context<Self>) {
@@ -593,12 +606,15 @@ impl JobsView {
                     ),
             )
             .children(can_stop(job).then(|| {
-                Button::ghost(SharedString::from(format!("jobs-stop-{}", job.id)), "Stop")
-                    .danger(true)
-                    .disabled(stop_disabled)
-                    .on_click(cx.listener(move |view, _, _, cx| {
-                        view.stop_job(stop_id.clone(), cx);
-                    }))
+                let stop_sel = format!("jobs-stop-{}", job.id);
+                div().debug_selector(move || stop_sel.clone()).child(
+                    Button::ghost(SharedString::from(format!("jobs-stop-{}", job.id)), "Stop")
+                        .danger(true)
+                        .disabled(stop_disabled)
+                        .on_click(cx.listener(move |view, _, _, cx| {
+                            view.stop_job(stop_id.clone(), cx);
+                        })),
+                )
             }))
             .into_any_element()
     }
@@ -731,26 +747,29 @@ impl Render for JobsView {
                         )
                         .children(can_discard_checkout(child).then(|| {
                             if confirming {
+                                let ok_sel = format!("ra-discard-ok-{}", child.child_id);
                                 div()
                                     .flex()
                                     .items_center()
                                     .gap_2()
                                     .child(
-                                        Button::secondary(
-                                            SharedString::from(format!(
-                                                "ra-discard-ok-{}",
-                                                child.child_id
-                                            )),
-                                            "Confirm discard",
-                                        )
-                                        .danger(true)
-                                        .on_click(
-                                            cx.listener(move |view, _, _, cx| {
-                                                view.discard_remote_checkout(
-                                                    discard_id.clone(),
-                                                    cx,
-                                                );
-                                            }),
+                                        div().debug_selector(move || ok_sel.clone()).child(
+                                            Button::secondary(
+                                                SharedString::from(format!(
+                                                    "ra-discard-ok-{}",
+                                                    child.child_id
+                                                )),
+                                                "Confirm discard",
+                                            )
+                                            .danger(true)
+                                            .on_click(
+                                                cx.listener(move |view, _, _, cx| {
+                                                    view.discard_remote_checkout(
+                                                        discard_id.clone(),
+                                                        cx,
+                                                    );
+                                                }),
+                                            ),
                                         ),
                                     )
                                     .child(
@@ -770,16 +789,26 @@ impl Render for JobsView {
                                     )
                                     .into_any_element()
                             } else {
-                                Button::ghost(
-                                    SharedString::from(format!("ra-discard-{}", child.child_id)),
-                                    format!("Discard changes on {}", child.machine_name),
-                                )
-                                .danger(true)
-                                .on_click(cx.listener(move |view, _, _, cx| {
-                                    view.confirm_discard_id = Some(child_id.clone());
-                                    cx.notify();
-                                }))
-                                .into_any_element()
+                                let disc_sel = format!("ra-discard-{}", child.child_id);
+                                div()
+                                    .debug_selector(move || disc_sel.clone())
+                                    .child(
+                                        Button::ghost(
+                                            SharedString::from(format!(
+                                                "ra-discard-{}",
+                                                child.child_id
+                                            )),
+                                            format!("Discard changes on {}", child.machine_name),
+                                        )
+                                        .danger(true)
+                                        .on_click(
+                                            cx.listener(move |view, _, _, cx| {
+                                                view.confirm_discard_id = Some(child_id.clone());
+                                                cx.notify();
+                                            }),
+                                        ),
+                                    )
+                                    .into_any_element()
                             }
                         })),
                 );

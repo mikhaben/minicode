@@ -47,6 +47,12 @@ export function defaultBackendSettings(): SettingValues {
     "agents.disableBuiltinSubagents": false,
     "machines.updateMode": "manual",
     "plugins.enabled": [], "plugins.settings": {},
+    "jobs.slots": null,
+    "jobs.battery": {},
+    "jobs.acceptRemote": false,
+    "agents.acceptRemote": false,
+    "agents.remoteLimit": 1,
+    "simulators.acceptRemote": false,
   };
 }
 

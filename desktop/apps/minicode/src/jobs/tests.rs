@@ -1,3 +1,4 @@
+use gpui::VisualContext;
 use minicode_connection::minicode_protocol::AppId;
 use minicode_connection::minicode_protocol::common::HarnessId;
 use minicode_connection::minicode_protocol::jobs::{
@@ -239,6 +240,15 @@ fn jobs_view_clicks_real_stop_and_discard_buttons_and_hides_stop_on_ended(
 ) {
     let fixture = crate::settings::flow_tests::Fixture::new(cx);
     let (view, cx) = cx.add_window_view(|_, cx| super::JobsView::new(fixture.machine.clone(), cx));
+    cx.simulate_window_resize(
+        cx.window_handle(),
+        gpui::size(gpui::px(1200.), gpui::px(1400.)),
+    );
+    crate::settings::flow_tests::until(cx, "initial jobs feeds settle", |cx| {
+        let state = view.read(cx);
+        state.active.is_some() && state.remote_agents_snapshot_seen()
+    });
+    cx.run_until_parked();
     let mut waiting = sample_job("job-wait", JobStatus::Queued, JobRole::Local);
     waiting.queue_position = Some(1);
     let sending = sample_job("job-send", JobStatus::Preparing, JobRole::Origin);
@@ -313,6 +323,10 @@ fn jobs_view_clicks_real_stop_and_discard_buttons_and_hides_stop_on_ended(
         cx.notify();
     });
     cx.run_until_parked();
+    cx.update(|window, cx| {
+        window.simulate_next_frame(cx);
+        minicode_ui::locator::fresh_frame(window, cx);
+    });
     assert!(
         cx.debug_bounds("jobs-detail-stop").is_none(),
         "ended job must not render a Stop button"

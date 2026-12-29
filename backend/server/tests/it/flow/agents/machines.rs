@@ -1,5 +1,5 @@
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::Stdio;
 
 use minicode_protocol::jobs::{
     JobOutcome, JobSubmitParams, JobsActiveParams, JobsActiveTopic, JobsList, JobsListParams,
@@ -111,11 +111,12 @@ async fn second_chained_job_succeeds_after_turn_ends_and_restart_marks_session_j
         .get("MINICODE_CLI_TOKEN")
         .expect("CLI token in harness env");
 
-    let first = Command::new(&cli_bin)
+    let first = flow
+        .daemon
+        .sandbox()
+        .command(&cli_bin)
         .env("MINICODE_CLI_ENDPOINT", endpoint)
         .env("MINICODE_CLI_TOKEN", token)
-        .env("MINICODE_TEST", "1")
-        .env("MINICODE_TEST_ROOT", flow.daemon.sandbox().root())
         .args(["jobs", "run", "--", "/bin/sh", "-c", "exit 0"])
         .output()
         .unwrap();
@@ -123,11 +124,12 @@ async fn second_chained_job_succeeds_after_turn_ends_and_restart_marks_session_j
 
     release(&flow, HELD_TURNS[0]);
 
-    let second = Command::new(&cli_bin)
+    let second = flow
+        .daemon
+        .sandbox()
+        .command(&cli_bin)
         .env("MINICODE_CLI_ENDPOINT", endpoint)
         .env("MINICODE_CLI_TOKEN", token)
-        .env("MINICODE_TEST", "1")
-        .env("MINICODE_TEST_ROOT", flow.daemon.sandbox().root())
         .args(["jobs", "run", "--", "/bin/sh", "-c", "exit 0"])
         .output()
         .unwrap();
@@ -137,20 +139,42 @@ async fn second_chained_job_succeeds_after_turn_ends_and_restart_marks_session_j
         "second command in a && b must succeed while session harness process is alive"
     );
 
-    let mut held_a = Command::new(&cli_bin)
+    let pid_a_file = flow.daemon.sandbox().root().join("held_a.pid");
+    let pid_b_file = flow.daemon.sandbox().root().join("held_b.pid");
+    let mut held_a = flow
+        .daemon
+        .sandbox()
+        .command(&cli_bin)
         .env("MINICODE_CLI_ENDPOINT", endpoint)
         .env("MINICODE_CLI_TOKEN", token)
-        .env("MINICODE_TEST", "1")
-        .env("MINICODE_TEST_ROOT", flow.daemon.sandbox().root())
-        .args(["jobs", "run", "--", "/bin/sh", "-c", "sleep 30"])
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .args([
+            "jobs",
+            "run",
+            "--",
+            "/bin/sh",
+            "-c",
+            &format!("echo $$ > '{}' && exec sleep 30", pid_a_file.display()),
+        ])
         .spawn()
         .unwrap();
-    let mut held_b = Command::new(&cli_bin)
+    let mut held_b = flow
+        .daemon
+        .sandbox()
+        .command(&cli_bin)
         .env("MINICODE_CLI_ENDPOINT", endpoint)
         .env("MINICODE_CLI_TOKEN", token)
-        .env("MINICODE_TEST", "1")
-        .env("MINICODE_TEST_ROOT", flow.daemon.sandbox().root())
-        .args(["jobs", "run", "--", "/bin/sh", "-c", "sleep 30"])
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .args([
+            "jobs",
+            "run",
+            "--",
+            "/bin/sh",
+            "-c",
+            &format!("echo $$ > '{}' && exec sleep 30", pid_b_file.display()),
+        ])
         .spawn()
         .unwrap();
 
@@ -169,6 +193,13 @@ async fn second_chained_job_succeeds_after_turn_ends_and_restart_marks_session_j
     drop(client);
 
     flow.daemon.stop();
+    for pid_file in [&pid_a_file, &pid_b_file] {
+        if let Ok(text) = std::fs::read_to_string(pid_file)
+            && let Ok(pid) = text.trim().parse::<libc::pid_t>()
+        {
+            minicode_platform::process::held::send_pid_signal(pid, libc::SIGKILL);
+        }
+    }
     let _ = held_a.kill();
     let _ = held_a.wait();
     let _ = held_b.kill();

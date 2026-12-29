@@ -1,6 +1,6 @@
 use std::ffi::OsString;
 use std::io::{self, Write};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use minicode_client::{Client, Step};
 use minicode_protocol::Namespace;
@@ -16,6 +16,25 @@ use super::{ConnectFailure, EXIT_DAEMON, JOBS_USAGE, connect_once, resolve_targe
 fn wants_help(args: &[OsString]) -> bool {
     args.iter()
         .any(|arg| arg.to_str().is_some_and(|s| matches!(s, "-h" | "--help")))
+}
+
+fn extract_data_dir(args: Vec<OsString>) -> Result<(Option<PathBuf>, Vec<OsString>), String> {
+    let mut data_dir = None;
+    let mut rest = Vec::with_capacity(args.len());
+    let mut index = 0;
+    while index < args.len() {
+        if args[index].to_str() == Some("--data-dir") {
+            let Some(value) = args.get(index + 1) else {
+                return Err("--data-dir requires a path".to_owned());
+            };
+            data_dir = Some(PathBuf::from(value));
+            index += 2;
+        } else {
+            rest.push(args[index].clone());
+            index += 1;
+        }
+    }
+    Ok((data_dir, rest))
 }
 
 async fn connect_quick(
@@ -43,7 +62,14 @@ pub(super) async fn status_command(args: Vec<OsString>) -> u8 {
         let _ = writeln!(io::stdout(), "{JOBS_USAGE}");
         return 0;
     }
-    let target = match resolve_target(None, None) {
+    let (data_dir, _) = match extract_data_dir(args) {
+        Ok(parsed) => parsed,
+        Err(message) => {
+            let _ = writeln!(io::stderr(), "minicode: {message}");
+            return 2;
+        }
+    };
+    let target = match resolve_target(data_dir.as_deref(), None) {
         Ok(target) => target,
         Err(message) => {
             let _ = writeln!(io::stderr(), "minicode: {message}");
@@ -210,6 +236,12 @@ pub(super) async fn list_command(args: Vec<OsString>) -> u8 {
         let _ = writeln!(io::stdout(), "{JOBS_USAGE}");
         return 0;
     }
+    let (data_dir, args) = match extract_data_dir(args) {
+        Ok(parsed) => parsed,
+        Err(error) => {
+            return print_json(json!({ "ok": false, "code": "invalid_input", "error": error }));
+        }
+    };
     let mut include_ended = true;
     let mut session_id = None;
     let mut limit = None;
@@ -241,7 +273,7 @@ pub(super) async fn list_command(args: Vec<OsString>) -> u8 {
             }
         }
     }
-    let client = match connect_quick(None, None).await {
+    let client = match connect_quick(data_dir.as_deref(), None).await {
         Ok(client) => client,
         Err(message) => {
             return print_json(json!({ "ok": false, "code": "blocked", "error": message }));
@@ -288,13 +320,19 @@ pub(super) async fn get_command(args: Vec<OsString>) -> u8 {
         let _ = writeln!(io::stdout(), "{JOBS_USAGE}");
         return 0;
     }
+    let (data_dir, args) = match extract_data_dir(args) {
+        Ok(parsed) => parsed,
+        Err(error) => {
+            return print_json(json!({ "ok": false, "code": "invalid_input", "error": error }));
+        }
+    };
     let job_id = match parse_job_id_arg(&args) {
         Ok(id) => id,
         Err(error) => {
             return print_json(json!({ "ok": false, "code": "invalid_input", "error": error }));
         }
     };
-    let client = match connect_quick(None, None).await {
+    let client = match connect_quick(data_dir.as_deref(), None).await {
         Ok(client) => client,
         Err(message) => {
             return print_json(json!({ "ok": false, "code": "blocked", "error": message }));
@@ -316,13 +354,19 @@ pub(super) async fn stop_command(args: Vec<OsString>) -> u8 {
         let _ = writeln!(io::stdout(), "{JOBS_USAGE}");
         return 0;
     }
+    let (data_dir, args) = match extract_data_dir(args) {
+        Ok(parsed) => parsed,
+        Err(error) => {
+            return print_json(json!({ "ok": false, "code": "invalid_input", "error": error }));
+        }
+    };
     let job_id = match parse_job_id_arg(&args) {
         Ok(id) => id,
         Err(error) => {
             return print_json(json!({ "ok": false, "code": "invalid_input", "error": error }));
         }
     };
-    let client = match connect_quick(None, None).await {
+    let client = match connect_quick(data_dir.as_deref(), None).await {
         Ok(client) => client,
         Err(message) => {
             return print_json(json!({ "ok": false, "code": "blocked", "error": message }));
@@ -348,13 +392,19 @@ pub(super) async fn wait_command(args: Vec<OsString>) -> u8 {
         let _ = writeln!(io::stdout(), "{JOBS_USAGE}");
         return 0;
     }
+    let (data_dir, args) = match extract_data_dir(args) {
+        Ok(parsed) => parsed,
+        Err(error) => {
+            return print_json(json!({ "ok": false, "code": "invalid_input", "error": error }));
+        }
+    };
     let job_id = match parse_job_id_arg(&args) {
         Ok(id) => id,
         Err(error) => {
             return print_json(json!({ "ok": false, "code": "invalid_input", "error": error }));
         }
     };
-    let client = match connect_quick(None, None).await {
+    let client = match connect_quick(data_dir.as_deref(), None).await {
         Ok(client) => client,
         Err(message) => {
             return print_json(json!({ "ok": false, "code": "blocked", "error": message }));
@@ -409,6 +459,13 @@ pub(super) async fn logs_command(args: Vec<OsString>) -> u8 {
         let _ = writeln!(io::stdout(), "{JOBS_USAGE}");
         return 0;
     }
+    let (data_dir, args) = match extract_data_dir(args) {
+        Ok(parsed) => parsed,
+        Err(message) => {
+            let _ = writeln!(io::stderr(), "minicode: {message}");
+            return 2;
+        }
+    };
     let mut job_id: Option<String> = None;
     let mut tail_lines: Option<u32> = Some(40);
     let mut index = 0;
@@ -447,7 +504,7 @@ pub(super) async fn logs_command(args: Vec<OsString>) -> u8 {
         let _ = writeln!(io::stderr(), "minicode: expected job id for `jobs logs`");
         return 2;
     };
-    let client = match connect_quick(None, None).await {
+    let client = match connect_quick(data_dir.as_deref(), None).await {
         Ok(client) => client,
         Err(message) => {
             let _ = writeln!(io::stderr(), "minicode: {message}");

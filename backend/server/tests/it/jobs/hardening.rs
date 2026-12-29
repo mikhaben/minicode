@@ -11,7 +11,6 @@ use minicode_protocol::jobs::{
     JobStatus, JobStopBy, JobStopParams, JobsActiveParams, JobsActiveTopic, JobsFinished,
     JobsFollowTopic, JobsGet, JobsStarted, JobsStop, JobsSubmit,
 };
-use minicode_protocol::remote::{MachineIdParams, MachinesConnect, MachinesDisconnect};
 use minicode_protocol::settings::{SettingKey, SettingsSet, SettingsSetParams};
 use serde_json::json;
 
@@ -19,16 +18,13 @@ use super::two_daemon::{
     agent_cli_cmd, allow_project, bridged_flow, enable_runner, link_cli, start_held_session,
 };
 use super::{owner, submit};
-use crate::flow::agents::{HELD_TURNS, release};
+use crate::flow::agents::{HELD_TURNS, reached, release};
 use crate::remote::gateway::until_connected;
 use crate::support::daemon::{Daemon, DaemonOptions};
 
 fn local_cli_cmd(daemon: &Daemon, cli: &Path) -> Command {
-    let mut cmd = Command::new(cli);
-    cmd.env("HOME", daemon.sandbox().home())
-        .env("MINICODE_TEST", "1")
-        .env("MINICODE_TEST_ROOT", daemon.sandbox().root())
-        .env("MINICODE_NAMESPACE", "dev");
+    let mut cmd = daemon.sandbox().command(cli);
+    cmd.env("MINICODE_NAMESPACE", "dev");
     cmd
 }
 
@@ -158,8 +154,18 @@ async fn observer_wait_cannot_hold_dead_cli_slot() {
         .await
         .unwrap();
     let cli = link_cli(daemon.sandbox().root());
+    let data_dir = daemon.data_dir().display().to_string();
     let mut holder = local_cli_cmd(&daemon, &cli)
-        .args(["jobs", "run", "--", "/bin/sh", "-c", "sleep 20"])
+        .args([
+            "jobs",
+            "run",
+            "--data-dir",
+            &data_dir,
+            "--",
+            "/bin/sh",
+            "-c",
+            "sleep 20",
+        ])
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()
@@ -174,7 +180,16 @@ async fn observer_wait_cannot_hold_dead_cli_slot() {
     }
 
     let mut queued_cli = local_cli_cmd(&daemon, &cli)
-        .args(["jobs", "run", "--", "/bin/sh", "-c", "echo never"])
+        .args([
+            "jobs",
+            "run",
+            "--data-dir",
+            &data_dir,
+            "--",
+            "/bin/sh",
+            "-c",
+            "echo never",
+        ])
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()
@@ -198,7 +213,7 @@ async fn observer_wait_cannot_hold_dead_cli_slot() {
     let _ = follow.next().await;
 
     let mut observer = local_cli_cmd(&daemon, &cli)
-        .args(["jobs", "wait", &queued_id])
+        .args(["jobs", "wait", "--data-dir", &data_dir, &queued_id])
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
@@ -238,13 +253,23 @@ async fn forwarded_sigterm_cleans_up_descendant_worker_before_reporting_exit() {
     let pid_file = daemon.sandbox().root().join("worker.pid");
     let pid_tmp = daemon.sandbox().root().join("worker.pid.tmp");
     let script = format!(
-        "sleep 30 & echo $! > '{}' && mv '{}' '{}'; trap 'exit 0' TERM; wait",
+        "trap 'exit 0' TERM; sleep 30 & echo $! > '{}' && mv '{}' '{}'; wait",
         pid_tmp.display(),
         pid_tmp.display(),
         pid_file.display()
     );
+    let data_dir = daemon.data_dir().display().to_string();
     let mut child = local_cli_cmd(&daemon, &cli)
-        .args(["jobs", "run", "--", "/bin/sh", "-c", &script])
+        .args([
+            "jobs",
+            "run",
+            "--data-dir",
+            &data_dir,
+            "--",
+            "/bin/sh",
+            "-c",
+            &script,
+        ])
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()
@@ -285,15 +310,15 @@ async fn remote_command_reading_stdin_gets_eof_and_exits() {
     let (_tools, flow) = bridged_flow(
         &runner,
         &runner_env,
-        &["agents/operator.jsonl"],
+        &["jobs/held-full.jsonl"],
         &[("MINICODE_TEST_PAUSE", HELD_TURNS[0])],
     );
-    let origin_cli = flow.daemon.connect().await;
+    let origin_cli = flow.daemon.connect_desktop(None).await;
     until_connected(&origin_cli).await;
     let project = flow.open_project(&origin_cli).await;
     allow_project(&origin_cli, &project.id, &runner_env).await;
     let (_sid, env) =
-        start_held_session(&flow, &origin_cli, &project, "fullAccess", "h4-stdin", 0).await;
+        start_held_session(&flow, &origin_cli, &project, "full-access", "h4-stdin", 0).await;
 
     let cli = link_cli(flow.daemon.sandbox().root());
     let out = tokio::time::timeout(
@@ -335,10 +360,13 @@ async fn missing_staged_include_fails_fast_as_not_started() {
     let (_tools, flow) = bridged_flow(
         &runner,
         &runner_env,
-        &["agents/operator.jsonl"],
-        &[("MINICODE_TEST_PAUSE", HELD_TURNS[0])],
+        &["jobs/held-full.jsonl"],
+        &[(
+            "MINICODE_TEST_PAUSE",
+            &format!("{},jobs.origin.after_start", HELD_TURNS[0]),
+        )],
     );
-    let origin_cli = flow.daemon.connect().await;
+    let origin_cli = flow.daemon.connect_desktop(None).await;
     until_connected(&origin_cli).await;
     let project = flow.open_project(&origin_cli).await;
     allow_project(&origin_cli, &project.id, &runner_env).await;
@@ -346,19 +374,13 @@ async fn missing_staged_include_fails_fast_as_not_started() {
         &flow,
         &origin_cli,
         &project,
-        "fullAccess",
+        "full-access",
         "h10-missing-inc",
         0,
     )
     .await;
 
     fs::write(flow.project_dir.join("extra.bin"), b"payload").unwrap();
-    origin_cli
-        .call::<MachinesDisconnect>(MachineIdParams {
-            id: "m1".to_owned(),
-        })
-        .await
-        .unwrap();
 
     let cli = link_cli(flow.daemon.sandbox().root());
     let out = agent_cli_cmd(&flow, &env, &cli)
@@ -385,18 +407,17 @@ async fn missing_staged_include_fails_fast_as_not_started() {
     let parsed: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
     let job_id = parsed["jobId"].as_str().unwrap().to_owned();
 
-    let upload_dir = flow.daemon.data_dir().join("jobs/uploads").join(&job_id);
-    if upload_dir.exists() {
-        fs::remove_dir_all(&upload_dir).unwrap();
+    reached(&flow, "jobs.origin.after_start");
+    let inc_archive = flow
+        .daemon
+        .data_dir()
+        .join("jobs/uploads")
+        .join(&job_id)
+        .join("inc-0.tar");
+    if inc_archive.exists() {
+        fs::remove_file(&inc_archive).unwrap();
     }
-
-    origin_cli
-        .call::<MachinesConnect>(MachineIdParams {
-            id: "m1".to_owned(),
-        })
-        .await
-        .unwrap();
-    until_connected(&origin_cli).await;
+    release(&flow, "jobs.origin.after_start");
 
     let mut follow = origin_cli
         .subscribe::<JobsFollowTopic>(JobFollowParams {
@@ -445,10 +466,10 @@ async fn detached_remote_job_propagates_unmatched_collect_warning() {
     let (_tools, flow) = bridged_flow(
         &runner,
         &runner_env,
-        &["agents/operator.jsonl"],
+        &["jobs/held-full.jsonl"],
         &[("MINICODE_TEST_PAUSE", HELD_TURNS[0])],
     );
-    let origin_cli = flow.daemon.connect().await;
+    let origin_cli = flow.daemon.connect_desktop(None).await;
     until_connected(&origin_cli).await;
     let project = flow.open_project(&origin_cli).await;
     allow_project(&origin_cli, &project.id, &runner_env).await;
@@ -456,7 +477,7 @@ async fn detached_remote_job_propagates_unmatched_collect_warning() {
         &flow,
         &origin_cli,
         &project,
-        "fullAccess",
+        "full-access",
         "h12-collect-warn",
         0,
     )
@@ -540,12 +561,26 @@ async fn paused_sweep_reconcile_preserves_concurrently_admitted_lease() {
     client
         .call::<SettingsSet>(SettingsSetParams {
             key: SettingKey::JobsSlots,
-            value: json!(0),
+            value: json!(1),
         })
         .await
         .unwrap();
 
     let cwd = daemon.sandbox().home().display().to_string();
+    let blocker = client
+        .call::<JobsSubmit>(submit("h13-blocker", &cwd, vec![]))
+        .await
+        .unwrap();
+    assert!(blocker.admitted);
+    client
+        .call::<JobsStarted>(JobStartedParams {
+            app: None,
+            job_id: "h13-blocker".to_owned(),
+            pid: owner().pid,
+            started_at: owner().started_at,
+        })
+        .await
+        .unwrap();
     let submitted = client
         .call::<JobsSubmit>(submit("h13-j1", &cwd, vec![]))
         .await
@@ -554,13 +589,32 @@ async fn paused_sweep_reconcile_preserves_concurrently_admitted_lease() {
 
     wait_for_pause_reached(&daemon, "jobs.sweep.before_reconcile").await;
 
-    client
-        .call::<SettingsSet>(SettingsSetParams {
-            key: SettingKey::JobsSlots,
-            value: json!(1),
+    let mut follow = client
+        .subscribe::<JobsFollowTopic>(JobFollowParams {
+            app: None,
+            job_id: "h13-j1".to_owned(),
         })
         .await
         .unwrap();
+    let _ = follow.next().await;
+
+    client
+        .call::<JobsFinished>(JobFinishedParams {
+            app: None,
+            job_id: "h13-blocker".to_owned(),
+            outcome: JobOutcome::Exited { code: 0 },
+        })
+        .await
+        .unwrap();
+    loop {
+        if let Step::Event {
+            data: JobFollowEvent::Admitted,
+            ..
+        } = follow.next().await
+        {
+            break;
+        }
+    }
     client
         .call::<JobsStarted>(JobStartedParams {
             app: None,

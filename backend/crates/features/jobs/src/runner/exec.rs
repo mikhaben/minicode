@@ -10,8 +10,8 @@ use minicode_kernel::{EnvMap, testing};
 use minicode_platform::process::held::JOB_ID_ENV;
 use minicode_platform::process::{CommandSpec, kill_group_if_same, spawn};
 use minicode_protocol::jobs::{
-    JobFilesGetParams, JobFilesGetResult, JobFilesListParams, JobFilesListResult, JobLogChunk,
-    JobLogParams, JobLogReadParams, JobLogReadResult, JobOutcome, JobProjectGetParams,
+    JobFilesGetParams, JobFilesGetResult, JobFilesListParams, JobFilesListResult, JobFollowEvent,
+    JobLogChunk, JobLogParams, JobLogReadParams, JobLogReadResult, JobOutcome, JobProjectGetParams,
     JobProjectResult, JobProjectSetParams, JobStatus, JobStopBy, JobsLogTopic, ProcessRef,
 };
 use minicode_protocol::{ClientKind, EndReason};
@@ -616,6 +616,12 @@ impl JobsService {
             return;
         }
         let _ = self.publish_active().await;
+        {
+            let live = self.live.lock().await;
+            if let Some(entry) = live.followers.get(&job_id) {
+                let _ = entry.tx.send(JobFollowEvent::Admitted);
+            }
+        }
 
         let (stdin, mut stdout, mut stderr, mut handle) = child.into_parts();
         drop(stdin);

@@ -78,7 +78,7 @@ fn print_call_error(error: CallError) -> u8 {
         CallError::Server(err) => print_json(
             json!({
                 "ok": false,
-                "code": err.reason.unwrap_or_else(|| format!("{:?}", err.code).to_lowercase()),
+                "code": err.reason.unwrap_or_else(|| err.code.as_str().to_owned()),
                 "error": err.message,
             }),
             1,

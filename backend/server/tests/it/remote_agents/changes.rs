@@ -1,10 +1,17 @@
 use std::fs;
+use std::path::PathBuf;
 use std::process::Command;
+use std::sync::Arc;
 
 use minicode_client::RawRequest;
+use minicode_kernel::{EnvMap, GuardConfig};
+use minicode_platform::process::LoginEnvironment;
+use minicode_platform::process::git::GitRunner;
 use minicode_protocol::Method;
-use minicode_protocol::remote_agents::RemoteChildState;
+use minicode_protocol::remote_agents::{RemoteChildState, RemoteSnapshotStatus};
 use minicode_protocol::sessions::{SessionsDelete, SessionsUpdate};
+use minicode_remote_agents::changes::snapshot_and_validate_turn;
+use minicode_remote_agents::checkouts::CheckoutManager;
 use serde_json::json;
 
 use super::{
@@ -19,7 +26,7 @@ use crate::support::fake::Fake;
 
 #[tokio::test(flavor = "multi_thread")]
 async fn remote_child_changes_return_without_touching_dirty_origin_and_refuse_deleted_secret() {
-    let runner_fake = Fake::claude(&["agents/operator.jsonl", "agents/operator.jsonl"]);
+    let runner_fake = Fake::claude(&["jobs/held-full.jsonl", "jobs/held-full-second.jsonl"]);
     let mut runner_opts = runner_fake.options();
     runner_opts.env.push((
         "MINICODE_TEST_PAUSE".to_owned(),
@@ -33,10 +40,10 @@ async fn remote_child_changes_return_without_touching_dirty_origin_and_refuse_de
     let (_tools, flow) = bridged_flow(
         &runner,
         &runner_env,
-        &["agents/operator.jsonl"],
+        &["jobs/held-full.jsonl"],
         &[("MINICODE_TEST_PAUSE", HELD_TURNS[0])],
     );
-    let origin_cli = flow.daemon.connect().await;
+    let origin_cli = flow.daemon.connect_desktop(None).await;
     until_connected(&origin_cli).await;
     let project = flow.open_project(&origin_cli).await;
     allow_project(&origin_cli, &project.id, &runner_env).await;
@@ -48,7 +55,7 @@ async fn remote_child_changes_return_without_touching_dirty_origin_and_refuse_de
         &flow,
         &origin_cli,
         &project,
-        "fullAccess",
+        "full-access",
         "create-changes",
         0,
     )
@@ -160,9 +167,9 @@ async fn remote_child_changes_return_without_touching_dirty_origin_and_refuse_de
 #[tokio::test(flavor = "multi_thread")]
 async fn no_changes_creates_no_branch_and_checked_out_return_branch_gets_numbered_branch() {
     let runner_fake = Fake::claude(&[
-        "flow/turn.jsonl",
-        "agents/operator.jsonl",
-        "agents/operator.jsonl",
+        "jobs/turn-full.jsonl",
+        "jobs/held-full.jsonl",
+        "jobs/held-full-second.jsonl",
     ]);
     let mut runner_opts = runner_fake.options();
     runner_opts.env.push((
@@ -177,10 +184,10 @@ async fn no_changes_creates_no_branch_and_checked_out_return_branch_gets_numbere
     let (_tools, flow) = bridged_flow(
         &runner,
         &runner_env,
-        &["agents/operator.jsonl"],
+        &["jobs/held-full.jsonl"],
         &[("MINICODE_TEST_PAUSE", HELD_TURNS[0])],
     );
-    let origin_cli = flow.daemon.connect().await;
+    let origin_cli = flow.daemon.connect_desktop(None).await;
     until_connected(&origin_cli).await;
     let project = flow.open_project(&origin_cli).await;
     allow_project(&origin_cli, &project.id, &runner_env).await;
@@ -188,7 +195,7 @@ async fn no_changes_creates_no_branch_and_checked_out_return_branch_gets_numbere
         &flow,
         &origin_cli,
         &project,
-        "fullAccess",
+        "full-access",
         "create-branch-cas",
         0,
     )
@@ -255,7 +262,7 @@ async fn no_changes_creates_no_branch_and_checked_out_return_branch_gets_numbere
 
 #[tokio::test(flavor = "multi_thread")]
 async fn parent_archived_and_deleted_while_child_works_return_branches_and_free_slots() {
-    let runner_fake = Fake::claude(&["agents/operator.jsonl", "agents/operator.jsonl"]);
+    let runner_fake = Fake::claude(&["jobs/held-full.jsonl", "jobs/held-full-second.jsonl"]);
     let mut runner_opts = runner_fake.options();
     runner_opts.env.push((
         "MINICODE_TEST_PAUSE".to_owned(),
@@ -269,13 +276,13 @@ async fn parent_archived_and_deleted_while_child_works_return_branches_and_free_
     let (_tools, flow) = bridged_flow(
         &runner,
         &runner_env,
-        &["agents/operator.jsonl", "agents/operator.jsonl"],
+        &["jobs/held-full.jsonl", "jobs/held-full-second.jsonl"],
         &[(
             "MINICODE_TEST_PAUSE",
             &format!("{},{}", HELD_TURNS[0], HELD_TURNS[1]),
         )],
     );
-    let origin_cli = flow.daemon.connect().await;
+    let origin_cli = flow.daemon.connect_desktop(None).await;
     until_connected(&origin_cli).await;
     let project = flow.open_project(&origin_cli).await;
     allow_project(&origin_cli, &project.id, &runner_env).await;
@@ -284,7 +291,7 @@ async fn parent_archived_and_deleted_while_child_works_return_branches_and_free_
         &flow,
         &origin_cli,
         &project,
-        "fullAccess",
+        "full-access",
         "create-arch-p",
         0,
     )
@@ -326,7 +333,7 @@ async fn parent_archived_and_deleted_while_child_works_return_branches_and_free_
         &flow,
         &origin_cli,
         &project,
-        "fullAccess",
+        "full-access",
         "create-del-p",
         1,
     )
@@ -364,4 +371,112 @@ async fn parent_archived_and_deleted_while_child_works_return_branches_and_free_
 
     release(&flow, HELD_TURNS[0]);
     release(&flow, HELD_TURNS[1]);
+}
+
+fn guarded_test_git() -> GitRunner {
+    let mut env = EnvMap::default();
+    if let Some(path) = std::env::var_os("PATH") {
+        env.0.insert("PATH".into(), path);
+    }
+    let login = Arc::new(LoginEnvironment::inherited_only(env));
+    let guard = GuardConfig {
+        guard_exe: PathBuf::from(crate::support::HOST),
+        admission: None,
+    };
+    GitRunner::with_user_umask(login, guard, 0o022)
+        .unwrap()
+        .without_path_refresh()
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn snapshot_refuses_secret_introduced_in_merge_commit() {
+    let tmp = tempfile::tempdir().unwrap();
+    let git = guarded_test_git();
+    let mgr = CheckoutManager::new(tmp.path().to_path_buf(), git.clone());
+    let repo = mgr.ensure_repo("ws-merge", None).await.unwrap();
+    fs::write(repo.join("a.txt"), "base\n").unwrap();
+    run_git(&repo, &["add", "a.txt"]);
+    run_git(&repo, &["commit", "-q", "-m", "base"]);
+    let start = run_git(&repo, &["rev-parse", "HEAD"]).trim().to_owned();
+
+    let (_repo, wt) = mgr
+        .prepare_worktree("ws-merge", None, 0, "mc/merge-test", &start)
+        .await
+        .unwrap();
+    run_git(&wt, &["checkout", "-q", "-b", "side"]);
+    fs::write(wt.join("side.txt"), "side\n").unwrap();
+    run_git(&wt, &["add", "side.txt"]);
+    run_git(&wt, &["commit", "-q", "-m", "side"]);
+
+    run_git(&wt, &["checkout", "-q", "mc/merge-test"]);
+    fs::write(wt.join("main.txt"), "main\n").unwrap();
+    run_git(&wt, &["add", "main.txt"]);
+    run_git(&wt, &["commit", "-q", "-m", "main"]);
+
+    run_git(&wt, &["merge", "--no-ff", "--no-commit", "side"]);
+    fs::write(wt.join(".env"), "SECRET=1\n").unwrap();
+    run_git(&wt, &["add", ".env"]);
+    run_git(&wt, &["commit", "-q", "-m", "merge with secret"]);
+
+    let res = snapshot_and_validate_turn(
+        &git,
+        &mgr,
+        "ws-merge",
+        &wt,
+        "child-merge",
+        "t1",
+        &start,
+        std::slice::from_ref(&start),
+    )
+    .await
+    .unwrap();
+    assert_eq!(res.status, RemoteSnapshotStatus::Refused);
+    assert_eq!(res.reason.as_deref(), Some("secret_file_refused"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn linked_worktree_excludes_machine_local_env_file_during_snapshot() {
+    let tmp = tempfile::tempdir().unwrap();
+    let git = guarded_test_git();
+    let mgr = CheckoutManager::new(tmp.path().to_path_buf(), git.clone());
+    let ws_key = "ws-local-exclude";
+    let repo = mgr.ensure_repo(ws_key, None).await.unwrap();
+    fs::write(repo.join("app.txt"), "v1\n").unwrap();
+    run_git(&repo, &["add", "app.txt"]);
+    run_git(&repo, &["commit", "-q", "-m", "init"]);
+    let start = run_git(&repo, &["rev-parse", "HEAD"]).trim().to_owned();
+
+    let local_dir = mgr.local_files_dir(ws_key);
+    fs::create_dir_all(&local_dir).unwrap();
+    fs::write(local_dir.join(".env"), "TOKEN=machine-local\n").unwrap();
+
+    let (_repo, wt) = mgr
+        .prepare_worktree(ws_key, None, 0, "mc/child-env", &start)
+        .await
+        .unwrap();
+    assert_eq!(
+        fs::read_to_string(wt.join(".env")).unwrap(),
+        "TOKEN=machine-local\n"
+    );
+    let status = run_git(&wt, &["status", "--porcelain"]);
+    assert!(
+        status.trim().is_empty(),
+        ".env must be excluded from git status in linked worktree: {status}"
+    );
+
+    fs::write(wt.join("app.txt"), "v2\n").unwrap();
+    let snap = snapshot_and_validate_turn(
+        &git,
+        &mgr,
+        ws_key,
+        &wt,
+        "child-env",
+        "turn-1",
+        &start,
+        std::slice::from_ref(&start),
+    )
+    .await
+    .unwrap();
+    assert_eq!(snap.status, RemoteSnapshotStatus::Ready);
+    assert_eq!(snap.changed_files, 1);
 }

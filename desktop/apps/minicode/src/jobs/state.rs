@@ -305,10 +305,25 @@ fn decode_line_text(raw: &[u8], ended_with_newline: bool) -> SharedString {
     SharedString::from(String::from_utf8_lossy(slice).into_owned())
 }
 
+fn trailing_incomplete_utf8_len(bytes: &[u8]) -> usize {
+    let min_start = bytes.len().saturating_sub(3);
+    for start in (min_start..bytes.len()).rev() {
+        let b = bytes[start];
+        if (b & 0b1100_0000) != 0b1000_0000 {
+            return match std::str::from_utf8(&bytes[start..]) {
+                Err(error) if error.error_len().is_none() => bytes.len() - start,
+                _ => 0,
+            };
+        }
+    }
+    0
+}
+
 #[derive(Debug, Clone)]
 pub struct LogBuffer {
     max_bytes: usize,
     lines: VecDeque<LogLine>,
+    pending_utf8: Vec<u8>,
     total_bytes: usize,
     start_offset: u64,
     next_offset: u64,
@@ -328,6 +343,7 @@ impl LogBuffer {
         Self {
             max_bytes: max_bytes.max(1),
             lines: VecDeque::new(),
+            pending_utf8: Vec::new(),
             total_bytes: 0,
             start_offset: 0,
             next_offset: 0,
@@ -339,6 +355,7 @@ impl LogBuffer {
 
     pub fn clear(&mut self) {
         self.lines.clear();
+        self.pending_utf8.clear();
         self.total_bytes = 0;
         self.start_offset = 0;
         self.next_offset = 0;
@@ -360,6 +377,7 @@ impl LogBuffer {
         } else {
             if offset > self.next_offset {
                 self.lines.clear();
+                self.pending_utf8.clear();
                 self.total_bytes = 0;
                 self.start_offset = offset.max(dropped_before);
             }
@@ -370,7 +388,16 @@ impl LogBuffer {
         if slice.is_empty() {
             return false;
         }
-        self.push_bytes(slice);
+        let mut combined = std::mem::take(&mut self.pending_utf8);
+        combined.extend_from_slice(slice);
+        let hold = trailing_incomplete_utf8_len(&combined);
+        let ready_len = combined.len() - hold;
+        if hold > 0 {
+            self.pending_utf8.extend_from_slice(&combined[ready_len..]);
+        }
+        if ready_len > 0 {
+            self.push_bytes(&combined[..ready_len]);
+        }
         true
     }
 
@@ -474,7 +501,7 @@ impl LogBuffer {
     }
 
     pub fn bytes_len(&self) -> usize {
-        self.total_bytes
+        self.total_bytes + self.pending_utf8.len()
     }
 
     pub fn dropped_bytes(&self) -> u64 {
@@ -486,10 +513,11 @@ impl LogBuffer {
     }
 
     pub fn text(&self) -> String {
-        let mut raw = Vec::with_capacity(self.total_bytes);
+        let mut raw = Vec::with_capacity(self.total_bytes + self.pending_utf8.len());
         for line in &self.lines {
             raw.extend_from_slice(&line.raw);
         }
+        raw.extend_from_slice(&self.pending_utf8);
         let slice = trim_leading_utf8_continuation(&raw);
         String::from_utf8_lossy(slice).into_owned()
     }

@@ -26,7 +26,16 @@ pub async fn snapshot_and_validate_turn(
     have: &[String],
 ) -> Result<RemoteAgentSnapshotResult, BackendError> {
     let wt_display = worktree_path.display().to_string();
-    let tag = format!("agent-{child_id}-{turn_id}");
+    let tag: String = format!("agent-{child_id}-{turn_id}")
+        .chars()
+        .map(|ch| {
+            if ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_') {
+                ch
+            } else {
+                '-'
+            }
+        })
+        .collect();
     let snap = match snapshot(git, worktree_path, &tag).await {
         Ok(snap) => snap,
         Err(error) => {
@@ -627,54 +636,7 @@ fn git_err(error: GitError) -> BackendError {
 
 #[cfg(test)]
 mod tests {
-    use std::fs;
-    use std::path::Path;
-    use std::process::Command;
-    use std::sync::Arc;
-
-    use minicode_kernel::{EnvMap, GuardConfig};
-    use minicode_platform::process::LoginEnvironment;
-    use minicode_platform::process::git::GitRunner;
-    use minicode_protocol::remote_agents::RemoteSnapshotStatus;
-
-    use super::{
-        format_no_change_section, format_takeover_section, short_id, snapshot_and_validate_turn,
-    };
-    use crate::checkouts::CheckoutManager;
-
-    fn test_git() -> GitRunner {
-        let mut env = EnvMap::default();
-        if let Some(path) = std::env::var_os("PATH") {
-            env.0.insert("PATH".into(), path);
-        }
-        let login = Arc::new(LoginEnvironment::inherited_only(env));
-        let guard = GuardConfig {
-            guard_exe: std::env::current_exe().unwrap(),
-            admission: None,
-        };
-        GitRunner::with_user_umask(login, guard, 0o022)
-            .unwrap()
-            .without_path_refresh()
-    }
-
-    fn run_git(dir: &Path, args: &[&str]) -> String {
-        let out = Command::new("git")
-            .current_dir(dir)
-            .env("GIT_AUTHOR_NAME", "Tester")
-            .env("GIT_AUTHOR_EMAIL", "tester@localhost")
-            .env("GIT_COMMITTER_NAME", "Tester")
-            .env("GIT_COMMITTER_EMAIL", "tester@localhost")
-            .args(args)
-            .output()
-            .unwrap();
-        assert!(
-            out.status.success(),
-            "git {:?} failed: {}",
-            args,
-            String::from_utf8_lossy(&out.stderr)
-        );
-        String::from_utf8_lossy(&out.stdout).trim().to_owned()
-    }
+    use super::{format_no_change_section, format_takeover_section, short_id};
 
     #[test]
     fn takeover_command_uses_git_c_root_for_dirty_and_clean_starts() {
@@ -727,51 +689,5 @@ mod tests {
         let live_a = uuid::Uuid::now_v7().to_string();
         let live_b = uuid::Uuid::now_v7().to_string();
         assert_ne!(short_id(&live_a), short_id(&live_b));
-    }
-
-    #[tokio::test]
-    async fn snapshot_refuses_secret_introduced_in_merge_commit() {
-        let tmp = tempfile::tempdir().unwrap();
-        let git = test_git();
-        let mgr = CheckoutManager::new(tmp.path().to_path_buf(), git.clone());
-        let repo = mgr.ensure_repo("ws-merge", None).await.unwrap();
-        fs::write(repo.join("a.txt"), "base\n").unwrap();
-        run_git(&repo, &["add", "a.txt"]);
-        run_git(&repo, &["commit", "-q", "-m", "base"]);
-        let start = run_git(&repo, &["rev-parse", "HEAD"]);
-
-        let (_repo, wt) = mgr
-            .prepare_worktree("ws-merge", None, 0, "mc/merge-test", &start)
-            .await
-            .unwrap();
-        run_git(&wt, &["checkout", "-q", "-b", "side"]);
-        fs::write(wt.join("side.txt"), "side\n").unwrap();
-        run_git(&wt, &["add", "side.txt"]);
-        run_git(&wt, &["commit", "-q", "-m", "side"]);
-
-        run_git(&wt, &["checkout", "-q", "mc/merge-test"]);
-        fs::write(wt.join("main.txt"), "main\n").unwrap();
-        run_git(&wt, &["add", "main.txt"]);
-        run_git(&wt, &["commit", "-q", "-m", "main"]);
-
-        run_git(&wt, &["merge", "--no-ff", "--no-commit", "side"]);
-        fs::write(wt.join(".env"), "SECRET=1\n").unwrap();
-        run_git(&wt, &["add", ".env"]);
-        run_git(&wt, &["commit", "-q", "-m", "merge with secret"]);
-
-        let res = snapshot_and_validate_turn(
-            &git,
-            &mgr,
-            "ws-merge",
-            &wt,
-            "child-merge",
-            "t1",
-            &start,
-            std::slice::from_ref(&start),
-        )
-        .await
-        .unwrap();
-        assert_eq!(res.status, RemoteSnapshotStatus::Refused);
-        assert_eq!(res.reason.as_deref(), Some("secret_file_refused"));
     }
 }

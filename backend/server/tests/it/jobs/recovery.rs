@@ -1,5 +1,4 @@
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 use minicode_client::Step;
 use minicode_protocol::jobs::{
@@ -220,10 +219,9 @@ async fn cli_killed_while_running_frees_slot_as_lost() {
         .unwrap();
     let _ = active.next().await;
 
-    let mut child = Command::new(&cli)
-        .env("HOME", daemon.sandbox().home())
-        .env("MINICODE_TEST", "1")
-        .env("MINICODE_TEST_ROOT", daemon.sandbox().root())
+    let mut child = daemon
+        .sandbox()
+        .command(&cli)
         .env("MINICODE_NAMESPACE", "dev")
         .args([
             "jobs",

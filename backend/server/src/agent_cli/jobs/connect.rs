@@ -37,16 +37,21 @@ pub(in crate::agent_cli) fn resolve_target(
     data_dir: Option<&Path>,
     namespace: Option<Namespace>,
 ) -> Result<ConnectionTarget, String> {
-    if let (Some(endpoint), Some(token)) = (
-        std::env::var_os(CLI_ENDPOINT_ENV),
-        std::env::var(CLI_TOKEN_ENV).ok(),
-    ) {
+    if data_dir.is_none()
+        && let (Some(endpoint), Some(token)) = (
+            std::env::var_os(CLI_ENDPOINT_ENV),
+            std::env::var(CLI_TOKEN_ENV).ok(),
+        )
+    {
         let socket = PathBuf::from(endpoint);
         if !socket.is_absolute() {
             return Err(format!(
                 "{CLI_ENDPOINT_ENV} must be an absolute socket path, not {}",
                 socket.display()
             ));
+        }
+        if testing::test_mode() {
+            testing::require_under_root(&socket).map_err(|error| error.to_string())?;
         }
         return Ok(ConnectionTarget {
             socket,

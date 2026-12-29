@@ -31,7 +31,7 @@ async fn settle_monitor_ticks(ms: u64) {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn refused_archive_ends_then_user_discard_releases_slot() {
-    let runner_fake = Fake::claude(&["agents/operator.jsonl", "flow/turn.jsonl"]);
+    let runner_fake = Fake::claude(&["jobs/held-full.jsonl", "jobs/turn-full.jsonl"]);
     let mut runner_opts = runner_fake.options();
     runner_opts
         .env
@@ -44,10 +44,10 @@ async fn refused_archive_ends_then_user_discard_releases_slot() {
     let (_tools, flow) = bridged_flow(
         &runner,
         &runner_env,
-        &["agents/operator.jsonl"],
+        &["jobs/held-full.jsonl"],
         &[("MINICODE_TEST_PAUSE", HELD_TURNS[0])],
     );
-    let origin_cli = flow.daemon.connect().await;
+    let origin_cli = flow.daemon.connect_desktop(None).await;
     until_connected(&origin_cli).await;
     let project = flow.open_project(&origin_cli).await;
     allow_project(&origin_cli, &project.id, &runner_env).await;
@@ -55,7 +55,7 @@ async fn refused_archive_ends_then_user_discard_releases_slot() {
         &flow,
         &origin_cli,
         &project,
-        "fullAccess",
+        "full-access",
         "create-discard",
         0,
     )
@@ -121,12 +121,12 @@ async fn refused_archive_ends_then_user_discard_releases_slot() {
 #[tokio::test(flavor = "multi_thread")]
 async fn runner_direct_edit_archived_while_origin_offline_keeps_checkout() {
     let runner_fake = Fake::claude(&[
-        "flow/turn.jsonl",
-        "flow/turn.jsonl",
-        "flow/turn.jsonl",
-        "flow/turn.jsonl",
-        "flow/turn.jsonl",
-        "flow/turn.jsonl",
+        "jobs/turn-full.jsonl",
+        "jobs/turn-full.jsonl",
+        "jobs/turn-full.jsonl",
+        "jobs/turn-full.jsonl",
+        "jobs/turn-full.jsonl",
+        "jobs/turn-full.jsonl",
     ]);
     let runner = Daemon::start(runner_fake.options());
     let runner_cli = runner.connect().await;
@@ -136,10 +136,10 @@ async fn runner_direct_edit_archived_while_origin_offline_keeps_checkout() {
     let (_tools, flow) = bridged_flow(
         &runner,
         &runner_env,
-        &["agents/operator.jsonl"],
+        &["jobs/held-full.jsonl"],
         &[("MINICODE_TEST_PAUSE", HELD_TURNS[0])],
     );
-    let origin_cli = flow.daemon.connect().await;
+    let origin_cli = flow.daemon.connect_desktop(None).await;
     until_connected(&origin_cli).await;
     let project = flow.open_project(&origin_cli).await;
     allow_project(&origin_cli, &project.id, &runner_env).await;
@@ -147,7 +147,7 @@ async fn runner_direct_edit_archived_while_origin_offline_keeps_checkout() {
         &flow,
         &origin_cli,
         &project,
-        "fullAccess",
+        "full-access",
         "create-direct-edit",
         0,
     )
@@ -192,10 +192,7 @@ async fn runner_direct_edit_archived_while_origin_offline_keeps_checkout() {
         })
         .await
         .unwrap();
-    let runner_project_id = runner_projects["projects"][0]["id"]
-        .as_str()
-        .unwrap()
-        .to_owned();
+    let runner_project_id = runner_projects[0]["id"].as_str().unwrap().to_owned();
     for (idx, sid) in runner_sids.iter().enumerate() {
         runner_cli
             .request(RawRequest {
@@ -266,7 +263,7 @@ async fn runner_direct_edit_archived_while_origin_offline_keeps_checkout() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn session_deleted_on_runner_collects_uncollected_branch_and_reports_once() {
-    let runner_fake = Fake::claude(&["agents/operator.jsonl"]);
+    let runner_fake = Fake::claude(&["jobs/held-full.jsonl"]);
     let mut runner_opts = runner_fake.options();
     runner_opts
         .env
@@ -279,13 +276,13 @@ async fn session_deleted_on_runner_collects_uncollected_branch_and_reports_once(
     let (_tools, flow) = bridged_flow(
         &runner,
         &runner_env,
-        &["agents/operator.jsonl"],
+        &["jobs/held-full.jsonl"],
         &[
             ("MINICODE_TEST_PAUSE", HELD_TURNS[0]),
             ("MINICODE_TEST_REMOTE_AGENTS_TICK_MS", "100"),
         ],
     );
-    let origin_cli = flow.daemon.connect().await;
+    let origin_cli = flow.daemon.connect_desktop(None).await;
     until_connected(&origin_cli).await;
     let project = flow.open_project(&origin_cli).await;
     allow_project(&origin_cli, &project.id, &runner_env).await;
@@ -293,7 +290,7 @@ async fn session_deleted_on_runner_collects_uncollected_branch_and_reports_once(
         &flow,
         &origin_cli,
         &project,
-        "fullAccess",
+        "full-access",
         "create-runner-del",
         0,
     )
@@ -322,10 +319,7 @@ async fn session_deleted_on_runner_collects_uncollected_branch_and_reports_once(
         })
         .await
         .unwrap();
-    let runner_project_id = runner_projects["projects"][0]["id"]
-        .as_str()
-        .unwrap()
-        .to_owned();
+    let runner_project_id = runner_projects[0]["id"].as_str().unwrap().to_owned();
     release_daemon(&runner, HELD_TURNS[0]);
     runner_cli
         .request(RawRequest {
@@ -380,7 +374,7 @@ async fn session_deleted_on_runner_collects_uncollected_branch_and_reports_once(
 
 #[tokio::test(flavor = "multi_thread")]
 async fn prepare_internal_error_fails_once_without_retry_loop() {
-    let runner_fake = Fake::claude(&["flow/turn.jsonl"]);
+    let runner_fake = Fake::claude(&["jobs/turn-full.jsonl"]);
     let runner = Daemon::start(runner_fake.options());
     let runner_cli = runner.connect().await;
     let runner_env = runner_cli.welcome().environment_id.clone();
@@ -393,10 +387,10 @@ async fn prepare_internal_error_fails_once_without_retry_loop() {
     let (_tools, flow) = bridged_flow(
         &runner,
         &runner_env,
-        &["agents/operator.jsonl"],
+        &["jobs/held-full.jsonl"],
         &[("MINICODE_TEST_PAUSE", HELD_TURNS[0])],
     );
-    let origin_cli = flow.daemon.connect().await;
+    let origin_cli = flow.daemon.connect_desktop(None).await;
     until_connected(&origin_cli).await;
     let project = flow.open_project(&origin_cli).await;
     allow_project(&origin_cli, &project.id, &runner_env).await;
@@ -404,7 +398,7 @@ async fn prepare_internal_error_fails_once_without_retry_loop() {
         &flow,
         &origin_cli,
         &project,
-        "fullAccess",
+        "full-access",
         "create-internal-fail",
         0,
     )
@@ -428,7 +422,7 @@ async fn prepare_internal_error_fails_once_without_retry_loop() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn removed_machine_reported_once_and_refuses_sends_and_allows_archive() {
-    let runner_fake = Fake::claude(&["agents/operator.jsonl"]);
+    let runner_fake = Fake::claude(&["jobs/held-full.jsonl"]);
     let mut runner_opts = runner_fake.options();
     runner_opts
         .env
@@ -441,13 +435,13 @@ async fn removed_machine_reported_once_and_refuses_sends_and_allows_archive() {
     let (_tools, flow) = bridged_flow(
         &runner,
         &runner_env,
-        &["agents/operator.jsonl"],
+        &["jobs/held-full.jsonl"],
         &[
             ("MINICODE_TEST_PAUSE", HELD_TURNS[0]),
             ("MINICODE_TEST_REMOTE_AGENTS_TICK_MS", "100"),
         ],
     );
-    let origin_cli = flow.daemon.connect().await;
+    let origin_cli = flow.daemon.connect_desktop(None).await;
     until_connected(&origin_cli).await;
     let project = flow.open_project(&origin_cli).await;
     allow_project(&origin_cli, &project.id, &runner_env).await;
@@ -455,7 +449,7 @@ async fn removed_machine_reported_once_and_refuses_sends_and_allows_archive() {
         &flow,
         &origin_cli,
         &project,
-        "fullAccess",
+        "full-access",
         "create-rm-once",
         0,
     )
@@ -527,7 +521,7 @@ async fn removed_machine_reported_once_and_refuses_sends_and_allows_archive() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn archive_during_prepare_after_lost_answer_returns_branch() {
-    let runner_fake = Fake::claude(&["agents/operator.jsonl"]);
+    let runner_fake = Fake::claude(&["jobs/held-full.jsonl"]);
     let mut runner_opts = runner_fake.options();
     runner_opts.env.push((
         "MINICODE_TEST_PAUSE".to_owned(),
@@ -541,10 +535,10 @@ async fn archive_during_prepare_after_lost_answer_returns_branch() {
     let (_tools, flow) = bridged_flow(
         &runner,
         &runner_env,
-        &["agents/operator.jsonl"],
+        &["jobs/held-full.jsonl"],
         &[("MINICODE_TEST_PAUSE", HELD_TURNS[0])],
     );
-    let origin_cli = flow.daemon.connect().await;
+    let origin_cli = flow.daemon.connect_desktop(None).await;
     until_connected(&origin_cli).await;
     let project = flow.open_project(&origin_cli).await;
     allow_project(&origin_cli, &project.id, &runner_env).await;
@@ -552,7 +546,7 @@ async fn archive_during_prepare_after_lost_answer_returns_branch() {
         &flow,
         &origin_cli,
         &project,
-        "fullAccess",
+        "full-access",
         "create-arch-prep",
         0,
     )
@@ -618,7 +612,7 @@ async fn archive_during_prepare_after_lost_answer_returns_branch() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn idle_child_deleted_on_runner_stays_idle_without_waking_parent() {
-    let runner_fake = Fake::claude(&["flow/turn.jsonl"]);
+    let runner_fake = Fake::claude(&["jobs/turn-full.jsonl"]);
     let runner = Daemon::start(runner_fake.options());
     let runner_cli = runner.connect().await;
     let runner_env = runner_cli.welcome().environment_id.clone();
@@ -627,13 +621,13 @@ async fn idle_child_deleted_on_runner_stays_idle_without_waking_parent() {
     let (_tools, flow) = bridged_flow(
         &runner,
         &runner_env,
-        &["agents/operator.jsonl", "flow/turn.jsonl"],
+        &["jobs/held-full.jsonl", "jobs/turn-full.jsonl"],
         &[
             ("MINICODE_TEST_PAUSE", HELD_TURNS[0]),
             ("MINICODE_TEST_REMOTE_AGENTS_TICK_MS", "100"),
         ],
     );
-    let origin_cli = flow.daemon.connect().await;
+    let origin_cli = flow.daemon.connect_desktop(None).await;
     until_connected(&origin_cli).await;
     let project = flow.open_project(&origin_cli).await;
     allow_project(&origin_cli, &project.id, &runner_env).await;
@@ -641,7 +635,7 @@ async fn idle_child_deleted_on_runner_stays_idle_without_waking_parent() {
         &flow,
         &origin_cli,
         &project,
-        "fullAccess",
+        "full-access",
         "create-idle-del",
         0,
     )
@@ -673,10 +667,7 @@ async fn idle_child_deleted_on_runner_stays_idle_without_waking_parent() {
         })
         .await
         .unwrap();
-    let runner_project_id = runner_projects["projects"][0]["id"]
-        .as_str()
-        .unwrap()
-        .to_owned();
+    let runner_project_id = runner_projects[0]["id"].as_str().unwrap().to_owned();
     runner_cli
         .request(RawRequest {
             method: SessionsDelete::NAME.to_owned(),

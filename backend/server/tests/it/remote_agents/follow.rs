@@ -15,7 +15,7 @@ use crate::support::fake::Fake;
 
 #[tokio::test(flavor = "multi_thread")]
 async fn remote_child_list_get_read_send_stop_ask_refusal_and_offline_stop() {
-    let runner_fake = Fake::claude(&["agents/operator.jsonl", "flow/turn.jsonl"]);
+    let runner_fake = Fake::claude(&["jobs/held-full.jsonl", "jobs/turn-full.jsonl"]);
     let mut runner_opts = runner_fake.options();
     runner_opts
         .env
@@ -28,10 +28,10 @@ async fn remote_child_list_get_read_send_stop_ask_refusal_and_offline_stop() {
     let (_tools, flow) = bridged_flow(
         &runner,
         &runner_env,
-        &["agents/operator.jsonl"],
+        &["jobs/held-full.jsonl"],
         &[("MINICODE_TEST_PAUSE", HELD_TURNS[0])],
     );
-    let origin_cli = flow.daemon.connect().await;
+    let origin_cli = flow.daemon.connect_desktop(None).await;
     until_connected(&origin_cli).await;
     let project = flow.open_project(&origin_cli).await;
     allow_project(&origin_cli, &project.id, &runner_env).await;
@@ -39,7 +39,7 @@ async fn remote_child_list_get_read_send_stop_ask_refusal_and_offline_stop() {
         &flow,
         &origin_cli,
         &project,
-        "fullAccess",
+        "full-access",
         "create-follow",
         0,
     )
@@ -190,7 +190,7 @@ async fn remote_child_list_get_read_send_stop_ask_refusal_and_offline_stop() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn stop_on_second_turn_and_idle_offline_reconnect_preserve_state() {
-    let runner_fake = Fake::claude(&["flow/turn.jsonl", "agents/operator.jsonl"]);
+    let runner_fake = Fake::claude(&["jobs/turn-full.jsonl", "jobs/held-full.jsonl"]);
     let mut runner_opts = runner_fake.options();
     runner_opts
         .env
@@ -203,10 +203,10 @@ async fn stop_on_second_turn_and_idle_offline_reconnect_preserve_state() {
     let (_tools, flow) = bridged_flow(
         &runner,
         &runner_env,
-        &["agents/operator.jsonl"],
+        &["jobs/held-full.jsonl"],
         &[("MINICODE_TEST_PAUSE", HELD_TURNS[0])],
     );
-    let origin_cli = flow.daemon.connect().await;
+    let origin_cli = flow.daemon.connect_desktop(None).await;
     until_connected(&origin_cli).await;
     let project = flow.open_project(&origin_cli).await;
     allow_project(&origin_cli, &project.id, &runner_env).await;
@@ -214,7 +214,7 @@ async fn stop_on_second_turn_and_idle_offline_reconnect_preserve_state() {
         &flow,
         &origin_cli,
         &project,
-        "fullAccess",
+        "full-access",
         "create-turn2-stop",
         0,
     )
@@ -290,7 +290,7 @@ async fn stop_on_second_turn_and_idle_offline_reconnect_preserve_state() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn queued_message_waits_for_running_turn_then_starts_next_turn() {
-    let runner_fake = Fake::claude(&["agents/operator.jsonl", "flow/turn.jsonl"]);
+    let runner_fake = Fake::claude(&["jobs/held-full.jsonl", "jobs/turn-full.jsonl"]);
     let mut runner_opts = runner_fake.options();
     runner_opts
         .env
@@ -303,10 +303,10 @@ async fn queued_message_waits_for_running_turn_then_starts_next_turn() {
     let (_tools, flow) = bridged_flow(
         &runner,
         &runner_env,
-        &["agents/operator.jsonl"],
+        &["jobs/held-full.jsonl"],
         &[("MINICODE_TEST_PAUSE", HELD_TURNS[0])],
     );
-    let origin_cli = flow.daemon.connect().await;
+    let origin_cli = flow.daemon.connect_desktop(None).await;
     until_connected(&origin_cli).await;
     let project = flow.open_project(&origin_cli).await;
     allow_project(&origin_cli, &project.id, &runner_env).await;
@@ -314,7 +314,7 @@ async fn queued_message_waits_for_running_turn_then_starts_next_turn() {
         &flow,
         &origin_cli,
         &project,
-        "fullAccess",
+        "full-access",
         "create-queue",
         0,
     )
@@ -357,7 +357,7 @@ async fn queued_message_waits_for_running_turn_then_starts_next_turn() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn removing_machine_while_child_works_ends_child_as_lost() {
-    let runner_fake = Fake::claude(&["agents/operator.jsonl"]);
+    let runner_fake = Fake::claude(&["jobs/held-full.jsonl"]);
     let mut runner_opts = runner_fake.options();
     runner_opts
         .env
@@ -370,10 +370,10 @@ async fn removing_machine_while_child_works_ends_child_as_lost() {
     let (_tools, flow) = bridged_flow(
         &runner,
         &runner_env,
-        &["agents/operator.jsonl"],
+        &["jobs/held-full.jsonl"],
         &[("MINICODE_TEST_PAUSE", HELD_TURNS[0])],
     );
-    let origin_cli = flow.daemon.connect().await;
+    let origin_cli = flow.daemon.connect_desktop(None).await;
     until_connected(&origin_cli).await;
     let project = flow.open_project(&origin_cli).await;
     allow_project(&origin_cli, &project.id, &runner_env).await;
@@ -381,7 +381,7 @@ async fn removing_machine_while_child_works_ends_child_as_lost() {
         &flow,
         &origin_cli,
         &project,
-        "fullAccess",
+        "full-access",
         "create-rm-machine",
         0,
     )

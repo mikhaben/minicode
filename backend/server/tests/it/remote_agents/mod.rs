@@ -77,7 +77,20 @@ pub(super) fn run_agent_cli_json(
     let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
     let stderr = String::from_utf8_lossy(&out.stderr).into_owned();
     let parsed = serde_json::from_str::<Value>(&stdout).unwrap_or(Value::Null);
-    (out.status.success(), parsed, stderr)
+    let payload = parsed
+        .get("result")
+        .cloned()
+        .unwrap_or_else(|| parsed.clone());
+    let err_text = if stderr.is_empty() {
+        parsed
+            .get("error")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .to_owned()
+    } else {
+        stderr
+    };
+    (out.status.success(), payload, err_text)
 }
 
 pub(super) async fn wait_for_link(
@@ -95,14 +108,16 @@ pub(super) async fn wait_for_link(
             })
             .await
             .unwrap();
-        if let Some(link) = listed.children.into_iter().find(|c| c.child_id == child_id)
-            && want(&link)
-        {
-            return link;
+        let mut last = None;
+        if let Some(link) = listed.children.into_iter().find(|c| c.child_id == child_id) {
+            if want(&link) {
+                return link;
+            }
+            last = Some(link);
         }
         assert!(
             tokio::time::Instant::now() < deadline,
-            "timed out waiting for remote child {child_id}"
+            "timed out waiting for remote child {child_id}; last={last:?}"
         );
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
@@ -118,7 +133,7 @@ pub(super) async fn wait_for_link_state(
 
 #[tokio::test(flavor = "multi_thread")]
 async fn remote_start_refuses_disallowed_fields_consents_and_access_modes() {
-    let runner_fake = Fake::claude(&["flow/turn.jsonl"]);
+    let runner_fake = Fake::claude(&["jobs/turn-full.jsonl"]);
     let runner = Daemon::start(runner_fake.options());
     let runner_cli = runner.connect().await;
     let runner_env = runner_cli.welcome().environment_id.clone();
@@ -126,17 +141,17 @@ async fn remote_start_refuses_disallowed_fields_consents_and_access_modes() {
     let (_tools, flow) = bridged_flow(
         &runner,
         &runner_env,
-        &["agents/operator.jsonl", "agents/operator.jsonl"],
+        &["jobs/held-full.jsonl", "jobs/held-full.jsonl"],
         &[("MINICODE_TEST_PAUSE", HELD_TURNS[0])],
     );
-    let origin_cli = flow.daemon.connect().await;
+    let origin_cli = flow.daemon.connect_desktop(None).await;
     until_connected(&origin_cli).await;
     let project = flow.open_project(&origin_cli).await;
     let (_session_id, env) = start_held_session(
         &flow,
         &origin_cli,
         &project,
-        "fullAccess",
+        "full-access",
         "create-refuse",
         0,
     )
@@ -284,7 +299,7 @@ async fn remote_start_refuses_disallowed_fields_consents_and_access_modes() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn remote_child_sees_uncommitted_change_and_enforces_limit_one() {
-    let runner_fake = Fake::claude(&["agents/operator.jsonl", "flow/turn.jsonl"]);
+    let runner_fake = Fake::claude(&["jobs/held-full.jsonl", "jobs/turn-full.jsonl"]);
     let mut runner_opts = runner_fake.options();
     runner_opts
         .env
@@ -297,10 +312,10 @@ async fn remote_child_sees_uncommitted_change_and_enforces_limit_one() {
     let (_tools, flow) = bridged_flow(
         &runner,
         &runner_env,
-        &["agents/operator.jsonl"],
+        &["jobs/held-full.jsonl"],
         &[("MINICODE_TEST_PAUSE", HELD_TURNS[0])],
     );
-    let origin_cli = flow.daemon.connect().await;
+    let origin_cli = flow.daemon.connect_desktop(None).await;
     until_connected(&origin_cli).await;
     let project = flow.open_project(&origin_cli).await;
     allow_project(&origin_cli, &project.id, &runner_env).await;
@@ -308,7 +323,7 @@ async fn remote_child_sees_uncommitted_change_and_enforces_limit_one() {
     fs::write(flow.project_dir.join("dirty.txt"), "uncommitted-work\n").unwrap();
 
     let (_session_id, env) =
-        start_held_session(&flow, &origin_cli, &project, "fullAccess", "create-lim", 0).await;
+        start_held_session(&flow, &origin_cli, &project, "full-access", "create-lim", 0).await;
 
     let (ok, first, stderr) = run_agent_cli_json(
         &flow,
@@ -354,7 +369,7 @@ async fn remote_child_sees_uncommitted_change_and_enforces_limit_one() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn concurrent_starts_at_limit_one_allow_at_most_one_running_child() {
-    let runner_fake = Fake::claude(&["agents/operator.jsonl", "agents/operator.jsonl"]);
+    let runner_fake = Fake::claude(&["jobs/held-full.jsonl", "jobs/held-full.jsonl"]);
     let mut runner_opts = runner_fake.options();
     runner_opts
         .env
@@ -367,15 +382,22 @@ async fn concurrent_starts_at_limit_one_allow_at_most_one_running_child() {
     let (_tools, flow) = bridged_flow(
         &runner,
         &runner_env,
-        &["agents/operator.jsonl"],
+        &["jobs/held-full.jsonl"],
         &[("MINICODE_TEST_PAUSE", HELD_TURNS[0])],
     );
-    let origin_cli = flow.daemon.connect().await;
+    let origin_cli = flow.daemon.connect_desktop(None).await;
     until_connected(&origin_cli).await;
     let project = flow.open_project(&origin_cli).await;
     allow_project(&origin_cli, &project.id, &runner_env).await;
-    let (_session_id, env) =
-        start_held_session(&flow, &origin_cli, &project, "fullAccess", "create-race", 0).await;
+    let (_session_id, env) = start_held_session(
+        &flow,
+        &origin_cli,
+        &project,
+        "full-access",
+        "create-race",
+        0,
+    )
+    .await;
 
     let cli_a = link_cli(flow.daemon.sandbox().root());
     let cli_b = cli_a.clone();
@@ -412,7 +434,8 @@ async fn concurrent_starts_at_limit_one_allow_at_most_one_running_child() {
     for out in [out_a, out_b] {
         if out.status.success() {
             let v: Value = serde_json::from_slice(&out.stdout).unwrap();
-            ids.push(v["sessionId"].as_str().unwrap().to_owned());
+            let payload = v.get("result").unwrap_or(&v);
+            ids.push(payload["sessionId"].as_str().unwrap().to_owned());
         }
     }
     assert!(

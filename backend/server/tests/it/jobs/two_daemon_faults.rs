@@ -1,5 +1,4 @@
 use std::fs;
-use std::process::Command;
 
 use minicode_client::Step;
 use minicode_protocol::jobs::{
@@ -29,13 +28,16 @@ async fn link_cut_before_start_and_runner_restart_during_upload_run_once_and_fin
     let (_tools, flow) = bridged_flow(
         &runner,
         &runner_env,
-        &["agents/operator.jsonl", "flow/turn.jsonl"],
+        &["jobs/held-full.jsonl", "jobs/turn-full.jsonl"],
         &[(
             "MINICODE_TEST_PAUSE",
-            &format!("{},jobs.origin.after_start", HELD_TURNS[0]),
+            &format!(
+                "{},jobs.origin.before_start,jobs.origin.after_start",
+                HELD_TURNS[0]
+            ),
         )],
     );
-    let origin_cli = flow.daemon.connect().await;
+    let origin_cli = flow.daemon.connect_desktop(None).await;
     until_connected(&origin_cli).await;
     let project = flow.open_project(&origin_cli).await;
     allow_project(&origin_cli, &project.id, &runner_env).await;
@@ -43,49 +45,38 @@ async fn link_cut_before_start_and_runner_restart_during_upload_run_once_and_fin
         &flow,
         &origin_cli,
         &project,
-        "fullAccess",
+        "full-access",
         "create-fault-1",
         0,
     )
     .await;
 
+    let marker = runner.sandbox().root().join("run-once.marker");
+    let cli = link_cli(flow.daemon.sandbox().root());
+    let marker_str = marker.display().to_string();
+    let mut cmd = agent_cli_cmd(&flow, &env, &cli);
+    cmd.env("TEST_MARKER", &marker_str).args([
+        "jobs",
+        "run",
+        "--on",
+        "box",
+        "--env",
+        "TEST_MARKER",
+        "--",
+        "/bin/sh",
+        "-c",
+        "echo run >> \"$TEST_MARKER\"",
+    ]);
+    let child_handle = tokio::task::spawn_blocking(move || cmd.output().unwrap());
+
+    reached(&flow, "jobs.origin.before_start");
     origin_cli
         .call::<MachinesDisconnect>(MachineIdParams {
             id: "m1".to_owned(),
         })
         .await
         .unwrap();
-
-    let marker = runner.sandbox().root().join("run-once.marker");
-    let cli = link_cli(flow.daemon.sandbox().root());
-    let run_cli = cli.clone();
-    let run_env = env.clone();
-    let run_dir = flow.project_dir.clone();
-    let run_home = flow.daemon.sandbox().home().to_path_buf();
-    let run_root = flow.daemon.sandbox().root().to_path_buf();
-    let marker_str = marker.display().to_string();
-    let child_handle = tokio::task::spawn_blocking(move || {
-        Command::new(&run_cli)
-            .current_dir(&run_dir)
-            .env("HOME", &run_home)
-            .env("MINICODE_CLI_ENDPOINT", &run_env["MINICODE_CLI_ENDPOINT"])
-            .env("MINICODE_CLI_TOKEN", &run_env["MINICODE_CLI_TOKEN"])
-            .env("MINICODE_TEST", "1")
-            .env("MINICODE_TEST_ROOT", &run_root)
-            .env("MINICODE_NAMESPACE", "dev")
-            .args([
-                "jobs",
-                "run",
-                "--on",
-                "box",
-                "--",
-                "/bin/sh",
-                "-c",
-                &format!("echo run >> {marker_str}"),
-            ])
-            .output()
-            .unwrap()
-    });
+    release(&flow, "jobs.origin.before_start");
 
     let mut active = origin_cli
         .subscribe::<JobsActiveTopic>(JobsActiveParams { app: None })
@@ -142,13 +133,13 @@ async fn link_cut_during_run_and_before_ack_deliver_once() {
     let (_tools, flow) = bridged_flow(
         &runner,
         &runner_env,
-        &["agents/operator.jsonl", "flow/turn.jsonl"],
+        &["jobs/held-full.jsonl", "jobs/turn-full.jsonl"],
         &[(
             "MINICODE_TEST_PAUSE",
             &format!("{},jobs.origin.before_ack", HELD_TURNS[0]),
         )],
     );
-    let origin_cli = flow.daemon.connect().await;
+    let origin_cli = flow.daemon.connect_desktop(None).await;
     until_connected(&origin_cli).await;
     let project = flow.open_project(&origin_cli).await;
     allow_project(&origin_cli, &project.id, &runner_env).await;
@@ -156,7 +147,7 @@ async fn link_cut_during_run_and_before_ack_deliver_once() {
         &flow,
         &origin_cli,
         &project,
-        "fullAccess",
+        "full-access",
         "create-cut-run",
         0,
     )
@@ -164,34 +155,21 @@ async fn link_cut_during_run_and_before_ack_deliver_once() {
 
     let marker = runner.sandbox().root().join("cut-run.marker");
     let cli = link_cli(flow.daemon.sandbox().root());
-    let run_cli = cli.clone();
-    let run_env = env.clone();
-    let run_dir = flow.project_dir.clone();
-    let run_home = flow.daemon.sandbox().home().to_path_buf();
-    let run_root = flow.daemon.sandbox().root().to_path_buf();
     let marker_str = marker.display().to_string();
-    let handle = tokio::task::spawn_blocking(move || {
-        Command::new(&run_cli)
-            .current_dir(&run_dir)
-            .env("HOME", &run_home)
-            .env("MINICODE_CLI_ENDPOINT", &run_env["MINICODE_CLI_ENDPOINT"])
-            .env("MINICODE_CLI_TOKEN", &run_env["MINICODE_CLI_TOKEN"])
-            .env("MINICODE_TEST", "1")
-            .env("MINICODE_TEST_ROOT", &run_root)
-            .env("MINICODE_NAMESPACE", "dev")
-            .args([
-                "jobs",
-                "run",
-                "--on",
-                "box",
-                "--",
-                "/bin/sh",
-                "-c",
-                &format!("echo run >> {marker_str}; sleep 0.4; echo done-after-cut"),
-            ])
-            .output()
-            .unwrap()
-    });
+    let mut cmd = agent_cli_cmd(&flow, &env, &cli);
+    cmd.env("TEST_MARKER", &marker_str).args([
+        "jobs",
+        "run",
+        "--on",
+        "box",
+        "--env",
+        "TEST_MARKER",
+        "--",
+        "/bin/sh",
+        "-c",
+        "echo run >> \"$TEST_MARKER\"; sleep 0.4; echo done-after-cut",
+    ]);
+    let handle = tokio::task::spawn_blocking(move || cmd.output().unwrap());
 
     let mut active = origin_cli
         .subscribe::<JobsActiveTopic>(JobsActiveParams { app: None })
@@ -252,18 +230,18 @@ async fn stop_while_offline_agent_term_and_killed_cli_stop_remote_jobs() {
     let (_tools, flow) = bridged_flow(
         &runner,
         &runner_env,
-        &["agents/operator.jsonl", "flow/turn.jsonl"],
+        &["jobs/held-full.jsonl", "jobs/turn-full.jsonl"],
         &[
             ("MINICODE_TEST_PAUSE", HELD_TURNS[0]),
             ("MINICODE_TEST_CLI_VANISH_MS", "200"),
         ],
     );
-    let origin_cli = flow.daemon.connect().await;
+    let origin_cli = flow.daemon.connect_desktop(None).await;
     until_connected(&origin_cli).await;
     let project = flow.open_project(&origin_cli).await;
     allow_project(&origin_cli, &project.id, &runner_env).await;
     let (_session_id, env) =
-        start_held_session(&flow, &origin_cli, &project, "fullAccess", "create-sig", 0).await;
+        start_held_session(&flow, &origin_cli, &project, "full-access", "create-sig", 0).await;
     let cli = link_cli(flow.daemon.sandbox().root());
 
     let mut active = origin_cli
@@ -400,18 +378,18 @@ async fn detached_remote_job_delivers_result_to_session_across_origin_restart() 
     let (_tools, mut flow) = bridged_flow(
         &runner,
         &runner_env,
-        &["agents/operator.jsonl", "flow/turn.jsonl"],
+        &["jobs/held-full.jsonl", "jobs/turn-full.jsonl"],
         &[(
             "MINICODE_TEST_PAUSE",
             &format!("{},jobs.origin.before_deliver", HELD_TURNS[0]),
         )],
     );
-    let origin_cli = flow.daemon.connect().await;
+    let origin_cli = flow.daemon.connect_desktop(None).await;
     until_connected(&origin_cli).await;
     let project = flow.open_project(&origin_cli).await;
     allow_project(&origin_cli, &project.id, &runner_env).await;
     let (session_id, env) =
-        start_held_session(&flow, &origin_cli, &project, "fullAccess", "create-det", 0).await;
+        start_held_session(&flow, &origin_cli, &project, "full-access", "create-det", 0).await;
     let cli = link_cli(flow.daemon.sandbox().root());
 
     let submit_out = agent_cli_cmd(&flow, &env, &cli)
@@ -437,12 +415,12 @@ async fn detached_remote_job_delivers_result_to_session_across_origin_restart() 
 
     reached(&flow, "jobs.origin.before_deliver");
     drop(origin_cli);
-    flow.daemon.stop();
+    flow.daemon.kill9();
     release(&flow, HELD_TURNS[0]);
     release(&flow, "jobs.origin.before_deliver");
     flow.daemon.restart();
 
-    let origin_cli = flow.daemon.connect().await;
+    let origin_cli = flow.daemon.connect_desktop(None).await;
     until_connected(&origin_cli).await;
 
     let mut follower = Follower::new(&origin_cli, &session_id).await;
@@ -473,7 +451,7 @@ async fn lost_start_answer_and_ack_refusal_run_once_and_return_exit_code() {
     let (_tools, flow) = bridged_flow(
         &runner,
         &runner_env,
-        &["agents/operator.jsonl", "flow/turn.jsonl"],
+        &["jobs/held-full.jsonl", "jobs/turn-full.jsonl"],
         &[
             ("MINICODE_TEST_PAUSE", HELD_TURNS[0]),
             (
@@ -482,25 +460,28 @@ async fn lost_start_answer_and_ack_refusal_run_once_and_return_exit_code() {
             ),
         ],
     );
-    let origin_cli = flow.daemon.connect().await;
+    let origin_cli = flow.daemon.connect_desktop(None).await;
     until_connected(&origin_cli).await;
     let project = flow.open_project(&origin_cli).await;
     allow_project(&origin_cli, &project.id, &runner_env).await;
     let (_session_id, env) =
-        start_held_session(&flow, &origin_cli, &project, "fullAccess", "create-ack", 0).await;
+        start_held_session(&flow, &origin_cli, &project, "full-access", "create-ack", 0).await;
 
     let marker = runner.sandbox().root().join("lost-start.marker");
     let cli = link_cli(flow.daemon.sandbox().root());
     let out = agent_cli_cmd(&flow, &env, &cli)
+        .env("TEST_MARKER", marker.display().to_string())
         .args([
             "jobs",
             "run",
             "--on",
             "box",
+            "--env",
+            "TEST_MARKER",
             "--",
             "/bin/sh",
             "-c",
-            &format!("echo run >> {}; echo ack-ok; exit 4", marker.display()),
+            "echo run >> \"$TEST_MARKER\"; echo ack-ok; exit 4",
         ])
         .output()
         .unwrap();
@@ -529,47 +510,32 @@ async fn link_cut_after_command_ended_before_result_read_preserves_exit_code_and
     let (_tools, flow) = bridged_flow(
         &runner,
         &runner_env,
-        &["agents/operator.jsonl", "flow/turn.jsonl"],
+        &["jobs/held-full.jsonl", "jobs/turn-full.jsonl"],
         &[(
             "MINICODE_TEST_PAUSE",
             &format!("{},jobs.origin.before_result_read", HELD_TURNS[0]),
         )],
     );
-    let origin_cli = flow.daemon.connect().await;
+    let origin_cli = flow.daemon.connect_desktop(None).await;
     until_connected(&origin_cli).await;
     let project = flow.open_project(&origin_cli).await;
     allow_project(&origin_cli, &project.id, &runner_env).await;
     let (_session_id, env) =
-        start_held_session(&flow, &origin_cli, &project, "fullAccess", "create-res", 0).await;
+        start_held_session(&flow, &origin_cli, &project, "full-access", "create-res", 0).await;
 
     let cli = link_cli(flow.daemon.sandbox().root());
-    let run_cli = cli.clone();
-    let run_env = env.clone();
-    let run_dir = flow.project_dir.clone();
-    let run_home = flow.daemon.sandbox().home().to_path_buf();
-    let run_root = flow.daemon.sandbox().root().to_path_buf();
-    let handle = tokio::task::spawn_blocking(move || {
-        Command::new(&run_cli)
-            .current_dir(&run_dir)
-            .env("HOME", &run_home)
-            .env("MINICODE_CLI_ENDPOINT", &run_env["MINICODE_CLI_ENDPOINT"])
-            .env("MINICODE_CLI_TOKEN", &run_env["MINICODE_CLI_TOKEN"])
-            .env("MINICODE_TEST", "1")
-            .env("MINICODE_TEST_ROOT", &run_root)
-            .env("MINICODE_NAMESPACE", "dev")
-            .args([
-                "jobs",
-                "run",
-                "--on",
-                "box",
-                "--",
-                "/bin/sh",
-                "-c",
-                "echo first-line && echo final-line && exit 5",
-            ])
-            .output()
-            .unwrap()
-    });
+    let mut cmd = agent_cli_cmd(&flow, &env, &cli);
+    cmd.args([
+        "jobs",
+        "run",
+        "--on",
+        "box",
+        "--",
+        "/bin/sh",
+        "-c",
+        "echo first-line && echo final-line && exit 5",
+    ]);
+    let handle = tokio::task::spawn_blocking(move || cmd.output().unwrap());
 
     reached(&flow, "jobs.origin.before_result_read");
     origin_cli
@@ -604,10 +570,10 @@ async fn agent_term_while_waiting_in_local_queue_withdraws_without_running() {
     let (_tools, flow) = bridged_flow(
         &runner,
         &runner_env,
-        &["agents/operator.jsonl", "flow/turn.jsonl"],
+        &["jobs/held-full.jsonl", "jobs/turn-full.jsonl"],
         &[("MINICODE_TEST_PAUSE", HELD_TURNS[0])],
     );
-    let origin_cli = flow.daemon.connect().await;
+    let origin_cli = flow.daemon.connect_desktop(None).await;
     origin_cli
         .call::<SettingsSet>(SettingsSetParams {
             key: SettingKey::JobsSlots,
@@ -620,7 +586,7 @@ async fn agent_term_while_waiting_in_local_queue_withdraws_without_running() {
         &flow,
         &origin_cli,
         &project,
-        "fullAccess",
+        "full-access",
         "create-qterm",
         0,
     )
@@ -687,49 +653,41 @@ async fn missing_collected_file_still_returns_exit_code_and_names_missing_file()
     let (_tools, flow) = bridged_flow(
         &runner,
         &runner_env,
-        &["agents/operator.jsonl", "flow/turn.jsonl"],
+        &["jobs/held-full.jsonl", "jobs/turn-full.jsonl"],
         &[(
             "MINICODE_TEST_PAUSE",
             &format!("{},jobs.origin.before_result_read", HELD_TURNS[0]),
         )],
     );
-    let origin_cli = flow.daemon.connect().await;
+    let origin_cli = flow.daemon.connect_desktop(None).await;
     until_connected(&origin_cli).await;
     let project = flow.open_project(&origin_cli).await;
     allow_project(&origin_cli, &project.id, &runner_env).await;
-    let (_session_id, env) =
-        start_held_session(&flow, &origin_cli, &project, "fullAccess", "create-miss", 0).await;
+    let (_session_id, env) = start_held_session(
+        &flow,
+        &origin_cli,
+        &project,
+        "full-access",
+        "create-miss",
+        0,
+    )
+    .await;
 
     let cli = link_cli(flow.daemon.sandbox().root());
-    let run_cli = cli.clone();
-    let run_env = env.clone();
-    let run_dir = flow.project_dir.clone();
-    let run_home = flow.daemon.sandbox().home().to_path_buf();
-    let run_root = flow.daemon.sandbox().root().to_path_buf();
-    let handle = tokio::task::spawn_blocking(move || {
-        Command::new(&run_cli)
-            .current_dir(&run_dir)
-            .env("HOME", &run_home)
-            .env("MINICODE_CLI_ENDPOINT", &run_env["MINICODE_CLI_ENDPOINT"])
-            .env("MINICODE_CLI_TOKEN", &run_env["MINICODE_CLI_TOKEN"])
-            .env("MINICODE_TEST", "1")
-            .env("MINICODE_TEST_ROOT", &run_root)
-            .env("MINICODE_NAMESPACE", "dev")
-            .args([
-                "jobs",
-                "run",
-                "--on",
-                "box",
-                "--collect",
-                "out/*.txt",
-                "--",
-                "/bin/sh",
-                "-c",
-                "mkdir -p out && echo ok > out/good.txt && echo gone > out/bad.txt && exit 6",
-            ])
-            .output()
-            .unwrap()
-    });
+    let mut cmd = agent_cli_cmd(&flow, &env, &cli);
+    cmd.args([
+        "jobs",
+        "run",
+        "--on",
+        "box",
+        "--collect",
+        "out/*.txt",
+        "--",
+        "/bin/sh",
+        "-c",
+        "mkdir -p out && echo ok > out/good.txt && echo gone > out/bad.txt && exit 6",
+    ]);
+    let handle = tokio::task::spawn_blocking(move || cmd.output().unwrap());
 
     reached(&flow, "jobs.origin.before_result_read");
     let files_root = runner.data_dir().join("jobs").join("files");
@@ -767,15 +725,15 @@ async fn local_disk_error_caps_file_warnings_and_stores_them_with_row() {
     let (_tools, flow) = bridged_flow(
         &runner,
         &runner_env,
-        &["agents/operator.jsonl", "flow/turn.jsonl"],
+        &["jobs/held-full.jsonl", "jobs/turn-full.jsonl"],
         &[("MINICODE_TEST_PAUSE", HELD_TURNS[0])],
     );
-    let origin_cli = flow.daemon.connect().await;
+    let origin_cli = flow.daemon.connect_desktop(None).await;
     until_connected(&origin_cli).await;
     let project = flow.open_project(&origin_cli).await;
     allow_project(&origin_cli, &project.id, &runner_env).await;
     let (_session_id, env) =
-        start_held_session(&flow, &origin_cli, &project, "fullAccess", "create-cap", 0).await;
+        start_held_session(&flow, &origin_cli, &project, "full-access", "create-cap", 0).await;
 
     let jobs_root = flow.daemon.data_dir().join("jobs");
     fs::create_dir_all(&jobs_root).unwrap();
