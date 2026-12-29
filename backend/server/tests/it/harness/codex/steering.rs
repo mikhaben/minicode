@@ -81,7 +81,7 @@ async fn stop_after_steer_reply_without_recording_keeps_uncertainty_across_resta
             .iter()
             .find(|q| q.text == "Count twice")
             .unwrap();
-        assert_eq!(s.session.uncertain_queue_ids, [queued.id.clone()]);
+        assert_eq!(s.session.uncertain_queue_ids, [queued.id.as_str()]);
     };
     check(follower.until("stopped", idle).await);
     drop(follower);
