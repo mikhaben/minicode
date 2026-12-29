@@ -49,6 +49,8 @@ const GLOW_SETTLE = { duration: GLOW_MS - motion.fade, easing: ease };
 /** At its brightest the halo is the mockup's one colored glow, the FAB's (`.fab`, app.css:168): an 18 pt blur of its color at 35 %. */
 const HALO_BLUR = 18;
 const HALO_ALPHA = 0.35;
+const SEND_HIT_SLOP = { top: 8, right: 10, bottom: 10, left: 8 };
+const SEND_HIT_SLOP_BESIDE_STOP = { top: 8, right: 10, bottom: 10, left: 2 };
 
 /**
  * Inserts a word into draft `key` at the field's cursor, with a space before it when it would
@@ -106,6 +108,7 @@ export function ComposerField({ text, attached, placeholder, editable, mode, sen
     setShown(operator);
     setRing(operatorToggled ? { on: operator, id: (ring?.id ?? 0) + 1 } : undefined);
   }
+  const sendHitSlop = extraStop ? SEND_HIT_SLOP_BESIDE_STOP : SEND_HIT_SLOP;
   return <View testID="composer-field" onAccessibilityEscape={mode === 'undo' ? onSend : undefined} style={[styles.field, operator && styles.operator, ...(edit ? [styles.edit] : []), ...(answer ? [styles.answer] : [])]}>
     {ring && <OperatorRing key={ring.id} on={ring.on} />}
     {/* A trailing zero-width space makes a final newline count as a line, as it does in the input. */}
@@ -129,10 +132,10 @@ export function ComposerField({ text, attached, placeholder, editable, mode, sen
       style={({ pressed }) => [styles.send, styles.stopAction, pressed && styles.pressed]}>
       <View style={styles.stop} />
     </Pressable>}
-    {edit && mode !== 'undo' ? <Pressable accessibilityRole="button" accessibilityLabel={edit.label} accessibilityState={{ disabled: sendDisabled }} disabled={sendDisabled} onPress={onSend}
+    {edit && mode !== 'undo' ? <Pressable accessibilityRole="button" accessibilityLabel={edit.label} accessibilityState={{ disabled: sendDisabled }} disabled={sendDisabled} hitSlop={sendHitSlop} onPress={onSend}
       style={({ pressed }) => [styles.send, !sendDisabled && (edit.danger ? styles.sendDanger : styles.sendOn), pressed && styles.pressed]}>
       <Icon name={edit.icon} size={19} color={sendDisabled ? theme.textFaint : edit.danger ? theme.failed : theme.onAccent} strokeWidth={2} />
-    </Pressable> : <Pressable accessibilityRole="button" accessibilityLabel={answer ? 'Continue' : mode === 'undo' ? 'Undo send' : mode === 'stop' ? 'Stop' : 'Send'} accessibilityState={{ disabled: sendDisabled }} disabled={sendDisabled} onPress={onSend}
+    </Pressable> : <Pressable accessibilityRole="button" accessibilityLabel={answer ? 'Continue' : mode === 'undo' ? 'Undo send' : mode === 'stop' ? 'Stop' : 'Send'} accessibilityState={{ disabled: sendDisabled }} disabled={sendDisabled} hitSlop={mode === 'stop' ? undefined : sendHitSlop} onPress={onSend}
       style={({ pressed }) => [styles.send, mode !== 'idle' && styles.sendOn, pressed && styles.pressed]}>
       {mode === 'undo' && deadlineAt !== undefined && <UndoBorder deadlineAt={deadlineAt} />}
       {mode === 'stop' ? <View style={[styles.stop, styles.stopOn]} /> : <Icon name={mode === 'undo' ? 'undo' : 'send'} size={19} color={mode === 'send' || mode === 'undo' ? theme.onAccent : theme.textFaint} strokeWidth={2} />}

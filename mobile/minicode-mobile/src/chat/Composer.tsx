@@ -372,15 +372,17 @@ export function Composer({ editing, listed = false, onEditDone, onAccepted, shee
   function submit() {
     if (holding && mode === 'undo') { undo(holding); return; }
     if (inFlight) return;
-    if (mode === 'stop') {
+    const submitted = client.getSnapshot().drafts.get(key) ?? emptyDraft;
+    const draftRevision = submitted.revision;
+    const samePending = sent?.kind === 'pending' && (locked || travels || sent.command.method === 'sessions.steer') && sent.draft?.revision === draftRevision;
+    const submittedText = samePending ? '' : submitted.text.trim();
+    const attachments = samePending ? [] : readyAttachments(submitted.attachments);
+    const hasFreshDraft = !samePending && submitted.attachments.length === attachments.length && (!!submittedText || attachments.length > 0 || !!submitted.noteCard);
+    if (mode === 'stop' && !hasFreshDraft) {
       stop();
       return;
     }
-    if (mode !== 'send' || modelFailure) return;
-    const submitted = client.getSnapshot().drafts.get(key) ?? emptyDraft;
-    const draftRevision = submitted.revision;
-    const submittedText = submitted.text.trim();
-    const attachments = readyAttachments(submitted.attachments);
+    if ((mode !== 'send' && !(hasFreshDraft && sendAvailable && !busyOperation && !uploads.pending)) || modelFailure) return;
     if (submitted.attachments.length !== attachments.length || (!submittedText && !attachments.length && !submitted.noteCard)) return;
     const compact = isCompactCommand(submitted.text);
     // `/compact` alone compacts, as the desktop's composer does; the daemon marks only that a compaction.

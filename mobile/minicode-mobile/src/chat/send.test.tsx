@@ -394,6 +394,31 @@ describe('undo send', () => {
     expect(field()).toHaveDisplayValue(complete);
   });
 
+  test('typing into an empty running composer right before tapping the action sends instead of stopping and never double-submits', async () => {
+    const world = await openChat();
+    await send('First');
+    await flush(world, 2600);
+    const original = world.source.call;
+    let release = () => {};
+    world.source.call = ((method, params, options) => method !== 'sessions.steer' ? original(method, params, options)
+      : new Promise((resolve, reject) => { release = () => { void original(method, params, options).then(resolve, reject); }; })) as typeof original;
+    const focusedField = field();
+    const stopButton = screen.getByRole('button', { name: 'Stop' });
+    await act(async () => {
+      focusedField.props.onChangeText('Steer immediately');
+      await fireEvent.press(stopButton);
+      await fireEvent.press(stopButton);
+    });
+    expect(world.called('sessions.cancel')).toEqual([]);
+    expect(world.called('sessions.steer').map(call => call.params)).toEqual([
+      expect.objectContaining({ text: 'Steer immediately' }),
+    ]);
+    await act(async () => { release(); });
+    await flush(world);
+    expect(world.called('sessions.cancel')).toEqual([]);
+    expect(world.called('sessions.steer')).toHaveLength(1);
+  });
+
   // Defect: Undo leaves the held message to be sent, or gives back wire-trimmed rather than raw input.
   test('Undo takes the held message back and returns its raw text, and nothing is sent later', async () => {
     const world = await openChat();

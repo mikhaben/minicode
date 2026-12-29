@@ -159,3 +159,16 @@ test('the Undo send ring starts at twelve o\'clock and runs clockwise once round
   expect(sweep.every((step) => step >= 0)).toBe(true);
   expect(sweep.reduce((sum, step) => sum + step, 0)).toBeCloseTo(2 * Math.PI);
 });
+
+test('Send expands its touch target without overlapping Stop, while Stop stays compact', async () => {
+  const view = await render(<ComposerField text="Hello" attached={false} placeholder="Ask" editable mode="send" sendDisabled={false} attachDisabled={false}
+    onChangeText={() => {}} onSelectionChange={() => {}} onAttach={() => {}} onSend={() => {}} />);
+  expect(screen.getByRole('button', { name: 'Send' }).props.hitSlop).toEqual({ top: 8, right: 10, bottom: 10, left: 8 });
+  await view.rerender(<ComposerField text="Hello" attached={false} placeholder="Ask" editable mode="send" sendDisabled={false} attachDisabled={false}
+    onStop={() => {}} onChangeText={() => {}} onSelectionChange={() => {}} onAttach={() => {}} onSend={() => {}} />);
+  expect(screen.getByRole('button', { name: 'Send' }).props.hitSlop).toEqual({ top: 8, right: 10, bottom: 10, left: 2 });
+  expect(screen.getByRole('button', { name: 'Stop' }).props.hitSlop).toBeUndefined();
+  await view.rerender(<ComposerField text="" attached={false} placeholder="Ask" editable mode="stop" sendDisabled={false} attachDisabled={false}
+    onChangeText={() => {}} onSelectionChange={() => {}} onAttach={() => {}} onSend={() => {}} />);
+  expect(screen.getByRole('button', { name: 'Stop' }).props.hitSlop).toBeUndefined();
+});
