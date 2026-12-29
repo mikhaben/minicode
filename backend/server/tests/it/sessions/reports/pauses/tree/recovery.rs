@@ -1,4 +1,93 @@
 use super::*;
+
+#[tokio::test]
+async fn pause_release_by_steer_before_cancel_retains_the_child_drain() {
+    let done = Gate::default();
+    let cancel = Gate::default();
+    let harness = ScriptedHarness::new(vec![])
+        .then(vec![
+            submit(),
+            ScriptStep::Steer(Admission::Accepted),
+            ScriptStep::Wait(done.clone()),
+            completed(),
+        ])
+        .then(vec![
+            submit(),
+            ScriptStep::Interrupt,
+            ScriptStep::Wait(cancel.clone()),
+            ScriptStep::Emit(HarnessSignal::TurnSettled {
+                outcome: TurnOutcome::Cancelled,
+            }),
+            submit(),
+            completed(),
+        ]);
+    let engine = wired(harness).await;
+    let parent = engine.create("parent").await;
+    let child = attached(&engine, &parent, 1, "child").await;
+    let grant = start(&engine, &parent, 1).await;
+    delegate(&engine, &parent, &child, "first", "First").await;
+    engine
+        .calls_until("child running", |calls| submits(calls).len() == 2)
+        .await;
+    let second = AgentMessage {
+        version: 1,
+        kind: AgentMessageKind::Task,
+        from: parent.clone(),
+        to: child.clone(),
+        request_id: Some("second".into()),
+        delivery_id: Some("second".into()),
+        queue_after_turn: true,
+        policy: Some(minicode_protocol::sessions::DeliveryPolicy::Wake),
+        body: "Second".into(),
+        ..Default::default()
+    };
+    scale::batches::record_report(&engine.fixture, &second, "pending").await;
+    engine.module.api().reports_ready().await;
+    engine
+        .until(&child, "assignment queued", |v| {
+            !v.session.queued_messages.is_empty()
+        })
+        .await;
+    let held_tree = engine
+        .module
+        .api()
+        .pause_tree(grant, |_, _| Ok(()))
+        .await
+        .unwrap();
+    assert_eq!(held_tree["stopping"], json!([child]));
+    engine
+        .command(
+            "sessions.steer",
+            "release",
+            json!({"sessionId":parent,"text":"Resume"}),
+        )
+        .await
+        .unwrap();
+    assert!(held(&engine).await.is_empty());
+    assert!(engine.fixture.find(&child).await.unwrap().session.busy);
+    cancel.release();
+    engine
+        .until(&child, "first settlement", |v| !v.session.busy)
+        .await;
+    barrier(&engine).await;
+    let after = engine.fixture.find(&child).await.unwrap();
+    assert!(
+        after.session.queued_messages.is_empty(),
+        "released assignment stranded after cancellation"
+    );
+    let calls = engine
+        .calls_until("second submitted", |calls| submits(calls).len() >= 3)
+        .await;
+    assert_eq!(
+        submits(&calls)
+            .iter()
+            .filter(|input| input.text.contains("Second"))
+            .count(),
+        1
+    );
+    done.release();
+    engine.stop().await;
+}
 use minicode_harness::api::InputWrite;
 
 #[tokio::test]

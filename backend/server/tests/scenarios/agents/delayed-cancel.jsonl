@@ -5,7 +5,6 @@
 {"emit": {"type": "system", "subtype": "session_state_changed", "state": "running", "session_id": "22222222-2222-4222-8222-222222222222"}}
 {"emit": {"type": "stream_event", "event": {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": "Working"}}}}
 {"expect_stdin": {"type": "control_request", "request": {"subtype": "interrupt"}}}
-{"pause":"agents.finish_stop"}
 {"emit": {"type": "result", "subtype": "error_during_execution", "is_error": true, "terminal_reason": "aborted_streaming", "session_id": "22222222-2222-4222-8222-222222222222"}}
 {"emit": {"type": "system", "subtype": "session_state_changed", "state": "idle", "session_id": "22222222-2222-4222-8222-222222222222"}}
 {"expect_stdin":{"type":"user"}}

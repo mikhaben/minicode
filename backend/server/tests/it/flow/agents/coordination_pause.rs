@@ -13,7 +13,7 @@ async fn pause_stop_tree_returns_blockers_before_the_worker_finishes_stopping() 
     .await;
     let stop = json!({"sessionId":id,"agents":true});
     let result = cli_ok(&flow, &captain, "sessions.stop", stop.clone(), Some("stop")).await;
-    reached(&flow, "agents.finish_stop");
+    reached(&flow, "sessions.before_interrupt");
     assert_eq!(
         result["blocked"],
         json!([{"sessionId":waiting["sessionId"],"deliveryId":waiting["deliveryId"],"prerequisite":id}])
@@ -22,7 +22,7 @@ async fn pause_stop_tree_returns_blockers_before_the_worker_finishes_stopping() 
         cli_ok(&flow, &captain, "sessions.stop", stop, Some("stop")).await,
         result
     );
-    release(&flow, "agents.finish_stop");
+    release(&flow, "sessions.before_interrupt");
     release(&flow, "agents.parent_turn");
 }
 
@@ -32,7 +32,7 @@ async fn running_child() -> (Flow, String, BTreeMap<String, String>, String) {
             .with_catalog("claude/22-catalog.jsonl"),
         &[(
             "MINICODE_TEST_PAUSE",
-            "agents.parent_turn,agents.finish_stop",
+            "agents.parent_turn,sessions.before_interrupt",
         )],
     );
     let client = flow.daemon.connect().await;
@@ -84,14 +84,18 @@ async fn pause_release_before_cancellation_drains_the_next_assignment_once() {
         .await;
     let held = cli_ok(&flow, &captain, "sessions.pause", json!({}), Some("hold")).await;
     assert_eq!(held["stopping"], json!([id]));
-    reached(&flow, "agents.finish_stop");
+    reached(&flow, "sessions.before_interrupt");
     release(&flow, "agents.parent_turn");
     Follower::new(&client, &parent)
         .await
         .until("caller done", idle)
         .await;
     send(&client, "resume", &parent, "Resume").await.unwrap();
-    release(&flow, "agents.finish_stop");
+    assert!(
+        snapshot(&client, &id).await.session.busy,
+        "worker settled before release"
+    );
+    release(&flow, "sessions.before_interrupt");
     let ended = child
         .until("worker settled", |v| {
             idle(v) && v.session.queued_messages.is_empty()
