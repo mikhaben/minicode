@@ -4,7 +4,7 @@ import { stickyNoteId } from './stickyDelivery';
 import type { AgentTurnView, Turn, UserMessageBlock, UserTurnView } from './turns';
 
 export type PendingAgentStatus = 'uncertain' | 'paused' | 'queued' | 'awaiting';
-export type AgentQueueControl = { id: string; uncertain: boolean };
+export type AgentQueueControl = { id: string; uncertain: boolean; count?: number };
 type AgentPacket = {
   message: AgentMessage;
   pending: boolean;
@@ -161,7 +161,7 @@ export function agentMessageTurns(turns: readonly Turn[], value: HostSession) {
     const reports = visible.filter(message => !isConversation(message));
     const packets = visible.filter(isConversation);
     const status: PendingAgentStatus = uncertain ? 'uncertain' : paused && !steer ? 'paused' : !steer ? 'queued' : 'awaiting';
-    const discard = !value.archived && (uncertain || (!running && paused)) ? { id: entry.id, uncertain } : undefined;
+    const discard = !value.archived && (uncertain || (!running && paused)) ? { id: entry.id, uncertain, count: entry.agentMessages?.length ?? 0 } : undefined;
     for (const [at, message] of packets.entries()) {
       addPending(message, `queue:${entry.id}:${at}`, status, at === 0 && !reports.length ? entry : undefined, at === packets.length - 1 ? discard : undefined);
     }
