@@ -86,6 +86,7 @@ fn ctx(id: &str) -> CommandContext {
         sending_id: None,
         follow_up: None,
         pause_queue: false,
+        stop_request: None,
     }
 }
 

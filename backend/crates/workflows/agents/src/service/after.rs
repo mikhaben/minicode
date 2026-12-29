@@ -268,41 +268,36 @@ impl AgentService {
             SessionId(self.target(grant, input).await?.session.id)
         };
         let coordinated = grant.app == AppId::MINICODE && grant.mode == AgentMode::Orchestrate;
-        let mut waiting = None;
-        if coordinated {
+        let stop_request = coordinated.then(|| request.to_owned());
+        let waiting = if coordinated && !archive {
             self.guard(grant)?;
-            let (owner, target, request) =
-                (grant.session_id.clone(), id.0.clone(), request.to_owned());
-            let (ready, delivery) = self
-                .sessions
+            let target = id.0.clone();
+            self.sessions
                 .store()
-                .write(move |tx| {
-                    let store = AgentStore::new(tx);
-                    Ok((
-                        store.begin_stop(&owner, &target, &request)?,
-                        store.waiting(&target)?.map(|task| task.delivery),
-                    ))
+                .read(move |conn| {
+                    Ok(AgentStore::new(conn)
+                        .waiting(&target)?
+                        .map(|task| task.delivery))
                 })
-                .await?;
-            if !ready {
-                return Err(AgentFailure::new(
-                    AgentErrorCode::Busy,
-                    "A stop or archive is already resolving this prerequisite",
-                ));
-            }
-            if !archive {
-                waiting = delivery;
-            }
-        }
+                .await?
+        } else {
+            None
+        };
         let result = async {
+            const BEFORE_STOP: &str = "agents.stop_before_shutdown";
+            if waiting.is_some() && minicode_kernel::testing::pause_armed(BEFORE_STOP) {
+                let _ =
+                    tokio::task::spawn_blocking(|| minicode_kernel::testing::pause(BEFORE_STOP))
+                        .await;
+            }
             let mut result = if archive {
-                self.archive(grant, input, true).await?
+                self.archive(grant, input, true, stop_request).await?
             } else {
                 let stopped = if input.get("agents") == Some(&Value::Bool(true)) {
-                    self.stop_all(grant, &id).await?
+                    self.stop_all(grant, &id, stop_request).await?
                 } else {
                     self.sessions
-                        .stop_session_as(&id, grant.clone())
+                        .stop_for_request(&id, grant.clone(), stop_request)
                         .await
                         .map_err(from_backend)?
                 };
@@ -320,10 +315,8 @@ impl AgentService {
                     .write(move |tx| {
                         let mut store = AgentStore::new(tx);
                         if let Some(expected) = waiting
-                            && store
-                                .waiting(&id.0)?
-                                .is_some_and(|task| task.delivery == expected)
-                            && let Some(delivery) = store.drop_waiting(&owner, &id.0)?
+                            && let Some(delivery) =
+                                store.drop_waiting(&owner, &id.0, &expected, &request)?
                         {
                             if let Some(object) = result.as_object_mut() {
                                 object.remove("alreadyStopped");

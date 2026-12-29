@@ -337,6 +337,14 @@ pub struct Deletion {
 }
 
 pub trait AgentLedger: Send + Sync {
+    fn stopped(
+        &self,
+        tx: &Transaction<'_>,
+        previous: &HostSession,
+        next: &HostSession,
+        request: &str,
+    ) -> Result<(), rusqlite::Error>;
+
     fn saved(
         &self,
         tx: &Transaction<'_>,

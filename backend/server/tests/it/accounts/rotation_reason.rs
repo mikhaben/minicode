@@ -50,7 +50,17 @@ async fn logins(client: &TestClient) -> (AccountView, AccountView) {
 }
 
 fn readings(flow: &Flow, current: &AccountView, place: f64, other: &AccountView, used: f64) {
-    let now = minicode_kernel::now_ms();
+    readings_at(flow, current, place, other, used, minicode_kernel::now_ms());
+}
+
+fn readings_at(
+    flow: &Flow,
+    current: &AccountView,
+    place: f64,
+    other: &AccountView,
+    used: f64,
+    now: i64,
+) {
     let db = store(&flow.daemon);
     for (source, result) in [
         (
@@ -354,10 +364,14 @@ async fn a_refused_pause_survives_a_restart(armed: bool) {
     let (mut flow, client, _, _) =
         codex_places_daemon(&provider, &[LIMITED_TILL_2100, RESUMED], None).await;
     let (current, other) = logins(&client).await;
-    readings(&flow, &current, 50.0, &other, 60.0);
+    let observed_at = minicode_kernel::now_ms();
+    let restore_readings =
+        |flow: &Flow| readings_at(flow, &current, 50.0, &other, 60.0, observed_at);
+    restore_readings(&flow);
     include(&client, &other.id, false).await;
     rotation(&client, true).await;
     let session = create_session(&flow, &client).await;
+    let before_refusal = minicode_kernel::now_ms();
     let mut follower = refused(&client, &session).await;
     says(&mut follower, Some(NONE_SELECTED)).await;
     if armed {
@@ -371,8 +385,20 @@ async fn a_refused_pause_survives_a_restart(armed: bool) {
     flow.daemon.stop();
     flow.daemon.restart();
     let client = flow.daemon.connect().await;
-    readings(&flow, &current, 50.0, &other, 60.0);
+    restore_readings(&flow);
+    let restored_at: i64 = store(&flow.daemon)
+        .query_row(
+            "SELECT fetched_at FROM account_usage WHERE source='place:codex:default'",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert!(
+        restored_at <= before_refusal,
+        "fresh same-account capacity after refusal would clear the unarmed limit"
+    );
     let mut follower = Follower::new(&client, &session).await;
+    assert!(follower.value.session.usage_limit.is_some());
     include(&client, &other.id, true).await;
     continued(&mut follower).await;
     assert_eq!(bound(&client).await, Some(other.id.clone()));

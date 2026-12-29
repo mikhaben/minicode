@@ -205,13 +205,22 @@ impl SessionsApi {
         self.core.stop_session_as(id, grant).await
     }
 
+    pub async fn stop_for_request(
+        &self,
+        id: &SessionId,
+        grant: TurnGrant,
+        request: Option<String>,
+    ) -> Result<bool, BackendError> {
+        self.core.stop_as(id, Some(grant), None, request).await
+    }
+
     pub async fn stop_child_turn(
         &self,
         id: &SessionId,
         grant: TurnGrant,
         run: String,
     ) -> Result<bool, BackendError> {
-        self.core.stop_as(id, Some(grant), Some(run)).await
+        self.core.stop_as(id, Some(grant), Some(run), None).await
     }
 
     pub async fn update_session_as(
@@ -246,6 +255,18 @@ impl SessionsApi {
         grant: TurnGrant,
     ) -> Result<(SessionUpdateResult, u32), BackendError> {
         self.core.archive_session_as(id, archived, grant).await
+    }
+
+    pub async fn archive_for_request(
+        &self,
+        id: &SessionId,
+        archived: bool,
+        grant: TurnGrant,
+        request: Option<String>,
+    ) -> Result<(SessionUpdateResult, u32), BackendError> {
+        self.core
+            .archive_for_request(id, archived, grant, request)
+            .await
     }
 
     pub async fn show_visual(

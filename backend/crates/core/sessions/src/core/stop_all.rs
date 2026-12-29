@@ -21,17 +21,12 @@ use minicode_transcript::turns::last_turn_block;
 #[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct StopHold {
-    root: String,
-    paused: bool,
+    pub(super) root: String,
+    pub(super) paused: bool,
     #[serde(default)]
-    users: bool,
+    pub(super) users: bool,
     #[serde(default, skip_serializing_if = "std::collections::BTreeSet::is_empty")]
     pub(super) pauses: std::collections::BTreeSet<String>,
-}
-
-pub(super) enum UserAct {
-    Turn,
-    Stop,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -156,6 +151,7 @@ impl SessionCore {
                 client: ctx.client.clone(),
                 user_origin: ctx.user_origin,
                 grant: ctx.grant.clone(),
+                stop_request: ctx.stop_request.clone(),
                 ..CommandContext::system(member_command_id(&ctx.command_id, &member), ctx.owner)
             };
             let cancel = ParsedCommand::Cancel(cancel);
@@ -322,43 +318,6 @@ impl SessionCore {
         }
     }
 
-    pub(super) async fn user_acted(&mut self, session_id: &str, act: UserAct) {
-        let changed: Vec<String> = match act {
-            UserAct::Stop => {
-                let Some(hold) = self.held_reports.get_mut(session_id) else {
-                    return;
-                };
-                hold.paused = false;
-                vec![session_id.to_owned()]
-            }
-            UserAct::Turn => {
-                let ended: Vec<String> = self
-                    .held_reports
-                    .iter()
-                    .filter(|(_, hold)| hold.root == session_id)
-                    .map(|(id, _)| id.clone())
-                    .collect();
-                for id in &ended {
-                    if let Some(hold) = self.held_reports.get_mut(id) {
-                        if hold.paused {
-                            self.released_stops.push(id.clone());
-                        }
-                        if hold.pauses.is_empty() {
-                            self.held_reports.remove(id);
-                        } else {
-                            hold.root.clear();
-                            hold.paused = false;
-                            hold.users = false;
-                        }
-                    }
-                    self.reports_dirty = true;
-                }
-                ended
-            }
-        };
-        self.save_holds(changed).await;
-    }
-
     pub(super) fn release_stopped_reports(&mut self, next: &HostSession) {
         let session_id = next.session.id.as_str();
         let released = users_turn(&next.session)
@@ -477,10 +436,6 @@ pub(crate) fn read_hold(conn: &Connection, id: &str) -> Result<Option<StopHold>,
 }
 
 impl StopHold {
-    pub(super) fn only_pause(&self) -> bool {
-        self.root.is_empty()
-    }
-
     pub(super) fn write(&self, tx: &Transaction<'_>, id: &str) -> Result<(), SessionError> {
         let json = serde_json::to_string(self).map_err(|source| SessionError::Encode {
             what: "tree pause".into(),

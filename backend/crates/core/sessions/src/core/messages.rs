@@ -385,6 +385,14 @@ impl SessionCore {
             self.history_used(&session_id);
             self.end_stale_grant(&session_id);
             self.answer_stops(&session_id);
+            if self
+                .state
+                .sessions
+                .get(&session_id)
+                .is_some_and(|s| s.drain_after_pause)
+            {
+                boxed(|| self.resume_released_queue(&session_id)).await;
+            }
             self.track_usage_limit(&session_id);
             if let Err(error) = self.track_idle_compaction(&session_id).await {
                 tracing::debug!(

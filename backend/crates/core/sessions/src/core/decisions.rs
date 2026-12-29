@@ -463,7 +463,6 @@ impl SessionCore {
                 let run_id = self.running_mut(session_id).map(|run| {
                     run.cancelled = true;
                     run.forced = false;
-                    run.drain_after_pause = false;
                     run.id.clone()
                 });
                 let held = run_id.as_deref().is_some_and(|run_id| {

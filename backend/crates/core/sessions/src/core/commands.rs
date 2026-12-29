@@ -150,6 +150,13 @@ impl SessionCore {
             );
         }
         let session_id = outcome.receipt.session_id.clone();
+        let individual_stop = ctx.user_origin
+            && !self.stopping_all
+            && ctx.owner == AppId::MINICODE
+            && matches!(command, ParsedCommand::Cancel(_));
+        if individual_stop && self.running(&session_id).is_some_and(|run| run.cancelled) {
+            queue::pause(&mut outcome.next.session);
+        }
         if let Some((_, harness)) = self.open_process(&session_id) {
             for effect in &outcome.effects {
                 if let Effect::Respond {
@@ -218,7 +225,7 @@ impl SessionCore {
         if let Committed::Replayed(receipt) = committed? {
             return Ok(receipt);
         }
-        let released = self.apply_pause_releases(releases);
+        let (released, timers) = self.apply_pause_releases(releases);
         if idle_compaction::command_is_maintenance(&ctx.command_id.0) {
             self.idle_attempted(&session_id);
         }
@@ -228,17 +235,14 @@ impl SessionCore {
         if matches!(command, ParsedCommand::Cancel(_)) {
             self.end_wake(&session_id);
         }
-        if ctx.user_origin && !self.stopping_all {
-            if outcome
+        if ctx.user_origin
+            && !self.stopping_all
+            && outcome
                 .effects
                 .iter()
                 .any(|effect| matches!(effect, Effect::StartRun { .. }))
-            {
-                boxed(|| self.user_acted(&session_id, UserAct::Turn)).await;
-                self.release_stopped_reports(&outcome.next);
-            } else if matches!(command, ParsedCommand::Cancel(_)) {
-                boxed(|| self.user_acted(&session_id, UserAct::Stop)).await;
-            }
+        {
+            self.release_stopped_reports(&outcome.next);
         }
         let state = self
             .state
@@ -251,6 +255,13 @@ impl SessionCore {
             state.objectives_delivered = None;
         }
         state.saved = outcome.next.clone();
+        if individual_stop
+            || effects
+                .iter()
+                .any(|effect| matches!(effect, Effect::StartRun { .. }))
+        {
+            state.drain_after_pause = false;
+        }
         state.value = outcome.next;
         state.pending = ChangedBlocks::default();
         if clear_unknown_reset_auto_guard
@@ -300,9 +311,11 @@ impl SessionCore {
             );
         }
         for id in &released {
-            boxed(|| self.drain(id)).await;
+            boxed(|| self.release_queue(id)).await;
         }
-        boxed(|| self.arm_usage_resumes(released)).await;
+        if ctx.owner == AppId::MINICODE {
+            boxed(|| self.arm_usage_resumes(timers)).await;
+        }
         Ok(outcome.receipt)
     }
 
@@ -450,6 +463,7 @@ impl SessionCore {
             .collect();
         let settled = Arc::clone(&self.settled);
         let user_stop = outcome.effects.contains(&Effect::Interrupt);
+        let stop_request = ctx.stop_request.clone();
         let blobs = Arc::clone(&self.blobs);
         let command_id = ctx.command_id.clone();
         let now = self.clock.now_ms();
@@ -480,6 +494,12 @@ impl SessionCore {
             if !uploads.is_empty() {
                 let owner = BlobOwner::Session(SessionId(next.session.id.clone()));
                 blobs.bind(tx, &uploads, &owner, Some(next.app))?;
+            }
+            if user_stop
+                && let (Some(ledger), Some(previous), Some(request)) =
+                    (&agents, &previous, &stop_request)
+            {
+                ledger.stopped(tx, previous, &next, request)?;
             }
             SessionStore::save(
                 tx,

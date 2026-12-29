@@ -85,46 +85,111 @@ impl SessionCore {
         outcome: &decide::AdmitOutcome,
     ) -> Releases {
         let root = &outcome.next.session.id;
-        if !ctx.user_origin
-            || !self.tree_paused(root)
-            || !(matches!(command, ParsedCommand::QueueResume(_))
-                || outcome.effects.iter().any(|effect| {
-                    matches!(
-                        effect,
-                        Effect::StartRun { .. } | Effect::Steer(_) | Effect::SafeInput { .. }
-                    )
-                }))
-        {
+        if !ctx.user_origin || self.stopping_all || self.held_reports.is_empty() {
+            return vec![];
+        }
+        let turn = outcome
+            .effects
+            .iter()
+            .any(|e| matches!(e, Effect::StartRun { .. }));
+        let resume = turn
+            || matches!(command, ParsedCommand::QueueResume(_))
+            || outcome
+                .effects
+                .iter()
+                .any(|e| matches!(e, Effect::Steer(_) | Effect::SafeInput { .. }));
+        let stop = matches!(command, ParsedCommand::Cancel(_));
+        if !resume && !stop {
             return vec![];
         }
         self.held_reports
             .iter()
-            .filter(|(_, hold)| hold.pauses.contains(root))
-            .map(|(id, hold)| {
+            .filter_map(|(id, hold)| {
                 let mut next = hold.clone();
-                next.pauses.remove(root);
-                let keep = !next.pauses.is_empty() || !next.only_pause();
-                (id.clone(), keep.then_some(next))
+                if stop && id == root {
+                    next.paused = false;
+                }
+                if resume {
+                    next.pauses.remove(root);
+                }
+                if turn && next.root == *root {
+                    next.root.clear();
+                    next.users = false;
+                }
+                if next == *hold {
+                    return None;
+                }
+                let keep = !next.root.is_empty() || !next.pauses.is_empty();
+                Some((id.clone(), keep.then_some(next)))
             })
             .collect()
     }
 
-    pub(super) fn apply_pause_releases(&mut self, releases: Releases) -> Vec<String> {
+    pub(super) fn apply_pause_releases(
+        &mut self,
+        releases: Releases,
+    ) -> (Vec<String>, Vec<String>) {
         let mut drain = Vec::new();
+        let mut timers = Vec::new();
         for (id, hold) in releases {
+            if self.tree_paused(&id) && hold.as_ref().is_none_or(|next| next.pauses.is_empty()) {
+                timers.push(id.clone());
+            }
             if let Some(hold) = hold {
                 self.held_reports.insert(id, hold);
-            } else {
-                self.held_reports.remove(&id);
-                if let Some(run) = self.running_mut(&id)
-                    && run.cancelled
-                {
-                    run.drain_after_pause = true;
+            } else if let Some(previous) = self.held_reports.remove(&id) {
+                if previous.paused {
+                    self.released_stops.push(id.clone());
                 }
-                drain.push(id);
+                if !previous.pauses.is_empty() {
+                    drain.push(id.clone());
+                }
             }
         }
-        drain
+        (drain, timers)
+    }
+
+    pub(super) async fn release_queue(&mut self, id: &str) {
+        if self.load(id).await.is_err() {
+            return;
+        }
+        if let Some(state) = self.state.sessions.get_mut(id)
+            && state.run.as_ref().is_none_or(|run| run.cancelled)
+            && state.value.session.queue_pause.is_none()
+        {
+            state.drain_after_pause = !state.value.session.queued_messages.is_empty()
+                || self
+                    .runtime
+                    .get(id)
+                    .is_some_and(|r| r.steers.offering_report());
+        }
+        boxed(|| self.drain(id)).await;
+    }
+
+    pub(super) async fn resume_released_queue(&mut self, id: &str) {
+        if self.reports_held(id) || self.state.closing {
+            return;
+        }
+        if self.report_answer_due(id) {
+            return;
+        }
+        let Some(state) = self.state.sessions.get_mut(id) else {
+            return;
+        };
+        if !state.drain_after_pause || state.run.is_some() {
+            return;
+        }
+        if state.value.session.queued_messages.is_empty() {
+            if self
+                .runtime
+                .get(id)
+                .is_none_or(|r| !r.steers.offering_report())
+            {
+                state.drain_after_pause = false;
+            }
+            return;
+        }
+        boxed(|| self.drain(id)).await;
     }
 
     pub(super) async fn pause_tree(&mut self, request: Pause) -> Option<String> {

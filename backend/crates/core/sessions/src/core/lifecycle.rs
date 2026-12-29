@@ -31,6 +31,7 @@ use minicode_transcript::apply::ChangedBlocks;
 mod deliveries;
 mod retiring;
 mod saving;
+mod stopping;
 
 const DELETE_RETIRED: &str = "sessions.delete.retired";
 
@@ -54,6 +55,7 @@ pub(crate) enum LifecycleMsg {
         session_id: String,
         grant: Option<TurnGrant>,
         child_run: Option<String>,
+        request: Option<String>,
         reply: oneshot::Sender<Result<bool, SessionError>>,
     },
     Update {
@@ -69,6 +71,7 @@ pub(crate) enum LifecycleMsg {
         session_id: String,
         archived: bool,
         grant: TurnGrant,
+        request: Option<String>,
         reply: oneshot::Sender<Result<(SessionUpdateResult, u32), SessionError>>,
     },
     MarkSeen {
@@ -142,34 +145,6 @@ impl Lifecycle {
 }
 
 impl SessionCoreHandle {
-    pub async fn stop_session(&self, id: &SessionId) -> Result<bool, BackendError> {
-        self.stop_as(id, None, None).await
-    }
-
-    pub async fn stop_session_as(
-        &self,
-        id: &SessionId,
-        grant: TurnGrant,
-    ) -> Result<bool, BackendError> {
-        self.stop_as(id, Some(grant), None).await
-    }
-
-    pub(crate) async fn stop_as(
-        &self,
-        id: &SessionId,
-        grant: Option<TurnGrant>,
-        child_run: Option<String>,
-    ) -> Result<bool, BackendError> {
-        let (reply, answer) = oneshot::channel();
-        let message = LifecycleMsg::Stop {
-            session_id: id.0.clone(),
-            grant,
-            child_run,
-            reply,
-        };
-        self.ask(message, answer).await
-    }
-
     pub async fn update_session(
         &self,
         owner: AppId,
@@ -200,22 +175,6 @@ impl SessionCoreHandle {
         )
         .await
         .map(|updated| updated.session)
-    }
-
-    pub async fn archive_session_as(
-        &self,
-        id: &SessionId,
-        archived: bool,
-        grant: TurnGrant,
-    ) -> Result<(SessionUpdateResult, u32), BackendError> {
-        let (reply, answer) = oneshot::channel();
-        let message = LifecycleMsg::Archive {
-            session_id: id.0.clone(),
-            archived,
-            grant,
-            reply,
-        };
-        self.ask(message, answer).await
     }
 
     pub(crate) async fn stop_and_archive(
@@ -441,6 +400,7 @@ pub(crate) struct Change {
     pub expected_revision: Option<u64>,
     pub unless_kept: bool,
     pub unless_held: bool,
+    pub stop_request: Option<String>,
 }
 
 impl Change {
@@ -513,6 +473,7 @@ impl SessionCore {
                 session_id,
                 grant,
                 child_run,
+                request,
                 reply,
             } => {
                 if let Some(expected) = &child_run {
@@ -569,7 +530,15 @@ impl SessionCore {
                                     Some(grant) => Actor::agent(&grant.session_id),
                                     None => Actor::user(),
                                 };
-                                self.stop_by(&session_id, Some(actor), reply);
+                                if let Some(request) = request
+                                    && let Err(error) = self
+                                        .commit_agent_stop(&session_id, actor.clone(), request)
+                                        .await
+                                {
+                                    let _ = reply.send(Err(error));
+                                } else {
+                                    self.stop_by(&session_id, Some(actor), reply);
+                                }
                             }
                             Err(error) => {
                                 let _ = reply.send(Err(error));
@@ -620,10 +589,12 @@ impl SessionCore {
                 session_id,
                 archived,
                 grant,
+                request,
                 reply,
             } => {
                 let change = Change {
                     unless_held: archived,
+                    stop_request: request,
                     ..Change::of(SessionPatch {
                         archived: Some(archived),
                         ..SessionPatch::default()
@@ -972,6 +943,7 @@ impl SessionStopper {
             session_id: id.0.clone(),
             grant: None,
             child_run: None,
+            request: None,
             reply,
         };
         inbox
