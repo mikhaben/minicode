@@ -2,8 +2,49 @@ use super::*;
 
 #[tokio::test]
 async fn pause_release_by_steer_before_cancel_retains_the_child_drain() {
+    release_child(None, None, false).await;
+}
+
+#[tokio::test]
+async fn pause_release_respects_worker_stop_before_and_after_release_over_restart() {
+    for after in [false, true] {
+        release_child(Some(after), None, false).await;
+    }
+}
+
+#[tokio::test]
+async fn pause_release_retries_after_a_late_accepted_steer() {
+    for settled in [false, true] {
+        release_child(None, Some(Admission::Accepted), settled).await;
+    }
+}
+
+#[tokio::test]
+async fn pause_release_retries_after_a_late_rejected_steer() {
+    for settled in [false, true] {
+        release_child(None, Some(Admission::rejected("turn closed")), settled).await;
+    }
+}
+
+async fn release_child(stop_after: Option<bool>, answer: Option<Admission>, settled: bool) {
     let done = Gate::default();
     let cancel = Gate::default();
+    let mut worker = vec![submit()];
+    let delayed = answer.is_some();
+    if let Some(answer) = answer {
+        worker.push(ScriptStep::Steer(answer));
+    }
+    worker.extend([
+        ScriptStep::Interrupt,
+        ScriptStep::Wait(cancel.clone()),
+        ScriptStep::Emit(HarnessSignal::TurnSettled {
+            outcome: TurnOutcome::Cancelled,
+        }),
+        submit(),
+        completed(),
+        submit(),
+        completed(),
+    ]);
     let harness = ScriptedHarness::new(vec![])
         .then(vec![
             submit(),
@@ -11,16 +52,7 @@ async fn pause_release_by_steer_before_cancel_retains_the_child_drain() {
             ScriptStep::Wait(done.clone()),
             completed(),
         ])
-        .then(vec![
-            submit(),
-            ScriptStep::Interrupt,
-            ScriptStep::Wait(cancel.clone()),
-            ScriptStep::Emit(HarnessSignal::TurnSettled {
-                outcome: TurnOutcome::Cancelled,
-            }),
-            submit(),
-            completed(),
-        ]);
+        .then(worker);
     let engine = wired(harness).await;
     let parent = engine.create("parent").await;
     let child = attached(&engine, &parent, 1, "child").await;
@@ -48,6 +80,24 @@ async fn pause_release_by_steer_before_cancel_retains_the_child_drain() {
             !v.session.queued_messages.is_empty()
         })
         .await;
+    let controls = engine.harness.gate_controls();
+    if delayed {
+        let update = AgentMessage {
+            kind: AgentMessageKind::Message,
+            request_id: Some("update".into()),
+            delivery_id: Some("update".into()),
+            queue_after_turn: false,
+            body: "Update".into(),
+            ..second
+        };
+        scale::batches::record_report(&engine.fixture, &update, "pending").await;
+        engine.module.api().reports_ready().await;
+        engine.calls_until("child steer offered", |calls| {
+            calls.iter().any(|call| matches!(call, Call::Steer { input, .. } if input.text.contains("Update")))
+        }).await;
+    } else {
+        controls.release();
+    }
     let held_tree = engine
         .module
         .api()
@@ -55,6 +105,26 @@ async fn pause_release_by_steer_before_cancel_retains_the_child_drain() {
         .await
         .unwrap();
     assert_eq!(held_tree["stopping"], json!([child]));
+    let stop = async || {
+        let current = engine.fixture.find(&child).await.unwrap();
+        engine
+            .command(
+                "sessions.cancel",
+                "user-stop",
+                json!({"sessionId":child,"runId":current.run_id}),
+            )
+            .await
+            .unwrap();
+    };
+    if stop_after == Some(false) {
+        stop().await;
+    }
+    if settled {
+        cancel.release();
+        engine
+            .until(&child, "stopped while held", |v| !v.session.busy)
+            .await;
+    }
     engine
         .command(
             "sessions.steer",
@@ -64,19 +134,71 @@ async fn pause_release_by_steer_before_cancel_retains_the_child_drain() {
         .await
         .unwrap();
     assert!(held(&engine).await.is_empty());
-    assert!(engine.fixture.find(&child).await.unwrap().session.busy);
+    if stop_after == Some(true) {
+        stop().await;
+    }
+    let current = engine.fixture.find(&child).await.unwrap();
+    assert_eq!(current.session.busy, !settled);
+    if stop_after.is_some() {
+        assert_eq!(current.session.queue_pause, Some(QueuePause::Stopped));
+    }
     cancel.release();
     engine
         .until(&child, "first settlement", |v| !v.session.busy)
         .await;
     barrier(&engine).await;
+    if stop_after.is_some() {
+        done.release();
+        engine
+            .until(&parent, "caller settled", |v| !v.session.busy)
+            .await;
+        let fixture = engine.stop().await;
+        let restored = boot(fixture, ScriptedHarness::new(vec![]), Clock::system()).await;
+        barrier(&restored).await;
+        let saved = restored.fixture.find(&child).await.unwrap();
+        assert_eq!(saved.session.queue_pause, Some(QueuePause::Stopped));
+        assert_eq!(saved.session.queued_messages.len(), 1);
+        assert!(submits(&restored.harness.calls()).is_empty());
+        restored.stop().await;
+        return;
+    }
+    if delayed {
+        assert_eq!(submits(&engine.harness.calls()).len(), 2);
+        controls.release();
+        engine
+            .until(&child, "late steer answered", |v| {
+                v.session.blocks.iter().any(|b| {
+                    matches!(&**b, Block::User(u)
+                if u.accepted_at.is_some() && u.text.contains("Update"))
+                }) || v
+                    .session
+                    .queued_messages
+                    .iter()
+                    .any(|q| q.text.contains("Update"))
+                    || v.session.busy
+            })
+            .await;
+        barrier(&engine).await;
+        let next = engine.fixture.find(&child).await.unwrap();
+        assert!(
+            next.session.busy || next.session.queued_messages.is_empty(),
+            "late steer consumed the only drain of the released child"
+        );
+        engine
+            .until(&child, "assignment drained", |v| {
+                !v.session.busy && v.session.queued_messages.is_empty()
+            })
+            .await;
+    }
     let after = engine.fixture.find(&child).await.unwrap();
     assert!(
         after.session.queued_messages.is_empty(),
         "released assignment stranded after cancellation"
     );
     let calls = engine
-        .calls_until("second submitted", |calls| submits(calls).len() >= 3)
+        .calls_until("second submitted", |calls| {
+            submits(calls).iter().any(|i| i.text.contains("Second"))
+        })
         .await;
     assert_eq!(
         submits(&calls)
