@@ -88,6 +88,12 @@ async fn unarmed_limit_expires_at_reset_grace_releasing_queue_and_agent_delivery
     let recovery = FakeRecovery::new();
     let gate = Gate::default();
     let scripted = ScriptedHarness::new(vec![submit(), completed()])
+        .then(vec![submit(), limited(None), completed()])
+        .then(vec![
+            submit(),
+            blocked(UsageFailureReason::CreditsExhausted),
+            completed(),
+        ])
         .then(vec![
             submit(),
             ScriptStep::Wait(gate.clone()),
@@ -96,12 +102,6 @@ async fn unarmed_limit_expires_at_reset_grace_releasing_queue_and_agent_delivery
             submit(),
             completed(),
             submit(),
-            completed(),
-        ])
-        .then(vec![submit(), limited(None), completed()])
-        .then(vec![
-            submit(),
-            blocked(UsageFailureReason::CreditsExhausted),
             completed(),
         ])
         .with_account_provider("claude");
@@ -117,6 +117,14 @@ async fn unarmed_limit_expires_at_reset_grace_releasing_queue_and_agent_delivery
         wiring,
     )
     .await;
+
+    let unknown = engine.create("unknown").await;
+    engine.send(&unknown, "u1", "Unknown").await.unwrap();
+    wait_limited(&engine, &unknown).await;
+
+    let blocked_id = engine.create("blocked").await;
+    engine.send(&blocked_id, "b1", "Blocked").await.unwrap();
+    wait_limited(&engine, &blocked_id).await;
 
     let parent = engine.create("parent").await;
     let child = child_agents::child(&engine, &parent, "child-exp").await;
@@ -137,15 +145,6 @@ async fn unarmed_limit_expires_at_reset_grace_releasing_queue_and_agent_delivery
     record_delivery(&engine.fixture, &parent, &child, "del-1", "Parent wake").await;
     engine.module.api().reports_ready().await;
 
-    let unknown = engine.create("unknown").await;
-    engine.send(&unknown, "u1", "Unknown").await.unwrap();
-    wait_limited(&engine, &unknown).await;
-
-    let blocked_id = engine.create("blocked").await;
-    engine.send(&blocked_id, "b1", "Blocked").await.unwrap();
-    wait_limited(&engine, &blocked_id).await;
-
-    let asks_before = recovery.asks().len();
     fire_at(&engine, &clock, DUE - 1).await;
     assert!(
         engine
@@ -158,19 +157,19 @@ async fn unarmed_limit_expires_at_reset_grace_releasing_queue_and_agent_delivery
             .is_some()
     );
 
+    let asks_before = recovery.asks().len();
     fire_at(&engine, &clock, DUE).await;
     let done = engine
         .until(&child, "expired limit clears and drains", |value| {
             idle(value)
                 && value.session.usage_limit.is_none()
                 && value.session.queued_messages.is_empty()
-                && submits(&engine.harness.calls())
-                    .iter()
-                    .any(|input| input.text.contains("Parent wake"))
+                && users(value).iter().any(|text| text == "Queued follow-up")
+                && users(value).iter().any(|text| text.contains("Parent wake"))
         })
         .await;
     assert_eq!(done.session.usage_limit, None);
-    let sent = submitted(&engine);
+    let sent = users(&done);
     assert!(
         sent.iter().any(|text| text == "Queued follow-up"),
         "{sent:?}"
@@ -179,7 +178,7 @@ async fn unarmed_limit_expires_at_reset_grace_releasing_queue_and_agent_delivery
         sent.iter().any(|text| text.contains("Parent wake")),
         "{sent:?}"
     );
-    assert!(!sent.iter().any(|text| text == CONTINUE), "{sent:?}");
+    assert!(!submitted(&engine).iter().any(|text| text == CONTINUE));
     assert_eq!(
         recovery.asks().len(),
         asks_before,
@@ -351,8 +350,8 @@ async fn unarmed_limit_expires_after_daemon_restart_past_reset_without_usage_rea
         &id,
         json!({ "text": "After restart", "followUp": "queue" }),
     )
-        .await
-        .unwrap();
+    .await
+    .unwrap();
     gate.release();
     wait_limited(&engine, &id).await;
     let fixture = engine.stop().await;

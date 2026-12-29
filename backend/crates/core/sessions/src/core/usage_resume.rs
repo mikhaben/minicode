@@ -42,8 +42,19 @@ pub(crate) fn armed(value: &HostSession) -> Option<i64> {
         .flatten()
 }
 
+pub(crate) fn expires(value: &HostSession) -> Option<i64> {
+    let limit = value.session.usage_limit.as_ref()?;
+    (!value.archived && !limit.resume_at_reset && limit.account_block.is_none())
+        .then_some(limit.resets_at)
+        .flatten()
+}
+
 pub(crate) fn due(value: &HostSession, idle: bool, now: i64) -> bool {
     idle && armed(value).is_some_and(|resets_at| now >= resets_at.saturating_add(RESUME_GRACE_MS))
+}
+
+pub(crate) fn expiry_due(value: &HostSession, idle: bool, now: i64) -> bool {
+    idle && expires(value).is_some_and(|resets_at| now >= resets_at.saturating_add(RESUME_GRACE_MS))
 }
 
 pub(crate) fn stale_limit_recovered(
@@ -113,7 +124,8 @@ pub(crate) async fn limits_at_boot(
     SessionStore::read(store, |conn| {
         let mut stmt = conn.prepare(
             "SELECT id, COALESCE(json_extract(body, '$.session.usageLimit.resumeAtReset'), 0), \
-             json_type(body, '$.session.usageLimit.accountBlock') \
+             json_type(body, '$.session.usageLimit.accountBlock'), \
+             json_type(body, '$.session.usageLimit.resetsAt') \
              FROM sessions WHERE archived = 0 AND json_valid(body) \
              AND json_type(body, '$.session.usageLimit') = 'object' ORDER BY id",
         )?;
@@ -124,9 +136,15 @@ pub(crate) async fn limits_at_boot(
             let id: String = row.get(0)?;
             let resume_at_reset: i64 = row.get(1)?;
             let account_block: Option<String> = row.get(2)?;
+            let resets_at: Option<String> = row.get(3)?;
             if resume_at_reset == 1 && account_block.is_none() {
                 armed.push(id);
             } else {
+                if account_block.is_none()
+                    && matches!(resets_at.as_deref(), Some("integer" | "real"))
+                {
+                    armed.push(id.clone());
+                }
                 recoverable.push(id);
             }
         }
@@ -170,6 +188,7 @@ pub(crate) fn reset_command_id(session_id: &str, run_id: Option<&str>, disarms: 
 
 struct Wait {
     resets_at: i64,
+    armed: bool,
     timer: Option<u64>,
     spent: bool,
 }
@@ -205,7 +224,7 @@ struct UsageSnapshot {
     idle: bool,
     carried: bool,
     resumes: bool,
-    armed_reset: Option<i64>,
+    wait_reset: Option<(i64, bool)>,
     has_limit: bool,
     needs_lookup: bool,
     run_id: Option<String>,
@@ -229,7 +248,9 @@ impl SessionCore {
             idle,
             carried,
             resumes: resumes(value),
-            armed_reset: armed(value),
+            wait_reset: armed(value)
+                .map(|at| (at, true))
+                .or_else(|| expires(value).map(|at| (at, false))),
             has_limit: limited.is_some(),
             needs_lookup: limited
                 .is_some_and(|limit| limit.resets_at.is_none() && limit.account_block.is_none()),
@@ -301,18 +322,21 @@ impl SessionCore {
         if self.rotation_blocks_resume(session_id) {
             return;
         }
-        let Some(resets_at) = snapshot.armed_reset else {
+        let Some((resets_at, is_armed)) = snapshot.wait_reset else {
             self.usage.waits.remove(session_id);
             return;
         };
         let current = self.usage.waits.get(session_id);
         let kept = current.is_some_and(|wait| {
-            wait.resets_at == resets_at && (wait.spent || wait.timer.is_some())
+            wait.resets_at == resets_at
+                && wait.armed == is_armed
+                && (wait.spent || wait.timer.is_some())
         });
         if kept || !snapshot.idle || self.state.closing || self.tree_paused(session_id) {
             if !kept {
                 let wait = Wait {
                     resets_at,
+                    armed: is_armed,
                     timer: None,
                     spent: false,
                 };
@@ -323,13 +347,14 @@ impl SessionCore {
         let deadline = resets_at.saturating_add(RESUME_GRACE_MS);
         let left = deadline.saturating_sub(self.clock.now_ms()).max(0);
         let delay = Duration::from_millis(left.unsigned_abs()).min(RECHECK);
-        self.wait_usage_reset(session_id, resets_at, delay);
+        self.wait_usage_reset(session_id, resets_at, is_armed, delay);
     }
 
-    fn wait_usage_reset(&mut self, session_id: &str, resets_at: i64, delay: Duration) {
+    fn wait_usage_reset(&mut self, session_id: &str, resets_at: i64, armed: bool, delay: Duration) {
         let timer = self.next_id();
         let wait = Wait {
             resets_at,
+            armed,
             timer: Some(timer),
             spent: false,
         };
@@ -363,7 +388,18 @@ impl SessionCore {
             return;
         };
         let idle = state.run.is_none() && state.value.status != SessionStatus::Running;
-        if !due(&state.value, idle, self.clock.now_ms()) {
+        let now = self.clock.now_ms();
+        if expiry_due(&state.value, idle, now) {
+            if let Some(wait) = self.usage.waits.get_mut(session_id) {
+                wait.spent = true;
+            }
+            if self.clear_expired_usage_limit(session_id).await {
+                super::boxed(|| self.drain(session_id)).await;
+                self.rotation_changes.send_replace(());
+            }
+            return;
+        }
+        if !due(&state.value, idle, now) {
             return;
         }
         let Some(resets_at) = armed(&state.value) else {
@@ -383,7 +419,7 @@ impl SessionCore {
         match sent {
             Ok(_) => {}
             Err(error) if super::queue::update_reserved(&error) => {
-                self.wait_usage_reset(session_id, resets_at, RECHECK);
+                self.wait_usage_reset(session_id, resets_at, true, RECHECK);
             }
             Err(error) => tracing::warn!(
                 error_kind = %error.cause(),
@@ -536,6 +572,14 @@ impl SessionCore {
         if self.state.closing || self.rotation_blocks_resume(session_id) {
             return false;
         }
+        if !self.tree_paused(session_id)
+            && self.state.sessions.get(session_id).is_some_and(|state| {
+                let idle = state.run.is_none() && state.value.status != SessionStatus::Running;
+                expiry_due(&state.value, idle, self.clock.now_ms())
+            })
+        {
+            return self.clear_expired_usage_limit(session_id).await;
+        }
         let Some(usage) = self.usage_resets.as_ref().map(Arc::clone) else {
             return false;
         };
@@ -627,6 +671,37 @@ impl SessionCore {
         true
     }
 
+    async fn clear_expired_usage_limit(&mut self, session_id: &str) -> bool {
+        let previous = self.state.sessions.get_mut(session_id).and_then(|state| {
+            let previous = state.value.session.usage_limit.take();
+            if previous.is_some() {
+                state.pending.fields = true;
+            }
+            previous
+        });
+        if previous.is_none() {
+            return false;
+        }
+        if let Err(error) = self.apply(session_id, crate::decide::saves_now()).await {
+            if let Some(state) = self.state.sessions.get_mut(session_id) {
+                state.value.session.usage_limit = previous;
+            }
+            tracing::warn!(
+                error_kind = %error.cause(),
+                event = "sessions.usage_recovery",
+                subsystem = "sessions",
+                outcome = "error",
+                session = %session_id,
+                "cannot clear expired usage limit: {error}"
+            );
+            return false;
+        }
+        let _ = self.drop_refusal(session_id).await;
+        self.track_usage_limit(session_id);
+        self.reports_dirty = true;
+        true
+    }
+
     fn limit_provider_place(&self, value: &HostSession) -> Option<(AccountProvider, String)> {
         let harness = self.launcher.harness(value.session.harness)?;
         for provider in [
@@ -695,6 +770,36 @@ mod tests {
         });
         assert_eq!(armed(&value), None);
         assert!(!due(&value, true, 1_000_000));
+    }
+
+    #[test]
+    fn unarmed_expiry_requires_known_reset_no_block_and_unarchived_idle() {
+        let mut value = session(true);
+        value.session.usage_limit = Some(UsageLimit {
+            resets_at: Some(5_000),
+            resume_at_reset: false,
+            ..UsageLimit::default()
+        });
+        assert_eq!(expires(&value), Some(5_000));
+        assert!(!expiry_due(&value, true, 5_000 + RESUME_GRACE_MS - 1));
+        assert!(expiry_due(&value, true, 5_000 + RESUME_GRACE_MS));
+        assert!(!expiry_due(&value, false, 5_000 + RESUME_GRACE_MS));
+
+        value.archived = true;
+        assert_eq!(expires(&value), None);
+        value.archived = false;
+
+        value.session.usage_limit.as_mut().unwrap().resume_at_reset = true;
+        assert_eq!(expires(&value), None);
+        value.session.usage_limit.as_mut().unwrap().resume_at_reset = false;
+
+        value.session.usage_limit.as_mut().unwrap().account_block =
+            Some(minicode_protocol::accounts::UsageFailureReason::CreditsExhausted);
+        assert_eq!(expires(&value), None);
+        value.session.usage_limit.as_mut().unwrap().account_block = None;
+
+        value.session.usage_limit.as_mut().unwrap().resets_at = None;
+        assert_eq!(expires(&value), None);
     }
 
     #[test]

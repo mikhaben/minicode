@@ -338,13 +338,7 @@ async fn archiving_disarms_scheduled_root_and_attached_descendants_across_unarch
         );
         let value = restarted.fixture.find(id).await.unwrap();
         assert!(!value.archived);
-        assert!(
-            value
-                .session
-                .usage_limit
-                .as_ref()
-                .is_some_and(|limit| !limit.resume_at_reset)
-        );
+        assert_eq!(value.session.usage_limit, None);
     }
     assert_eq!(sent(&restarted, &manual_child).await, ["Manual child work"]);
     assert_eq!(sent(&restarted, &auto_child).await, ["Auto child work"]);
