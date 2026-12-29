@@ -91,7 +91,9 @@ impl SessionCore {
         let (Some(agents), Some(state)) = (self.agents.clone(), self.state.sessions.get(id)) else {
             return true;
         };
-        if !report_dispatch::batched_report(&state.value.session, &message.agent_messages) {
+        if !report_dispatch::plain_report_row(&state.value.session, message)
+            || !report_dispatch::batched_report(&state.value.session, &message.agent_messages)
+        {
             return false;
         }
         let mut next = state.clone();

@@ -428,6 +428,23 @@ impl SessionCore {
         Ok(())
     }
 
+    pub(super) async fn return_paused_decline(&mut self, id: &str, queue_id: &str) -> bool {
+        if !self.tree_paused(id) || self.load(id).await.is_err() {
+            return false;
+        }
+        let Some(entry) = self.state.sessions[id]
+            .value
+            .session
+            .queued_messages
+            .iter()
+            .find(|row| row.id == queue_id)
+            .cloned()
+        else {
+            return false;
+        };
+        self.defer_report_input(id, &entry).await
+    }
+
     pub(super) async fn refresh_drain(
         &mut self,
         recipient: &str,

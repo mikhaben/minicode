@@ -832,7 +832,9 @@ impl SessionCore {
                 None
             }
             Ok(Admission::Rejected { reason, .. }) => {
-                if let Some(pending) = pending {
+                if let Some(pending) = pending
+                    && !self.return_held_steer(session_id, &pending).await
+                {
                     let steer_id = pending.request.message.id.clone();
                     self.stamp_steer(session_id, &steer_id, |user| user.dispatched_at = None)
                         .await;
