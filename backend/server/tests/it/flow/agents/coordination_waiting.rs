@@ -17,7 +17,9 @@ async fn pause_stop_claims_references_bound_during_shutdown_in_the_drop_reply() 
     let client = flow.daemon.connect().await;
     let project = flow.open_project(&client).await;
     let parent = create(&client, "parent", &project).await;
-    send(&client, "begin", &parent, "Coordinate").await.unwrap();
+    send(&client, "begin", &parent, "Coordinate the review")
+        .await
+        .unwrap();
     reached(&flow, "agents.parent_turn");
     let captain = flow.fake.starts()[0].env.clone();
     let mut ids = Vec::new();
