@@ -67,7 +67,16 @@ pub(crate) fn delete_rows(
     if let (Some(agents), Some(deletion)) = (agents, deletion) {
         agents.deleting(tx, members, deletion)?;
     }
+    let mut affected = members.to_vec();
     for member in members {
+        if let Some(agents) = agents
+            && let Some(parent) = agents
+                .creation(tx, member)?
+                .and_then(|creation| creation.parent_id)
+            && !affected.contains(&parent)
+        {
+            affected.push(parent);
+        }
         let (project_id, app, revision): (String, String, i64) = tx
             .prepare_cached("SELECT project_id, app, revision FROM sessions WHERE id = ?1")?
             .query_row([member], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))
@@ -92,7 +101,7 @@ pub(crate) fn delete_rows(
         deletions.deleted(tx, members)?;
     }
     if let Some(agents) = agents {
-        agents.deleted(tx)?;
+        agents.deleted(tx, &affected)?;
     }
     Ok(Deleted { removed, orphans })
 }

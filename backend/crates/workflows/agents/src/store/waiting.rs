@@ -153,6 +153,31 @@ impl AgentStore<'_> {
         {
             return Ok(blocked);
         }
+        if !self
+            .conn
+            .prepare_cached("SELECT 1 FROM sessions WHERE id=?1 AND archived=0")?
+            .exists([id])?
+        {
+            return Ok(blocked);
+        }
+        let terminal = self
+            .conn
+            .prepare_cached(
+                "SELECT 1 FROM session_blocks WHERE session_id=?1
+             AND json_extract(body,'$.turn.provenance.task.senderSessionId')=?2
+             AND json_extract(body,'$.turn.provenance.task.requestId')=?3
+             AND (json_extract(body,'$.turn.state') IN ('settled','failed','stopped')
+               OR (?4 AND json_extract(body,'$.turn.stoppedBy.sessionId')=?2))",
+            )?
+            .exists(params![
+                id,
+                owner,
+                request,
+                reference.stop_request.is_some()
+            ])?;
+        if !terminal {
+            return Ok(None);
+        }
         let Some(mut value) = SessionStore::find(self.conn, id).map_err(engine_failed)? else {
             return Ok(blocked);
         };
@@ -221,9 +246,25 @@ impl AgentStore<'_> {
             .query_row([recipient],|row|Assignment::decode(row.get(0)?,row.get(1)?)).optional()
     }
 
-    fn held_assignments(&self) -> rusqlite::Result<Vec<Assignment>> {
-        self.conn.prepare_cached("SELECT delivery_id,messages FROM agent_batches WHERE kind='assignment' AND state='held' AND json_valid(messages) AND json_type(messages,'$[0].waiting')='object' ORDER BY rowid")?
-            .query_map([],|row|Assignment::decode(row.get(0)?,row.get(1)?))?.collect()
+    fn held_assignments(
+        &self,
+        sources: Option<&HashSet<String>>,
+    ) -> rusqlite::Result<Vec<Assignment>> {
+        let sources = sources.map(|ids| json!(ids).to_string());
+        self.conn
+            .prepare_cached(
+                "SELECT delivery_id,messages FROM agent_batches
+            WHERE kind='assignment' AND state='held' AND json_valid(messages)
+            AND json_type(messages,'$[0].waiting')='object'
+            AND (?1 IS NULL OR EXISTS (SELECT 1 FROM json_each(messages,'$[0].waiting.bound') ref
+                WHERE json_extract(ref.value,'$.sessionId') IN (SELECT value FROM json_each(?1))
+                AND json_extract(ref.value,'$.result') IS NULL))
+            ORDER BY rowid",
+            )?
+            .query_map([sources], |row| {
+                Assignment::decode(row.get(0)?, row.get(1)?)
+            })?
+            .collect()
     }
 
     pub(crate) fn admit_after(
@@ -285,16 +326,75 @@ impl AgentStore<'_> {
         Ok(())
     }
 
-    pub(super) fn reconcile_waiting(&mut self) -> rusqlite::Result<bool> {
+    pub(crate) fn dependency_changed(&mut self, id: &str) -> rusqlite::Result<bool> {
+        if !self
+            .conn
+            .prepare_cached("SELECT 1 FROM agent_batches WHERE state='held' AND kind='assignment'")?
+            .exists([])?
+        {
+            return Ok(false);
+        }
+        let mut sources = HashSet::new();
+        let mut current = Some(id.to_owned());
+        while let Some(source) = current {
+            if !sources.insert(source.clone()) {
+                break;
+            }
+            current = self.parent(&source)?;
+        }
+        self.reconcile_waiting(Some(&sources))
+    }
+
+    fn current_completion(
+        &self,
+        owner: &str,
+        reference: &Prerequisite,
+    ) -> rusqlite::Result<Option<Completion>> {
+        if self
+            .conn
+            .prepare_cached(
+                "SELECT 1 FROM sessions s JOIN session_blocks t
+            ON t.session_id=s.id AND t.block_id=s.turn_block_id
+            WHERE s.id=?1 AND s.archived=0 AND s.turn_state IN ('submitted','running')
+            AND json_extract(t.body,'$.turn.provenance.task.senderSessionId')=?2
+            AND json_extract(t.body,'$.turn.provenance.task.requestId')=?3
+            AND json_extract(t.body,'$.turn.stoppedBy') IS NULL",
+            )?
+            .exists(params![reference.session_id, owner, reference.request_id])?
+        {
+            return Ok(None);
+        }
+        self.completion(owner, reference)
+    }
+
+    pub(super) fn reconcile_waiting(
+        &mut self,
+        sources: Option<&HashSet<String>>,
+    ) -> rusqlite::Result<bool> {
         let mut changed = false;
-        for mut assignment in self.held_assignments()? {
+        let mut completions = std::collections::HashMap::new();
+        for mut assignment in self.held_assignments(sources)? {
             let owner = &assignment.task.from;
             let mut dirty = false;
             for reference in &mut assignment.waiting.bound {
-                if reference.result.is_some() {
+                if reference.result.is_some()
+                    || sources.is_some_and(|ids| !ids.contains(&reference.session_id))
+                {
                     continue;
                 }
-                reference.result = self.completion(owner, reference)?;
+                let key = (
+                    owner.clone(),
+                    reference.session_id.clone(),
+                    reference.request_id.clone(),
+                    reference.stop_request.is_some(),
+                );
+                let result = match completions.entry(key) {
+                    std::collections::hash_map::Entry::Occupied(entry) => entry.into_mut(),
+                    std::collections::hash_map::Entry::Vacant(entry) => {
+                        entry.insert(self.current_completion(owner, reference)?)
+                    }
+                };
+                reference.result.clone_from(result);
                 dirty |= reference.result.is_some();
                 if reference.blocked() && assignment.waiting.blocked_on.is_none() {
                     let source = &reference.session_id;
@@ -340,7 +440,7 @@ impl AgentStore<'_> {
         source: &str,
         request: &str,
     ) -> rusqlite::Result<bool> {
-        let mut assignments = self.held_assignments()?;
+        let mut assignments = self.held_assignments(Some(&HashSet::from([source.to_owned()])))?;
         for assignment in &mut assignments {
             if assignment.task.from != owner || assignment.waiting.blocked_on.is_some() {
                 continue;
@@ -377,7 +477,7 @@ impl AgentStore<'_> {
         success: bool,
     ) -> rusqlite::Result<Vec<Value>> {
         let mut blocked = Vec::new();
-        for mut assignment in self.held_assignments()? {
+        for mut assignment in self.held_assignments(None)? {
             let owner = &assignment.task.from;
             if call.is_some_and(|(sender, _)| sender != owner) {
                 continue;
@@ -453,7 +553,7 @@ impl AgentStore<'_> {
         };
         self.conn.execute("UPDATE agent_batches SET state='superseded', messages=json_set(messages,'$[0].dropped',1) WHERE delivery_id=?1 AND state='held'",[&assignment.delivery])?;
         self.conn.execute("UPDATE agent_batches SET state='superseded' WHERE delivery_id='blocked:'||?1 AND state IN ('pending','claimed')",[&assignment.delivery])?;
-        self.reconcile_waiting()?;
+        self.dependency_changed(recipient)?;
         Ok(Some(assignment.delivery))
     }
 
@@ -463,9 +563,9 @@ impl AgentStore<'_> {
                 && let Some(delivery) = &message.delivery_id
             {
                 self.conn.execute("UPDATE agent_batches SET messages=json_set(messages,'$[0].discarded',1) WHERE delivery_id=?1 AND state='accepted' AND kind IN ('assignment','coordination') AND EXISTS(SELECT 1 FROM sessions WHERE id=watcher_id AND app='minicode')",[delivery])?;
+                self.dependency_changed(&message.to)?;
             }
         }
-        self.reconcile_waiting()?;
         Ok(())
     }
 }

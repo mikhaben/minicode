@@ -116,7 +116,7 @@ fn finish(store: &mut AgentStore<'_>, id: &str, request: &str, state: &str, at: 
         )
         .unwrap();
     store.set_one(request, BatchState::Accepted).unwrap();
-    store.reevaluate().unwrap();
+    store.dependency_changed(id).unwrap();
 }
 
 fn pending(store: &AgentStore<'_>, id: &str) -> Vec<String> {
@@ -342,6 +342,7 @@ fn discard_archive_or_deletion_of_a_prerequisite_wakes_the_parent_once() {
             _ => {
                 conn.execute("DELETE FROM sessions WHERE id='a'", [])
                     .unwrap();
+                store.dependency_changed("a").unwrap();
             }
         }
         store.reevaluate().unwrap();
@@ -386,7 +387,7 @@ fn unrelated_work_on_a_busy_recipient_neither_releases_nor_replaces_its_wait() {
             [],
         )
         .unwrap();
-    store.reevaluate().unwrap();
+    store.dependency_changed("a").unwrap();
     assert_eq!(pending(&store, "b"), ["later"]);
     assert!(store.drop_waiting("parent", "b").unwrap().is_none());
     store.reconcile_boot().unwrap();
