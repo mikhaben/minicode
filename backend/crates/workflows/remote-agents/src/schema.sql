@@ -30,6 +30,8 @@ CREATE TABLE remote_agent_links (
     pending_branch_name TEXT,
     state TEXT NOT NULL,
     offline INTEGER NOT NULL DEFAULT 0,
+    kept_on_remote INTEGER NOT NULL DEFAULT 0,
+    machine_removed INTEGER NOT NULL DEFAULT 0,
     last_error TEXT,
     last_seen_at INTEGER,
     archive_force INTEGER NOT NULL DEFAULT 0,

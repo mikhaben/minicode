@@ -15,7 +15,7 @@ use minicode_protocol::sessions::{
 use minicode_protocol::{Method, Topic};
 use serde_json::json;
 
-use super::follow::{DriverProgress, apply_sync};
+use super::follow::{CollectOutcome, DriverProgress, apply_sync};
 use super::{DriverStepError, is_machine_removed};
 use crate::changes::remove_origin_start_ref;
 use crate::service::RemoteAgentsService;
@@ -27,12 +27,30 @@ impl RemoteAgentsService {
         &self,
         link: &LinkRecord,
     ) -> Result<DriverProgress, DriverStepError> {
+        let now = self.clock.now_ms();
+        if link.machine_removed {
+            remove_origin_start_ref(&self.git, Path::new(&link.repo_common_dir), &link.child_id)
+                .await;
+            let staging = self.checkouts.upload_dir(&link.child_id);
+            let _ = tokio::task::spawn_blocking(move || fs::remove_dir_all(staging)).await;
+            self.store
+                .mark_archived(&link.child_id, false, None, now)
+                .await?;
+            self.publish_links(link.app).await;
+            return Ok(DriverProgress::Done);
+        }
+
         let force_user = link.archive_force && link.archive_caller_is_user;
 
         if let Some(remote_sid) = link.remote_session_id.as_deref() {
-            if !force_user {
-                self.stop_and_collect_before_archive(link, remote_sid)
-                    .await?;
+            if !force_user
+                && matches!(
+                    self.stop_and_collect_before_archive(link, remote_sid)
+                        .await?,
+                    CollectOutcome::StillRunning
+                )
+            {
+                return Ok(DriverProgress::Continue);
             }
         } else if !force_user {
             let _ = self
@@ -77,9 +95,22 @@ impl RemoteAgentsService {
                 archived: true,
                 checkout_released: true,
                 kept_reason: None,
+                session_id: None,
             },
             Err(error) => return Err(DriverStepError::Transient(error)),
         };
+
+        if link.remote_session_id.is_none()
+            && !force_user
+            && !res.checkout_released
+            && let Some(sid) = res.session_id.clone()
+        {
+            self.store
+                .set_remote_started(&link.child_id, &sid, self.clock.now_ms())
+                .await?;
+            self.publish_links(link.app).await;
+            return Ok(DriverProgress::Continue);
+        }
 
         if !res.archived {
             return Err(DriverStepError::Transient(BackendError::new(
@@ -94,10 +125,9 @@ impl RemoteAgentsService {
             let kept = res.kept_reason.unwrap_or_else(|| {
                 "checkout kept until latest changes are returned to origin".to_owned()
             });
-            let _ = self
-                .store
-                .set_last_error(&link.child_id, Some(kept), now)
-                .await;
+            self.store
+                .mark_archived(&link.child_id, true, Some(kept), now)
+                .await?;
             self.publish_links(link.app).await;
             return Ok(DriverProgress::Done);
         }
@@ -106,13 +136,7 @@ impl RemoteAgentsService {
         let staging = self.checkouts.upload_dir(&link.child_id);
         let _ = tokio::task::spawn_blocking(move || fs::remove_dir_all(staging)).await;
         self.store
-            .update_link_state(
-                &link.child_id,
-                RemoteChildState::Archived,
-                Some(now),
-                None,
-                now,
-            )
+            .mark_archived(&link.child_id, false, None, now)
             .await?;
         self.publish_links(link.app).await;
         Ok(DriverProgress::Done)
@@ -122,7 +146,7 @@ impl RemoteAgentsService {
         &self,
         link: &LinkRecord,
         remote_sid: &str,
-    ) -> Result<(), DriverStepError> {
+    ) -> Result<CollectOutcome, DriverStepError> {
         let mut stream = match self
             .remote
             .subscribe(
@@ -140,7 +164,7 @@ impl RemoteAgentsService {
         {
             Ok(stream) => stream,
             Err(error) if is_machine_removed(&error) || error.code == ErrorCode::NotFound => {
-                return Ok(());
+                return Ok(CollectOutcome::Done);
             }
             Err(error) => return Err(DriverStepError::Transient(error)),
         };
@@ -205,9 +229,10 @@ impl RemoteAgentsService {
             && is_terminal_turn(turn_state)
             && fresh.last_observed_turn.as_deref() != Some(turn_id.as_str())
         {
-            self.collect_and_deliver_turn(&fresh, &settled_host, &turn_id, turn_state)
-                .await?;
+            return self
+                .collect_and_deliver_turn(&fresh, &settled_host, &turn_id, turn_state)
+                .await;
         }
-        Ok(())
+        Ok(CollectOutcome::Done)
     }
 }

@@ -150,6 +150,7 @@ impl RemoteAgentsService {
                 archived: true,
                 checkout_released: true,
                 kept_reason: None,
+                session_id: None,
             });
         };
         if checkout.app != Some(app) {
@@ -174,6 +175,7 @@ impl RemoteAgentsService {
                 archived: false,
                 checkout_released: false,
                 kept_reason: Some("remote child is still running".to_owned()),
+                session_id: checkout.session_id.clone(),
             });
         }
         if let Some(sid) = &checkout.session_id {
@@ -203,7 +205,17 @@ impl RemoteAgentsService {
                 )
                 .await;
         }
-        let unreturned = checkout.has_unreturned_work();
+        let unreturned = if force_allowed || checkout.released {
+            false
+        } else {
+            let baseline = checkout
+                .last_returned_commit
+                .as_deref()
+                .or(checkout.start_commit.as_deref());
+            self.checkouts
+                .worktree_has_unreturned_changes(Path::new(&checkout.worktree_path), baseline)
+                .await
+        };
         let can_release = (!unreturned && !running) || force_allowed;
         self.store
             .mark_checkout_archived(&params.child_id, can_release, now)
@@ -224,6 +236,7 @@ impl RemoteAgentsService {
             checkout_released: can_release,
             kept_reason: (!can_release)
                 .then(|| "checkout kept until latest changes are returned to origin".to_owned()),
+            session_id: checkout.session_id,
         })
     }
 

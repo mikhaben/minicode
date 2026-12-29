@@ -6,10 +6,13 @@ use std::time::Duration;
 use futures::future::BoxFuture;
 use minicode_jobs::ports::{AwakeKeeper, RemoteLinks};
 use minicode_kernel::Clock;
-use minicode_kernel::error::BackendError;
+use minicode_kernel::error::{BackendError, ErrorCode};
 use minicode_platform::process::git::GitRunner;
-use minicode_protocol::AppId;
-use minicode_protocol::remote_agents::{RemoteAgentListParams, RemoteAgentListResult};
+use minicode_protocol::remote_agents::{
+    RemoteAgentDiscardCheckoutParams, RemoteAgentDiscardCheckoutResult, RemoteAgentListParams,
+    RemoteAgentListResult,
+};
+use minicode_protocol::{AppId, ClientKind};
 use minicode_runtime::settings::SettingsService;
 use minicode_runtime::storage::Storage;
 use minicode_runtime::{CallContext, TopicItem, WorkFence, WorkLease};
@@ -204,6 +207,43 @@ impl RemoteAgentsService {
         })
     }
 
+    pub async fn discard_remote_checkout(
+        &self,
+        ctx: &CallContext,
+        params: RemoteAgentDiscardCheckoutParams,
+    ) -> Result<RemoteAgentDiscardCheckoutResult, BackendError> {
+        if matches!(ctx.client.kind, ClientKind::Agent | ClientKind::Bridge) {
+            return Err(BackendError::new(
+                ErrorCode::Forbidden,
+                "only a user client may discard unreturned remote changes",
+            )
+            .with_reason("user_only"));
+        }
+        let app = ctx.owner(params.app.as_ref())?;
+        let Some(link) = self.store.get_link(&params.child_id).await? else {
+            return Err(BackendError::new(
+                ErrorCode::NotFound,
+                format!("remote child {} was not found", params.child_id),
+            ));
+        };
+        if link.app != app {
+            return Err(BackendError::new(
+                ErrorCode::NotFound,
+                format!("remote child {} was not found", params.child_id),
+            ));
+        }
+        let now = self.clock.now_ms();
+        self.store
+            .request_forced_discard(&params.child_id, now)
+            .await?;
+        self.publish_links(app).await;
+        self.spawn_or_wake_driver(params.child_id.clone()).await;
+        Ok(RemoteAgentDiscardCheckoutResult {
+            child_id: params.child_id,
+            discarded: true,
+        })
+    }
+
     pub async fn subscribe_active(
         &self,
         ctx: &CallContext,
@@ -254,6 +294,11 @@ impl RemoteAgentsService {
     pub async fn notify_children_for_parents(&self, parent_ids: &[String]) {
         if let Ok(active) = self.store.list_active_links().await {
             for link in active {
+                if link.machine_removed
+                    && link.state != minicode_protocol::remote_agents::RemoteChildState::Archiving
+                {
+                    continue;
+                }
                 if parent_ids.iter().any(|p| p == &link.parent_session_id) {
                     self.spawn_or_wake_driver(link.child_id).await;
                     self.publish_links(link.app).await;

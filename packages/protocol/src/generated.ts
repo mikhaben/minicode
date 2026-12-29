@@ -9850,6 +9850,7 @@ export type RemoteAgentArchiveResult = {
   "archived": boolean;
   "checkoutReleased": boolean;
   "keptReason"?: (string | null);
+  "sessionId"?: (string | null);
 };
 
 export type RemoteAgentBundleGetParams = {
@@ -9866,12 +9867,23 @@ export type RemoteAgentBundleGetResult = {
   "nextOffset": number;
 };
 
+export type RemoteAgentDiscardCheckoutParams = {
+  "app"?: (AppId | null);
+  "childId": string;
+};
+
+export type RemoteAgentDiscardCheckoutResult = {
+  "childId": string;
+  "discarded": boolean;
+};
+
 export type RemoteAgentLink = {
   "app": AppId;
   "childId": string;
   "createdAt": number;
   "dirtyStart": boolean;
   "harness": HarnessId;
+  "keptOnRemote"?: boolean;
   "lastError"?: (string | null);
   "lastObservedTurn"?: (string | null);
   "lastReturnedCommit"?: (string | null);
@@ -11109,6 +11121,8 @@ export interface Defs {
   RemoteAgentArchiveResult: RemoteAgentArchiveResult;
   RemoteAgentBundleGetParams: RemoteAgentBundleGetParams;
   RemoteAgentBundleGetResult: RemoteAgentBundleGetResult;
+  RemoteAgentDiscardCheckoutParams: RemoteAgentDiscardCheckoutParams;
+  RemoteAgentDiscardCheckoutResult: RemoteAgentDiscardCheckoutResult;
   RemoteAgentLink: RemoteAgentLink;
   RemoteAgentListParams: RemoteAgentListParams;
   RemoteAgentListResult: RemoteAgentListResult;
@@ -11326,6 +11340,7 @@ export interface Methods {
   "reminders.set": { params: RemindersSetParams; result: Acknowledged; };
   "remoteAgents.archive": { params: RemoteAgentArchiveParams; result: RemoteAgentArchiveResult; };
   "remoteAgents.bundle.get": { params: RemoteAgentBundleGetParams; result: RemoteAgentBundleGetResult; };
+  "remoteAgents.discardCheckout": { params: RemoteAgentDiscardCheckoutParams; result: RemoteAgentDiscardCheckoutResult; };
   "remoteAgents.list": { params: RemoteAgentListParams; result: RemoteAgentListResult; };
   "remoteAgents.preflight": { params: RemoteAgentPreflightParams; result: RemoteAgentPreflightResult; };
   "remoteAgents.prepare": { params: RemoteAgentPrepareParams; result: RemoteAgentPrepareResult; };
@@ -12246,6 +12261,7 @@ export const METHOD_ATTRS = {
   },
   "remoteAgents.archive": { "command": false, "remote": false, "webview": false },
   "remoteAgents.bundle.get": { "command": false, "remote": false, "webview": false },
+  "remoteAgents.discardCheckout": { "command": false, "remote": true, "webview": true },
   "remoteAgents.list": { "command": false, "remote": true, "webview": true },
   "remoteAgents.preflight": { "command": false, "remote": false, "webview": false },
   "remoteAgents.prepare": { "command": false, "remote": false, "webview": false },

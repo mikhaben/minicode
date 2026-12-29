@@ -33,7 +33,7 @@ use uuid::Uuid;
 use crate::checkouts::{REMOTE_AGENT_CHECKOUTS, REMOTE_AGENT_DEFAULT_LIMIT};
 use crate::service::RemoteAgentsService;
 use crate::store::CheckoutRecord;
-use crate::turn::latest_turn_anchor;
+use crate::turn::{latest_turn_anchor, target_reaches_anchor};
 
 struct ReusableSlot {
     slot: u32,
@@ -513,6 +513,20 @@ impl RemoteAgentsService {
 
         self.check_runner_disk(0).await?;
 
+        if let (Some(old_app), Some(old_sid)) = (chosen.old_app, chosen.old_session_id) {
+            let mut changes = BTreeMap::new();
+            changes.insert("checkout_released".to_owned(), Some(AttrValue::Bool(true)));
+            let _ = self
+                .attributes
+                .patch(
+                    old_app,
+                    &SessionId(old_sid),
+                    CommandId(format!("checkout-released:{}", params.child_id)),
+                    changes,
+                )
+                .await;
+        }
+
         let wt_path = self
             .checkouts
             .worktree_dir(&params.workspace_key, chosen.slot);
@@ -559,19 +573,6 @@ impl RemoteAgentsService {
             .set_checkout_session(&params.child_id, &session_id, self.clock.now_ms())
             .await?;
 
-        if let (Some(old_app), Some(old_sid)) = (chosen.old_app, chosen.old_session_id) {
-            let mut changes = BTreeMap::new();
-            changes.insert("checkout_released".to_owned(), Some(AttrValue::Bool(true)));
-            let _ = self
-                .attributes
-                .patch(
-                    old_app,
-                    &SessionId(old_sid),
-                    CommandId(format!("checkout-released:{}", params.child_id)),
-                    changes,
-                )
-                .await;
-        }
         if let Some(old_branch) = chosen.old_branch
             && old_branch != params.branch_name
         {
@@ -697,8 +698,23 @@ impl RemoteAgentsService {
                 (Some(_), Some(s)) => s.archived,
                 (None, _) => false,
             };
-            let reusable = rec.released
-                || ((rec.archived || user_archived_or_deleted) && !rec.has_unreturned_work());
+            let reusable = if rec.released {
+                true
+            } else if rec.archived || user_archived_or_deleted {
+                let baseline = rec
+                    .last_returned_commit
+                    .as_deref()
+                    .or(rec.start_commit.as_deref());
+                !self
+                    .checkouts
+                    .worktree_has_unreturned_changes(
+                        std::path::Path::new(&rec.worktree_path),
+                        baseline,
+                    )
+                    .await
+            } else {
+                false
+            };
             if reusable {
                 return Ok(ReusableSlot {
                     slot,
@@ -795,7 +811,8 @@ impl RemoteAgentsService {
                 .sessions
                 .session(app, &SessionId(session_id.clone()))
                 .await
-            && latest_turn_anchor(&session.session).is_some_and(|(cur, _)| cur != target_turn)
+            && latest_turn_anchor(&session.session)
+                .is_some_and(|(cur, _)| !target_reaches_anchor(&session.session, target_turn, &cur))
         {
             return Ok(RemoteAgentTurnStopResult {
                 session_id,

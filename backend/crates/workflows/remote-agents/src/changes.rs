@@ -121,7 +121,7 @@ pub async fn snapshot_and_validate_turn(
                 status: RemoteSnapshotStatus::NoChanges,
                 commit: Some(snap.commit),
                 dirty: snap.dirty,
-                changed_files: 0,
+                changed_files,
                 bundle_bytes: None,
                 bundle_sha256: None,
                 reason: None,
@@ -420,6 +420,44 @@ pub async fn fetch_return_bundle_into_branch(
     Ok(())
 }
 
+pub async fn update_branch_to_commit(
+    git: &GitRunner,
+    repo_dir: &Path,
+    branch_name: &str,
+    target_commit: &str,
+    expected_old_tip: Option<&str>,
+) -> Result<(), BackendError> {
+    let checked_out = checked_out_branches(git, repo_dir).await?;
+    if checked_out.contains(branch_name) {
+        return Err(BackendError::new(
+            ErrorCode::Conflict,
+            format!("return branch {branch_name} is currently checked out"),
+        )
+        .with_reason("branch_cas_mismatch"));
+    }
+    let target_ref = format!("refs/heads/{branch_name}");
+    let old_val = expected_old_tip.unwrap_or("0000000000000000000000000000000000000000");
+    let update = git
+        .output(
+            repo_dir,
+            &["update-ref", &target_ref, target_commit, old_val],
+            git.options(),
+        )
+        .await
+        .map_err(|e| git_err(GitError::Command(e)))?;
+    if update.code != Some(0) {
+        return Err(BackendError::new(
+            ErrorCode::Conflict,
+            format!(
+                "git update-ref {target_ref} failed: {}",
+                String::from_utf8_lossy(&update.stderr).trim()
+            ),
+        )
+        .with_reason("branch_cas_mismatch"));
+    }
+    Ok(())
+}
+
 pub async fn pin_origin_start_ref(
     git: &GitRunner,
     repo_root: &Path,
@@ -487,6 +525,25 @@ fn shell_quote(path: &str) -> String {
     format!("'{}'", path.replace('\'', "'\\''"))
 }
 
+pub fn format_no_change_section(
+    start_commit: &str,
+    existing_branch: Option<&str>,
+    reverted_to_start: bool,
+) -> String {
+    let start_short = &start_commit[..start_commit.len().min(12)];
+    match (existing_branch, reverted_to_start) {
+        (Some(branch), true) => format!(
+            "Changes: all earlier changes were reverted; branch `{branch}` updated to start commit {start_short}."
+        ),
+        (Some(branch), false) => {
+            format!("Changes: no new changes; branch `{branch}` is unchanged.")
+        }
+        (None, _) => {
+            format!("Changes: 0 files changed (start commit {start_commit}; no branch created).")
+        }
+    }
+}
+
 pub fn sanitize_branch_segment(raw: &str) -> String {
     let mut out = String::with_capacity(raw.len());
     for ch in raw.chars() {
@@ -505,11 +562,13 @@ pub fn sanitize_branch_segment(raw: &str) -> String {
 }
 
 pub fn short_id(id: &str) -> String {
-    id.chars()
+    let alnum: Vec<char> = id
+        .chars()
         .filter(|c| c.is_ascii_alphanumeric())
-        .take(8)
-        .collect::<String>()
-        .to_ascii_lowercase()
+        .map(|c| c.to_ascii_lowercase())
+        .collect();
+    let start = alnum.len().saturating_sub(12);
+    alnum[start..].iter().collect()
 }
 
 async fn checked_out_branches(
@@ -611,7 +670,9 @@ mod tests {
     use minicode_platform::process::git::GitRunner;
     use minicode_protocol::remote_agents::RemoteSnapshotStatus;
 
-    use super::{format_takeover_section, snapshot_and_validate_turn};
+    use super::{
+        format_no_change_section, format_takeover_section, short_id, snapshot_and_validate_turn,
+    };
     use crate::checkouts::CheckoutManager;
 
     fn test_git() -> GitRunner {
@@ -677,6 +738,28 @@ mod tests {
         let none = format_takeover_section("/work/repo", "abcdef1234567890", true, 0, None, None);
         assert!(none.contains("0 files changed"));
         assert!(!none.contains("mc/"));
+
+        let unchanged =
+            format_no_change_section("abcdef1234567890", Some("mc/box/12345678"), false);
+        assert!(unchanged.contains("unchanged"));
+        assert!(unchanged.contains("mc/box/12345678"));
+
+        let reverted = format_no_change_section("abcdef1234567890", Some("mc/box/12345678"), true);
+        assert!(reverted.contains("reverted"));
+        assert!(reverted.contains("mc/box/12345678"));
+    }
+
+    #[test]
+    fn short_id_uses_random_tail_so_same_millisecond_uuids_differ() {
+        let a = "0195a0bc-def0-7000-8000-111122223333";
+        let b = "0195a0bc-def0-7000-8000-aaaabbbbcccc";
+        assert_ne!(short_id(a), short_id(b));
+        assert_eq!(short_id(a), "111122223333");
+        assert_eq!(short_id(b), "aaaabbbbcccc");
+
+        let live_a = uuid::Uuid::now_v7().to_string();
+        let live_b = uuid::Uuid::now_v7().to_string();
+        assert_ne!(short_id(&live_a), short_id(&live_b));
     }
 
     #[tokio::test]

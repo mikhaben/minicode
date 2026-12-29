@@ -1,6 +1,7 @@
 mod archive;
 pub(crate) mod follow;
 mod prepare;
+mod return_flow;
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -247,6 +248,8 @@ impl RemoteAgentsService {
             pending_branch_name: None,
             state: RemoteChildState::Preparing,
             offline: false,
+            kept_on_remote: false,
+            machine_removed: false,
             last_error: None,
             last_seen_at: Some(now),
             archive_force: false,
@@ -318,6 +321,14 @@ impl RemoteAgentsService {
                 BackendError::new(ErrorCode::Conflict, "remote child is archived")
                     .with_reason("session_archived"),
             );
+        }
+        if link.machine_removed {
+            let why = link
+                .last_error
+                .as_deref()
+                .unwrap_or("remote machine was removed from settings");
+            return Err(BackendError::new(ErrorCode::Conflict, why.to_owned())
+                .with_reason("unknown_environment"));
         }
         if link.remote_session_id.is_none() && link.state == RemoteChildState::Failed {
             let why = link
@@ -541,6 +552,7 @@ impl RemoteAgentsService {
             "workReason": work_reason,
             "nextAction": next_action,
             "offline": link.offline,
+            "keptOnRemote": link.kept_on_remote,
             "parentId": link.parent_session_id,
             "startCommit": link.start_commit,
             "lastSeen": link.last_seen_at,
@@ -556,6 +568,9 @@ impl RemoteAgentsService {
     pub(crate) async fn resume_origin_drivers(&self) {
         if let Ok(active) = self.store.list_active_links().await {
             for link in active {
+                if link.machine_removed && link.state != RemoteChildState::Archiving {
+                    continue;
+                }
                 if link.state != RemoteChildState::Idle
                     || link.offline
                     || !self
@@ -602,6 +617,9 @@ impl RemoteAgentsService {
             if link.state == RemoteChildState::Archived {
                 return;
             }
+            if link.machine_removed && link.state != RemoteChildState::Archiving {
+                return;
+            }
             let step = match link.state {
                 RemoteChildState::Preparing => self.step_prepare_child(&link).await,
                 RemoteChildState::Archiving => self.step_archive_child(&link).await,
@@ -618,15 +636,8 @@ impl RemoteAgentsService {
                     );
                     let _ = self
                         .store
-                        .update_link_state(
-                            child_id,
-                            RemoteChildState::Failed,
-                            None,
-                            Some(reason.clone()),
-                            now,
-                        )
+                        .mark_machine_removed(child_id, reason.clone(), now)
                         .await;
-                    let _ = self.store.set_offline(child_id, true, now).await;
                     remove_origin_start_ref(
                         &self.git,
                         Path::new(&link.repo_common_dir),

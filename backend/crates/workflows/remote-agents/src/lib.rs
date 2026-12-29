@@ -14,9 +14,9 @@ use minicode_kernel::error::BackendError;
 use minicode_protocol::AppId;
 use minicode_protocol::remote_agents::{
     REMOTE_AGENTS_CAPABILITY, RemoteAgentsActiveTopic, RemoteAgentsArchive, RemoteAgentsBundleGet,
-    RemoteAgentsList, RemoteAgentsPreflight, RemoteAgentsPrepare, RemoteAgentsReturnAck,
-    RemoteAgentsSnapshot, RemoteAgentsSourceHave, RemoteAgentsSourcePut, RemoteAgentsStatus,
-    RemoteAgentsTurnSend, RemoteAgentsTurnStop,
+    RemoteAgentsDiscardCheckout, RemoteAgentsList, RemoteAgentsPreflight, RemoteAgentsPrepare,
+    RemoteAgentsReturnAck, RemoteAgentsSnapshot, RemoteAgentsSourceHave, RemoteAgentsSourcePut,
+    RemoteAgentsStatus, RemoteAgentsTurnSend, RemoteAgentsTurnStop,
 };
 use minicode_runtime::{Module, ModuleContext, ModuleId, Registrar, WorkKind};
 use minicode_sessions::errors::SessionError;
@@ -89,6 +89,9 @@ impl Module for RemoteAgentsModule {
         });
         api.method::<RemoteAgentsList, _, _>(|m, ctx, params| async move {
             m.service.list_links(&ctx, params).await
+        });
+        api.method::<RemoteAgentsDiscardCheckout, _, _>(|m, ctx, params| async move {
+            m.service.discard_remote_checkout(&ctx, params).await
         });
         api.watch_topic::<RemoteAgentsActiveTopic, _, _>(|m, ctx, params| async move {
             m.service.subscribe_active(&ctx, params.app.as_ref()).await

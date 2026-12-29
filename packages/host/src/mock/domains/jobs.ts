@@ -150,6 +150,17 @@ export const jobsDomain = {
         localFilesDir: null,
       };
     },
+    "remoteAgents.discardCheckout": (ctx, params) => {
+      const slice = ctx.slice("jobs");
+      const child = slice.remoteChildren.find((entry) => entry.childId === params.childId);
+      if (!child) {
+        ctx.fail("not_found", "not_found", `Unknown remote child ${params.childId}`);
+      }
+      child.keptOnRemote = false;
+      child.state = "archived";
+      child.lastError = null;
+      return { childId: params.childId, discarded: true };
+    },
     "remoteAgents.status": (ctx) => remoteAgentsStatus(ctx),
     "remoteAgents.list": (ctx, params) => ({
       children: structuredClone(

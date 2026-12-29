@@ -1,4 +1,5 @@
 mod changes;
+mod edge_cases;
 mod faults;
 mod follow;
 

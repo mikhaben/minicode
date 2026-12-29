@@ -15,7 +15,7 @@ use minicode_protocol::remote_agents::{
 };
 use serde_json::json;
 
-use super::{DriverStepError, follow, is_machine_removed, test_pause};
+use super::{DriverStepError, follow, is_link_failure, is_machine_removed, test_pause};
 use crate::changes::short_id;
 use crate::service::RemoteAgentsService;
 use crate::store::LinkRecord;
@@ -39,10 +39,10 @@ impl RemoteAgentsService {
             .await
             .map_err(classify_error)?;
         let have: RemoteAgentSourceHaveResult = serde_json::from_value(have_val).map_err(|e| {
-            BackendError::new(
+            DriverStepError::Fatal(BackendError::new(
                 ErrorCode::Internal,
                 format!("cannot decode remoteAgents.source.have: {e}"),
-            )
+            ))
         })?;
 
         let mut skipped_bundle = false;
@@ -226,10 +226,10 @@ impl RemoteAgentsService {
                 .await
                 .map_err(classify_error)?;
             let reply: RemoteAgentSourcePutResult = serde_json::from_value(val).map_err(|e| {
-                BackendError::new(
+                DriverStepError::Fatal(BackendError::new(
                     ErrorCode::Internal,
                     format!("cannot decode remoteAgents.source.put: {e}"),
-                )
+                ))
             })?;
             offset = reply.next_offset;
             if reply.done || eof {
@@ -244,25 +244,9 @@ fn classify_error(error: BackendError) -> DriverStepError {
     if is_machine_removed(&error) {
         return DriverStepError::MachineRemoved(error);
     }
-    let fatal = matches!(
-        error.code,
-        ErrorCode::Forbidden | ErrorCode::BadRequest | ErrorCode::LimitExceeded
-    ) || matches!(
-        error.reason.as_deref(),
-        Some(
-            "runner_agents_refused"
-                | "runner_disk_low"
-                | "harness_unavailable"
-                | "model_unavailable"
-                | "remote_agent_limit"
-                | "remote_agent_checkouts_full"
-                | "checkout_released"
-                | "child_archived"
-        )
-    );
-    if fatal {
-        DriverStepError::Fatal(error)
-    } else {
+    if is_link_failure(&error) || error.code == ErrorCode::Busy {
         DriverStepError::Transient(error)
+    } else {
+        DriverStepError::Fatal(error)
     }
 }

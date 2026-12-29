@@ -134,6 +134,16 @@ impl Method for RemoteAgentsList {
     type Result = RemoteAgentListResult;
 }
 
+/// `remoteAgents.discardCheckout`: user-only forced release of an unreturned remote checkout.
+pub struct RemoteAgentsDiscardCheckout;
+
+impl Method for RemoteAgentsDiscardCheckout {
+    const NAME: &'static str = "remoteAgents.discardCheckout";
+    const ATTRS: Attrs = Attrs::SHARED;
+    type Params = RemoteAgentDiscardCheckoutParams;
+    type Result = RemoteAgentDiscardCheckoutResult;
+}
+
 /// `remoteAgents.active`: value topic of live remote child links for an app.
 pub struct RemoteAgentsActiveTopic;
 
@@ -372,6 +382,23 @@ pub struct RemoteAgentArchiveResult {
     pub checkout_released: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub kept_reason: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub session_id: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct RemoteAgentDiscardCheckoutParams {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app: Option<AppId>,
+    pub child_id: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct RemoteAgentDiscardCheckoutResult {
+    pub child_id: String,
+    pub discarded: bool,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -458,6 +485,8 @@ pub struct RemoteAgentLink {
     pub state: RemoteChildState,
     #[serde(default)]
     pub offline: bool,
+    #[serde(default)]
+    pub kept_on_remote: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_error: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

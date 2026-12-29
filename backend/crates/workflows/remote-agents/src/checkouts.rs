@@ -288,7 +288,7 @@ impl CheckoutManager {
                 .await
                 .map_err(git_err)?;
             self.git
-                .checked(&wt, &["clean", "-fd"], self.git.options())
+                .checked(&wt, &["clean", "-ffd"], self.git.options())
                 .await
                 .map_err(git_err)?;
         }
@@ -349,6 +349,44 @@ impl CheckoutManager {
             .await;
     }
 
+    pub async fn worktree_has_unreturned_changes(
+        &self,
+        worktree_path: &Path,
+        baseline_commit: Option<&str>,
+    ) -> bool {
+        let Some(baseline) = baseline_commit else {
+            return true;
+        };
+        if !worktree_path.exists() {
+            return true;
+        }
+        let Ok(snap) =
+            minicode_jobs::snapshot::snapshot(&self.git, worktree_path, "check-unreturned").await
+        else {
+            return true;
+        };
+        let tree_spec = format!("{baseline}^{{tree}}");
+        let Ok(out) = self
+            .git
+            .output(
+                worktree_path,
+                &["rev-parse", &tree_spec],
+                self.git.options(),
+            )
+            .await
+        else {
+            return true;
+        };
+        if out.code != Some(0) {
+            return true;
+        }
+        let baseline_tree = String::from_utf8_lossy(&out.stdout).trim().to_owned();
+        if baseline_tree.is_empty() {
+            return true;
+        }
+        snap.tree != baseline_tree
+    }
+
     pub async fn cleanup_released_checkout(
         &self,
         workspace_key: &str,
@@ -369,7 +407,20 @@ impl CheckoutManager {
         }
         self.delete_branch(workspace_key, branch_name).await;
         let upload_dir = self.upload_dir(child_id);
-        let _ = tokio::task::spawn_blocking(move || fs::remove_dir_all(upload_dir)).await;
+        let bundles_dir = self.data_dir.join("agents").join("bundles");
+        let bundle_prefix = format!("{child_id}-");
+        let _ = tokio::task::spawn_blocking(move || {
+            let _ = fs::remove_dir_all(upload_dir);
+            if let Ok(entries) = fs::read_dir(&bundles_dir) {
+                for entry in entries.flatten() {
+                    let name = entry.file_name();
+                    if name.to_string_lossy().starts_with(&bundle_prefix) {
+                        let _ = fs::remove_file(entry.path());
+                    }
+                }
+            }
+        })
+        .await;
     }
 
     pub async fn cleanup_stale_uploads(&self, keep: &HashSet<String>) {

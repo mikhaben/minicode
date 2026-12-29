@@ -77,6 +77,18 @@ fn follow_turn_chain(session: &Session, start_anchor: &str) -> (String, TurnStat
     }
 }
 
+pub(crate) fn target_reaches_anchor(
+    session: &Session,
+    target_turn: &str,
+    current_anchor: &str,
+) -> bool {
+    if target_turn == current_anchor {
+        return true;
+    }
+    let (end_anchor, _) = follow_turn_chain(session, target_turn);
+    end_anchor == current_anchor
+}
+
 pub(crate) fn is_terminal_turn(state: TurnState) -> bool {
     matches!(
         state,
@@ -96,7 +108,7 @@ mod tests {
     use minicode_sessions::api::queued_turn_anchor;
     use serde_json::json;
 
-    use super::latest_turn_anchor;
+    use super::{latest_turn_anchor, target_reaches_anchor};
 
     fn test_session(id: &str) -> Session {
         serde_json::from_value(json!({
@@ -173,7 +185,9 @@ mod tests {
 
         assert_eq!(
             latest_turn_anchor(&session),
-            Some((continued, TurnState::Running))
+            Some((continued.clone(), TurnState::Running))
         );
+        assert!(target_reaches_anchor(&session, "turn-1", &continued));
+        assert!(!target_reaches_anchor(&session, "other-turn", &continued));
     }
 }

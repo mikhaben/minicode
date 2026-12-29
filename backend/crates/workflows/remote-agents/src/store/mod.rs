@@ -57,6 +57,8 @@ pub struct LinkRecord {
     pub pending_branch_name: Option<String>,
     pub state: RemoteChildState,
     pub offline: bool,
+    pub kept_on_remote: bool,
+    pub machine_removed: bool,
     pub last_error: Option<String>,
     pub last_seen_at: Option<i64>,
     pub archive_force: bool,
@@ -85,6 +87,7 @@ impl LinkRecord {
             return_branch: self.return_branch.clone(),
             state: self.state,
             offline: self.offline,
+            kept_on_remote: self.kept_on_remote,
             last_error: self.last_error.clone(),
             last_seen_at: self.last_seen_at,
             created_at: self.created_at,
@@ -199,7 +202,8 @@ impl RemoteAgentsStore {
                         model_settings_json, runtime_mode, start_commit, dirty_start,
                         bundle_path, bundle_bytes, bundle_sha256, current_turn,
                         last_observed_turn, last_returned_commit, return_branch,
-                        return_branch_tip, pending_branch_name, state, offline, last_error,
+                        return_branch_tip, pending_branch_name, state, offline,
+                        kept_on_remote, machine_removed, last_error,
                         last_seen_at, archive_force, archive_caller_is_user, created_at, updated_at
                     ) VALUES (
                         ?1, ?2, ?3, ?4, ?5, ?6,
@@ -208,8 +212,9 @@ impl RemoteAgentsStore {
                         ?17, ?18, ?19, ?20,
                         ?21, ?22, ?23, ?24,
                         ?25, ?26, ?27,
-                        ?28, ?29, ?30, ?31, ?32,
-                        ?33, ?34, ?35, ?36, ?37
+                        ?28, ?29, ?30, ?31,
+                        ?32, ?33, ?34,
+                        ?35, ?36, ?37, ?38, ?39
                     )",
                     params![
                         link.child_id,
@@ -243,6 +248,8 @@ impl RemoteAgentsStore {
                         link.pending_branch_name,
                         state_str(link.state),
                         i64::from(link.offline),
+                        i64::from(link.kept_on_remote),
+                        i64::from(link.machine_removed),
                         link.last_error,
                         link.last_seen_at,
                         i64::from(link.archive_force),
@@ -282,7 +289,7 @@ impl RemoteAgentsStore {
                 let sql = format!(
                     "{LINK_SELECT} WHERE app = ?1 \
                      AND (?2 IS NULL OR parent_session_id = ?2) \
-                     AND (?3 = 1 OR state != 'archived') \
+                     AND (?3 = 1 OR state != 'archived' OR kept_on_remote = 1) \
                      ORDER BY updated_at DESC, child_id ASC"
                 );
                 let mut stmt = conn.prepare_cached(&sql)?;
@@ -469,6 +476,88 @@ impl RemoteAgentsStore {
                      SET last_error = ?2, updated_at = ?3
                      WHERE child_id = ?1",
                     params![id, error, now],
+                )?;
+                Ok(())
+            })
+            .await
+            .map_err(store_err)
+    }
+
+    pub async fn mark_archived(
+        &self,
+        child_id: &str,
+        kept_on_remote: bool,
+        last_error: Option<String>,
+        now: i64,
+    ) -> Result<(), BackendError> {
+        let id = child_id.to_owned();
+        self.store
+            .write(move |tx| {
+                tx.execute(
+                    "UPDATE remote_agent_links
+                     SET state = 'archived',
+                         current_turn = NULL,
+                         kept_on_remote = ?2,
+                         last_error = ?3,
+                         last_seen_at = ?4,
+                         updated_at = ?4
+                     WHERE child_id = ?1",
+                    params![id, i64::from(kept_on_remote), last_error, now],
+                )?;
+                Ok(())
+            })
+            .await
+            .map_err(store_err)
+    }
+
+    pub async fn mark_machine_removed(
+        &self,
+        child_id: &str,
+        reason: String,
+        now: i64,
+    ) -> Result<(), BackendError> {
+        let id = child_id.to_owned();
+        self.store
+            .write(move |tx| {
+                tx.execute(
+                    "UPDATE remote_agent_links
+                     SET state = CASE WHEN state IN ('archiving', 'archived') THEN state ELSE 'failed' END,
+                         current_turn = NULL,
+                         offline = 1,
+                         machine_removed = 1,
+                         last_error = ?2,
+                         updated_at = ?3
+                     WHERE child_id = ?1",
+                    params![id, reason, now],
+                )?;
+                Ok(())
+            })
+            .await
+            .map_err(store_err)
+    }
+
+    pub async fn request_forced_discard(
+        &self,
+        child_id: &str,
+        now: i64,
+    ) -> Result<(), BackendError> {
+        let cid = child_id.to_owned();
+        self.store
+            .write(move |tx| {
+                tx.execute(
+                    "UPDATE remote_agent_outbox
+                     SET state = 'cancelled', updated_at = ?2
+                     WHERE child_id = ?1 AND kind = 'send' AND state = 'pending'",
+                    params![cid, now],
+                )?;
+                tx.execute(
+                    "UPDATE remote_agent_links
+                     SET state = 'archiving',
+                         archive_force = 1,
+                         archive_caller_is_user = 1,
+                         updated_at = ?2
+                     WHERE child_id = ?1",
+                    params![cid, now],
                 )?;
                 Ok(())
             })
@@ -816,8 +905,8 @@ const LINK_SELECT: &str = "SELECT
     title, prompt, harness, model, model_settings_json, runtime_mode,
     start_commit, dirty_start, bundle_path, bundle_bytes, bundle_sha256,
     current_turn, last_observed_turn, last_returned_commit, return_branch, return_branch_tip,
-    pending_branch_name, state, offline, last_error, last_seen_at, archive_force,
-    archive_caller_is_user, created_at, updated_at
+    pending_branch_name, state, offline, kept_on_remote, machine_removed, last_error, last_seen_at,
+    archive_force, archive_caller_is_user, created_at, updated_at
     FROM remote_agent_links";
 
 fn decode_link(row: &Row<'_>) -> rusqlite::Result<LinkRecord> {
@@ -867,12 +956,14 @@ fn decode_link(row: &Row<'_>) -> rusqlite::Result<LinkRecord> {
         pending_branch_name: row.get(28)?,
         state: parse_state(&state_raw),
         offline: row.get::<_, i64>(30)? != 0,
-        last_error: row.get(31)?,
-        last_seen_at: row.get(32)?,
-        archive_force: row.get::<_, i64>(33)? != 0,
-        archive_caller_is_user: row.get::<_, i64>(34)? != 0,
-        created_at: row.get(35)?,
-        updated_at: row.get(36)?,
+        kept_on_remote: row.get::<_, i64>(31)? != 0,
+        machine_removed: row.get::<_, i64>(32)? != 0,
+        last_error: row.get(33)?,
+        last_seen_at: row.get(34)?,
+        archive_force: row.get::<_, i64>(35)? != 0,
+        archive_caller_is_user: row.get::<_, i64>(36)? != 0,
+        created_at: row.get(37)?,
+        updated_at: row.get(38)?,
     })
 }
 

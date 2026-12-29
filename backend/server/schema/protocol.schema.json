@@ -23722,7 +23722,8 @@
       "properties": {
         "archived": { "type": "boolean" },
         "checkoutReleased": { "type": "boolean" },
-        "keptReason": { "type": ["string", "null"] }
+        "keptReason": { "type": ["string", "null"] },
+        "sessionId": { "type": ["string", "null"] }
       },
       "required": ["archived", "checkoutReleased"],
       "type": "object"
@@ -23747,6 +23748,22 @@
       "required": ["dataBase64", "nextOffset", "eof"],
       "type": "object"
     },
+    "RemoteAgentDiscardCheckoutParams": {
+      "properties": {
+        "app": { "anyOf": [{ "$ref": "#/$defs/AppId" }, { "type": "null" }] },
+        "childId": { "type": "string" }
+      },
+      "required": ["childId"],
+      "type": "object"
+    },
+    "RemoteAgentDiscardCheckoutResult": {
+      "properties": {
+        "childId": { "type": "string" },
+        "discarded": { "type": "boolean" }
+      },
+      "required": ["childId", "discarded"],
+      "type": "object"
+    },
     "RemoteAgentLink": {
       "properties": {
         "app": { "$ref": "#/$defs/AppId" },
@@ -23754,6 +23771,7 @@
         "createdAt": { "format": "int64", "type": "integer" },
         "dirtyStart": { "type": "boolean" },
         "harness": { "$ref": "#/$defs/HarnessId" },
+        "keptOnRemote": { "default": false, "type": "boolean" },
         "lastError": { "type": ["string", "null"] },
         "lastObservedTurn": { "type": ["string", "null"] },
         "lastReturnedCommit": { "type": ["string", "null"] },
@@ -26920,6 +26938,11 @@
       "attrs": { "command": false, "remote": false, "webview": false },
       "params": { "$ref": "#/$defs/RemoteAgentBundleGetParams" },
       "result": { "$ref": "#/$defs/RemoteAgentBundleGetResult" }
+    },
+    "remoteAgents.discardCheckout": {
+      "attrs": { "command": false, "remote": true, "webview": true },
+      "params": { "$ref": "#/$defs/RemoteAgentDiscardCheckoutParams" },
+      "result": { "$ref": "#/$defs/RemoteAgentDiscardCheckoutResult" }
     },
     "remoteAgents.list": {
       "attrs": { "command": false, "remote": true, "webview": true },
