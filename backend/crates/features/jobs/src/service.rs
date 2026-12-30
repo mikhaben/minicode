@@ -625,7 +625,6 @@ impl JobsService {
                 "unknown job outcome",
             ));
         }
-        self.save_log_progress(&job.id).await;
         let (_, recorded) = self.finish_job(&job.id, params.outcome).await?;
         Ok(minicode_protocol::jobs::JobFinishedResult { ok: true, recorded })
     }

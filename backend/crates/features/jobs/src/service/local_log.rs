@@ -10,12 +10,14 @@ use minicode_protocol::jobs::{
     JobLogAppendParams, JobLogAppendResult, JobRole, JobStatus, JobsLogAppend,
 };
 use minicode_runtime::CallContext;
+use tokio::sync::Mutex;
 use tokio::time::Instant;
 
 use super::JobsService;
 use super::follow::check_local_owner;
 use crate::log::{JobLog, LogAppend};
 use crate::policy::LOG_APPEND_BYTES;
+use crate::store::JobState;
 
 const LOG_PROGRESS_INTERVAL: Duration = Duration::from_secs(1);
 
@@ -46,9 +48,8 @@ impl JobsService {
             BackendError::new(ErrorCode::Unavailable, "job logs are not configured")
         })?;
 
-        let writer = {
-            let mut live = self.live.lock().await;
-            Arc::clone(live.log_writers.entry(job.id.clone()).or_default())
+        let Some(writer) = self.log_writer(&job.id).await? else {
+            return Err(not_running(&job.id));
         };
         let mut writer = writer.lock_owned().await;
         let running = self
@@ -57,12 +58,7 @@ impl JobsService {
             .await?
             .is_some_and(|job| job.state.status() == JobStatus::Running);
         if !running {
-            self.live.lock().await.log_writers.remove(&job.id);
-            return Err(BackendError::new(
-                ErrorCode::Conflict,
-                format!("job {} is not running", job.id),
-            )
-            .with_reason("job_not_running"));
+            return Err(not_running(&job.id));
         }
         let offset = params.offset;
         let (mut writer, appended) = tokio::task::spawn_blocking(move || {
@@ -110,13 +106,22 @@ impl JobsService {
         Ok(JobLogAppendResult { total_bytes })
     }
 
-    pub(super) async fn save_log_progress(&self, job_id: &str) {
-        let writer = self.live.lock().await.log_writers.get(job_id).cloned();
-        let Some(writer) = writer else {
-            return;
-        };
-        let mut writer = writer.lock().await;
-        if let Err(error) = self.save_writer(job_id, &mut writer).await {
+    pub(super) async fn log_writer(
+        &self,
+        job_id: &str,
+    ) -> Result<Option<Arc<Mutex<LogWriter>>>, BackendError> {
+        let mut live = self.live.lock().await;
+        if let Some(writer) = live.log_writers.get(job_id) {
+            return Ok(Some(Arc::clone(writer)));
+        }
+        let may_log = self.store.get(job_id).await?.is_some_and(|job| {
+            job.role == JobRole::Local && !matches!(job.state, JobState::Ended { .. })
+        });
+        Ok(may_log.then(|| Arc::clone(live.log_writers.entry(job_id.to_owned()).or_default())))
+    }
+
+    pub(super) async fn save_log_progress(&self, job_id: &str, writer: &mut LogWriter) {
+        if let Err(error) = self.save_writer(job_id, writer).await {
             tracing::warn!(
                 event = "jobs.log_progress",
                 subsystem = "jobs",
@@ -137,6 +142,11 @@ impl JobsService {
         }
         Ok(())
     }
+}
+
+fn not_running(job_id: &str) -> BackendError {
+    BackendError::new(ErrorCode::Conflict, format!("job {job_id} is not running"))
+        .with_reason("job_not_running")
 }
 
 fn decode_output(encoded: &str) -> Result<Vec<u8>, BackendError> {
