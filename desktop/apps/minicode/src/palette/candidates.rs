@@ -5,12 +5,21 @@ impl PaletteSearch {
         if !commands {
             return Vec::new();
         }
-        vec![Row {
+        let mut rows = vec![Row {
             label: "Reload Minicode".into(),
             detail: String::new(),
             target: Picked::Command("View: Reload".into()),
             icon: PaletteIcon::Glyph(minicode_ui::icon::HugeIcon::RefreshCw.into()),
-        }]
+        }];
+        if self.can_fork_active {
+            rows.push(Row {
+                label: "Fork chat".into(),
+                detail: String::new(),
+                target: Picked::Command("Session: Fork".into()),
+                icon: PaletteIcon::Glyph(minicode_ui::icon::HugeIcon::GitBranch.into()),
+            });
+        }
+        rows
     }
 }
 

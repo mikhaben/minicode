@@ -98,8 +98,9 @@ pub fn device_kind_label(kind: DeviceKind) -> &'static str {
     }
 }
 
-const COMMAND_LABELS: [(&str, &str); 7] = [
+const COMMAND_LABELS: [(&str, &str); 8] = [
     ("sessions.create", "New session"),
+    ("sessions.fork", "Fork chat"),
     ("sessions.send", "Message"),
     ("sessions.steer", "Steer message"),
     ("sessions.queue", "Queued message"),
@@ -113,4 +114,20 @@ pub fn command_label(method: &str) -> &str {
         .iter()
         .find(|(known, _)| *known == method)
         .map_or(method, |(_, label)| label)
+}
+
+pub fn fork_refusal_message(reason: Option<&str>) -> Option<&'static str> {
+    match reason? {
+        "session_running" => Some("Wait for the current turn to finish before forking this chat."),
+        "session_needs_input" => {
+            Some("Respond to the pending approval or question before forking this chat.")
+        }
+        "session_sending" => {
+            Some("Wait for the message in its Undo window to send before forking this chat.")
+        }
+        "session_empty" => Some("Send a message before forking this chat."),
+        "fork_unsupported" => Some("Forking chats is not supported in this app."),
+        "ask_session" => Some("Ask sessions cannot be forked."),
+        _ => None,
+    }
 }

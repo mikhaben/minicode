@@ -104,9 +104,11 @@ impl Workspace {
                 recents.push(raw.to_owned());
             }
         }
+        let can_fork_active = self.can_fork_active_session(cx);
         let model = cx.new(|cx| {
             let mut model = PaletteSearch::new(machine, cwd.clone(), sessions, projects, cx);
             model.recents = std::sync::Arc::from(recents);
+            model.can_fork_active = can_fork_active;
             model
         });
         let view = cx.new(|cx| PaletteView::new(model, mode, cx));

@@ -38,6 +38,7 @@ pub const SESSION_WORKING: &str = "session_working";
 pub const MENU_WIDTH: f32 = 228.;
 const APP_TITLE: &str = "Minicode";
 
+pub(crate) mod fork;
 mod selection;
 pub use selection::{
     ARCHIVE_SELECTED, ARCHIVE_YES, Bulk, DELETE_SELECTED, DELETE_YES, KEEP,
@@ -386,6 +387,9 @@ impl Workspace {
             }),
         )];
         if !many {
+            if let Some(fork) = self.fork_menu_item(&clicked, cx) {
+                entries.push(fork.into());
+            }
             entries.push(
                 self.session_item(
                     "Rename",

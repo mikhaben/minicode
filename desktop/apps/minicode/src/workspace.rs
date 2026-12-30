@@ -478,6 +478,7 @@ impl Workspace {
             "App: Choose Model" => self.choose_model(window, cx),
             crate::shortcuts::FOCUS_CHAT_COMMAND => self.focus_chat(window, cx),
             "Composer: Toggle Workspace" => self.toggle_draft_workspace(window, cx),
+            "Session: Fork" => self.fork_active_session(window, cx),
             "View: Reload" => {
                 let dirty = self.has_unsaved_files(cx);
                 window.defer(cx, move |window, cx| {
