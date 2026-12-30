@@ -376,21 +376,14 @@ fn large_plan_bubble_stays_on_one_row_without_overflowing_top_controls(
             pill.left() >= controls.left() - px(1.) && pill.right() <= overview.left() + px(1.),
             "large plan bubble must fit inside top controls without colliding with overview at {w}x{h}: pill={pill:?} controls={controls:?} overview={overview:?}"
         );
-        for sel in [
-            "pins-count-in-progress",
-            "pins-count-done",
-            "pins-count-cancelled",
-            "pins-count-total",
-        ] {
-            let part = opened
-                .cx
-                .debug_bounds(sel)
-                .unwrap_or_else(|| panic!("{sel} drawn at {w}x{h}"));
-            assert!(
-                part.left() >= pill.left() && part.right() <= pill.right(),
-                "{sel} must stay inside pill bounds at {w}x{h}: part={part:?} pill={pill:?}"
-            );
-        }
+        let progress = opened
+            .cx
+            .debug_bounds("pins-progress 21/34")
+            .unwrap_or_else(|| panic!("the count drawn at {w}x{h}"));
+        assert!(
+            progress.left() >= pill.left() && progress.right() <= pill.right(),
+            "the count must stay inside pill bounds at {w}x{h}: {progress:?} pill={pill:?}"
+        );
     }
 }
 

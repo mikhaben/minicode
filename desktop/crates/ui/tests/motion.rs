@@ -82,6 +82,19 @@ impl Render for Busy {
     }
 }
 
+struct RunningPill;
+
+impl Render for RunningPill {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        div().child(minicode_ui::glass_pill::glass_pill(
+            "running",
+            true,
+            div().child("Overview"),
+            cx,
+        ))
+    }
+}
+
 mod motion {
     use super::*;
 
@@ -183,6 +196,18 @@ mod motion {
     fn a_busy_loop_keeps_moving_under_reduced_motion(cx: &mut TestAppContext) {
         cx.update(|cx| cx.set_reduce_motion(true));
         assert!(busy_turning(cx));
+    }
+
+    #[gpui::test]
+    fn a_running_glass_pill_keeps_its_orbit_moving(cx: &mut TestAppContext) {
+        cx.update(|cx| {
+            cx.set_global(minicode_theme::derive_theme(
+                &minicode_theme::DEFAULT_APPEARANCE,
+            ))
+        });
+        let (_, cx) = cx.add_window_view(|_, _| RunningPill);
+        cx.run_until_parked();
+        assert!(cx.update(|_, cx| running(cx)));
     }
 
     #[gpui::test]

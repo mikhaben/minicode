@@ -14,6 +14,8 @@ use super::*;
 use crate::settings::appearance::{Preferences, TASKS_DOCKED, TASKS_FLOATING};
 use crate::task_card::FOLD_COMPLETED;
 
+const ACTIVE_EDGE: &str = "glass-still-edge";
+
 #[derive(Clone, Default)]
 struct Recorder {
     calls: Rc<RefCell<Vec<PinCall>>>,
@@ -220,14 +222,10 @@ fn the_floating_pill_counts_and_opens_the_task_list(cx: &mut TestAppContext) {
         !shown(cx, "session-pins"),
         "the floating placement leaves no dock"
     );
-    for count in [
-        "pins-count-in-progress",
-        "pins-count-done",
-        "pins-count-cancelled",
-    ] {
-        assert!(shown(cx, count), "{count} shows on the pill");
-    }
-    assert!(!shown(cx, "pins-count-pending"));
+    assert!(
+        shown(cx, "pins-progress 3/5"),
+        "done and cancelled tasks both count as finished"
+    );
     assert!(!shown(cx, PINS_LIST));
     click(cx, PINS_TOGGLE);
     assert!(shown(cx, PINS_LIST));
@@ -249,15 +247,38 @@ fn pending_only_tasks_show_a_count_and_open_the_list(cx: &mut TestAppContext) {
     pins.update(cx, |pins, cx| {
         pins.set_tasks(Some(&tasks(&["pending", "pending", "pending"])), cx);
     });
-    assert!(shown(cx, "pins-count-pending"));
-    assert!(!shown(cx, "pins-count-in-progress"));
-    assert!(!shown(cx, "pins-count-done"));
-    assert!(!shown(cx, "pins-count-cancelled"));
+    assert!(shown(cx, "pins-progress 0/3"));
+    assert!(!shown(cx, ACTIVE_EDGE));
     click(cx, PINS_TOGGLE);
     assert!(shown(cx, PINS_LIST));
     assert!(shown(cx, "tasks-k1-0"));
     assert!(!shown(cx, "docked-tasks-k1"));
     click(cx, PINS_TOGGLE);
+}
+
+#[gpui::test]
+fn the_active_edge_shows_only_while_a_task_runs_and_never_moves(cx: &mut TestAppContext) {
+    let (pins, cx) = mount(cx, TASKS_FLOATING, Recorder::default());
+    cx.update(|_, cx| cx.set_reduce_motion(false));
+    pins.update(cx, |pins, cx| {
+        pins.set_tasks(Some(&tasks(&["completed", "in_progress", "pending"])), cx);
+    });
+    assert!(shown(cx, "pins-progress 1/3"));
+    assert!(shown(cx, ACTIVE_EDGE));
+    assert!(
+        !cx.update(|_, cx| minicode_ui::motion::running(cx)),
+        "the closed pill keeps the animation clock parked while a task runs"
+    );
+    for (statuses, progress) in [
+        (["completed", "pending", "pending"], "pins-progress 1/3"),
+        (["completed", "cancelled", "completed"], "pins-progress 3/3"),
+    ] {
+        pins.update(cx, |pins, cx| {
+            pins.set_tasks(Some(&tasks(&statuses)), cx);
+        });
+        assert!(shown(cx, progress), "{progress} shows");
+        assert!(!shown(cx, ACTIVE_EDGE), "{progress} with nothing running");
+    }
 }
 
 #[gpui::test]
@@ -368,7 +389,7 @@ fn floating_popover_caps_width_height_and_respects_reduced_motion(cx: &mut TestA
     assert!(shown(cx, PINS_SCROLL));
     assert!(
         !cx.update(|_, cx| minicode_ui::motion::running(cx)),
-        "reduced motion keeps busy floating pill orbit and task marks still"
+        "reduced motion keeps the open list's task marks still"
     );
 
     cx.simulate_resize(gpui::size(gpui::px(360.), gpui::px(420.)));
@@ -409,23 +430,7 @@ fn task_totals_include_cancelled_and_pending_and_exclude_unknown(cx: &mut TestAp
     });
     cx.run_until_parked();
 
-    let working = cx
-        .debug_bounds("pins-count-in-progress")
-        .expect("working count must show even when 1");
-    let done = cx.debug_bounds("pins-count-done").expect("done count");
-    let cancelled = cx
-        .debug_bounds("pins-count-cancelled")
-        .expect("cancelled count");
-    let total = cx
-        .debug_bounds("pins-count-total")
-        .expect("slash and total must render on task bubble");
-    assert!(!shown(cx, "pins-count-pending"));
-    assert!(
-        working.right() <= done.left()
-            && done.right() <= cancelled.left()
-            && cancelled.right() <= total.left(),
-        "task counts must precede the total"
-    );
+    assert!(shown(cx, "pins-progress 8/12"));
 
     click(cx, PINS_TOGGLE);
     cx.update(|window, _| window.refresh());
@@ -456,20 +461,13 @@ fn task_totals_include_cancelled_and_pending_and_exclude_unknown(cx: &mut TestAp
         pill_box.size.height <= gpui::px(32.),
         "large plan pill must stay on one row without vertical overflow: {pill_box:?}"
     );
-    for sel in [
-        "pins-count-in-progress",
-        "pins-count-done",
-        "pins-count-cancelled",
-        "pins-count-total",
-    ] {
-        let part = cx
-            .debug_bounds(sel)
-            .unwrap_or_else(|| panic!("{sel} drawn"));
-        assert!(
-            (part.center().y - pill_box.center().y).abs() <= gpui::px(2.),
-            "{sel} must stay aligned on one row: {part:?} inside {pill_box:?}"
-        );
-    }
+    let progress = cx
+        .debug_bounds("pins-progress 21/34")
+        .expect("large plan progress");
+    assert!(
+        (progress.center().y - pill_box.center().y).abs() <= gpui::px(2.),
+        "the count must stay centered on one row: {progress:?} inside {pill_box:?}"
+    );
     click(cx, PINS_TOGGLE);
     cx.update(|window, _| window.refresh());
     cx.run_until_parked();
@@ -485,47 +483,6 @@ fn task_totals_include_cancelled_and_pending_and_exclude_unknown(cx: &mut TestAp
     );
     click(cx, PINS_TOGGLE);
 
-    pins.update(cx, |pins, cx| {
-        pins.apply(Vec::new(), cx);
-        pins.set_tasks(
-            Some(&tasks(&[
-                "pending", "pending", "pending", "pending", "pending",
-            ])),
-            cx,
-        );
-    });
-    assert!(shown(cx, "pins-count-pending"));
-    assert!(shown(cx, "pins-count-orb-pending"));
-    assert!(shown(cx, "pins-count-total"));
-    assert!(!shown(cx, "pins-count-in-progress"));
-    assert!(!shown(cx, "pins-count-done"));
-    assert!(!shown(cx, "pins-count-cancelled"));
-
-    pins.update(cx, |pins, cx| {
-        pins.set_tasks(
-            Some(&tasks(&[
-                "in_progress",
-                "pending",
-                "pending",
-                "pending",
-                "pending",
-            ])),
-            cx,
-        );
-    });
-    assert!(shown(cx, "pins-count-in-progress"));
-    assert!(shown(cx, "pins-count-pending"));
-    assert!(shown(cx, "pins-count-total"));
-    assert!(!shown(cx, "pins-count-orb-pending"));
-
-    pins.update(cx, |pins, cx| {
-        pins.set_tasks(Some(&tasks(&["completed", "completed", "completed"])), cx);
-    });
-    assert!(shown(cx, "pins-count-done"));
-    assert!(shown(cx, "pins-count-total"));
-    assert!(!shown(cx, "pins-count-in-progress"));
-    assert!(!shown(cx, "pins-count-pending"));
-    assert!(!shown(cx, "pins-count-cancelled"));
     pins.update(cx, |pins, cx| pins.set_tasks(None, cx));
     assert!(!shown(cx, PINS_TOGGLE));
 }
