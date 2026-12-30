@@ -76,6 +76,7 @@ CREATE TABLE remote_agent_checkouts (
     last_returned_commit TEXT,
     archived INTEGER NOT NULL DEFAULT 0,
     released INTEGER NOT NULL DEFAULT 0,
+    discard_cleaning INTEGER NOT NULL DEFAULT 0,
     updated_at INTEGER NOT NULL,
     PRIMARY KEY (workspace_key, slot)
 ) STRICT;
@@ -86,6 +87,7 @@ CREATE INDEX idx_remote_agent_checkouts_session ON remote_agent_checkouts (sessi
 CREATE TABLE remote_agent_tombstones (
     child_id TEXT PRIMARY KEY,
     app TEXT NOT NULL,
+    archive_result_json TEXT,
     created_at INTEGER NOT NULL
 ) STRICT;
 

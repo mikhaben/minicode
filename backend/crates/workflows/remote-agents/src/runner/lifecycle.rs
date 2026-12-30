@@ -179,6 +179,13 @@ impl RemoteAgentsService {
         let app = self.require_bridge(ctx, params.app.as_ref())?;
         validate_child_id(&params.child_id)?;
         let _prepare_guard = self.prepare_lock.lock().await;
+        if let Some(completed) = self
+            .store
+            .completed_archive_result(&params.child_id)
+            .await?
+        {
+            return Ok(completed);
+        }
         let now = self.clock.now_ms();
         self.store
             .insert_tombstone(&params.child_id, app, now)
@@ -186,18 +193,34 @@ impl RemoteAgentsService {
         let Some(checkout) = self.store.checkout_by_child(&params.child_id).await? else {
             let rm_dir = self.checkouts.upload_dir(&params.child_id);
             let _ = tokio::task::spawn_blocking(move || fs::remove_dir_all(rm_dir)).await;
-            return Ok(RemoteAgentArchiveResult {
+            let result = RemoteAgentArchiveResult {
                 archived: true,
                 checkout_released: true,
                 kept_reason: None,
                 session_id: None,
-            });
+            };
+            self.store
+                .complete_checkout_release(&params.child_id, app, &result, now)
+                .await?;
+            return Ok(result);
         };
         if checkout.app != Some(app) {
             return Err(BackendError::new(
                 ErrorCode::NotFound,
                 format!("remote child {} was not found on runner", params.child_id),
             ));
+        }
+        if checkout.released {
+            let result = RemoteAgentArchiveResult {
+                archived: true,
+                checkout_released: true,
+                kept_reason: None,
+                session_id: checkout.session_id,
+            };
+            self.store
+                .complete_checkout_release(&params.child_id, app, &result, now)
+                .await?;
+            return Ok(result);
         }
         let force_allowed = params.force && params.caller_is_user;
         let summary = match &checkout.session_id {
@@ -273,6 +296,48 @@ impl RemoteAgentsService {
             .last_returned_commit
             .as_deref()
             .or(checkout.start_commit.as_deref());
+        if checkout.discard_cleaning {
+            let still_dirty = self
+                .checkouts
+                .worktree_has_unreturned_changes(Path::new(&checkout.worktree_path), baseline)
+                .await;
+            if still_dirty {
+                if let (Some(sid), Some(_)) = (&checkout.session_id, &summary) {
+                    let mut revert = BTreeMap::new();
+                    revert.insert("checkout_released".to_owned(), None);
+                    match self
+                        .attributes
+                        .patch(
+                            app,
+                            &SessionId(sid.clone()),
+                            CommandId(format!(
+                                "checkout-released:interrupted:{}:{now}",
+                                params.child_id
+                            )),
+                            revert,
+                        )
+                        .await
+                    {
+                        Ok(_) => {}
+                        Err(error) if error.code == ErrorCode::NotFound => {}
+                        Err(error) => return Err(error),
+                    }
+                }
+                self.store
+                    .clear_checkout_discard_cleaning(&params.child_id, now)
+                    .await?;
+                self.sync_runner_guards().await;
+                return Ok(RemoteAgentArchiveResult {
+                    archived: true,
+                    checkout_released: false,
+                    kept_reason: Some(
+                        "previous discard cleanup did not finish; checkout kept for a new decision"
+                            .to_owned(),
+                    ),
+                    session_id: checkout.session_id,
+                });
+            }
+        }
         let unreturned_before_freeze = if force_allowed {
             false
         } else {
@@ -363,8 +428,9 @@ impl RemoteAgentsService {
             });
         }
         self.store
-            .mark_checkout_archived(&params.child_id, true, now)
+            .mark_checkout_discard_cleaning(&params.child_id, now)
             .await?;
+        crate::origin::test_pause("remote_agents.runner.before_archive_cleanup").await;
         let discard_commit = force_allowed.then_some(baseline).flatten();
         self.checkouts
             .cleanup_released_checkout(
@@ -374,14 +440,19 @@ impl RemoteAgentsService {
                 Path::new(&checkout.worktree_path),
                 discard_commit,
             )
-            .await;
-        self.sync_runner_guards().await;
-        Ok(RemoteAgentArchiveResult {
+            .await?;
+        let result = RemoteAgentArchiveResult {
             archived: true,
             checkout_released: true,
             kept_reason: None,
             session_id: checkout.session_id,
-        })
+        };
+        self.store
+            .complete_checkout_release(&params.child_id, app, &result, now)
+            .await?;
+        self.sync_runner_guards().await;
+        crate::origin::test_pause("remote_agents.runner.after_archive_cleanup").await;
+        Ok(result)
     }
 
     pub(crate) async fn sync_runner_guards(&self) {

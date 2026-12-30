@@ -34,7 +34,7 @@ impl RemoteAgentsService {
             let staging = self.checkouts.upload_dir(&link.child_id);
             let _ = tokio::task::spawn_blocking(move || fs::remove_dir_all(staging)).await;
             self.store
-                .mark_archived(&link.child_id, false, None, now)
+                .mark_archived(&link.child_id, false, false, None, now)
                 .await?;
             self.publish_links(link.app).await;
             return Ok(DriverProgress::Done);
@@ -129,7 +129,7 @@ impl RemoteAgentsService {
             });
             let stored = self
                 .store
-                .mark_archived(&link.child_id, true, Some(kept), now)
+                .mark_archived(&link.child_id, true, force_user, Some(kept), now)
                 .await?;
             if !stored {
                 return Ok(DriverProgress::Continue);
@@ -142,7 +142,7 @@ impl RemoteAgentsService {
         let staging = self.checkouts.upload_dir(&link.child_id);
         let _ = tokio::task::spawn_blocking(move || fs::remove_dir_all(staging)).await;
         self.store
-            .mark_archived(&link.child_id, false, None, now)
+            .mark_archived(&link.child_id, false, force_user, None, now)
             .await?;
         self.publish_links(link.app).await;
         Ok(DriverProgress::Done)

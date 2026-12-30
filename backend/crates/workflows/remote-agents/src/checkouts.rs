@@ -394,39 +394,43 @@ impl CheckoutManager {
         branch_name: &str,
         worktree_path: &Path,
         discard_to_commit: Option<&str>,
-    ) {
+    ) -> Result<(), BackendError> {
         self.remove_pin_ref(workspace_key, child_id).await;
         if worktree_path.exists() {
-            if let Some(target) = discard_to_commit {
-                let _ = self
-                    .git
-                    .output(
-                        worktree_path,
-                        &["checkout", "--detach", "-f", target],
-                        self.git.options(),
-                    )
-                    .await;
-                let _ = self
-                    .git
-                    .output(
-                        worktree_path,
-                        &["reset", "--hard", target],
-                        self.git.options(),
-                    )
-                    .await;
-                let _ = self
-                    .git
-                    .output(worktree_path, &["clean", "-ffd"], self.git.options())
-                    .await;
+            let steps: Vec<Vec<&str>> = if let Some(target) = discard_to_commit {
+                vec![
+                    vec!["checkout", "--detach", "-f", target],
+                    vec!["reset", "--hard", target],
+                    vec!["clean", "-ffd"],
+                ]
             } else {
-                let _ = self
+                vec![vec!["checkout", "--detach", "HEAD"]]
+            };
+            for args in steps {
+                let out = self
                     .git
-                    .output(
-                        worktree_path,
-                        &["checkout", "--detach", "HEAD"],
-                        self.git.options(),
-                    )
-                    .await;
+                    .output(worktree_path, &args, self.git.options())
+                    .await
+                    .map_err(|error| {
+                        BackendError::new(
+                            ErrorCode::Internal,
+                            format!(
+                                "git {} failed during checkout cleanup: {error}",
+                                args.join(" ")
+                            ),
+                        )
+                    })?;
+                if out.code != Some(0) {
+                    let stderr = out.stderr.trim();
+                    return Err(BackendError::new(
+                        ErrorCode::Internal,
+                        format!(
+                            "git {} exited with {:?} during checkout cleanup: {stderr}",
+                            args.join(" "),
+                            out.code
+                        ),
+                    ));
+                }
             }
         }
         self.delete_branch(workspace_key, branch_name).await;
@@ -445,6 +449,7 @@ impl CheckoutManager {
             }
         })
         .await;
+        Ok(())
     }
 
     pub async fn cleanup_stale_uploads(&self, keep: &HashSet<String>) {

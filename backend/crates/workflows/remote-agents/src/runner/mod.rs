@@ -34,8 +34,6 @@ use crate::store::CheckoutRecord;
 
 struct ReusableSlot {
     slot: u32,
-    old_app: Option<AppId>,
-    old_session_id: Option<String>,
     old_branch: Option<String>,
 }
 
@@ -565,34 +563,14 @@ impl RemoteAgentsService {
         let chosen = if let Some(rec) = existing {
             ReusableSlot {
                 slot: rec.slot,
-                old_app: None,
-                old_session_id: None,
                 old_branch: None,
             }
         } else {
-            self.pick_free_checkout_slot(&params.workspace_key).await?
+            self.pick_free_checkout_slot(&params.workspace_key, &params.child_id)
+                .await?
         };
 
         self.check_runner_disk(0).await?;
-
-        if let (Some(old_app), Some(old_sid)) = (chosen.old_app, chosen.old_session_id) {
-            let mut changes = BTreeMap::new();
-            changes.insert("checkout_released".to_owned(), Some(AttrValue::Bool(true)));
-            match self
-                .attributes
-                .patch(
-                    old_app,
-                    &SessionId(old_sid),
-                    CommandId(format!("checkout-released:{}", params.child_id)),
-                    changes,
-                )
-                .await
-            {
-                Ok(_) => {}
-                Err(error) if error.code == ErrorCode::NotFound => {}
-                Err(error) => return Err(error),
-            }
-        }
 
         let wt_path = self
             .checkouts
@@ -613,6 +591,7 @@ impl RemoteAgentsService {
                 last_returned_commit: None,
                 archived: false,
                 released: false,
+                discard_cleaning: false,
                 updated_at: now,
             })
             .await?;
@@ -741,22 +720,19 @@ impl RemoteAgentsService {
     async fn pick_free_checkout_slot(
         &self,
         workspace_key: &str,
+        new_child_id: &str,
     ) -> Result<ReusableSlot, BackendError> {
         let rows = self.store.list_checkouts(workspace_key).await?;
         for slot in 0..REMOTE_AGENT_CHECKOUTS {
             let Some(rec) = rows.iter().find(|r| r.slot == slot) else {
                 return Ok(ReusableSlot {
                     slot,
-                    old_app: None,
-                    old_session_id: None,
                     old_branch: None,
                 });
             };
             if rec.child_id.is_none() {
                 return Ok(ReusableSlot {
                     slot,
-                    old_app: None,
-                    old_session_id: None,
                     old_branch: None,
                 });
             }
@@ -778,11 +754,11 @@ impl RemoteAgentsService {
                 (Some(_), Some(s)) => s.archived,
                 (None, _) => false,
             };
+            let baseline = rec
+                .last_returned_commit
+                .as_deref()
+                .or(rec.start_commit.as_deref());
             let reusable = if rec.released || rec.archived || user_archived_or_deleted {
-                let baseline = rec
-                    .last_returned_commit
-                    .as_deref()
-                    .or(rec.start_commit.as_deref());
                 !self
                     .checkouts
                     .worktree_has_unreturned_changes(
@@ -793,14 +769,65 @@ impl RemoteAgentsService {
             } else {
                 false
             };
-            if reusable {
-                return Ok(ReusableSlot {
-                    slot,
-                    old_app: rec.app,
-                    old_session_id: rec.session_id.clone(),
-                    old_branch: Some(rec.branch_name.clone()),
-                });
+            if !reusable {
+                continue;
             }
+            if let (Some(old_app), Some(old_sid)) = (rec.app, rec.session_id.as_ref()) {
+                crate::origin::test_pause("remote_agents.runner.before_slot_freeze").await;
+                let mut changes = BTreeMap::new();
+                changes.insert("checkout_released".to_owned(), Some(AttrValue::Bool(true)));
+                match self
+                    .attributes
+                    .patch(
+                        old_app,
+                        &SessionId(old_sid.clone()),
+                        CommandId(format!("checkout-released:{new_child_id}:{slot}")),
+                        changes,
+                    )
+                    .await
+                {
+                    Ok(_) => {}
+                    Err(error) if error.code == ErrorCode::NotFound => {}
+                    Err(error) => return Err(error),
+                }
+                let still_active = match self
+                    .sessions
+                    .summary_any_app(&SessionId(old_sid.clone()))
+                    .await
+                {
+                    Ok(Some(s)) => s.status == SessionStatus::Running || !s.archived,
+                    Ok(None) => false,
+                    Err(_) => true,
+                };
+                let still_dirty = self
+                    .checkouts
+                    .worktree_has_unreturned_changes(
+                        std::path::Path::new(&rec.worktree_path),
+                        baseline,
+                    )
+                    .await;
+                if still_active || still_dirty {
+                    let mut revert = BTreeMap::new();
+                    revert.insert("checkout_released".to_owned(), None);
+                    let _ = self
+                        .attributes
+                        .patch(
+                            old_app,
+                            &SessionId(old_sid.clone()),
+                            CommandId(format!(
+                                "checkout-released:undo:{new_child_id}:{slot}:{}",
+                                self.clock.now_ms()
+                            )),
+                            revert,
+                        )
+                        .await;
+                    continue;
+                }
+            }
+            return Ok(ReusableSlot {
+                slot,
+                old_branch: Some(rec.branch_name.clone()),
+            });
         }
         Err(BackendError::new(
             ErrorCode::Conflict,

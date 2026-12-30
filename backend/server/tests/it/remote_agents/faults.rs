@@ -573,6 +573,124 @@ async fn unreturned_edit_after_archive_blocks_slot_reuse_and_preserves_file() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn c2_edit_between_slot_clean_check_and_freeze_is_preserved() {
+    let runner_fake = Fake::claude(&[
+        "jobs/turn-full.jsonl",
+        "jobs/turn-full.jsonl",
+        "jobs/turn-full.jsonl",
+        "jobs/turn-full.jsonl",
+    ]);
+    let mut runner_opts = runner_fake.options();
+    runner_opts.env.push((
+        "MINICODE_TEST_PAUSE".to_owned(),
+        "remote_agents.runner.before_slot_freeze".to_owned(),
+    ));
+    let runner = Daemon::start(runner_opts);
+    let runner_cli = runner.connect().await;
+    let runner_env = runner_cli.welcome().environment_id.clone();
+    enable_remote_agents(&runner_cli, 1).await;
+
+    let (_tools, flow) = bridged_flow(
+        &runner,
+        &runner_env,
+        &["jobs/held-full.jsonl"],
+        &[("MINICODE_TEST_PAUSE", HELD_TURNS[0])],
+    );
+    let origin_cli = flow.daemon.connect_desktop(None).await;
+    until_connected(&origin_cli).await;
+    let project = flow.open_project(&origin_cli).await;
+    allow_project(&origin_cli, &project.id, &runner_env).await;
+    let (_sid, env) = start_held_session(
+        &flow,
+        &origin_cli,
+        &project,
+        "full-access",
+        "create-c2-race",
+        0,
+    )
+    .await;
+
+    let mut slot0_wt = None;
+    let mut slot0_remote_sid = None;
+    for idx in 0..3 {
+        let (ok, started, stderr) = run_agent_cli_json(
+            &flow,
+            &env,
+            &[
+                "sessions",
+                "start",
+                "--on",
+                "box",
+                "--prompt",
+                &format!("c2-race slot {idx}"),
+            ],
+        );
+        assert!(ok, "{stderr}");
+        let id = started["sessionId"].as_str().unwrap().to_owned();
+        let settled = wait_for_link_state(&origin_cli, &id, |s| s == RemoteChildState::Idle).await;
+        if idx == 0 {
+            slot0_wt = Some(find_remote_checkout(&runner));
+            slot0_remote_sid = settled.remote_session_id;
+        }
+    }
+
+    let wt = slot0_wt.expect("slot 0 worktree");
+    let slot0_sid = slot0_remote_sid.expect("slot 0 remote session id");
+    let slot0_project = Follower::new(&runner_cli, &slot0_sid)
+        .await
+        .value
+        .project_id;
+    command::<SessionsUpdate>(
+        &runner_cli,
+        "archive-slot0-directly",
+        json!({ "projectId": slot0_project, "sessionId": slot0_sid, "archived": true }),
+    )
+    .await
+    .unwrap();
+
+    let (ok_fourth, started4, stderr4) = run_agent_cli_json(
+        &flow,
+        &env,
+        &["sessions", "start", "--on", "box", "--prompt", "slot 4"],
+    );
+    assert!(ok_fourth, "{stderr4}");
+    let id4 = started4["sessionId"].as_str().unwrap().to_owned();
+
+    reached_daemon(&runner, "remote_agents.runner.before_slot_freeze").await;
+    fs::write(wt.join("edit-before-freeze.txt"), "do not erase\n").unwrap();
+    release_daemon(&runner, "remote_agents.runner.before_slot_freeze");
+
+    let failed = wait_for_link_state(&origin_cli, &id4, |s| s == RemoteChildState::Failed).await;
+    assert!(
+        failed
+            .last_error
+            .as_deref()
+            .unwrap_or("")
+            .contains("remote_agent_checkouts"),
+        "slot edited before freeze must refuse reuse: {:?}",
+        failed.last_error
+    );
+    assert_eq!(
+        fs::read_to_string(wt.join("edit-before-freeze.txt"))
+            .ok()
+            .as_deref(),
+        Some("do not erase\n"),
+        "slot picker must preserve edits written before the old session is frozen"
+    );
+    let slot0_after = Follower::new(&runner_cli, &slot0_sid).await.value;
+    let still_frozen = slot0_after.attributes.values().any(|ns| {
+        ns.get("checkout_released")
+            .is_some_and(|v| matches!(v, AttrValue::Bool(true)))
+    });
+    assert!(
+        !still_frozen,
+        "slot picker must undo checkout_released freeze when post-freeze check fails"
+    );
+
+    release(&flow, HELD_TURNS[0]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn queued_followup_reconciles_settled_turn_before_sending_after_reconnect() {
     let runner_fake = Fake::claude(&["jobs/held-full.jsonl", "jobs/turn-full.jsonl"]);
     let mut runner_opts = runner_fake.options();

@@ -1,5 +1,6 @@
-use minicode_kernel::error::BackendError;
+use minicode_kernel::error::{BackendError, ErrorCode};
 use minicode_protocol::AppId;
+use minicode_protocol::remote_agents::RemoteAgentArchiveResult;
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
 use super::{RemoteAgentsStore, store_err};
@@ -28,6 +29,7 @@ pub struct CheckoutRecord {
     pub last_returned_commit: Option<String>,
     pub archived: bool,
     pub released: bool,
+    pub discard_cleaning: bool,
     pub updated_at: i64,
 }
 
@@ -120,8 +122,8 @@ impl RemoteAgentsStore {
                     "INSERT INTO remote_agent_checkouts (
                         workspace_key, slot, worktree_path, branch_name, child_id, app, session_id,
                         start_commit, last_turn_id, last_snapshot_commit, last_returned_commit,
-                        archived, released, updated_at
-                    ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
+                        archived, released, discard_cleaning, updated_at
+                    ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)
                     ON CONFLICT(workspace_key, slot) DO UPDATE SET
                         worktree_path = excluded.worktree_path,
                         branch_name = excluded.branch_name,
@@ -134,6 +136,7 @@ impl RemoteAgentsStore {
                         last_returned_commit = excluded.last_returned_commit,
                         archived = excluded.archived,
                         released = excluded.released,
+                        discard_cleaning = excluded.discard_cleaning,
                         updated_at = excluded.updated_at",
                     params![
                         rec.workspace_key,
@@ -149,6 +152,7 @@ impl RemoteAgentsStore {
                         rec.last_returned_commit,
                         i64::from(rec.archived),
                         i64::from(rec.released),
+                        i64::from(rec.discard_cleaning),
                         rec.updated_at,
                     ],
                 )?;
@@ -439,6 +443,122 @@ impl RemoteAgentsStore {
             .map_err(store_err)
     }
 
+    pub async fn mark_checkout_discard_cleaning(
+        &self,
+        child_id: &str,
+        now: i64,
+    ) -> Result<(), BackendError> {
+        let cid = child_id.to_owned();
+        self.store
+            .write(move |tx| {
+                tx.execute(
+                    "UPDATE remote_agent_checkouts
+                     SET archived = 1, discard_cleaning = 1, updated_at = ?2
+                     WHERE child_id = ?1",
+                    params![cid, now],
+                )?;
+                Ok(())
+            })
+            .await
+            .map_err(store_err)
+    }
+
+    pub async fn clear_checkout_discard_cleaning(
+        &self,
+        child_id: &str,
+        now: i64,
+    ) -> Result<(), BackendError> {
+        let cid = child_id.to_owned();
+        self.store
+            .write(move |tx| {
+                tx.execute(
+                    "UPDATE remote_agent_checkouts
+                     SET archived = 1, discard_cleaning = 0, updated_at = ?2
+                     WHERE child_id = ?1",
+                    params![cid, now],
+                )?;
+                Ok(())
+            })
+            .await
+            .map_err(store_err)
+    }
+
+    pub async fn complete_checkout_release(
+        &self,
+        child_id: &str,
+        app: AppId,
+        result: &RemoteAgentArchiveResult,
+        now: i64,
+    ) -> Result<(), BackendError> {
+        let cid = child_id.to_owned();
+        let encoded = serde_json::to_string(result).map_err(|error| {
+            BackendError::new(
+                ErrorCode::Internal,
+                format!("cannot encode remote agent archive result: {error}"),
+            )
+        })?;
+        self.store
+            .write(move |tx| {
+                tx.execute(
+                    "UPDATE remote_agent_checkouts
+                     SET archived = 1, released = 1, discard_cleaning = 0, updated_at = ?2
+                     WHERE child_id = ?1",
+                    params![cid, now],
+                )?;
+                tx.execute(
+                    "DELETE FROM remote_agent_send_ops WHERE child_id = ?1",
+                    params![cid],
+                )?;
+                tx.execute(
+                    "INSERT INTO remote_agent_tombstones (
+                        child_id, app, archive_result_json, created_at
+                     ) VALUES (?1, ?2, ?3, ?4)
+                     ON CONFLICT(child_id) DO UPDATE SET
+                        archive_result_json = excluded.archive_result_json",
+                    params![cid, app.as_str(), encoded, now],
+                )?;
+                Ok(())
+            })
+            .await
+            .map_err(store_err)
+    }
+
+    pub async fn completed_archive_result(
+        &self,
+        child_id: &str,
+    ) -> Result<Option<RemoteAgentArchiveResult>, BackendError> {
+        let cid = child_id.to_owned();
+        let raw: Option<String> = self
+            .store
+            .read(move |conn| {
+                Ok(conn
+                    .prepare_cached(
+                        "SELECT archive_result_json
+                         FROM remote_agent_tombstones
+                         WHERE child_id = ?1",
+                    )?
+                    .query_row([cid], |row| row.get::<_, Option<String>>(0))
+                    .optional()?
+                    .flatten())
+            })
+            .await
+            .map_err(store_err)?;
+        match raw {
+            Some(json_str) => {
+                let parsed = serde_json::from_str::<RemoteAgentArchiveResult>(&json_str).map_err(
+                    |error| {
+                        BackendError::new(
+                            ErrorCode::Internal,
+                            format!("cannot decode recorded archive result: {error}"),
+                        )
+                    },
+                )?;
+                Ok(Some(parsed))
+            }
+            None => Ok(None),
+        }
+    }
+
     pub async fn insert_tombstone(
         &self,
         child_id: &str,
@@ -499,7 +619,7 @@ pub fn has_unreturned_checkout_for_sessions(
 const CHECKOUT_SELECT: &str = "SELECT
     workspace_key, slot, worktree_path, branch_name, child_id, app, session_id,
     start_commit, last_turn_id, last_snapshot_commit, last_returned_commit,
-    archived, released, updated_at
+    archived, released, discard_cleaning, updated_at
     FROM remote_agent_checkouts";
 
 fn decode_checkout(row: &Row<'_>) -> rusqlite::Result<CheckoutRecord> {
@@ -519,6 +639,7 @@ fn decode_checkout(row: &Row<'_>) -> rusqlite::Result<CheckoutRecord> {
         last_returned_commit: row.get(10)?,
         archived: row.get::<_, i64>(11)? != 0,
         released: row.get::<_, i64>(12)? != 0,
-        updated_at: row.get(13)?,
+        discard_cleaning: row.get::<_, i64>(13)? != 0,
+        updated_at: row.get(14)?,
     })
 }

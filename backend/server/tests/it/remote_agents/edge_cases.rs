@@ -33,9 +33,13 @@ pub(super) async fn settle_monitor_ticks(ms: u64) {
 async fn refused_archive_ends_then_user_discard_releases_slot() {
     let runner_fake = Fake::claude(&["jobs/held-full.jsonl", "jobs/turn-full.jsonl"]);
     let mut runner_opts = runner_fake.options();
-    runner_opts
-        .env
-        .push(("MINICODE_TEST_PAUSE".to_owned(), HELD_TURNS[0].to_owned()));
+    runner_opts.env.push((
+        "MINICODE_TEST_PAUSE".to_owned(),
+        format!(
+            "{},remote_agents.runner.after_archive_cleanup",
+            HELD_TURNS[0]
+        ),
+    ));
     let runner = Daemon::start(runner_opts);
     let runner_cli = runner.connect().await;
     let runner_env = runner_cli.welcome().environment_id.clone();
@@ -99,11 +103,43 @@ async fn refused_archive_ends_then_user_discard_releases_slot() {
         .await
         .unwrap();
 
+    reached_daemon(&runner, "remote_agents.runner.after_archive_cleanup").await;
+    assert!(
+        !wt.join(".env").exists(),
+        "completed discard must actually clean the worktree directory"
+    );
+
+    origin_cli
+        .call::<MachinesDisconnect>(MachineIdParams {
+            id: "m1".to_owned(),
+        })
+        .await
+        .unwrap();
+    release_daemon(&runner, "remote_agents.runner.after_archive_cleanup");
+    settle_monitor_ticks(200).await;
+
+    fs::write(wt.join("post-discard-work.txt"), "created after discard\n").unwrap();
+
+    origin_cli
+        .call::<MachinesConnect>(MachineIdParams {
+            id: "m1".to_owned(),
+        })
+        .await
+        .unwrap();
+    until_connected(&origin_cli).await;
+
     let released = wait_for_link(&origin_cli, &child_id, |l| {
         l.state == RemoteChildState::Archived && !l.kept_on_remote
     })
     .await;
     assert!(!released.kept_on_remote);
+    assert_eq!(
+        fs::read_to_string(wt.join("post-discard-work.txt"))
+            .ok()
+            .as_deref(),
+        Some("created after discard\n"),
+        "replaying a completed discard must not erase work created after the discard"
+    );
 
     let (ok_next, _, stderr_next) = run_agent_cli_json(
         &flow,
@@ -736,4 +772,106 @@ async fn idle_child_deleted_on_runner_stays_idle_without_waking_parent() {
         !serialized.contains("remote session was deleted"),
         "deleting an idle remote session must not wake the parent with a failure message: {serialized}"
     );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn c1_interrupted_discard_cleanup_retains_changed_contents() {
+    let runner_fake = Fake::claude(&["jobs/held-full.jsonl"]);
+    let mut runner_opts = runner_fake.options();
+    runner_opts.env.push((
+        "MINICODE_TEST_PAUSE".to_owned(),
+        format!(
+            "{},remote_agents.runner.before_archive_cleanup",
+            HELD_TURNS[0]
+        ),
+    ));
+    let mut runner = Daemon::start(runner_opts);
+    let runner_cli = runner.connect().await;
+    let runner_env = runner_cli.welcome().environment_id.clone();
+    enable_remote_agents(&runner_cli, 1).await;
+
+    let (_tools, flow) = bridged_flow(
+        &runner,
+        &runner_env,
+        &["jobs/held-full.jsonl"],
+        &[("MINICODE_TEST_PAUSE", HELD_TURNS[0])],
+    );
+    let origin_cli = flow.daemon.connect_desktop(None).await;
+    until_connected(&origin_cli).await;
+    let project = flow.open_project(&origin_cli).await;
+    allow_project(&origin_cli, &project.id, &runner_env).await;
+    let (_parent_id, env) = start_held_session(
+        &flow,
+        &origin_cli,
+        &project,
+        "full-access",
+        "create-c1-interrupted",
+        0,
+    )
+    .await;
+
+    let (ok, started, stderr) = run_agent_cli_json(
+        &flow,
+        &env,
+        &[
+            "sessions",
+            "start",
+            "--on",
+            "box",
+            "--prompt",
+            "secret file",
+        ],
+    );
+    assert!(ok, "{stderr}");
+    let child_id = started["sessionId"].as_str().unwrap().to_owned();
+    wait_for_link_state(&origin_cli, &child_id, |s| s == RemoteChildState::Running).await;
+
+    let wt = find_remote_checkout(&runner);
+    fs::write(wt.join(".env"), "API_KEY=keep-me\n").unwrap();
+    release_daemon(&runner, HELD_TURNS[0]);
+    wait_for_link_state(&origin_cli, &child_id, |s| s == RemoteChildState::Idle).await;
+
+    let (ok_arch, _, stderr_arch) = run_agent_cli_json(
+        &flow,
+        &env,
+        &["sessions", "archive", "--sessionId", &child_id],
+    );
+    assert!(ok_arch, "{stderr_arch}");
+    let kept = wait_for_link(&origin_cli, &child_id, |l| {
+        l.state == RemoteChildState::Archived && l.kept_on_remote
+    })
+    .await;
+    assert!(kept.kept_on_remote);
+
+    origin_cli
+        .call::<RemoteAgentsDiscardCheckout>(RemoteAgentDiscardCheckoutParams {
+            app: None,
+            child_id: child_id.clone(),
+        })
+        .await
+        .unwrap();
+
+    reached_daemon(&runner, "remote_agents.runner.before_archive_cleanup").await;
+    drop(runner_cli);
+    runner.kill9();
+    release_daemon(&runner, "remote_agents.runner.before_archive_cleanup");
+    runner.restart();
+
+    let retained = wait_for_link(&origin_cli, &child_id, |l| {
+        l.state == RemoteChildState::Archived
+            && l.kept_on_remote
+            && l.last_error
+                .as_deref()
+                .unwrap_or("")
+                .contains("did not finish")
+    })
+    .await;
+    assert!(retained.kept_on_remote);
+    assert_eq!(
+        fs::read_to_string(wt.join(".env")).ok().as_deref(),
+        Some("API_KEY=keep-me\n"),
+        "interrupted discard cleanup must retain changed contents for a new decision"
+    );
+
+    release(&flow, HELD_TURNS[0]);
 }

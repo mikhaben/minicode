@@ -546,13 +546,28 @@ impl RemoteAgentsStore {
         &self,
         child_id: &str,
         kept_on_remote: bool,
+        from_forced: bool,
         last_error: Option<String>,
         now: i64,
     ) -> Result<bool, BackendError> {
         let id = child_id.to_owned();
         self.store
             .write(move |tx| {
-                let changed = if kept_on_remote {
+                let changed = if kept_on_remote && from_forced {
+                    tx.execute(
+                        "UPDATE remote_agent_links
+                         SET state = 'archived',
+                             current_turn = NULL,
+                             kept_on_remote = 1,
+                             archive_force = 0,
+                             archive_caller_is_user = 0,
+                             last_error = ?2,
+                             last_seen_at = ?3,
+                             updated_at = ?3
+                         WHERE child_id = ?1",
+                        params![id, last_error, now],
+                    )?
+                } else if kept_on_remote {
                     tx.execute(
                         "UPDATE remote_agent_links
                          SET state = 'archived',
