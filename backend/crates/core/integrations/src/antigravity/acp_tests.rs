@@ -132,7 +132,7 @@ fn supervised_leaves_agys_auto_mode_for_the_asking_mode() {
     );
     assert_eq!(
         mode_plan(Some(&selector), RuntimeMode::FullAccess),
-        ModePlan::Keep
+        ModePlan::Set("default".into())
     );
     for asking in [
         RuntimeMode::Supervised,
