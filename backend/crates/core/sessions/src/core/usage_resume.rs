@@ -47,6 +47,20 @@ pub(crate) fn expires(value: &HostSession) -> Option<i64> {
     (!value.archived && !limit.resume_at_reset && limit.account_block.is_none())
         .then_some(limit.resets_at)
         .flatten()
+        .filter(|resets_at| refused_turn_started(value).is_none_or(|at| *resets_at > at))
+}
+
+fn refused_turn_started(value: &HostSession) -> Option<i64> {
+    value
+        .session
+        .blocks
+        .iter()
+        .rev()
+        .find_map(|block| match &**block {
+            Block::User(user) => user.turn.as_ref().filter(|turn| turn.quota.is_some()),
+            _ => None,
+        })
+        .and_then(|turn| turn.started_at)
 }
 
 pub(crate) fn due(value: &HostSession, idle: bool, now: i64) -> bool {
@@ -810,6 +824,49 @@ mod tests {
 
         value.session.usage_limit.as_mut().unwrap().resets_at = None;
         assert_eq!(expires(&value), None);
+    }
+
+    #[test]
+    fn an_unarmed_limit_refused_after_its_reset_never_expires() {
+        use minicode_protocol::sessions::{LatestTurn, TurnQuota, TurnQuotaReason, UserBlock};
+
+        let refused = |started_at, ended_at, resets_at| {
+            let mut value = session(true);
+            value.session.usage_limit = Some(UsageLimit {
+                resets_at: Some(resets_at),
+                ..UsageLimit::default()
+            });
+            value.session.blocks.push(Arc::new(Block::User(UserBlock {
+                turn: Some(LatestTurn {
+                    started_at: Some(started_at),
+                    ended_at: Some(ended_at),
+                    quota: Some(TurnQuota {
+                        reason: TurnQuotaReason::UsageLimit,
+                        account_id: None,
+                        window: None,
+                        resets_at: Some(resets_at),
+                        resume_at_reset: Some(false),
+                        account_block: None,
+                    }),
+                    ..LatestTurn::default()
+                }),
+                ..UserBlock::default()
+            })));
+            value
+        };
+        assert_eq!(expires(&refused(6_000, 6_500, 5_000)), None);
+        assert_eq!(expires(&refused(4_000, 4_500, 5_000)), Some(5_000));
+        assert_eq!(expires(&refused(4_000, 9_000, 5_000)), Some(5_000));
+
+        let mut woken = refused(4_000, 4_500, 5_000);
+        woken.session.blocks.push(Arc::new(Block::User(UserBlock {
+            turn: Some(LatestTurn {
+                started_at: Some(9_000),
+                ..LatestTurn::default()
+            }),
+            ..UserBlock::default()
+        })));
+        assert_eq!(expires(&woken), Some(5_000));
     }
 
     #[test]
