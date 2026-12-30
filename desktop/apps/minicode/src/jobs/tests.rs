@@ -376,7 +376,7 @@ fn jobs_output_next_and_previous_reveal_distant_matches(cx: &mut gpui::TestAppCo
     cx.update(|_, cx| locator::start_locating(cx));
 
     let assert_visible = |cx: &mut gpui::VisualTestContext, expected| {
-        cx.update(|window, cx| locator::fresh_frame(window, cx));
+        cx.update(locator::fresh_frame);
         let line = cx.debug_bounds("jobs-selected-output-match");
         view.read_with(cx, |view, _| {
             assert_eq!(view.log_matches[view.log_match].0, expected);
