@@ -4909,6 +4909,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "minicode-inbox"
+version = "0.1.0"
+dependencies = [
+ "futures",
+ "gpui-pre",
+ "gpui-pre-apple",
+ "gpui-pre-platform",
+ "jiff",
+ "minicode-app-client",
+ "minicode-app-core",
+ "minicode-connection",
+ "minicode-display",
+ "minicode-launch",
+ "minicode-markdown",
+ "minicode-source-control",
+ "minicode-theme",
+ "minicode-ui",
+ "serde_json",
+ "tempfile",
+ "tokio",
+]
+
+[[package]]
 name = "minicode-kernel"
 version = "0.2.0-dev"
 dependencies = [
@@ -4974,6 +4997,7 @@ dependencies = [
  "minicode-display",
  "minicode-editor",
  "minicode-files",
+ "minicode-inbox",
  "minicode-kernel",
  "minicode-launch",
  "minicode-markdown",

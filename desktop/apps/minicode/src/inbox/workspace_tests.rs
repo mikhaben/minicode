@@ -1,7 +1,8 @@
-use super::*;
 use crate::settings::flow_tests::{Fixture, until};
-use gpui::{TestAppContext, VisualTestContext, px, size};
+use gpui::{BorrowAppContext, Entity, Focusable, TestAppContext, VisualTestContext, px, size};
 use minicode_app_core::testing::keyboard::{shift_tab_activate, tab_activate};
+use minicode_connection::minicode_protocol::inbox::InboxKind;
+use minicode_inbox::{Inbox, discussion};
 
 pub(crate) fn mount_shell(
     cx: &mut TestAppContext,

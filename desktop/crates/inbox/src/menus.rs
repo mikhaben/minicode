@@ -14,7 +14,7 @@ use minicode_ui::icon::HugeIcon;
 use minicode_ui::popover::{Align, Anchor, PopoverOptions};
 use minicode_ui::{ActionMenu, MenuEntry, MenuItem};
 
-use crate::inbox::{Inbox, Menu};
+use crate::{Inbox, Menu};
 use minicode_ui::a11y::Named;
 
 pub const FILTER_MENU_WIDTH: f32 = 228.;
@@ -191,7 +191,7 @@ impl Inbox {
                 .reachable(minicode_outline(theme))
                 .on_click(cx.listener(move |inbox, _, _, cx| {
                     inbox.close_menu(cx);
-                    cx.emit(crate::inbox::InboxEvent::OpenIntegrations(source));
+                    cx.emit(crate::InboxEvent::OpenIntegrations(source));
                 }))
             })
             .collect::<Vec<_>>();

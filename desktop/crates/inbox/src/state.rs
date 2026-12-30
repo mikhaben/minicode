@@ -6,6 +6,7 @@ use minicode_app_client::rules::inbox::{SeenEntry, mark_error, mark_plan};
 use minicode_app_client::rules::linked_activity::{
     SELF_ACTIVITY_MS, SelfActivity, consume_self_activity,
 };
+use minicode_app_client::rules::workspace_tabs::same_project_path;
 use minicode_connection::minicode_client::Step;
 use minicode_connection::minicode_protocol::ForgeId;
 use minicode_connection::minicode_protocol::inbox::{
@@ -14,9 +15,9 @@ use minicode_connection::minicode_protocol::inbox::{
     ItemDetails,
 };
 
-use crate::inbox::media::MediaCache;
-use crate::inbox::read_cache::ReadCache;
-use crate::machine::Machine;
+use crate::media::MediaCache;
+use crate::read_cache::ReadCache;
+use minicode_app_core::machine::Machine;
 
 pub const LIST_FRESH: Duration = Duration::from_secs(30);
 
@@ -54,7 +55,7 @@ impl InboxState {
         let topic = Self::follow(&machine, cx);
         let release = cx.on_release(|state: &mut InboxState, cx| {
             let drained = state.media.drain_all();
-            crate::inbox::media::release_media_loads(drained, cx);
+            crate::media::release_media_loads(drained, cx);
         });
         Self {
             machine,
@@ -183,6 +184,21 @@ impl InboxState {
         if let Some(cached) = &mut self.cached {
             read(&mut cached.list);
         }
+    }
+
+    pub fn unseen(&self, projects: &[String]) -> Vec<SeenEntry> {
+        self.snapshot()
+            .items
+            .iter()
+            .filter(|entry| entry.unseen)
+            .filter(|entry| {
+                entry.item.project_path.is_empty()
+                    || projects
+                        .iter()
+                        .any(|path| same_project_path(path, &entry.item.project_path))
+            })
+            .map(|entry| SeenEntry::of(&entry.item))
+            .collect()
     }
 
     pub fn mark_read(

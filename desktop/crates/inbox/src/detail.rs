@@ -28,13 +28,13 @@ use minicode_ui::markdown::{Markdown, MarkdownLook};
 use minicode_ui::popover::AnchorSlot;
 use minicode_ui::{Field, FieldEvent, FieldKind, forge_mark};
 
-use crate::inbox::InboxProjectRow;
-use crate::inbox::card::{status_glyph, status_ink};
-use crate::inbox::comments::{TimelineItem, timeline};
-use crate::inbox::detail_rows::SummaryRows;
-use crate::inbox::media::{MediaLoad, avatar, media_block, media_load};
-use crate::inbox::pr::PrPane;
-use crate::inbox::state::InboxState;
+use crate::InboxProjectRow;
+use crate::card::{status_glyph, status_ink};
+use crate::comments::{TimelineItem, timeline};
+use crate::detail_rows::SummaryRows;
+use crate::media::{MediaLoad, avatar, media_block, media_load};
+use crate::pr::PrPane;
+use crate::state::InboxState;
 use minicode_ui::font::mono_family;
 use minicode_ui::type_scale::{PX_12, TypeScaled};
 

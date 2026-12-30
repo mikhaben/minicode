@@ -17,10 +17,10 @@ use minicode_connection::minicode_protocol::inbox::{
 use minicode_theme::{RADIUS_DESKTOP, Theme};
 use minicode_ui::icon::Icon;
 
-use crate::inbox::actions::{PrActions, PrActionsEvent};
-use crate::inbox::checks::{PrChecks, overall_mark};
-use crate::inbox::detail::{CONTENT_WIDTH, DetailEvent, InboxDetail, Read, item_params};
-use crate::machine::Machine;
+use crate::actions::{PrActions, PrActionsEvent};
+use crate::checks::{PrChecks, overall_mark};
+use crate::detail::{CONTENT_WIDTH, DetailEvent, InboxDetail, Read, item_params};
+use minicode_app_core::machine::Machine;
 use minicode_source_control::changes::spinner;
 use minicode_source_control::diff_view::{DiffFileModel, DiffSummary, DiffView, FileLayout};
 use minicode_ui::a11y::Named;

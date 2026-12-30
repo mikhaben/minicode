@@ -1,5 +1,5 @@
 use super::*;
-use crate::inbox::control_tests::{mount_keyboard, shift_tab_activate, tab_activate};
+use crate::control_tests::{mount_keyboard, shift_tab_activate, tab_activate};
 use gpui::{TestAppContext, VisualTestContext, px, size};
 use minicode_app_core::testing::{MachineFixture as Fixture, until};
 

@@ -95,6 +95,7 @@ minicode-connection = { path = "crates/connection" }
 minicode-desktop-service = { path = "crates/desktop-service" }
 minicode-editor = { path = "crates/editor" }
 minicode-files = { path = "crates/files" }
+minicode-inbox = { path = "crates/inbox" }
 minicode-launch = { path = "crates/launch" }
 minicode-markdown = { path = "crates/markdown" }
 minicode-syntax = { path = "crates/syntax" }

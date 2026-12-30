@@ -746,10 +746,10 @@ state_ids = [
   "minicode-stress-inbox-errors",
 ]
 behavior = [
-  "minicode-native inbox::keyboard_detail_tests::returning_to_pr_code_restarts_the_review_but_selecting_the_active_tab_does_not",
-  "minicode-native inbox::keyboard_detail_tests::copying_a_pr_branch_plays_the_copy_cue_only_while_sounds_are_enabled",
-  "minicode-native inbox::keyboard_detail_tests::inbox_markdown_opens_web_links_but_does_not_launch_non_web_targets",
-  "minicode-native inbox::keyboard_detail_tests::inbox_markdown_web_links_are_reachable_by_tab_and_open_with_enter_and_space",
+  "minicode-inbox keyboard_detail_tests::returning_to_pr_code_restarts_the_review_but_selecting_the_active_tab_does_not",
+  "minicode-native inbox::workspace_tests::copying_a_pr_branch_plays_the_copy_cue_only_while_sounds_are_enabled",
+  "minicode-inbox keyboard_detail_tests::inbox_markdown_opens_web_links_but_does_not_launch_non_web_targets",
+  "minicode-inbox keyboard_detail_tests::inbox_markdown_web_links_are_reachable_by_tab_and_open_with_enter_and_space",
   "minicode-native workspace::inbox_ask::tests::restarting_a_running_ask_must_cancel_before_deleting_and_keep_the_session_on_refusal",
   "minicode-native workspace::inbox_ask::tests::restarting_an_idle_ask_preserves_its_model_access_and_presentation_and_focuses_the_new_composer",
   "minicode-native workspace::inbox_ask::tests::a_reopened_ask_keeps_restart_pending_and_mounts_the_replacement_in_the_current_panel",
@@ -760,15 +760,15 @@ behavior = [
   "minicode-native workspace::flow::mock::journeys_views::inbox_notes_and_automations_replace_the_session_navigator_without_changing_its_preference",
   "minicode-native workspace::flow::mock::journeys_views::inbox_and_automation_cards_expose_the_real_selection_targets",
   "minicode-native workspace::flow::mock::inbox::revisiting_an_inbox_item_keeps_its_description_thread_and_diff_while_refresh_is_held",
-  "minicode-native inbox::media::tests::the_ninth_media_read_waits_instead_of_exceeding_the_backends_eight_blob_slots",
-  "minicode-native inbox::media::tests::a_media_budget_eviction_is_visible_instead_of_retaining_unbounded_raw_responses",
-  "minicode-native inbox::control_tests::an_inbox_card_counts_the_threads_linked_to_its_item",
-  "minicode-native inbox::control_tests::tab_switches_sources_marks_read_and_requests_the_next_page",
-  "minicode-native inbox::control_tests::tab_opens_connect_and_each_provider_emits_its_settings_target",
-  "minicode-native inbox::control_tests::tab_reaches_inbox_refresh_and_enter_refreshes",
-  "minicode-native inbox::control_tests::tab_activates_sources_filters_and_rows",
-  "minicode-native inbox::control_tests::tab_activates_pr_tabs_and_confirmation_actions",
-  "minicode-native inbox::control_tests::tab_activates_links_ask_and_send_to_agent",
+  "minicode-inbox media::tests::the_ninth_media_read_waits_instead_of_exceeding_the_backends_eight_blob_slots",
+  "minicode-inbox media::tests::a_media_budget_eviction_is_visible_instead_of_retaining_unbounded_raw_responses",
+  "minicode-inbox control_tests::an_inbox_card_counts_the_threads_linked_to_its_item",
+  "minicode-inbox control_tests::tab_switches_sources_marks_read_and_requests_the_next_page",
+  "minicode-inbox control_tests::tab_opens_connect_and_each_provider_emits_its_settings_target",
+  "minicode-inbox control_tests::tab_reaches_inbox_refresh_and_enter_refreshes",
+  "minicode-inbox control_tests::tab_activates_sources_filters_and_rows",
+  "minicode-inbox control_tests::tab_activates_pr_tabs_and_confirmation_actions",
+  "minicode-inbox control_tests::tab_activates_links_ask_and_send_to_agent",
   "minicode-native workspace::events::tests::contextual_start::inbox_send_to_agent_starts_its_own_chat_instead_of_reopening_an_unrelated_draft",
 ]
 native = "wip"
@@ -3787,12 +3787,12 @@ state_ids = [
 ]
 behavior = [
   "minicode-native workspace::flow::mock::inbox::the_inbox_detail_shows_the_description_media_and_thread_and_posts_a_comment",
-  "minicode-native inbox::media::tests::an_embedded_svg_avatar_decodes_without_an_http_request",
-  "minicode-native inbox::discussion::tests::a_narrow_discussion_overlays_its_parent_and_hides_the_resize_handle",
-  "minicode-native inbox::control_tests::the_comment_field_holds_still_while_its_comment_posts",
-  "minicode-native inbox::control_tests::tab_restarts_and_closes_the_ask_conversation",
-  "minicode-native inbox::keyboard_detail_tests::tab_replies_cancels_expands_comments_opens_evidence_and_posts",
-  "minicode-native inbox::keyboard_detail_tests::tab_expands_the_description_and_requests_full_and_hunk_diff_context",
+  "minicode-inbox media::tests::an_embedded_svg_avatar_decodes_without_an_http_request",
+  "minicode-inbox discussion::tests::a_narrow_discussion_overlays_its_parent_and_hides_the_resize_handle",
+  "minicode-inbox control_tests::the_comment_field_holds_still_while_its_comment_posts",
+  "minicode-native inbox::workspace_tests::tab_restarts_and_closes_the_ask_conversation",
+  "minicode-inbox keyboard_detail_tests::tab_replies_cancels_expands_comments_opens_evidence_and_posts",
+  "minicode-native inbox::workspace_tests::tab_expands_the_description_and_requests_full_and_hunk_diff_context",
 ]
 native = "wip"
 notes = ["Accepted platform difference (parent ruling): video opens in the native player window on macOS and the system application on Linux, rather than an inline HTML player. Embedded avatars decode locally; narrow discussion overlays its detail parent below 1100px."]
@@ -3809,8 +3809,8 @@ state_ids = [
 behavior = [
   "minicode-native workspace::flow::mock::inbox::a_failing_check_opens_with_its_annotation_and_a_truncated_patch_says_so",
   "minicode-vectors::vectors vectors::every_manifest_module_passes",
-  "minicode-native inbox::checks::keyboard_tests::tab_refreshes_retries_filters_and_opens_a_hosted_check",
-  "minicode-native inbox::checks::keyboard_tests::tab_discloses_job_evidence_steps_annotations_and_retries_details",
+  "minicode-inbox checks::keyboard_tests::tab_refreshes_retries_filters_and_opens_a_hosted_check",
+  "minicode-inbox checks::keyboard_tests::tab_discloses_job_evidence_steps_annotations_and_retries_details",
   "minicode-native workspace::linked_panels::tests::hidden_linked_checks_pause_and_refresh_once_on_panel_and_window_resume",
   "minicode-native workspace::linked_panels::tests::retained_inbox_checks_pause_behind_settings_and_refresh_on_return",
 ]
@@ -3827,8 +3827,8 @@ state_ids = [
 ]
 behavior = [
   "minicode-native workspace::flow::mock::inbox::a_github_pull_request_shows_its_diff_and_checks_and_runs_an_action",
-  "minicode-native inbox::control_tests::reopening_the_code_tab_retries_a_failed_diff_read",
-  "minicode-native inbox::keyboard_detail_tests::tab_confirms_a_pr_action_and_opens_all_changes_and_one_file",
+  "minicode-inbox control_tests::reopening_the_code_tab_retries_a_failed_diff_read",
+  "minicode-inbox keyboard_detail_tests::tab_confirms_a_pr_action_and_opens_all_changes_and_one_file",
   "minicode-source-control diff_view::render::keyboard_tests::tab_expands_collapses_files_and_reveals_each_fold_direction",
 ]
 native = "wip"
@@ -3846,8 +3846,8 @@ behavior = [
   "minicode-native workspace::flow::mock::inbox_sessions::the_link_dialog_links_and_unlinks_a_session",
   "minicode-native workspace::flow::mock::inbox_sessions::send_to_agent_starts_a_linked_session_whose_badge_opens_the_item_beside_it",
   "minicode-native workspace::events::tests::an_unlisted_primary_inbox_project_never_uses_the_selected_remote_project",
-  "minicode-native inbox::keyboard_detail_tests::tab_picks_a_gitlab_destination_and_opens_a_related_thread",
-  "minicode-native inbox::control_tests::tab_sends_an_issue_to_an_agent_and_opens_and_removes_its_card",
+  "minicode-inbox keyboard_detail_tests::tab_picks_a_gitlab_destination_and_opens_a_related_thread",
+  "minicode-native inbox::workspace_tests::tab_sends_an_issue_to_an_agent_and_opens_and_removes_its_card",
   "minicode-native workspace::linked_panels::tests::escape_in_the_conversation_closes_the_visible_linked_panel",
   "minicode-native workspace::linked_panels::tests::the_linked_panel_overlays_a_narrow_conversation_instead_of_squeezing_it",
   "minicode-native workspace::linked_panels::tests::tab_opens_a_failed_linked_items_url_and_closes_its_panel",

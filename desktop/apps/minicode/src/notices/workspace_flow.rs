@@ -6,8 +6,8 @@ use minicode_ui::locator::{Find, Target};
 
 #[gpui::test]
 fn tab_opens_a_reminders_title_and_clears_only_its_due_version(cx: &mut TestAppContext) {
-    use crate::inbox::control_tests::tab_activate;
     use crate::settings::flow_tests::until;
+    use minicode_app_core::testing::keyboard::tab_activate;
     let (workspace, cx, fixture) = crate::workspace::linked_panels::tests::shell(cx);
     cx.simulate_resize(gpui::size(gpui::px(1440.), gpui::px(900.)));
     cx.simulate_a11y_activation();

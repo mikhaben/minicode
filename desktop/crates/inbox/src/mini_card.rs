@@ -9,7 +9,7 @@ use minicode_ui::focus::{Reachable, minicode_outline};
 use minicode_ui::forge_mark;
 use minicode_ui::icon::{HugeIcon, Icon};
 
-use crate::inbox::card::label_chip;
+use crate::card::label_chip;
 use minicode_ui::a11y::Named;
 use minicode_ui::type_scale::{PX_11, PX_13, TypeScaled};
 

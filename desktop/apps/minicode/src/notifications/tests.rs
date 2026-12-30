@@ -329,7 +329,7 @@ fn mute_choices_and_custom_dismissals_restore_the_trigger(cx: &mut TestAppContex
 
 #[gpui::test]
 fn the_mute_calendar_month_controls_and_roving_day_are_keyboard_reachable(cx: &mut TestAppContext) {
-    use crate::inbox::control_tests::tab_activate;
+    use minicode_app_core::testing::keyboard::tab_activate;
     let (workspace, cx, _fixture) = crate::workspace::linked_panels::tests::shell(cx);
     let today = Date::new(2030, 6, 15).expect("synthetic date");
     let picker = cx.update(|_, cx| {

@@ -5,8 +5,6 @@ use minicode_app_core::testing::keyboard::keyboard_activate;
 pub(crate) use minicode_app_core::testing::keyboard::{shift_tab_activate, tab_activate};
 use minicode_app_core::testing::{MachineFixture as Fixture, until};
 
-pub(crate) use super::workspace_tests::mount_shell;
-
 fn mount(cx: &mut TestAppContext) -> (Entity<Inbox>, &mut VisualTestContext, Fixture) {
     mount_scenario(cx, "demo")
 }

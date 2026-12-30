@@ -2,7 +2,7 @@ use minicode_connection::minicode_protocol::inbox::InboxItem;
 
 use super::*;
 
-fn open_inbox(flow: &mut Flow) -> Entity<crate::inbox::Inbox> {
+fn open_inbox(flow: &mut Flow) -> Entity<minicode_inbox::Inbox> {
     flow.first_idle();
     flow.workspace.update_in(flow.cx, |workspace, window, cx| {
         workspace.open_inbox(window, cx)
@@ -16,9 +16,9 @@ fn open_inbox(flow: &mut Flow) -> Entity<crate::inbox::Inbox> {
 fn revisiting_an_inbox_item_keeps_its_description_thread_and_diff_while_refresh_is_held(
     cx: &mut TestAppContext,
 ) {
-    use crate::inbox::pr::PrTab;
     use crate::support::mock_fault::FaultControl;
     use minicode_connection::minicode_protocol::inbox::InboxKind;
+    use minicode_inbox::pr::PrTab;
     let runtime = minicode_connection::runtime().expect("the connection runtime");
     let server = serve("demo");
     let faults = FaultControl::open(runtime.handle(), &server);
@@ -42,11 +42,11 @@ fn revisiting_an_inbox_item_keeps_its_description_thread_and_diff_while_refresh_
     flow.workspace.update(flow.cx, |_, cx| {
         let mut gitlab = first.clone();
         gitlab.provider = minicode_connection::minicode_protocol::ForgeId::new("gitlab");
-        let key = crate::inbox::read_cache::key;
+        let key = minicode_inbox::read_cache::key;
         let before = key("local", &gitlab, cx);
         let github = key("local", &first, cx);
         let remote = key("boreal", &gitlab, cx);
-        crate::inbox::read_cache::configured("local", cx);
+        minicode_inbox::read_cache::configured("local", cx);
         assert_ne!(
             key("local", &gitlab, cx),
             before,
@@ -102,7 +102,7 @@ fn revisiting_an_inbox_item_keeps_its_description_thread_and_diff_while_refresh_
 
 fn shown(
     flow: &mut Flow,
-    inbox: &Entity<crate::inbox::Inbox>,
+    inbox: &Entity<minicode_inbox::Inbox>,
     label: &str,
     ready: impl Fn(&[InboxItem]) -> bool,
 ) -> Vec<InboxItem> {
@@ -150,11 +150,11 @@ fn the_inbox_lists_each_source_and_filters_searches_and_closes_like_react(cx: &m
         (
             workspace
                 .settings
-                .get(crate::inbox::FILTERS_KEY)
+                .get(minicode_inbox::FILTERS_KEY)
                 .map(str::to_owned),
             workspace
                 .settings
-                .get(crate::inbox::SOURCE_KEY)
+                .get(minicode_inbox::SOURCE_KEY)
                 .map(str::to_owned),
         )
     });
@@ -231,7 +231,7 @@ fn a_banner_reveal_returns_to_github_and_puts_its_filtered_out_item_first(cx: &m
     let saved = flow.workspace.read_with(flow.cx, |workspace, _| {
         workspace
             .settings
-            .get(crate::inbox::SOURCE_KEY)
+            .get(minicode_inbox::SOURCE_KEY)
             .map(str::to_owned)
     });
     assert_eq!(saved.as_deref(), Some("gitlab"));
@@ -241,8 +241,8 @@ fn a_banner_reveal_returns_to_github_and_puts_its_filtered_out_item_first(cx: &m
 fn the_inbox_detail_shows_the_description_media_and_thread_and_posts_a_comment(
     cx: &mut TestAppContext,
 ) {
-    use crate::inbox::detail::Rendered;
-    use crate::inbox::media::MediaLoad;
+    use minicode_inbox::detail::Rendered;
+    use minicode_inbox::media::MediaLoad;
     let runtime = minicode_connection::runtime().expect("the connection runtime");
     let server = serve("demo");
     let source = Arc::new(ConnectInfo {
@@ -352,10 +352,10 @@ fn an_unread_github_thread_reads_on_select_and_load_more_pages_older_items(
 
 #[gpui::test]
 fn a_github_pull_request_shows_its_diff_and_checks_and_runs_an_action(cx: &mut TestAppContext) {
-    use crate::inbox::actions::PrActions;
-    use crate::inbox::pr::PrTab;
     use minicode_app_client::rules::inbox_checks::Overall;
     use minicode_connection::minicode_protocol::inbox::{InboxKind, PrAction};
+    use minicode_inbox::actions::PrActions;
+    use minicode_inbox::pr::PrTab;
     let runtime = minicode_connection::runtime().expect("the connection runtime");
     let server = serve("demo");
     let source = Arc::new(ConnectInfo {
@@ -449,9 +449,9 @@ fn a_github_pull_request_shows_its_diff_and_checks_and_runs_an_action(cx: &mut T
 fn a_failing_check_opens_with_its_annotation_and_a_truncated_patch_says_so(
     cx: &mut TestAppContext,
 ) {
-    use crate::inbox::pr::{PATCH_TOO_LARGE, PrTab};
     use minicode_app_client::rules::inbox_checks::Overall;
     use minicode_connection::minicode_protocol::inbox::InboxKind;
+    use minicode_inbox::pr::{PATCH_TOO_LARGE, PrTab};
     let runtime = minicode_connection::runtime().expect("the connection runtime");
     let server = serve("stress");
     let source = Arc::new(ConnectInfo {
@@ -517,7 +517,7 @@ fn a_failing_check_opens_with_its_annotation_and_a_truncated_patch_says_so(
         detail
             .pr()
             .and_then(|pr| pr.diff.data.as_ref())
-            .map(|diff| crate::inbox::pr::diff_models(diff, false))
+            .map(|diff| minicode_inbox::pr::diff_models(diff, false))
             .unwrap_or_default()
             .into_iter()
             .map(|model| model.empty_message)

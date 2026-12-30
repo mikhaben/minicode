@@ -15,8 +15,8 @@ use minicode_ui::focus::{Reachable, minicode_outline};
 use minicode_ui::icon::{HugeIcon, Icon};
 use minicode_ui::theme::theme;
 
-use crate::inbox::detail::{DetailContext, DetailEvent, InboxDetail};
-use crate::inbox::state::InboxState;
+use crate::detail::{DetailContext, DetailEvent, InboxDetail};
+use crate::state::InboxState;
 use minicode_source_control::changes::spinner;
 use minicode_ui::a11y::Named;
 use minicode_ui::type_scale::{PX_12, TypeScaled};

@@ -22,11 +22,11 @@ pub use minicode_app_client::rules::appearance::ProjectMark;
 use minicode_app_client::rules::session_list::{RowIndicatorKind, SessionRowIndicator};
 use minicode_connection::minicode_protocol::sessions::LinkedWorkItem;
 
-use crate::inbox::badges::linked_update_dot;
 use crate::workspace::Workspace;
 use crate::workspace::drag::{self, RowDrag};
 use crate::workspace::narrow::{Narrow, NarrowMenu};
 use card_lines::{card_footer, rename_box};
+use minicode_inbox::badges::linked_update_dot;
 
 mod archive;
 mod card_lines;

@@ -21,8 +21,8 @@ use minicode_ui::list::{Row, RowList};
 use minicode_ui::row_fill::{ROW_FILL_GROUP, row_fill};
 use minicode_ui::theme::theme;
 
-use crate::inbox::card::{self, CardState, card};
-use crate::inbox::{Inbox, Menu};
+use crate::card::{self, CardState, card};
+use crate::{Inbox, Menu};
 use minicode_source_control::changes::spinner;
 use minicode_ui::a11y::Named;
 use minicode_ui::type_scale::{PX_12, PX_13, TextStep, TypeScaled};

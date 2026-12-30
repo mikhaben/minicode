@@ -13,7 +13,7 @@ use minicode_ui::icon::{HugeIcon, Icon};
 use minicode_ui::popover::{Anchor, AnchorSlot, PopoverOptions};
 use minicode_ui::theme::theme;
 
-use crate::machine::Machine;
+use minicode_app_core::machine::Machine;
 use minicode_source_control::changes::spinner;
 use minicode_ui::a11y::Named;
 use minicode_ui::type_scale::{PX_11, PX_12, PX_13, TypeScaled};

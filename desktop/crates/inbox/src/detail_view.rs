@@ -10,8 +10,8 @@ use minicode_ui::icon::{HugeIcon, Icon};
 use minicode_ui::popover::{Anchor, PopoverOptions};
 use minicode_ui::theme::theme;
 
-use crate::inbox::detail::{CONTENT_WIDTH, DetailEvent, InboxDetail};
-use crate::inbox::pr::PrTab;
+use crate::detail::{CONTENT_WIDTH, DetailEvent, InboxDetail};
+use crate::pr::PrTab;
 use minicode_app_core::project_mark::{MarkPlace, project_mark};
 use minicode_ui::a11y::Named;
 use minicode_ui::type_scale::{PX_11, PX_12, PX_18, PX_20, TypeScaled};

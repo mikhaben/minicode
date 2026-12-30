@@ -4,9 +4,9 @@ use minicode_app_client::rules::inbox_start::matches_linked;
 use minicode_connection::minicode_protocol::inbox::InboxItem;
 use minicode_connection::minicode_protocol::sessions::LinkedWorkItem;
 
-use crate::inbox::detail::{DetailContext, DetailEvent, InboxDetail, RelatedSession};
-use crate::inbox::discussion::{Discussion, DiscussionEvent};
-use crate::inbox::{Inbox, InboxEvent};
+use crate::detail::{DetailContext, DetailEvent, InboxDetail, RelatedSession};
+use crate::discussion::{Discussion, DiscussionEvent};
+use crate::{Inbox, InboxEvent};
 
 pub struct DiscussionSlot {
     key: String,

@@ -1,11 +1,11 @@
 use super::*;
-use crate::inbox::control_tests::tab_activate;
+use crate::control_tests::tab_activate;
 use gpui::{Entity, TestAppContext, VisualTestContext};
 use minicode_app_core::testing::{MachineFixture as Fixture, until};
 use minicode_connection::minicode_protocol::inbox::{GithubAnnotation, GithubCheckStep};
 
 fn mount(cx: &mut TestAppContext) -> (Entity<PrChecks>, &mut VisualTestContext, Fixture) {
-    let (detail, cx, fixture) = crate::inbox::keyboard_detail_tests::pr(cx);
+    let (detail, cx, fixture) = crate::keyboard_detail_tests::pr(cx);
     let checks = detail.read_with(cx, |detail, _| {
         detail.pr().expect("PR").checks.clone().expect("checks")
     });

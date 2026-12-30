@@ -13,8 +13,8 @@ use minicode_ui::focus::{Reachable, minicode_outline};
 use minicode_ui::icon::{HugeIcon, Icon};
 use minicode_ui::redraw::redraw_next_frame;
 
-use crate::inbox::detail::{InboxDetail, ReplyTarget};
-use crate::inbox::media::avatar;
+use crate::detail::{InboxDetail, ReplyTarget};
+use crate::media::avatar;
 use minicode_source_control::changes::spinner;
 use minicode_ui::font::mono_family;
 use minicode_ui::type_scale::{PX_11, PX_12, PX_13, TypeScaled};

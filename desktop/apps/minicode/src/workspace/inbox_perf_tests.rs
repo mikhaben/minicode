@@ -2,8 +2,8 @@ use super::animation_perf_tests::{
     OpenSession, WORKING_SESSIONS, World, measure_ticks, working_workspace,
 };
 use super::*;
-use crate::inbox::{Inbox, fixtures};
 use gpui::{Bounds, Pixels, Point};
+use minicode_inbox::{Inbox, fixtures};
 use serde_json::json;
 use std::collections::BTreeMap;
 

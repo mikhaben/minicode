@@ -21,7 +21,7 @@ use minicode_ui::a11y::Named;
 use minicode_ui::icon::{HugeIcon, Icon};
 use minicode_ui::photos::{Decoded, decoded_image, decoded_img};
 
-use crate::inbox::state::InboxState;
+use crate::state::InboxState;
 use minicode_app_core::video::Video;
 use minicode_ui::type_scale::{PX_11, PX_13, TypeScaled};
 

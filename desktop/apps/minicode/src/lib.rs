@@ -83,7 +83,7 @@ pub mod workspace;
 #[path = "../../../crates/connection/tests/support/mod.rs"]
 mod support;
 
-impl crate::inbox::visibility::InboxVisibilityHost for crate::workspace::Workspace {
+impl minicode_inbox::visibility::InboxVisibilityHost for crate::workspace::Workspace {
     fn inbox_shown(&self, id: gpui::EntityId) -> bool {
         self.inbox_shown(id)
     }

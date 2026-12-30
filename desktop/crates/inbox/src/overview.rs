@@ -9,8 +9,8 @@ use minicode_theme::{RADIUS_DESKTOP, Theme};
 use minicode_ui::focus::{Reachable, minicode_outline};
 use minicode_ui::icon::{HugeIcon, Icon};
 
-use crate::inbox::detail::{InboxDetail, NO_DESCRIPTION};
-use crate::inbox::pr::{NO_FILE_CHANGES, PrTab};
+use crate::detail::{InboxDetail, NO_DESCRIPTION};
+use crate::pr::{NO_FILE_CHANGES, PrTab};
 use minicode_source_control::changes::spinner;
 use minicode_ui::a11y::Named;
 use minicode_ui::font::mono_family;
