@@ -145,7 +145,11 @@ async fn unarmed_limit_expires_at_reset_grace_releasing_queue_and_agent_delivery
     record_delivery(&engine.fixture, &parent, &child, "del-1", "Parent wake").await;
     engine.module.api().reports_ready().await;
 
-    fire_at(&engine, &clock, DUE - 1).await;
+    through_core(&engine).await;
+    tokio::time::pause();
+    clock.set_ms(DUE - 1);
+    tokio::time::sleep(RECHECK + Duration::from_millis(1)).await;
+    through_core(&engine).await;
     assert!(
         engine
             .fixture
@@ -158,7 +162,10 @@ async fn unarmed_limit_expires_at_reset_grace_releasing_queue_and_agent_delivery
     );
 
     let asks_before = recovery.asks().len();
-    fire_at(&engine, &clock, DUE).await;
+    clock.set_ms(DUE);
+    tokio::time::sleep(Duration::from_millis(10)).await;
+    through_core(&engine).await;
+    tokio::time::resume();
     let done = engine
         .until(&child, "expired limit clears and drains", |value| {
             idle(value)
