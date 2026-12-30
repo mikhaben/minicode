@@ -53,6 +53,7 @@ pub(super) fn respond_or_fail(
 ) -> Result<(), HarnessError> {
     match rpc.respond(id, answer) {
         Ok(()) => Ok(()),
+        Err(RpcError::Closed { .. }) => Err(HarnessError::Closed),
         Err(error) => {
             let failure = call_error(&error);
             rpc.fail_write(failure.clone());
@@ -870,6 +871,21 @@ mod tests {
         assert!(
             rpc.is_closed(),
             "transport must close after unsendable answer"
+        );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn answering_an_ended_connection_leaves_the_exit_as_the_reported_error() {
+        let (rpc, _reader, _stdout) = test_rpc(64);
+        rpc.close();
+
+        let sent = respond_or_fail(&rpc, &RpcId::Num(7), acp::cancelled_outcome());
+
+        assert!(matches!(sent, Err(HarnessError::Closed)), "{sent:?}");
+        let failure = tokio::time::timeout(std::time::Duration::from_secs(1), rpc.failure()).await;
+        assert!(
+            failure.is_err(),
+            "a write failure would hide agy's own exit error: {failure:?}"
         );
     }
 
