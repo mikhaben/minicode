@@ -819,6 +819,7 @@ pub const EVENTS: &[EventSpec] = &[
     spec("jobs.collect_manifest_failed", Level::WARN, &["job_id"]),
     spec("jobs.device_boot_env", Level::WARN, &[]),
     spec("jobs.device_boot_shutdown", Level::WARN, &["udid"]),
+    spec("jobs.device_boot_uncertain", Level::WARN, &["udid"]),
     spec("jobs.device_idle_release", Level::WARN, &["handle"]),
     spec("jobs.device_shutdown", Level::WARN, &["udid"]),
     spec("jobs.device_sweep_close", Level::WARN, &["handle"]),
