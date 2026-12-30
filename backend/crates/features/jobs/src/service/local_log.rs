@@ -115,7 +115,8 @@ impl JobsService {
         let Some(writer) = writer else {
             return;
         };
-        if let Err(error) = self.save_writer(job_id, &mut writer.lock().await).await {
+        let mut writer = writer.lock().await;
+        if let Err(error) = self.save_writer(job_id, &mut writer).await {
             tracing::warn!(
                 event = "jobs.log_progress",
                 subsystem = "jobs",
