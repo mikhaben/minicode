@@ -17,11 +17,18 @@ pub enum PatchRule {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DiffHunk {
+    pub old: Option<String>,
+    pub new: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Written {
     Text { content: String, rule: PatchRule },
     Patch { patch: String, rule: PatchRule },
     TurnDiff { diff: String },
     DisplayDiff { diff: String },
+    AcpDiff { diffs: Vec<DiffHunk> },
     Deleted,
     Nothing,
     Unknown,

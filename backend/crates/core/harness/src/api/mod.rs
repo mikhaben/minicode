@@ -44,8 +44,8 @@ pub use control::{
     UserQuestionReply,
 };
 pub use edit_gate::{
-    CallEnd, EditGate, EditGateSlot, EditReceipt, GATE_BUDGET, GATE_TIMEOUT_S, GateCall, PatchRule,
-    Written,
+    CallEnd, DiffHunk, EditGate, EditGateSlot, EditReceipt, GATE_BUDGET, GATE_TIMEOUT_S, GateCall,
+    PatchRule, Written,
 };
 pub use harness_event::{GeneratedImage, HarnessEvent, QuestionDecision};
 pub use mcp::{MCP_LIST_LIMIT, McpCall, McpConfig, McpPlace};

@@ -21,6 +21,7 @@ mod core;
 mod core_ask;
 mod discovery;
 mod elicitation;
+mod gates;
 mod managed;
 mod policy;
 mod quota;

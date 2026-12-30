@@ -15,6 +15,7 @@ use tokio_util::sync::{CancellationToken, DropGuard};
 use super::acp::{self, AgentCapabilities, Selector, SessionConfig};
 use super::core::{Admitting, BUSY, Core, PermissionReply, TurnState};
 use super::core_ask::{error_detail, remote_failure};
+use super::gates::{self, GateTracker};
 use super::managed::{self, Login};
 use super::policy::enforceable;
 use super::session_config::{Configuring, admissible, apply_config, apply_reply};
@@ -81,6 +82,7 @@ pub(super) async fn open(req: OpenRequest) -> Result<OpenedSession, HarnessError
     let (exit_tx, exit_rx) = watch::channel(None);
     let shared = Arc::new(Shared {
         core: Mutex::new(Core::new(req.config.runtime_mode, req.cwd.clone())),
+        gates: Mutex::new(GateTracker::new(req.edits.clone(), rpc.clone())),
         rpc,
         wake: Notify::new(),
         progress: Notify::new(),
@@ -349,6 +351,7 @@ struct Running {
 
 pub(super) struct Shared {
     core: Mutex<Core>,
+    gates: Mutex<GateTracker>,
     pub(super) rpc: RpcClient,
     wake: Notify,
     progress: Notify,
@@ -535,12 +538,11 @@ impl HarnessSession for AcpSession {
         request: RequestId,
         reply: InteractionReply,
     ) -> Result<(), HarnessError> {
-        let (rpc, answer) = self.shared.core().reply(&request, &reply)?;
+        let reply = self.shared.core().reply_interaction(&request, &reply)?;
         self.shared.flush();
-        self.shared
-            .rpc
-            .respond(&rpc, answer)
-            .map_err(|_| HarnessError::Closed)
+        lock(&self.shared.gates)
+            .on_user_reply(reply.approval, reply.rpc, reply.answer)
+            .map_err(|()| HarnessError::Closed)
     }
 
     async fn close(&self) -> ExitReceipt {
@@ -614,6 +616,7 @@ impl AcpSession {
             for (rpc, answer) in core.cancel(Instant::now()) {
                 let _ = self.shared.rpc.respond(&rpc, answer);
             }
+            lock(&self.shared.gates).cancel_open();
             core.session.as_ref().map_or(Ok(()), |session| {
                 self.shared
                     .rpc
@@ -768,6 +771,7 @@ impl Codec for AcpCodec {
     async fn next(&mut self) -> Option<Input> {
         loop {
             if self.copy.is_none() && !self.incoming_open {
+                gates::drain(&self.shared.gates).await;
                 return None;
             }
             let deadline = self.shared.core().deadline();
@@ -837,16 +841,30 @@ impl Codec for AcpCodec {
             }
             Input::Notification(method, params) => {
                 if method == "session/update" {
-                    let stopped = {
+                    let (stopped, tool_update) = {
                         let mut core = shared.core();
+                        let forward = !core.muted
+                            && acp::str_field(&params, "sessionId") == core.session.as_deref()
+                            && params.get("update").is_some_and(|u| {
+                                matches!(
+                                    acp::str_field(u, "sessionUpdate"),
+                                    Some("tool_call" | "tool_call_update")
+                                )
+                            });
                         core.update(&params, now_ms());
-                        core.stop_if_mode_unenforced(Instant::now())
-                            .map(|answers| (core.session.clone(), answers))
+                        let stopped = core
+                            .stop_if_mode_unenforced(Instant::now())
+                            .map(|answers| (core.session.clone(), answers));
+                        (stopped, forward)
                     };
+                    if tool_update && let Some(update) = params.get("update") {
+                        lock(&shared.gates).on_tool_update(update);
+                    }
                     if let Some((session, answers)) = stopped {
                         for (rpc, answer) in answers {
                             let _ = shared.rpc.respond(&rpc, answer);
                         }
+                        lock(&shared.gates).cancel_open();
                         if let Some(session) = session {
                             let _ = shared
                                 .rpc
@@ -858,8 +876,20 @@ impl Codec for AcpCodec {
             Input::Request(id, method, params) => match method.as_str() {
                 "session/request_permission" => {
                     let reply = shared.core().permission(id.clone(), &params);
-                    if let PermissionReply::Answer(answer) = reply {
-                        let _ = shared.rpc.respond(&id, answer);
+                    let tool = params.get("toolCall").unwrap_or(&Value::Null);
+                    match reply {
+                        PermissionReply::Answer(answer)
+                            if answer.pointer("/outcome/outcome").and_then(Value::as_str)
+                                == Some("selected") =>
+                        {
+                            lock(&shared.gates).on_auto_allow(tool, id, answer);
+                        }
+                        PermissionReply::Answer(answer) => {
+                            lock(&shared.gates).on_refused_permission(tool, id, answer);
+                        }
+                        PermissionReply::Asked => {
+                            lock(&shared.gates).on_ask_permission(tool);
+                        }
                     }
                 }
                 "elicitation/create" => {
@@ -879,6 +909,12 @@ impl Codec for AcpCodec {
         }
         shared.progress.notify_waiters();
         let outbox = shared.core().take_outbox();
+        if outbox
+            .iter()
+            .any(|signal| matches!(signal, HarnessSignal::TurnSettled { .. }))
+        {
+            gates::drain(&shared.gates).await;
+        }
         out.send(outbox).await
     }
 

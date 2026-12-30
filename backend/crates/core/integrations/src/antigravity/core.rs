@@ -90,7 +90,15 @@ impl ToolCall {
 #[derive(Debug)]
 struct Waiting {
     rpc: RpcId,
+    call_id: Option<String>,
     ask: Ask,
+}
+
+#[derive(Debug)]
+pub(super) struct Reply {
+    pub rpc: RpcId,
+    pub answer: Value,
+    pub approval: Option<(String, bool)>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -561,6 +569,7 @@ impl Core {
             request_id,
             Waiting {
                 rpc,
+                call_id: call_id.map(str::to_owned),
                 ask: Ask::Approval(options),
             },
         );
@@ -617,11 +626,12 @@ impl Core {
         self.event(HarnessEvent::QuestionAsked {
             request_id: RequestId(request_id.clone()),
             title: None,
-            call_id,
+            call_id: call_id.clone(),
             questions,
             auto_resolve_at: None,
         });
-        self.waiting.insert(request_id, Waiting { rpc, ask });
+        self.waiting
+            .insert(request_id, Waiting { rpc, call_id, ask });
         PermissionReply::Asked
     }
 
@@ -649,13 +659,23 @@ impl Core {
         self.waiting(request_id)?.ask.answer(reply).map(|_| ())
     }
 
+    #[cfg(test)]
     pub(super) fn reply(
         &mut self,
         request_id: &RequestId,
         reply: &InteractionReply,
     ) -> Result<(RpcId, Value), HarnessError> {
+        let out = self.reply_interaction(request_id, reply)?;
+        Ok((out.rpc, out.answer))
+    }
+
+    pub(super) fn reply_interaction(
+        &mut self,
+        request_id: &RequestId,
+        reply: &InteractionReply,
+    ) -> Result<Reply, HarnessError> {
         let waiting = self.waiting(request_id)?;
-        let (answer, event) = match (&waiting.ask, reply) {
+        let (answer, event, approval) = match (&waiting.ask, reply) {
             (Ask::Approval(options), InteractionReply::Approval(decision)) => {
                 let allow = matches!(decision, PermissionDecision::Allow);
                 let (answer, decision) = match acp::choose(options, allow) {
@@ -668,7 +688,12 @@ impl Core {
                     request_id: request_id.clone(),
                     decision,
                 };
-                (answer, event)
+                let allowed = matches!(decision, ApprovalDecision::Allow);
+                (
+                    answer,
+                    event,
+                    waiting.call_id.clone().map(|id| (id, allowed)),
+                )
             }
             (ask, InteractionReply::Answer(reply)) => {
                 let (answer, decision) = ask.answer(reply)?;
@@ -676,7 +701,7 @@ impl Core {
                     request_id: request_id.clone(),
                     decision,
                 };
-                (answer, event)
+                (answer, event, None)
             }
             (Ask::Question { .. } | Ask::Form(_), InteractionReply::Approval(_)) => {
                 return Err(HarnessError::Failed {
@@ -692,7 +717,11 @@ impl Core {
             .remove(&request_id.0)
             .expect("the request was found above");
         self.event(event);
-        Ok((waiting.rpc, answer))
+        Ok(Reply {
+            rpc: waiting.rpc,
+            answer,
+            approval,
+        })
     }
 
     pub(super) fn cancel(&mut self, now: Instant) -> Vec<(RpcId, Value)> {

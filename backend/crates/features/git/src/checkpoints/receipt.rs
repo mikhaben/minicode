@@ -1,4 +1,4 @@
-use minicode_harness::api::{EditReceipt, PatchRule, Written};
+use minicode_harness::api::{DiffHunk, EditReceipt, PatchRule, Written};
 
 use super::store::{MAX_SNAPSHOT_BYTES, State};
 
@@ -81,7 +81,7 @@ pub(crate) fn expected(receipt: &EditReceipt, pre: &State) -> Option<State> {
     match &receipt.written {
         Written::Deleted => Some(State::Missing),
         Written::Nothing => Some(pre.clone()),
-        Written::Unknown | Written::DisplayDiff { .. } => None,
+        Written::Unknown | Written::DisplayDiff { .. } | Written::AcpDiff { .. } => None,
         Written::Text { content, rule } => {
             let (_, repr) = text_of(pre)?;
             Some(contents(encode(content, *rule, repr)))
@@ -125,6 +125,160 @@ fn sized(bytes: Vec<u8>, mode: Option<u32>) -> State {
         State::Skipped
     } else {
         State::Contents { bytes, mode }
+    }
+}
+
+pub(crate) struct AcpDiffResolution {
+    pub(crate) before: State,
+    pub(crate) after: State,
+    pub(crate) changed_outside: bool,
+    pub(crate) no_receipt: bool,
+}
+
+fn state_mode(primary: &State, fallback: &State) -> Option<u32> {
+    match primary {
+        State::Contents { mode, .. } => *mode,
+        _ => match fallback {
+            State::Contents { mode, .. } => *mode,
+            _ => None,
+        },
+    }
+}
+
+fn is_missing_or_empty(state: &State) -> bool {
+    match state {
+        State::Missing => true,
+        State::Contents { bytes, .. } => bytes.is_empty(),
+        State::Skipped => false,
+    }
+}
+
+fn rebuild_from_hunks(diffs: &[DiffHunk], live: &State, mode: Option<u32>) -> Option<State> {
+    let State::Contents { bytes, .. } = live else {
+        return None;
+    };
+    let live_text = std::str::from_utf8(bytes).ok()?;
+    let mut spans: Vec<(usize, usize, &str)> = Vec::with_capacity(diffs.len());
+    for hunk in diffs {
+        let old = hunk.old.as_deref()?;
+        if hunk.new.is_empty() {
+            return None;
+        }
+        let mut matches = live_text.match_indices(&hunk.new);
+        let (start, _) = matches.next()?;
+        if matches.next().is_some() {
+            return None;
+        }
+        spans.push((start, start + hunk.new.len(), old));
+    }
+    spans.sort_by_key(|(start, _, _)| *start);
+    if spans.windows(2).any(|pair| pair[0].1 > pair[1].0) {
+        return None;
+    }
+    let mut rebuilt = String::with_capacity(live_text.len());
+    let mut cursor = 0;
+    for (start, end, old) in spans {
+        rebuilt.push_str(&live_text[cursor..start]);
+        rebuilt.push_str(old);
+        cursor = end;
+    }
+    rebuilt.push_str(&live_text[cursor..]);
+    Some(sized(rebuilt.into_bytes(), mode))
+}
+
+pub(crate) fn resolve_acp_diff(
+    diffs: &[DiffHunk],
+    pre: &State,
+    live: &State,
+    known_prior: Option<&State>,
+) -> AcpDiffResolution {
+    let Some(last) = diffs.last() else {
+        return AcpDiffResolution {
+            before: pre.clone(),
+            after: live.clone(),
+            changed_outside: false,
+            no_receipt: true,
+        };
+    };
+    let mode = state_mode(live, pre);
+    let expected = sized(last.new.as_bytes().to_vec(), mode);
+    let chain_valid = diffs
+        .windows(2)
+        .all(|pair| pair[1].old.as_deref() == Some(pair[0].new.as_str()));
+    if expected.same(live) && chain_valid {
+        return match &diffs[0].old {
+            Some(old) => AcpDiffResolution {
+                before: sized(old.as_bytes().to_vec(), mode),
+                after: live.clone(),
+                changed_outside: false,
+                no_receipt: false,
+            },
+            None => {
+                if is_missing_or_empty(pre) {
+                    AcpDiffResolution {
+                        before: pre.clone(),
+                        after: live.clone(),
+                        changed_outside: false,
+                        no_receipt: false,
+                    }
+                } else if pre.same(live) {
+                    match known_prior {
+                        Some(prior) if is_missing_or_empty(prior) => AcpDiffResolution {
+                            before: prior.clone(),
+                            after: live.clone(),
+                            changed_outside: false,
+                            no_receipt: false,
+                        },
+                        Some(prior) => AcpDiffResolution {
+                            before: prior.clone(),
+                            after: live.clone(),
+                            changed_outside: false,
+                            no_receipt: true,
+                        },
+                        None => AcpDiffResolution {
+                            before: State::Missing,
+                            after: live.clone(),
+                            changed_outside: false,
+                            no_receipt: false,
+                        },
+                    }
+                } else {
+                    AcpDiffResolution {
+                        before: pre.clone(),
+                        after: live.clone(),
+                        changed_outside: false,
+                        no_receipt: false,
+                    }
+                }
+            }
+        };
+    }
+    if let Some(rebuilt) = rebuild_from_hunks(diffs, live, mode) {
+        if !pre.same(live) && !pre.same(&rebuilt) {
+            return AcpDiffResolution {
+                before: pre.clone(),
+                after: live.clone(),
+                changed_outside: true,
+                no_receipt: true,
+            };
+        }
+        return AcpDiffResolution {
+            before: rebuilt,
+            after: live.clone(),
+            changed_outside: false,
+            no_receipt: false,
+        };
+    }
+    let before = if pre.same(live) {
+        known_prior.cloned().unwrap_or(State::Skipped)
+    } else {
+        pre.clone()
+    };
+    AcpDiffResolution {
+        before,
+        after: live.clone(),
+        changed_outside: false,
+        no_receipt: true,
     }
 }
 
@@ -275,7 +429,72 @@ pub(crate) fn apply_patch(text: &str, patch: &str) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::apply_patch;
+    use minicode_harness::api::DiffHunk;
+
+    use super::{State, apply_patch, resolve_acp_diff};
+
+    fn bytes(text: &str) -> State {
+        State::Contents {
+            bytes: text.as_bytes().to_vec(),
+            mode: None,
+        }
+    }
+
+    #[test]
+    fn acp_diff_rebuilds_exact_and_hunk_originals_and_refuses_ambiguous_hunks() {
+        let late_new = resolve_acp_diff(
+            &[DiffHunk {
+                old: None,
+                new: "alpha\nbeta".into(),
+            }],
+            &bytes("alpha\nbeta"),
+            &bytes("alpha\nbeta"),
+            None,
+        );
+        assert_eq!(late_new.before, State::Missing);
+        assert!(!late_new.no_receipt);
+
+        let late_with_prior = resolve_acp_diff(
+            &[DiffHunk {
+                old: None,
+                new: "alpha\nbeta".into(),
+            }],
+            &bytes("alpha\nbeta"),
+            &bytes("alpha\nbeta"),
+            Some(&bytes("existing")),
+        );
+        assert!(late_with_prior.no_receipt);
+
+        let ambig = resolve_acp_diff(
+            &[DiffHunk {
+                old: Some("dup".into()),
+                new: "DUP".into(),
+            }],
+            &bytes("DUP\nDUP\n"),
+            &bytes("DUP\nDUP\n"),
+            None,
+        );
+        assert!(ambig.no_receipt);
+        assert_eq!(ambig.before, State::Skipped);
+
+        let hunk = resolve_acp_diff(
+            &[
+                DiffHunk {
+                    old: Some("one".into()),
+                    new: "ONE".into(),
+                },
+                DiffHunk {
+                    old: Some("two".into()),
+                    new: "TWO".into(),
+                },
+            ],
+            &bytes("a\nONE\nb\nTWO"),
+            &bytes("a\nONE\nb\nTWO"),
+            None,
+        );
+        assert!(!hunk.no_receipt);
+        assert_eq!(hunk.before, bytes("a\none\nb\ntwo"));
+    }
 
     #[test]
     fn terminating_newline_is_not_context_but_interior_blank_lines_are() {

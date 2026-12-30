@@ -643,7 +643,7 @@ async fn strict_mode_gates_allow_deny_failure_stop_and_shell_command_stays_unwat
                 "kind": "execute",
                 "title": "Run shell"
             })),
-            end_turn(),
+            json!({"respond": {"jsonrpc": "2.0", "id": 3, "result": {"stopReason": "end_turn"}}}),
         ],
     );
     let mut run =
@@ -767,7 +767,7 @@ async fn strict_mode_gates_allow_deny_failure_stop_and_shell_command_stays_unwat
             }}}),
             json!({"expect_stdin": {"id": 12, "result": {"outcome": {"outcome": "cancelled"}}}}),
             json!({"expect_stdin": {"method": "session/cancel", "params": {"sessionId": "agy_1"}}}),
-            json!({"respond": {"jsonrpc": "2.0", "id": "$id", "result": {"stopReason": "cancelled"}}}),
+            json!({"respond": {"jsonrpc": "2.0", "id": 3, "result": {"stopReason": "cancelled"}}}),
         ],
     );
     let mut run = Run::open(env.request(

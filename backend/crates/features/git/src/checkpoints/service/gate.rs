@@ -367,6 +367,28 @@ impl Inner {
                             no_receipt: !matches,
                         }
                     }
+                    Written::AcpDiff { diffs } => {
+                        let known_prior = match manifest.after.get(&relative) {
+                            Some(snap) => Some(storage.stored(&id, &relative, snap)?),
+                            None => match manifest.turn.start.get(&relative) {
+                                Some(snap) => Some(storage.stored_cas(&id, snap)?),
+                                None => None,
+                            },
+                        };
+                        let resolved =
+                            receipt::resolve_acp_diff(diffs, &before, &live, known_prior.as_ref());
+                        if resolved.no_receipt && resolved.before.is_skipped() {
+                            record_unwatched(&storage, &id, &mut manifest, &relative, None, &live)?;
+                            manifest.turn.gated.insert(relative.clone());
+                            continue;
+                        }
+                        Observed {
+                            before: resolved.before,
+                            after: resolved.after,
+                            changed_outside: resolved.changed_outside,
+                            no_receipt: resolved.no_receipt,
+                        }
+                    }
                     _ => match receipt::expected(receipt, &before) {
                         Some(expected) => Observed {
                             changed_outside: !expected.same(&live),
