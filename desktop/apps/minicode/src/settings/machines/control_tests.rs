@@ -387,10 +387,11 @@ fn accept_agents_defaults_off_and_updates_remote_agent_settings(cx: &mut TestApp
         "Accept agents must default to false"
     );
     click(cx, "Accept agents");
-    crate::settings::flow_tests::until(cx, "agents.acceptRemote saved", |_| {
-        fixture.calls("settings.set").iter().any(|call| {
-            call["params"]["key"] == "agents.acceptRemote" && call["params"]["value"] == true
-        })
+    crate::settings::flow_tests::until(cx, "agents.acceptRemote saved", |app| {
+        !page.read(app).busy
+            && fixture.calls("settings.set").iter().any(|call| {
+                call["params"]["key"] == "agents.acceptRemote" && call["params"]["value"] == true
+            })
     });
     page.update(cx, |page, cx| page.set_agent_limit(3, cx));
     crate::settings::flow_tests::until(cx, "agents.remoteLimit saved", |_| {
