@@ -145,7 +145,15 @@ function tombstonesOf(watching: readonly WatchedSession[] | undefined, previous:
 function menuSessionOf(value: HostSession, pinned: boolean): MenuSession {
   const { id, harness, title, cwd, branch, providerSessionId } = value.session;
   const fallback = { disabled: !!value.session.fallbackDisabled, models: value.session.fallbackModels ?? [], primary: value.session.model };
-  return { id, projectId: value.projectId, harness, title, cwd, pinned, archived: !!value.archived, fallback, ...(branch ? { branch } : {}), ...(providerSessionId ? { providerSessionId } : {}) };
+  const blocks = (value.session.blocks ?? []).filter(isKnownBlock);
+  const hasSent = blocks.some(block => block.role === 'user' && !block.draft);
+  const needsInput = !!value.session.pendingQuestion || blocks.some(block =>
+    (block.role === 'approval' && !block.decided) || (block.role === 'tool' && !!block.approval && !block.approval.decided),
+  );
+  const sending = (value.session.sending ?? []).some(message => !message.refused);
+  const forkDisabled = value.status === 'running' || !!value.session.busy || needsInput || sending;
+  const fork = hasSent && !value.session.inboxAsk ? (forkDisabled ? 'disabled' : 'ready') : undefined;
+  return { id, projectId: value.projectId, harness, title, cwd, pinned, archived: !!value.archived, fallback, ...(fork ? { fork } : {}), ...(branch ? { branch } : {}), ...(providerSessionId ? { providerSessionId } : {}) };
 }
 /** The session's pending reminder on its machine (D20), read when its menu opens; none when it cannot be read. */
 function reminderOf(machine: MachineKey, sessionId: string): Promise<number | undefined> {
@@ -597,10 +605,10 @@ function Chat({ route, navigation, projectId, machineKey }: ChatProps & { projec
     try {
       const reminderAt = value.archived ? undefined : reminderOf(machineKey, sessionId);
       const done = await runSessionMenu(client, target, menuSessionOf(value, !!getSessionIndex(machineKey).getSummary(sessionId)?.pinned),
-        { machineName, ...(reminderAt === undefined ? {} : { reminderAt }) }, (kind, props) => present(kind, props, focus));
+        { machineName, ...(reminderAt === undefined ? {} : { reminderAt }), onOpenFork: openSession }, (kind, props) => present(kind, props, focus));
       if ((done === 'archive' || done === 'delete') && sheetFocus.current === focus && navigation.isFocused()) navigation.goBack();
     } finally { focus.menuPending = false; }
-  }, [machineKey, sessionId, sheetOwner, navigation, present, client, target, machineName]);
+  }, [machineKey, sessionId, sheetOwner, navigation, present, client, target, machineName, openSession]);
   const showMenu = useCallback(() => { void openMenu(); }, [openMenu]);
   const unarchive = useCallback(() => {
     const value = retained(sessionState(machineKey, sessionId));

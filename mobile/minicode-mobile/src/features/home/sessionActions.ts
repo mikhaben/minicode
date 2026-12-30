@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { host } from '@minicode/host';
-import { automationsPausedWith, formatSessionTitle, type HarnessId, type SessionRow } from '@minicode/core';
+import { automationsPausedWith, forkRefusalMessage, formatSessionTitle, type HarnessId, type SessionRow } from '@minicode/core';
 import type { SessionUpdateParams } from '@minicode/protocol';
 import { errorMessage } from '../../app/types';
 import { operationKey, type ClientCommands } from '../../data/commands';
@@ -83,6 +83,21 @@ export async function renameSession(client: ClientCommands, target: SessionTarge
   toast({ text: 'Renamed' });
   return true;
 }
+export async function forkSession(client: ClientCommands, target: SessionTarget, session: Session): Promise<string | undefined> {
+  const key = operationKey(target.machine, `fork:${session.id}`);
+  const result = await client.execute(key, 'sessions.fork', { sessionId: session.id }, target);
+  if (result === undefined) {
+    const operation = client.getSnapshot().operations.get(key);
+    const worded = operation?.kind === 'refused' ? forkRefusalMessage(operation.reason) : undefined;
+    if (worded) toast({ text: worded });
+    else report(client, key);
+    return undefined;
+  }
+  client.clearAccepted(key);
+  void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  return result.sessionId;
+}
+
 export async function deleteSession(client: ClientCommands, target: SessionTarget, session: Session): Promise<boolean> {
   const key = operationKey(target.machine, `delete:${session.id}`);
   const result = await client.execute(key, 'sessions.delete', { projectId: session.projectId, sessionId: session.id }, target);

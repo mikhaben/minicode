@@ -16,6 +16,7 @@ export type WriteMethod =
   | 'sessions.queue.steer' | 'sessions.queue.forceSteer' | 'sessions.queue.move' | 'sessions.queue.update' | 'sessions.queue.hold' | 'sessions.queue.release'
   | 'sessions.editLastTurn' | 'sessions.configure' | 'sessions.compact' | 'sessions.approve' | 'sessions.answer' | 'sessions.cancel'
   | 'sessions.usageLimit.update' | 'sessions.keepQuestionOpen' | 'sessions.removeDraft' | 'sessions.update' | 'sessions.delete' | 'sessions.setAgentMode'
+  | 'sessions.fork'
   | 'sessions.nativeAgents.stop' | 'sessions.nativeAgents.message' | 'sessions.nativeAgents.approve' | 'sessions.nativeAgents.answer'
   | 'sessions.addObjective' | 'sessions.updateObjective' | 'sessions.removeObjective';
 export type ParamsOf<M extends WriteMethod> = Methods[M]['params'];

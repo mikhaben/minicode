@@ -14,15 +14,15 @@ import { SheetTile } from './sheetParts';
 import type { SheetContentProps } from './sheetContext';
 
 
-export type SessionMenuAction = 'pin' | 'unpin' | 'rename' | 'copy-session-id' | 'remind' | 'archive' | 'unarchive' | 'delete' | 'fallback';
+export type SessionMenuAction = 'pin' | 'unpin' | 'fork' | 'rename' | 'copy-session-id' | 'remind' | 'archive' | 'unarchive' | 'delete' | 'fallback';
 /** `reminderAt` is the reminder's due time (D20). */
-export type SessionMenuProps = { sessionId: string; title: string; pinned: boolean; archived: boolean; reminderAt?: number | Promise<number | undefined>; fallbackValue?: string };
+export type SessionMenuProps = { sessionId: string; title: string; pinned: boolean; archived: boolean; fork?: 'ready' | 'disabled'; reminderAt?: number | Promise<number | undefined>; fallbackValue?: string };
 
 /**
  * The session menu (mockup `menu`, app.js:656): Pin, Rename, Copy session ID (the Minicode and the
  * harness id on one line, as the desktop copies it), Remind me, Archive, Delete.
  */
-export function SessionMenuSheet({ title, pinned, archived, reminderAt, fallbackValue, resolve }: SheetContentProps<'session-menu'>) {
+export function SessionMenuSheet({ title, pinned, archived, fork, reminderAt, fallbackValue, resolve }: SheetContentProps<'session-menu'>) {
   const theme = useTheme();
   const clock = useClock();
   const [now] = useState(Date.now);
@@ -38,6 +38,7 @@ export function SessionMenuSheet({ title, pinned, archived, reminderAt, fallback
   return <View>
     <SheetHeader title={title} />
     {!archived && <SheetRow role="button" title={pinned ? 'Unpin' : 'Pin'} lead={<SheetTile icon={pinned ? 'pinOff' : 'pin'} />} onPress={() => resolve(pinned ? 'unpin' : 'pin')} />}
+    {fork && <SheetRow role="button" title="Fork chat" lead={<SheetTile icon="branch" />} disabled={fork === 'disabled'} onPress={() => resolve('fork')} />}
     <SheetRow role="button" title="Rename" lead={<SheetTile icon="pencil" />} onPress={() => resolve('rename')} />
     <SheetRow role="button" title="Copy session ID" lead={<SheetTile icon="copy" />} onPress={() => resolve('copy-session-id')} />
     {!archived && <SheetRow role="button" title="Remind me" subtitle={dueAt === undefined ? undefined : formatDayTime(dueAt, now, clock)} lead={<SheetTile icon="bell" />} onPress={() => { void remind(); }} />}

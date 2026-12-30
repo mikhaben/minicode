@@ -198,7 +198,14 @@ function FeedHome({ navigation }: Pick<Props, 'navigation'>) {
 
   async function showMenu(session: SessionRow, machine: MachineKey) {
     const reminderAt = reminders.get(feedKey(machine, session.id));
-    const done = await runSessionMenu(client, { machine }, session, { machineName: nameOf(machine), ...(reminderAt === undefined ? {} : { reminderAt }) });
+    const empty = !!session.draft && !session.latestTurn && !session.sending;
+    const forkDisabled = session.status === 'running' || !!session.needsInput || !!session.sending;
+    const menuSession = empty ? session : { ...session, fork: (forkDisabled ? 'disabled' : 'ready') as 'ready' | 'disabled' };
+    const done = await runSessionMenu(client, { machine }, menuSession, {
+      machineName: nameOf(machine),
+      ...(reminderAt === undefined ? {} : { reminderAt }),
+      onOpenFork: (id, projectId) => navigation.push('Chat', { machine, sessionId: id, projectId }),
+    });
     if (done === 'remind') reloadReminders();
   }
 

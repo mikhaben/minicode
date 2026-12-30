@@ -5,15 +5,16 @@ import type { ClientCommands } from '../../data/commands';
 import { openSheet } from '../../sheets/sheetContext';
 import type { SessionMenuAction } from '../../sheets/SessionSheets';
 import { rowTitle } from './RowBody';
-import { archiveSession, deleteSession, pausedWith, pinSession, renameSession, setReminder, setSessionFallback, unarchiveSession, type SessionTarget } from './sessionActions';
+import { archiveSession, deleteSession, forkSession, pausedWith, pinSession, renameSession, setReminder, setSessionFallback, unarchiveSession, type SessionTarget } from './sessionActions';
 import { modelKey, modelLabel } from '../sessionOptions';
 
 
 export type MenuSession = Pick<SessionRow, 'id' | 'projectId' | 'harness' | 'title' | 'cwd' | 'pinned' | 'archived' | 'branch' | 'providerSessionId'> & {
   fallback?: { disabled: boolean; models: FallbackModel[]; primary: string };
+  fork?: 'ready' | 'disabled';
 };
 /** The session's machine, for the delete confirmation, and its pending reminder (D20). */
-export type MenuPlace = { machineName: string; reminderAt?: number | Promise<number | undefined> };
+export type MenuPlace = { machineName: string; reminderAt?: number | Promise<number | undefined>; onOpenFork?: (sessionId: string, projectId: string) => void };
 
 /**
  * The session menu and the sheet each action opens (mockup `menu`, app.js:656-667; D22, D69):
@@ -33,11 +34,20 @@ export async function runSessionMenu(client: ClientCommands, target: SessionTarg
     : 'Machine defaults');
   const action = await open('session-menu', {
     sessionId: session.id, title,
-    pinned: !!session.pinned, archived, ...(place.reminderAt === undefined || archived ? {} : { reminderAt: place.reminderAt }),
+    pinned: !!session.pinned, archived,
+    ...(session.fork && !archived ? { fork: session.fork } : {}),
+    ...(place.reminderAt === undefined || archived ? {} : { reminderAt: place.reminderAt }),
     ...(fallbackValue && !archived ? { fallbackValue } : {}),
   });
   let done = false;
   if (action === 'pin' || action === 'unpin') done = await pinSession(target, session, action === 'pin');
+  else if (action === 'fork') {
+    const forkedId = await forkSession(client, target, session);
+    if (forkedId) {
+      place.onOpenFork?.(forkedId, session.projectId);
+      done = true;
+    }
+  }
   else if (action === 'archive') done = await archiveSession(client, target, session, open);
   else if (action === 'unarchive') done = await unarchiveSession(client, target, session);
   else if (action === 'rename') {
