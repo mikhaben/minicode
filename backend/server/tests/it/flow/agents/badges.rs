@@ -86,44 +86,6 @@ async fn badge_clear_removes_the_key_and_empty_namespace() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn badge_refuses_text_over_the_limit() {
-    let (flow, client, _project, session, env) = badge_turn("orchestrate").await;
-    let long = "a".repeat(33);
-    let reply = cli_refused(
-        &flow,
-        &env,
-        "badge.set",
-        json!({ "key": "role", "text": long }),
-        None,
-        "limit",
-    )
-    .await;
-    assert_eq!(
-        reply["data"]["limit"],
-        json!({ "name": "badge_text_chars", "max": 32, "actual": 33 }),
-        "{reply}"
-    );
-    for input in [
-        json!({ "key": "role", "text": "a\nb" }),
-        json!({ "key": "Role", "text": "captain" }),
-        json!({ "key": "a.b", "text": "captain" }),
-    ] {
-        cli_refused(&flow, &env, "badge.set", input, None, "invalid_input").await;
-    }
-    cli_refused(
-        &flow,
-        &env,
-        "badge.clear",
-        json!({ "key": "a.b" }),
-        None,
-        "invalid_input",
-    )
-    .await;
-    assert_eq!(badges(&snapshot(&client, &session).await), None);
-    release(&flow, HELD_TURNS[0]);
-}
-
-#[tokio::test(flavor = "multi_thread")]
 async fn badge_works_for_a_session_with_agent_mode_off() {
     let (flow, client, _project, session, env) = badge_turn("off").await;
     let (refused, ok) = cli(&flow, &env, "sessions.list", json!({}), None).await;

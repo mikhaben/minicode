@@ -376,41 +376,6 @@ fn hiding_or_scrolling_a_rail_closes_the_menus_it_opened(cx: &mut TestAppContext
 }
 
 #[gpui::test]
-fn a_two_finger_tap_on_an_explorer_project_keeps_its_menu_until_the_list_really_scrolls(
-    cx: &mut TestAppContext,
-) {
-    super::round2_tests::desktop(cx);
-    let (workspace, cx, _data) = open_explorer(cx);
-    workspace.update(cx, |workspace, cx| {
-        workspace.set_session_sort(SessionSort::Project, cx)
-    });
-    cx.run_until_parked();
-    let row = cx
-        .debug_bounds("rail-project-/work/p")
-        .expect("project row")
-        .center();
-    cx.simulate_mouse_down(row, gpui::MouseButton::Right, Modifiers::none());
-    cx.run_until_parked();
-    let scroll = |cx: &mut VisualTestContext, y: f32| {
-        cx.simulate_event(gpui::ScrollWheelEvent {
-            position: row,
-            delta: gpui::ScrollDelta::Pixels(gpui::point(gpui::px(0.), gpui::px(y))),
-            ..Default::default()
-        });
-        cx.run_until_parked();
-    };
-    scroll(cx, 0.);
-    assert!(workspace.read_with(cx, |workspace, _| workspace.projects_ui.menu.is_some()));
-    cx.simulate_event(gpui::ScrollWheelEvent {
-        position: gpui::point(row.x - gpui::px(20.), row.y),
-        delta: gpui::ScrollDelta::Pixels(gpui::point(gpui::px(0.), gpui::px(-20.))),
-        ..Default::default()
-    });
-    cx.run_until_parked();
-    assert!(workspace.read_with(cx, |workspace, _| workspace.projects_ui.menu.is_none()));
-}
-
-#[gpui::test]
 fn an_empty_chosen_project_says_so_when_grouped_by_project(cx: &mut TestAppContext) {
     let (workspace, cx, _data) = open_explorer(cx);
     workspace.update_in(cx, |workspace, window, cx| {

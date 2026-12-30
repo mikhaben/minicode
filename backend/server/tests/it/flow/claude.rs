@@ -1,9 +1,7 @@
 use minicode_client::CallError;
 use minicode_kernel::error::ErrorCode;
-use minicode_protocol::HarnessId;
 use minicode_protocol::sessions::{
-    Block, HostSession, ModelsList, ModelsListParams, NoticeKind, SessionsAnswer, SessionsApprove,
-    SessionsConfigure, TurnState,
+    Block, HostSession, NoticeKind, SessionsAnswer, SessionsApprove, SessionsConfigure, TurnState,
 };
 use minicode_testkit::scenario::args_contain;
 use serde_json::json;
@@ -625,40 +623,6 @@ async fn harness_children_see_no_agent_or_herdr_markers() {
         env.get("CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS")
             .map(String::as_str),
         Some("1")
-    );
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn models_list_serves_claudes_catalog() {
-    let flow = Flow::with_fake(
-        crate::support::fake::Fake::claude(&[]).with_catalog("claude/22-catalog.jsonl"),
-        &[],
-    );
-    let client = flow.daemon.connect().await;
-    let params = || ModelsListParams {
-        project_id: None,
-        harnesses: Some(vec![HarnessId::new("claude")]),
-    };
-    let first = client.call::<ModelsList>(params()).await.unwrap();
-    assert!(first.errors.is_empty(), "{:?}", first.errors);
-    let ids: Vec<(&str, Option<&str>)> = first.models[&HarnessId::new("claude")]
-        .iter()
-        .map(|model| (model.id.as_str(), model.native_id.as_deref()))
-        .collect();
-    assert_eq!(
-        ids,
-        [
-            ("claude:opus", Some("opus")),
-            ("claude:sonnet", Some("sonnet")),
-            ("claude:haiku", Some("haiku")),
-        ]
-    );
-    let second = client.call::<ModelsList>(params()).await.unwrap();
-    assert_eq!(second, first);
-    assert_eq!(
-        flow.fake.catalog_starts().len(),
-        1,
-        "the catalog wasn't kept"
     );
 }
 

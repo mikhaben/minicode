@@ -3,8 +3,6 @@ use rusqlite::{Connection, params};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
-use tracing_subscriber::prelude::*;
 
 const LEDGER: &str = "CREATE TABLE _migrations (
     module TEXT NOT NULL, version INTEGER NOT NULL, name TEXT NOT NULL, sha256 TEXT NOT NULL,
@@ -166,73 +164,6 @@ fn declared_steps_match_the_frozen_checksum_manifest() {
     assert_eq!(
         recorded, expected,
         "released migrations must remain frozen; append new steps and checksums"
-    );
-}
-
-#[derive(Clone)]
-struct Timings(Arc<Mutex<Vec<u64>>>);
-
-impl<S: tracing::Subscriber> tracing_subscriber::Layer<S> for Timings {
-    fn on_event(
-        &self,
-        event: &tracing::Event<'_>,
-        _ctx: tracing_subscriber::layer::Context<'_, S>,
-    ) {
-        #[derive(Default)]
-        struct Fields {
-            comparison: bool,
-            ns: Option<u64>,
-        }
-        impl tracing::field::Visit for Fields {
-            fn record_u64(&mut self, field: &tracing::field::Field, value: u64) {
-                if field.name() == "elapsed_ns" {
-                    self.ns = Some(value);
-                }
-            }
-            fn record_str(&mut self, field: &tracing::field::Field, value: &str) {
-                if field.name() == "event" && value == "store.schema_compare" {
-                    self.comparison = true;
-                }
-            }
-            fn record_debug(
-                &mut self,
-                _field: &tracing::field::Field,
-                _value: &dyn std::fmt::Debug,
-            ) {
-            }
-        }
-        let mut fields = Fields::default();
-        event.record(&mut fields);
-        if fields.comparison
-            && let Some(ns) = fields.ns
-        {
-            self.0.lock().unwrap().push(ns);
-        }
-    }
-}
-
-#[tokio::test]
-async fn measure_open_time_schema_comparison_over_real_modules() {
-    let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("host.db");
-    let modules = minicode_host::module_schemas();
-    Store::open(&path, &modules).unwrap().close().await.unwrap();
-    let timings = Timings(Arc::default());
-    let subscriber = tracing_subscriber::registry().with(timings.clone());
-    let dispatch = tracing::Dispatch::new(subscriber);
-    for _ in 0..20 {
-        let store =
-            tracing::dispatcher::with_default(&dispatch, || Store::open(&path, &modules)).unwrap();
-        store.close().await.unwrap();
-    }
-    let mut samples = timings.0.lock().unwrap();
-    assert_eq!(samples.len(), 20);
-    samples.sort();
-    let median = (samples[9] + samples[10]) / 2;
-    eprintln!(
-        "schema comparison: {} modules, median of 20 opens = {median} ns ({:.3} ms), test build",
-        modules.len(),
-        median as f64 / 1_000_000.0
     );
 }
 

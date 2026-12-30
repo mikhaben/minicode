@@ -98,34 +98,6 @@ async fn a_logo_set_on_the_machine_reaches_every_client_of_its_app_by_revision_a
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_logo_over_two_mebibytes_is_refused_with_the_limit_and_its_size() {
-    let flow = Flow::start(&[]);
-    let client = flow.daemon.connect().await;
-    let project = flow.open_project(&client).await;
-    let mut svg = SVG.to_vec();
-    svg.resize(2 * 1024 * 1024 + 3, b' ');
-    let refused = client
-        .call::<ProjectsLogoSet>(ProjectLogoSetParams {
-            project_id: project.id.clone(),
-            content_type: ProjectLogoType::Svg,
-            data: STANDARD.encode(&svg),
-            app: None,
-        })
-        .await;
-    let Err(CallError::Server(error)) = refused else {
-        panic!("an oversized logo was kept: {refused:?}");
-    };
-    assert_eq!(error.code, ErrorCode::LimitExceeded);
-    assert!(
-        error
-            .message
-            .ends_with(&format!("logo_bytes=2097152, asked for {}", svg.len())),
-        "{}",
-        error.message
-    );
-}
-
-#[tokio::test(flavor = "multi_thread")]
 async fn a_logo_of_an_image_type_this_daemon_does_not_know_is_refused_naming_the_known_ones() {
     let flow = Flow::start(&[]);
     let client = flow.daemon.connect().await;

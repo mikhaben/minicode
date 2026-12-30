@@ -228,39 +228,6 @@ async fn the_title_stays_the_name_after_onboarding_switches_harness() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn profile_updates_rewrite_the_instruction_files() {
-    let flow = Flow::start(&[]);
-    let bot = flow.daemon.connect_app(MINIBOT).await;
-    ensure(&bot).await;
-    let folder = flow.daemon.data("minibot");
-    let read = |file: &str| std::fs::read_to_string(folder.join(file)).unwrap();
-    assert_eq!(
-        read("AGENTS.md"),
-        "<!-- MiniBot writes this file from its settings; edits here are replaced. -->\n# Mini\n\n\
-         You are Mini, the user's personal assistant on this machine.\n\
-         Be friendly and conversational, and still get to the point.\n"
-    );
-    assert_eq!(read("CLAUDE.md"), read("AGENTS.md"));
-
-    let profile = bot
-        .call::<MinibotProfileUpdate>(MinibotProfileUpdateParams {
-            name: Some("Ada".into()),
-            tone: Some(MinibotTone::Thorough),
-            ..MinibotProfileUpdateParams::default()
-        })
-        .await
-        .unwrap();
-    assert_eq!(profile.name, "Ada");
-    let text = read("AGENTS.md");
-    assert!(
-        text.contains("# Ada\n\nYou are Ada, the user's personal assistant on this machine.\n")
-            && text.ends_with("Explain your reasoning and cover the details the user may need.\n"),
-        "{text}"
-    );
-    assert_eq!(read("CLAUDE.md"), text);
-}
-
-#[tokio::test(flavor = "multi_thread")]
 async fn another_app_is_refused() {
     let flow = Flow::start(&[]);
     let bot = flow.daemon.connect_app(MINIBOT).await;

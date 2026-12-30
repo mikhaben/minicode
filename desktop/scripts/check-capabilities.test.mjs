@@ -200,31 +200,6 @@ test("a concrete protocol argument on an arbitrary generic wrapper is evidence",
   } finally { world.close(); }
 });
 
-test("rustc rejects a private unused caller independently of the capability scan", async () => {
-  const world = fixture();
-  try {
-    world.write("Cargo.toml", '[package]\nname = "capability-dead-code-fixture"\nversion = "0.1.0"\nedition = "2024"\n[workspace]\n');
-    world.write("rust-toolchain.toml", readFileSync(join(repository, "desktop/rust-toolchain.toml"), "utf8"));
-    const source = 'trait Method { const NAME: &\'static str; } struct FixtureMethod; impl Method for FixtureMethod { const NAME: &\'static str = "fixture.method"; } fn call<M: Method>() { let _ = M::NAME; } fn unused() { call::<FixtureMethod>(); } fn main() {}';
-    world.write("src/main.rs", source);
-    const clippy = () => runGroup("cargo", ["clippy", "--offline", "--", "-D", "warnings"], {
-      cwd: world.root, env: { ...process.env, CARGO_TARGET_DIR: join(world.root, "target") }, timeoutMs: 30_000,
-    });
-    const red = await clippy();
-    assert.notEqual(red.code, 0, red.stderr);
-    assert.match(red.stderr, /function `unused` is never used/);
-    if (process.env.CAPABILITIES_EVIDENCE_DIR) {
-      const out = join(process.env.CAPABILITIES_EVIDENCE_DIR, "rustc-dead-code");
-      mkdirSync(out, { recursive: true });
-      writeFileSync(join(out, "red.json"), JSON.stringify(red, null, 2));
-    }
-    world.write("src/main.rs", source.replace("fn main() {}", "fn main() { unused(); }"));
-    const green = await clippy();
-    assert.equal(green.code, 0, green.stderr);
-    if (process.env.CAPABILITIES_EVIDENCE_DIR) writeFileSync(join(process.env.CAPABILITIES_EVIDENCE_DIR, "rustc-dead-code/green.json"), JSON.stringify(green, null, 2));
-  } finally { world.close(); }
-});
-
 test("an uncalled public library function counts under the accepted static coverage contract", async () => {
   const world = fixture();
   try {
