@@ -246,7 +246,7 @@ impl EditLab {
     fn request(
         &self,
         name: &str,
-        scenario: &PathBuf,
+        scenario: &Path,
         mode: RuntimeMode,
         gate: Arc<HookedGate>,
     ) -> OpenRequest {
@@ -763,7 +763,7 @@ async fn strict_mode_gates_allow_deny_failure_stop_and_shell_command_stays_unwat
         .await
         .unwrap();
     assert_eq!(env.read("a.txt").as_deref(), Some("before"));
-    assert_eq!(sh.exists(), true);
+    assert!(sh.exists());
 
     let stop_sid = "stop-gate";
     env.service

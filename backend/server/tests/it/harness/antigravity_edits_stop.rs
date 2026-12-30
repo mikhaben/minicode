@@ -1,5 +1,5 @@
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -165,7 +165,7 @@ fn open_req(
     lab: &Lab,
     cwd: PathBuf,
     name: &str,
-    scenario: &PathBuf,
+    scenario: &Path,
     gate: Arc<dyn EditGate>,
 ) -> OpenRequest {
     let mut req = lab.request_at(name, scenario, model_config(MODEL));
