@@ -64,14 +64,19 @@ impl OutputRecorder {
             tap,
             buffer,
             read_all,
-            sender,
+            mut sender,
         } = self;
         tap.command_ended();
         let settled = async {
             let _ = read_all.await;
-            let _ = sender.await;
+            let _ = (&mut sender).await;
         };
-        if tokio::time::timeout(DRAIN_WINDOW, settled).await.is_err() && buffer.is_unsent() {
+        if tokio::time::timeout(DRAIN_WINDOW, settled).await.is_ok() {
+            return;
+        }
+        sender.abort();
+        let _ = sender.await;
+        if buffer.is_unsent() {
             let _ = writeln!(
                 io::stderr(),
                 "minicode: the job log is missing the end of this output; the daemon did not take it within {}s",

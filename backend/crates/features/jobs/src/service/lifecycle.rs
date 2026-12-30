@@ -157,8 +157,17 @@ impl JobsService {
         job_id: &str,
         outcome: JobOutcome,
     ) -> Result<(JobRecord, bool), BackendError> {
+        let log_writer = self.log_writer(job_id).await?;
+        let mut writing = match &log_writer {
+            Some(writer) => Some(writer.lock().await),
+            None => None,
+        };
+        if let Some(writer) = writing.as_deref_mut() {
+            self.save_log_progress(job_id, writer).await;
+        }
         let now = self.clock.now_ms();
         let (record, recorded, pruned) = self.store.mark_ended(job_id, outcome, now).await?;
+        drop(writing);
         self.apply_ended_side_effects(&record, recorded, pruned)
             .await?;
         Ok((record, recorded))
