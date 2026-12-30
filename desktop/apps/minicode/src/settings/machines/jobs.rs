@@ -441,34 +441,42 @@ impl MachinesPage {
             .gap(px(10.))
             .child(section_label("Jobs", cx))
             .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .justify_between()
-                    .gap_4()
-                    .child(
-                        div()
-                            .text_step(PX_13)
-                            .font_weight(FontWeight::MEDIUM)
-                            .text_color(look.text)
-                            .child("Accept jobs"),
-                    )
-                    .child(accept_toggle),
+                self.reveal.control(
+                    "accept-jobs",
+                    div()
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .gap_4()
+                        .child(
+                            div()
+                                .text_step(PX_13)
+                                .font_weight(FontWeight::MEDIUM)
+                                .text_color(look.text)
+                                .child("Accept jobs"),
+                        )
+                        .child(accept_toggle),
+                    cx,
+                ),
             )
             .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .justify_between()
-                    .gap_4()
-                    .child(
-                        div()
-                            .text_step(PX_13)
-                            .font_weight(FontWeight::MEDIUM)
-                            .text_color(look.text)
-                            .child(format!("Slots ({} active)", state.slots)),
-                    )
-                    .child(div().w(px(230.)).child(slots_picker)),
+                self.reveal.control(
+                    "job-slots",
+                    div()
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .gap_4()
+                        .child(
+                            div()
+                                .text_step(PX_13)
+                                .font_weight(FontWeight::MEDIUM)
+                                .text_color(look.text)
+                                .child(format!("Slots ({} active)", state.slots)),
+                        )
+                        .child(div().w(px(230.)).child(slots_picker)),
+                    cx,
+                ),
             )
             .child(
                 div()
@@ -568,49 +576,61 @@ impl MachinesPage {
         }));
         section = section
             .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .justify_between()
-                    .gap_4()
-                    .child(
-                        div()
-                            .text_step(PX_13)
-                            .font_weight(FontWeight::MEDIUM)
-                            .text_color(look.text)
-                            .child("Accept simulators"),
-                    )
-                    .child(accept_simulators_toggle),
+                self.reveal.control(
+                    "accept-simulators",
+                    div()
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .gap_4()
+                        .child(
+                            div()
+                                .text_step(PX_13)
+                                .font_weight(FontWeight::MEDIUM)
+                                .text_color(look.text)
+                                .child("Accept simulators"),
+                        )
+                        .child(accept_simulators_toggle),
+                    cx,
+                ),
             )
             .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .justify_between()
-                    .gap_4()
-                    .child(
-                        div()
-                            .text_step(PX_13)
-                            .font_weight(FontWeight::MEDIUM)
-                            .text_color(look.text)
-                            .child("Accept agents"),
-                    )
-                    .child(accept_agents_toggle),
+                self.reveal.control(
+                    "accept-agents",
+                    div()
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .gap_4()
+                        .child(
+                            div()
+                                .text_step(PX_13)
+                                .font_weight(FontWeight::MEDIUM)
+                                .text_color(look.text)
+                                .child("Accept agents"),
+                        )
+                        .child(accept_agents_toggle),
+                    cx,
+                ),
             )
             .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .justify_between()
-                    .gap_4()
-                    .child(
-                        div()
-                            .text_step(PX_13)
-                            .font_weight(FontWeight::MEDIUM)
-                            .text_color(look.text)
-                            .child(format!("Agent limit ({active_agents} active)")),
-                    )
-                    .child(div().w(px(230.)).child(agent_limit_picker)),
+                self.reveal.control(
+                    "agent-limit",
+                    div()
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .gap_4()
+                        .child(
+                            div()
+                                .text_step(PX_13)
+                                .font_weight(FontWeight::MEDIUM)
+                                .text_color(look.text)
+                                .child(format!("Agent limit ({active_agents} active)")),
+                        )
+                        .child(div().w(px(230.)).child(agent_limit_picker)),
+                    cx,
+                ),
             );
         if self.selected_remote_env().is_some() {
             section = section.child(minicode_ui::Note::new(

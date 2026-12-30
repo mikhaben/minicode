@@ -353,6 +353,10 @@ fn finished_job_dropped_from_active_reloads_history_and_never_reappears_as_runni
 ) {
     let fixture = crate::settings::flow_tests::Fixture::new(cx);
     let (view, cx) = cx.add_window_view(|_, cx| super::JobsView::new(fixture.machine.clone(), cx));
+    crate::settings::flow_tests::until(cx, "initial jobs feed settles", |cx| {
+        view.read(cx).active.is_some()
+    });
+    cx.run_until_parked();
     let running = sample_job("job-drop-1", JobStatus::Running, JobRole::Local);
     let active_before = JobsActiveState {
         slots: 2,
