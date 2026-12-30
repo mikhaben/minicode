@@ -22,9 +22,9 @@ const HOUR_MS: u64 = 3_600_000;
 
 #[gpui::test]
 fn project_notifications_sort_accents_and_case_with_the_apps_collator(cx: &mut TestAppContext) {
-    let fixture = Fixture::new(cx);
-    let page =
-        cx.new(|cx| super::settings::ProjectNotificationSettings::new(fixture.store.clone(), cx));
+    let fixture = crate::settings::flow_tests::offline(cx);
+    let store = cx.new(|cx| ProjectNotifications::new(fixture.machine.clone(), cx));
+    let page = cx.new(|cx| super::settings::ProjectNotificationSettings::new(store, cx));
     page.update(cx, |page, cx| {
         page.set_paths(
             ["zebra", "éclair", "Alpha", "alpha"]
@@ -329,7 +329,7 @@ fn mute_choices_and_custom_dismissals_restore_the_trigger(cx: &mut TestAppContex
 
 #[gpui::test]
 fn the_mute_calendar_month_controls_and_roving_day_are_keyboard_reachable(cx: &mut TestAppContext) {
-    use crate::inbox::control_tests::tab_activate;
+    use minicode_app_core::testing::keyboard::tab_activate;
     let (workspace, cx, _fixture) = crate::workspace::linked_panels::tests::shell(cx);
     let today = Date::new(2030, 6, 15).expect("synthetic date");
     let picker = cx.update(|_, cx| {
@@ -517,9 +517,9 @@ fn hover(cx: &mut VisualTestContext, label: &str) {
 fn the_project_menu_mutes_its_project_and_opens_the_date_form_for_a_custom_time(
     cx: &mut TestAppContext,
 ) {
-    use crate::files::desktop_os::DesktopOs;
-    use crate::files::project_menu::ProjectMenu;
     use gpui::{point, px};
+    use minicode_files::desktop_os::DesktopOs;
+    use minicode_files::project_menu::ProjectMenu;
     let fixture = Fixture::new(cx);
     let store = fixture.store.clone();
     cx.update(|cx| {
@@ -532,7 +532,8 @@ fn the_project_menu_mutes_its_project_and_opens_the_date_form_for_a_custom_time(
             open_editor: Arc::new(|_, _| Ok(())),
         });
     });
-    let (menu, cx) = cx.add_window_view(|_, _| ProjectMenu::new());
+    let (menu, cx) =
+        cx.add_window_view(|_, _| ProjectMenu::with_mute(super::mute::project_mute_menu()));
     let open = |cx: &mut VisualTestContext| {
         menu.update(cx, |menu, cx| {
             menu.open("/work/notify", point(px(5.), px(5.)), cx)
@@ -577,8 +578,8 @@ fn a_remote_project_menu_mutes_it_and_the_settings_target_expands_its_card(
     cx: &mut TestAppContext,
 ) {
     use super::settings::{ProjectNotificationSettings, request_target};
-    use crate::files::project_menu::ProjectMenu;
     use gpui::{point, px};
+    use minicode_files::project_menu::ProjectMenu;
     let fixture = Fixture::new(cx);
     let store = fixture.store.clone();
     cx.update(|cx| {
@@ -587,7 +588,8 @@ fn a_remote_project_menu_mutes_it_and_the_settings_target_expands_its_card(
         start_locating(cx);
     });
     let remote = "remote://m2/work/app";
-    let (menu, cx) = cx.add_window_view(|_, _| ProjectMenu::new());
+    let (menu, cx) =
+        cx.add_window_view(|_, _| ProjectMenu::with_mute(super::mute::project_mute_menu()));
     menu.update(cx, |menu, cx| menu.open(remote, point(px(5.), px(5.)), cx));
     cx.run_until_parked();
     assert!(

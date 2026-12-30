@@ -466,6 +466,7 @@ impl MachinesPage {
             let kinds = [
                 "session",
                 "terminal",
+                "jobs",
                 "textRun",
                 "accountOperation",
                 "accountRefresh",
@@ -498,6 +499,7 @@ impl MachinesPage {
                                 match item.kind.as_str() {
                                     "session" => HugeIcon::MessageSquare,
                                     "terminal" => HugeIcon::Terminal,
+                                    "jobs" => HugeIcon::Terminal,
                                     "textRun" => HugeIcon::FileDiff,
                                     "accountOperation" => HugeIcon::Key,
                                     "accountRefresh" => HugeIcon::RefreshCw,
@@ -555,6 +557,9 @@ impl MachinesPage {
             );
         }
         body = body.child(section_label("Monitor", cx)).child(monitor);
+        if let Some(jobs_section) = self.render_jobs_section(cx) {
+            body = body.child(jobs_section);
+        }
         let mut about = Facts::new();
         if let Some(description) = &self.description {
             about = about

@@ -136,6 +136,8 @@ impl MachinesPage {
             self.rename(cx);
         } else if self.adding == Some(AddKind::Link) && *field == self.link {
             self.check_link(cx);
+        } else if *field == self.battery_start || *field == self.battery_stop {
+            self.save_battery_floors(cx);
         } else if self.adding == Some(AddKind::Ssh)
             && self.setup_job.is_none()
             && [&self.target, &self.name, &self.port].contains(&field)
@@ -265,6 +267,11 @@ impl MachinesPage {
                         .child(self.target.clone())
                         .child(self.name.clone())
                         .child(self.port.clone())
+                        .child(minicode_ui::Note::new(
+                            "ssh-setup-harness-note",
+                            minicode_ui::NoteTone::Plain,
+                            "Install and sign in to harnesses on that machine yourself. Minicode copies no login, skill or setting; a remote child uses that machine's own.",
+                        ))
                         .children(
                             self.setup_state
                                 .as_ref()

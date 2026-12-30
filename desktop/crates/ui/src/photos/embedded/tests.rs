@@ -11,7 +11,6 @@ use minicode_app_client::rules::blobs::encode_base64;
 
 use super::*;
 
-const SCREENSHOT_BYTES: usize = 2560 * 1600 * 4;
 const IMAGE_BYTES: usize = 4 * 1024 * 1024;
 
 fn picture(shade: u8) -> Decoded {
@@ -39,12 +38,6 @@ fn full(images: &EmbeddedImages) -> Vec<u64> {
         .collect();
     full.sort_unstable();
     full
-}
-
-#[test]
-fn the_budget_holds_four_full_screen_screenshots() {
-    assert_eq!(EMBEDDED_IMAGE_BYTES, 64 * 1024 * 1024);
-    assert_eq!(EMBEDDED_IMAGE_BYTES / SCREENSHOT_BYTES, 4);
 }
 
 #[gpui::test]

@@ -1,5 +1,5 @@
 import type { HostDataSource } from "@minicode/host";
-import type { ActiveSessions, AgentMessage, AgentModeReceipt, AutomationSender, EndReason, HostSessionSummary, QueuedMessage, WatchedSessions } from "@minicode/protocol";
+import type { ActiveSessions, AgentMessage, AgentModeReceipt, AutomationSender, EndReason, HostSessionSummary, JobSender, QueuedMessage, WatchedSessions } from "@minicode/protocol";
 import { isSending } from "./pendingSend";
 import { isSessionBusy, isSessionWorking, sessionRowStatus, type SessionRowStatus, type SessionStatusFields } from "./sessionList";
 import { agentSettingChangeLabel } from "./agentRows";
@@ -291,13 +291,14 @@ export function isAgentSteer(message: Pick<QueuedMessage, "followUp" | "agentMes
  * follow-up). `from` is the first sender's session id, and `automation` names the automation that
  * sent it instead; bodies join with a blank line. Undefined for the user's own block.
  */
-export function agentEnvelope(block: { agentMessages?: readonly AgentMessage[] }): { kind: "report" | "message"; from: string; automation?: AutomationSender; body: string } | undefined {
+export function agentEnvelope(block: { agentMessages?: readonly AgentMessage[] }): { kind: "report" | "message"; from: string; automation?: AutomationSender; job?: JobSender; body: string } | undefined {
   const messages = block.agentMessages ?? [];
   if (!messages.length) return undefined;
   const report = messages.every((message) => REPORT_KINDS.has(message.kind));
   const shown = report ? messages : messages.filter((message) => !REPORT_KINDS.has(message.kind));
   const automation = shown[0].automation;
-  return { kind: report ? "report" : "message", from: shown[0].from, ...(automation ? { automation } : {}), body: shown.map((message) => message.body).join("\n\n") };
+  const job = shown[0].job;
+  return { kind: report ? "report" : "message", from: shown[0].from, ...(automation ? { automation } : {}), ...(job ? { job } : {}), body: shown.map((message) => message.body).join("\n\n") };
 }
 
 /**
@@ -305,7 +306,8 @@ export function agentEnvelope(block: { agentMessages?: readonly AgentMessage[] }
  * it fired, so a renamed or deleted one still draws, else the sending session's `title`, else
  * `fallback`. `automation` tells the app to draw the automation icon in place of a session's face.
  */
-export function agentSender(message: { automation?: AutomationSender | null }, sender: { title: string | null | undefined; harness?: string | null } | undefined, fallback: string): { name: string; automation: boolean } {
+export function agentSender(message: { automation?: AutomationSender | null; job?: JobSender | null }, sender: { title: string | null | undefined; harness?: string | null } | undefined, fallback: string): { name: string; automation: boolean } {
+  if (message.job) return { name: `${message.job.title} · ${message.job.machine}`, automation: false };
   if (message.automation) return { name: message.automation.name, automation: true };
   const title = sender?.title && sender.harness ? sessionDisplayTitle(sender.title, sender.harness as HarnessId) : sender?.title;
   return { name: title || fallback, automation: false };

@@ -22,7 +22,7 @@ mod motion_tests {
     use gpui::AppContext;
     #[gpui::test]
     fn the_ssh_modal_lift_settles_and_restarts(cx: &mut gpui::TestAppContext) {
-        let fixture = crate::settings::flow_tests::Fixture::new(cx);
+        let fixture = crate::settings::flow_tests::offline(cx);
         let prompts = cx.new(|_| super::SshPrompts::default());
         let _answer =
             prompts.update(cx, |prompts, cx| {

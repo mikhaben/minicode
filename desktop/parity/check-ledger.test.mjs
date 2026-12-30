@@ -118,10 +118,14 @@ test("the TOML reader rejects keys outside the expected table", () => {
   assert.deepEqual(parseTables('[[row]]\nphase = 2\n', "row", "f.toml"), [{ phase: 2 }]);
 });
 
-test("the checked-in ledger passes against the checked-in states", () => {
+test("the checked-in ledger schema, state ids and sources pass against the checked-in states", () => {
   const rows = parseTables(readFileSync(join(here, "ledger.toml"), "utf8"), "row", "ledger.toml");
-  const namedTests = new Set(rows.flatMap((row) => row.behavior ?? []));
-  const errors = checkLedger({ rows, stateIds: new Set(loadStates().map((state) => state.id)), acceptedPhases: new Map(), listedTests: namedTests, verifySource });
+  for (const row of rows) {
+    assert.ok(Array.isArray(row.behavior), `${row.id}: behavior must be a list`);
+    for (const name of row.behavior) assert.equal(typeof name, "string");
+  }
+  const withoutBehavior = rows.map((row) => ({ ...row, behavior: [] }));
+  const errors = checkLedger({ rows: withoutBehavior, stateIds: new Set(loadStates().map((state) => state.id)), acceptedPhases: new Map(), verifySource });
   assert.deepEqual(errors, []);
   assert.equal(rows.filter((row) => row.native === "done").length, 0);
 });

@@ -117,6 +117,7 @@ impl Workspace {
                 .update(cx, |overlays, cx| overlays.dismiss_top(cx));
             if matches!(event, PalettePicked::Picked(_)) {
                 workspace.settings_view = None;
+                workspace.sync_jobs_preview_visibility(cx);
                 cx.notify();
             }
             match event {

@@ -59,45 +59,10 @@ impl Render for Codes {
     }
 }
 
-#[test]
-fn neighbouring_qr_modules_touch_at_90_percent() {
-    assert_no_seams(0.9);
-}
+const ZOOMS: [f32; 6] = [0.9, 1.0, 1.1, 1.2, 1.3, 1.5];
 
 #[test]
-fn neighbouring_qr_modules_touch_at_100_percent() {
-    assert_no_seams(1.0);
-}
-
-#[test]
-fn neighbouring_qr_modules_touch_at_110_percent() {
-    assert_no_seams(1.1);
-}
-
-#[test]
-fn neighbouring_qr_modules_touch_at_120_percent() {
-    assert_no_seams(1.2);
-}
-
-#[test]
-fn neighbouring_qr_modules_touch_at_130_percent() {
-    assert_no_seams(1.3);
-}
-
-#[test]
-fn neighbouring_qr_modules_touch_at_150_percent() {
-    assert_no_seams(1.5);
-}
-
-fn assert_no_seams(zoom: f32) {
-    let seams = seams_at(zoom);
-    assert!(
-        seams.is_empty(),
-        "paper pixels inside a solid QR at zoom {zoom} (shift, x, y): {seams:?}"
-    );
-}
-
-fn seams_at(zoom: f32) -> Vec<(f32, u32, u32)> {
+fn neighbouring_qr_modules_touch_across_zooms() {
     let mut cx = HeadlessAppContext::with_platform(
         Arc::new(AppleTextSystem::new()),
         Arc::new(IconAssets),
@@ -114,23 +79,28 @@ fn seams_at(zoom: f32) -> Vec<(f32, u32, u32)> {
         })
         .expect("headless QR codes");
     let window = codes.into();
-    cx.update_window(window, |_, window, cx| window.set_content_zoom(zoom, cx))
-        .expect("zoom the QR codes");
-    let mut seams = Vec::new();
-    for index in 0..SHIFTS {
-        codes
-            .update(&mut cx, |codes, _, cx| {
-                codes.shift = shift(index);
-                cx.notify();
-            })
-            .expect("shift the QR codes");
-        seams.extend(
-            frame_seams(&mut cx, window, zoom, index)
-                .into_iter()
-                .map(|(x, y)| (shift(index), x, y)),
+    for zoom in ZOOMS {
+        cx.update_window(window, |_, window, cx| window.set_content_zoom(zoom, cx))
+            .expect("zoom the QR codes");
+        let mut seams = Vec::new();
+        for index in 0..SHIFTS {
+            codes
+                .update(&mut cx, |codes, _, cx| {
+                    codes.shift = shift(index);
+                    cx.notify();
+                })
+                .expect("shift the QR codes");
+            seams.extend(
+                frame_seams(&mut cx, window, zoom, index)
+                    .into_iter()
+                    .map(|(x, y)| (shift(index), x, y)),
+            );
+        }
+        assert!(
+            seams.is_empty(),
+            "paper pixels inside a solid QR at zoom {zoom} (shift, x, y): {seams:?}"
         );
     }
-    seams
 }
 
 fn frame_seams(

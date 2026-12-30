@@ -94,7 +94,7 @@ pub fn changes_label(counts: Option<(u64, u64)>) -> String {
 }
 
 fn stat_words((additions, deletions): (u64, u64)) -> String {
-    let grouped = crate::source_control::diff_view::grouped;
+    let grouped = minicode_source_control::diff_view::grouped;
     [
         (additions > 0).then(|| format!("+{}", grouped(additions))),
         (deletions > 0).then(|| format!("-{}", grouped(deletions))),
@@ -106,7 +106,7 @@ fn stat_words((additions, deletions): (u64, u64)) -> String {
 }
 
 fn tight_number(value: u64) -> impl IntoElement {
-    let grouped = crate::source_control::diff_view::grouped(value);
+    let grouped = minicode_source_control::diff_view::grouped(value);
     let mut parts = grouped.split(',');
     let first = parts.next().unwrap_or_default().to_owned();
     div().flex().child(first).children(parts.map(|part| {

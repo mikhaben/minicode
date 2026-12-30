@@ -12,6 +12,36 @@ pub(super) const ROWS: &[(&str, &str, Option<&str>, &str)] = &[
         "ssh remote connect host server environment",
     ),
     (
+        "machines",
+        "Accept jobs",
+        Some("accept-jobs"),
+        "jobs remote builds worker machine offload",
+    ),
+    (
+        "machines",
+        "Slots",
+        Some("job-slots"),
+        "jobs concurrency parallel limit worker auto",
+    ),
+    (
+        "machines",
+        "Accept simulators",
+        Some("accept-simulators"),
+        "jobs simulator ios device remote",
+    ),
+    (
+        "machines",
+        "Accept agents",
+        Some("accept-agents"),
+        "remote subagents worker machine offload",
+    ),
+    (
+        "machines",
+        "Agent limit",
+        Some("agent-limit"),
+        "remote subagents concurrency parallel limit",
+    ),
+    (
         "mcp",
         "MCP servers",
         Some("mcp-servers"),

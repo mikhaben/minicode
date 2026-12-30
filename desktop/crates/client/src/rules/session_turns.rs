@@ -10,9 +10,10 @@ use std::sync::Arc;
 
 use minicode_protocol::HarnessId;
 use minicode_protocol::sessions::{
-    AgentMessage, AgentMessageKind, Attachment, AutomationSender, Block, HostSession, LatestTurn,
-    NoteCard, NoticeKind, PendingQuestion, SendingMessage, SendingMethod, Session, SessionStatus,
-    SystemBlock, TaskStatus, TurnQuotaReason, TurnState, UsageLimit, UserBlock, Wake,
+    AgentMessage, AgentMessageKind, Attachment, AutomationSender, Block, HostSession, JobSender,
+    LatestTurn, NoteCard, NoticeKind, PendingQuestion, SendingMessage, SendingMethod, Session,
+    SessionStatus, SystemBlock, TaskStatus, TurnQuotaReason, TurnState, UsageLimit, UserBlock,
+    Wake,
 };
 use minicode_protocol::settings::FollowUpBehavior;
 
@@ -62,6 +63,7 @@ pub struct AgentEnvelope {
     pub from: String,
     pub to: String,
     pub automation: Option<AutomationSender>,
+    pub job: Option<JobSender>,
     pub body: String,
 }
 
@@ -90,6 +92,7 @@ pub fn agent_envelope(messages: &[AgentMessage]) -> Option<AgentEnvelope> {
         from: shown[0].from.clone(),
         to: shown[0].to.clone(),
         automation: shown[0].automation.clone(),
+        job: shown[0].job.clone(),
         body: shown
             .iter()
             .map(|message| message.body.as_str())

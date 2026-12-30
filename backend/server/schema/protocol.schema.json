@@ -975,6 +975,17 @@
           "description": "An outcome delivered before the work it reports ended: the user started another turn in\nthe session first (D307).",
           "type": "boolean"
         },
+        "job": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/JobSender"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The detached job whose result this message carries."
+        },
         "kind": {
           "$ref": "#/$defs/AgentMessageKind"
         },
@@ -4887,6 +4898,295 @@
       ],
       "type": "string"
     },
+    "DeviceActionKind": {
+      "oneOf": [
+        {
+          "properties": {
+            "kind": {
+              "const": "screenshot",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "tap",
+              "type": "string"
+            },
+            "target": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "x": {
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "y": {
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "holdMs": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "kind": {
+              "const": "press",
+              "type": "string"
+            },
+            "target": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "x": {
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "y": {
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "holdMs"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "type",
+              "type": "string"
+            },
+            "target": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "text"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "durationMs": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "fromX": {
+              "format": "double",
+              "type": "number"
+            },
+            "fromY": {
+              "format": "double",
+              "type": "number"
+            },
+            "kind": {
+              "const": "swipe",
+              "type": "string"
+            },
+            "toX": {
+              "format": "double",
+              "type": "number"
+            },
+            "toY": {
+              "format": "double",
+              "type": "number"
+            }
+          },
+          "required": [
+            "kind",
+            "fromX",
+            "fromY",
+            "toX",
+            "toY"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "tree",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "jobId": {
+              "type": "string"
+            },
+            "kind": {
+              "const": "install",
+              "type": "string"
+            },
+            "path": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "jobId",
+            "path"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "appBundleId": {
+              "type": "string"
+            },
+            "kind": {
+              "const": "launch",
+              "type": "string"
+            },
+            "relaunch": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "kind",
+            "appBundleId"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "DeviceActionParams": {
+      "properties": {
+        "action": {
+          "$ref": "#/$defs/DeviceActionKind"
+        },
+        "app": {
+          "maxLength": 15,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "device": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "device",
+        "action"
+      ],
+      "type": "object"
+    },
+    "DeviceActionResult": {
+      "properties": {
+        "bytes": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "message": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "pngBase64": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tree": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "ok"
+      ],
+      "type": "object"
+    },
+    "DeviceActiveParams": {
+      "properties": {
+        "app": {
+          "maxLength": 15,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "DeviceActiveResult": {
+      "properties": {
+        "devices": {
+          "items": {
+            "$ref": "#/$defs/DeviceLeaseInfo"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "devices"
+      ],
+      "type": "object"
+    },
     "DeviceActor": {
       "enum": [
         "machine",
@@ -4894,6 +5194,47 @@
         "unknown"
       ],
       "type": "string"
+    },
+    "DeviceCloseParams": {
+      "properties": {
+        "app": {
+          "maxLength": 15,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "device": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "device"
+      ],
+      "type": "object"
+    },
+    "DeviceCloseResult": {
+      "properties": {
+        "closed": {
+          "type": "boolean"
+        },
+        "message": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "shutDown": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "closed",
+        "shutDown"
+      ],
+      "type": "object"
     },
     "DeviceEvent": {
       "description": "One event of a device's pairing history.",
@@ -4956,6 +5297,33 @@
       ],
       "type": "object"
     },
+    "DeviceInfo": {
+      "properties": {
+        "booted": {
+          "type": "boolean"
+        },
+        "name": {
+          "type": "string"
+        },
+        "runtime": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "udid": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "udid",
+        "name",
+        "runtime",
+        "state",
+        "booted"
+      ],
+      "type": "object"
+    },
     "DeviceKind": {
       "enum": [
         "desktop",
@@ -4965,6 +5333,156 @@
       ],
       "type": "string"
     },
+    "DeviceLeaseInfo": {
+      "properties": {
+        "bootedByUs": {
+          "type": "boolean"
+        },
+        "handle": {
+          "type": "string"
+        },
+        "lastActivityAt": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "machineId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "machineName": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "openedAt": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "runtime": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "udid": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "handle",
+        "udid",
+        "name",
+        "runtime",
+        "sessionId",
+        "bootedByUs",
+        "openedAt",
+        "lastActivityAt"
+      ],
+      "type": "object"
+    },
+    "DeviceListParams": {
+      "properties": {
+        "app": {
+          "maxLength": 15,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "cwd": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "on": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "DeviceListResult": {
+      "properties": {
+        "active": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DeviceLeaseInfo"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "devices": {
+          "items": {
+            "$ref": "#/$defs/DeviceInfo"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "devices"
+      ],
+      "type": "object"
+    },
+    "DeviceOpenParams": {
+      "properties": {
+        "app": {
+          "maxLength": 15,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "cwd": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "on": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "udid": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "udid"
+      ],
+      "type": "object"
+    },
+    "DeviceOpenResult": {
+      "properties": {
+        "device": {
+          "type": "string"
+        },
+        "info": {
+          "$ref": "#/$defs/DeviceLeaseInfo"
+        }
+      },
+      "required": [
+        "device",
+        "info"
+      ],
+      "type": "object"
+    },
     "DeviceRevokeParams": {
       "properties": {
         "deviceId": {
@@ -4973,6 +5491,112 @@
       },
       "required": [
         "deviceId"
+      ],
+      "type": "object"
+    },
+    "DeviceRunnerActionParams": {
+      "properties": {
+        "action": {
+          "$ref": "#/$defs/DeviceActionKind"
+        },
+        "app": {
+          "maxLength": 15,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "device": {
+          "type": "string"
+        },
+        "originEnv": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "originEnv",
+        "device",
+        "action"
+      ],
+      "type": "object"
+    },
+    "DeviceRunnerCloseParams": {
+      "properties": {
+        "app": {
+          "maxLength": 15,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "device": {
+          "type": "string"
+        },
+        "originEnv": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "originEnv",
+        "device"
+      ],
+      "type": "object"
+    },
+    "DeviceRunnerListParams": {
+      "properties": {
+        "app": {
+          "maxLength": 15,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "DeviceRunnerOpenParams": {
+      "properties": {
+        "app": {
+          "maxLength": 15,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "originEnv": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "udid": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "originEnv",
+        "sessionId",
+        "udid"
       ],
       "type": "object"
     },
@@ -8974,6 +9598,1745 @@
       },
       "type": "object"
     },
+    "Job": {
+      "description": "One job record returned on the wire.",
+      "properties": {
+        "app": {
+          "maxLength": 15,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": "string"
+        },
+        "commitSha": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "createdAt": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "detached": {
+          "default": false,
+          "type": "boolean"
+        },
+        "endedAt": {
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "files": {
+          "items": {
+            "$ref": "#/$defs/JobFileEntry"
+          },
+          "type": "array"
+        },
+        "filesCount": {
+          "default": 0,
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "id": {
+          "type": "string"
+        },
+        "locks": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "logBytes": {
+          "default": 0,
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "machineId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "machineName": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "maxWaitMs": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "originEnv": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "outcome": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/JobOutcome"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "owner": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProcessRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "process": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProcessRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "projectId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "queuePosition": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "queuedAt": {
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "relDir": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "role": {
+          "$ref": "#/$defs/JobRole"
+        },
+        "seq": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "sessionId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "startedAt": {
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "status": {
+          "$ref": "#/$defs/JobStatus"
+        },
+        "stopRequested": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/JobStopBy"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "timeoutMs": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "format": "int64",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "seq",
+        "role",
+        "app",
+        "cwd",
+        "title",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ],
+      "type": "object"
+    },
+    "JobAckParams": {
+      "properties": {
+        "app": {
+          "maxLength": 15,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "jobId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "jobId"
+      ],
+      "type": "object"
+    },
+    "JobAckResult": {
+      "properties": {
+        "ok": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "ok"
+      ],
+      "type": "object"
+    },
+    "JobBatteryState": {
+      "description": "Battery reading carried by `jobs.active`.",
+      "oneOf": [
+        {
+          "properties": {
+            "charging": {
+              "type": "boolean"
+            },
+            "kind": {
+              "const": "reading",
+              "type": "string"
+            },
+            "percent": {
+              "format": "uint8",
+              "maximum": 255,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "kind",
+            "percent",
+            "charging"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "none",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "unknown",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "JobFileEntry": {
+      "description": "A collected output file produced by a remote job.",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string"
+        },
+        "size": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "path",
+        "size",
+        "sha256"
+      ],
+      "type": "object"
+    },
+    "JobFilesGetParams": {
+      "properties": {
+        "app": {
+          "maxLength": 15,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "jobId": {
+          "type": "string"
+        },
+        "maxBytes": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "offset": {
+          "default": 0,
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "jobId",
+        "path"
+      ],
+      "type": "object"
+    },
+    "JobFilesGetResult": {
+      "properties": {
+        "bytesBase64": {
+          "type": "string"
+        },
+        "eof": {
+          "type": "boolean"
+        },
+        "offset": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "size": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "offset",
+        "bytesBase64",
+        "eof",
+        "size"
+      ],
+      "type": "object"
+    },
+    "JobFilesListParams": {
+      "properties": {
+        "app": {
+          "maxLength": 15,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "jobId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "jobId"
+      ],
+      "type": "object"
+    },
+    "JobFilesListResult": {
+      "properties": {
+        "files": {
+          "items": {
+            "$ref": "#/$defs/JobFileEntry"
+          },
+          "type": "array"
+        },
+        "filesDir": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "files"
+      ],
+      "type": "object"
+    },
+    "JobFinishedParams": {
+      "properties": {
+        "app": {
+          "maxLength": 15,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "jobId": {
+          "type": "string"
+        },
+        "outcome": {
+          "$ref": "#/$defs/JobOutcome"
+        }
+      },
+      "required": [
+        "jobId",
+        "outcome"
+      ],
+      "type": "object"
+    },
+    "JobFinishedResult": {
+      "properties": {
+        "ok": {
+          "type": "boolean"
+        },
+        "recorded": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "ok",
+        "recorded"
+      ],
+      "type": "object"
+    },
+    "JobFollowEvent": {
+      "description": "One event emitted on the `jobs.follow` topic.",
+      "oneOf": [
+        {
+          "properties": {
+            "ahead": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "idleMachines": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "const": "queued",
+              "type": "string"
+            },
+            "position": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "waitReason": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "position",
+            "ahead"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "admitted",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "by": {
+              "$ref": "#/$defs/JobStopBy"
+            },
+            "graceMs": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "kind": {
+              "const": "stop",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "by",
+            "graceMs"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "ended",
+              "type": "string"
+            },
+            "outcome": {
+              "$ref": "#/$defs/JobOutcome"
+            }
+          },
+          "required": [
+            "kind",
+            "outcome"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "unknown",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "JobFollowParams": {
+      "properties": {
+        "app": {
+          "maxLength": 15,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "jobId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "jobId"
+      ],
+      "type": "object"
+    },
+    "JobGetParams": {
+      "properties": {
+        "app": {
+          "maxLength": 15,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "jobId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "jobId"
+      ],
+      "type": "object"
+    },
+    "JobGetResult": {
+      "properties": {
+        "fileWarnings": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "filesDir": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "job": {
+          "$ref": "#/$defs/Job"
+        }
+      },
+      "required": [
+        "job"
+      ],
+      "type": "object"
+    },
+    "JobLogChunk": {
+      "description": "One chunk emitted on `jobs.log`.",
+      "properties": {
+        "dataBase64": {
+          "type": "string"
+        },
+        "droppedBefore": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "eof": {
+          "type": "boolean"
+        },
+        "offset": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "offset",
+        "droppedBefore",
+        "dataBase64",
+        "eof"
+      ],
+      "type": "object"
+    },
+    "JobLogParams": {
+      "properties": {
+        "app": {
+          "maxLength": 15,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "jobId": {
+          "type": "string"
+        },
+        "offset": {
+          "default": 0,
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "jobId"
+      ],
+      "type": "object"
+    },
+    "JobLogReadParams": {
+      "properties": {
+        "app": {
+          "maxLength": 15,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "jobId": {
+          "type": "string"
+        },
+        "maxBytes": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "tailLines": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "jobId"
+      ],
+      "type": "object"
+    },
+    "JobLogReadResult": {
+      "properties": {
+        "droppedBefore": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "text": {
+          "type": "string"
+        },
+        "totalBytes": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "truncated": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "text",
+        "droppedBefore",
+        "truncated",
+        "totalBytes"
+      ],
+      "type": "object"
+    },
+    "JobOutcome": {
+      "description": "Terminal outcome of an ended job.",
+      "oneOf": [
+        {
+          "description": "Command exited normally with `code`.",
+          "properties": {
+            "code": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "kind": {
+              "const": "exited",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "code"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Command was terminated by OS signal `signal`.",
+          "properties": {
+            "kind": {
+              "const": "signaled",
+              "type": "string"
+            },
+            "signal": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "kind",
+            "signal"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Job was stopped before or during execution.",
+          "properties": {
+            "by": {
+              "$ref": "#/$defs/JobStopBy"
+            },
+            "kind": {
+              "const": "stopped",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "by"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Command failed to spawn.",
+          "properties": {
+            "kind": {
+              "const": "notStarted",
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "message"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Owning daemon or CLI was lost before the result could be read.",
+          "properties": {
+            "kind": {
+              "const": "lost",
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "message"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "unknown",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "JobProjectGetParams": {
+      "properties": {
+        "app": {
+          "maxLength": 15,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "projectId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "projectId"
+      ],
+      "type": "object"
+    },
+    "JobProjectResult": {
+      "properties": {
+        "localFilesDir": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "machines": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "projectId": {
+          "type": "string"
+        },
+        "workspaceKey": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "projectId",
+        "machines"
+      ],
+      "type": "object"
+    },
+    "JobProjectSetParams": {
+      "properties": {
+        "app": {
+          "maxLength": 15,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "machines": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "projectId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "projectId",
+        "machines"
+      ],
+      "type": "object"
+    },
+    "JobPurpose": {
+      "description": "Purpose of a source transfer to a remote runner: a queued job or a remote subagent.",
+      "enum": [
+        "job",
+        "agent",
+        "unknown"
+      ],
+      "type": "string"
+    },
+    "JobRemoteSpec": {
+      "description": "Remote execution specification attached to `jobs.submit` when targeting another machine.",
+      "properties": {
+        "argv": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "collect": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "detach": {
+          "default": false,
+          "type": "boolean"
+        },
+        "env": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "fresh": {
+          "default": false,
+          "type": "boolean"
+        },
+        "include": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "inlineEnv": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "keepRemote": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "JobRole": {
+      "description": "Which side of a job this daemon owns.",
+      "oneOf": [
+        {
+          "enum": [
+            "unknown"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "local",
+          "description": "A local lease whose command runs under the caller's CLI process.",
+          "type": "string"
+        },
+        {
+          "const": "origin",
+          "description": "A remote job submitted from this machine and mirrored from its runner.",
+          "type": "string"
+        },
+        {
+          "const": "runner",
+          "description": "A remote job executing on this machine on behalf of another machine.",
+          "type": "string"
+        }
+      ]
+    },
+    "JobSender": {
+      "description": "A detached job as a result message it sent names it.",
+      "properties": {
+        "jobId": {
+          "type": "string"
+        },
+        "machine": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "jobId",
+        "title",
+        "machine"
+      ],
+      "type": "object"
+    },
+    "JobSourceHaveParams": {
+      "properties": {
+        "app": {
+          "maxLength": 15,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "purpose": {
+          "$ref": "#/$defs/JobPurpose",
+          "default": "job"
+        },
+        "workspaceKey": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "workspaceKey"
+      ],
+      "type": "object"
+    },
+    "JobSourceHaveResult": {
+      "properties": {
+        "commits": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "commits"
+      ],
+      "type": "object"
+    },
+    "JobSourcePutParams": {
+      "properties": {
+        "app": {
+          "maxLength": 15,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "bytesBase64": {
+          "type": "string"
+        },
+        "jobId": {
+          "type": "string"
+        },
+        "offset": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "part": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "jobId",
+        "part",
+        "offset",
+        "bytesBase64"
+      ],
+      "type": "object"
+    },
+    "JobSourcePutResult": {
+      "properties": {
+        "committedOffset": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "queued": {
+          "type": "boolean"
+        },
+        "verified": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "committedOffset",
+        "verified",
+        "queued"
+      ],
+      "type": "object"
+    },
+    "JobStartParams": {
+      "properties": {
+        "app": {
+          "maxLength": 15,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "collect": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "command": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "commit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "env": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "fresh": {
+          "default": false,
+          "type": "boolean"
+        },
+        "includes": {
+          "items": {
+            "$ref": "#/$defs/TransferPartMeta"
+          },
+          "type": "array"
+        },
+        "jobId": {
+          "type": "string"
+        },
+        "locks": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "maxWaitMs": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "origin": {
+          "type": "string"
+        },
+        "purpose": {
+          "$ref": "#/$defs/JobPurpose",
+          "default": "job"
+        },
+        "relativeCwd": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TransferPartMeta"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "timeoutMs": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "title": {
+          "default": "",
+          "type": "string"
+        },
+        "workspaceKey": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "jobId",
+        "origin",
+        "workspaceKey",
+        "command"
+      ],
+      "type": "object"
+    },
+    "JobStartResult": {
+      "properties": {
+        "accepted": {
+          "type": "boolean"
+        },
+        "job": {
+          "$ref": "#/$defs/Job"
+        }
+      },
+      "required": [
+        "job",
+        "accepted"
+      ],
+      "type": "object"
+    },
+    "JobStartedParams": {
+      "properties": {
+        "app": {
+          "maxLength": 15,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "jobId": {
+          "type": "string"
+        },
+        "pid": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "startedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "jobId",
+        "pid",
+        "startedAt"
+      ],
+      "type": "object"
+    },
+    "JobStartedResult": {
+      "properties": {
+        "ok": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "ok"
+      ],
+      "type": "object"
+    },
+    "JobStatus": {
+      "description": "Current lifecycle state of a job.",
+      "oneOf": [
+        {
+          "enum": [
+            "unknown"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "preparing",
+          "description": "Snapshot or source transfer is in progress before queueing.",
+          "type": "string"
+        },
+        {
+          "const": "queued",
+          "description": "Waiting in the queue for a slot and locks.",
+          "type": "string"
+        },
+        {
+          "const": "starting",
+          "description": "Admitted to a slot; waiting for the process to start.",
+          "type": "string"
+        },
+        {
+          "const": "running",
+          "description": "Command process is running.",
+          "type": "string"
+        },
+        {
+          "const": "ended",
+          "description": "Job has finished with an outcome.",
+          "type": "string"
+        }
+      ]
+    },
+    "JobStopBy": {
+      "description": "Who or what requested a job to stop.",
+      "enum": [
+        "user",
+        "agent",
+        "timeout",
+        "battery",
+        "maxWait",
+        "ownerGone",
+        "unknown"
+      ],
+      "type": "string"
+    },
+    "JobStopParams": {
+      "properties": {
+        "app": {
+          "maxLength": 15,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "by": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/JobStopBy"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "jobId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "jobId"
+      ],
+      "type": "object"
+    },
+    "JobStopResult": {
+      "properties": {
+        "job": {
+          "$ref": "#/$defs/Job"
+        }
+      },
+      "required": [
+        "job"
+      ],
+      "type": "object"
+    },
+    "JobSubmitParams": {
+      "properties": {
+        "app": {
+          "maxLength": 15,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "jobId": {
+          "type": "string"
+        },
+        "locks": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "maxWaitMs": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "on": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "owner": {
+          "$ref": "#/$defs/ProcessRef"
+        },
+        "remote": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/JobRemoteSpec"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "timeoutMs": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "jobId",
+        "cwd",
+        "title",
+        "owner"
+      ],
+      "type": "object"
+    },
+    "JobSubmitResult": {
+      "properties": {
+        "admitted": {
+          "type": "boolean"
+        },
+        "ahead": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "idleMachines": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "job": {
+          "$ref": "#/$defs/Job"
+        },
+        "position": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "job",
+        "admitted",
+        "ahead"
+      ],
+      "type": "object"
+    },
+    "JobsActiveParams": {
+      "properties": {
+        "app": {
+          "maxLength": 15,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "JobsActiveState": {
+      "description": "Snapshot and event payload of `jobs.active`.",
+      "properties": {
+        "acceptRemote": {
+          "type": "boolean"
+        },
+        "acceptSimulators": {
+          "default": false,
+          "type": "boolean"
+        },
+        "battery": {
+          "$ref": "#/$defs/JobBatteryState",
+          "default": {
+            "kind": "unknown"
+          }
+        },
+        "batteryBlocked": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "batteryStartFloor": {
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "batteryStopFloor": {
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "otherAppsQueued": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "otherAppsRunning": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "paused": {
+          "type": "boolean"
+        },
+        "queued": {
+          "items": {
+            "$ref": "#/$defs/Job"
+          },
+          "type": "array"
+        },
+        "recent": {
+          "items": {
+            "$ref": "#/$defs/Job"
+          },
+          "type": "array"
+        },
+        "remoteMachines": {
+          "items": {
+            "$ref": "#/$defs/RemoteMachineJobsStatus"
+          },
+          "type": "array"
+        },
+        "running": {
+          "items": {
+            "$ref": "#/$defs/Job"
+          },
+          "type": "array"
+        },
+        "slotBlockedReason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "slots": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "slotsConfigured": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "updateReserved": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "slots",
+        "paused",
+        "running",
+        "queued",
+        "recent",
+        "otherAppsRunning",
+        "otherAppsQueued",
+        "updateReserved",
+        "acceptRemote"
+      ],
+      "type": "object"
+    },
+    "JobsBatteryPolicy": {
+      "description": "Battery floors for jobs on this machine: `stop` must not exceed `start`.",
+      "properties": {
+        "start": {
+          "description": "Minimum battery percentage (0-100) to admit a job when unplugged.",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "stop": {
+          "description": "Battery percentage (0-100) below which running jobs are stopped when unplugged.",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "JobsListParams": {
+      "properties": {
+        "app": {
+          "maxLength": 15,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "includeEnded": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "limit": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "sessionId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "JobsListResult": {
+      "properties": {
+        "batteryBlocked": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "batteryStartFloor": {
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "batteryStopFloor": {
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "jobs": {
+          "items": {
+            "$ref": "#/$defs/Job"
+          },
+          "type": "array"
+        },
+        "otherAppsQueued": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "otherAppsRunning": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "otherQueued": {
+          "default": 0,
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "otherRunning": {
+          "default": 0,
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "paused": {
+          "default": false,
+          "type": "boolean"
+        },
+        "slots": {
+          "default": 0,
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "updateReserved": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "jobs",
+        "otherAppsRunning",
+        "otherAppsQueued"
+      ],
+      "type": "object"
+    },
     "KnownSession": {
       "description": "A session row a `sessions.list` subscriber holds: its id and the revision it holds it at.",
       "properties": {
@@ -12433,6 +14796,24 @@
       ],
       "type": "string"
     },
+    "ProcessRef": {
+      "description": "Live OS process identity: pid paired with its start timestamp.",
+      "properties": {
+        "pid": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "startedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "pid",
+        "startedAt"
+      ],
+      "type": "object"
+    },
     "ProjectFiles": {
       "properties": {
         "files": {
@@ -13483,6 +15864,996 @@
         "dueAt"
       ],
       "type": "object"
+    },
+    "RemoteAgentActiveChild": {
+      "properties": {
+        "childId": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "childId",
+        "sessionId",
+        "title"
+      ],
+      "type": "object"
+    },
+    "RemoteAgentActiveParams": {
+      "properties": {
+        "app": {
+          "maxLength": 15,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "RemoteAgentArchiveParams": {
+      "properties": {
+        "app": {
+          "maxLength": 15,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "callerIsUser": {
+          "default": false,
+          "type": "boolean"
+        },
+        "childId": {
+          "type": "string"
+        },
+        "force": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "childId"
+      ],
+      "type": "object"
+    },
+    "RemoteAgentArchiveResult": {
+      "properties": {
+        "archived": {
+          "type": "boolean"
+        },
+        "checkoutReleased": {
+          "type": "boolean"
+        },
+        "keptReason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sessionId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "archived",
+        "checkoutReleased"
+      ],
+      "type": "object"
+    },
+    "RemoteAgentBundleGetParams": {
+      "properties": {
+        "app": {
+          "maxLength": 15,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "childId": {
+          "type": "string"
+        },
+        "limit": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "offset": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "turnId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "childId",
+        "turnId",
+        "offset"
+      ],
+      "type": "object"
+    },
+    "RemoteAgentBundleGetResult": {
+      "properties": {
+        "dataBase64": {
+          "type": "string"
+        },
+        "eof": {
+          "type": "boolean"
+        },
+        "nextOffset": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "dataBase64",
+        "nextOffset",
+        "eof"
+      ],
+      "type": "object"
+    },
+    "RemoteAgentDiscardCheckoutParams": {
+      "properties": {
+        "app": {
+          "maxLength": 15,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "childId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "childId"
+      ],
+      "type": "object"
+    },
+    "RemoteAgentDiscardCheckoutResult": {
+      "properties": {
+        "childId": {
+          "type": "string"
+        },
+        "discardRequested": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "childId",
+        "discardRequested"
+      ],
+      "type": "object"
+    },
+    "RemoteAgentLink": {
+      "properties": {
+        "app": {
+          "maxLength": 15,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": "string"
+        },
+        "childId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "dirtyStart": {
+          "type": "boolean"
+        },
+        "harness": {
+          "maxLength": 15,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": "string"
+        },
+        "keptOnRemote": {
+          "default": false,
+          "type": "boolean"
+        },
+        "lastError": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "lastObservedTurn": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "lastReturnedCommit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "lastSeenAt": {
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "machineName": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        },
+        "offline": {
+          "default": false,
+          "type": "boolean"
+        },
+        "originEnv": {
+          "type": "string"
+        },
+        "parentSessionId": {
+          "type": "string"
+        },
+        "remoteEnv": {
+          "type": "string"
+        },
+        "remoteSessionId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "returnBranch": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "startCommit": {
+          "type": "string"
+        },
+        "state": {
+          "$ref": "#/$defs/RemoteChildState"
+        },
+        "title": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "format": "int64",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "childId",
+        "app",
+        "parentSessionId",
+        "originEnv",
+        "remoteEnv",
+        "machineName",
+        "title",
+        "harness",
+        "model",
+        "startCommit",
+        "dirtyStart",
+        "state",
+        "createdAt",
+        "updatedAt"
+      ],
+      "type": "object"
+    },
+    "RemoteAgentListParams": {
+      "properties": {
+        "app": {
+          "maxLength": 15,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "includeArchived": {
+          "default": false,
+          "type": "boolean"
+        },
+        "parentSessionId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "RemoteAgentListResult": {
+      "properties": {
+        "children": {
+          "items": {
+            "$ref": "#/$defs/RemoteAgentLink"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "children"
+      ],
+      "type": "object"
+    },
+    "RemoteAgentPreflightParams": {
+      "properties": {
+        "app": {
+          "maxLength": 15,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "bundleBytes": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "harness": {
+          "maxLength": 15,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": "string"
+        },
+        "model": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "workspaceKey": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "workspaceKey",
+        "harness"
+      ],
+      "type": "object"
+    },
+    "RemoteAgentPreflightResult": {
+      "properties": {
+        "activeCount": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "limit": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "readyHarnesses": {
+          "items": {
+            "maxLength": 15,
+            "minLength": 1,
+            "pattern": "^[a-z][a-z0-9-]*$",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "resolvedModel": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "ok",
+        "readyHarnesses",
+        "resolvedModel",
+        "activeCount",
+        "limit"
+      ],
+      "type": "object"
+    },
+    "RemoteAgentPrepareParams": {
+      "properties": {
+        "app": {
+          "maxLength": 15,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "branchName": {
+          "type": "string"
+        },
+        "childId": {
+          "type": "string"
+        },
+        "createCommandId": {
+          "type": "string"
+        },
+        "harness": {
+          "maxLength": 15,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        },
+        "modelSettings": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "originEnv": {
+          "type": "string"
+        },
+        "prompt": {
+          "type": "string"
+        },
+        "repositoryKey": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "runtimeMode": {
+          "$ref": "#/$defs/RuntimeMode"
+        },
+        "sendCommandId": {
+          "type": "string"
+        },
+        "startCommit": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "workspaceKey": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "childId",
+        "originEnv",
+        "workspaceKey",
+        "startCommit",
+        "branchName",
+        "title",
+        "prompt",
+        "harness",
+        "model",
+        "runtimeMode",
+        "createCommandId",
+        "sendCommandId"
+      ],
+      "type": "object"
+    },
+    "RemoteAgentPrepareResult": {
+      "properties": {
+        "branchName": {
+          "type": "string"
+        },
+        "projectId": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "worktreeCwd": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "sessionId",
+        "projectId",
+        "worktreeCwd",
+        "branchName"
+      ],
+      "type": "object"
+    },
+    "RemoteAgentReturnAckParams": {
+      "properties": {
+        "app": {
+          "maxLength": 15,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "childId": {
+          "type": "string"
+        },
+        "commit": {
+          "type": "string"
+        },
+        "turnId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "childId",
+        "turnId",
+        "commit"
+      ],
+      "type": "object"
+    },
+    "RemoteAgentReturnAckResult": {
+      "properties": {
+        "ok": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "ok"
+      ],
+      "type": "object"
+    },
+    "RemoteAgentSnapshotParams": {
+      "properties": {
+        "app": {
+          "maxLength": 15,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "childId": {
+          "type": "string"
+        },
+        "have": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "startCommit": {
+          "type": "string"
+        },
+        "turnId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "childId",
+        "turnId",
+        "startCommit"
+      ],
+      "type": "object"
+    },
+    "RemoteAgentSnapshotResult": {
+      "properties": {
+        "bundleBytes": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "bundleSha256": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "changedFiles": {
+          "default": 0,
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "commit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "dirty": {
+          "default": false,
+          "type": "boolean"
+        },
+        "message": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status": {
+          "$ref": "#/$defs/RemoteSnapshotStatus"
+        },
+        "worktreePath": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "type": "object"
+    },
+    "RemoteAgentSourceHaveParams": {
+      "properties": {
+        "app": {
+          "maxLength": 15,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "workspaceKey": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "workspaceKey"
+      ],
+      "type": "object"
+    },
+    "RemoteAgentSourceHaveResult": {
+      "properties": {
+        "commits": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "commits"
+      ],
+      "type": "object"
+    },
+    "RemoteAgentSourcePutParams": {
+      "properties": {
+        "app": {
+          "maxLength": 15,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "childId": {
+          "type": "string"
+        },
+        "dataBase64": {
+          "type": "string"
+        },
+        "eof": {
+          "type": "boolean"
+        },
+        "offset": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "source": {
+          "$ref": "#/$defs/TransferPartMeta"
+        },
+        "workspaceKey": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "childId",
+        "workspaceKey",
+        "source",
+        "offset",
+        "dataBase64",
+        "eof"
+      ],
+      "type": "object"
+    },
+    "RemoteAgentSourcePutResult": {
+      "properties": {
+        "done": {
+          "type": "boolean"
+        },
+        "nextOffset": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "nextOffset",
+        "done"
+      ],
+      "type": "object"
+    },
+    "RemoteAgentStatusParams": {
+      "properties": {
+        "app": {
+          "maxLength": 15,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "RemoteAgentStatusResult": {
+      "properties": {
+        "acceptRemote": {
+          "type": "boolean"
+        },
+        "activeChildren": {
+          "items": {
+            "$ref": "#/$defs/RemoteAgentActiveChild"
+          },
+          "type": "array"
+        },
+        "activeCount": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "limit": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "readyHarnesses": {
+          "items": {
+            "maxLength": 15,
+            "minLength": 1,
+            "pattern": "^[a-z][a-z0-9-]*$",
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "acceptRemote",
+        "limit",
+        "activeCount",
+        "activeChildren",
+        "readyHarnesses"
+      ],
+      "type": "object"
+    },
+    "RemoteAgentTurnSendParams": {
+      "properties": {
+        "app": {
+          "maxLength": 15,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "childId": {
+          "type": "string"
+        },
+        "commandId": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "steer": {
+          "default": false,
+          "type": "boolean"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "childId",
+        "sessionId",
+        "text",
+        "commandId"
+      ],
+      "type": "object"
+    },
+    "RemoteAgentTurnSendResult": {
+      "properties": {
+        "sessionId": {
+          "type": "string"
+        },
+        "steered": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "sessionId",
+        "steered"
+      ],
+      "type": "object"
+    },
+    "RemoteAgentTurnStopParams": {
+      "properties": {
+        "app": {
+          "maxLength": 15,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "childId": {
+          "type": "string"
+        },
+        "commandId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sessionId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "targetCommandId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "targetTurn": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "childId"
+      ],
+      "type": "object"
+    },
+    "RemoteAgentTurnStopResult": {
+      "properties": {
+        "sessionId": {
+          "type": "string"
+        },
+        "stopped": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "sessionId",
+        "stopped"
+      ],
+      "type": "object"
+    },
+    "RemoteChildState": {
+      "enum": [
+        "preparing",
+        "running",
+        "idle",
+        "offline",
+        "waiting_for_user",
+        "stopped",
+        "failed",
+        "archiving",
+        "archived",
+        "unknown"
+      ],
+      "type": "string"
+    },
+    "RemoteMachineJobsStatus": {
+      "description": "Summary of one connected remote machine carried inside `jobs.active`.",
+      "properties": {
+        "acceptRemote": {
+          "type": "boolean"
+        },
+        "battery": {
+          "$ref": "#/$defs/JobBatteryState",
+          "default": {
+            "kind": "unknown"
+          }
+        },
+        "environmentId": {
+          "type": "string"
+        },
+        "lastContactAt": {
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "online": {
+          "type": "boolean"
+        },
+        "paused": {
+          "type": "boolean"
+        },
+        "queued": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "running": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "slots": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "environmentId",
+        "name",
+        "online",
+        "running",
+        "queued",
+        "paused",
+        "acceptRemote"
+      ],
+      "type": "object"
+    },
+    "RemoteSnapshotStatus": {
+      "enum": [
+        "ready",
+        "no_changes",
+        "refused",
+        "unknown"
+      ],
+      "type": "string"
     },
     "RemovalCheck": {
       "description": "`worktrees.checkRemove`'s answer.",
@@ -18190,6 +21561,115 @@
             "value"
           ],
           "type": "object"
+        },
+        {
+          "description": "Maximum concurrent local jobs on this machine (0 pauses admission; null derives from memory).",
+          "properties": {
+            "key": {
+              "const": "jobs.slots",
+              "type": "string"
+            },
+            "value": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "key",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Battery start and stop floors for jobs on this machine.",
+          "properties": {
+            "key": {
+              "const": "jobs.battery",
+              "type": "string"
+            },
+            "value": {
+              "$ref": "#/$defs/JobsBatteryPolicy"
+            }
+          },
+          "required": [
+            "key",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Whether this machine accepts remote jobs from other connected machines.",
+          "properties": {
+            "key": {
+              "const": "jobs.acceptRemote",
+              "type": "string"
+            },
+            "value": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "key",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Whether this machine accepts remote subagent sessions from other connected machines.",
+          "properties": {
+            "key": {
+              "const": "agents.acceptRemote",
+              "type": "string"
+            },
+            "value": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "key",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Maximum concurrent working remote subagent sessions on this machine (1 to 8).",
+          "properties": {
+            "key": {
+              "const": "agents.remoteLimit",
+              "type": "string"
+            },
+            "value": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "key",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Whether this machine accepts remote simulator control from other connected machines.",
+          "properties": {
+            "key": {
+              "const": "simulators.acceptRemote",
+              "type": "string"
+            },
+            "value": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "key",
+            "value"
+          ],
+          "type": "object"
         }
       ]
     },
@@ -18353,6 +21833,36 @@
           "const": "machines.updateMode",
           "description": "Whether a machine this daemon reconnects to gets this build when it is strictly newer than\nthe machine's, by release version and then commit time.",
           "type": "string"
+        },
+        {
+          "const": "jobs.slots",
+          "description": "Maximum concurrent local jobs on this machine (0 pauses admission; null derives from memory).",
+          "type": "string"
+        },
+        {
+          "const": "jobs.battery",
+          "description": "Battery start and stop floors for jobs on this machine.",
+          "type": "string"
+        },
+        {
+          "const": "jobs.acceptRemote",
+          "description": "Whether this machine accepts remote jobs from other connected machines.",
+          "type": "string"
+        },
+        {
+          "const": "agents.acceptRemote",
+          "description": "Whether this machine accepts remote subagent sessions from other connected machines.",
+          "type": "string"
+        },
+        {
+          "const": "agents.remoteLimit",
+          "description": "Maximum concurrent working remote subagent sessions on this machine (1 to 8).",
+          "type": "string"
+        },
+        {
+          "const": "simulators.acceptRemote",
+          "description": "Whether this machine accepts remote simulator control from other connected machines.",
+          "type": "string"
         }
       ]
     },
@@ -18408,10 +21918,22 @@
           },
           "type": "array"
         },
+        "agents.acceptRemote": {
+          "default": false,
+          "description": "Whether this machine accepts remote subagent sessions from other connected machines.",
+          "type": "boolean"
+        },
         "agents.disableBuiltinSubagents": {
           "default": false,
           "description": "Whether each harness launches without its built-in subagent tools (Claude's `Agent` and\n`Workflow`, Codex's multi-agent tools, OpenCode's `subagent`), so agents start other\nagents through `minicode-cli`. Pi has none. Antigravity's stay on: `agy acp` has no switch.\nApplies to each session's next process.",
           "type": "boolean"
+        },
+        "agents.remoteLimit": {
+          "default": 1,
+          "description": "Maximum concurrent working remote subagent sessions on this machine (1 to 8).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
         },
         "inbox.scope": {
           "anyOf": [
@@ -18424,6 +21946,26 @@
           ],
           "default": null,
           "description": "What the inbox shows; `null` until the user picks."
+        },
+        "jobs.acceptRemote": {
+          "default": false,
+          "description": "Whether this machine accepts remote jobs from other connected machines.",
+          "type": "boolean"
+        },
+        "jobs.battery": {
+          "$ref": "#/$defs/JobsBatteryPolicy",
+          "default": {},
+          "description": "Battery start and stop floors for jobs on this machine."
+        },
+        "jobs.slots": {
+          "default": null,
+          "description": "Maximum concurrent local jobs on this machine (0 pauses admission; null derives from memory).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
         },
         "machines.updateMode": {
           "$ref": "#/$defs/MachineUpdateMode",
@@ -18570,6 +22112,11 @@
         "sessions.idleCompaction": {
           "default": true,
           "description": "Whether this machine opportunistically compacts quiescent conversations after 50 minutes.",
+          "type": "boolean"
+        },
+        "simulators.acceptRemote": {
+          "default": false,
+          "description": "Whether this machine accepts remote simulator control from other connected machines.",
           "type": "boolean"
         },
         "worktrees.branchInstructions": {
@@ -19304,6 +22851,115 @@
                 "type": "object"
               },
               "type": "object"
+            }
+          },
+          "required": [
+            "key",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Maximum concurrent local jobs on this machine (0 pauses admission; null derives from memory).",
+          "properties": {
+            "key": {
+              "const": "jobs.slots",
+              "type": "string"
+            },
+            "value": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "key",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Battery start and stop floors for jobs on this machine.",
+          "properties": {
+            "key": {
+              "const": "jobs.battery",
+              "type": "string"
+            },
+            "value": {
+              "$ref": "#/$defs/JobsBatteryPolicy"
+            }
+          },
+          "required": [
+            "key",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Whether this machine accepts remote jobs from other connected machines.",
+          "properties": {
+            "key": {
+              "const": "jobs.acceptRemote",
+              "type": "string"
+            },
+            "value": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "key",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Whether this machine accepts remote subagent sessions from other connected machines.",
+          "properties": {
+            "key": {
+              "const": "agents.acceptRemote",
+              "type": "string"
+            },
+            "value": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "key",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Maximum concurrent working remote subagent sessions on this machine (1 to 8).",
+          "properties": {
+            "key": {
+              "const": "agents.remoteLimit",
+              "type": "string"
+            },
+            "value": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "key",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Whether this machine accepts remote simulator control from other connected machines.",
+          "properties": {
+            "key": {
+              "const": "simulators.acceptRemote",
+              "type": "string"
+            },
+            "value": {
+              "type": "boolean"
             }
           },
           "required": [
@@ -20936,6 +24592,28 @@
       ],
       "type": "object"
     },
+    "TransferPartMeta": {
+      "description": "Size and digest of one transfer part (the Git bundle or one included archive).",
+      "properties": {
+        "bytes": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "bytes",
+        "sha256"
+      ],
+      "type": "object"
+    },
     "Trend": {
       "description": "Which way a value changed.",
       "enum": [
@@ -22086,6 +25764,61 @@
         }
       ]
     },
+    "WatchedRemote": {
+      "description": "Remote machine routing metadata for a child running on another machine.",
+      "properties": {
+        "environmentId": {
+          "type": "string"
+        },
+        "harness": {
+          "maxLength": 15,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "lastSeenAt": {
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "machineName": {
+          "type": "string"
+        },
+        "model": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "offline": {
+          "type": "boolean"
+        },
+        "remoteSessionId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "state": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "environmentId",
+        "machineName",
+        "title",
+        "state"
+      ],
+      "type": "object"
+    },
     "WatchedRow": {
       "description": "A watched session's row: the fields of its [`HostSessionSummary`] a row shows, each with the\nsummary's meaning. It leaves out what changes with every save (`updatedAt`, `revision`,\n`context`, `seenAt`), so the list goes out again only when a row would look different.",
       "properties": {
@@ -22228,6 +25961,17 @@
       "properties": {
         "relation": {
           "$ref": "#/$defs/WatchRelation"
+        },
+        "remote": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WatchedRemote"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Present when this child session runs on another connected machine."
         },
         "reports": {
           "description": "Its outcomes and attention reach the watching session as reports.",
@@ -23648,6 +27392,136 @@
         "type": "array"
       }
     },
+    "devices.action": {
+      "attrs": {
+        "command": false,
+        "remote": true,
+        "webview": true
+      },
+      "params": {
+        "$ref": "#/$defs/DeviceActionParams"
+      },
+      "result": {
+        "$ref": "#/$defs/DeviceActionResult"
+      }
+    },
+    "devices.active": {
+      "attrs": {
+        "command": false,
+        "remote": true,
+        "webview": true
+      },
+      "params": {
+        "$ref": "#/$defs/DeviceActiveParams"
+      },
+      "result": {
+        "$ref": "#/$defs/DeviceActiveResult"
+      }
+    },
+    "devices.close": {
+      "attrs": {
+        "command": false,
+        "remote": true,
+        "webview": true
+      },
+      "params": {
+        "$ref": "#/$defs/DeviceCloseParams"
+      },
+      "result": {
+        "$ref": "#/$defs/DeviceCloseResult"
+      }
+    },
+    "devices.list": {
+      "attrs": {
+        "command": false,
+        "remote": true,
+        "webview": true
+      },
+      "params": {
+        "$ref": "#/$defs/DeviceListParams"
+      },
+      "result": {
+        "$ref": "#/$defs/DeviceListResult"
+      }
+    },
+    "devices.open": {
+      "attrs": {
+        "command": false,
+        "remote": true,
+        "webview": true
+      },
+      "params": {
+        "$ref": "#/$defs/DeviceOpenParams"
+      },
+      "result": {
+        "$ref": "#/$defs/DeviceOpenResult"
+      }
+    },
+    "devices.runner.action": {
+      "attrs": {
+        "command": false,
+        "remote": false,
+        "webview": false
+      },
+      "params": {
+        "$ref": "#/$defs/DeviceRunnerActionParams"
+      },
+      "result": {
+        "$ref": "#/$defs/DeviceActionResult"
+      }
+    },
+    "devices.runner.active": {
+      "attrs": {
+        "command": false,
+        "remote": false,
+        "webview": false
+      },
+      "params": {
+        "$ref": "#/$defs/DeviceActiveParams"
+      },
+      "result": {
+        "$ref": "#/$defs/DeviceActiveResult"
+      }
+    },
+    "devices.runner.close": {
+      "attrs": {
+        "command": false,
+        "remote": false,
+        "webview": false
+      },
+      "params": {
+        "$ref": "#/$defs/DeviceRunnerCloseParams"
+      },
+      "result": {
+        "$ref": "#/$defs/DeviceCloseResult"
+      }
+    },
+    "devices.runner.list": {
+      "attrs": {
+        "command": false,
+        "remote": false,
+        "webview": false
+      },
+      "params": {
+        "$ref": "#/$defs/DeviceRunnerListParams"
+      },
+      "result": {
+        "$ref": "#/$defs/DeviceListResult"
+      }
+    },
+    "devices.runner.open": {
+      "attrs": {
+        "command": false,
+        "remote": false,
+        "webview": false
+      },
+      "params": {
+        "$ref": "#/$defs/DeviceRunnerOpenParams"
+      },
+      "result": {
+        "$ref": "#/$defs/DeviceOpenResult"
+      }
+    },
     "files.copy": {
       "attrs": {
         "command": true,
@@ -24431,6 +28305,201 @@
         "$ref": "#/$defs/InboxThread"
       }
     },
+    "jobs.ack": {
+      "attrs": {
+        "command": false,
+        "remote": false,
+        "webview": false
+      },
+      "params": {
+        "$ref": "#/$defs/JobAckParams"
+      },
+      "result": {
+        "$ref": "#/$defs/JobAckResult"
+      }
+    },
+    "jobs.files.get": {
+      "attrs": {
+        "command": false,
+        "remote": true,
+        "webview": true
+      },
+      "params": {
+        "$ref": "#/$defs/JobFilesGetParams"
+      },
+      "result": {
+        "$ref": "#/$defs/JobFilesGetResult"
+      }
+    },
+    "jobs.files.list": {
+      "attrs": {
+        "command": false,
+        "remote": true,
+        "webview": true
+      },
+      "params": {
+        "$ref": "#/$defs/JobFilesListParams"
+      },
+      "result": {
+        "$ref": "#/$defs/JobFilesListResult"
+      }
+    },
+    "jobs.finished": {
+      "attrs": {
+        "command": false,
+        "remote": false,
+        "webview": false
+      },
+      "params": {
+        "$ref": "#/$defs/JobFinishedParams"
+      },
+      "result": {
+        "$ref": "#/$defs/JobFinishedResult"
+      }
+    },
+    "jobs.get": {
+      "attrs": {
+        "command": false,
+        "remote": true,
+        "webview": true
+      },
+      "params": {
+        "$ref": "#/$defs/JobGetParams"
+      },
+      "result": {
+        "$ref": "#/$defs/JobGetResult"
+      }
+    },
+    "jobs.list": {
+      "attrs": {
+        "command": false,
+        "remote": true,
+        "webview": true
+      },
+      "params": {
+        "$ref": "#/$defs/JobsListParams"
+      },
+      "result": {
+        "$ref": "#/$defs/JobsListResult"
+      }
+    },
+    "jobs.log.read": {
+      "attrs": {
+        "command": false,
+        "remote": true,
+        "webview": true
+      },
+      "params": {
+        "$ref": "#/$defs/JobLogReadParams"
+      },
+      "result": {
+        "$ref": "#/$defs/JobLogReadResult"
+      }
+    },
+    "jobs.project.get": {
+      "attrs": {
+        "command": false,
+        "remote": true,
+        "webview": true
+      },
+      "params": {
+        "$ref": "#/$defs/JobProjectGetParams"
+      },
+      "result": {
+        "$ref": "#/$defs/JobProjectResult"
+      }
+    },
+    "jobs.project.set": {
+      "attrs": {
+        "command": false,
+        "remote": true,
+        "webview": true
+      },
+      "params": {
+        "$ref": "#/$defs/JobProjectSetParams"
+      },
+      "result": {
+        "$ref": "#/$defs/JobProjectResult"
+      }
+    },
+    "jobs.source.have": {
+      "attrs": {
+        "command": false,
+        "remote": false,
+        "webview": false
+      },
+      "params": {
+        "$ref": "#/$defs/JobSourceHaveParams"
+      },
+      "result": {
+        "$ref": "#/$defs/JobSourceHaveResult"
+      }
+    },
+    "jobs.source.put": {
+      "attrs": {
+        "command": false,
+        "remote": false,
+        "webview": false
+      },
+      "params": {
+        "$ref": "#/$defs/JobSourcePutParams"
+      },
+      "result": {
+        "$ref": "#/$defs/JobSourcePutResult"
+      }
+    },
+    "jobs.start": {
+      "attrs": {
+        "command": false,
+        "remote": false,
+        "webview": false
+      },
+      "params": {
+        "$ref": "#/$defs/JobStartParams"
+      },
+      "result": {
+        "$ref": "#/$defs/JobStartResult"
+      }
+    },
+    "jobs.started": {
+      "attrs": {
+        "command": false,
+        "remote": false,
+        "webview": false
+      },
+      "params": {
+        "$ref": "#/$defs/JobStartedParams"
+      },
+      "result": {
+        "$ref": "#/$defs/JobStartedResult"
+      }
+    },
+    "jobs.stop": {
+      "attrs": {
+        "command": false,
+        "remote": true,
+        "webview": true
+      },
+      "params": {
+        "$ref": "#/$defs/JobStopParams"
+      },
+      "result": {
+        "$ref": "#/$defs/JobStopResult"
+      }
+    },
+    "jobs.submit": {
+      "attrs": {
+        "command": false,
+        "remote": false,
+        "webview": false
+      },
+      "params": {
+        "$ref": "#/$defs/JobSubmitParams"
+      },
+      "result": {
+        "$ref": "#/$defs/JobSubmitResult"
+      }
+    },
     "links.preview": {
       "attrs": {
         "command": false,
@@ -24990,6 +29059,175 @@
       },
       "result": {
         "$ref": "#/$defs/Acknowledged"
+      }
+    },
+    "remoteAgents.archive": {
+      "attrs": {
+        "command": false,
+        "remote": false,
+        "webview": false
+      },
+      "params": {
+        "$ref": "#/$defs/RemoteAgentArchiveParams"
+      },
+      "result": {
+        "$ref": "#/$defs/RemoteAgentArchiveResult"
+      }
+    },
+    "remoteAgents.bundle.get": {
+      "attrs": {
+        "command": false,
+        "remote": false,
+        "webview": false
+      },
+      "params": {
+        "$ref": "#/$defs/RemoteAgentBundleGetParams"
+      },
+      "result": {
+        "$ref": "#/$defs/RemoteAgentBundleGetResult"
+      }
+    },
+    "remoteAgents.discardCheckout": {
+      "attrs": {
+        "command": false,
+        "remote": true,
+        "webview": true
+      },
+      "params": {
+        "$ref": "#/$defs/RemoteAgentDiscardCheckoutParams"
+      },
+      "result": {
+        "$ref": "#/$defs/RemoteAgentDiscardCheckoutResult"
+      }
+    },
+    "remoteAgents.list": {
+      "attrs": {
+        "command": false,
+        "remote": true,
+        "webview": true
+      },
+      "params": {
+        "$ref": "#/$defs/RemoteAgentListParams"
+      },
+      "result": {
+        "$ref": "#/$defs/RemoteAgentListResult"
+      }
+    },
+    "remoteAgents.preflight": {
+      "attrs": {
+        "command": false,
+        "remote": false,
+        "webview": false
+      },
+      "params": {
+        "$ref": "#/$defs/RemoteAgentPreflightParams"
+      },
+      "result": {
+        "$ref": "#/$defs/RemoteAgentPreflightResult"
+      }
+    },
+    "remoteAgents.prepare": {
+      "attrs": {
+        "command": false,
+        "remote": false,
+        "webview": false
+      },
+      "params": {
+        "$ref": "#/$defs/RemoteAgentPrepareParams"
+      },
+      "result": {
+        "$ref": "#/$defs/RemoteAgentPrepareResult"
+      }
+    },
+    "remoteAgents.return.ack": {
+      "attrs": {
+        "command": false,
+        "remote": false,
+        "webview": false
+      },
+      "params": {
+        "$ref": "#/$defs/RemoteAgentReturnAckParams"
+      },
+      "result": {
+        "$ref": "#/$defs/RemoteAgentReturnAckResult"
+      }
+    },
+    "remoteAgents.snapshot": {
+      "attrs": {
+        "command": false,
+        "remote": false,
+        "webview": false
+      },
+      "params": {
+        "$ref": "#/$defs/RemoteAgentSnapshotParams"
+      },
+      "result": {
+        "$ref": "#/$defs/RemoteAgentSnapshotResult"
+      }
+    },
+    "remoteAgents.source.have": {
+      "attrs": {
+        "command": false,
+        "remote": false,
+        "webview": false
+      },
+      "params": {
+        "$ref": "#/$defs/RemoteAgentSourceHaveParams"
+      },
+      "result": {
+        "$ref": "#/$defs/RemoteAgentSourceHaveResult"
+      }
+    },
+    "remoteAgents.source.put": {
+      "attrs": {
+        "command": false,
+        "remote": false,
+        "webview": false
+      },
+      "params": {
+        "$ref": "#/$defs/RemoteAgentSourcePutParams"
+      },
+      "result": {
+        "$ref": "#/$defs/RemoteAgentSourcePutResult"
+      }
+    },
+    "remoteAgents.status": {
+      "attrs": {
+        "command": false,
+        "remote": true,
+        "webview": true
+      },
+      "params": {
+        "$ref": "#/$defs/RemoteAgentStatusParams"
+      },
+      "result": {
+        "$ref": "#/$defs/RemoteAgentStatusResult"
+      }
+    },
+    "remoteAgents.turn.send": {
+      "attrs": {
+        "command": false,
+        "remote": false,
+        "webview": false
+      },
+      "params": {
+        "$ref": "#/$defs/RemoteAgentTurnSendParams"
+      },
+      "result": {
+        "$ref": "#/$defs/RemoteAgentTurnSendResult"
+      }
+    },
+    "remoteAgents.turn.stop": {
+      "attrs": {
+        "command": false,
+        "remote": false,
+        "webview": false
+      },
+      "params": {
+        "$ref": "#/$defs/RemoteAgentTurnStopParams"
+      },
+      "result": {
+        "$ref": "#/$defs/RemoteAgentTurnStopResult"
       }
     },
     "search.project": {
@@ -26075,6 +30313,57 @@
         "$ref": "#/$defs/InboxSnapshot"
       }
     },
+    "jobs.active": {
+      "attrs": {
+        "command": false,
+        "remote": true,
+        "webview": true
+      },
+      "event": {
+        "$ref": "#/$defs/JobsActiveState"
+      },
+      "kind": "value",
+      "params": {
+        "$ref": "#/$defs/JobsActiveParams"
+      },
+      "snapshot": {
+        "$ref": "#/$defs/JobsActiveState"
+      }
+    },
+    "jobs.follow": {
+      "attrs": {
+        "command": false,
+        "remote": false,
+        "webview": false
+      },
+      "event": {
+        "$ref": "#/$defs/JobFollowEvent"
+      },
+      "kind": "stream",
+      "params": {
+        "$ref": "#/$defs/JobFollowParams"
+      },
+      "snapshot": {
+        "$ref": "#/$defs/JobFollowEvent"
+      }
+    },
+    "jobs.log": {
+      "attrs": {
+        "command": false,
+        "remote": true,
+        "webview": true
+      },
+      "event": {
+        "$ref": "#/$defs/JobLogChunk"
+      },
+      "kind": "stream",
+      "params": {
+        "$ref": "#/$defs/JobLogParams"
+      },
+      "snapshot": {
+        "$ref": "#/$defs/JobLogChunk"
+      }
+    },
     "machines": {
       "attrs": {
         "command": false,
@@ -26275,6 +30564,23 @@
           "$ref": "#/$defs/HostProject"
         },
         "type": "array"
+      }
+    },
+    "remoteAgents.active": {
+      "attrs": {
+        "command": false,
+        "remote": true,
+        "webview": true
+      },
+      "event": {
+        "$ref": "#/$defs/RemoteAgentListResult"
+      },
+      "kind": "value",
+      "params": {
+        "$ref": "#/$defs/RemoteAgentActiveParams"
+      },
+      "snapshot": {
+        "$ref": "#/$defs/RemoteAgentListResult"
       }
     },
     "search": {

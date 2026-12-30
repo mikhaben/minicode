@@ -1,7 +1,7 @@
 use super::*;
-use crate::files::tree::FileTree;
 use crate::settings::flow_tests::{Fixture, until};
 use gpui::{Modifiers, MouseButton};
+use minicode_files::tree::FileTree;
 
 struct Surface {
     tree: Entity<FileTree>,
@@ -61,7 +61,7 @@ fn a_remote_explorer_file_attaches_by_bytes_without_ever_becoming_a_local_path(
     cx.simulate_resize(gpui::size(px(1000.), px(600.)));
     let tree = surface.read_with(cx, |surface, _| surface.tree.clone());
     until(cx, "remote Explorer loads", |cx| {
-        tree.read(cx).lines().iter().any(|line| matches!(line, crate::files::tree::Line::Entry { entry, .. } if entry.name == "README.md"))
+        tree.read(cx).lines().iter().any(|line| matches!(line, minicode_files::tree::Line::Entry { entry, .. } if entry.name == "README.md"))
     });
     minicode_launch::testing::render_frame(cx);
     let from = cx
@@ -172,7 +172,7 @@ fn open_remote<'a>(
     cx.simulate_resize(gpui::size(px(1000.), px(600.)));
     let tree = surface.read_with(cx, |surface, _| surface.tree.clone());
     until(cx, "remote Explorer loads", |cx| {
-        tree.read(cx).lines().iter().any(|line| matches!(line, crate::files::tree::Line::Entry { entry, .. } if entry.name == "README.md"))
+        tree.read(cx).lines().iter().any(|line| matches!(line, minicode_files::tree::Line::Entry { entry, .. } if entry.name == "README.md"))
     });
     (surface, cx)
 }
@@ -212,7 +212,7 @@ fn a_remote_image_uses_the_source_bytes_for_preview_and_deduplicates_a_repeated_
     cx.simulate_click(folder, Modifiers::none());
     let tree = surface.read_with(cx, |surface, _| surface.tree.clone());
     until(cx, "image row loads", |cx| {
-        tree.read(cx).lines().iter().any(|line| matches!(line, crate::files::tree::Line::Entry { entry, .. } if entry.name == "logo.png"))
+        tree.read(cx).lines().iter().any(|line| matches!(line, minicode_files::tree::Line::Entry { entry, .. } if entry.name == "logo.png"))
     });
     drag_file(cx, "/home/demo/src/api-gateway/assets/logo.png");
     let composer = surface.read_with(cx, |surface, _| surface.composer.clone());
@@ -360,7 +360,7 @@ fn a_remote_explorer_drop_into_other_keeps_its_source_and_answer_destination(
     cx.simulate_a11y_activation();
     let tree = surface.read_with(cx, |surface, _| surface.tree.clone());
     until(cx, "remote Explorer loads", |cx| {
-        tree.read(cx).lines().iter().any(|line| matches!(line, crate::files::tree::Line::Entry { entry, .. } if entry.name == "README.md"))
+        tree.read(cx).lines().iter().any(|line| matches!(line, minicode_files::tree::Line::Entry { entry, .. } if entry.name == "README.md"))
     });
     crate::settings::view::control_tests::click_role(cx, "Button", "Other");
     minicode_launch::testing::render_frame(cx);

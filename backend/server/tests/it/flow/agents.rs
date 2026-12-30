@@ -60,6 +60,7 @@ mod coordination_team;
 mod coordination_team_revocation;
 mod coordination_waiting;
 mod finishes;
+mod machines;
 mod operator;
 mod sticky;
 mod storage_full;

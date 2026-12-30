@@ -170,6 +170,10 @@ impl MonitorModule {
             sampler: sampler::SamplerState::new(source),
         })
     }
+
+    pub fn subscribe(&self) -> tokio::sync::watch::Receiver<minicode_runtime::TopicItem> {
+        self.sampler.subscribe()
+    }
 }
 
 impl Module for MonitorModule {

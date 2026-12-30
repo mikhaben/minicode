@@ -51,7 +51,7 @@ fn secret(provider: AccountProvider) -> Dialog {
 
 #[gpui::test]
 fn expired_device_signin_offers_a_new_code_instead_of_copy_or_open(cx: &mut TestAppContext) {
-    let fixture = crate::settings::flow_tests::Fixture::new(cx);
+    let fixture = crate::settings::flow_tests::offline(cx);
     cx.update(minicode_ui::locator::start_locating);
     let (_, cx) = cx.add_window_view(|_, cx| {
         let mut page = AccountsPage::new(fixture.machine.clone(), AccountProvider::Codex, cx);

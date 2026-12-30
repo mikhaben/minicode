@@ -7,6 +7,7 @@ mod details;
 mod dialogs;
 pub(crate) mod icons;
 mod identity;
+mod jobs;
 mod monitor;
 mod services;
 mod settings;
@@ -28,8 +29,11 @@ use minicode_connection::minicode_protocol::backend::NoParams;
 use minicode_connection::minicode_protocol::backend::{
     BackendDescription, BackendIdentityParams, BackendIdentitySet,
 };
+use minicode_connection::minicode_protocol::jobs::JobsActiveState;
 use minicode_connection::minicode_protocol::monitor::MachineStats;
+use minicode_connection::minicode_protocol::projects::HostProject;
 use minicode_connection::minicode_protocol::remote::*;
+use minicode_connection::minicode_protocol::remote_agents::RemoteAgentStatusResult;
 use minicode_ui::popover::AnchorSlot;
 use minicode_ui::{Field, FieldKind};
 
@@ -46,6 +50,16 @@ pub struct MachinesPage {
         std::collections::HashMap<minicode_connection::machines::MachineId, BackendDescription>,
     hub_description: Option<BackendDescription>,
     status: Option<BackendStatus>,
+    jobs_state: Option<JobsActiveState>,
+    battery_start: Entity<Field>,
+    battery_stop: Entity<Field>,
+    battery_loaded_for: Option<minicode_connection::machines::MachineId>,
+    remote_agents_status: Option<RemoteAgentStatusResult>,
+    remote_agents_load: Option<Task<()>>,
+    local_projects: Vec<HostProject>,
+    project_machines: std::collections::BTreeMap<String, Vec<String>>,
+    project_local_files: std::collections::BTreeMap<String, String>,
+    jobs_load: Option<Task<()>>,
     machine_settings: minicode_app_client::rules::settings::MachineSettings,
     settings_loaded: bool,
     settings_feed: Option<Task<()>>,
@@ -133,6 +147,8 @@ impl MachinesPage {
         let device_name = field("Device name");
         let device_icon = field("Device icon");
         let link = field("Pairing link");
+        let battery_start = field("Start %");
+        let battery_stop = field("Stop %");
         let services = cx
             .try_global::<crate::machine_services::MachineServices>()
             .cloned();
@@ -150,6 +166,16 @@ impl MachinesPage {
             descriptions: Default::default(),
             hub_description: None,
             status: None,
+            jobs_state: None,
+            battery_start,
+            battery_stop,
+            battery_loaded_for: None,
+            remote_agents_status: None,
+            remote_agents_load: None,
+            local_projects: Vec::new(),
+            project_machines: std::collections::BTreeMap::new(),
+            project_local_files: std::collections::BTreeMap::new(),
+            jobs_load: None,
             machine_settings: Default::default(),
             settings_loaded: false,
             settings_feed: None,
@@ -204,6 +230,8 @@ impl MachinesPage {
             &page.link,
             &page.identity,
             &page.device_name,
+            &page.battery_start,
+            &page.battery_stop,
         ]
         .into_iter()
         .map(|field| {
@@ -382,6 +410,31 @@ impl MachinesPage {
             },
             cx,
         );
+    }
+
+    #[cfg(test)]
+    pub(crate) fn set_capture_jobs_state(
+        &mut self,
+        state: JobsActiveState,
+        remote_agents: RemoteAgentStatusResult,
+        cx: &mut Context<Self>,
+    ) {
+        self.capture_topology(cx);
+        let start_text = state
+            .battery_start_floor
+            .map(|n| n.to_string())
+            .unwrap_or_default();
+        let stop_text = state
+            .battery_stop_floor
+            .map(|n| n.to_string())
+            .unwrap_or_default();
+        self.battery_start
+            .update(cx, |field, cx| field.set_text(start_text, cx));
+        self.battery_stop
+            .update(cx, |field, cx| field.set_text(stop_text, cx));
+        self.jobs_state = Some(state);
+        self.remote_agents_status = Some(remote_agents);
+        cx.notify();
     }
 
     fn save_device(&mut self, cx: &mut Context<Self>) {

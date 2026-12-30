@@ -14,7 +14,7 @@ use super::Composer;
 use super::mode_pill::{ModeLook, ModePill};
 use crate::composer_files::{PlusRow, plus_row};
 use crate::confirm::{Confirm, confirm_dialog};
-use crate::source_control::problem;
+use minicode_app_core::problem::problem;
 
 pub const OPERATOR_ROW: &str = "composer-plus-operator";
 pub const OPERATOR_PILL: &str = "composer-operator-pill";

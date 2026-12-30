@@ -13,7 +13,7 @@ use minicode_ui::type_scale::{PX_11, PX_12, TypeScaled};
 use minicode_ui::{Button, ButtonSize};
 
 use super::{AutomationAction, AutomationsView, now_ms, run_trigger, tone_colour};
-use crate::source_control::problem;
+use minicode_app_core::problem::problem;
 
 pub const HISTORY_TITLE: &str = "Most recent 100 runs";
 pub const NO_RUNS: &str = "This automation has not run yet.";

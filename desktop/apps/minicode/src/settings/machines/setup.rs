@@ -127,7 +127,7 @@ mod tests {
 
     #[gpui::test]
     fn setup_has_its_own_progress_surface_and_can_close_while_busy(cx: &mut TestAppContext) {
-        let fixture = Fixture::new(cx);
+        let fixture = crate::settings::flow_tests::offline(cx);
         cx.update(minicode_ui::locator::start_locating);
         let (page, cx) =
             cx.add_window_view(|_, cx| super::MachinesPage::new(fixture.machine.clone(), cx));

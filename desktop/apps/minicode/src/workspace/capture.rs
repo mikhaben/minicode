@@ -6,7 +6,7 @@ use super::{Restore, Workspace, capture_failed, snapshot};
 
 fn desktop_ports(cx: &mut gpui::App) {
     use std::sync::Arc;
-    cx.set_global(crate::files::desktop_os::DesktopOs {
+    cx.set_global(minicode_files::desktop_os::DesktopOs {
         copy_file: Arc::new(|_| {
             Err("Screenshot fixtures cannot copy files to the clipboard".into())
         }),
@@ -316,7 +316,7 @@ mod tests {
     ) {
         cx.update(|cx| {
             desktop_ports(cx);
-            let ports = crate::files::desktop_os::DesktopOs::of(cx);
+            let ports = minicode_files::desktop_os::DesktopOs::of(cx);
             assert!((ports.list_editors)().is_empty());
             assert!((ports.copy_file)(std::path::Path::new("/synthetic/file")).is_err());
             assert!(
@@ -329,7 +329,7 @@ mod tests {
     fn a_clicked_project_opens_its_context_menu_from_the_keyboard(cx: &mut gpui::TestAppContext) {
         cx.update(|cx| {
             minicode_ui::locator::start_locating(cx);
-            cx.set_global(crate::files::desktop_os::DesktopOs {
+            cx.set_global(minicode_files::desktop_os::DesktopOs {
                 copy_file: std::sync::Arc::new(|_| panic!("the capture test never copies a file")),
                 list_editors: std::sync::Arc::new(Vec::new),
                 open_editor: std::sync::Arc::new(|_, _| {

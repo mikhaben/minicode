@@ -276,3 +276,193 @@ fn slug_name(raw: &str) -> String {
     let cut = &slug[..slug.len().min(MAX_NAME_UNITS)];
     cut.trim_end_matches('-').to_owned()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use minicode_integrations::{antigravity, claude, codex, opencode, pi};
+    use minicode_testkit::sandbox::rooted;
+
+    fn places(home: &Path) -> Places {
+        Places {
+            home: Some(home.to_owned()),
+            env: EnvMap::default(),
+            harnesses: Arc::from([
+                Arc::from(claude::harness()) as Arc<dyn Harness>,
+                Arc::from(codex::harness()),
+                Arc::from(opencode::harness()),
+                Arc::from(pi::harness()),
+                Arc::from(antigravity::harness()),
+            ]),
+            folders: None,
+        }
+    }
+
+    fn skill_file(folder: &Path, dir: &str, name: &str) {
+        let folder = folder.join(dir);
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(
+            folder.join("SKILL.md"),
+            format!("---\nname: {name}\ndescription: {name}\n---\nBody\n"),
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn a_cut_character_at_the_read_limit_keeps_the_skill() {
+        rooted(
+            "skills::tests::a_cut_character_at_the_read_limit_keeps_the_skill",
+            |root| {
+                let home = root.join("home");
+                let skills = home.join(".agents/skills");
+                for (name, character) in [("two", 'ж'), ("three", '€'), ("four", '😀')] {
+                    let mut text = format!("---\nname: {name}\ndescription: Big skill\n---\n");
+                    while text.len() < 16 * 1024 - 1 {
+                        text.push('x');
+                    }
+                    text.push(character);
+                    fs::create_dir_all(skills.join(name)).unwrap();
+                    fs::write(skills.join(name).join("SKILL.md"), text).unwrap();
+                }
+                fs::create_dir_all(skills.join("binary")).unwrap();
+                fs::write(
+                    skills.join("binary/SKILL.md"),
+                    b"---\nname: binary\ndescription: \xff\n---\n",
+                )
+                .unwrap();
+                fs::create_dir_all(skills.join("short")).unwrap();
+                fs::write(
+                    skills.join("short/SKILL.md"),
+                    b"---\nname: short\ndescription: y\n---\n\xe2\x82",
+                )
+                .unwrap();
+                let result = list(&home.to_string_lossy(), &places(&home)).unwrap();
+                let mut listed: Vec<(&str, &str)> = result
+                    .skills
+                    .iter()
+                    .map(|skill| (skill.name.as_str(), skill.description.as_str()))
+                    .collect();
+                listed.sort_unstable();
+                assert_eq!(
+                    listed,
+                    [
+                        ("four", "Big skill"),
+                        ("three", "Big skill"),
+                        ("two", "Big skill"),
+                    ],
+                    "{result:?}"
+                );
+            },
+        );
+    }
+
+    #[test]
+    fn with_no_project_the_home_skills_are_the_users() {
+        rooted(
+            "skills::tests::with_no_project_the_home_skills_are_the_users",
+            |root| {
+                let home = root.join("home");
+                for (root, name) in [(".agents/skills", "mine"), (".claude/skills", "claudes")] {
+                    let folder = home.join(root).join(name);
+                    fs::create_dir_all(&folder).unwrap();
+                    fs::write(
+                        folder.join("SKILL.md"),
+                        format!("---\nname: {name}\ndescription: A home skill\n---\nBody\n"),
+                    )
+                    .unwrap();
+                }
+                let result = list(&home.to_string_lossy(), &places(&home)).unwrap();
+                let scopes: Vec<(&str, SkillScope)> = result
+                    .skills
+                    .iter()
+                    .map(|skill| (skill.name.as_str(), skill.scope))
+                    .collect();
+                assert_eq!(
+                    scopes,
+                    [("claudes", SkillScope::User), ("mine", SkillScope::User)],
+                    "{result:?}"
+                );
+            },
+        );
+    }
+
+    #[test]
+    fn a_large_catalog_lists_up_to_the_named_limit() {
+        rooted(
+            "skills::tests::a_large_catalog_lists_up_to_the_named_limit",
+            |root| {
+                let home = root.join("home");
+                let project = root.join("project");
+                skill_file(&project.join(".claude/skills"), "ours", "ours");
+                let catalog = home.join(".agents/skills");
+                for n in 0..5_000 {
+                    skill_file(&catalog, &format!("s{n}"), &format!("s{n}"));
+                }
+                let result = list(&project.to_string_lossy(), &places(&home)).unwrap();
+                assert_eq!(result.skills.len(), 5_000);
+                assert!(result.skills.iter().any(|skill| skill.name == "ours"));
+                assert_eq!((result.truncated, result.max_skills), (true, Some(5_000)));
+            },
+        );
+    }
+
+    #[test]
+    fn each_skill_names_the_harnesses_that_load_it() {
+        rooted(
+            "skills::tests::each_skill_names_the_harnesses_that_load_it",
+            |root| {
+                let home = root.join("home");
+                let repo = root.join("repo");
+                let app = repo.join("app");
+                fs::create_dir_all(repo.join(".git")).unwrap();
+                skill_file(&app.join(".claude/skills"), "claudes", "claudes");
+                skill_file(&app.join(".codex/skills"), "codexs", "codexs");
+                skill_file(&app.join(".pi/skills"), "pis", "pis");
+                skill_file(&app.join(".opencode/skills"), "opencodes", "opencodes");
+                skill_file(&repo.join(".agents/skills"), "shared", "shared");
+                skill_file(&repo.join(".pi/skills"), "outer-pi", "outer-pi");
+                std::os::unix::fs::symlink(
+                    repo.join(".agents/skills/shared"),
+                    app.join(".claude/skills/linked"),
+                )
+                .unwrap();
+                skill_file(&app.join(".agents/skills"), "dup", "dup");
+                skill_file(&home.join(".claude/skills"), "dup", "dup");
+                skill_file(&home.join(".agents/skills"), "mine", "mine");
+                skill_file(&home.join(".gemini/config/skills"), "gems", "gems");
+
+                let result = list(&app.to_string_lossy(), &places(&home)).unwrap();
+                let listed: Vec<(&str, SkillScope, Vec<&str>)> = result
+                    .skills
+                    .iter()
+                    .map(|skill| {
+                        let harnesses = skill.harnesses.iter().map(|id| id.as_str()).collect();
+                        (skill.name.as_str(), skill.scope, harnesses)
+                    })
+                    .collect();
+                let all = ["claude", "codex", "opencode", "pi", "antigravity"];
+                let mut expected = vec![
+                    ("claudes", SkillScope::Project, vec!["claude", "opencode"]),
+                    ("codexs", SkillScope::Project, vec!["codex"]),
+                    (
+                        "dup",
+                        SkillScope::Project,
+                        vec!["codex", "opencode", "pi", "antigravity"],
+                    ),
+                    ("gems", SkillScope::User, vec!["antigravity"]),
+                    ("dup", SkillScope::User, vec!["claude", "opencode"]),
+                    (
+                        "mine",
+                        SkillScope::User,
+                        vec!["codex", "opencode", "pi", "antigravity"],
+                    ),
+                    ("opencodes", SkillScope::Project, vec!["opencode"]),
+                    ("pis", SkillScope::Project, vec!["pi"]),
+                    ("shared", SkillScope::Project, all.to_vec()),
+                ];
+                expected.sort_by(|a, b| a.0.cmp(b.0));
+                assert_eq!(listed, expected, "{result:?}");
+            },
+        );
+    }
+}

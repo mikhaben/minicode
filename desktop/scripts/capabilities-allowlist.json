@@ -2,6 +2,9 @@
   "methods": {
     "backend.permissions.get": "Permissions settings receive the initial report and later updates through the backend.permissions topic.",
     "client.document.set": "native desktops keep the session tab deck device-local (shell lane decision 2026-11-08); the phones never used it",
+    "devices.list": "Called by agents through minicode-cli devices; desktop UI reads active devices through devices.active.",
+    "devices.open": "Called by agents through minicode-cli devices; desktop UI views and closes open devices through devices.active, devices.action and devices.close.",
+    "jobs.files.get": "Called daemon-to-daemon over the SSH bridge by the origin jobs service to stream collected job files from a remote runner; desktop opens locally collected files directly.",
     "machines.describe": "Native remote project and machine screens call BackendDescribe on the selected Machine bridge in desktop/apps/minicode/src/remote_project.rs and desktop/apps/minicode/src/settings/view/permissions_target.rs; MachinesTopic supplies connection state, so the React machines.describe envelope is unnecessary.",
     "projects.browse": "The phone's folder browser calls it; neither native desktop uses that folder-browser method.",
     "sessionNotes.list": "Minicode iOS refreshes a refused response through listSessionPins in features/pins/feed.ts. Desktop reads the initial snapshot and updates through sessionNotes.changed.",

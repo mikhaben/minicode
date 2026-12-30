@@ -2,7 +2,7 @@
   "name": "@minicode/client",
   "private": true,
   "type": "module",
-  "exports": { ".": "./src/index.ts", "./react": "./src/react.tsx" },
+  "exports": { ".": "./src/index.ts", "./jobs": "./src/jobs.ts", "./react": "./src/react.tsx" },
   "scripts": {
     "typecheck": "tsc --noEmit -p .",
     "test": "NODE_OPTIONS=--no-experimental-webstorage vitest run src"

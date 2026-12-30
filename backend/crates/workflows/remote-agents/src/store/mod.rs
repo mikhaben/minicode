@@ -1,0 +1,848 @@
+mod checkouts;
+mod outbox;
+mod outcomes;
+mod queries;
+
+use std::collections::BTreeMap;
+use std::sync::Arc;
+
+use minicode_kernel::error::{BackendError, ErrorCode};
+use minicode_platform::store::{Store, StoreError};
+use minicode_protocol::remote_agents::{RemoteAgentLink, RemoteChildState};
+use minicode_protocol::sessions::{AgentMessage, RuntimeMode};
+use minicode_protocol::{AppId, HarnessId};
+use rusqlite::{OptionalExtension, Row, Transaction, params};
+
+pub use checkouts::{CheckoutRecord, SendOpRecord, has_unreturned_checkout_for_sessions};
+pub use queries::{
+    has_link_conn, has_working_child_conn, live_child_count_conn,
+    mark_children_archiving_for_parents, stop_children_for_parents, watching_for_conn,
+};
+
+pub trait RemoteOutcomeWriter: Send + Sync {
+    fn enqueue_remote_outcome(
+        &self,
+        tx: &Transaction<'_>,
+        delivery_id: &str,
+        parent_id: &str,
+        child_id: &str,
+        turn_id: &str,
+        message: &AgentMessage,
+    ) -> rusqlite::Result<bool>;
+}
+
+pub trait RemoteTreePauseCheck: Send + Sync {
+    fn is_tree_paused(&self, tx: &Transaction<'_>, session_id: &str) -> rusqlite::Result<bool>;
+}
+
+#[derive(Debug, Clone)]
+pub struct LinkRecord {
+    pub child_id: String,
+    pub app: AppId,
+    pub parent_session_id: String,
+    pub origin_env: String,
+    pub remote_env: String,
+    pub machine_name: String,
+    pub remote_session_id: Option<String>,
+    pub project_id: String,
+    pub checkout_root: String,
+    pub repo_common_dir: String,
+    pub workspace_key: String,
+    pub repository_key: Option<String>,
+    pub title: String,
+    pub prompt: String,
+    pub harness: HarnessId,
+    pub model: String,
+    pub model_settings: BTreeMap<String, String>,
+    pub runtime_mode: RuntimeMode,
+    pub start_commit: String,
+    pub dirty_start: bool,
+    pub bundle_path: Option<String>,
+    pub bundle_bytes: Option<u64>,
+    pub bundle_sha256: Option<String>,
+    pub current_turn: Option<String>,
+    pub last_observed_turn: Option<String>,
+    pub last_returned_commit: Option<String>,
+    pub return_branch: Option<String>,
+    pub return_branch_tip: Option<String>,
+    pub pending_branch_name: Option<String>,
+    pub state: RemoteChildState,
+    pub offline: bool,
+    pub kept_on_remote: bool,
+    pub machine_removed: bool,
+    pub session_deleted: bool,
+    pub last_error: Option<String>,
+    pub last_seen_at: Option<i64>,
+    pub archive_force: bool,
+    pub archive_caller_is_user: bool,
+    pub prepare_state: String,
+    pub prepare_stop_requested: bool,
+    pub created_at: i64,
+    pub updated_at: i64,
+}
+
+impl LinkRecord {
+    pub fn to_wire(&self) -> RemoteAgentLink {
+        RemoteAgentLink {
+            child_id: self.child_id.clone(),
+            app: self.app,
+            parent_session_id: self.parent_session_id.clone(),
+            origin_env: self.origin_env.clone(),
+            remote_env: self.remote_env.clone(),
+            machine_name: self.machine_name.clone(),
+            remote_session_id: self.remote_session_id.clone(),
+            title: self.title.clone(),
+            harness: self.harness,
+            model: self.model.clone(),
+            start_commit: self.start_commit.clone(),
+            dirty_start: self.dirty_start,
+            last_observed_turn: self.last_observed_turn.clone(),
+            last_returned_commit: self.last_returned_commit.clone(),
+            return_branch: self.return_branch.clone(),
+            state: self.state,
+            offline: self.offline,
+            kept_on_remote: self.kept_on_remote,
+            last_error: self.last_error.clone(),
+            last_seen_at: self.last_seen_at,
+            created_at: self.created_at,
+            updated_at: self.updated_at,
+        }
+    }
+
+    pub fn is_working(&self) -> bool {
+        matches!(
+            self.state,
+            RemoteChildState::Preparing
+                | RemoteChildState::Running
+                | RemoteChildState::WaitingForUser
+                | RemoteChildState::Archiving
+        )
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OutboxKind {
+    Send,
+    Stop,
+}
+
+impl OutboxKind {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            OutboxKind::Send => "send",
+            OutboxKind::Stop => "stop",
+        }
+    }
+
+    fn parse(raw: &str) -> OutboxKind {
+        match raw {
+            "stop" => OutboxKind::Stop,
+            _ => OutboxKind::Send,
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct OutboxItem {
+    pub seq: i64,
+    pub child_id: String,
+    pub kind: OutboxKind,
+    pub command_id: String,
+    pub payload: Option<String>,
+    pub steer: bool,
+    pub target_turn: Option<String>,
+    pub target_command_id: Option<String>,
+    pub state: String,
+    pub created_at: i64,
+}
+
+pub fn state_str(state: RemoteChildState) -> &'static str {
+    match state {
+        RemoteChildState::Preparing => "preparing",
+        RemoteChildState::Running => "running",
+        RemoteChildState::Idle => "idle",
+        RemoteChildState::Offline => "offline",
+        RemoteChildState::WaitingForUser => "waiting_for_user",
+        RemoteChildState::Stopped => "stopped",
+        RemoteChildState::Failed => "failed",
+        RemoteChildState::Archiving => "archiving",
+        RemoteChildState::Archived => "archived",
+        RemoteChildState::Unknown => "unknown",
+    }
+}
+
+pub fn parse_state(raw: &str) -> RemoteChildState {
+    match raw {
+        "preparing" => RemoteChildState::Preparing,
+        "running" => RemoteChildState::Running,
+        "idle" => RemoteChildState::Idle,
+        "offline" => RemoteChildState::Offline,
+        "waiting_for_user" => RemoteChildState::WaitingForUser,
+        "stopped" => RemoteChildState::Stopped,
+        "failed" => RemoteChildState::Failed,
+        "archiving" => RemoteChildState::Archiving,
+        "archived" => RemoteChildState::Archived,
+        _ => RemoteChildState::Unknown,
+    }
+}
+
+#[derive(Clone)]
+pub struct RemoteAgentsStore {
+    pub(super) store: Store,
+}
+
+impl RemoteAgentsStore {
+    pub fn new(store: Store) -> RemoteAgentsStore {
+        RemoteAgentsStore { store }
+    }
+
+    pub fn store(&self) -> &Store {
+        &self.store
+    }
+
+    pub async fn insert_link_checked(
+        &self,
+        link: LinkRecord,
+        pause_check: Arc<dyn RemoteTreePauseCheck>,
+    ) -> Result<(), BackendError> {
+        let settings_json =
+            serde_json::to_string(&link.model_settings).unwrap_or_else(|_| "{}".to_owned());
+        let runtime_mode = serde_json::to_value(link.runtime_mode)
+            .ok()
+            .and_then(|v| v.as_str().map(str::to_owned))
+            .unwrap_or_else(|| "full-access".to_owned());
+        let admitted = self
+            .store
+            .write(move |tx| {
+                if pause_check.is_tree_paused(tx, &link.parent_session_id)? {
+                    return Ok(false);
+                }
+                tx.execute(
+                    "INSERT INTO remote_agent_links (
+                        child_id, app, parent_session_id, origin_env, remote_env, machine_name,
+                        remote_session_id, project_id, checkout_root, repo_common_dir,
+                        workspace_key, repository_key, title, prompt, harness, model,
+                        model_settings_json, runtime_mode, start_commit, dirty_start,
+                        bundle_path, bundle_bytes, bundle_sha256, current_turn,
+                        last_observed_turn, last_returned_commit, return_branch,
+                        return_branch_tip, pending_branch_name, state, offline,
+                        kept_on_remote, machine_removed, session_deleted, last_error,
+                        last_seen_at, archive_force, archive_caller_is_user,
+                        prepare_state, prepare_stop_requested, created_at, updated_at
+                    ) VALUES (
+                        ?1, ?2, ?3, ?4, ?5, ?6,
+                        ?7, ?8, ?9, ?10,
+                        ?11, ?12, ?13, ?14, ?15, ?16,
+                        ?17, ?18, ?19, ?20,
+                        ?21, ?22, ?23, ?24,
+                        ?25, ?26, ?27,
+                        ?28, ?29, ?30, ?31,
+                        ?32, ?33, ?34, ?35,
+                        ?36, ?37, ?38,
+                        ?39, ?40, ?41, ?42
+                    )",
+                    params![
+                        link.child_id,
+                        link.app.as_str(),
+                        link.parent_session_id,
+                        link.origin_env,
+                        link.remote_env,
+                        link.machine_name,
+                        link.remote_session_id,
+                        link.project_id,
+                        link.checkout_root,
+                        link.repo_common_dir,
+                        link.workspace_key,
+                        link.repository_key,
+                        link.title,
+                        link.prompt,
+                        link.harness.as_str(),
+                        link.model,
+                        settings_json,
+                        runtime_mode,
+                        link.start_commit,
+                        i64::from(link.dirty_start),
+                        link.bundle_path,
+                        link.bundle_bytes.map(|b| b as i64),
+                        link.bundle_sha256,
+                        link.current_turn,
+                        link.last_observed_turn,
+                        link.last_returned_commit,
+                        link.return_branch,
+                        link.return_branch_tip,
+                        link.pending_branch_name,
+                        state_str(link.state),
+                        i64::from(link.offline),
+                        i64::from(link.kept_on_remote),
+                        i64::from(link.machine_removed),
+                        i64::from(link.session_deleted),
+                        link.last_error,
+                        link.last_seen_at,
+                        i64::from(link.archive_force),
+                        i64::from(link.archive_caller_is_user),
+                        link.prepare_state,
+                        i64::from(link.prepare_stop_requested),
+                        link.created_at,
+                        link.updated_at,
+                    ],
+                )?;
+                Ok(true)
+            })
+            .await
+            .map_err(store_err)?;
+        if !admitted {
+            return Err(BackendError::new(
+                ErrorCode::Busy,
+                "The user must resume the paused tree before assigning work",
+            )
+            .with_reason("tree_paused"));
+        }
+        Ok(())
+    }
+
+    pub async fn claim_prepare(&self, child_id: &str, now: i64) -> Result<bool, BackendError> {
+        let id = child_id.to_owned();
+        self.store
+            .write(move |tx| {
+                let changed = tx.execute(
+                    "UPDATE remote_agent_links
+                     SET prepare_state = 'sending', updated_at = ?2
+                     WHERE child_id = ?1
+                       AND state = 'preparing'
+                       AND prepare_state = 'pending'
+                       AND prepare_stop_requested = 0",
+                    params![id, now],
+                )?;
+                Ok(changed > 0)
+            })
+            .await
+            .map_err(store_err)
+    }
+
+    pub async fn get_link(&self, child_id: &str) -> Result<Option<LinkRecord>, BackendError> {
+        let id = child_id.to_owned();
+        self.store
+            .read(move |conn| {
+                Ok(conn
+                    .prepare_cached(&format!("{LINK_SELECT} WHERE child_id = ?1"))?
+                    .query_row([id], decode_link)
+                    .optional()?)
+            })
+            .await
+            .map_err(store_err)
+    }
+
+    pub async fn list_links(
+        &self,
+        app: AppId,
+        parent_session_id: Option<&str>,
+        include_archived: bool,
+    ) -> Result<Vec<LinkRecord>, BackendError> {
+        let parent = parent_session_id.map(str::to_owned);
+        self.store
+            .read(move |conn| {
+                let mut rows = Vec::new();
+                let sql = format!(
+                    "{LINK_SELECT} WHERE app = ?1 \
+                     AND (?2 IS NULL OR parent_session_id = ?2) \
+                     AND (?3 = 1 OR state != 'archived' OR kept_on_remote = 1) \
+                     ORDER BY updated_at DESC, child_id ASC"
+                );
+                let mut stmt = conn.prepare_cached(&sql)?;
+                let mut iter =
+                    stmt.query(params![app.as_str(), parent, i64::from(include_archived)])?;
+                while let Some(row) = iter.next()? {
+                    rows.push(decode_link(row)?);
+                }
+                Ok(rows)
+            })
+            .await
+            .map_err(store_err)
+    }
+
+    pub async fn list_active_links(&self) -> Result<Vec<LinkRecord>, BackendError> {
+        self.store
+            .read(move |conn| {
+                let mut rows = Vec::new();
+                let sql =
+                    format!("{LINK_SELECT} WHERE state != 'archived' ORDER BY created_at ASC");
+                let mut stmt = conn.prepare_cached(&sql)?;
+                let mut iter = stmt.query([])?;
+                while let Some(row) = iter.next()? {
+                    rows.push(decode_link(row)?);
+                }
+                Ok(rows)
+            })
+            .await
+            .map_err(store_err)
+    }
+
+    pub async fn has_active_children_for_parent(
+        &self,
+        parent_id: &str,
+    ) -> Result<bool, BackendError> {
+        let pid = parent_id.to_owned();
+        self.store
+            .read(move |conn| {
+                Ok(conn
+                    .prepare_cached(
+                        "SELECT 1 FROM remote_agent_links
+                     WHERE parent_session_id = ?1 AND state != 'archived' LIMIT 1",
+                    )?
+                    .exists([pid])?)
+            })
+            .await
+            .map_err(store_err)
+    }
+
+    pub async fn set_bundle_info(
+        &self,
+        child_id: &str,
+        path: Option<String>,
+        bytes: Option<u64>,
+        sha256: Option<String>,
+        now: i64,
+    ) -> Result<(), BackendError> {
+        let id = child_id.to_owned();
+        self.store
+            .write(move |tx| {
+                tx.execute(
+                    "UPDATE remote_agent_links
+                     SET bundle_path = ?2, bundle_bytes = ?3, bundle_sha256 = ?4, updated_at = ?5
+                     WHERE child_id = ?1",
+                    params![id, path, bytes.map(|b| b as i64), sha256, now],
+                )?;
+                Ok(())
+            })
+            .await
+            .map_err(store_err)
+    }
+
+    pub async fn set_remote_started(
+        &self,
+        child_id: &str,
+        remote_session_id: &str,
+        now: i64,
+    ) -> Result<(), BackendError> {
+        let id = child_id.to_owned();
+        let sid = remote_session_id.to_owned();
+        self.store
+            .write(move |tx| {
+                tx.execute(
+                    "UPDATE remote_agent_links
+                     SET remote_session_id = ?2,
+                         prepare_state = 'started',
+                         prepare_stop_requested = 0,
+                         state = CASE WHEN state = 'preparing' THEN 'running' ELSE state END,
+                         offline = 0,
+                         last_seen_at = ?3,
+                         updated_at = ?3
+                     WHERE child_id = ?1 AND state != 'archived'",
+                    params![id, sid, now],
+                )?;
+                Ok(())
+            })
+            .await
+            .map_err(store_err)
+    }
+
+    pub async fn update_link_state(
+        &self,
+        child_id: &str,
+        state: RemoteChildState,
+        last_seen_at: Option<i64>,
+        last_error: Option<String>,
+        now: i64,
+    ) -> Result<(), BackendError> {
+        let id = child_id.to_owned();
+        let state_val = state_str(state);
+        self.store
+            .write(move |tx| {
+                tx.execute(
+                    "UPDATE remote_agent_links
+                     SET state = ?2,
+                         last_seen_at = COALESCE(?3, last_seen_at),
+                         last_error = COALESCE(?4, last_error),
+                         updated_at = ?5
+                     WHERE child_id = ?1
+                       AND state != 'archived'
+                       AND (state != 'archiving' OR ?2 = 'archived')",
+                    params![id, state_val, last_seen_at, last_error, now],
+                )?;
+                Ok(())
+            })
+            .await
+            .map_err(store_err)
+    }
+
+    pub async fn set_offline(
+        &self,
+        child_id: &str,
+        offline: bool,
+        now: i64,
+    ) -> Result<(), BackendError> {
+        let id = child_id.to_owned();
+        let seen = (!offline).then_some(now);
+        self.store
+            .write(move |tx| {
+                tx.execute(
+                    "UPDATE remote_agent_links
+                     SET offline = ?2,
+                         last_seen_at = COALESCE(?3, last_seen_at),
+                         updated_at = ?4
+                     WHERE child_id = ?1 AND state != 'archived'",
+                    params![id, i64::from(offline), seen, now],
+                )?;
+                Ok(())
+            })
+            .await
+            .map_err(store_err)
+    }
+
+    pub async fn set_current_turn(
+        &self,
+        child_id: &str,
+        current_turn: Option<&str>,
+        now: i64,
+    ) -> Result<(), BackendError> {
+        let id = child_id.to_owned();
+        let turn = current_turn.map(str::to_owned);
+        self.store
+            .write(move |tx| {
+                tx.execute(
+                    "UPDATE remote_agent_links
+                     SET current_turn = ?2, updated_at = ?3
+                     WHERE child_id = ?1 AND state != 'archived'",
+                    params![id, turn, now],
+                )?;
+                Ok(())
+            })
+            .await
+            .map_err(store_err)
+    }
+
+    pub async fn set_last_error(
+        &self,
+        child_id: &str,
+        error: Option<String>,
+        now: i64,
+    ) -> Result<(), BackendError> {
+        let id = child_id.to_owned();
+        self.store
+            .write(move |tx| {
+                tx.execute(
+                    "UPDATE remote_agent_links
+                     SET last_error = ?2, updated_at = ?3
+                     WHERE child_id = ?1",
+                    params![id, error, now],
+                )?;
+                Ok(())
+            })
+            .await
+            .map_err(store_err)
+    }
+
+    pub async fn mark_archived(
+        &self,
+        child_id: &str,
+        kept_on_remote: bool,
+        from_forced: bool,
+        last_error: Option<String>,
+        now: i64,
+    ) -> Result<bool, BackendError> {
+        let id = child_id.to_owned();
+        self.store
+            .write(move |tx| {
+                let changed = if kept_on_remote && from_forced {
+                    tx.execute(
+                        "UPDATE remote_agent_links
+                         SET state = 'archived',
+                             current_turn = NULL,
+                             kept_on_remote = 1,
+                             archive_force = 0,
+                             archive_caller_is_user = 0,
+                             last_error = ?2,
+                             last_seen_at = ?3,
+                             updated_at = ?3
+                         WHERE child_id = ?1",
+                        params![id, last_error, now],
+                    )?
+                } else if kept_on_remote {
+                    tx.execute(
+                        "UPDATE remote_agent_links
+                         SET state = 'archived',
+                             current_turn = NULL,
+                             kept_on_remote = 1,
+                             last_error = ?2,
+                             last_seen_at = ?3,
+                             updated_at = ?3
+                         WHERE child_id = ?1 AND archive_force = 0",
+                        params![id, last_error, now],
+                    )?
+                } else {
+                    tx.execute(
+                        "UPDATE remote_agent_links
+                         SET state = 'archived',
+                             current_turn = NULL,
+                             kept_on_remote = 0,
+                             last_error = ?2,
+                             last_seen_at = ?3,
+                             updated_at = ?3
+                         WHERE child_id = ?1",
+                        params![id, last_error, now],
+                    )?
+                };
+                Ok(changed > 0)
+            })
+            .await
+            .map_err(store_err)
+    }
+
+    pub async fn mark_session_deleted_quiet(
+        &self,
+        child_id: &str,
+        reason: String,
+        now: i64,
+    ) -> Result<(), BackendError> {
+        let id = child_id.to_owned();
+        self.store
+            .write(move |tx| {
+                tx.execute(
+                    "UPDATE remote_agent_links
+                     SET current_turn = NULL,
+                         offline = 0,
+                         session_deleted = 1,
+                         last_error = ?2,
+                         last_seen_at = ?3,
+                         updated_at = ?3
+                     WHERE child_id = ?1",
+                    params![id, reason, now],
+                )?;
+                Ok(())
+            })
+            .await
+            .map_err(store_err)
+    }
+
+    pub async fn request_forced_discard(
+        &self,
+        child_id: &str,
+        now: i64,
+    ) -> Result<(), BackendError> {
+        let cid = child_id.to_owned();
+        self.store
+            .write(move |tx| {
+                tx.execute(
+                    "UPDATE remote_agent_outbox
+                     SET state = 'cancelled', updated_at = ?2
+                     WHERE child_id = ?1 AND kind = 'send' AND state = 'pending'",
+                    params![cid, now],
+                )?;
+                tx.execute(
+                    "UPDATE remote_agent_links
+                     SET state = 'archiving',
+                         archive_force = 1,
+                         archive_caller_is_user = 1,
+                         updated_at = ?2
+                     WHERE child_id = ?1",
+                    params![cid, now],
+                )?;
+                Ok(())
+            })
+            .await
+            .map_err(store_err)
+    }
+
+    pub async fn set_pending_branch(
+        &self,
+        child_id: &str,
+        branch: Option<String>,
+        now: i64,
+    ) -> Result<(), BackendError> {
+        let id = child_id.to_owned();
+        self.store
+            .write(move |tx| {
+                tx.execute(
+                    "UPDATE remote_agent_links
+                     SET pending_branch_name = ?2, updated_at = ?3
+                     WHERE child_id = ?1",
+                    params![id, branch, now],
+                )?;
+                Ok(())
+            })
+            .await
+            .map_err(store_err)
+    }
+
+    pub async fn record_silent_return(
+        &self,
+        child_id: &str,
+        returned_commit: Option<&str>,
+        return_branch: Option<&str>,
+        return_branch_tip: Option<&str>,
+        last_error: Option<&str>,
+        now: i64,
+    ) -> Result<(), BackendError> {
+        let id = child_id.to_owned();
+        let commit = returned_commit.map(str::to_owned);
+        let branch = return_branch.map(str::to_owned);
+        let tip = return_branch_tip.map(str::to_owned);
+        let err = last_error.map(str::to_owned);
+        self.store
+            .write(move |tx| {
+                tx.execute(
+                    "UPDATE remote_agent_links
+                     SET last_returned_commit = COALESCE(?2, last_returned_commit),
+                         return_branch = COALESCE(?3, return_branch),
+                         return_branch_tip = COALESCE(?4, return_branch_tip),
+                         pending_branch_name = NULL,
+                         last_error = ?5,
+                         updated_at = ?6
+                     WHERE child_id = ?1",
+                    params![id, commit, branch, tip, err, now],
+                )?;
+                Ok(())
+            })
+            .await
+            .map_err(store_err)
+    }
+
+    pub async fn enqueue_child_message_with_writer(
+        &self,
+        writer: std::sync::Arc<dyn RemoteOutcomeWriter>,
+        delivery_id: String,
+        parent_id: String,
+        child_id: String,
+        anchor_id: String,
+        message: AgentMessage,
+    ) -> Result<bool, BackendError> {
+        self.store
+            .write(move |tx| {
+                Ok(writer.enqueue_remote_outcome(
+                    tx,
+                    &delivery_id,
+                    &parent_id,
+                    &child_id,
+                    &anchor_id,
+                    &message,
+                )?)
+            })
+            .await
+            .map_err(store_err)
+    }
+
+    pub async fn request_archive(
+        &self,
+        child_id: &str,
+        force: bool,
+        caller_is_user: bool,
+        now: i64,
+    ) -> Result<(), BackendError> {
+        let cid = child_id.to_owned();
+        self.store
+            .write(move |tx| {
+                tx.execute(
+                    "UPDATE remote_agent_outbox
+                     SET state = 'cancelled', updated_at = ?2
+                     WHERE child_id = ?1 AND kind = 'send' AND state = 'pending'",
+                    params![cid, now],
+                )?;
+                tx.execute(
+                    "UPDATE remote_agent_links
+                     SET state = CASE WHEN state = 'archived' THEN 'archived' ELSE 'archiving' END,
+                         archive_force = MAX(archive_force, ?2),
+                         archive_caller_is_user = MAX(archive_caller_is_user, ?3),
+                         updated_at = ?4
+                     WHERE child_id = ?1",
+                    params![cid, i64::from(force), i64::from(caller_is_user), now],
+                )?;
+                Ok(())
+            })
+            .await
+            .map_err(store_err)
+    }
+}
+
+const LINK_SELECT: &str = "SELECT
+    child_id, app, parent_session_id, origin_env, remote_env, machine_name,
+    remote_session_id, project_id, checkout_root, repo_common_dir, workspace_key, repository_key,
+    title, prompt, harness, model, model_settings_json, runtime_mode,
+    start_commit, dirty_start, bundle_path, bundle_bytes, bundle_sha256,
+    current_turn, last_observed_turn, last_returned_commit, return_branch, return_branch_tip,
+    pending_branch_name, state, offline, kept_on_remote, machine_removed, session_deleted,
+    last_error, last_seen_at, archive_force, archive_caller_is_user,
+    prepare_state, prepare_stop_requested, created_at, updated_at
+    FROM remote_agent_links";
+
+fn decode_link(row: &Row<'_>) -> rusqlite::Result<LinkRecord> {
+    let app_str: String = row.get(1)?;
+    let harness_str: String = row.get(14)?;
+    let settings_str: String = row.get(16)?;
+    let mode_str: String = row.get(17)?;
+    let state_raw: String = row.get(29)?;
+    let app = app_str.parse::<AppId>().unwrap_or(AppId::MINICODE);
+    let harness = harness_str.parse::<HarnessId>().map_err(|err| {
+        rusqlite::Error::FromSqlConversionFailure(
+            14,
+            rusqlite::types::Type::Text,
+            Box::new(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                err.to_string(),
+            )),
+        )
+    })?;
+    let model_settings = serde_json::from_str(&settings_str).unwrap_or_default();
+    let runtime_mode = serde_json::from_value(serde_json::Value::String(mode_str))
+        .unwrap_or(RuntimeMode::FullAccess);
+    Ok(LinkRecord {
+        child_id: row.get(0)?,
+        app,
+        parent_session_id: row.get(2)?,
+        origin_env: row.get(3)?,
+        remote_env: row.get(4)?,
+        machine_name: row.get(5)?,
+        remote_session_id: row.get(6)?,
+        project_id: row.get(7)?,
+        checkout_root: row.get(8)?,
+        repo_common_dir: row.get(9)?,
+        workspace_key: row.get(10)?,
+        repository_key: row.get(11)?,
+        title: row.get(12)?,
+        prompt: row.get(13)?,
+        harness,
+        model: row.get(15)?,
+        model_settings,
+        runtime_mode,
+        start_commit: row.get(18)?,
+        dirty_start: row.get::<_, i64>(19)? != 0,
+        bundle_path: row.get(20)?,
+        bundle_bytes: row.get::<_, Option<i64>>(21)?.map(|b| b.max(0) as u64),
+        bundle_sha256: row.get(22)?,
+        current_turn: row.get(23)?,
+        last_observed_turn: row.get(24)?,
+        last_returned_commit: row.get(25)?,
+        return_branch: row.get(26)?,
+        return_branch_tip: row.get(27)?,
+        pending_branch_name: row.get(28)?,
+        state: parse_state(&state_raw),
+        offline: row.get::<_, i64>(30)? != 0,
+        kept_on_remote: row.get::<_, i64>(31)? != 0,
+        machine_removed: row.get::<_, i64>(32)? != 0,
+        session_deleted: row.get::<_, i64>(33)? != 0,
+        last_error: row.get(34)?,
+        last_seen_at: row.get(35)?,
+        archive_force: row.get::<_, i64>(36)? != 0,
+        archive_caller_is_user: row.get::<_, i64>(37)? != 0,
+        prepare_state: row.get(38)?,
+        prepare_stop_requested: row.get::<_, i64>(39)? != 0,
+        created_at: row.get(40)?,
+        updated_at: row.get(41)?,
+    })
+}
+
+pub(super) fn store_err(error: StoreError) -> BackendError {
+    BackendError::new(
+        ErrorCode::Internal,
+        format!("remote-agents store error: {error}"),
+    )
+}

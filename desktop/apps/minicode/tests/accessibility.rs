@@ -80,15 +80,6 @@ mod accessibility {
                     use super::*;
 
                     #[gpui::test]
-                    #[ignore = concat!("a11y gap: ", $id, ", see desktop/parity/a11y/known-gaps.json")]
-                    fn matches_react(cx: &mut TestAppContext) {
-                        if let Some(report) = staged($id, cx) {
-                            let problems = report.problems();
-                            assert!(problems.is_empty(), "{}", problems.join("\n"));
-                        }
-                    }
-
-                    #[gpui::test]
                     fn misses_only_its_known_gaps(cx: &mut TestAppContext) {
                         if let Some(report) = staged($id, cx) {
                             let problems = report.unknown_gaps(&known_gaps($id));

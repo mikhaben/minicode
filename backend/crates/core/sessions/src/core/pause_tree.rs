@@ -234,10 +234,11 @@ impl SessionCore {
             }
             changes.push((next, hold, interrupt));
         }
-        let result =
-            serde_json::json!({"sessionId":root,"settled":settled,"stopping":stopping,"held":true});
+        let (root, mut tree) = (root.clone(), below);
+        tree.push(root.clone());
+        let command = format!("pause:{}", uuid::Uuid::new_v4());
         let agents = self.agents.clone().ok_or(SessionError::NoAgentTurn)?;
-        let (changes, result) = SessionStore::write(&self.store, move |tx| {
+        let (changes, result, remote) = SessionStore::write(&self.store, move |tx| {
             let mut committed = Vec::new();
             for (mut next, hold, interrupt) in changes {
                 let id = next.value.session.id.clone();
@@ -261,10 +262,19 @@ impl SessionCore {
                 }
                 committed.push((id, next, hold, interrupt, forgotten));
             }
+            let remote = agents.stop_remote(tx, &tree, &command)?;
+            stopping.extend(remote.iter().map(|(_, child)| child.clone()));
+            let result = serde_json::json!({
+                "sessionId": root,
+                "settled": settled,
+                "stopping": stopping,
+                "held": true,
+            });
             save(tx, &result)?;
-            Ok((committed, result))
+            Ok((committed, result, remote))
         })
         .await?;
+        self.announce_remote_stops(&remote);
         let mut interrupts = Vec::new();
         for (id, next, hold, interrupt, forgotten) in changes {
             self.held_reports.insert(id.clone(), hold);

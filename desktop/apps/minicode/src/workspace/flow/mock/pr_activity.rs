@@ -3,7 +3,7 @@ use minicode_connection::minicode_protocol::inbox::InboxKind;
 
 use super::inbox_activity::{bumped, post_comment, snapshot_item};
 use super::*;
-use crate::source_control::changes::ChangesEvent;
+use minicode_source_control::changes::ChangesEvent;
 
 #[gpui::test]
 fn a_push_from_the_changes_panel_is_not_announced_back_on_its_linked_pr(cx: &mut TestAppContext) {

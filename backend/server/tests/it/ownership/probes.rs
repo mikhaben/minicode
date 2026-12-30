@@ -7,9 +7,11 @@ use minicode_protocol::agent::{AgentsActive, AgentsWatching};
 use minicode_protocol::automations::AutomationsTopic;
 use minicode_protocol::backend::ClientDocumentTopic;
 use minicode_protocol::history::FoldersTopic;
+use minicode_protocol::jobs::{JobsActiveTopic, JobsFollowTopic, JobsLogTopic};
 use minicode_protocol::notifications::NotificationsTopic;
 use minicode_protocol::organization::PinsTopic;
 use minicode_protocol::presentation::PresentationIntents;
+use minicode_protocol::remote_agents::RemoteAgentsActiveTopic;
 use minicode_protocol::session_notes::SessionNotesChangedTopic;
 use minicode_protocol::sessions::{HostSession, SessionTopic, SessionsListTopic};
 use minicode_protocol::terminals::{TerminalTopic, TerminalsTopic};
@@ -31,6 +33,7 @@ const ARTIFACT: &str = "minicode-only-artifact";
 const FOLDER: &str = "minicode-only-folder";
 const DOCUMENT: &str = "minicode-only-document";
 const SESSION_NOTE: &str = "minicode-only-session-note";
+const JOB: &str = "minicode-only-job";
 const DUE_AT: i64 = 4_000_000_000_000;
 
 #[derive(Clone, Debug)]
@@ -51,6 +54,7 @@ struct Ids {
     folder: String,
     document: String,
     session_note: String,
+    job: String,
 }
 
 impl Ids {
@@ -70,6 +74,7 @@ impl Ids {
             &self.folder,
             &self.document,
             &self.session_note,
+            &self.job,
         ]
     }
 
@@ -92,6 +97,7 @@ impl Ids {
             folder: like(&self.folder),
             document: like(&self.document),
             session_note: like(&self.session_note),
+            job: like(&self.job),
         }
     }
 
@@ -249,6 +255,13 @@ fn params(method: &str, ids: &Ids) -> Value {
         "sessions.archive" => json!({ "limit": 25 }),
         "sessions.search" => json!({ "query": "hello", "includeArchived": true, "limit": 80 }),
         "sessions.listLinked" | "reminders.list" => json!({}),
+        "jobs.get" | "jobs.stop" | "jobs.log.read" | "jobs.files.list" => {
+            json!({ "jobId": ids.job })
+        }
+        "jobs.files.get" => json!({ "jobId": ids.job, "path": "probe.txt", "offset": 0 }),
+        "jobs.started" => json!({ "jobId": ids.job, "pid": 1, "startedAt": "t0" }),
+        "jobs.finished" => json!({ "jobId": ids.job, "outcome": { "kind": "exited", "code": 0 } }),
+        "devices.active" | "jobs.list" | "remoteAgents.list" => json!({}),
         other => panic!("{other} needs a row in ownership/probes.rs's params"),
     }
 }
@@ -323,6 +336,12 @@ async fn topic(client: &TestClient, name: &str, ids: &Ids) -> Value {
         }
         "sessions.list" => opened::<SessionsListTopic>(client, project).await,
         "agents.active" => opened::<AgentsActive>(client, json!({})).await,
+        "remoteAgents.active" => opened::<RemoteAgentsActiveTopic>(client, json!({})).await,
+        "jobs.active" => opened::<JobsActiveTopic>(client, json!({})).await,
+        "jobs.follow" => opened::<JobsFollowTopic>(client, json!({ "jobId": ids.job })).await,
+        "jobs.log" => {
+            opened::<JobsLogTopic>(client, json!({ "jobId": ids.job, "offset": 0 })).await
+        }
         "presentation.intents" => opened::<PresentationIntents>(client, json!({})).await,
         other => panic!("{other} needs a row in ownership/probes.rs's topics"),
     }
@@ -482,6 +501,7 @@ async fn minicodes_records(flow: &Flow, minicode: &TestClient) -> (Ids, Ids) {
         folder: FOLDER.to_owned(),
         document: DOCUMENT.to_owned(),
         session_note: SESSION_NOTE.to_owned(),
+        job: JOB.to_owned(),
     };
     let upsert = params("automations.upsert", &ids);
     ok(
@@ -520,6 +540,14 @@ async fn minicodes_records(flow: &Flow, minicode: &TestClient) -> (Ids, Ids) {
         "INSERT INTO agent_session_notes (id, session_id, kind, text, multi_select, state, \
          created_at) VALUES (?1, ?2, 'question', 'Ship it?', 0, 'open', 1)",
         [SESSION_NOTE, settled.as_str()],
+    )
+    .unwrap();
+    db.execute(
+        "INSERT INTO jobs (id, seq, role, app, cwd, title, locks_json, state, owner_pid, \
+         owner_started_at, request_fingerprint, created_at, queued_at, updated_at) \
+         VALUES (?1, 1, 'local', 'minicode', ?2, 'Probe job', '[]', 'queued', 1, 't0', 'fp', \
+         1, 1, 1)",
+        [JOB, ids.cwd.as_str()],
     )
     .unwrap();
     let notification = loop {

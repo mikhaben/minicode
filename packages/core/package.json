@@ -2,7 +2,7 @@
   "name": "@minicode/core",
   "private": true,
   "type": "module",
-  "exports": { ".": "./src/index.ts", "./testing": "./src/settings.testHelpers.ts" },
+  "exports": { ".": "./src/index.ts", "./jobs": "./src/jobs.ts", "./testing": "./src/settings.testHelpers.ts" },
   "scripts": {
     "typecheck": "tsc --noEmit -p .",
     "test": "NODE_OPTIONS=--no-experimental-webstorage vitest run src"

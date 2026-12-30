@@ -1,8 +1,9 @@
 use crate::{
     live::{LiveSession, Synced},
     machine::Machine,
-    settings::remaining::{data::Data, local::Local},
+    settings::remaining::local::Local,
 };
+use minicode_app_core::machine_settings::Data;
 #[cfg(test)]
 #[path = "approvals_tests.rs"]
 mod tests;

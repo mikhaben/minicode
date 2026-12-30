@@ -13,7 +13,7 @@ use minicode_connection::leases::{Lease, Leases};
 use minicode_connection::minicode_client::Step;
 use minicode_connection::minicode_protocol::agent::{
     ActiveSession, AgentsActive, AgentsActiveParams, AgentsWatching, AgentsWatchingParams,
-    WatchedSession,
+    WatchedRemote, WatchedSession,
 };
 use minicode_connection::minicode_protocol::sessions::AgentModeSetting;
 use minicode_connection::minicode_protocol::sessions::{
@@ -146,6 +146,18 @@ fn follow_live(
 }
 
 impl AgentFeeds {
+    pub(super) fn remote_watched(&self) -> Vec<(&str, &WatchedRemote)> {
+        self.watched
+            .iter()
+            .filter_map(|entry| {
+                entry
+                    .remote
+                    .as_ref()
+                    .map(|remote| (entry.session_id.as_str(), remote))
+            })
+            .collect()
+    }
+
     pub fn follow(
         machine: &Machine,
         session_id: &str,

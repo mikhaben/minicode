@@ -35,6 +35,7 @@ impl Workspace {
         self.settings_view = None;
         self.notes.open = false;
         self.close_inbox(cx);
+        self.close_jobs();
         if let Some(surface) = &self.automations {
             if let Some(id) = automation_id {
                 let view = surface.view.downgrade();
@@ -148,7 +149,10 @@ impl Workspace {
     }
 
     pub(super) fn deck_shown(&self) -> bool {
-        !self.notes.open && self.automations.is_none() && self.inbox.is_none()
+        !self.notes.open
+            && self.automations.is_none()
+            && self.inbox.is_none()
+            && self.jobs.is_none()
     }
 }
 

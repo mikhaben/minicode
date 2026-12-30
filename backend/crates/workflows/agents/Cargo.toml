@@ -12,7 +12,12 @@ workspace = true
 doctest = false
 
 [dev-dependencies]
+async-trait.workspace = true
 minicode-forges.workspace = true
+minicode-harness.workspace = true
+minicode-integrations.workspace = true
+minicode-testkit.workspace = true
+tempfile.workspace = true
 
 [dependencies]
 futures.workspace = true

@@ -114,7 +114,7 @@ fn leaves_inbox_for_the_sessions_tab_filtered_to_a_picked_project_from_the_expan
     let file = format!("{saved_cwd}/src/main.ts");
     flow.workspace.update_in(flow.cx, |workspace, window, cx| {
         workspace.tree_event(
-            &crate::files::tree::TreeEvent::Open {
+            &minicode_files::tree::TreeEvent::Open {
                 path: file.clone(),
                 pin: false,
             },

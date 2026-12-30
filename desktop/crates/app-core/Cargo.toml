@@ -1,0 +1,48 @@
+[package]
+name = "minicode-app-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+testing = [
+    "gpui/test-support",
+    "minicode-ui/testing",
+    "minicode-launch/testing",
+    "minicode-connection/testing",
+    "dep:minicode-launch",
+    "dep:tempfile",
+    "dep:tokio",
+    "dep:tokio-tungstenite",
+]
+
+[dependencies]
+gpui.workspace = true
+jiff.workspace = true
+minicode-app-client.workspace = true
+minicode-connection.workspace = true
+minicode-platform.workspace = true
+minicode-release.workspace = true
+minicode-theme.workspace = true
+minicode-ui.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+
+minicode-launch = { workspace = true, optional = true }
+tempfile = { workspace = true, optional = true }
+tokio = { workspace = true, optional = true }
+tokio-tungstenite = { workspace = true, optional = true }
+
+[dev-dependencies]
+minicode-app-core = { path = ".", features = ["testing"] }
+gpui = { workspace = true, features = ["test-support"] }
+gpui_platform.workspace = true
+tempfile.workspace = true
+
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+gpui_apple.workspace = true

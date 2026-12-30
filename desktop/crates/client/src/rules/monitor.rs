@@ -73,6 +73,7 @@ pub(crate) fn work_label(kind: &str, count: u32) -> String {
         "accountRefresh" => ("account refresh", "account refreshes"),
         "automationLaunch" => ("automation launch", "automation launches"),
         "report" => ("agent report", "agent reports"),
+        "jobs" => ("job", "jobs"),
         other => return other.to_owned(),
     };
     if count == 1 { one } else { many }.to_owned()

@@ -435,6 +435,11 @@ impl AgentStore<'_> {
         id: &str,
         include_held_outcomes: bool,
     ) -> Result<ChildrenStatus, rusqlite::Error> {
+        if let Some(remote) = self.remote
+            && remote.has_working_child(self.conn, id)?
+        {
+            return Ok(ChildrenStatus::Running);
+        }
         let mut descendants = self.descendants(id)?;
         let mut live = Vec::with_capacity(descendants.len());
         for descendant in descendants.drain(..) {

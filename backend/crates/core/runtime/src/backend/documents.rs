@@ -420,6 +420,43 @@ mod tests {
 
         let kept = Documents::get(&store, AppId::MINICODE, key).await.unwrap();
         assert_eq!((kept.value, kept.updated_at), (json!({}), Some(1)));
+
+        let other_key = "remote.machines".to_owned();
+        documents
+            .set(
+                &store,
+                AppId::MINICODE,
+                5,
+                other_key.clone(),
+                json!({"a": 1}),
+                false,
+            )
+            .await
+            .unwrap();
+        let other_large = json!({"text": "x".repeat(2_000_000)});
+        let refused = documents
+            .set(
+                &store,
+                AppId::MINICODE,
+                6,
+                other_key.clone(),
+                other_large,
+                false,
+            )
+            .await
+            .unwrap_err();
+        assert_eq!(refused.code, ErrorCode::LimitExceeded);
+        assert_eq!(
+            refused.limit.map(|limit| (limit.max, limit.actual)),
+            Some((2_000_000, 2_000_011))
+        );
+        let kept_other = Documents::get(&store, AppId::MINICODE, other_key)
+            .await
+            .unwrap();
+        assert_eq!(
+            (kept_other.value, kept_other.updated_at),
+            (json!({"a": 1}), Some(5))
+        );
     }
 
     #[tokio::test]

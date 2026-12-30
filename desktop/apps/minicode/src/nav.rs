@@ -383,6 +383,7 @@ pub struct NavState<'a> {
     pub new_open: bool,
     pub notes_open: bool,
     pub automations_open: bool,
+    pub jobs_open: bool,
     pub selected: NavigatorBucket,
     pub counts: &'a NavigatorCounts,
     pub new_anchor: &'a AnchorSlot,
@@ -398,6 +399,7 @@ pub struct RailActions<'a> {
     pub new_open: bool,
     pub notes_open: bool,
     pub automations_open: bool,
+    pub jobs_open: bool,
     pub new_anchor: &'a AnchorSlot,
     pub inbox_open: bool,
     pub inbox_unseen: bool,
@@ -424,6 +426,7 @@ pub fn nav_rail(
         new_open,
         notes_open,
         automations_open,
+        jobs_open,
         selected,
         counts,
         new_anchor,
@@ -476,6 +479,7 @@ pub fn nav_rail(
                 new_open,
                 notes_open,
                 automations_open,
+                jobs_open,
                 new_anchor,
                 inbox_open,
                 inbox_unseen,
@@ -496,7 +500,7 @@ pub fn nav_rail(
         buckets.push(bucket_row(
             bucket,
             title,
-            bucket == selected && !inbox_open && !notes_open && !automations_open,
+            bucket == selected && !inbox_open && !notes_open && !automations_open && !jobs_open,
             bucket_count(bucket, counts),
             theme,
             window,
@@ -598,6 +602,7 @@ pub fn rail_actions(
         new_open,
         notes_open,
         automations_open,
+        jobs_open,
         new_anchor,
         inbox_open,
         inbox_unseen,
@@ -625,7 +630,7 @@ pub fn rail_actions(
         HugeIcon,
         Option<&'static str>,
         OpenScreen,
-    ); 4] = [
+    ); 5] = [
         (
             "rail-search",
             "Search",
@@ -654,6 +659,13 @@ pub fn rail_actions(
             None,
             |workspace, window, cx| workspace.open_automations(None, window, cx),
         ),
+        (
+            "rail-jobs",
+            "Jobs",
+            HugeIcon::Terminal,
+            None,
+            |workspace, window, cx| workspace.open_jobs(window, cx),
+        ),
     ];
     for (id, label, icon, shortcut, open_screen) in screen_actions {
         if id == "rail-notes"
@@ -671,7 +683,8 @@ pub fn rail_actions(
                 shortcut: shortcut.and_then(|command| bound_chord(command, cx)),
                 active: (id == "rail-inbox" && inbox_open)
                     || (id == "rail-notes" && notes_open)
-                    || (id == "rail-automations" && automations_open),
+                    || (id == "rail-automations" && automations_open)
+                    || (id == "rail-jobs" && jobs_open),
                 destination: id != "rail-search",
             },
             open_screen,

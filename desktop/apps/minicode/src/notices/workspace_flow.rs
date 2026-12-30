@@ -6,8 +6,8 @@ use minicode_ui::locator::{Find, Target};
 
 #[gpui::test]
 fn tab_opens_a_reminders_title_and_clears_only_its_due_version(cx: &mut TestAppContext) {
-    use crate::inbox::control_tests::tab_activate;
     use crate::settings::flow_tests::until;
+    use minicode_app_core::testing::keyboard::tab_activate;
     let (workspace, cx, fixture) = crate::workspace::linked_panels::tests::shell(cx);
     cx.simulate_resize(gpui::size(gpui::px(1440.), gpui::px(900.)));
     cx.simulate_a11y_activation();
@@ -525,8 +525,9 @@ fn an_async_ask_in_a_background_session_shows_its_toast_and_opens_the_session(
         SessionAttention, SessionAttentionKind, SessionsListEvent,
     };
     let fixture = crate::settings::flow_tests::Fixture::new(cx);
-    let data =
-        cx.update(|cx| crate::settings::remaining::data::Data::shared(fixture.machine.clone(), cx));
+    let data = cx.update(|cx| {
+        minicode_app_core::machine_settings::Data::shared(fixture.machine.clone(), cx)
+    });
     cx.update(minicode_ui::locator::start_locating);
     let root = tempfile::tempdir().expect("isolated async ask workspace");
     let (workspace, cx) = cx.add_window_view(|_, cx| {

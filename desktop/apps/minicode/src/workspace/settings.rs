@@ -157,6 +157,7 @@ impl Workspace {
             window,
             move |workspace, _, _: &Dismiss, window, cx| {
                 workspace.settings_view = None;
+                workspace.sync_jobs_preview_visibility(cx);
                 if let Some(focus) = &return_focus {
                     window.focus(focus, cx);
                 } else if let Some(view) = &workspace.open {
@@ -168,6 +169,7 @@ impl Workspace {
         .detach();
         window.focus(&view.focus_handle(cx), cx);
         self.settings_view = Some(view);
+        self.sync_jobs_preview_visibility(cx);
         cx.notify();
         if let Some(problem) = runtime.problem {
             self.problems.push(problem);

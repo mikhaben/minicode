@@ -16,7 +16,7 @@ use minicode_platform::store::Store;
 use minicode_protocol::backend::NoParams;
 use minicode_protocol::providers::{
     ProviderBinary, ProviderParams, ProvidersInspect, ProvidersInspectParams, ProvidersUpdateCheck,
-    ProvidersUpdateCheckParams, ProvidersUpdateLatest, ProvidersUpdateRun,
+    ProvidersUpdateCheckParams, ProvidersUpdateRun,
 };
 use minicode_protocol::sessions::{
     ModelsChangedTopic, ModelsList, ModelsListParams, SessionsApprove,
@@ -318,45 +318,6 @@ async fn an_update_never_runs_a_cli_found_on_path() {
         (ErrorCode::Unavailable, Some("harness_lookup_disabled"))
     );
     assert!(!ran.exists(), "a CLI on PATH ran");
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn unknown_providers_are_refused_and_releases_wait_for_the_registry() {
-    let daemon = Daemon::start(DaemonOptions::default());
-    let client = daemon.connect().await;
-    let inspect = RawRequest {
-        method: ProvidersInspect::NAME.to_owned(),
-        params: json!({ "provider": "node" }),
-        command_id: None,
-        env: None,
-    };
-    let latest = RawRequest {
-        method: ProvidersUpdateLatest::NAME.to_owned(),
-        params: json!({ "provider": "node" }),
-        command_id: None,
-        env: None,
-    };
-    for refused in [
-        server_error(client.request(inspect).await),
-        server_error(client.request(latest).await),
-        server_error(client.request(update("node", "update-1")).await),
-    ] {
-        assert_eq!(
-            (refused.code, refused.reason.as_deref()),
-            (ErrorCode::BadRequest, Some("unknown_harness"))
-        );
-    }
-    let unavailable = server_error(
-        client
-            .call::<ProvidersUpdateLatest>(ProviderParams {
-                provider: HarnessId::new("claude"),
-            })
-            .await,
-    );
-    assert_eq!(
-        (unavailable.code, unavailable.reason.as_deref()),
-        (ErrorCode::Unavailable, Some("registry_unavailable"))
-    );
 }
 
 #[tokio::test(flavor = "multi_thread")]

@@ -26,7 +26,7 @@ use minicode_ui::{
 use crate::composer_files::{self, FileAction, PLUS_VIEWPORT_MARGIN, PLUS_WIDTH};
 use crate::composer_menus::token_highlights;
 use crate::drafts::Draft;
-use crate::files::row_drag::DraggedFile;
+use minicode_files::row_drag::DraggedFile;
 #[path = "inbox/composer_card.rs"]
 mod inbox_card;
 #[path = "notes/composer.rs"]
@@ -178,7 +178,7 @@ pub struct Composer {
     badges: minicode_app_client::rules::SessionBadges,
     plugin_buttons: plugin_buttons::ButtonRow,
     draft_workspace: Option<draft_workspace::DraftWorkspace>,
-    draft_select: Option<crate::source_control::workspace_picker::SelectWorktree>,
+    draft_select: Option<minicode_source_control::workspace_picker::SelectWorktree>,
     worktree_check: Option<crate::quick_composer::workspace::WorktreeCheck>,
     workspace_preparation: crate::quick_composer::workspace::WorkspacePreparation,
     model_bar: Option<model::ModelBar>,

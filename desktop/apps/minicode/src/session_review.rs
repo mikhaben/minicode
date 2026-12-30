@@ -17,7 +17,7 @@ use minicode_ui::tooltip::tooltip;
 
 use crate::machine::Machine;
 use crate::session_view::{SessionEvent, SessionView};
-use crate::source_control::diff_view::grouped;
+use minicode_source_control::diff_view::grouped;
 use minicode_ui::font::mono_family;
 use minicode_ui::type_scale::{PX_11, PX_12, TextStep, TypeScaled};
 
@@ -279,7 +279,7 @@ impl SessionReview {
                     Ok(status) => review.status = Some(status),
                     Err(error) => review.error = Some(error.to_string()),
                 }
-                crate::source_control::resource::refresh(&review.machine, &review.cwd, false, cx);
+                minicode_app_core::resource::refresh(&review.machine, &review.cwd, false, cx);
                 cx.notify();
             });
         })

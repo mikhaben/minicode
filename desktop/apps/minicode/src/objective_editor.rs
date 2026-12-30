@@ -12,7 +12,7 @@ use minicode_ui::modal::{Modal, ModalFocus, Motion, Phase};
 use minicode_ui::step_dialog::{DialogLook, StepDialog};
 use minicode_ui::theme::theme;
 
-use crate::source_control::changes::spinner;
+use minicode_source_control::changes::spinner;
 use minicode_ui::type_scale::{PX_11, PX_13, TypeScaled};
 use minicode_ui::{InputLook, TextInput};
 

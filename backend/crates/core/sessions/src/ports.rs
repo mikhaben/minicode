@@ -379,6 +379,13 @@ pub trait AgentLedger: Send + Sync {
         archived: bool,
     ) -> Result<(), rusqlite::Error>;
 
+    fn stop_remote(
+        &self,
+        tx: &Transaction<'_>,
+        parents: &[String],
+        command: &str,
+    ) -> Result<Vec<(String, String)>, rusqlite::Error>;
+
     fn subtree_settled(&self, conn: &Connection, id: &str) -> Result<bool, rusqlite::Error>;
 
     fn reported_latest(&self, conn: &Connection, id: &str) -> Result<bool, rusqlite::Error>;
@@ -509,4 +516,8 @@ pub trait AutoArchiveKeep: Send + Sync {
         app: AppId,
         session_ids: &[String],
     ) -> Result<bool, SessionError>;
+}
+
+pub trait ActiveSessionWork: Send + Sync {
+    fn has_active_work<'a>(&'a self, session_id: &'a str) -> BoxFuture<'a, bool>;
 }

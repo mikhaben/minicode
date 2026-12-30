@@ -106,6 +106,9 @@ fn google_sign_in_starts_loopback_locally_and_back_returns_to_add(cx: &mut TestA
     let sent = &machine.calls("accounts.signin.start")[0]["params"];
     assert_eq!(sent["provider"], "antigravity");
     assert_eq!(sent["flow"], "loopback");
+    until(cx, "the started sign-in opens", |cx| {
+        matches!(accounts.read(cx).dialog(), Some(Dialog::SignIn(_)))
+    });
     accounts.update(cx, |accounts, cx| {
         accounts.session.update(cx, |session, cx| {
             session.open(

@@ -40,6 +40,7 @@ pub mod internals {
     }
 
     pub mod compose {
+        pub use crate::daemon::adapters::decode_saved_machines;
         pub use crate::daemon::adapters::rotation::SessionRotation;
         pub use crate::daemon::compose::{composed_module_ids, module_ids};
     }
@@ -63,6 +64,10 @@ pub mod internals {
 
     pub mod listen {
         pub use crate::transport::listen::{HTTP_DRAIN, PeerChecked, serve_tcp};
+    }
+
+    pub mod pair {
+        pub use crate::daemon::pair::{TailscaleServePlan, tailscale_dns, tailscale_serve_plan};
     }
 
     pub mod logging {

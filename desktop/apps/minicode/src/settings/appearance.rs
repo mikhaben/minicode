@@ -21,7 +21,7 @@ use minicode_ui::a11y::Named;
 use minicode_ui::popover::{Align, Anchor, AnchorSlot, PopoverOptions};
 use minicode_ui::type_scale::{PX_12, TypeScaled};
 
-pub const STORAGE_KEY: &str = "minicode.appearance";
+pub use crate::device::APPEARANCE_STORAGE_KEY as STORAGE_KEY;
 pub const TASKS_PLACEMENT: &str = "Tasks and sticky notes";
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

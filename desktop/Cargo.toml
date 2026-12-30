@@ -90,9 +90,12 @@ minicode-protocol = { path = "../backend/crates/core/protocol" }
 minicode-client = { path = "../backend/crates/core/client" }
 minicode-display = { path = "../backend/crates/core/display" }
 minicode-app-client = { path = "crates/client" }
+minicode-app-core = { path = "crates/app-core" }
 minicode-connection = { path = "crates/connection" }
 minicode-desktop-service = { path = "crates/desktop-service" }
 minicode-editor = { path = "crates/editor" }
+minicode-files = { path = "crates/files" }
+minicode-inbox = { path = "crates/inbox" }
 minicode-launch = { path = "crates/launch" }
 minicode-markdown = { path = "crates/markdown" }
 minicode-syntax = { path = "crates/syntax" }
@@ -103,6 +106,7 @@ minicode-desktop-notifications = { path = "crates/desktop-notifications" }
 minicode-peer-store = { path = "crates/desktop-peers" }
 minicode-platform = { path = "crates/platform" }
 minicode-release = { path = "crates/release" }
+minicode-source-control = { path = "crates/source-control" }
 minicode-theme = { path = "crates/theme" }
 minicode-ui = { path = "crates/ui" }
 

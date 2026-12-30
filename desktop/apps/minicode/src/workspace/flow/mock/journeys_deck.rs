@@ -326,7 +326,7 @@ fn saves_a_layout_change_made_while_a_turn_streams(cx: &mut TestAppContext) {
     let file = format!("{cwd}/src/main.ts");
     flow.workspace.update_in(flow.cx, |workspace, window, cx| {
         workspace.tree_event(
-            &crate::files::tree::TreeEvent::Open {
+            &minicode_files::tree::TreeEvent::Open {
                 path: file.clone(),
                 pin: false,
             },

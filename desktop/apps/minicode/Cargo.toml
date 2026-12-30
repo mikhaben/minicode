@@ -14,16 +14,20 @@ gpui.workspace = true
 image.workspace = true
 jiff.workspace = true
 minicode-app-client.workspace = true
+minicode-app-core.workspace = true
 minicode-display.workspace = true
 minicode-kernel.workspace = true
 minicode-release.workspace = true
 minicode-connection.workspace = true
 minicode-editor.workspace = true
+minicode-files.workspace = true
+minicode-inbox.workspace = true
 minicode-launch.workspace = true
 minicode-markdown.workspace = true
 minicode-desktop-notifications.workspace = true
 minicode-notifications = { workspace = true, features = ["desktop"] }
 minicode-platform.workspace = true
+minicode-source-control.workspace = true
 minicode-syntax.workspace = true
 minicode-terminal.workspace = true
 minicode-theme.workspace = true
@@ -31,12 +35,17 @@ minicode-ui.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tokio.workspace = true
+tracing.workspace = true
 uuid.workspace = true
 
 [target.'cfg(target_os = "macos")'.dependencies]
 wry.workspace = true
 
 [dev-dependencies]
+minicode-app-core = { workspace = true, features = ["testing"] }
+minicode-files = { workspace = true, features = ["testing"] }
+minicode-inbox = { workspace = true, features = ["testing"] }
+minicode-source-control = { workspace = true, features = ["testing"] }
 minicode-ui = { workspace = true, features = ["testing"] }
 minicode-launch = { workspace = true, features = ["testing"] }
 minicode-connection = { workspace = true, features = ["testing"] }

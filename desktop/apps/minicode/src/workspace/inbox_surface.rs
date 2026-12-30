@@ -27,6 +27,7 @@ impl Workspace {
         self.settings_view = None;
         self.notes.open = false;
         self.leave_automations();
+        self.close_jobs();
         if let Some(inbox) = self.inbox() {
             window.focus(&inbox.focus_handle(cx), cx);
             cx.notify();

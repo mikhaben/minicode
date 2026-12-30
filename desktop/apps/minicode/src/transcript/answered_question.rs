@@ -57,7 +57,8 @@ pub struct AnsweredQuestion {
 pub fn sticky_note_delivery_id(message: &AgentMessage) -> Option<&str> {
     (message.kind == AgentMessageKind::Notice
         && message.from == message.to
-        && message.automation.is_none())
+        && message.automation.is_none()
+        && message.job.is_none())
     .then(|| {
         message
             .delivery_id

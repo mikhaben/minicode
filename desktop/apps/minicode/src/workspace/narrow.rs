@@ -436,6 +436,7 @@ pub(super) mod tests {
     ) -> (Entity<Workspace>, &mut VisualTestContext, tempfile::TempDir) {
         let data = tempfile::tempdir().expect("a temporary data root");
         let settings = DeviceSettings::load(data.path());
+        cx.update(crate::app::install_app_hooks);
         let (workspace, cx) =
             cx.add_window_view(|_, cx| Workspace::new(None, settings, None, None, false, cx));
         let summary = |id: &str, updated_at: i64| {

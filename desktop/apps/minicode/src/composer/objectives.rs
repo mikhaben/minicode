@@ -17,7 +17,7 @@ use crate::drafts::DraftStart;
 use crate::objective_editor::{
     Known, KnownObjective, ObjectiveEditor, ObjectiveEditorEvent, objectives_limit_error,
 };
-use crate::source_control::problem;
+use minicode_app_core::problem::problem;
 use minicode_display::objectives::normalize_objective;
 use minicode_ui::type_scale::{PX_11, TextStep, TypeScaled};
 

@@ -1,8 +1,8 @@
 use super::*;
-use crate::inbox::control_tests::tab_activate;
 use crate::settings::flow_tests::{Fixture, until};
 use gpui::{Focusable, TestAppContext, VisualTestContext, px, size};
 use minicode_app_client::rules::inbox_start::linked_work_item;
+use minicode_app_core::testing::keyboard::tab_activate;
 use minicode_connection::minicode_protocol::inbox::InboxKind;
 
 pub(crate) fn shell(

@@ -66,6 +66,7 @@ fn start_in<'a>(
     settings
         .set(device::UNDO_SEND, "false")
         .expect("the flow sends without the undo window");
+    cx.update(crate::app::install_app_hooks);
     let (workspace, cx) = cx.add_window_view(|_, cx| {
         let machines = cx.new(|_| Machines::new(handle, options));
         let machine = Machine::local(machines, source, cx);

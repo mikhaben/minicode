@@ -635,7 +635,7 @@ mod tests {
     fn the_loading_spinner_turns_under_reduced_motion(cx: &mut TestAppContext) {
         assert!(
             turns_under_reduced_motion(
-                |theme| crate::source_control::changes::spinner(
+                |theme| minicode_source_control::changes::spinner(
                     "loading",
                     14.,
                     theme.text_tertiary

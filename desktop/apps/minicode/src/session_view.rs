@@ -182,6 +182,7 @@ pub enum SessionEvent {
     OpenWorktreeSettings,
     TookBack(String, String),
     OpenAutomation(String),
+    OpenJobs,
     Automation(crate::automations::AutomationAction),
     ToggleOverview,
     TurnHistory {
@@ -330,6 +331,7 @@ pub struct SessionView {
     artifacts: Vec<ArtifactSummary>,
     artifacts_latest: u64,
     agent_feeds: agents::AgentFeeds,
+    session_jobs: jobs_line::SessionJobs,
     _artifacts: Task<()>,
     automations: automations::Feed,
     file_menu: Option<(CodePath, gpui::Point<gpui::Pixels>, Option<FocusHandle>)>,
@@ -408,7 +410,6 @@ impl SessionView {
         let notes = Self::follow_notes(key.session_id.clone(), &machine, cx);
         let artifacts = on_each_revision(&machine, cx, Self::list_artifacts);
         let described = Self::read_home(&machine, cx);
-        let agent_feeds = agents::AgentFeeds::follow(&machine, &key.session_id, cx);
         let find_field = cx.new(|cx| {
             let mut field = Field::new(FieldKind::SingleLine, cx);
             field.set_placeholder(FIND_PLACEHOLDER, cx);
@@ -448,7 +449,6 @@ impl SessionView {
                 view.scrolled(cx);
             });
         });
-        let empty_project = projects::EmptyProject::new(&machine, cx);
         let signal = crate::source_control::resource::refresh_signal(cx);
         let checkpoint_refresh = cx.subscribe(&signal, |view: &mut Self, _, event, cx| {
             if view.live.value().is_some_and(|host| {
@@ -460,6 +460,9 @@ impl SessionView {
         let entity_id = cx.entity_id();
         crate::overview::changes::retain(row_id.clone(), entity_id, cx);
         Self {
+            agent_feeds: agents::AgentFeeds::follow(&machine, &key.session_id, cx),
+            session_jobs: jobs_line::SessionJobs::follow(&machine, &key.session_id, cx),
+            empty_project: projects::EmptyProject::new(&machine, cx),
             key,
             row_id,
             machine,
@@ -528,11 +531,9 @@ impl SessionView {
             overview_open: false,
             artifacts: Vec::new(),
             artifacts_latest: 0,
-            agent_feeds,
             _artifacts: artifacts,
             automations,
             file_menu: None,
-            empty_project,
             _checkpoint_refresh: checkpoint_refresh,
             checkpoint_read: None,
         }
@@ -871,6 +872,7 @@ impl Render for SessionView {
             .pb(px(COMPOSER_INSET))
             .child(self.dock_slot.probe())
             .children(floating)
+            .children(self.render_jobs_line(&theme, cx))
             .children(self.automation_cards(&theme, cx))
             .children(questions)
             .children(limit)
@@ -986,15 +988,13 @@ impl Render for SessionView {
 mod agent_requests;
 mod agents;
 mod file_menu;
+mod jobs_line;
 pub use agents::{AgentListing, LiveFacts};
-#[cfg(test)]
-mod tests;
-
-#[cfg(all(test, target_os = "macos"))]
-mod heading_capture;
-
-#[cfg(all(test, target_os = "macos"))]
-pub(crate) mod scroll_perf_tests;
-
 #[cfg(all(test, target_os = "macos"))]
 pub(crate) mod feed_perf_tests;
+#[cfg(all(test, target_os = "macos"))]
+mod heading_capture;
+#[cfg(all(test, target_os = "macos"))]
+pub(crate) mod scroll_perf_tests;
+#[cfg(test)]
+mod tests;

@@ -19,11 +19,7 @@ use crate::support::daemon::{Daemon, DaemonOptions};
 use crate::support::{reason, refusal};
 
 mod branches;
-mod changes;
 mod daemon;
-mod history;
-mod remotes;
-mod staging;
 
 const CAP: usize = 1000;
 

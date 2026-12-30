@@ -113,6 +113,7 @@ pub(crate) enum Route {
     Watch,
     Deleted,
     Native,
+    Remote,
 }
 
 impl Route {
@@ -123,6 +124,7 @@ impl Route {
             Route::Team => "team",
             Route::Deleted => "deleted",
             Route::Native => "native",
+            Route::Remote => "remote",
         }
     }
 
@@ -132,6 +134,7 @@ impl Route {
             "linked" => Route::Linked,
             "team" => Route::Team,
             "native" => Route::Native,
+            "remote" => Route::Remote,
             _ => Route::Watch,
         }
     }
@@ -206,11 +209,19 @@ fn decode_failed(what: String, error: serde_json::Error) -> rusqlite::Error {
 
 pub(crate) struct AgentStore<'t> {
     conn: &'t Connection,
+    remote: Option<&'t dyn crate::RemoteChildrenDb>,
 }
 
 impl<'t> AgentStore<'t> {
     pub(crate) fn new(conn: &'t Connection) -> AgentStore<'t> {
-        AgentStore { conn }
+        AgentStore { conn, remote: None }
+    }
+
+    pub(crate) fn with_remote(
+        conn: &'t Connection,
+        remote: Option<&'t dyn crate::RemoteChildrenDb>,
+    ) -> AgentStore<'t> {
+        AgentStore { conn, remote }
     }
 
     pub(crate) fn creation(&self, id: &str) -> Result<Option<AgentCreation>, rusqlite::Error> {
@@ -363,6 +374,7 @@ impl<'t> AgentStore<'t> {
                 session_id,
                 row: None,
                 tombstone: None,
+                remote: None,
             })
             .collect();
         let mut others: Vec<String> = watched
@@ -376,6 +388,7 @@ impl<'t> AgentStore<'t> {
             reports: true,
             row: None,
             tombstone: None,
+            remote: None,
         }));
         let mut stmt = self.conn.prepare_cached(
             "SELECT id FROM sessions WHERE archived = 1 AND id IN \
@@ -423,6 +436,7 @@ impl<'t> AgentStore<'t> {
                 session_id,
                 reports: false,
                 row: None,
+                remote: None,
                 tombstone: Some(WatchedTombstone {
                     title,
                     created_at: Some(created_at),
@@ -433,6 +447,9 @@ impl<'t> AgentStore<'t> {
                     affected,
                 }),
             });
+        }
+        if let Some(remote) = self.remote {
+            sessions.extend(remote.watching_for(self.conn, id)?);
         }
         Ok(sessions)
     }
@@ -634,7 +651,9 @@ impl<'t> AgentStore<'t> {
         starter: Option<&Actor>,
     ) -> Result<bool, rusqlite::Error> {
         let mut messages = batch.messages.clone();
-        let snapshot = messages.last_mut().filter(|m| m.automation.is_none());
+        let snapshot = messages
+            .last_mut()
+            .filter(|m| m.automation.is_none() && m.job.is_none());
         if let Some(outcome) = snapshot {
             outcome.interim = true;
             outcome.body = interim_body(
@@ -752,7 +771,22 @@ impl<'t> AgentStore<'t> {
                     "SELECT 1 FROM agent_subject_history WHERE watcher_id = ?1 AND subject_id = ?2",
                 )?
                 .exists(params![batch.watcher_id, batch.target_id])?),
+            Route::Remote => {
+                if !matches!(
+                    self.mode(&batch.watcher_id)?,
+                    Some(AgentMode::Operator | AgentMode::Orchestrate)
+                ) {
+                    return Ok(false);
+                }
+                self.remote_link(&batch.watcher_id, &batch.target_id)
+            }
         }
+    }
+
+    fn remote_link(&self, watcher: &str, target: &str) -> Result<bool, rusqlite::Error> {
+        self.remote.map_or(Ok(true), |remote| {
+            remote.has_link(self.conn, watcher, target)
+        })
     }
 
     pub(super) fn descendants(&self, id: &str) -> Result<Vec<String>, rusqlite::Error> {

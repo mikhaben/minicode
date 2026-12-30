@@ -3,11 +3,9 @@ use gpui::{
     MouseDownEvent, ParentElement, Pixels, Point, Stateful, StatefulInteractiveElement, Styled,
     Subscription, Window, div, prelude::FluentBuilder, px,
 };
-use minicode_app_client::rules::inbox::SeenEntry;
 use minicode_app_client::rules::linked_activity::SelfActivity;
 use minicode_app_client::rules::notification_prefs::{MuteChange, allows_indicator};
 use minicode_app_client::rules::notification_projects::{inbox_category, inbox_item_project};
-use minicode_app_client::rules::workspace_tabs::same_project_path;
 use minicode_connection::minicode_protocol::automations::AutomationIssueKind;
 use minicode_connection::minicode_protocol::inbox::InboxItem;
 use minicode_theme::Theme;
@@ -18,9 +16,9 @@ use minicode_ui::theme::theme;
 
 use super::Workspace;
 use super::project_rail::rail_projects;
-use crate::inbox::state::InboxState;
 use crate::notifications::mute::{CUSTOM_WIDTH, FormEvent, MuteDateForm, MutePick, mute_entries};
 use crate::notifications::prefs::{self, now};
+use minicode_inbox::state::InboxState;
 use minicode_ui::type_scale::{PX_12, TypeScaled};
 
 pub const MARK_ALL_READ: &str = "Mark all as read";
@@ -100,23 +98,6 @@ pub fn inbox_row(
             workspace.open_inbox_menu(event.position, cx);
         }),
     )
-}
-
-impl InboxState {
-    pub fn unseen(&self, projects: &[String]) -> Vec<SeenEntry> {
-        self.snapshot()
-            .items
-            .iter()
-            .filter(|entry| entry.unseen)
-            .filter(|entry| {
-                entry.item.project_path.is_empty()
-                    || projects
-                        .iter()
-                        .any(|path| same_project_path(path, &entry.item.project_path))
-            })
-            .map(|entry| SeenEntry::of(&entry.item))
-            .collect()
-    }
 }
 
 pub fn indicated(item: &InboxItem, cx: &gpui::App) -> bool {

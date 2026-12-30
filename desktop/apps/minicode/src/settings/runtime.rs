@@ -24,9 +24,10 @@ pub struct SettingsRuntime {
 
 impl Global for SettingsRuntime {}
 
-pub const PREFERENCES_DIR: &str = "preferences";
+pub use crate::device::PREFERENCES_DIR;
 
 pub fn init(data_root: &Path, cx: &mut App) {
+    crate::app::install_app_hooks(cx);
     if cx.has_global::<SettingsRuntime>() {
         return;
     }
@@ -54,10 +55,12 @@ pub fn init(data_root: &Path, cx: &mut App) {
     let store = Rc::new(RefCell::new(settings));
     crate::project_appearance::init(store.clone(), data_root, cx);
     cx.set_global(super::remaining::local::Local::load(&store));
+    let cache = data_root.join("cache");
+    cx.set_global(minicode_app_core::video::VideoCacheDir(cache.clone()));
     cx.set_global(SettingsRuntime {
         store,
         backgrounds: data_root.join("backgrounds"),
-        cache: data_root.join("cache"),
+        cache,
         shortcuts,
         problem,
         prompts,

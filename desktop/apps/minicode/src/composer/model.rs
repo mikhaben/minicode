@@ -28,7 +28,7 @@ use minicode_theme::Theme;
 use super::{Composer, ComposerEvent};
 use crate::access_picker::{AccessPicked, AccessPicker, PlainLabels};
 use crate::model_picker::{ModelPicker, ModelPickerEvent, resolve_model};
-use crate::source_control::problem;
+use minicode_app_core::problem::problem;
 use minicode_ui::type_scale::{PX_12, TextStep, TypeScaled};
 
 pub const LOADING_MODELS: &str = "Loading models…";

@@ -234,7 +234,13 @@ async fn install_refuses_a_database_the_build_cannot_open_before_touching_anythi
     let before = fixture.calls().len();
     let output = fixture.install(&b, &[]);
     assert_exit(&output, 78);
-    assert_eq!(wire_error(&output)["reason"], "update_refused");
+    let error = wire_error(&output);
+    assert_eq!(error["reason"], "update_refused");
+    let last = super::read_json(&fixture.daemon().data("server/last-install.json"));
+    assert_eq!(last["buildId"], b.id.as_str(), "{last}");
+    assert_eq!(last["outcome"], "failed", "{last}");
+    assert_eq!(last["reason"], "update_refused", "{last}");
+    assert_eq!(last["message"], error["message"], "{last}");
     let refused = message(&output);
     assert!(
         refused.starts_with("schema_drift: this build cannot open "),
@@ -256,7 +262,13 @@ async fn install_refuses_a_database_the_build_cannot_open_before_touching_anythi
     let before = fixture.calls().len();
     let output = fixture.install(&b, &[]);
     assert_exit(&output, 78);
-    assert_eq!(wire_error(&output)["reason"], "update_refused");
+    let error = wire_error(&output);
+    assert_eq!(error["reason"], "update_refused");
+    let last = super::read_json(&fixture.daemon().data("server/last-install.json"));
+    assert_eq!(last["buildId"], b.id.as_str(), "{last}");
+    assert_eq!(last["outcome"], "failed", "{last}");
+    assert_eq!(last["reason"], "update_refused", "{last}");
+    assert_eq!(last["message"], error["message"], "{last}");
     let refused = message(&output);
     assert!(
         refused.starts_with("schema_drift: ")
@@ -335,21 +347,6 @@ fn target_name() -> &'static str {
 fn current_build(fixture: &ServiceFixture) -> String {
     let version = super::read_json(&fixture.daemon().data("current/version.json"));
     version["buildId"].as_str().unwrap().to_owned()
-}
-
-#[tokio::test]
-async fn every_build_runs_from_one_path() {
-    let fixture = ServiceFixture::new();
-    let a = fixture.payload("a");
-    let b = fixture.payload("b");
-    assert_exit(&fixture.install(&a, &[]), 0);
-    assert_eq!(current_build(&fixture), a.id);
-    let launcher = std::fs::read_to_string(fixture.daemon().data("bin/minicode-host")).unwrap();
-    assert!(launcher.contains("exec \"$BASE/current/"), "{launcher}");
-
-    assert_exit(&fixture.install(&b, &[]), 0);
-    assert_eq!(current_build(&fixture), b.id);
-    assert_eq!(fixture.answering().await, b.id);
 }
 
 fn service_program(fixture: &ServiceFixture) -> PathBuf {
@@ -565,12 +562,25 @@ async fn a_build_that_does_not_serve_is_rolled_back_to_the_last_good_one() {
     let a = fixture.payload("a");
     let b = fixture.payload("b");
     assert_exit(&fixture.install(&a, &[]), 0);
+    let launcher = std::fs::read_to_string(fixture.daemon().data("bin/minicode-host")).unwrap();
+    assert!(launcher.contains("exec \"$BASE/current/"), "{launcher}");
     let good = fixture.runtime_good().unwrap();
     assert_eq!(ServiceFixture::build_of(&good), a.id);
 
     let output = fixture.install(&b, &[("MINICODE_TEST_FAIL_SERVE_BUILD", &b.id)]);
     assert_exit(&output, 1);
     assert_eq!(wire_error(&output)["reason"], "service_not_started");
+    let status = super::json_line(&fixture.status());
+    let last = &status["lastInstall"];
+    assert_eq!(last["buildId"], b.id.as_str(), "{status}");
+    assert_eq!(last["outcome"], "rolled_back", "{status}");
+    assert_eq!(last["reason"], "service_not_started", "{status}");
+    assert!(
+        last["message"]
+            .as_str()
+            .is_some_and(|text| text.contains("fault test_failure")),
+        "{status}"
+    );
     let failed = message(&output);
     assert!(
         failed.contains(&format!(

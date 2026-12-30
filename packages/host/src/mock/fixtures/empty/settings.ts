@@ -25,6 +25,12 @@ export const settings = wire("SettingsState", {
     "inbox.scope": null,
     "accounts.manageCredentials": false,
     "agents.disableBuiltinSubagents": false,
+    "agents.acceptRemote": false,
+    "agents.remoteLimit": 1,
+    "jobs.slots": null,
+    "jobs.battery": { start: 20, stop: 10 },
+    "jobs.acceptRemote": false,
+    "simulators.acceptRemote": false,
     "machines.updateMode": "manual",
   },
 });

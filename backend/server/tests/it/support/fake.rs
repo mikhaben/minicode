@@ -6,7 +6,6 @@ use std::time::{Duration, Instant};
 use minicode_testkit::scenario::{
     CATALOG_SCENARIO_ENV, FakeLogRecord, LOG_ENV, LOGGED_ENV_ENV, SCENARIO_ENV, for_name, read_log,
 };
-use serde_json::Value;
 
 use super::daemon::{DAEMON_WAIT, DaemonOptions};
 
@@ -269,25 +268,7 @@ fn all_starts(log: &[FakeLogRecord]) -> Vec<(Start, bool)> {
         .collect()
 }
 
-pub fn stdin(log: &[FakeLogRecord]) -> Vec<Value> {
-    let catalogs: std::collections::BTreeSet<_> = log
-        .iter()
-        .filter_map(|record| match record {
-            FakeLogRecord::Started {
-                pid, catalog: true, ..
-            } => Some(*pid),
-            _ => None,
-        })
-        .collect();
-    log.iter()
-        .filter_map(|record| match record {
-            FakeLogRecord::Stdin { pid, stdin } if !catalogs.contains(pid) => {
-                serde_json::from_str(stdin).ok()
-            }
-            _ => None,
-        })
-        .collect()
-}
+pub use minicode_testkit::harness_helpers::stdin;
 
 pub fn user_texts(log: &[FakeLogRecord]) -> Vec<String> {
     stdin(log)

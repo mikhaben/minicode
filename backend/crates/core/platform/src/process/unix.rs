@@ -302,6 +302,12 @@ impl Tree {
         }
     }
 
+    pub(crate) fn signal_all(&self, signal: i32) {
+        for proc in &self.seen {
+            let _ = signal_proc(proc, signal);
+        }
+    }
+
     pub(crate) fn kill(&mut self) {
         self.kill_each(None);
         send_group(self.pgid, SIGKILL);

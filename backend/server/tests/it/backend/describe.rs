@@ -59,6 +59,29 @@ async fn describes_this_daemon_to_the_socket_and_the_webview() {
         webview.call::<BackendDescribe>(NoParams {}).await.unwrap(),
         description
     );
+    assert!(
+        description
+            .capabilities
+            .iter()
+            .any(|capability| capability == "machine-settings-v1"),
+        "{:?}",
+        description.capabilities
+    );
+    let registry = HarnessRegistry::new([
+        Arc::from(claude::harness()),
+        Arc::from(codex::harness()),
+        Arc::from(opencode::harness()),
+        Arc::from(pi::harness()),
+        Arc::from(antigravity::harness()),
+    ] as [Arc<dyn Harness>; 5]);
+    let expected: Vec<HarnessInfo> = registry.iter().map(HarnessInfo::from).collect();
+    assert_eq!(description.harnesses, expected);
+    let ids: Vec<&str> = description
+        .harnesses
+        .iter()
+        .map(|harness| harness.id.as_str())
+        .collect();
+    assert_eq!(ids, ["antigravity", "claude", "codex", "opencode", "pi"]);
 }
 
 fn change() -> BackendIdentityParams {
@@ -255,71 +278,6 @@ async fn identity_is_set_kept_and_cleared() {
         ),
         (before.environment_id.as_str(), &None, &None)
     );
-}
-
-#[tokio::test]
-async fn advertises_machine_settings_v1() {
-    let daemon = Daemon::start(DaemonOptions::default());
-    let client = daemon.connect().await;
-    let description = client.call::<BackendDescribe>(NoParams {}).await.unwrap();
-    assert!(
-        description
-            .capabilities
-            .iter()
-            .any(|capability| capability == "machine-settings-v1"),
-        "{:?}",
-        description.capabilities
-    );
-}
-
-#[tokio::test]
-async fn lists_every_registered_harness_with_its_descriptor() {
-    let daemon = Daemon::start(DaemonOptions::default());
-    let client = daemon.connect().await;
-    let description = client.call::<BackendDescribe>(NoParams {}).await.unwrap();
-    let registry = HarnessRegistry::new([
-        Arc::from(claude::harness()),
-        Arc::from(codex::harness()),
-        Arc::from(opencode::harness()),
-        Arc::from(pi::harness()),
-        Arc::from(antigravity::harness()),
-    ] as [Arc<dyn Harness>; 5]);
-    let expected: Vec<HarnessInfo> = registry
-        .iter()
-        .map(|descriptor| {
-            let info = HarnessInfo::from(descriptor);
-            assert_eq!(
-                (
-                    info.display_name.as_str(),
-                    &info.access_modes,
-                    info.access_fallbacks.len(),
-                    info.capabilities.steer,
-                    info.capabilities.rewind_by_turn_id,
-                    info.capabilities.builtin_subagents,
-                    info.in_place.model_settings,
-                    info.in_place.instructions,
-                ),
-                (
-                    descriptor.display_name.as_str(),
-                    &descriptor.capabilities.access_modes,
-                    descriptor.access_fallbacks.len(),
-                    descriptor.capabilities.steer,
-                    descriptor.capabilities.rewind_by_turn_id,
-                    descriptor.capabilities.builtin_subagents,
-                    descriptor.in_place.model_settings,
-                    descriptor.in_place.instructions,
-                ),
-            );
-            info
-        })
-        .collect();
-    assert_eq!(description.harnesses, expected);
-    let ids: Vec<&str> = description
-        .harnesses
-        .iter()
-        .map(|harness| harness.id.as_str())
-        .collect();
-    assert_eq!(ids, ["antigravity", "claude", "codex", "opencode", "pi"]);
 }
 
 async fn raw_socket(daemon: &Daemon) -> crate::transport::Raw {

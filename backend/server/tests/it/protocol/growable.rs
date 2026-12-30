@@ -6,7 +6,11 @@ use minicode_protocol::plugins::{
 use minicode_protocol::settings::Settings;
 use serde_json::{Value, json};
 
-const CLOSED: [(&str, &str); 10] = [
+const CLOSED: [(&str, &str); 11] = [
+    (
+        "DeviceActionKind",
+        "only clients send it; a simulator action the daemon doesn't know must fail to decode",
+    ),
     (
         "Namespace",
         "a daemon is prod or dev; another namespace is another product",

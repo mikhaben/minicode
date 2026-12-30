@@ -54,7 +54,7 @@ fn tree(served: &Served) -> Worktree {
 fn picker(
     view: &Entity<QuickComposer>,
     cx: &mut VisualTestContext,
-) -> Entity<minicode_native::source_control::workspace_picker::WorkspacePicker> {
+) -> Entity<minicode_source_control::workspace_picker::WorkspacePicker> {
     until(view, cx, "the git controls load", |view| {
         view.git_enabled().then_some(())
     });

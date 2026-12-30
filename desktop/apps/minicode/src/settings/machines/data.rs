@@ -87,6 +87,10 @@ impl MachinesPage {
         self.identity_load = None;
         self.description = None;
         self.status = None;
+        self.jobs_state = None;
+        self.battery_loaded_for = None;
+        self.remote_agents_status = None;
+        self.remote_agents_load = None;
         self.stats = None;
         self.monitor_received = false;
         self.cpu_samples.clear();
@@ -95,6 +99,7 @@ impl MachinesPage {
         self.stream_errors.remove("Machine details");
         self.stream_errors.remove("Backend status");
         self.stream_errors.remove("Monitor");
+        self.stream_errors.remove("Jobs");
         self.editing_machine = false;
         self.editing_device = None;
         cx.notify();
@@ -178,6 +183,9 @@ impl MachinesPage {
             },
             cx,
         );
+        self.watch_jobs_active(cx);
+        self.load_remote_agents_status(cx);
+        self.load_project_permissions(cx);
         cx.notify();
     }
 

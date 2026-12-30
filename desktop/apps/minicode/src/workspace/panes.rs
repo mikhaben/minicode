@@ -203,6 +203,9 @@ impl Workspace {
         if let Some(view) = self.automations_view() {
             return AnyView::from(view).cached(pane()).into_any_element();
         }
+        if let Some(view) = self.jobs_view() {
+            return AnyView::from(view).cached(pane()).into_any_element();
+        }
         if self.notes.open
             && let Some(view) = &self.notes.view
         {

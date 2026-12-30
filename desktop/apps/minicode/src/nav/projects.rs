@@ -366,13 +366,13 @@ fn project_card(
                 .children((additions > 0).then(|| {
                     div().text_color(theme.done).child(format!(
                         "+{}",
-                        crate::source_control::diff_view::grouped(additions)
+                        minicode_source_control::diff_view::grouped(additions)
                     ))
                 }))
                 .children((deletions > 0).then(|| {
                     div().text_color(theme.failed).child(format!(
                         "-{}",
-                        crate::source_control::diff_view::grouped(deletions)
+                        minicode_source_control::diff_view::grouped(deletions)
                     ))
                 }))
         }))

@@ -25932,14 +25932,6 @@
         }
       ]
     },
-    "packages/theme/src/tokens.test.ts": {
-      "comments": [
-        {
-          "line": 81,
-          "signature": "56d022ac8cd5f0664e0c57897c3b23d1764828074b9110ed29d47f6471553322"
-        }
-      ]
-    },
     "packages/ui-native/src/FilePreview.test.tsx": {
       "comments": [
         {

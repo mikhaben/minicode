@@ -48,17 +48,6 @@ fn tree(root: &Path) -> Vec<PathBuf> {
 }
 
 #[tokio::test]
-async fn an_install_expecting_the_machine_s_environment_installs() {
-    let fixture = ServiceFixture::new();
-    let (a, b) = (fixture.payload("a"), fixture.payload("b"));
-    assert_exit(&fixture.install(&a, &[]), 0);
-    let environment = environment_of(&fixture).await;
-
-    assert_exit(&install_expecting(&fixture, &b, &environment), 0);
-    assert_eq!(fixture.answering().await, b.id);
-}
-
-#[tokio::test]
 async fn an_install_expecting_another_environment_changes_and_records_nothing() {
     let fixture = ServiceFixture::new();
     let (a, b) = (fixture.payload("a"), fixture.payload("b"));
@@ -95,6 +84,9 @@ async fn an_install_expecting_another_environment_changes_and_records_nothing() 
         recorded,
         "a refused environment is not recorded"
     );
+
+    assert_exit(&install_expecting(&fixture, &b, &environment), 0);
+    assert_eq!(fixture.answering().await, b.id);
 }
 
 #[tokio::test]

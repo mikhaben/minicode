@@ -28,6 +28,23 @@ impl AgentService {
         input: &Map<String, Value>,
         request_id: &str,
     ) -> Result<Value, AgentFailure> {
+        if let Some(remote) = &self.remote_children {
+            let id = text(input, "sessionId");
+            let caller = Self::caller_of(grant);
+            if remote
+                .is_remote_child(&caller, &id)
+                .await
+                .map_err(from_backend)?
+            {
+                let body = actions::prompt(input.get("prompt"))?;
+                if let Some(result) = self
+                    .send_remote(remote, grant, &id, request_id, &body, true)
+                    .await?
+                {
+                    return Ok(result);
+                }
+            }
+        }
         let target = self.target(grant, input).await?;
         let session = &target.session;
         if session.id == grant.session_id {
@@ -145,6 +162,24 @@ impl AgentService {
                 "{next} If this session watches it, its outcome arrives here when that turn ends."
             ),
         }))
+    }
+
+    pub(super) async fn send_remote(
+        &self,
+        remote: &Arc<dyn AgentRemoteChildren>,
+        grant: &TurnGrant,
+        id: &str,
+        request_id: &str,
+        body: &str,
+        steer: bool,
+    ) -> Result<Option<Value>, AgentFailure> {
+        let caller = Self::caller_of(grant);
+        let command = format!("send:{}:{request_id}", grant.session_id);
+        let sent = remote
+            .send(&caller, id, &command, body, steer)
+            .await
+            .map_err(from_backend)?;
+        Ok(sent)
     }
 
     pub(super) async fn draft(

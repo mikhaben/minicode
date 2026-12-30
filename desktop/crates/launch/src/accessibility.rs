@@ -358,24 +358,6 @@ fn known_gaps_in(file: &Value, state: &str) -> Gaps {
 }
 
 impl Report {
-    pub fn problems(&self) -> Vec<String> {
-        let state = &self.state;
-        let mut problems: Vec<String> = self
-            .missing
-            .iter()
-            .map(|control| format!("{state}: no {} named {:?}", control.role, control.name))
-            .chain(
-                self.rings
-                    .iter()
-                    .map(|(_, ring)| format!("{state}: {ring}")),
-            )
-            .collect();
-        if !problems.is_empty() {
-            problems.push(format!("{state}: the native tree holds {:?}", self.found));
-        }
-        problems
-    }
-
     pub fn unknown_gaps(&self, gaps: &Gaps) -> Vec<String> {
         let state = &self.state;
         let mut left = gaps.controls.clone();

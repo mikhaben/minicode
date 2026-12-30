@@ -70,6 +70,12 @@ impl BootInfo {
             capabilities,
         });
     }
+
+    pub fn environment_id(&self) -> Option<&str> {
+        self.opened
+            .get()
+            .map(|opened| opened.environment_id.as_str())
+    }
 }
 
 pub struct Backend {

@@ -1,7 +1,8 @@
 use super::*;
-use crate::inbox::control_tests::{mount_shell, tab_activate};
+use crate::inbox::workspace_tests::mount_shell;
 use crate::settings::flow_tests::{Fixture, until};
 use gpui::{TestAppContext, VisualTestContext};
+use minicode_app_core::testing::keyboard::tab_activate;
 use minicode_connection::minicode_protocol::sessions::{HostSession, RuntimeMode, SessionStatus};
 
 fn live_ask(
@@ -91,7 +92,7 @@ fn restarting_a_running_ask_must_cancel_before_deleting_and_keep_the_session_on_
     faults.send(serde_json::json!({"action":"fail", "method":"sessions.cancel", "times":1,
         "error": crate::support::mock_fault::wire_error("unavailable", "Synthetic cancel refusal")}));
     faults.send(serde_json::json!({"action":"hold", "method":"sessions.delete"}));
-    tab_activate(cx, "Button", crate::inbox::discussion::RESTART, "enter");
+    tab_activate(cx, "Button", minicode_inbox::discussion::RESTART, "enter");
     until(cx, "restart request", |_| {
         !fixture.calls("sessions.cancel").is_empty() || !fixture.calls("sessions.delete").is_empty()
     });
@@ -126,7 +127,7 @@ fn restarting_an_idle_ask_preserves_its_model_access_and_presentation_and_focuse
     cx: &mut TestAppContext,
 ) {
     let (workspace, cx, fixture, item, host) = live_ask(cx, false);
-    tab_activate(cx, "Button", crate::inbox::discussion::RESTART, "space");
+    tab_activate(cx, "Button", minicode_inbox::discussion::RESTART, "space");
     until(cx, "fresh Ask choices loaded", |cx| {
         workspace
             .read(cx)
@@ -166,13 +167,13 @@ fn a_reopened_ask_keeps_restart_pending_and_mounts_the_replacement_in_the_curren
     let (workspace, cx, fixture, item, _) = live_ask(cx, false);
     let faults = fixture.faults();
     faults.send(serde_json::json!({"action":"hold", "method":"sessions.delete"}));
-    tab_activate(cx, "Button", crate::inbox::discussion::RESTART, "enter");
+    tab_activate(cx, "Button", minicode_inbox::discussion::RESTART, "enter");
     until(cx, "delete held", |_| {
         fixture.calls("sessions.delete").len() == 1
     });
-    tab_activate(cx, "Button", crate::inbox::discussion::CLOSE, "space");
+    tab_activate(cx, "Button", minicode_inbox::discussion::CLOSE, "space");
     tab_activate(cx, "Button", "Ask", "enter");
-    tab_activate(cx, "Button", crate::inbox::discussion::RESTART, "space");
+    tab_activate(cx, "Button", minicode_inbox::discussion::RESTART, "space");
     assert_eq!(
         fixture.calls("sessions.delete").len(),
         1,

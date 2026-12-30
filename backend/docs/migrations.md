@@ -22,7 +22,7 @@ A SQL step is `Step::Sql(...)` with an inline SQL string. A Rust step is `Step::
 Run the platform store tests and the storage history tests with the project's isolated test environment:
 
 ```sh
-cargo nextest run --workspace --locked -E 'binary_id(minicode-platform) & test(store::)'
+cargo nextest run -p minicode-platform --locked -E 'test(store::)'
 cargo nextest run --workspace --locked -E 'binary_id(minicode-host::it) & test(~storage::)'
 ```
 

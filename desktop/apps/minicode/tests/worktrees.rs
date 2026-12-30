@@ -1,8 +1,7 @@
 #[path = "../../../crates/connection/tests/support/mod.rs"]
 mod support;
 
-#[path = "../src/files/keyboard.rs"]
-mod keyboard;
+use minicode_app_core::testing::keyboard;
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -18,9 +17,10 @@ use minicode_connection::minicode_protocol::sessions::{
 };
 use minicode_connection::minicode_protocol::worktrees::{WorktreesCreate, WorktreesCreateParams};
 use minicode_native::machine::Machine;
-use minicode_native::source_control::worktrees::WorktreesPage;
+use minicode_native::project_picker::worktree_picker;
 use minicode_native::workspace::decks::new_id;
 use minicode_native::workspace::preflight;
+use minicode_source_control::worktrees::WorktreesPage;
 use minicode_theme::{DEFAULT_APPEARANCE, derive_theme};
 
 struct WindowTabs(Vec<FilePaneTab>);
@@ -120,7 +120,8 @@ fn the_delete_dialog_names_each_tab_inside_and_deletes_once_they_close(cx: &mut 
     });
 
     let cwd = project.cwd.clone();
-    let (page, cx) = cx.add_window_view(|_, cx| WorktreesPage::new(machine, cwd, true, cx));
+    let (page, cx) =
+        cx.add_window_view(|_, cx| WorktreesPage::new(machine, cwd, true, worktree_picker, cx));
     until(&page, cx, "the worktree is listed", |page| {
         listed(page, &root).filter(|&listed| listed)
     });
@@ -208,8 +209,9 @@ fn deleting_the_selected_worktree_with_its_sessions_deletes_them_and_returns_to_
         .expect("a session")
         .session_id;
 
-    let (page, cx) =
-        cx.add_window_view(|_, cx| WorktreesPage::new(machine.clone(), root.clone(), true, cx));
+    let (page, cx) = cx.add_window_view(|_, cx| {
+        WorktreesPage::new(machine.clone(), root.clone(), true, worktree_picker, cx)
+    });
     until(&page, cx, "the worktree lists its session", |page| {
         page.data()?
             .worktrees
@@ -274,7 +276,8 @@ fn the_create_dialog_makes_a_worktree_from_the_typed_branch(cx: &mut TestAppCont
         cx.update(|cx| machine.request::<ProjectsList>(ProjectsListParams { app: None }, cx));
     let project = wait(cx, "projects.list", projects).expect("projects")[0].clone();
     let cwd = project.cwd.clone();
-    let (page, cx) = cx.add_window_view(|_, cx| WorktreesPage::new(machine, cwd, true, cx));
+    let (page, cx) =
+        cx.add_window_view(|_, cx| WorktreesPage::new(machine, cwd, true, worktree_picker, cx));
     until(&page, cx, "the list loads", |page| page.data().map(|_| ()));
     page.update_in(cx, |page, window, cx| page.start_create(window, cx));
     let dialog = page
@@ -321,8 +324,9 @@ fn opened_without_a_project_it_picks_the_first_listed_one_and_loads_it(cx: &mut 
     let projects =
         cx.update(|cx| machine.request::<ProjectsList>(ProjectsListParams { app: None }, cx));
     let listed = wait(cx, "projects.list", projects).expect("projects");
-    let (page, cx) =
-        cx.add_window_view(|_, cx| WorktreesPage::new(machine, String::new(), true, cx));
+    let (page, cx) = cx.add_window_view(|_, cx| {
+        WorktreesPage::new(machine, String::new(), true, worktree_picker, cx)
+    });
     until(&page, cx, "the first project's worktrees load", |page| {
         page.data().map(|_| ())
     });
@@ -379,7 +383,7 @@ fn the_page_its_rows_and_both_dialogs_work_from_the_keyboard(cx: &mut TestAppCon
         .clone();
     let (page, cx) = cx.add_window_view(|window, cx| {
         window.activate_window();
-        WorktreesPage::new(machine, cwd, true, cx)
+        WorktreesPage::new(machine, cwd, true, worktree_picker, cx)
     });
     cx.simulate_a11y_activation();
     until(&page, cx, "the list loads", |page| page.data().map(|_| ()));

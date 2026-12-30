@@ -49,7 +49,7 @@ fn a_saved_unstarted_conversation_can_select_an_existing_worktree_without_starti
         project_id: project,
         app: None,
     });
-    let index = crate::source_control::workspace_picker::existing_worktrees(&listed)
+    let index = minicode_source_control::workspace_picker::existing_worktrees(&listed)
         .iter()
         .position(|item| item.path == tree.worktree.path)
         .expect("created worktree");

@@ -219,6 +219,7 @@ impl Workspace {
             return;
         }
         if self.settings_view.take().is_some() {
+            self.sync_jobs_preview_visibility(cx);
             window.focus(&self.focus, cx);
             cx.notify();
         } else if self.deck_shown() {
@@ -236,6 +237,7 @@ impl Workspace {
         if self.decks.forward() || !self.deck_shown() {
             self.show_active(window, cx);
         } else if settings {
+            self.sync_jobs_preview_visibility(cx);
             window.focus(&self.focus, cx);
             cx.notify();
         }
@@ -358,6 +360,7 @@ impl Workspace {
                     automations_dot: self.automations_dot(cx),
                     notes_open: self.notes.open,
                     automations_open: self.automations.is_some(),
+                    jobs_open: self.jobs.is_some(),
                     sessions_shown: self.deck_shown(),
                     new_anchor: &self.new_anchor,
                     title_bar_above: self.title_bar_above(cx),
@@ -405,6 +408,7 @@ impl Workspace {
                 new_open,
                 notes_open: self.notes.open,
                 automations_open: self.automations.is_some(),
+                jobs_open: self.jobs.is_some(),
                 selected: self.bucket,
                 counts: &self.counts,
                 new_anchor: &self.new_anchor,
@@ -586,6 +590,9 @@ impl Workspace {
             inbox.update(cx, |inbox, _| inbox.title_inset = inset);
         }
         if let Some(view) = self.automations_view() {
+            view.update(cx, |view, _| view.title_inset = inset);
+        }
+        if let Some(view) = self.jobs_view() {
             view.update(cx, |view, _| view.title_inset = inset);
         }
         if let Some(notes) = self.notes.view.clone() {

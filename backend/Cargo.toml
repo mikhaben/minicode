@@ -114,6 +114,7 @@ minicode-git = { path = "crates/features/git" }
 minicode-harness = { path = "crates/core/harness" }
 minicode-inbox = { path = "crates/workflows/inbox" }
 minicode-integrations = { path = "crates/core/integrations" }
+minicode-jobs = { path = "crates/features/jobs" }
 minicode-kernel = { path = "crates/core/kernel" }
 minicode-minibot = { path = "crates/products/minibot" }
 minicode-monitor = { path = "crates/features/monitor" }
@@ -125,6 +126,7 @@ minicode-plugins = { path = "crates/features/plugins" }
 minicode-protocol = { path = "crates/core/protocol" }
 minicode-push = { path = "crates/features/push" }
 minicode-remote = { path = "crates/features/remote" }
+minicode-remote-agents = { path = "crates/workflows/remote-agents" }
 minicode-runtime = { path = "crates/core/runtime" }
 minicode-sessions = { path = "crates/core/sessions" }
 minicode-terminal = { path = "crates/features/terminal" }

@@ -414,7 +414,7 @@ impl Tools {
             if server.connection.provider.as_str() == "claude" {
                 if let Some(at) = listing.checked_at {
                     let tz = jiff::tz::TimeZone::system();
-                    let dates = crate::listing::system_dates();
+                    let dates = minicode_app_core::clock::system_dates();
                     body = body.child(detail(
                         "Checked",
                         minicode_app_client::rules::time::format_day_time(

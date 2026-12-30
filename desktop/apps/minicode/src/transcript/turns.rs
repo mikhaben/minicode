@@ -230,8 +230,16 @@ impl Transcript {
                     .map(|automation| (automation, envelope.from == envelope.to))
             }),
         };
-        let sender = sender_id
-            .map(|sender_id| self.sender_header(&id, sender_id, automation, pending_agent, paint));
+        let job = match incoming {
+            Some(message) => message.job.as_ref(),
+            None => turn
+                .envelope
+                .as_ref()
+                .and_then(|envelope| envelope.job.as_ref()),
+        };
+        let sender = sender_id.map(|sender_id| {
+            self.sender_header(&id, sender_id, automation, job, pending_agent, paint)
+        });
         let has_more = clampable && (expanded || counted > USER_CLAMP);
         let draft = block.draft.then(|| draft_footer(&id, &turn.block, paint));
         let files = (!block.attachments.is_empty()).then(|| {
