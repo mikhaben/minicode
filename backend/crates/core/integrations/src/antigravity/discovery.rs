@@ -159,4 +159,26 @@ mod tests {
             ]
         );
     }
+
+    #[test]
+    fn workspace_skill_roots_include_agents_gemini_and_agent_skills() {
+        let dir = tempfile::tempdir().expect("root");
+        let folders = [dir.path().join("repo/app"), dir.path().join("repo")];
+        std::fs::create_dir_all(folders[1].join(".git")).expect("repository");
+        let roots: Vec<PathBuf> = skill_roots(&folders, None)
+            .into_iter()
+            .map(|root| root.root)
+            .collect();
+        assert_eq!(
+            roots,
+            [
+                folders[0].join(".agents/skills"),
+                folders[0].join(".gemini/skills"),
+                folders[0].join(".agent/skills"),
+                folders[1].join(".agents/skills"),
+                folders[1].join(".gemini/skills"),
+                folders[1].join(".agent/skills"),
+            ]
+        );
+    }
 }

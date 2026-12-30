@@ -588,3 +588,69 @@ async fn resume_load_and_dead_session_capability_keep_text_prefix_instructions()
         run.close().await;
     }
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn close_sends_session_close_when_advertised_and_bounds_a_hung_reply() {
+    let caps = json!({
+        "loadSession": true,
+        "sessionCapabilities": {"resume": {}, "close": {}}
+    });
+
+    let lab = Lab::new();
+    let mut steps = init_with_caps(caps.clone());
+    steps.extend([
+        json!({"expect_stdin": {"method": "session/new", "params": {"mcpServers": []}}})
+            .to_string(),
+        json!({"respond": {"jsonrpc": "2.0", "id": "$id", "result": session_config_result(Some("agy_1"))}})
+            .to_string(),
+        json!({"expect_stdin": {"method": "session/close", "params": {"sessionId": "agy_1"}}})
+            .to_string(),
+        json!({"respond": {"jsonrpc": "2.0", "id": "$id", "result": {}}}).to_string(),
+    ]);
+    let ok_scenario = lab.path("close-ok.jsonl");
+    std::fs::write(&ok_scenario, steps.join("\n") + "\n").expect("scenario");
+    let run = Run::open(lab.request_at("close-ok", &ok_scenario, model_config(MODEL)))
+        .await
+        .expect("open close-ok");
+    run.close().await;
+    assert!(
+        lab.stdin("close-ok")
+            .iter()
+            .any(|frame| frame["method"] == "session/close" && frame["params"]["sessionId"] == "agy_1"),
+        "close() did not send session/close: {:?}",
+        lab.stdin("close-ok")
+    );
+
+    let hung_lab = Lab::new();
+    let pause_point = "antigravity.close_hung";
+    let mut hung_steps = init_with_caps(caps);
+    hung_steps.extend([
+        json!({"expect_stdin": {"method": "session/new", "params": {"mcpServers": []}}})
+            .to_string(),
+        json!({"respond": {"jsonrpc": "2.0", "id": "$id", "result": session_config_result(Some("agy_2"))}})
+            .to_string(),
+        json!({"expect_stdin": {"method": "session/close", "params": {"sessionId": "agy_2"}}})
+            .to_string(),
+        json!({"pause": pause_point}).to_string(),
+    ]);
+    let hung_scenario = hung_lab.path("close-hung.jsonl");
+    std::fs::write(&hung_scenario, hung_steps.join("\n") + "\n").expect("scenario");
+    let mut req = hung_lab.request_at("close-hung", &hung_scenario, model_config(MODEL));
+    req.env.0.insert("MINICODE_TEST_PAUSE".into(), pause_point.into());
+    let hung = Run::open(req).await.expect("open close-hung");
+    let started = tokio::time::Instant::now();
+    hung.close().await;
+    assert!(
+        started.elapsed() < Duration::from_secs(3),
+        "close() blocked too long on hung session/close: {:?}",
+        started.elapsed()
+    );
+    assert!(
+        hung_lab
+            .stdin("close-hung")
+            .iter()
+            .any(|frame| frame["method"] == "session/close" && frame["params"]["sessionId"] == "agy_2"),
+        "close() did not send session/close before bounding: {:?}",
+        hung_lab.stdin("close-hung")
+    );
+}
