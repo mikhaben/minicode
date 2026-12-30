@@ -179,7 +179,7 @@ fn invoke_subagent_settles_failed_immediately_and_settles_on_cancel_failure_and_
                 call_id,
                 status: Some(status),
                 ..
-            } if call_id == "call_stop" && status == "stopped"
+            } if call_id == "call_stop" && status == "cancelled"
         )),
         "{cancelled:#?}"
     );

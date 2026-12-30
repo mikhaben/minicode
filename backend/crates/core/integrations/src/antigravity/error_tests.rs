@@ -203,3 +203,38 @@ fn poisoned_conversation_reaches_conversation_lost_before_ack_and_fails_clearly_
         "expected post-ack FailedBy(ConversationLost), got {out:#?}"
     );
 }
+
+#[test]
+fn poisoned_warning_followed_by_usage_update_stays_pre_ack_conversation_lost() {
+    let (mut core, seq) = ready_core();
+    core.update(
+        &chunk(
+            "agent_message_chunk",
+            "\u{26a0} INVALID_ARGUMENT (code 400): Corrupted thought signature",
+        ),
+        1_000,
+    );
+    core.update(
+        &json!({
+            "sessionId": SESSION,
+            "update": {
+                "sessionUpdate": "usage_update",
+                "used": 1200,
+                "size": 1_048_576
+            }
+        }),
+        1_500,
+    );
+    let _ = core.prompt_done(seq, Ok(json!({"stopReason": "end_turn"})), 2_000);
+    let out = core.take_outbox();
+    assert!(deltas(&out).is_empty(), "{out:#?}");
+    assert!(settled(&out).is_empty(), "{out:#?}");
+    assert!(
+        matches!(
+            core.state(seq),
+            TurnState::Refused(HarnessError::ConversationLost { .. })
+        ),
+        "usage_update must not acknowledge a poisoned turn: {:?}",
+        core.state(seq)
+    );
+}

@@ -341,7 +341,7 @@ fn backgrounded_command_sets_background_and_settles_with_turn() {
                 call_id,
                 status: Some(status),
                 ..
-            } if call_id == "call_bg" && status == "stopped"
+            } if call_id == "call_bg" && status == "cancelled"
         )),
         "{cancelled:#?}"
     );
@@ -417,12 +417,10 @@ fn running_daemon_sets_background_tracks_like_claude_and_codex_and_never_marks_c
         "daemon must not be marked completed at turn end: {idle:#?}"
     );
     assert!(
-        events(&idle).iter().any(|event| matches!(
-            event,
-            HarnessEvent::BackgroundUpdated { tasks, agents }
-                if tasks == &["python3 -m http.server 8742"] && *agents == 0
-        )),
-        "running daemon must report BackgroundUpdated like claude/codex: {idle:#?}"
+        !events(&idle)
+            .iter()
+            .any(|event| matches!(event, HarnessEvent::BackgroundUpdated { .. })),
+        "running daemon must not emit BackgroundUpdated: {idle:#?}"
     );
     assert!(
         idle.iter().any(|signal| matches!(
@@ -455,17 +453,15 @@ fn running_daemon_sets_background_tracks_like_claude_and_codex_and_never_marks_c
                 call_id,
                 status: Some(status),
                 ..
-            } if call_id == "call_daemon" && status == "stopped"
+            } if call_id == "call_daemon" && status == "cancelled"
         )),
-        "killed daemon must settle as stopped: {after_kill:#?}"
+        "killed daemon must settle as cancelled: {after_kill:#?}"
     );
     assert!(
-        events(&after_kill).iter().any(|event| matches!(
-            event,
-            HarnessEvent::BackgroundUpdated { tasks, agents }
-                if tasks.is_empty() && *agents == 0
-        )),
-        "killed daemon must clear BackgroundUpdated: {after_kill:#?}"
+        !events(&after_kill)
+            .iter()
+            .any(|event| matches!(event, HarnessEvent::BackgroundUpdated { .. })),
+        "{after_kill:#?}"
     );
     assert!(
         after_kill.iter().any(|signal| matches!(
@@ -499,16 +495,14 @@ fn running_daemon_sets_background_tracks_like_claude_and_codex_and_never_marks_c
                 call_id,
                 status: Some(status),
                 ..
-            } if call_id == "call_daemon_2" && status == "stopped"
+            } if call_id == "call_daemon_2" && status == "cancelled"
         )),
-        "process exit must settle running daemon as stopped: {after_exit:#?}"
+        "process exit must settle running daemon as cancelled: {after_exit:#?}"
     );
     assert!(
-        events(&after_exit).iter().any(|event| matches!(
-            event,
-            HarnessEvent::BackgroundUpdated { tasks, agents }
-                if tasks.is_empty() && *agents == 0
-        )),
+        !events(&after_exit)
+            .iter()
+            .any(|event| matches!(event, HarnessEvent::BackgroundUpdated { .. })),
         "{after_exit:#?}"
     );
 }
