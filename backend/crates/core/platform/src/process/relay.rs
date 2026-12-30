@@ -1,5 +1,5 @@
 use std::fs::File;
-use std::io::{self, IsTerminal, PipeWriter, Read, Write};
+use std::io::{self, PipeWriter, Read, Write};
 use std::net::Shutdown;
 use std::os::fd::{AsFd, FromRawFd, OwnedFd, RawFd};
 use std::os::unix::net::UnixStream;
@@ -8,6 +8,7 @@ use std::path::Path;
 use std::process::{Command, Stdio};
 
 use rustix::event::{PollFd, PollFlags};
+use rustix::fs::FileType;
 use rustix::io::Errno;
 
 pub const RELAY_ARG: &str = "__relay";
@@ -26,8 +27,8 @@ impl OutputTap {
     pub fn open(cli_exe: &Path) -> io::Result<Option<(CommandOutput, OutputTap)>> {
         let stdout = io::stdout();
         let stderr = io::stderr();
-        let tap_stdout = !stdout.is_terminal();
-        let tap_stderr = !stderr.is_terminal();
+        let tap_stdout = is_pipe(&stdout)?;
+        let tap_stderr = is_pipe(&stderr)?;
         if !tap_stdout && !tap_stderr {
             return Ok(None);
         }
@@ -45,7 +46,7 @@ impl OutputTap {
             std::thread::spawn(move || relay.wait());
             Ok(writer)
         };
-        let output = if tap_stdout && tap_stderr && same_file(&stdout, &stderr)? {
+        let output = if tap_stdout && tap_stderr && same_pipe(&stdout, &stderr)? {
             let writer = relay_to(stdout.as_fd().try_clone_to_owned()?)?;
             CommandOutput {
                 stdout: writer.try_clone()?.into(),
@@ -77,7 +78,12 @@ impl OutputTap {
     }
 }
 
-fn same_file(a: impl AsFd, b: impl AsFd) -> io::Result<bool> {
+fn is_pipe(fd: impl AsFd) -> io::Result<bool> {
+    let stat = rustix::fs::fstat(fd)?;
+    Ok(FileType::from_raw_mode(stat.st_mode) == FileType::Fifo)
+}
+
+fn same_pipe(a: impl AsFd, b: impl AsFd) -> io::Result<bool> {
     let a = rustix::fs::fstat(a)?;
     let b = rustix::fs::fstat(b)?;
     Ok((a.st_dev, a.st_ino) == (b.st_dev, b.st_ino))
