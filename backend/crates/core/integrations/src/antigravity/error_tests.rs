@@ -238,3 +238,57 @@ fn poisoned_warning_followed_by_usage_update_stays_pre_ack_conversation_lost() {
         core.state(seq)
     );
 }
+
+#[test]
+fn quoted_lost_model_warning_in_split_code_fence_stays_prose_and_keeps_model_selector() {
+    let mut core = Core::new(RuntimeMode::FullAccess, PathBuf::from("/work"));
+    core.bind(SESSION.into(), None, None);
+    core.config = super::acp::SessionConfig::read(&json!({
+        "configOptions": [{
+            "id": "model",
+            "name": "Model",
+            "category": "model",
+            "type": "select",
+            "currentValue": "gemini-3.5-pro",
+            "options": [
+                {"value": "gemini-3.5-pro", "name": "Gemini 3.5 Pro"},
+                {"value": "gemini-3.5-flash", "name": "Gemini 3.5 Flash"}
+            ]
+        }]
+    }));
+    let _ = core.take_outbox();
+    let seq = core.begin();
+
+    let quoted = "\u{26a0} failed to construct executor: unknown model key MODEL_PLACEHOLDER_M532: model not found";
+    core.update(&chunk("agent_message_chunk", "```\n"), 1_000);
+    core.update(&chunk("agent_message_chunk", quoted), 1_100);
+    core.update(&chunk("agent_message_chunk", "\n```"), 1_200);
+    let _ = core.prompt_done(seq, Ok(json!({"stopReason": "end_turn"})), 2_000);
+    let out = core.take_outbox();
+    assert_eq!(deltas(&out), format!("```\n{quoted}\n```"), "{out:#?}");
+    assert_eq!(settled(&out), [&TurnOutcome::Completed], "{out:#?}");
+    assert_eq!(
+        core.config.model.as_ref().map(|m| m.current.as_str()),
+        Some("gemini-3.5-pro"),
+        "quoted warning must not clear the model selector"
+    );
+
+    let seq2 = core.begin();
+    core.update(&chunk("agent_message_chunk", quoted), 3_000);
+    let _ = core.prompt_done(seq2, Ok(json!({"stopReason": "end_turn"})), 4_000);
+    let out2 = core.take_outbox();
+    assert!(deltas(&out2).is_empty(), "{out2:#?}");
+    assert!(
+        matches!(
+            settled(&out2)[..],
+            [TurnOutcome::FailedBy { message, .. }]
+                if message.contains("lost its model setting")
+        ),
+        "real terminal lost-model warning must still fail clearly: {out2:#?}"
+    );
+    assert_eq!(
+        core.config.model.as_ref().map(|m| m.current.as_str()),
+        Some(""),
+        "real terminal lost-model warning must clear model selector"
+    );
+}

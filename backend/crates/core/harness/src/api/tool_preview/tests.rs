@@ -658,4 +658,68 @@ fn task_id_is_never_a_file_path_and_agy_capitalized_keys_produce_previews() {
         (edit_preview.additions, edit_preview.deletions),
         (Some(1), Some(1))
     );
+
+    let multi = json!({
+        "title": "Edit file",
+        "kind": "edit",
+        "rawInput": {
+            "Path": "/work/src/lib.rs",
+            "Edits": [
+                { "Target": "alpha\n", "Replacement": "ALPHA\n" },
+                { "Target": "beta\n", "Replacement": "BETA\n" }
+            ]
+        }
+    });
+    let multi_preview = extract_tool_preview(&multi, &multi).unwrap();
+    assert_eq!(
+        (multi_preview.additions, multi_preview.deletions),
+        (Some(2), Some(2))
+    );
+    let multi_lines: Vec<&str> = multi_preview
+        .lines
+        .as_deref()
+        .unwrap_or(&[])
+        .iter()
+        .map(|line| line.text.as_str())
+        .collect();
+    assert!(
+        multi_lines.contains(&"alpha")
+            && multi_lines.contains(&"ALPHA")
+            && multi_lines.contains(&"beta")
+            && multi_lines.contains(&"BETA"),
+        "expected both edits in preview lines: {multi_lines:?}"
+    );
+    assert!(
+        multi_preview
+            .lines
+            .as_deref()
+            .unwrap_or(&[])
+            .iter()
+            .all(|line| line.number.is_none())
+    );
+
+    let many = json!({
+        "title": "Edit file",
+        "kind": "edit",
+        "rawInput": {
+            "Path": "/work/src/lib.rs",
+            "Edits": [
+                { "Target": "a1\n", "Replacement": "A1\n" },
+                { "Target": "a2\n", "Replacement": "A2\n" },
+                { "Target": "a3\n", "Replacement": "A3\n" },
+                { "Target": "a4\n", "Replacement": "A4\n" },
+                { "Target": "a5\n", "Replacement": "A5\n" }
+            ]
+        }
+    });
+    let many_preview = extract_tool_preview(&many, &many).unwrap();
+    assert_eq!(
+        (many_preview.additions, many_preview.deletions),
+        (Some(5), Some(5))
+    );
+    assert!(
+        many_preview.lines.as_deref().unwrap_or(&[]).len() <= 6,
+        "{:?}",
+        many_preview.lines
+    );
 }

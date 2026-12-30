@@ -506,3 +506,78 @@ fn running_daemon_sets_background_tracks_like_claude_and_codex_and_never_marks_c
         "{after_exit:#?}"
     );
 }
+
+#[test]
+fn late_in_progress_update_preserves_detail_without_reopening_settled_foreground_call() {
+    let (mut core, seq) = ready_core();
+    update(
+        &mut core,
+        json!({
+            "sessionUpdate": "tool_call",
+            "toolCallId": "call_late",
+            "title": "cargo check",
+            "kind": "execute",
+            "status": "in_progress",
+            "rawInput": { "CommandLine": "cargo check" }
+        }),
+    );
+    let _ = core.take_outbox();
+    let _ = core.prompt_done(seq, Ok(json!({"stopReason": "end_turn"})), 2_000);
+    let _ = core.take_outbox();
+
+    update(
+        &mut core,
+        json!({
+            "sessionUpdate": "tool_call_update",
+            "toolCallId": "call_late",
+            "status": "in_progress",
+            "content": [{"type": "content", "content": {"type": "text", "text": "still compiling"}}]
+        }),
+    );
+    let late_progress = core.take_outbox();
+    assert!(
+        events(&late_progress).iter().any(|event| matches!(
+            event,
+            HarnessEvent::ToolUpdated {
+                call_id,
+                status: None,
+                detail: Some(detail),
+                ..
+            } if call_id == "call_late" && detail == "still compiling"
+        )),
+        "late in_progress must preserve detail without reopening status: {late_progress:#?}"
+    );
+    assert!(
+        !events(&late_progress).iter().any(|event| matches!(
+            event,
+            HarnessEvent::ToolUpdated {
+                status: Some(_),
+                ..
+            }
+        )),
+        "settled call must not get a non-terminal status update: {late_progress:#?}"
+    );
+
+    update(
+        &mut core,
+        json!({
+            "sessionUpdate": "tool_call_update",
+            "toolCallId": "call_late",
+            "status": "failed",
+            "content": [{"type": "content", "content": {"type": "text", "text": "exited 1"}}]
+        }),
+    );
+    let late_fail = core.take_outbox();
+    assert!(
+        events(&late_fail).iter().any(|event| matches!(
+            event,
+            HarnessEvent::ToolUpdated {
+                call_id,
+                status: Some(status),
+                detail: Some(detail),
+                ..
+            } if call_id == "call_late" && status == "failed" && detail == "exited 1"
+        )),
+        "late terminal correction must still update status: {late_fail:#?}"
+    );
+}

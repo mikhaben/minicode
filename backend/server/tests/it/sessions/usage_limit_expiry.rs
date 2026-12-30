@@ -380,3 +380,76 @@ async fn unarmed_limit_expires_after_daemon_restart_past_reset_without_usage_rea
     assert!(!submitted(&engine).iter().any(|text| text == CONTINUE));
     engine.stop().await;
 }
+
+#[tokio::test]
+async fn failed_unarmed_expiry_save_reschedules_and_clears_on_retry() {
+    let clock = ManualClock::new(START);
+    let gate = Gate::default();
+    let scripted = ScriptedHarness::new(vec![submit(), completed()])
+        .then(vec![
+            submit(),
+            ScriptStep::Wait(gate.clone()),
+            limited(Some(RESETS)),
+            completed(),
+            submit(),
+            completed(),
+        ])
+        .with_account_provider("claude");
+    let engine = Engine::wired(
+        Fixture::new().await,
+        scripted,
+        clock.clock(),
+        Wiring::default(),
+    )
+    .await;
+
+    let id = engine.create("retry-exp").await;
+    engine.send(&id, "e1", "Initial").await.unwrap();
+    engine.until(&id, "running", |value| !idle(value)).await;
+    run::<SessionsQueue>(
+        &engine,
+        "eq1",
+        &id,
+        json!({ "text": "Queued after failed save", "followUp": "queue" }),
+    )
+    .await
+    .unwrap();
+    gate.release();
+    wait_limited(&engine, &id).await;
+
+    engine
+        .fixture
+        .sql(
+            "CREATE TRIGGER fail_expiry BEFORE UPDATE ON sessions \
+             BEGIN SELECT RAISE(ABORT, 'disk full'); END;",
+        )
+        .await;
+    fire_at(&engine, &clock, DUE).await;
+    assert!(
+        engine
+            .fixture
+            .find(&id)
+            .await
+            .unwrap()
+            .session
+            .usage_limit
+            .is_some(),
+        "failed save must keep the usage limit set"
+    );
+
+    engine.fixture.sql("DROP TRIGGER fail_expiry").await;
+    fire_at(&engine, &clock, DUE + RECHECK.as_millis() as i64).await;
+    let cleared = engine
+        .until(&id, "expired limit clears after retry", |value| {
+            idle(value)
+                && value.session.usage_limit.is_none()
+                && value.session.queued_messages.is_empty()
+                && users(value)
+                    .iter()
+                    .any(|text| text == "Queued after failed save")
+        })
+        .await;
+    assert_eq!(cleared.session.usage_limit, None);
+    assert!(!submitted(&engine).iter().any(|text| text == CONTINUE));
+    engine.stop().await;
+}
