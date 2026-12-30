@@ -870,31 +870,48 @@ async fn diff_without_old_text_proves_prior_from_git_and_refuses_unproven_or_con
         std::fs::write(&p_ign_after, "hello").unwrap();
     });
 
-    let diff_new = |path: &PathBuf, text: &str| json!([{"type": "diff", "path": path, "newText": text}]);
+    let diff_new =
+        |path: &PathBuf, text: &str| json!([{"type": "diff", "path": path, "newText": text}]);
     let scenario = env.scenario(
         sid,
         vec![
             edit_call("c_init", "write_file", &init_py),
-            edit_done("c_init", "write_file", &init_py, diff_new(&init_py, "x = 1\n")),
+            edit_done(
+                "c_init",
+                "write_file",
+                &init_py,
+                diff_new(&init_py, "x = 1\n"),
+            ),
             edit_call("c_tracked", "write_file", &tracked),
-            edit_done("c_tracked", "write_file", &tracked, diff_new(&tracked, "replaced")),
+            edit_done(
+                "c_tracked",
+                "write_file",
+                &tracked,
+                diff_new(&tracked, "replaced"),
+            ),
             edit_call("c_mid", "write_file", &mid_create),
-            edit_done("c_mid", "write_file", &mid_create, diff_new(&mid_create, "hello")),
+            edit_done(
+                "c_mid",
+                "write_file",
+                &mid_create,
+                diff_new(&mid_create, "hello"),
+            ),
             edit_call("c_pre", "write_file", &pre_empty),
-            edit_done("c_pre", "write_file", &pre_empty, diff_new(&pre_empty, "filled")),
+            edit_done(
+                "c_pre",
+                "write_file",
+                &pre_empty,
+                diff_new(&pre_empty, "filled"),
+            ),
             edit_call("c_ign", "write_file", &ignored),
             edit_done("c_ign", "write_file", &ignored, diff_new(&ignored, "hello")),
             end_turn(),
         ],
     );
-    let mut run = Run::open(env.request(
-        sid,
-        &scenario,
-        RuntimeMode::FullAccess,
-        Arc::clone(&gate),
-    ))
-    .await
-    .expect("open");
+    let mut run =
+        Run::open(env.request(sid, &scenario, RuntimeMode::FullAccess, Arc::clone(&gate)))
+            .await
+            .expect("open");
     assert_eq!(run.turn("Write all").await, Admission::Accepted);
     assert_eq!(settled(&run.settled().await), [&TurnOutcome::Completed]);
     run.close().await;
@@ -949,7 +966,12 @@ async fn diff_without_old_text_proves_prior_from_git_and_refuses_unproven_or_con
         plain_sid,
         vec![
             edit_call("c_plain", "write_file", &plain_file),
-            edit_done("c_plain", "write_file", &plain_file, diff_new(&plain_file, "hello")),
+            edit_done(
+                "c_plain",
+                "write_file",
+                &plain_file,
+                diff_new(&plain_file, "hello"),
+            ),
             end_turn(),
         ],
     );

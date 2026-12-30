@@ -183,7 +183,11 @@ async fn stop_preserves_in_transit_edit_receipt_and_forced_exit_drains_queued_af
     let data = lab.path("checkpoints-stop");
     std::fs::create_dir_all(&data).unwrap();
     let home = lab.sandbox.home().to_owned();
-    let service = CheckpointService::new(&data, GitService::new(repo.runner.clone(), home.clone()), home);
+    let service = CheckpointService::new(
+        &data,
+        GitService::new(repo.runner.clone(), home.clone()),
+        home,
+    );
 
     let file = repo.root.as_path().join("edit.txt");
     std::fs::write(&file, "original\n").unwrap();
@@ -225,9 +229,15 @@ async fn stop_preserves_in_transit_edit_receipt_and_forced_exit_drains_queued_af
             json!({"respond": {"jsonrpc": "2.0", "id": 3, "result": {"stopReason": "cancelled"}}}),
         ],
     );
-    let mut run = Run::open(open_req(&lab, repo.root.as_path().to_owned(), sid, &sc, gate.clone()))
-        .await
-        .expect("open");
+    let mut run = Run::open(open_req(
+        &lab,
+        repo.root.as_path().to_owned(),
+        sid,
+        &sc,
+        gate.clone(),
+    ))
+    .await
+    .expect("open");
     assert_eq!(run.turn("Edit").await, Admission::Accepted);
     tokio::time::timeout(Duration::from_secs(3), gate.wait_op("before_done:c_edit"))
         .await
@@ -251,11 +261,17 @@ async fn stop_preserves_in_transit_edit_receipt_and_forced_exit_drains_queued_af
         entry.exact && entry.undoable,
         "in-transit receipt lost on Stop: {entry:?}"
     );
-    service.undo(sid, &cwd, Some("edit.txt"), None).await.unwrap();
+    service
+        .undo(sid, &cwd, Some("edit.txt"), None)
+        .await
+        .unwrap();
     assert_eq!(std::fs::read_to_string(&file).unwrap(), "original\n");
 
     let forced_sid = "forced-exit-drain";
-    service.ensure(forced_sid, repo.root.as_path()).await.unwrap();
+    service
+        .ensure(forced_sid, repo.root.as_path())
+        .await
+        .unwrap();
     let entered = CancellationToken::new();
     let release = CancellationToken::new();
     let forced_gate = StopGate::new(
@@ -302,10 +318,10 @@ async fn stop_preserves_in_transit_edit_receipt_and_forced_exit_drains_queued_af
         &forced_sc,
         forced_gate.clone(),
     );
-    forced_req
-        .env
-        .0
-        .insert("MINICODE_TEST_PAUSE".into(), "antigravity.forced_close_hold".into());
+    forced_req.env.0.insert(
+        "MINICODE_TEST_PAUSE".into(),
+        "antigravity.forced_close_hold".into(),
+    );
     let mut forced_run = Run::open(forced_req).await.expect("open forced");
     assert_eq!(forced_run.turn("Forced").await, Admission::Accepted);
     tokio::time::timeout(Duration::from_secs(3), entered.cancelled())
