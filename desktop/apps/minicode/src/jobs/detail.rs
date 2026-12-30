@@ -31,7 +31,7 @@ fn safe_local_file_path(dir: &str, rel: &str) -> Option<PathBuf> {
 
 impl JobsView {
     fn relative_contact(&self, at: i64) -> String {
-        let dates = crate::listing::system_dates();
+        let dates = minicode_app_core::clock::system_dates();
         minicode_app_client::rules::time::format_relative(
             at,
             jiff::Timestamp::now().as_millisecond(),
