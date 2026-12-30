@@ -69,7 +69,7 @@ async fn run_once(
         session,
         mut signals,
         ..
-    } = session::open(open, Default::default()).await?;
+    } = session::open(open, Default::default(), Default::default()).await?;
     text_run::one_turn(
         session.as_ref(),
         &mut signals,
