@@ -2,8 +2,8 @@ use std::collections::HashSet;
 use std::time::Duration;
 
 use gpui::{
-    AnyElement, Context, FocusHandle, Focusable, FontWeight, IntoElement, Render, ScrollHandle,
-    SharedString, Subscription, Task, WeakEntity, Window, div, prelude::*, px, relative,
+    Context, FocusHandle, Focusable, Render, Subscription, Task, WeakEntity, Window, div,
+    prelude::*, px, relative,
 };
 use minicode_connection::machines::MachineId;
 use minicode_connection::minicode_client::Step;
@@ -18,52 +18,17 @@ use minicode_connection::minicode_protocol::remote_agents::{
     RemoteAgentActiveParams, RemoteAgentDiscardCheckoutParams, RemoteAgentLink,
     RemoteAgentListParams, RemoteAgentsActiveTopic, RemoteAgentsDiscardCheckout, RemoteAgentsList,
 };
-use minicode_theme::RADIUS_DESKTOP;
-use minicode_ui::a11y::Named;
-use minicode_ui::badge::{Badge, BadgeTone};
-use minicode_ui::controls::section_label;
-use minicode_ui::focus::{Reachable, minicode_outline};
-use minicode_ui::icon::{HugeIcon, Icon};
 use minicode_ui::list::Feed;
-use minicode_ui::type_scale::{PX_12, PX_13, TypeScaled};
-use minicode_ui::{AnchorSlot, Button, Field, FieldEvent, FieldKind, Note, NoteTone, theme};
+use minicode_ui::{AnchorSlot, Field, FieldEvent, FieldKind, Note, NoteTone, theme};
 
-use super::row::JobRow;
-use super::state::{
-    LogBuffer, StopRequests, can_discard_checkout, is_discarding_checkout, is_job_machine_offline,
-    job_machine, remote_child_state_label, stop_label,
-};
-use super::{HISTORY_LIMIT, device::DevicePreview};
+use super::device::DevicePreview;
+use super::sidebar::{JobGroup, Sidebar};
+use super::state::{LogBuffer, StopRequests, is_job_machine_offline, job_machine, stop_label};
 use crate::machine::Machine;
 use crate::scope::MachineScope;
 use crate::workspace::Workspace;
 
 const LOG_OVERDRAW: gpui::Pixels = px(160.);
-
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-enum JobGroup {
-    Working,
-    Waiting,
-    Finished,
-}
-
-impl JobGroup {
-    fn of(job: &Job) -> Self {
-        match job.status {
-            JobStatus::Queued => Self::Waiting,
-            JobStatus::Ended => Self::Finished,
-            _ => Self::Working,
-        }
-    }
-
-    fn label(self) -> &'static str {
-        match self {
-            Self::Working => "Working",
-            Self::Waiting => "Waiting",
-            Self::Finished => "Finished",
-        }
-    }
-}
 
 pub struct JobsView {
     pub(super) machine: Machine,
@@ -71,16 +36,17 @@ pub struct JobsView {
     focus: FocusHandle,
     pub title_inset: f32,
     pub(super) active: Option<JobsActiveState>,
-    history_jobs: Vec<Job>,
+    pub(super) history_jobs: Vec<Job>,
+    history_error: Option<String>,
     pub(super) machines: Vec<RemoteMachine>,
-    remote_agents: Vec<RemoteAgentLink>,
+    pub(super) remote_agents: Vec<RemoteAgentLink>,
     pub(super) selected_id: Option<String>,
     pub(super) selected_detail: Option<Job>,
     selected_was_ended: bool,
     pub(super) selected_error: Option<String>,
-    selected_outside_list: bool,
-    reveal_selected: bool,
-    job_scroll: ScrollHandle,
+    pub(super) selected_outside_list: bool,
+    pub(super) reveal_selected: bool,
+    pub(super) sidebar: Sidebar,
     pub(super) selected_files_dir: Option<String>,
     pub(super) selected_files: Vec<JobFileEntry>,
     pub(super) selected_warnings: Vec<String>,
@@ -95,13 +61,14 @@ pub struct JobsView {
     pub(super) scope_menu: bool,
     pub(super) scope_anchor: AnchorSlot,
     pub(super) scope_focus: minicode_ui::focus::ButtonFocus,
-    collapsed: HashSet<JobGroup>,
-    confirm_discard_id: Option<String>,
+    pub(super) collapsed: HashSet<JobGroup>,
+    pub(super) confirm_discard_id: Option<String>,
     pub(super) error: Option<String>,
     feeds: Vec<Task<()>>,
     detail_task: Option<Task<()>>,
     output_task: Option<Task<()>>,
     history_task: Option<Task<()>>,
+    history_reload: bool,
     clock_task: Option<Task<()>>,
     action_task: Option<Task<()>>,
     pub(super) stop_requests: StopRequests,
@@ -148,6 +115,7 @@ impl JobsView {
             title_inset: 0.,
             active: None,
             history_jobs: Vec::new(),
+            history_error: None,
             machines: Vec::new(),
             remote_agents: Vec::new(),
             selected_id: None,
@@ -156,7 +124,7 @@ impl JobsView {
             selected_error: None,
             selected_outside_list: false,
             reveal_selected: false,
-            job_scroll: ScrollHandle::new(),
+            sidebar: Sidebar::new(),
             selected_files_dir: None,
             selected_files: Vec::new(),
             selected_warnings: Vec::new(),
@@ -178,6 +146,7 @@ impl JobsView {
             detail_task: None,
             output_task: None,
             history_task: None,
+            history_reload: false,
             clock_task: None,
             action_task: None,
             stop_requests: StopRequests::default(),
@@ -190,6 +159,7 @@ impl JobsView {
             view.device_preview.release_all_images(cx);
         }));
         view.start_feeds(cx);
+        view.load_remote_agents(cx);
         view.load_history(cx);
         let machine = view.machine.clone();
         view.device_preview.start(machine, cx);
@@ -258,6 +228,7 @@ impl JobsView {
                     .update(cx, |view, cx| {
                         if let Ok(Step::Snapshot { data, .. } | Step::Event { data, .. }) = step {
                             view.remote_agents = data.children;
+                            view.sidebar.dirty = true;
                             #[cfg(test)]
                             {
                                 view.remote_agents_snapshot_seen = true;
@@ -275,7 +246,13 @@ impl JobsView {
 
     pub(crate) fn apply_active_state(&mut self, data: JobsActiveState, cx: &mut Context<Self>) {
         let mut dropped_active = false;
+        let mut recent_changed = false;
         if let Some(prev) = &self.active {
+            recent_changed = !prev
+                .recent
+                .iter()
+                .map(|job| &job.id)
+                .eq(data.recent.iter().map(|job| &job.id));
             let new_ids: HashSet<&str> = data
                 .running
                 .iter()
@@ -290,13 +267,12 @@ impl JobsView {
                 }
             }
         }
-        self.history_jobs
-            .retain(|job| job.status == JobStatus::Ended);
         self.stop_requests
             .reconcile(data.running.iter().chain(&data.queued).chain(&data.recent));
         self.active = Some(data);
+        self.sidebar.dirty = true;
         self.error = None;
-        if dropped_active {
+        if dropped_active || recent_changed {
             self.load_history(cx);
         }
         if let Some(selected_id) = self.selected_id.clone()
@@ -342,6 +318,7 @@ impl JobsView {
     #[cfg(test)]
     pub(crate) fn set_test_remote_agents(&mut self, children: Vec<RemoteAgentLink>) {
         self.remote_agents = children;
+        self.sidebar.dirty = true;
     }
 
     #[cfg(test)]
@@ -352,20 +329,63 @@ impl JobsView {
     #[cfg(test)]
     pub(super) fn set_test_history(&mut self, jobs: Vec<Job>, cx: &mut Context<Self>) {
         self.history_task = None;
-        self.history_jobs = jobs;
+        self.history_reload = false;
+        self.apply_history(jobs, cx);
         cx.notify();
     }
 
     fn load_history(&mut self, cx: &mut Context<Self>) {
+        if self.history_task.is_some() {
+            self.history_reload = true;
+            return;
+        }
         let jobs_req = self.machine.request::<JobsList>(
             JobsListParams {
                 app: None,
                 session_id: None,
                 include_ended: Some(true),
-                limit: Some(HISTORY_LIMIT),
+                limit: None,
             },
             cx,
         );
+        self.history_task = Some(cx.spawn(async move |view, cx| {
+            let result = jobs_req.await;
+            let _ = view.update(cx, |view, cx| {
+                view.history_task = None;
+                match result {
+                    Ok(res) => {
+                        view.history_error = None;
+                        view.apply_history(res.jobs, cx);
+                    }
+                    Err(error) => view.history_error = Some(error.to_string()),
+                }
+                if std::mem::take(&mut view.history_reload) {
+                    view.load_history(cx);
+                }
+                cx.notify();
+            });
+        }));
+    }
+
+    fn apply_history(&mut self, jobs: Vec<Job>, cx: &mut Context<Self>) {
+        self.history_jobs = jobs
+            .into_iter()
+            .filter(|job| job.status == JobStatus::Ended)
+            .collect();
+        self.sidebar.dirty = true;
+        if self.selected_outside_list
+            && let Some(job) = self.selected_id.as_deref().and_then(|id| self.find_job(id))
+        {
+            let group = JobGroup::of(job);
+            let machine = job_machine(job).map(str::to_owned);
+            self.selected_outside_list = false;
+            self.ensure_job_visible(group, machine);
+        } else if self.selected_id.is_none() {
+            self.select_first_in_scope(cx);
+        }
+    }
+
+    fn load_remote_agents(&mut self, cx: &mut Context<Self>) {
         let agents_req = self.machine.request::<RemoteAgentsList>(
             RemoteAgentListParams {
                 app: None,
@@ -374,26 +394,16 @@ impl JobsView {
             },
             cx,
         );
-        self.history_task = Some(cx.spawn(async move |view, cx| {
-            let (jobs_res, agents_res) = futures::future::join(jobs_req, agents_req).await;
-            let _ = view.update(cx, |view, cx| {
-                if let Ok(res) = jobs_res {
-                    view.history_jobs = res
-                        .jobs
-                        .into_iter()
-                        .filter(|job| job.status == JobStatus::Ended)
-                        .collect();
-                    if view.selected_id.is_none() {
-                        view.select_first_in_scope(cx);
+        self.feeds.push(cx.spawn(async move |view, cx| {
+            if let Ok(res) = agents_req.await {
+                let _ = view.update(cx, |view, cx| {
+                    if view.remote_agents.is_empty() {
+                        view.remote_agents = res.children;
+                        view.sidebar.dirty = true;
+                        cx.notify();
                     }
-                }
-                if let Ok(res) = agents_res
-                    && view.remote_agents.is_empty()
-                {
-                    view.remote_agents = res.children;
-                }
-                cx.notify();
-            });
+                });
+            }
         }));
     }
 
@@ -423,6 +433,7 @@ impl JobsView {
                                 JobGroup::of(&detail.job),
                                 job_machine(&detail.job).map(str::to_owned),
                             );
+                            view.sidebar.dirty = true;
                         }
                         if !view.selected_was_ended || ended {
                             view.selected_detail = Some(detail.job);
@@ -478,6 +489,7 @@ impl JobsView {
     }
 
     fn clear_selection(&mut self, cx: &mut Context<Self>) {
+        self.sidebar.dirty |= self.selected_outside_list;
         self.selected_id = None;
         self.selected_detail = None;
         self.selected_was_ended = false;
@@ -511,6 +523,7 @@ impl JobsView {
         if !self.stop_requests.start(&job) {
             return;
         }
+        self.sidebar.dirty = true;
         let label = stop_label(&job);
         let req = self.machine.request::<JobsStop>(
             JobStopParams {
@@ -524,6 +537,7 @@ impl JobsView {
             let result = req.await;
             let _ = view.update(cx, |view, cx| {
                 view.stop_requests.finish(job_id, label, result);
+                view.sidebar.dirty = true;
                 view.start_detail_clock(cx);
                 cx.notify();
             });
@@ -563,27 +577,6 @@ impl JobsView {
         is_job_machine_offline(job, remotes, &self.machines)
     }
 
-    pub(super) fn all_jobs(&self) -> impl Iterator<Item = &Job> {
-        let mut seen = HashSet::new();
-        self.active
-            .iter()
-            .flat_map(|active| {
-                active
-                    .running
-                    .iter()
-                    .chain(&active.queued)
-                    .chain(&active.recent)
-            })
-            .chain(&self.history_jobs)
-            .chain(
-                self.selected_detail
-                    .iter()
-                    .filter(|_| self.selected_outside_list),
-            )
-            .filter(move |job| seen.insert(job.id.as_str()))
-            .map(|job| self.stop_requests.job(job))
-    }
-
     pub(super) fn find_job(&self, id: &str) -> Option<&Job> {
         self.active
             .iter()
@@ -612,14 +605,16 @@ impl JobsView {
     fn ensure_job_visible(&mut self, group: JobGroup, env: Option<String>) {
         if !self.scope.shows(env.as_deref()) {
             self.scope = MachineScope::One(env);
+            self.sidebar.dirty = true;
         }
-        self.collapsed.remove(&group);
+        self.sidebar.dirty |= self.collapsed.remove(&group);
         self.reveal_selected = true;
     }
 
     pub(super) fn select_scope(&mut self, scope: MachineScope, cx: &mut Context<Self>) {
         self.scope_menu = false;
         self.scope = scope;
+        self.sidebar.dirty = true;
         if !self
             .selected_job()
             .is_some_and(|job| self.scope.shows(job_machine(job)))
@@ -671,283 +666,12 @@ impl JobsView {
             }
         }));
     }
-
-    fn render_job_row(&self, job: &Job, cx: &Context<Self>) -> AnyElement {
-        #[cfg(test)]
-        gpui::frame_stats::count("Jobs sidebar job rows built");
-        let select_id = job.id.clone();
-        let stop_id = job.id.clone();
-        JobRow {
-            job,
-            actions: &self.stop_requests,
-            offline: self.is_job_machine_offline(job),
-            selected: self.selected_id.as_deref() == Some(job.id.as_str()),
-            machine_name: None,
-            footer: false,
-        }
-        .render(
-            cx,
-            cx.listener(move |view, _, _, cx| view.select_job(select_id.clone(), cx)),
-            cx.listener(move |view, _, _, cx| view.stop_job(stop_id.clone(), cx)),
-        )
-        .into_any_element()
-    }
-
-    fn render_group_header(&self, group: JobGroup, cx: &Context<Self>) -> AnyElement {
-        let look = *theme(cx);
-        let label = group.label();
-        let open = !self.collapsed.contains(&group);
-        let selector = SharedString::from(format!("jobs-group-{}", label.to_lowercase()));
-        div()
-            .id(selector.clone())
-            .debug_selector(move || selector.to_string())
-            .named(
-                gpui::Role::Button,
-                format!("{} {label}", if open { "Collapse" } else { "Expand" }),
-            )
-            .reachable(minicode_outline(&look))
-            .flex()
-            .w_full()
-            .items_center()
-            .gap(px(5.))
-            .px(px(6.))
-            .h(px(28.))
-            .rounded(RADIUS_DESKTOP.sm)
-            .text_step(PX_12)
-            .font_weight(FontWeight::MEDIUM)
-            .text_color(look.text_secondary)
-            .hover(move |style| style.bg(look.fill_subtle))
-            .child(Icon::new(
-                if open {
-                    HugeIcon::ChevronDown
-                } else {
-                    HugeIcon::ChevronRight
-                },
-                px(12.),
-                look.text_tertiary,
-            ))
-            .child(label)
-            .on_click(cx.listener(move |view, _, _, cx| {
-                if !view.collapsed.remove(&group) {
-                    view.collapsed.insert(group);
-                }
-                cx.notify();
-            }))
-            .into_any_element()
-    }
-
-    fn render_remote_agents(&self, cx: &Context<Self>) -> Vec<AnyElement> {
-        let look = *theme(cx);
-        let mut rows = Vec::new();
-        for child in self
-            .remote_agents
-            .iter()
-            .filter(|child| self.scope.shows(Some(&child.remote_env)))
-        {
-            if rows.is_empty() {
-                rows.push(section_label("Remote subagents", cx).into_any_element());
-            }
-            let confirming = self.confirm_discard_id.as_deref() == Some(child.child_id.as_str());
-            let child_id = child.child_id.clone();
-            let discard_id = child.child_id.clone();
-            let discarding = is_discarding_checkout(child);
-            let status_text = if discarding {
-                if child.offline {
-                    format!("Discarding · waiting for {}", child.machine_name)
-                } else {
-                    "Discarding".to_owned()
-                }
-            } else if child.kept_on_remote {
-                "Unreturned changes".to_owned()
-            } else if child.offline {
-                format!("{} (offline)", remote_child_state_label(child.state))
-            } else {
-                remote_child_state_label(child.state).to_owned()
-            };
-            rows.push(
-                div()
-                    .w_full()
-                    .flex()
-                    .flex_col()
-                    .gap(px(4.))
-                    .rounded(RADIUS_DESKTOP.sm)
-                    .bg(look.fill_subtle)
-                    .px_3()
-                    .py_2()
-                    .child(
-                        div()
-                            .flex()
-                            .items_center()
-                            .justify_between()
-                            .gap_2()
-                            .child(
-                                div()
-                                    .flex()
-                                    .items_center()
-                                    .gap(px(6.))
-                                    .min_w_0()
-                                    .child(Icon::new(HugeIcon::Laptop, px(13.), look.text_tertiary))
-                                    .child(
-                                        div()
-                                            .truncate()
-                                            .text_step(PX_12)
-                                            .font_weight(FontWeight::MEDIUM)
-                                            .text_color(look.text)
-                                            .child(child.title.clone()),
-                                    ),
-                            )
-                            .child(
-                                Badge::new(
-                                    SharedString::from(format!("ra-state-{}", child.child_id)),
-                                    status_text,
-                                )
-                                .tone(
-                                    if child.kept_on_remote || child.offline {
-                                        BadgeTone::Warn
-                                    } else {
-                                        BadgeTone::Neutral
-                                    },
-                                ),
-                            ),
-                    )
-                    .child(
-                        div()
-                            .text_step(PX_12)
-                            .text_color(look.text_tertiary)
-                            .child(child.machine_name.clone()),
-                    )
-                    .children(can_discard_checkout(child).then(|| {
-                        if confirming {
-                            let ok_sel = format!("ra-discard-ok-{}", child.child_id);
-                            div()
-                                .flex()
-                                .items_center()
-                                .gap_2()
-                                .child(
-                                    div().debug_selector(move || ok_sel.clone()).child(
-                                        Button::secondary(
-                                            SharedString::from(format!(
-                                                "ra-discard-ok-{}",
-                                                child.child_id
-                                            )),
-                                            "Confirm discard",
-                                        )
-                                        .danger(true)
-                                        .on_click(
-                                            cx.listener(move |view, _, _, cx| {
-                                                view.discard_remote_checkout(
-                                                    discard_id.clone(),
-                                                    cx,
-                                                );
-                                            }),
-                                        ),
-                                    ),
-                                )
-                                .child(
-                                    Button::ghost(
-                                        SharedString::from(format!(
-                                            "ra-discard-cancel-{}",
-                                            child.child_id
-                                        )),
-                                        "Cancel",
-                                    )
-                                    .on_click(cx.listener(
-                                        |view, _, _, cx| {
-                                            view.confirm_discard_id = None;
-                                            cx.notify();
-                                        },
-                                    )),
-                                )
-                                .into_any_element()
-                        } else {
-                            let disc_sel = format!("ra-discard-{}", child.child_id);
-                            div()
-                                .self_start()
-                                .debug_selector(move || disc_sel.clone())
-                                .child(
-                                    Button::ghost(
-                                        SharedString::from(format!(
-                                            "ra-discard-{}",
-                                            child.child_id
-                                        )),
-                                        format!("Discard changes on {}", child.machine_name),
-                                    )
-                                    .danger(true)
-                                    .on_click(cx.listener(
-                                        move |view, _, _, cx| {
-                                            view.confirm_discard_id = Some(child_id.clone());
-                                            cx.notify();
-                                        },
-                                    )),
-                                )
-                                .into_any_element()
-                        }
-                    }))
-                    .into_any_element(),
-            );
-        }
-        rows
-    }
 }
 
 impl Render for JobsView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let look = *theme(cx);
-        let mut working = Vec::new();
-        let mut waiting = Vec::new();
-        let mut finished = Vec::new();
-        for job in self
-            .all_jobs()
-            .filter(|job| self.scope.shows(job_machine(job)))
-        {
-            match JobGroup::of(job) {
-                JobGroup::Working => working.push(job),
-                JobGroup::Waiting => waiting.push(job),
-                JobGroup::Finished => finished.push(job),
-            }
-        }
-        waiting.sort_by_key(|job| (job.queue_position.unwrap_or(u32::MAX), job.seq));
-        finished.sort_by_key(|job| std::cmp::Reverse(job.ended_at.unwrap_or(job.updated_at)));
-        let mut rows = Vec::new();
-        let mut selected_index = None;
-        for (group, jobs) in [
-            (JobGroup::Working, working),
-            (JobGroup::Waiting, waiting),
-            (JobGroup::Finished, finished),
-        ] {
-            if jobs.is_empty() {
-                continue;
-            }
-            rows.push(self.render_group_header(group, cx));
-            if !self.collapsed.contains(&group) {
-                for job in jobs {
-                    if self.selected_id.as_deref() == Some(job.id.as_str()) {
-                        selected_index = Some(rows.len());
-                    }
-                    rows.push(self.render_job_row(job, cx));
-                }
-            }
-        }
-        if self.reveal_selected
-            && let Some(index) = selected_index
-        {
-            self.reveal_selected = false;
-            self.job_scroll.scroll_to_item(index);
-        }
-        if rows.is_empty() {
-            rows.push(
-                div()
-                    .px(px(6.))
-                    .py(px(8.))
-                    .text_step(PX_13)
-                    .text_color(look.text_tertiary)
-                    .child("No jobs")
-                    .into_any_element(),
-            );
-        }
-        rows.extend(self.render_remote_agents(cx));
-        rows.extend(self.render_machine_devices(cx));
-
+        let sidebar = self.render_sidebar(cx);
         div()
             .track_focus(&self.focus)
             .flex()
@@ -969,23 +693,17 @@ impl Render for JobsView {
                             .as_ref()
                             .map(|error| Note::new("jobs-error", NoteTone::Bad, error.clone())),
                     )
+                    .children(self.history_error.as_ref().map(|error| {
+                        Note::new(
+                            "jobs-history-error",
+                            NoteTone::Bad,
+                            format!("Could not load finished jobs. {error}"),
+                        )
+                    }))
                     .children(self.device_preview.error().map(|error| {
                         Note::new("jobs-device-global-error", NoteTone::Bad, error.to_owned())
                     }))
-                    .child(
-                        div().relative().flex_1().min_h_0().child(
-                            div()
-                                .id("jobs-list")
-                                .debug_selector(|| "job-sidebar".into())
-                                .absolute()
-                                .inset_0()
-                                .track_scroll(&self.job_scroll)
-                                .overflow_y_scroll()
-                                .p(px(8.))
-                                .pb_4()
-                                .children(rows),
-                        ),
-                    ),
+                    .child(sidebar),
             )
             .child(self.render_detail(cx))
     }

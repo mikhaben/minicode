@@ -5,11 +5,10 @@ pub mod device;
 mod machine_filter;
 mod output;
 pub(crate) mod row;
+mod sidebar;
 pub mod state;
 #[cfg(test)]
 mod tests;
 pub mod view;
 
 pub use view::JobsView;
-
-pub(crate) const HISTORY_LIMIT: u32 = 50;
