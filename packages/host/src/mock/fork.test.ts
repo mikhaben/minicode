@@ -131,3 +131,27 @@ it("keeps an Off child's agentMode while dropping its parent link", async () => 
   expect(forked.agentMode).toBe("off");
   expect(forked.session.parentSessionId).toBeUndefined();
 });
+
+it("keeps the (fork) suffix and counts code points on a 200-character emoji title", async () => {
+  const { host, scheduler } = fixture();
+  const project = WORLD.demo[0];
+  const longTitle = "😀".repeat(200);
+  const created = await host.call("sessions.create", {
+    projectId: project.id,
+    harness: "claude",
+    model: "claude:opus-5-5",
+    runtimeMode: "supervised",
+    presentation: { title: longTitle },
+    initialMessage: { text: "Hello" },
+  }, { commandId: "create-long" });
+  scheduler.advance(0);
+  const running = readSession(host, scheduler, created.sessionId);
+  await host.call("sessions.cancel", { sessionId: created.sessionId, runId: running.runId! });
+  scheduler.advance(0);
+
+  const receipt = await host.call("sessions.fork", { sessionId: created.sessionId }, { commandId: "fork-long" });
+  const forked = readSession(host, scheduler, receipt.sessionId);
+  expect(forked.session.title.endsWith(" (fork)")).toBe(true);
+  expect(Array.from(forked.session.title).length).toBe(200);
+  expect(forked.session.title).toBe(`${"😀".repeat(193)} (fork)`);
+});

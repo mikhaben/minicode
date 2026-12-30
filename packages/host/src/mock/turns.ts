@@ -546,7 +546,9 @@ export const turnMethods = {
       if (block.role === "image" && block.image?.blobId) blobIds.add(block.image.blobId);
     }
     if (blobIds.size) bindSessionBlobs(ctx, [...blobIds], id);
-    const title = `${source.session.title} (fork)`.slice(0, 200);
+    const suffix = " (fork)";
+    const base = Array.from(source.session.title).slice(0, 200 - Array.from(suffix).length).join("");
+    const title = `${base}${suffix}`;
     const lastTurnModel = [...known].reverse().find((block): block is Extract<KnownBlock, { role: "user" }> => block.role === "user" && !block.draft && !!block.turnModel)?.turnModel;
     const fork: HostSession = {
       app: source.app,
