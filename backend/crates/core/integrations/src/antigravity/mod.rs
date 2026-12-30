@@ -27,6 +27,7 @@ mod policy;
 mod quota;
 mod session;
 mod session_config;
+mod session_parts;
 mod slot;
 mod text;
 mod usage;
@@ -69,6 +70,7 @@ const MODELS: ModelRules = ModelRules {
 pub fn harness() -> Box<dyn Harness> {
     Box::new(AntigravityHarness {
         usage: usage::AntigravityUsage::default(),
+        poisoned: session_parts::PoisonedConversations::default(),
         descriptor: HarnessDescriptor {
             id: ID,
             display_name: "Antigravity".into(),
@@ -118,6 +120,7 @@ pub fn harness() -> Box<dyn Harness> {
 struct AntigravityHarness {
     descriptor: HarnessDescriptor,
     usage: usage::AntigravityUsage,
+    poisoned: session_parts::PoisonedConversations,
 }
 
 #[async_trait]
@@ -131,7 +134,7 @@ impl Harness for AntigravityHarness {
     }
 
     async fn open(&self, req: OpenRequest) -> Result<OpenedSession, HarnessError> {
-        session::open(req).await
+        session::open(req, self.poisoned.clone()).await
     }
 
     async fn catalog(&self, ctx: CatalogContext) -> Result<ModelCatalog, HarnessError> {

@@ -117,7 +117,6 @@ pub(super) struct Core {
     last_acked: u64,
     tools: HashMap<String, ToolCall>,
     daemons: HashMap<String, DaemonTask>,
-    background: (Vec<String>, usize),
     stop_deadline: Option<(u64, Instant)>,
     outbox: Vec<HarnessSignal>,
 }
@@ -142,7 +141,6 @@ impl Core {
             last_acked: 0,
             tools: HashMap::new(),
             daemons: HashMap::new(),
-            background: (Vec::new(), 0),
             stop_deadline: None,
             outbox: Vec::new(),
         }
@@ -197,9 +195,6 @@ impl Core {
             usage: acp::TurnUsage::default(),
             compaction_reply: None,
         });
-        if !self.background.0.is_empty() {
-            self.sync_background();
-        }
         self.next_turn
     }
 
@@ -296,7 +291,7 @@ impl Core {
             }
             "config_option_update" => {
                 self.config.absorb(update);
-                if self.turn.is_some() {
+                if self.turn.is_some() && !self.has_pending_warning() {
                     self.ack();
                 }
                 return;
@@ -305,7 +300,7 @@ impl Core {
                 if let Some(mode) = str_field(update, "currentModeId") {
                     self.config.mode_current(mode);
                 }
-                if self.turn.is_some() {
+                if self.turn.is_some() && !self.has_pending_warning() {
                     self.ack();
                 }
                 return;
@@ -313,6 +308,14 @@ impl Core {
             _ => {}
         }
         if self.turn.is_none() {
+            return;
+        }
+        if kind == "usage_update" {
+            if !self.compacting() && !self.has_pending_warning() {
+                let used = update.get("used").and_then(Value::as_u64);
+                let window = update.get("size").and_then(Value::as_u64);
+                self.event(HarnessEvent::Context { used, window });
+            }
             return;
         }
         if kind == "agent_message_chunk" && !self.compacting() {
@@ -397,11 +400,6 @@ impl Core {
                         items,
                     });
                 }
-            }
-            "usage_update" => {
-                let used = update.get("used").and_then(Value::as_u64);
-                let window = update.get("size").and_then(Value::as_u64);
-                self.event(HarnessEvent::Context { used, window });
             }
             "notice" => {
                 let text = [str_field(update, "title"), str_field(update, "description")]

@@ -5,7 +5,6 @@ use crate::antigravity::acp::{self, str_field};
 use minicode_display::tool_title::is_weak_tool_title;
 use minicode_harness::api::tool_preview::{extract_tool_preview, format_agent_type};
 use minicode_harness::api::{HarnessEvent, HarnessSignal, TurnOutcome};
-use minicode_harness::shared::background;
 use minicode_protocol::sessions::ToolPreview;
 
 #[derive(Debug)]
@@ -43,7 +42,6 @@ impl ToolCall {
 
 #[derive(Debug, Clone)]
 pub(super) struct DaemonTask {
-    pub title: String,
     pub task_id: Option<String>,
 }
 
@@ -386,15 +384,8 @@ impl Core {
             if status.as_deref() == Some("failed") {
                 self.daemons.remove(&call_id);
             } else {
-                let title = self
-                    .tools
-                    .get(&call_id)
-                    .and_then(|c| c.title.clone())
-                    .or_else(|| norm.title.clone())
-                    .unwrap_or_else(|| "Background command".to_owned());
                 let task_id = self.tools.get(&call_id).and_then(|c| c.task_id.clone());
-                self.daemons
-                    .insert(call_id.clone(), DaemonTask { title, task_id });
+                self.daemons.insert(call_id.clone(), DaemonTask { task_id });
             }
         }
         if let Some(killed) = killed_task_id(update, status.as_deref()) {
@@ -480,7 +471,7 @@ impl Core {
                 call_id,
                 title: None,
                 kind: None,
-                status: Some("stopped".to_owned()),
+                status: Some("cancelled".to_owned()),
                 detail: None,
                 preview: None,
                 paths: Vec::new(),
@@ -551,7 +542,7 @@ impl Core {
     pub(super) fn settle_open_tools(&mut self, seq: u64, outcome: &TurnOutcome) {
         let status = match outcome {
             TurnOutcome::Completed => "completed",
-            TurnOutcome::Cancelled => "stopped",
+            TurnOutcome::Cancelled => "cancelled",
             TurnOutcome::Failed { .. } | TurnOutcome::FailedBy { .. } => "failed",
         };
         let cancel_daemons = matches!(outcome, TurnOutcome::Cancelled);
@@ -588,7 +579,7 @@ impl Core {
                 call_id,
                 title: None,
                 kind: subagent.then(|| "agent".to_owned()),
-                status: Some(if is_daemon { "stopped" } else { status }.to_owned()),
+                status: Some(if is_daemon { "cancelled" } else { status }.to_owned()),
                 detail: None,
                 preview: None,
                 paths: Vec::new(),
@@ -610,7 +601,7 @@ impl Core {
                 call_id,
                 title: None,
                 kind: None,
-                status: Some("stopped".to_owned()),
+                status: Some("cancelled".to_owned()),
                 detail: None,
                 preview: None,
                 paths: Vec::new(),
@@ -636,17 +627,6 @@ impl Core {
             agents: Vec::new(),
             known: true,
         });
-        let working = self.turn.is_some();
-        let mut titles: Vec<(String, String)> = self
-            .daemons
-            .iter()
-            .map(|(id, daemon)| (id.clone(), daemon.title.clone()))
-            .collect();
-        titles.sort_by(|a, b| a.0.cmp(&b.0));
-        let next = background::titles(working, titles.into_iter().map(|(_, t)| (t, false)));
-        if let Some((tasks, agents)) = background::changed(&mut self.background, next) {
-            self.event(HarnessEvent::BackgroundUpdated { tasks, agents });
-        }
     }
 
     fn tool_event(

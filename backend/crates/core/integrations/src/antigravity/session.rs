@@ -4,7 +4,6 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use async_trait::async_trait;
-use base64::Engine;
 use serde_json::{Value, json};
 use tokio::io::DuplexStream;
 use tokio::process::ChildStdout;
@@ -14,18 +13,19 @@ use tokio_util::sync::{CancellationToken, DropGuard};
 
 use super::acp::{self, AgentCapabilities, Selector, SessionConfig};
 use super::core::{Admitting, BUSY, Core, PermissionReply, TurnState};
-use super::core_ask::{error_detail, remote_failure};
 use super::gates::{self, GateTracker};
 use super::managed::{self, Login};
 use super::policy::enforceable;
 use super::session_config::{Configuring, admissible, apply_config, apply_reply};
+use super::session_parts::{
+    NAME, PoisonedConversations, Reopen, SETUP_TIMEOUT, attachment_block, authenticate_with_key,
+    new_session, reopen, separated_prefix, setup_error, text,
+};
 use minicode_harness::api::{
     Admission, Continuity, ControlOutcome, ExitReceipt, FreshReason, HarnessError, HarnessSession,
     HarnessSignal, InteractionReply, OpenRequest, OpenedSession, SIGNAL_CHANNEL_CAPACITY,
-    SessionControl, SteerInput, SteerOutcome, TurnAttachment, TurnConfig, TurnInput, TurnOutcome,
-    apply_grant_env, is_auth_failure,
+    SessionControl, SteerInput, SteerOutcome, TurnConfig, TurnInput, TurnOutcome, apply_grant_env,
 };
-use minicode_harness::shared::attachments::{FolderMime, inline_image, local_path, path_text};
 use minicode_harness::shared::driver::{self, Codec, Driven, Outlet};
 use minicode_harness::shared::jsonrpc::{
     Incoming, RpcClient, RpcError, RpcId, RpcOptions, with_timeout,
@@ -38,17 +38,18 @@ use minicode_kernel::lock;
 use minicode_platform::process::{CommandSpec, ExitInfo};
 use minicode_protocol::sessions::RequestId;
 
-const SETUP_TIMEOUT: Duration = Duration::from_secs(90);
 const PROMPT_ACK_TIMEOUT: Duration = Duration::from_secs(300);
 const CLOSE_TIMEOUT: Duration = Duration::from_millis(500);
 const DRAIN_TIMEOUT: Duration = Duration::from_secs(5);
 
-const NAME: &str = "Antigravity ACP server";
 const COMPACT_COMMAND: &str = "/compact";
 const NOTHING_TO_COMPACT: &str = "Antigravity has no conversation to compact yet";
 pub(crate) const UNENFORCEABLE: &str = "access_mode_unenforceable";
 
-pub(super) async fn open(req: OpenRequest) -> Result<OpenedSession, HarnessError> {
+pub(super) async fn open(
+    req: OpenRequest,
+    poisoned: PoisonedConversations,
+) -> Result<OpenedSession, HarnessError> {
     let mut env = req.env.clone();
     if let Some(grant) = &req.grant {
         apply_grant_env(&mut env, grant);
@@ -101,6 +102,7 @@ pub(super) async fn open(req: OpenRequest) -> Result<OpenedSession, HarnessError
         env: launch.env,
         app_dir: launch.app_dir,
         login: launch.login,
+        poisoned,
     });
     let codec = AcpCodec {
         failure: None,
@@ -246,106 +248,6 @@ async fn setup(shared: &Arc<Shared>, req: &OpenRequest) -> Result<Continuity, Ha
     Ok(continuity)
 }
 
-async fn authenticate_with_key(shared: &Shared) -> Result<(), HarnessError> {
-    shared
-        .request(
-            "authenticate",
-            json!({"methodId": managed::KEY_METHOD}),
-            SETUP_TIMEOUT,
-        )
-        .await
-        .map(drop)
-        .map_err(|error| match error {
-            RpcError::Remote { .. } => managed::key_refused(),
-            other => setup_error(other),
-        })
-}
-
-async fn new_session(shared: &Shared, params: &Value) -> Result<(String, Value), HarnessError> {
-    let result = shared
-        .request("session/new", params.clone(), SETUP_TIMEOUT)
-        .await
-        .map_err(setup_error)?;
-    let session = acp::str_field(&result, "sessionId")
-        .filter(|id| !id.trim().is_empty())
-        .ok_or_else(|| HarnessError::Protocol {
-            message: "agy did not return a session id".into(),
-        })?
-        .to_owned();
-    Ok((session, result))
-}
-
-enum Reopen {
-    Missing(String),
-    Failed(HarnessError),
-}
-
-async fn reopen(
-    shared: &Shared,
-    capabilities: &AgentCapabilities,
-    params: &Value,
-    id: &str,
-) -> Result<Value, Reopen> {
-    let mut params = params.clone();
-    params["sessionId"] = Value::from(id);
-    let method = if capabilities.resume {
-        "session/resume"
-    } else if capabilities.load {
-        "session/load"
-    } else {
-        return Err(Reopen::Missing(
-            "this agy offers neither session/resume nor session/load".into(),
-        ));
-    };
-    shared.core().muted = method == "session/load";
-    let reopened = shared.request(method, params, SETUP_TIMEOUT).await;
-    shared.core().muted = false;
-    match reopened {
-        Ok(result) => Ok(result),
-        Err(RpcError::Remote {
-            code: Some(acp::RESOURCE_NOT_FOUND),
-            message,
-            ..
-        }) => Err(Reopen::Missing(message)),
-        Err(error) => Err(Reopen::Failed(setup_error(error))),
-    }
-}
-
-fn setup_error(error: RpcError) -> HarnessError {
-    match error {
-        RpcError::Remote {
-            code,
-            message,
-            data,
-            ..
-        } if code == Some(acp::AUTH_REQUIRED)
-            || is_auth_failure(&message)
-            || error_detail(data.as_deref()).is_some_and(is_auth_failure) =>
-        {
-            remote_failure(code, &message, data.as_deref())
-        }
-        RpcError::Timeout { method, limit_ms } => HarnessError::StartTimedOut {
-            message: format!(
-                "agy did not answer {method} within {} s (antigravity_setup_timeout={} s)",
-                limit_ms / 1000,
-                limit_ms / 1000
-            ),
-        },
-        RpcError::Remote { message, data, .. } => {
-            let body = match error_detail(data.as_deref()) {
-                Some(detail) if !message.contains(detail) => format!("{message}: {detail}"),
-                _ => message,
-            };
-            HarnessError::Spawn {
-                message: format!("{NAME}: {body}"),
-            }
-        }
-        other => HarnessError::Spawn {
-            message: format!("{NAME}: {other}"),
-        },
-    }
-}
-
 struct Running {
     instructions: Option<String>,
     instructions_due: bool,
@@ -367,6 +269,7 @@ pub(super) struct Shared {
     pub(super) env: EnvMap,
     pub(super) app_dir: &'static str,
     login: Login,
+    poisoned: PoisonedConversations,
 }
 
 impl Shared {
@@ -374,7 +277,11 @@ impl Shared {
         lock(&self.core)
     }
 
-    async fn request(
+    pub(super) fn is_poisoned(&self, id: &str) -> bool {
+        self.poisoned.contains(id)
+    }
+
+    pub(super) async fn request(
         &self,
         method: &str,
         params: Value,
@@ -416,6 +323,11 @@ impl HarnessSession for AcpSession {
         let Some(session) = shared.core().session.clone() else {
             return Admission::rejected("Antigravity has no open session");
         };
+        if shared.poisoned.contains(&session) {
+            return Admission::rejected_by(HarnessError::ConversationLost {
+                message: "Antigravity conversation can no longer be continued.".into(),
+            });
+        }
         {
             let mut core = shared.core();
             if stop.is_cancelled() {
@@ -524,7 +436,10 @@ impl HarnessSession for AcpSession {
     }
 
     async fn interrupt_work(&self, run_id: Option<&str>) -> Result<(), HarnessError> {
-        run_id.map_or(Ok(()), |id| self.stop_turn(Some(id)))
+        match run_id {
+            Some(id) => self.stop_turn(Some(id)),
+            None => self.stop_idle_background(),
+        }
     }
 
     fn validate_answer(
@@ -620,25 +535,50 @@ impl AcpSession {
         }
     }
 
+    fn stop_idle_background(&self) -> Result<(), HarnessError> {
+        let result = {
+            let mut core = self.shared.core();
+            if core.busy() || core.admitting.is_some() || !core.has_running_daemons() {
+                return Ok(());
+            }
+            let send = core.session.as_ref().map_or(Ok(()), |session| {
+                self.shared
+                    .rpc
+                    .notify("session/cancel", Some(json!({"sessionId": session})))
+            });
+            if send.is_ok() {
+                core.stop_background();
+            }
+            send
+        };
+        self.shared.flush();
+        result.map_err(|error| HarnessError::Protocol {
+            message: format!("agy did not take Stop: {error}"),
+        })
+    }
+
     fn stop_turn(&self, run_id: Option<&str>) -> Result<(), HarnessError> {
         let result = {
             let mut core = self.shared.core();
             if !core.busy() || run_id.is_some_and(|id| !core.prompting_run(id)) {
-                if !core.busy() && run_id.is_none() && core.has_running_daemons() {
-                    core.stop_background();
-                    let session = core.session.clone();
+                if !core.busy()
+                    && core.admitting.is_none()
+                    && run_id.is_none()
+                    && core.has_running_daemons()
+                {
+                    let send = core.session.as_ref().map_or(Ok(()), |session| {
+                        self.shared
+                            .rpc
+                            .notify("session/cancel", Some(json!({"sessionId": session})))
+                    });
+                    if send.is_ok() {
+                        core.stop_background();
+                    }
                     drop(core);
                     self.shared.flush();
-                    return session
-                        .as_ref()
-                        .map_or(Ok(()), |session| {
-                            self.shared
-                                .rpc
-                                .notify("session/cancel", Some(json!({"sessionId": session})))
-                        })
-                        .map_err(|error| HarnessError::Protocol {
-                            message: format!("agy did not take Stop: {error}"),
-                        });
+                    return send.map_err(|error| HarnessError::Protocol {
+                        message: format!("agy did not take Stop: {error}"),
+                    });
                 }
                 if let Some(admitting) = core.admitting.as_mut().filter(|admitting| {
                     run_id
@@ -716,9 +656,19 @@ impl AcpSession {
         let deadline = tokio::time::Instant::now() + PROMPT_ACK_TIMEOUT;
         loop {
             let progress = shared.progress.notified();
-            match shared.core().state(seq) {
+            tokio::pin!(progress);
+            progress.as_mut().enable();
+            let state = shared.core().state(seq);
+            match state {
                 TurnState::Acked => return Admission::Accepted,
-                TurnState::Refused(error) => return Admission::rejected_by(error),
+                TurnState::Refused(error) => {
+                    if matches!(error, HarnessError::ConversationLost { .. })
+                        && let Some(session) = shared.core().session.clone()
+                    {
+                        shared.poisoned.remember(&session);
+                    }
+                    return Admission::rejected_by(error);
+                }
                 TurnState::Gone => {
                     return Admission::Unknown {
                         reason: "agy exited before it acknowledged the prompt".into(),
@@ -743,32 +693,6 @@ impl AcpSession {
             }
         }
     }
-}
-
-fn separated_prefix(body: &str) -> std::borrow::Cow<'_, str> {
-    if body.ends_with("\n\n") {
-        std::borrow::Cow::Borrowed(body)
-    } else if body.ends_with('\n') {
-        std::borrow::Cow::Owned(format!("{body}\n"))
-    } else {
-        std::borrow::Cow::Owned(format!("{body}\n\n"))
-    }
-}
-
-fn text(body: &str) -> Value {
-    json!({"type": "text", "text": body})
-}
-
-fn attachment_block(attachment: &TurnAttachment, image: bool) -> Result<Value, HarnessError> {
-    local_path(attachment, false)?;
-    if image && let Some((mime, bytes)) = inline_image(attachment)? {
-        return Ok(json!({
-            "type": "image",
-            "mimeType": mime,
-            "data": base64::engine::general_purpose::STANDARD.encode(bytes),
-        }));
-    }
-    Ok(text(&path_text(attachment, FolderMime::Normalized)))
 }
 
 type Copy = Pin<Box<dyn Future<Output = ()> + Send>>;
@@ -950,7 +874,26 @@ impl Codec for AcpCodec {
             },
         }
         shared.progress.notify_waiters();
-        let outbox = shared.core().take_outbox();
+        let (outbox, poisoned_session) = {
+            let mut core = shared.core();
+            let outbox = core.take_outbox();
+            let lost = outbox.iter().any(|signal| {
+                matches!(
+                    signal,
+                    HarnessSignal::TurnSettled {
+                        outcome: TurnOutcome::FailedBy {
+                            cause: HarnessError::ConversationLost { .. },
+                            ..
+                        }
+                    }
+                )
+            });
+            let poisoned_session = lost.then(|| core.session.clone()).flatten();
+            (outbox, poisoned_session)
+        };
+        if let Some(session) = poisoned_session {
+            shared.poisoned.remember(&session);
+        }
         if outbox
             .iter()
             .any(|signal| matches!(signal, HarnessSignal::TurnSettled { .. }))
@@ -990,7 +933,3 @@ async fn copied(copy: &mut Option<Copy>) {
         None => std::future::pending().await,
     }
 }
-
-#[cfg(test)]
-#[path = "session_tests.rs"]
-mod attachment_tests;

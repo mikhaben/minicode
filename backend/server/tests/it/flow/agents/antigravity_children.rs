@@ -331,10 +331,12 @@ async fn an_antigravity_child_with_a_running_daemon_reports_to_its_parent_and_id
     let client = flow.daemon.connect().await;
     let project = flow.open_project(&client).await;
     let parent_id = create(&client, "create-parent", &project).await;
+    let mut parent = Follower::new(&client, &parent_id).await;
     send(&client, "send-parent", &parent_id, "Coordinate the check")
         .await
         .unwrap();
     reached(&flow, "agents.parent_turn");
+    parent.until("parent running", |value| !idle(value)).await;
     let env = flow.fake.starts()[0].env.clone();
 
     let (started, ok) = cli_args(
@@ -377,7 +379,6 @@ async fn an_antigravity_child_with_a_running_daemon_reports_to_its_parent_and_id
         "daemon tool row should remain in_progress while running"
     );
 
-    let mut parent = Follower::new(&client, &parent_id).await;
     release(&flow, "agents.parent_turn");
     let reported = parent
         .until("child outcome delivered while daemon still runs", |value| {

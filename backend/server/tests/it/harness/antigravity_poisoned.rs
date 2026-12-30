@@ -57,6 +57,7 @@ async fn poisoned_conversation_reopens_fresh_with_handoff_even_when_agy_still_re
         json!({"emit": {"jsonrpc": "2.0", "method": "session/update", "params": {"sessionId": "agy_1", "update": {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": "\u{26a0} INVALID_ARGUMENT (code 400): Corrupted thought signature"}}}}}),
         json!({"emit": {"jsonrpc": "2.0", "method": "session/update", "params": {"sessionId": "agy_1", "update": {"sessionUpdate": "usage_update", "used": 1200, "size": 1048576}}}}),
         json!({"respond": {"jsonrpc": "2.0", "id": "$id", "result": {"stopReason": "end_turn"}}}),
+        json!({"read_stdin_lines": 1}),
     ]);
     install(&fake, 1, first);
 
@@ -87,12 +88,23 @@ async fn poisoned_conversation_reopens_fresh_with_handoff_even_when_agy_still_re
     send(&client, "t2", &id, "What was the secret?")
         .await
         .unwrap();
-    let recovered = follower
-        .until("turn 2 recovered on fresh session", |value| {
+    let recovered = match tokio::time::timeout(
+        Duration::from_secs(8),
+        follower.until("turn 2 recovered on fresh session", |value| {
             idle(value) && texts(value, "assistant").len() >= 2
-        })
-        .await
-        .clone();
+        }),
+    )
+    .await
+    {
+        Ok(value) => value.clone(),
+        Err(_) => panic!(
+            "timed out waiting for fresh recovery; starts={} status={:?} blocks={:#?} frames={:#?}",
+            flow.fake.starts().len(),
+            follower.value.status,
+            follower.value.session.blocks,
+            stdin(&flow.fake.log())
+        ),
+    };
     assert_eq!(
         texts(&recovered, "assistant"),
         ["Noted secret 42.", "Recovered: 42."]
@@ -133,6 +145,7 @@ async fn second_poisoning_in_same_turn_does_not_loop() {
         json!({"expect_stdin": {"method": "session/prompt", "params": {"sessionId": "agy_1"}}}),
         json!({"emit": {"jsonrpc": "2.0", "method": "session/update", "params": {"sessionId": "agy_1", "update": {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": "\u{26a0} INVALID_ARGUMENT (code 400): Corrupted thought signature"}}}}}),
         json!({"respond": {"jsonrpc": "2.0", "id": "$id", "result": {"stopReason": "end_turn"}}}),
+        json!({"read_stdin_lines": 1}),
     ]);
     install(&fake, 1, first);
 
@@ -143,6 +156,7 @@ async fn second_poisoning_in_same_turn_does_not_loop() {
         json!({"expect_stdin": {"method": "session/prompt"}}),
         json!({"emit": {"jsonrpc": "2.0", "method": "session/update", "params": {"sessionId": "agy_2", "update": {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": "\u{26a0} INVALID_ARGUMENT (code 400): Corrupted thought signature"}}}}}),
         json!({"respond": {"jsonrpc": "2.0", "id": "$id", "result": {"stopReason": "end_turn"}}}),
+        json!({"read_stdin_lines": 1}),
     ]);
     install(&fake, 2, second);
 
@@ -159,8 +173,9 @@ async fn second_poisoning_in_same_turn_does_not_loop() {
         .await;
 
     send(&client, "t2", &id, "Second").await.unwrap();
-    let failed = follower
-        .until("turn 2 failed without looping", |value| {
+    let failed = match tokio::time::timeout(
+        Duration::from_secs(8),
+        follower.until("turn 2 failed without looping", |value| {
             idle(value)
                 && value.session.blocks.iter().any(|block| {
                     matches!(
@@ -169,9 +184,19 @@ async fn second_poisoning_in_same_turn_does_not_loop() {
                             if user.id == "t2" && user.turn.as_ref().is_some_and(|t| t.state == TurnState::Failed)
                     )
                 })
-        })
-        .await
-        .clone();
+        }),
+    )
+    .await
+    {
+        Ok(value) => value.clone(),
+        Err(_) => panic!(
+            "timed out waiting for turn 2 failure; starts={} status={:?} blocks={:#?} frames={:#?}",
+            flow.fake.starts().len(),
+            follower.value.status,
+            follower.value.session.blocks,
+            stdin(&flow.fake.log())
+        ),
+    };
     assert_eq!(flow.fake.starts().len(), 2, "must not retry more than once");
     assert!(
         texts(&failed, "system")
