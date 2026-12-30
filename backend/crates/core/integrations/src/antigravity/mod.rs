@@ -23,6 +23,7 @@ mod core_ask;
 mod discovery;
 mod elicitation;
 mod gates;
+mod images;
 mod managed;
 mod policy;
 mod quota;
@@ -37,7 +38,7 @@ pub use managed::data_folder;
 
 pub const ID: HarnessId = HarnessId::new("antigravity");
 
-const ACCOUNT_FOLDER: AccountFolder = AccountFolder {
+pub(super) const ACCOUNT_FOLDER: AccountFolder = AccountFolder {
     env: "ANTIGRAVITY_APP_DATA_DIR",
     default_rel: ".gemini/antigravity-cli",
     first_of_list: false,

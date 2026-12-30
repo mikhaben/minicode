@@ -363,13 +363,30 @@ async fn the_media_sink_saves_and_discards_a_sessions_images() {
         Arc::new(SessionMedia::new(engine.core().clone(), blobs.clone()));
     let session = SessionId(engine.create("first").await);
     let encoded = "iVBORw0KGgo=";
-    let late = sink.save_png(&session, encoded, "late").await.unwrap();
-    let kept = sink.save_png(&session, encoded, "kept").await.unwrap();
+    let late = sink.save_image(&session, encoded, "late").await.unwrap();
+    let kept = sink.save_image(&session, encoded, "kept").await.unwrap();
     let late_id = BlobId::parse(&late.blob_id).unwrap();
     let kept_id = BlobId::parse(&kept.blob_id).unwrap();
     assert_eq!(&blobs.read(&late_id, 0, 9).await.unwrap().data[..], PNG);
+    let jpeg = vec![0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10];
+    let jpg = sink
+        .save_image_bytes(&session, jpeg.clone(), "misnamed.png")
+        .await
+        .unwrap();
+    assert_eq!((jpg.mime_type, jpg.size), ("image/jpeg", jpeg.len() as u64));
+    let jpg_id = BlobId::parse(&jpg.blob_id).unwrap();
+    assert_eq!(blobs.meta(&jpg_id).await.unwrap().name, "misnamed.jpg");
+    let webp = b"RIFF\x12\x00\x00\x00WEBPVP8 ".to_vec();
+    let saved_webp = sink
+        .save_image_bytes(&session, webp.clone(), "diagram")
+        .await
+        .unwrap();
+    assert_eq!(
+        (saved_webp.mime_type, saved_webp.size),
+        ("image/webp", webp.len() as u64)
+    );
     let refused = sink
-        .save_png(&SessionId("gone".to_owned()), encoded, "x")
+        .save_image(&SessionId("gone".to_owned()), encoded, "x")
         .await
         .unwrap_err();
     assert!(refused.contains("gone"), "{refused}");

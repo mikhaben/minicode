@@ -94,8 +94,16 @@ async fn forced_exit_drains_two_slow_edits_past_five_seconds_before_settlement()
         running: Mutex::new(Running {
             instructions: None,
             instructions_due: false,
+            has_cli: false,
+            auto_cli_hint_active: false,
         }),
         objectives: Mutex::new(Objectives::seeded(None)),
+        commands: Mutex::new(HashMap::new()),
+        images: ImageTracker::new(
+            &EnvMap::default(),
+            None,
+            minicode_kernel::SessionId("s1".into()),
+        ),
         configuring: Mutex::new(HashMap::new()),
         env: EnvMap::default(),
         app_dir: ".gemini/antigravity-cli",

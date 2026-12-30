@@ -15,6 +15,7 @@ use super::acp::{self, AgentCapabilities, Selector, SessionConfig};
 use super::commands;
 use super::core::{Admitting, BUSY, Core, PermissionReply, TurnState};
 use super::gates::{self, GateTracker};
+use super::images::ImageTracker;
 use super::managed::{self, Login};
 use super::policy::{AUTO_CLI_HINT, LEFT_AUTO_CLI_HINT, enforceable, instructions_for};
 use super::session_config::{Configuring, admissible, apply_config, apply_reply};
@@ -101,6 +102,7 @@ pub(super) async fn open(
         }),
         objectives: Mutex::new(Objectives::seeded(req.objectives_delivered.clone())),
         commands: Mutex::new(HashMap::new()),
+        images: ImageTracker::new(&launch.env, req.media.clone(), req.session_id.clone()),
         configuring: Mutex::new(HashMap::new()),
         env: launch.env,
         app_dir: launch.app_dir,
@@ -287,6 +289,7 @@ pub(super) struct Shared {
     running: Mutex<Running>,
     objectives: Mutex<Objectives>,
     commands: Mutex<HashMap<String, HashSet<String>>>,
+    images: ImageTracker,
     pub(super) configuring: Mutex<HashMap<u64, Configuring>>,
     pub(super) env: EnvMap,
     pub(super) app_dir: &'static str,
@@ -370,6 +373,9 @@ impl HarnessSession for AcpSession {
             .then(|| lock(&shared.objectives).change(&input.text, input.objectives.as_deref()))
             .flatten();
         let prepared = configured.and_then(|()| self.prompt(&session, &input, delivery.as_ref()));
+        if prepared.is_ok() {
+            shared.images.begin_turn(&session).await;
+        }
         let mut prompt_meta = None;
         let seq = {
             let mut core = shared.core();
@@ -379,13 +385,18 @@ impl HarnessSession for AcpSession {
                 .is_some_and(|admitting| admitting.stopped)
                 || stop.is_cancelled()
             {
+                shared.images.clear_turn();
                 return Admission::rejected_by(HarnessError::Cancelled);
             }
             let prepared = match prepared {
                 Ok(prepared) => prepared,
-                Err(error) => return Admission::rejected_by(error),
+                Err(error) => {
+                    shared.images.clear_turn();
+                    return Admission::rejected_by(error);
+                }
             };
             if let Err(error) = admissible(&core.config, input.config.runtime_mode) {
+                shared.images.clear_turn();
                 return Admission::rejected_by(error);
             }
             let seq = core.begin();
@@ -399,6 +410,7 @@ impl HarnessSession for AcpSession {
                 }
                 Err(error) => {
                     core.withdraw(seq);
+                    shared.images.clear_turn();
                     return Admission::rejected(format!("agy did not take the prompt: {error}"));
                 }
             }
@@ -555,6 +567,7 @@ impl AcpSession {
         {
             return Admission::rejected_by(error);
         }
+        shared.images.clear_turn();
         let seq = core.begin_compact();
         match shared.rpc.call_in_order(
             "session/prompt",
@@ -912,7 +925,7 @@ impl Codec for AcpCodec {
             },
         }
         shared.progress.notify_waiters();
-        let (outbox, poisoned_session) = {
+        let (mut outbox, poisoned_session) = {
             let mut core = shared.core();
             let outbox = core.take_outbox();
             let lost = outbox.iter().any(|signal| {
@@ -937,6 +950,7 @@ impl Codec for AcpCodec {
             .any(|signal| matches!(signal, HarnessSignal::TurnSettled { .. }))
         {
             gates::drain(&shared.gates).await;
+            shared.images.finish_turn(&mut outbox, &shared.stop).await;
         }
         out.send(outbox).await
     }

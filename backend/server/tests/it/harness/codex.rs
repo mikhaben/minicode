@@ -151,7 +151,7 @@ struct Media {
 
 #[async_trait]
 impl GeneratedMediaSink for Media {
-    async fn save_png(
+    async fn save_image(
         &self,
         session_id: &SessionId,
         data: &str,

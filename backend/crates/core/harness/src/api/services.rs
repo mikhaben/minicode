@@ -151,12 +151,23 @@ impl fmt::Debug for ProbeSpawn {
 
 #[async_trait]
 pub trait GeneratedMediaSink: Send + Sync + fmt::Debug {
-    async fn save_png(
+    async fn save_image(
         &self,
         session_id: &SessionId,
         data: &str,
         name: &str,
     ) -> Result<SavedImage, String>;
+
+    async fn save_image_bytes(
+        &self,
+        session_id: &SessionId,
+        bytes: Vec<u8>,
+        name: &str,
+    ) -> Result<SavedImage, String> {
+        let encoded = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, bytes);
+        self.save_image(session_id, &encoded, name).await
+    }
+
     async fn discard(&self, session_id: &SessionId, blob_ids: &[String]);
 }
 

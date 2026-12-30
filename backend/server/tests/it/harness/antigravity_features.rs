@@ -1,11 +1,16 @@
-use std::path::PathBuf;
+use std::os::unix::fs::PermissionsExt;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
+use async_trait::async_trait;
 use minicode_harness::api::{
-    Admission, AttachmentKind, CatalogContext, ControlOutcome, HarnessEvent, InteractionReply,
-    NativeCommand, OpenRequest, PermissionDecision, SessionControl, SteerInput, TurnAttachment,
-    TurnConfig, TurnInput, TurnOutcome,
+    Admission, AttachmentKind, CatalogContext, ControlOutcome, GeneratedImage, GeneratedMediaSink,
+    HarnessEvent, HarnessSignal, InteractionReply, NativeCommand, OpenRequest, PermissionDecision,
+    SavedImage, SessionControl, SteerInput, TurnAttachment, TurnConfig, TurnInput, TurnOutcome,
 };
 use minicode_integrations::antigravity;
+use minicode_kernel::SessionId;
 use minicode_protocol::sessions::{ApprovalDecision, RuntimeMode};
 use serde_json::{Value, json};
 
@@ -516,4 +521,251 @@ async fn prompt_and_steer_neutralize_minicode_text_while_keeping_user_slash_comm
     assert!(steer_text.ends_with("\n\n/plan next"), "{steer_text}");
     assert!(!steer_text.contains("\u{2060}/tmp"), "{steer_text}");
     assert!(!steer_text.contains("\u{2060}/plan next"), "{steer_text}");
+}
+
+const PAUSE_ENV: &str = "MINICODE_TEST_PAUSE";
+const JPEG_BYTES: [u8; 6] = [0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10];
+
+#[derive(Debug, Default)]
+struct SniffingMedia {
+    saved: Mutex<Vec<(String, String, &'static str, Vec<u8>)>>,
+}
+
+#[async_trait]
+impl GeneratedMediaSink for SniffingMedia {
+    async fn save_image(
+        &self,
+        _session_id: &SessionId,
+        _data: &str,
+        _name: &str,
+    ) -> Result<SavedImage, String> {
+        Err("unexpected base64 call".into())
+    }
+
+    async fn save_image_bytes(
+        &self,
+        session_id: &SessionId,
+        bytes: Vec<u8>,
+        name: &str,
+    ) -> Result<SavedImage, String> {
+        let mime_type = if bytes.starts_with(&[0xff, 0xd8, 0xff]) {
+            "image/jpeg"
+        } else if bytes.starts_with(&[0x89, b'P', b'N', b'G', b'\r', b'\n', 0x1a, b'\n']) {
+            "image/png"
+        } else if bytes.len() >= 12 && &bytes[..4] == b"RIFF" && &bytes[8..12] == b"WEBP" {
+            "image/webp"
+        } else {
+            return Err("not a supported image".into());
+        };
+        let size = bytes.len() as u64;
+        let mut saved = self.saved.lock().expect("saved");
+        saved.push((session_id.0.clone(), name.to_owned(), mime_type, bytes));
+        Ok(SavedImage {
+            blob_id: format!("blob-{}", saved.len()),
+            mime_type,
+            size,
+        })
+    }
+
+    async fn discard(&self, _session_id: &SessionId, _blob_ids: &[String]) {}
+}
+
+async fn wait_for_file(path: &Path) {
+    let deadline = tokio::time::Instant::now() + TIMEOUT;
+    while !path.exists() {
+        assert!(
+            tokio::time::Instant::now() < deadline,
+            "timed out waiting for {}",
+            path.display()
+        );
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+}
+
+#[tokio::test]
+async fn generated_images_are_swept_once_sniffed_by_bytes_and_ignore_symlinks() {
+    let lab = Lab::new();
+    let point = "agy.img";
+    let conv = lab
+        .sandbox
+        .home()
+        .join(".gemini/antigravity-cli/brain/agy_img");
+    std::fs::create_dir_all(conv.join("scratch")).expect("conv");
+    std::fs::write(conv.join("preexisting.jpg"), JPEG_BYTES).expect("preexisting");
+
+    let caps = json!({"loadSession": true, "sessionCapabilities": {"resume": {}}});
+    let steps = [
+        json!({"expect_args_contain": ["acp"]}).to_string(),
+        json!({"expect_stdin": {"jsonrpc": "2.0", "method": "initialize", "params": {"protocolVersion": 1}}}).to_string(),
+        init_frame(caps),
+        json!({"expect_stdin": {"method": "session/new", "params": {"mcpServers": []}}}).to_string(),
+        json!({"respond": {"jsonrpc": "2.0", "id": "$id", "result": modes_result("agy_img", "default", &["default"])}}).to_string(),
+        json!({"expect_stdin": {"method": "session/prompt", "params": {"sessionId": "agy_img"}}}).to_string(),
+        json!({"emit": {"jsonrpc": "2.0", "method": "session/update", "params": {"sessionId": "agy_img", "update": {"sessionUpdate": "tool_call", "toolCallId": "call_img", "name": "invoke_subagent", "kind": "other", "title": "Run invoke_subagent", "status": "in_progress", "rawInput": {"Role": "Image Generator", "TypeName": "image-generator"}}}}}).to_string(),
+        json!({"emit": {"jsonrpc": "2.0", "method": "session/update", "params": {"sessionId": "agy_img", "update": {"sessionUpdate": "tool_call_update", "toolCallId": "call_img", "status": "completed"}}}}).to_string(),
+        json!({"pause": point}).to_string(),
+        json!({"emit": {"jsonrpc": "2.0", "method": "session/update", "params": {"sessionId": "agy_img", "update": {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": "Here is your circle."}}}}}).to_string(),
+        json!({"respond": {"jsonrpc": "2.0", "id": "$id", "result": {"stopReason": "end_turn"}}}).to_string(),
+        json!({"expect_stdin": {"method": "session/prompt", "params": {"sessionId": "agy_img"}}}).to_string(),
+        json!({"emit": {"jsonrpc": "2.0", "method": "session/update", "params": {"sessionId": "agy_img", "update": {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": "Second turn."}}}}}).to_string(),
+        json!({"respond": {"jsonrpc": "2.0", "id": "$id", "result": {"stopReason": "end_turn"}}}).to_string(),
+    ];
+    let scenario = lab.path("images.jsonl");
+    std::fs::write(&scenario, steps.join("\n") + "\n").expect("scenario");
+    let media = Arc::new(SniffingMedia::default());
+    let mut req = lab.request_at("images", &scenario, mode(RuntimeMode::Supervised));
+    req.env.0.insert(PAUSE_ENV.into(), point.into());
+    req.media = Some(media.clone());
+    let mut run = Run::open(req).await.expect("open");
+
+    assert_eq!(
+        tokio::time::timeout(
+            TIMEOUT,
+            run.session
+                .submit(prompt("Draw a red circle", mode(RuntimeMode::Supervised)))
+        )
+        .await
+        .expect("submit 1"),
+        Admission::Accepted
+    );
+    wait_for_file(&lab.path("pause").join(format!("{point}.reached"))).await;
+    std::fs::write(conv.join("red_circle_1798616769899.jpg"), JPEG_BYTES).expect("jpeg");
+    std::fs::write(conv.join("wrong_ext.png"), JPEG_BYTES).expect("wrong ext");
+    std::fs::write(conv.join("scratch/nested.jpg"), JPEG_BYTES).expect("nested");
+    std::fs::write(conv.join("notes.md"), "# Notes\n").expect("notes");
+    let outside = lab.path("outside.jpg");
+    std::fs::write(&outside, JPEG_BYTES).expect("outside");
+    std::os::unix::fs::symlink(&outside, conv.join("link.jpg")).expect("symlink");
+    std::fs::write(lab.path("pause").join(format!("{point}.release")), b"").expect("release");
+
+    let signals = run.until(|signals| settled(signals).len() == 1).await;
+    let first_settled = signals
+        .iter()
+        .position(|signal| matches!(signal, HarnessSignal::TurnSettled { .. }))
+        .expect("settled");
+    let images: Vec<(&str, &str)> = signals[..first_settled]
+        .iter()
+        .filter_map(|signal| match signal {
+            HarnessSignal::Event(HarnessEvent::ImageGenerated {
+                name,
+                image: GeneratedImage::Saved { mime_type, .. },
+                ..
+            }) => Some((name.as_str(), mime_type.as_str())),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        images,
+        [
+            ("red_circle_1798616769899.jpg", "image/jpeg"),
+            ("wrong_ext.jpg", "image/jpeg"),
+        ],
+        "{signals:#?}"
+    );
+
+    assert_eq!(
+        tokio::time::timeout(
+            TIMEOUT,
+            run.session
+                .submit(prompt("Follow up", mode(RuntimeMode::Supervised)))
+        )
+        .await
+        .expect("submit 2"),
+        Admission::Accepted
+    );
+    let after_second = run.until(|signals| settled(signals).len() == 2).await;
+    let total_images = events(&after_second)
+        .into_iter()
+        .filter(|event| matches!(event, HarnessEvent::ImageGenerated { .. }))
+        .count();
+    assert_eq!(
+        total_images, 2,
+        "second turn must not repeat turn 1 images: {after_second:#?}"
+    );
+    run.close().await;
+}
+
+#[tokio::test]
+async fn failed_generation_leaves_no_image_and_unreadable_image_reports_without_failing_turn() {
+    let lab = Lab::new();
+    let point = "agy.img_err";
+    let conv = lab
+        .sandbox
+        .home()
+        .join(".gemini/antigravity-cli/brain/agy_img_err");
+    std::fs::create_dir_all(&conv).expect("conv");
+
+    let caps = json!({"loadSession": true, "sessionCapabilities": {"resume": {}}});
+    let steps = [
+        json!({"expect_args_contain": ["acp"]}).to_string(),
+        json!({"expect_stdin": {"jsonrpc": "2.0", "method": "initialize", "params": {"protocolVersion": 1}}}).to_string(),
+        init_frame(caps),
+        json!({"expect_stdin": {"method": "session/new", "params": {"mcpServers": []}}}).to_string(),
+        json!({"respond": {"jsonrpc": "2.0", "id": "$id", "result": modes_result("agy_img_err", "default", &["default"])}}).to_string(),
+        json!({"expect_stdin": {"method": "session/prompt", "params": {"sessionId": "agy_img_err"}}}).to_string(),
+        json!({"emit": {"jsonrpc": "2.0", "method": "session/update", "params": {"sessionId": "agy_img_err", "update": {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": "Image generation failed (503)."}}}}}).to_string(),
+        json!({"respond": {"jsonrpc": "2.0", "id": "$id", "result": {"stopReason": "end_turn"}}}).to_string(),
+        json!({"expect_stdin": {"method": "session/prompt", "params": {"sessionId": "agy_img_err"}}}).to_string(),
+        json!({"pause": point}).to_string(),
+        json!({"emit": {"jsonrpc": "2.0", "method": "session/update", "params": {"sessionId": "agy_img_err", "update": {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": "Generated."}}}}}).to_string(),
+        json!({"respond": {"jsonrpc": "2.0", "id": "$id", "result": {"stopReason": "end_turn"}}}).to_string(),
+    ];
+    let scenario = lab.path("images-err.jsonl");
+    std::fs::write(&scenario, steps.join("\n") + "\n").expect("scenario");
+    let media = Arc::new(SniffingMedia::default());
+    let mut req = lab.request_at("images-err", &scenario, mode(RuntimeMode::Supervised));
+    req.env.0.insert(PAUSE_ENV.into(), point.into());
+    req.media = Some(media);
+    let mut run = Run::open(req).await.expect("open");
+
+    assert_eq!(
+        tokio::time::timeout(
+            TIMEOUT,
+            run.session
+                .submit(prompt("Try draw", mode(RuntimeMode::Supervised)))
+        )
+        .await
+        .expect("submit 1"),
+        Admission::Accepted
+    );
+    let first = run.until(|signals| settled(signals).len() == 1).await;
+    assert!(
+        !events(&first).iter().any(|event| matches!(
+            event,
+            HarnessEvent::ImageGenerated { .. } | HarnessEvent::Error { .. }
+        )),
+        "{first:#?}"
+    );
+
+    assert_eq!(
+        tokio::time::timeout(
+            TIMEOUT,
+            run.session
+                .submit(prompt("Draw again", mode(RuntimeMode::Supervised)))
+        )
+        .await
+        .expect("submit 2"),
+        Admission::Accepted
+    );
+    wait_for_file(&lab.path("pause").join(format!("{point}.reached"))).await;
+    let locked = conv.join("locked.jpg");
+    std::fs::write(&locked, JPEG_BYTES).expect("locked");
+    std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o000)).expect("chmod");
+    std::fs::write(lab.path("pause").join(format!("{point}.release")), b"").expect("release");
+
+    let second = run.until(|signals| settled(signals).len() == 2).await;
+    let _ = std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o600));
+    assert_eq!(
+        settled(&second),
+        [&TurnOutcome::Completed, &TurnOutcome::Completed]
+    );
+    assert!(
+        events(&second).iter().any(|event| matches!(
+            event,
+            HarnessEvent::Error { message, continues: true, .. }
+                if message.starts_with("Could not save generated image: locked.jpg:")
+        )),
+        "{second:#?}"
+    );
+    run.close().await;
 }
