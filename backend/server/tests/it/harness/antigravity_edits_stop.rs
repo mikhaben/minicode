@@ -7,14 +7,15 @@ use async_trait::async_trait;
 use minicode_git::checkpoints::service::CheckpointService;
 use minicode_git::git::GitService;
 use minicode_harness::api::{
-    Admission, CallEnd, EditGate, EditReceipt, GateCall, OpenRequest, TurnConfig, TurnOutcome,
+    Admission, CallEnd, EditGate, EditReceipt, GateCall, HarnessEvent, OpenRequest, TurnConfig,
+    TurnOutcome,
 };
 use minicode_protocol::sessions::RuntimeMode;
 use serde_json::{Value, json};
 use tokio::sync::Notify;
 use tokio_util::sync::CancellationToken;
 
-use super::{Lab, MODEL, Run, model_config, settled};
+use super::{Lab, MODEL, Run, events, model_config, settled};
 use crate::workspace::fixtures::Repository;
 
 struct StopGate {
@@ -70,6 +71,8 @@ impl StopGate {
     async fn wait_op(&self, wanted: &str) {
         loop {
             let notified = self.notify.notified();
+            tokio::pin!(notified);
+            notified.as_mut().enable();
             if self.ops().iter().any(|op| op == wanted) {
                 return;
             }
@@ -138,7 +141,7 @@ fn scenario(lab: &Lab, name: &str, body: Vec<Value>) -> PathBuf {
         json!({"expect_stdin": {"jsonrpc": "2.0", "method": "initialize", "params": {"protocolVersion": 1}}}),
         json!({"respond": {"jsonrpc": "2.0", "id": "$id", "result": {
             "protocolVersion": 1,
-            "agentCapabilities": {"loadSession": true, "sessionCapabilities": {"resume": {}}},
+            "agentCapabilities": {"loadSession": true, "sessionCapabilities": {"resume": {}, "close": {}}},
             "authMethods": [{"id": "oauth-personal", "name": "Log in with Google"}]
         }}}),
         json!({"expect_stdin": {"method": "session/new", "params": {"mcpServers": []}}}),
@@ -308,6 +311,8 @@ async fn stop_preserves_in_transit_edit_receipt_and_forced_exit_drains_queued_af
                 "locations": [{"path": file}],
                 "content": [{"type": "diff", "path": file, "oldText": "original\n", "newText": "forced\n"}]
             })),
+            json!({"expect_stdin": {"method": "session/close", "params": {"sessionId": "agy_1"}}}),
+            json!({"respond": {"jsonrpc": "2.0", "id": "$id", "result": {}}}),
             json!({"pause": "antigravity.forced_close_hold"}),
         ],
     );
@@ -327,18 +332,27 @@ async fn stop_preserves_in_transit_edit_receipt_and_forced_exit_drains_queued_af
     tokio::time::timeout(Duration::from_secs(3), entered.cancelled())
         .await
         .expect("before entered");
-    tokio::time::sleep(Duration::from_millis(50)).await;
-    let release_task = tokio::spawn({
-        let release = release.clone();
-        async move {
-            tokio::time::sleep(Duration::from_millis(80)).await;
-            release.cancel();
-        }
-    });
+    forced_run
+        .until(|signals| {
+            events(signals).iter().any(|event| {
+                matches!(
+                    event,
+                    HarnessEvent::ToolUpdated {
+                        call_id,
+                        status: Some(status),
+                        ..
+                    } if call_id == "c_forced" && status == "completed"
+                )
+            })
+        })
+        .await;
     let close_task = tokio::spawn({
         let session = Arc::clone(&forced_run.session);
         async move { session.close().await }
     });
+    let pause_dir = lab.sandbox.root().join("pause");
+    crate::support::daemon::wait_for_file(&pause_dir.join("antigravity.forced_close_hold.reached"));
+    release.cancel();
     let signals = forced_run.settled().await;
     assert!(!settled(&signals).is_empty());
     assert!(
@@ -346,6 +360,5 @@ async fn stop_preserves_in_transit_edit_receipt_and_forced_exit_drains_queued_af
         "forced close settled turn before queued after() finished: {:?}",
         forced_gate.ops()
     );
-    let _ = release_task.await;
     let _ = close_task.await;
 }

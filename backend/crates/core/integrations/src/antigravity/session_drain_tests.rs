@@ -13,42 +13,42 @@ use minicode_harness::shared::output_tail::Tail;
 use minicode_platform::process::ExitInfo;
 use minicode_protocol::sessions::RuntimeMode;
 
-#[derive(Debug)]
-struct SlowGate {
-    delay: Duration,
-    ops: Mutex<Vec<String>>,
-}
-
-#[async_trait]
-impl EditGate for SlowGate {
-    async fn before(&self, call: GateCall) {
-        self.ops
-            .lock()
-            .unwrap()
-            .push(format!("before:{}", call.call_id));
-        tokio::time::sleep(self.delay).await;
-    }
-
-    async fn granted(&self, call_id: &str) {
-        self.ops.lock().unwrap().push(format!("granted:{call_id}"));
-    }
-
-    async fn after(&self, call_id: &str, _receipts: Vec<EditReceipt>) {
-        self.ops.lock().unwrap().push(format!("after:{call_id}"));
-    }
-
-    async fn closed(&self, call_id: &str, end: CallEnd) {
-        self.ops
-            .lock()
-            .unwrap()
-            .push(format!("closed:{call_id}:{end:?}"));
-    }
-
-    async fn receipts(&self, _receipts: Vec<EditReceipt>) {}
-}
-
 #[tokio::test(start_paused = true)]
 async fn forced_exit_drains_two_slow_edits_past_five_seconds_before_settlement() {
+    #[derive(Debug)]
+    struct SlowGate {
+        delay: Duration,
+        ops: Mutex<Vec<String>>,
+    }
+
+    #[async_trait]
+    impl EditGate for SlowGate {
+        async fn before(&self, call: GateCall) {
+            self.ops
+                .lock()
+                .unwrap()
+                .push(format!("before:{}", call.call_id));
+            tokio::time::sleep(self.delay).await;
+        }
+
+        async fn granted(&self, call_id: &str) {
+            self.ops.lock().unwrap().push(format!("granted:{call_id}"));
+        }
+
+        async fn after(&self, call_id: &str, _receipts: Vec<EditReceipt>) {
+            self.ops.lock().unwrap().push(format!("after:{call_id}"));
+        }
+
+        async fn closed(&self, call_id: &str, end: CallEnd) {
+            self.ops
+                .lock()
+                .unwrap()
+                .push(format!("closed:{call_id}:{end:?}"));
+        }
+
+        async fn receipts(&self, _receipts: Vec<EditReceipt>) {}
+    }
+
     let gate = Arc::new(SlowGate {
         delay: Duration::from_secs(3),
         ops: Mutex::new(Vec::new()),

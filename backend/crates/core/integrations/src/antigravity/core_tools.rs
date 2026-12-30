@@ -4,7 +4,7 @@ use super::Core;
 use crate::antigravity::acp::{self, str_field};
 use minicode_display::tool_title::is_weak_tool_title;
 use minicode_harness::api::tool_preview::{extract_tool_preview, format_agent_type};
-use minicode_harness::api::{HarnessEvent, TurnOutcome};
+use minicode_harness::api::{HarnessEvent, HarnessSignal, TurnOutcome};
 use minicode_protocol::sessions::ToolPreview;
 
 #[derive(Debug)]
@@ -374,6 +374,14 @@ impl Core {
                 agent_model: None,
             });
         }
+    }
+
+    pub(super) fn report_idle(&mut self) {
+        self.outbox.push(HarnessSignal::ExecutionState {
+            running: Vec::new(),
+            agents: Vec::new(),
+            known: true,
+        });
     }
 
     pub(super) fn settle_open_tools(&mut self, seq: u64, outcome: &TurnOutcome) {

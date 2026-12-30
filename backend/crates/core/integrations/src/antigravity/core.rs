@@ -165,14 +165,6 @@ impl Core {
         self.report_idle();
     }
 
-    fn report_idle(&mut self) {
-        self.outbox.push(HarnessSignal::ExecutionState {
-            running: Vec::new(),
-            agents: Vec::new(),
-            known: true,
-        });
-    }
-
     pub(super) fn push(&mut self, signal: HarnessSignal) {
         self.outbox.push(signal);
     }
