@@ -109,6 +109,9 @@ pub(super) fn admissible(
     config: &SessionConfig,
     runtime_mode: RuntimeMode,
 ) -> Result<(), HarnessError> {
+    if runtime_mode == RuntimeMode::FullAccess {
+        return Ok(());
+    }
     match acp::mode_plan(config.mode.as_ref(), runtime_mode) {
         ModePlan::Keep => Ok(()),
         ModePlan::Set(_) => {
