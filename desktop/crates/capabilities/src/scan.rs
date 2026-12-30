@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -842,18 +843,23 @@ impl Project {
             return Ok(());
         }
         let function = if node.kind() == "function_item" {
-            format!("{}::{}", source.module, source.text(field(node, "name")?))
+            Cow::Owned(format!(
+                "{}::{}",
+                source.module,
+                source.text(field(node, "name")?)
+            ))
         } else {
-            function.to_owned()
+            Cow::Borrowed(function)
         };
-        let mut local = local.clone();
+        let mut local = Cow::Borrowed(local);
         let body = production_children(node, &source.code);
         for child in &body {
             if child.kind() == "use_declaration" {
                 let mut imports = Imports::new();
                 use_paths(*child, &source.code, "", &mut imports);
                 for (key, path) in imports {
-                    local.insert(key, source.resolve(&path, &local));
+                    let resolved = source.resolve(&path, &local);
+                    local.to_mut().insert(key, resolved);
                 }
             }
         }
@@ -903,7 +909,7 @@ impl Project {
                                 .push(Witness {
                                     name: marker.name.clone(),
                                     source: source.locator(node),
-                                    function: function.clone(),
+                                    function: function.to_string(),
                                     marker: marker_type,
                                 });
                         }
