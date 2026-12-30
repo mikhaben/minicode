@@ -20,4 +20,5 @@ export const latest = {
   codex: wire("LatestVersion", { version: "0.159.3" }),
   opencode: wire("LatestVersion", { version: "2.0.26" }),
   pi: wire("LatestVersion", { version: "0.60.1" }),
+  antigravity: wire("LatestVersion", { version: "1.6.4" }),
 };

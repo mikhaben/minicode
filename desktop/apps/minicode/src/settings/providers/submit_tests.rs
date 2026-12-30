@@ -138,3 +138,27 @@ fn each_missing_cli_opens_its_official_installation_guide(cx: &mut TestAppContex
         assert_eq!(cx.opened_url().as_deref(), Some(official));
     }
 }
+
+#[gpui::test]
+fn settings_updates_a_cli_without_the_launch_notice(cx: &mut TestAppContext) {
+    let fixture = Fixture::new(cx);
+    let harness = HarnessId::new("antigravity");
+    let (page, cx) =
+        cx.add_window_view(|_, cx| ProvidersPage::new(fixture.machine.clone(), harness, cx));
+    until(cx, "the card offers the newer CLI", |cx| {
+        cx.debug_bounds("update-cli-antigravity").is_some()
+    });
+    crate::settings::view::control_tests::press(cx, "update-cli-antigravity");
+    until(cx, "the updater runs for this CLI only", |_| {
+        !fixture.calls("providers.update.run").is_empty()
+    });
+    assert_eq!(fixture.calls("providers.update.run").len(), 1);
+    assert_eq!(
+        fixture.calls("providers.update.run")[0]["params"]["provider"],
+        "antigravity"
+    );
+    assert!(fixture.calls("providers.update.check").is_empty());
+    page.read_with(cx, |page, cx| {
+        assert!(!page.updates.read(cx).visible(), "Settings opens no notice");
+    });
+}

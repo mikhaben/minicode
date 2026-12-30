@@ -13,7 +13,7 @@ use minicode_ui::popover::Anchor;
 use minicode_ui::step_dialog::{DialogLook, StepDialog};
 use minicode_ui::{Button, IconButton, theme};
 
-use super::{CliInspectionIssue, ProvidersPage};
+use super::{CliInspectionIssue, ProvidersPage, Updates};
 use crate::machine::Machine;
 use minicode_ui::type_scale::{PX_12, PX_13, PX_14, TypeScaled};
 
@@ -554,6 +554,11 @@ impl ProvidersPage {
                             .child(cli_value.min_w_0())
                             .children(install),
                     )
+                    .children(
+                        cli_available
+                            .then(|| Updates::control(&self.updates, self.harness, cx))
+                            .flatten(),
+                    )
                     .child(
                         div()
                             .flex_none()
@@ -563,6 +568,15 @@ impl ProvidersPage {
             .children(
                 cli_problem.map(|error| div().mx_4().mb_3().text_color(look.failed).child(error)),
             )
+            .children(self.updates.read(cx).problem(self.harness).map(|error| {
+                div()
+                    .id(format!("update-cli-error-{}", self.harness.as_str()))
+                    .role(gpui::Role::Alert)
+                    .mx_4()
+                    .mb_3()
+                    .text_color(look.failed)
+                    .child(error.to_owned())
+            }))
             .children(folder.map(|folder| {
                 div()
                     .flex()

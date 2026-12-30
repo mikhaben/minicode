@@ -26,6 +26,7 @@ fn update(harness: &str) -> Update {
         harness: HarnessId::new(harness),
         installed: "1.0.0".into(),
         latest: "2.0.0".into(),
+        noticed: true,
     }
 }
 
@@ -150,4 +151,20 @@ fn partial_updates_stay_until_all_versions_are_verified_then_close_after_four_se
             assert_eq!(view.visible(), left != 0);
         });
     }
+}
+
+#[gpui::test]
+fn dismissing_the_notice_keeps_the_update_available_to_settings(cx: &mut TestAppContext) {
+    let (view, _runtime) = setup(cx);
+    let (claude, codex) = (HarnessId::new("claude"), HarnessId::new("codex"));
+    view.update(cx, |view, cx| {
+        view.updates = vec![update("claude"), update("codex")];
+        view.completed(codex, Ok(binary("2.0.0")), cx);
+        view.dismiss(cx);
+        assert!(!view.visible());
+    });
+    cx.update(|cx| {
+        assert!(Updates::control(&view, claude, cx).is_some());
+        assert!(Updates::control(&view, codex, cx).is_none());
+    });
 }
