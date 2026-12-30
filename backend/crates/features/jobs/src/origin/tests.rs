@@ -23,7 +23,7 @@ use tokio::sync::Notify;
 use tokio_util::sync::CancellationToken;
 
 use super::OriginProgress;
-use super::follow::{LOG_STILL_ARRIVING_WARNING, LogDrainResult, is_log_complete};
+use super::follow::{LOG_STILL_ARRIVING_WARNING, LogDrainResult, RunnerTiming, is_log_complete};
 use crate::ports::{
     JobResultNotice, RemoteLinks, RemoteMachineRef, RemoteTopicStream, ResultDelivery,
 };
@@ -398,6 +398,7 @@ async fn incomplete_log_topic_streams_wait_for_eof_and_clear_still_arriving_warn
             JobOutcome::Exited { code: 0 },
             Vec::new(),
             vec![LOG_STILL_ARRIVING_WARNING.to_owned()],
+            RunnerTiming::default(),
             false,
             false,
         )
@@ -536,6 +537,7 @@ async fn incomplete_log_delivers_outcome_without_acking_until_gone() {
             JobOutcome::Exited { code: 0 },
             Vec::new(),
             vec![LOG_STILL_ARRIVING_WARNING.to_owned()],
+            RunnerTiming::default(),
             false,
             false,
         )
@@ -718,6 +720,7 @@ async fn runner_reported_lost_retries_ack_until_runner_acknowledges() {
             lost.clone(),
             Vec::new(),
             Vec::new(),
+            RunnerTiming::default(),
             false,
             true,
         )

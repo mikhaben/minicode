@@ -25,8 +25,8 @@ use serde_json::json;
 use tokio::sync::Notify;
 
 use self::follow::{
-    LOG_STILL_ARRIVING_WARNING, LogDrainResult, classify_transfer_error, pause_if_armed,
-    wait_for_wake_or_link,
+    LOG_STILL_ARRIVING_WARNING, LogDrainResult, RunnerTiming, classify_transfer_error,
+    pause_if_armed, wait_for_wake_or_link,
 };
 use crate::arguments::{prepare_includes, rewrite_arguments, validate_env, workspace_key};
 use crate::files::validate_collect_patterns;
@@ -442,6 +442,7 @@ impl JobsService {
                             outcome,
                             Vec::new(),
                             Vec::new(),
+                            RunnerTiming::default(),
                             true,
                             true,
                         )
@@ -463,6 +464,7 @@ impl JobsService {
                             outcome,
                             Vec::new(),
                             Vec::new(),
+                            RunnerTiming::default(),
                             true,
                             true,
                         )
@@ -575,9 +577,6 @@ impl JobsService {
             RemoteLookup::Found(remote_job, mut runner_warnings)
                 if remote_job.status == JobStatus::Ended =>
             {
-                if let Some(started_at) = remote_job.started_at {
-                    self.store.record_origin_start(&job.id, started_at).await?;
-                }
                 pause_if_armed("jobs.origin.before_result_read").await;
                 let log_complete = match self.drain_remote_log_once(env_id, job).await? {
                     LogDrainResult::Eof => true,
@@ -596,6 +595,7 @@ impl JobsService {
                         )));
                     }
                 };
+                let timing = RunnerTiming::from(remote_job.as_ref());
                 let outcome = remote_job.outcome.unwrap_or_else(|| JobOutcome::Lost {
                     message: "runner ended job without an outcome".to_owned(),
                 });
@@ -605,6 +605,7 @@ impl JobsService {
                     outcome,
                     remote_job.files,
                     runner_warnings,
+                    timing,
                     false,
                     log_complete,
                 )
@@ -890,11 +891,21 @@ impl JobsService {
             }
         }
         if !started.accepted {
+            let timing = RunnerTiming::from(&started.job);
             let outcome = started.job.outcome.unwrap_or(JobOutcome::Stopped {
                 by: JobStopBy::User,
             });
-            self.finish_origin_ended(job, env_id, outcome, Vec::new(), Vec::new(), false, true)
-                .await?;
+            self.finish_origin_ended(
+                job,
+                env_id,
+                outcome,
+                Vec::new(),
+                Vec::new(),
+                timing,
+                false,
+                true,
+            )
+            .await?;
             return Ok(());
         }
 

@@ -53,7 +53,9 @@ impl JobsService {
     ) -> Result<(), BackendError> {
         if let Some(session_id) = &job.session_id {
             let duration_ms = match (job.state.started_at(), job.state.ended_at()) {
-                (Some(started), Some(ended)) => Some(ended.saturating_sub(started)),
+                (Some(started), Some(ended)) if ended >= started => {
+                    Some(ended.saturating_sub(started))
+                }
                 _ => None,
             };
             let machine = (job.role == JobRole::Origin).then(|| {

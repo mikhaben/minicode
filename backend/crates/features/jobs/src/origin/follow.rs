@@ -57,6 +57,23 @@ pub(super) enum LogDrainResult {
     Gone(String),
 }
 
+#[derive(Default)]
+pub(super) struct RunnerTiming {
+    queued_at: Option<i64>,
+    started_at: Option<i64>,
+    ended_at: Option<i64>,
+}
+
+impl From<&Job> for RunnerTiming {
+    fn from(job: &Job) -> Self {
+        Self {
+            queued_at: job.queued_at,
+            started_at: job.started_at,
+            ended_at: job.ended_at,
+        }
+    }
+}
+
 impl JobsService {
     pub(super) async fn upload_part(
         &self,
@@ -577,6 +594,7 @@ impl JobsService {
         outcome: JobOutcome,
         mut files: Vec<minicode_protocol::jobs::JobFileEntry>,
         extra_warnings: Vec<String>,
+        timing: RunnerTiming,
         skip_remote_calls: bool,
         log_complete: bool,
     ) -> Result<(), BackendError> {
@@ -634,9 +652,9 @@ impl JobsService {
                 Some(arrived_files),
                 (!file_warnings.is_empty()).then_some(file_warnings),
                 None,
-                None,
-                None,
-                Some(now),
+                timing.queued_at,
+                timing.started_at,
+                Some(timing.ended_at.unwrap_or(now)),
                 skip_remote_calls,
                 now,
             )
