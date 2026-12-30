@@ -1,7 +1,8 @@
 use std::time::Duration;
 
 use gpui::{
-    AnyElement, ClipboardItem, Context, FollowMode, IntoElement, Task, div, list, prelude::*, px,
+    AnyElement, ClipboardItem, Context, FollowMode, IntoElement, ListOffset, Task, div, list,
+    prelude::*, px,
 };
 use minicode_connection::minicode_client::Step;
 use minicode_connection::minicode_protocol::jobs::{
@@ -180,7 +181,21 @@ impl JobsView {
         if let Some(&(index, _)) = self.log_matches.get(self.log_match) {
             let state = self.log_feed.state();
             state.set_follow_mode(FollowMode::Normal);
-            state.scroll_to_reveal_item(index);
+            let viewport = state.viewport_bounds();
+            let starts_at = state.logical_scroll_top().item_ix;
+            let in_measured_view = state.bounds_for_item(index).is_some_and(|line| {
+                line.top() < viewport.bottom()
+                    && line.bottom() > viewport.top()
+                    && (starts_at..index).all(|row| state.bounds_for_item(row).is_some())
+            });
+            if in_measured_view {
+                state.scroll_to_reveal_item(index);
+            } else {
+                state.scroll_to(ListOffset {
+                    item_ix: index,
+                    offset_in_item: px(0.),
+                });
+            }
         }
     }
 
