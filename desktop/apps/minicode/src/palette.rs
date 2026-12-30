@@ -16,6 +16,7 @@ use crate::scope::host_path;
 mod automations;
 mod candidates;
 mod index;
+mod records;
 mod scope_buttons;
 mod search_model;
 pub use automations::AutomationEntry;
@@ -113,6 +114,9 @@ impl Focusable for PaletteView {
 
 impl PaletteView {
     pub fn new(model: Entity<PaletteSearch>, mode: Mode, cx: &mut Context<Self>) -> Self {
+        let model_state = model.read(cx);
+        let notes = model_state.has_notes_scope(cx);
+        let jobs = model_state.local_machine.is_some();
         let scope = if matches!(mode, Mode::Files | Mode::Content) {
             search::SearchScope::Files
         } else {
@@ -125,6 +129,11 @@ impl PaletteView {
                         .map(str::to_owned)
                 })
                 .and_then(|raw| serde_json::from_value(serde_json::Value::String(raw)).ok())
+                .filter(|scope| match scope {
+                    search::SearchScope::Notes => notes,
+                    search::SearchScope::Jobs => jobs,
+                    _ => true,
+                })
                 .unwrap_or(search::SearchScope::All)
         };
         let include_archived = cx
@@ -140,6 +149,11 @@ impl PaletteView {
         if matches!(scope, search::SearchScope::All | search::SearchScope::Files) {
             model.update(cx, |model, cx| model.ensure_files_loaded(cx));
         }
+        if mode != Mode::Commands {
+            model.update(cx, |model, cx| {
+                model.ensure_records_loaded(scope, false, cx)
+            });
+        }
         let parent = cx.weak_entity();
         let header = cx.new(|_| ScopeButtons {
             scope,
@@ -149,6 +163,8 @@ impl PaletteView {
             errors: Vec::new(),
             commands: false,
             automations: false,
+            notes,
+            jobs,
             empty: None,
         });
         let mut look = PaletteLook::minicode(theme(cx), 0.85, minicode_ui::font::mono_family(cx));
@@ -329,7 +345,7 @@ impl PaletteView {
             .collect()
     }
 
-    fn header_state(&self, cx: &App) -> (Vec<String>, Vec<String>, bool, bool) {
+    fn header_state(&self, commands: bool, cx: &App) -> (Vec<String>, Vec<String>, bool) {
         let model = self.model.read(cx);
         let notices = model.limit_notices(self.scope);
         let want_files = matches!(
@@ -348,10 +364,12 @@ impl PaletteView {
         ]
         .into_iter()
         .flatten()
+        .chain(model.record_errors(self.scope).filter(|_| !commands))
         .collect();
-        let has_automations = !model.automations.is_empty();
-        let searching = self.ranking || model.searching(want_files, want_sessions);
-        (notices, errors, has_automations, searching)
+        let searching = self.ranking
+            || model.searching(want_files, want_sessions)
+            || model.searching_records(self.scope);
+        (notices, errors, searching)
     }
 
     fn sync_header_and_names(
@@ -361,9 +379,18 @@ impl PaletteView {
         row_count: usize,
         cx: &mut Context<Self>,
     ) {
-        let (notices, errors, has_automations, searching) = self.header_state(cx);
-        let empty = empty_status(commands, has_automations, row_count, searching, query);
+        let (notices, errors, searching) = self.header_state(commands, cx);
         let scope = self.scope;
+        let record_error = !commands
+            && !searching
+            && !errors.is_empty()
+            && matches!(
+                scope,
+                search::SearchScope::Notes | search::SearchScope::Jobs
+            );
+        let empty = (!record_error)
+            .then(|| empty_status(commands, scope, row_count, searching, query))
+            .flatten();
         let include_archived = self.include_archived;
         self.header.update(cx, |header, cx| {
             let changed = header.notices != notices
@@ -671,6 +698,8 @@ pub enum Picked {
     },
     Project(String),
     Automation(String),
+    Note(String),
+    Job(String),
     Command(String),
 }
 

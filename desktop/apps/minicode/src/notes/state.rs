@@ -79,19 +79,6 @@ pub(super) fn title(note: &Note) -> String {
     }
 }
 
-pub(super) fn matches(note: &Note, query: &str) -> bool {
-    let query = query.trim().to_lowercase();
-    let project = note
-        .source_cwd
-        .as_deref()
-        .filter(|cwd| minicode_display::paths::looks_like_project(cwd))
-        .map(minicode_app_client::rules::paths::project_name)
-        .unwrap_or_default();
-    [&note.title, &note.body, &note.slug, project]
-        .iter()
-        .any(|value| value.to_lowercase().contains(&query))
-}
-
 pub(super) fn preview(note: &Note) -> String {
     let mut fenced = false;
     let mut parts = Vec::new();

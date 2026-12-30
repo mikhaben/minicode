@@ -9,6 +9,9 @@ the running app, and its traps. The tools that drive the app are in
 | Start a Minicode session or use MiniBot's home, send prompts, read the reply | [chat.md](chat.md) | the composer, sending, streaming or the transcript changes |
 | Show an agent's charts, numbers and drawings in its reply | [visuals.md](visuals.md) | `minicode-cli visuals`, the visual catalog, `visual` blocks, their drawing or the Mermaid look change |
 | Queue local and remote builds, inspect machine health, run remote subagents and control remote iOS simulators | [jobs.md](jobs.md) | `minicode-cli jobs`, `minicode-cli machines`, `minicode-jobs`, `minicode-remote-agents` or the Jobs screens change |
+| Find conversations, files, projects, automations, saved notes and jobs on Minicode desktop | [search.md](search.md) | Spotlight, its scopes, result matching or result navigation changes |
+| Create, edit and attach saved notes on Minicode desktop | [notes.md](notes.md) | the Notes sidebar, editor or its entry points change |
+| Review and act on connected items on Minicode desktop | [inbox.md](inbox.md) | the Inbox sidebar, filters, item details or actions change |
 | Show session badges, enable local machine plugins and use their buttons and settings | [plugins.md](plugins.md) | badge commands, composer pills, plugin buttons in the toolbar or composer, plugin manifests, execution or Settings > Plugins changes |
 | Leave sticky notes, async questions and decisions beside a Minicode session, and answer them | [session-notes.md](session-notes.md) | `minicode-cli sticky`, `sessionNotes.*`, the Sticky notes section or how a response reaches the agent changes |
 | Approve a tool call in either native app | [approval.md](approval.md) | approval requests, Allow or Deny, or Stop during a request change |
@@ -25,7 +28,7 @@ the running app, and its traps. The tools that drive the app are in
 | Minicode desktop's History tab: commit graph, author avatars and the author card | [history.md](history.md) | `git.history`, `git.commitAuthors`, the lane graph or the History tab's columns change |
 | Minicode Widget: usage rings in a screen-edge notch, account cards and its Settings | [minicode-widget.md](minicode-widget.md) | the widget app, its readings, notch, card, Settings or installer change |
 
-Sweep order for a broad check: chat, visuals, plugins, session notes, approval, providers, accounts, sessions, automations, connections, worktrees, files, projects, time, history, minicode-widget.
+Sweep order for a broad check: chat, visuals, plugins, session notes, approval, providers, accounts, sessions, automations, connections, worktrees, files, projects, time, history, minicode-widget, notes, inbox, search.
 
-Not mapped yet: Inbox, Notes, Search, the Changes tab, Terminal,
+Not mapped yet: the Changes tab, Terminal,
 other Settings pages, projects beyond their appearance, MiniBot's other screens, and other phone screens.

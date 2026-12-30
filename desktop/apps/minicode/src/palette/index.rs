@@ -12,6 +12,7 @@ use minicode_app_client::rules::session_search::{
     SearchTitle, normalize_session_search, term_ranges,
 };
 use minicode_connection::minicode_protocol::HarnessId;
+use minicode_connection::minicode_protocol::context::Note;
 use minicode_connection::minicode_protocol::history::{SearchHitKind, SessionSearchResult};
 use minicode_connection::minicode_protocol::search::SearchState;
 use minicode_connection::minicode_protocol::sessions::{
@@ -19,6 +20,7 @@ use minicode_connection::minicode_protocol::sessions::{
 };
 use minicode_ui::palette::PaletteIcon;
 
+use super::records::SearchJobs;
 use super::{AutomationEntry, Mode, Picked, Row, recency_decay, utf16_highlights};
 
 const TIER_BAND: i64 = 100_000;
@@ -191,12 +193,22 @@ pub(super) struct SearchSnapshot {
     pub(super) messages_stale: bool,
     pub(super) projects: Arc<[HostProject]>,
     pub(super) automations: Arc<[AutomationEntry]>,
+    pub(super) notes: Option<Arc<[Note]>>,
+    pub(super) jobs: Option<Arc<SearchJobs>>,
     pub(super) content: Option<Arc<SearchState>>,
 }
 
 impl SearchSnapshot {
     pub(super) fn needs_background(&self) -> bool {
-        if self.query.is_empty() || self.mode == Mode::Content {
+        if self.mode == Mode::Content {
+            return false;
+        }
+        if self.notes.as_ref().is_some_and(|notes| !notes.is_empty())
+            || self.jobs.as_ref().is_some_and(|jobs| !jobs.rows.is_empty())
+        {
+            return true;
+        }
+        if self.query.is_empty() {
             return false;
         }
         self.files.as_ref().is_some_and(|files| !files.is_empty())
@@ -584,6 +596,24 @@ pub(super) fn rank_snapshot(snapshot: &SearchSnapshot) -> Result<Vec<RankedRow>,
                 preview: hit.preview.clone(),
             }));
         }
+    }
+
+    let record_query = query.to_lowercase();
+    let record_query = record_query.as_str();
+    let notes = snapshot
+        .notes
+        .iter()
+        .flat_map(|notes| notes.iter())
+        .filter_map(|note| super::records::rank_note(note, record_query));
+    let jobs = snapshot.jobs.iter().flat_map(|state| {
+        state
+            .rows
+            .iter()
+            .filter_map(move |job| super::records::rank_job(job, &state.machines, record_query))
+    });
+    for (hit, row) in notes.chain(jobs) {
+        rows.insert(hit.id().to_owned(), row);
+        hits.push(hit);
     }
 
     let merged = search::merge_hits([hits]);

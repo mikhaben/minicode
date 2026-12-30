@@ -114,6 +114,13 @@ impl Notes {
                 .then_with(|| minicode_app_client::rules::collation::locale_compare(&a.id, &b.id))
         });
         self.notes = list;
+        if let Some(id) = self.pending_selection.take() {
+            if self.notes.iter().any(|note| note.id == id) {
+                self.reveal_note(id, cx);
+                return;
+            }
+            self.read_error = Some("This note is no longer available on this machine".into());
+        }
         let selected = self
             .selected
             .clone()
@@ -256,7 +263,6 @@ impl Notes {
                     self.creating = false;
                     self.error = None;
                     self.notes.insert(0, *note);
-                    self.query.update(cx, |query, cx| query.set_text("", cx));
                     self.select(id, cx);
                 } else if let Some(draft) = self.drafts.get_mut(&id) {
                     draft.accept(*note, revision);

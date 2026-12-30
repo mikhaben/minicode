@@ -1,13 +1,19 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use gpui::{AppContext, Context, Task};
+use gpui::{App, AppContext, Context, Task};
 use minicode_app_client::rules::app_search as search;
 use minicode_app_client::rules::file_ranking;
 use minicode_connection::machines::MachineId;
 use minicode_connection::minicode_client::Step;
+use minicode_connection::minicode_protocol::context::{Note, NotesList, NotesListParams};
 use minicode_connection::minicode_protocol::history::{
     SessionSearchParams, SessionSearchResult, SessionsSearch,
+};
+#[cfg(test)]
+use minicode_connection::minicode_protocol::jobs::{Job, JobsActiveState};
+use minicode_connection::minicode_protocol::jobs::{
+    JobsActiveParams, JobsActiveTopic, JobsList, JobsListParams,
 };
 use minicode_connection::minicode_protocol::search::{
     SearchOptions, SearchParams, SearchProject, SearchRef, SearchState, SearchTopic,
@@ -20,6 +26,7 @@ use minicode_connection::minicode_protocol::workspace::{
 use crate::machine::Machine;
 
 use super::index::{self, SessionTitleIndex};
+use super::records::SearchJobs;
 use super::{AutomationEntry, Mode, Row};
 
 const LOCAL_SESSION_SEARCH_DEBOUNCE_MS: u64 = 80;
@@ -28,6 +35,7 @@ const CONTENT_SEARCH_DEBOUNCE_MS: u64 = 200;
 
 pub struct PaletteSearch {
     pub(super) machine: Machine,
+    pub(crate) local_machine: Option<Machine>,
     cwd: String,
     pub query: String,
     files: Arc<file_ranking::ProjectFileIndex>,
@@ -37,6 +45,9 @@ pub struct PaletteSearch {
     sessions_index: Arc<SessionTitleIndex>,
     pub projects: Arc<[HostProject]>,
     pub automations: Arc<[AutomationEntry]>,
+    notes: Option<Result<Arc<[Note]>, String>>,
+    jobs: Option<Arc<SearchJobs>>,
+    job_errors: Vec<String>,
     pub can_fork_active: bool,
     pub content: Option<Arc<SearchState>>,
     pub messages: Arc<SessionSearchResult>,
@@ -59,12 +70,40 @@ pub struct PaletteSearch {
     search: Option<Task<()>>,
     session_search: Option<Task<()>>,
     results: Option<Task<()>>,
+    notes_load: Option<Task<()>>,
+    jobs_load: Option<Task<()>>,
 }
 
 impl PaletteSearch {
     pub fn searching(&self, files: bool, sessions: bool) -> bool {
         (files && (self.loading_files || self.searching_content))
             || (sessions && self.searching_messages)
+    }
+
+    pub(super) fn searching_records(&self, scope: search::SearchScope) -> bool {
+        (scope.includes(search::SearchScope::Notes) && self.notes_load.is_some())
+            || (scope.includes(search::SearchScope::Jobs) && self.jobs_load.is_some())
+    }
+
+    pub(super) fn record_errors(&self, scope: search::SearchScope) -> impl Iterator<Item = String> {
+        self.notes
+            .as_ref()
+            .and_then(|result| result.as_ref().err())
+            .filter(|_| scope.includes(search::SearchScope::Notes))
+            .into_iter()
+            .chain(
+                self.job_errors
+                    .iter()
+                    .filter(move |_| scope.includes(search::SearchScope::Jobs)),
+            )
+            .cloned()
+    }
+
+    pub(super) fn has_notes_scope(&self, cx: &App) -> bool {
+        self.local_machine.is_some()
+            && cx
+                .try_global::<crate::settings::remaining::local::Local>()
+                .is_none_or(|settings| settings.notes)
     }
 
     pub fn limit_notices(&self, scope: search::SearchScope) -> Vec<String> {
@@ -117,6 +156,7 @@ impl PaletteSearch {
     ) -> Self {
         Self {
             machine,
+            local_machine: None,
             cwd,
             query: String::new(),
             files: Arc::new(file_ranking::ProjectFileIndex::default()),
@@ -126,6 +166,9 @@ impl PaletteSearch {
             sessions: Arc::from(sessions),
             projects: Arc::from(projects),
             automations: Arc::from([]),
+            notes: None,
+            jobs: None,
+            job_errors: Vec::new(),
             can_fork_active: false,
             content: None,
             messages: Arc::new(SessionSearchResult::default()),
@@ -148,7 +191,106 @@ impl PaletteSearch {
             search: None,
             session_search: None,
             results: None,
+            notes_load: None,
+            jobs_load: None,
         }
+    }
+
+    pub(super) fn ensure_records_loaded(
+        &mut self,
+        scope: search::SearchScope,
+        has_query: bool,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(machine) = &self.local_machine else {
+            return;
+        };
+        if self.has_notes_scope(cx)
+            && (scope == search::SearchScope::Notes
+                || (scope == search::SearchScope::All && has_query))
+            && self.notes.is_none()
+            && self.notes_load.is_none()
+        {
+            let request = machine.request::<NotesList>(NotesListParams::default(), cx);
+            self.notes_load = Some(cx.spawn(async move |search, cx| {
+                let result = request
+                    .await
+                    .map(Arc::from)
+                    .map_err(|error| format!("Could not load notes. {error}"));
+                let _ = search.update(cx, |search, cx| {
+                    search.notes = Some(result);
+                    search.notes_load = None;
+                    cx.notify();
+                });
+            }));
+        }
+        if (scope == search::SearchScope::Jobs || (scope == search::SearchScope::All && has_query))
+            && self.jobs.is_none()
+            && self.jobs_load.is_none()
+        {
+            let subscription =
+                machine.subscribe::<JobsActiveTopic>(JobsActiveParams { app: None }, cx);
+            let history = machine.request::<JobsList>(
+                JobsListParams {
+                    include_ended: Some(true),
+                    limit: Some(crate::jobs::HISTORY_LIMIT),
+                    ..Default::default()
+                },
+                cx,
+            );
+            self.jobs_load = Some(cx.spawn(async move |search, cx| {
+                let active = async move {
+                    let mut feed = subscription.map_err(|error| error.to_string())?;
+                    match feed.next().await {
+                        Some(Ok(Step::Snapshot { data, .. } | Step::Event { data, .. })) => {
+                            Ok(data)
+                        }
+                        Some(Ok(Step::End {
+                            error: Some(error), ..
+                        })) => Err(error.to_string()),
+                        Some(Err(error)) => Err(error.to_string()),
+                        _ => Err("Job updates ended before the list arrived".into()),
+                    }
+                };
+                let (active, history) = futures::future::join(active, history).await;
+                let errors = [
+                    active
+                        .as_ref()
+                        .err()
+                        .map(|error| format!("Could not load active jobs. {error}")),
+                    history
+                        .as_ref()
+                        .err()
+                        .map(|error| format!("Could not load job history. {error}")),
+                ]
+                .into_iter()
+                .flatten()
+                .collect();
+                let jobs = SearchJobs::from_sources(
+                    active.ok(),
+                    history.map(|result| result.jobs).unwrap_or_default(),
+                );
+                let _ = search.update(cx, |search, cx| {
+                    search.jobs = Some(Arc::new(jobs));
+                    search.job_errors = errors;
+                    search.jobs_load = None;
+                    cx.notify();
+                });
+            }));
+        }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn set_test_jobs(
+        &mut self,
+        active: JobsActiveState,
+        history: Vec<Job>,
+        cx: &mut Context<Self>,
+    ) {
+        self.jobs_load = None;
+        self.job_errors.clear();
+        self.jobs = Some(Arc::new(SearchJobs::from_sources(Some(active), history)));
+        cx.notify();
     }
 
     pub(super) fn ensure_files_loaded(&mut self, cx: &mut Context<Self>) {
@@ -277,6 +419,14 @@ impl PaletteSearch {
             } else {
                 Arc::from([])
             },
+            notes: (scope.includes(search::SearchScope::Notes)
+                && (scope == search::SearchScope::Notes || !query.is_empty()))
+            .then(|| self.notes.as_ref()?.as_ref().ok().cloned())
+            .flatten(),
+            jobs: (scope.includes(search::SearchScope::Jobs)
+                && (scope == search::SearchScope::Jobs || !query.is_empty()))
+            .then(|| self.jobs.clone())
+            .flatten(),
             content: want_files.then(|| self.content.clone()).flatten(),
         }
     }
@@ -295,6 +445,7 @@ impl PaletteSearch {
     ) {
         self.query = query;
         let trimmed = self.query.trim().to_owned();
+        self.ensure_records_loaded(scope, !trimmed.is_empty(), cx);
         let want_sessions = !trimmed.is_empty()
             && matches!(
                 scope,

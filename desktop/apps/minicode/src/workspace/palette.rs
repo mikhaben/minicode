@@ -105,8 +105,10 @@ impl Workspace {
             }
         }
         let can_fork_active = self.can_fork_active_session(cx);
+        let local_machine = self.machine.clone();
         let model = cx.new(|cx| {
             let mut model = PaletteSearch::new(machine, cwd.clone(), sessions, projects, cx);
+            model.local_machine = local_machine;
             model.recents = std::sync::Arc::from(recents);
             model.can_fork_active = can_fork_active;
             model
@@ -172,6 +174,21 @@ impl Workspace {
                 }
                 PalettePicked::Picked(Picked::Automation(automation_id)) => {
                     workspace.open_automations(Some(automation_id.clone()), window, cx);
+                }
+                PalettePicked::Picked(Picked::Note(id)) => {
+                    workspace.open_notes(window, cx);
+                    if workspace.notes.open
+                        && let Some(view) = &workspace.notes.view
+                    {
+                        view.update(cx, |notes, cx| notes.reveal_note(id.clone(), cx));
+                    }
+                }
+                PalettePicked::Picked(Picked::Job(id)) => {
+                    workspace.open_jobs(window, cx);
+                    if let Some(view) = workspace.jobs_view() {
+                        view.update(cx, |jobs, cx| jobs.select_job(id.clone(), cx));
+                        window.focus(&view.focus_handle(cx), cx);
+                    }
                 }
                 PalettePicked::Picked(Picked::Project(project_id)) => {
                     let path = workspace
