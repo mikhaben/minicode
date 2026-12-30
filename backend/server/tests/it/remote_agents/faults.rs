@@ -4,8 +4,8 @@ use minicode_client::{CallError, Step};
 use minicode_protocol::remote::{MachineIdParams, MachinesConnect, MachinesDisconnect};
 use minicode_protocol::remote_agents::RemoteChildState;
 use minicode_protocol::sessions::{
-    AttrValue, Block, SessionSync, SessionTopic, SessionTopicParams, SessionView, SessionsSend,
-    SessionsUpdate,
+    AttrValue, Block, HostSession, SessionSync, SessionTopic, SessionTopicParams, SessionView,
+    SessionsSend, SessionsUpdate,
 };
 use serde_json::json;
 
@@ -14,11 +14,27 @@ use super::{
     wait_for_link, wait_for_link_state,
 };
 use crate::flow::agents::{HELD_TURNS, release};
-use crate::flow::command;
+use crate::flow::{Follower, command, idle};
 use crate::jobs::two_daemon::{allow_project, bridged_flow, run_git, start_held_session};
 use crate::remote::gateway::until_connected;
 use crate::support::daemon::Daemon;
 use crate::support::fake::Fake;
+
+fn times_accepted(value: &HostSession, prompt: &str) -> usize {
+    let shown = value
+        .session
+        .blocks
+        .iter()
+        .filter(|block| matches!(&***block, Block::User(user) if user.text.contains(prompt)))
+        .count();
+    let queued = value
+        .session
+        .queued_messages
+        .iter()
+        .filter(|queued| queued.text.contains(prompt))
+        .count();
+    shown + queued
+}
 
 #[tokio::test(flavor = "multi_thread")]
 async fn lost_answers_for_prepare_send_steer_and_snapshot_recover_without_duplicates() {
@@ -173,6 +189,12 @@ async fn lost_answers_for_prepare_send_steer_and_snapshot_recover_without_duplic
         .unwrap();
     until_connected(&origin_cli).await;
     reached_daemon(&runner, "remote_agents.runner.after_send").await;
+    let retried = Follower::new(&runner_cli, settled.remote_session_id.as_ref().unwrap()).await;
+    assert_eq!(
+        times_accepted(&retried.value, "turn 2 after idle"),
+        1,
+        "the retried send must be recognised while the first one still runs"
+    );
     release_daemon(&runner, "remote_agents.runner.after_send");
     release_daemon(&runner, HELD_TURNS[1]);
 
@@ -190,40 +212,15 @@ async fn lost_answers_for_prepare_send_steer_and_snapshot_recover_without_duplic
     );
 
     let remote_sid = settled2.remote_session_id.clone().unwrap();
-    let mut sub = runner_cli
-        .subscribe::<SessionTopic>(SessionTopicParams {
-            app: None,
-            session_id: remote_sid,
-            view: SessionView::Full,
-            window: None,
-        })
-        .await
-        .unwrap();
-    let snap = match sub.next().await {
-        Step::Snapshot {
-            data: SessionSync::Snapshot { value, .. },
-            ..
-        } => value,
-        other => panic!("expected runner session snapshot, got {other:?}"),
-    };
-    let steer_hits = snap
-        .session
-        .blocks
-        .iter()
-        .filter(|b| matches!(&***b, Block::User(u) if u.text.contains("steer while running")))
-        .count();
-    let send2_hits = snap
-        .session
-        .blocks
-        .iter()
-        .filter(|b| matches!(&***b, Block::User(u) if u.text.contains("turn 2 after idle")))
-        .count();
+    let ended = Follower::new(&runner_cli, &remote_sid).await.value;
     assert_eq!(
-        steer_hits, 1,
+        times_accepted(&ended, "steer while running"),
+        1,
         "lost steer reply must inject steer prompt exactly once"
     );
     assert_eq!(
-        send2_hits, 1,
+        times_accepted(&ended, "turn 2 after idle"),
+        1,
         "lost idle-send reply retried while turn 2 runs must inject prompt exactly once"
     );
 
@@ -611,7 +608,9 @@ async fn queued_followup_reconciles_settled_turn_before_sending_after_reconnect(
     );
     assert!(ok, "{stderr}");
     let child_id = started["sessionId"].as_str().unwrap().to_owned();
-    let _ = wait_for_link_state(&origin_cli, &child_id, |s| s == RemoteChildState::Running).await;
+    let running =
+        wait_for_link_state(&origin_cli, &child_id, |s| s == RemoteChildState::Running).await;
+    let remote_sid = running.remote_session_id.unwrap();
 
     origin_cli
         .call::<MachinesDisconnect>(MachineIdParams {
@@ -623,6 +622,10 @@ async fn queued_followup_reconciles_settled_turn_before_sending_after_reconnect(
     let wt = find_remote_checkout(&runner);
     fs::write(wt.join("turn-a-only.txt"), "from turn A\n").unwrap();
     release_daemon(&runner, HELD_TURNS[0]);
+    Follower::new(&runner_cli, &remote_sid)
+        .await
+        .until("turn A settles while the link is down", idle)
+        .await;
 
     let (ok_q, _, stderr_q) = run_agent_cli_json(
         &flow,
@@ -642,10 +645,11 @@ async fn queued_followup_reconciles_settled_turn_before_sending_after_reconnect(
     until_connected(&origin_cli).await;
 
     reached_daemon(&runner, "remote_agents.runner.after_snapshot").await;
+    let snapshotted = Follower::new(&runner_cli, &remote_sid).await.value;
     assert_eq!(
-        runner_fake.starts().len(),
-        1,
-        "queued follow-up B must not start before settled turn A is snapshotted"
+        times_accepted(&snapshotted, "turn B"),
+        0,
+        "queued follow-up B must not be accepted before settled turn A is snapshotted"
     );
     release_daemon(&runner, "remote_agents.runner.after_snapshot");
 
