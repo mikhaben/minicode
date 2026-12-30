@@ -298,6 +298,17 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_line_limit_reports_a_partial_tail_even_below_the_byte_cap() {
+        let dir = tempfile::tempdir().unwrap();
+        let log = JobLog::open(dir.path().to_path_buf()).unwrap();
+        log.append(&b"x\n".repeat(201)).unwrap();
+        let tail = log.read_tail(200, LOG_TAIL_CAP_BYTES).unwrap();
+        assert_eq!(tail.text.lines().count(), 200);
+        assert!(tail.truncated);
+        assert!(!log.read_tail(201, LOG_TAIL_CAP_BYTES).unwrap().truncated);
+    }
+
+    #[test]
     fn a_chunk_sent_again_is_stored_once_and_a_gap_is_refused() {
         let dir = tempfile::tempdir().unwrap();
         let log = JobLog::with_limit(dir.path().to_path_buf(), 16).unwrap();

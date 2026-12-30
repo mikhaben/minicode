@@ -271,12 +271,14 @@ async fn appended_output_reaches_a_live_reader_once_and_stops_with_the_job() {
     assert_eq!(append(&client, 0, b"one ").await.unwrap().total_bytes, 4);
     let (_, reason, _) = refusal(append(&client, 9, b"gap").await);
     assert_eq!(reason.as_deref(), Some("log_gap"));
-    let (code, _, message) = refusal(append(&client, 4, &vec![b'x'; 262_145]).await);
-    assert_eq!(code, ErrorCode::LimitExceeded);
-    assert!(
-        message.ends_with("job_log_append_bytes=262144, asked for 262145"),
-        "{message}"
-    );
+    for size in [262_145, 262_147, 262_148] {
+        let (code, _, message) = refusal(append(&client, 4, &vec![b'x'; size]).await);
+        assert_eq!(code, ErrorCode::LimitExceeded);
+        assert!(
+            message.ends_with(&format!("job_log_append_bytes=262144, asked for {size}")),
+            "{message}"
+        );
+    }
     assert_eq!(append(&client, 4, b"two").await.unwrap().total_bytes, 7);
     client
         .call::<JobsFinished>(JobFinishedParams {
