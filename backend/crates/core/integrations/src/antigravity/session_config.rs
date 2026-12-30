@@ -116,9 +116,16 @@ pub(super) fn admissible(
                 .mode
                 .as_ref()
                 .map_or("none", |selector| selector.current.as_str());
-            Err(refused(format!(
-                "agy reports mode {found:?}, which doesn't ask before acting. Nothing was sent. Try again, or choose Full access."
-            )))
+            let message = if runtime_mode == RuntimeMode::Auto {
+                format!(
+                    "agy reports mode {found:?} instead of \"auto\". Nothing was sent. Try again, or choose another access mode."
+                )
+            } else {
+                format!(
+                    "agy reports mode {found:?}, which doesn't ask before acting. Nothing was sent. Try again, or choose Full access."
+                )
+            };
+            Err(refused(message))
         }
         ModePlan::Missing { offered } => Err(unenforceable(runtime_mode, &offered)),
     }

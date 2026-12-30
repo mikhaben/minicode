@@ -7,8 +7,8 @@ use minicode_harness::api::accounts::{LoginSlot, SlotContext};
 use minicode_harness::api::{
     AccountFolder, BinarySpec, Capabilities, CatalogContext, Harness, HarnessDescriptor,
     HarnessError, HarnessId, IdleCompactionOwner, InPlaceFields, McpConfig, ModelCatalog,
-    ModelRules, NativeAgentPolicy, NativeAuth, OpenRequest, OpenedSession, SkillRoot,
-    TextModelPick, TextRunSpec, TextRunner, UsageProbe,
+    ModelRules, NativeAgentPolicy, NativeAuth, NativeCommands, OpenRequest, OpenedSession,
+    SkillRoot, TextModelPick, TextRunSpec, TextRunner, UpdateSource, UpdateSpec, UsageProbe,
 };
 use minicode_kernel::EnvMap;
 use minicode_kernel::error::BackendError;
@@ -17,11 +17,13 @@ use minicode_protocol::sessions::RuntimeMode;
 mod acp;
 mod auth;
 mod catalog;
+mod commands;
 mod core;
 mod core_ask;
 mod discovery;
 mod elicitation;
 mod gates;
+mod images;
 mod managed;
 mod policy;
 mod quota;
@@ -36,7 +38,7 @@ pub use managed::data_folder;
 
 pub const ID: HarnessId = HarnessId::new("antigravity");
 
-const ACCOUNT_FOLDER: AccountFolder = AccountFolder {
+pub(super) const ACCOUNT_FOLDER: AccountFolder = AccountFolder {
     env: "ANTIGRAVITY_APP_DATA_DIR",
     default_rel: ".gemini/antigravity-cli",
     first_of_list: false,
@@ -46,6 +48,10 @@ const ACCOUNT_FOLDER: AccountFolder = AccountFolder {
 
 const TEXT_RUN_TIMEOUT: Duration = Duration::from_secs(45);
 const TEXT_RUN_MODEL: &str = "gemini-4-hydrogen";
+
+const RELEASES_URL: &str = "https://antigravity.google/api/releases.json";
+const RELEASE_PRODUCT: &str = "cli";
+const UPDATE_ARGS: [&str; 1] = ["update"];
 
 const BINARY: BinarySpec = BinarySpec {
     name: "agy",
@@ -85,16 +91,17 @@ pub fn harness() -> Box<dyn Harness> {
                 access_modes: vec![
                     RuntimeMode::Supervised,
                     RuntimeMode::AutoAcceptEdits,
+                    RuntimeMode::Auto,
                     RuntimeMode::FullAccess,
                 ],
                 rewind: false,
-                native_commands: false,
+                native_commands: true,
                 raw_slash_commands: false,
                 rewind_by_turn_id: false,
                 user_hooks: false,
                 builtin_subagents: false,
             },
-            access_fallbacks: vec![(RuntimeMode::Auto, RuntimeMode::Supervised)],
+            access_fallbacks: Vec::new(),
             in_place: InPlaceFields {
                 model: true,
                 model_settings: true,
@@ -111,7 +118,13 @@ pub fn harness() -> Box<dyn Harness> {
                     native_needs_slash: false,
                 }),
             }),
-            update: None,
+            update: Some(UpdateSpec {
+                source: UpdateSource::ReleaseFeed {
+                    url: RELEASES_URL.into(),
+                    product: RELEASE_PRODUCT.into(),
+                },
+                args: UPDATE_ARGS.map(String::from).to_vec(),
+            }),
             native_agents: NativeAgentPolicy::default(),
         },
     })
@@ -165,6 +178,10 @@ impl Harness for AntigravityHarness {
 
     fn text_runner(&self) -> Option<&dyn TextRunner> {
         Some(&text::AntigravityText)
+    }
+
+    fn commands(&self) -> Option<&dyn NativeCommands> {
+        Some(&commands::AntigravityCommands)
     }
 
     fn login_slot(&self, ctx: SlotContext) -> Option<Box<dyn LoginSlot>> {

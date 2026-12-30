@@ -395,7 +395,7 @@ pub fn resolve_model_availability(input: &Input) -> Availability {
             Selection::Pick { preference, access } => {
                 exact(preference).map_or(Decision::Waiting, |model| {
                     let mode = if *access == RuntimeMode::Auto
-                        && !matches!(model.harness.as_str(), "claude" | "codex")
+                        && !matches!(model.harness.as_str(), "claude" | "codex" | "antigravity")
                     {
                         RuntimeMode::Supervised
                     } else {

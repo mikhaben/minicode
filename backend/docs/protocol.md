@@ -175,7 +175,7 @@ Transport itself raises these:
 | `conflict`, `block_id_in_use` | A turn-starting command whose `commandId` already names a block in the session (the new user block takes the `commandId` as its id). |
 | `not_found` or `bad_request`, `unknown_harness` | A provider method names a harness this backend doesn't run. |
 | `bad_request`, `harness_binary_invalid` | A configured or typed binary fails the identity or version check. |
-| `unavailable`, `registry_unavailable` | `providers.update.latest` can't reach the package registry. |
+| `unavailable`, `registry_unavailable` | `providers.update.latest` can't reach the package registry or release feed. |
 | `unavailable`, `update_failed` | A harness updater exited with an error; the message is its last stderr line. |
 | `timeout`, `update_timed_out` | A harness updater ran past its deadline and was stopped (`uncertain`). |
 | `forbidden`, `socket_only` | A socket-only method over the webview's port. |

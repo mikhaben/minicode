@@ -101,7 +101,9 @@ HarnessDescriptor {
     ),
     update: Some(
         UpdateSpec {
-            npm_package: "@opencode/cli",
+            source: Npm {
+                package: "@opencode/cli",
+            },
             args: [
                 "upgrade",
             ],

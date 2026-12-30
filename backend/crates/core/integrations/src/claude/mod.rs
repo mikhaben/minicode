@@ -11,7 +11,7 @@ use minicode_harness::api::accounts::{LoginSlot, SlotContext};
 use minicode_harness::api::{
     AccountEnv, Capabilities, CatalogContext, Harness, HarnessDescriptor, HarnessError, HarnessId,
     HistoryReader, InPlaceFields, ModelCatalog, OpenRequest, OpenedSession, TextRunSpec,
-    TextRunner, UpdateSpec, apply_grant_env,
+    TextRunner, UpdateSource, UpdateSpec, apply_grant_env,
 };
 use minicode_harness::api::{
     AccountFolder, BinarySpec, BundledModel, ModelAlias, ModelRules, TextModelPick,
@@ -193,7 +193,9 @@ pub fn harness() -> Box<dyn Harness> {
                 }),
             }),
             update: Some(UpdateSpec {
-                npm_package: NPM_PACKAGE.into(),
+                source: UpdateSource::Npm {
+                    package: NPM_PACKAGE.into(),
+                },
                 args: UPDATE_ARGS.map(String::from).to_vec(),
             }),
             native_agents: NativeAgentPolicy {

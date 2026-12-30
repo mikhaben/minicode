@@ -12,7 +12,7 @@ pub struct Token {
 }
 
 pub fn has_native_commands(harness: &HarnessId) -> bool {
-    harness.as_str() == "pi"
+    matches!(harness.as_str(), "pi" | "antigravity")
 }
 
 pub(crate) fn is_space(unit: u16) -> bool {
@@ -263,6 +263,7 @@ mod tests {
         );
         assert_eq!(slash_token_at("/Review_Code", 12, false), None);
         assert!(has_native_commands(&HarnessId::new("pi")));
+        assert!(has_native_commands(&HarnessId::new("antigravity")));
         assert!(!has_native_commands(&HarnessId::new("claude")));
     }
 

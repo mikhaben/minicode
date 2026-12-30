@@ -149,6 +149,13 @@ impl HarnessCommands for LaunchedHarnesses {
         Some(harness.descriptor().capabilities.clone())
     }
 
+    fn replaces_file_skills(&self, id: HarnessId) -> bool {
+        self.harnesses
+            .get(&id)
+            .and_then(|harness| harness.commands())
+            .is_none_or(|commands| commands.replaces_file_skills())
+    }
+
     fn discover<'a>(
         &'a self,
         id: HarnessId,

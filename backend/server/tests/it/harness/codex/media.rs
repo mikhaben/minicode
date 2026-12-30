@@ -160,7 +160,7 @@ impl HeldMedia {
 
 #[async_trait]
 impl GeneratedMediaSink for HeldMedia {
-    async fn save_png(
+    async fn save_image(
         &self,
         session_id: &SessionId,
         data: &str,
@@ -172,7 +172,7 @@ impl GeneratedMediaSink for HeldMedia {
         if let Some(reason) = &self.fail {
             return Err(reason.clone());
         }
-        self.media.save_png(session_id, data, name).await
+        self.media.save_image(session_id, data, name).await
     }
 
     async fn discard(&self, session_id: &SessionId, blob_ids: &[String]) {

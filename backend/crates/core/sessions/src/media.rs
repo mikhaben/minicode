@@ -27,8 +27,11 @@ const GENERATED_IMAGE: BlobLimit = BlobLimit {
 const GENERATED_IMAGE_DATA_BYTES: u64 = GENERATED_IMAGE.max * 4 / 3 + 4;
 
 const PNG_SIGNATURE: [u8; 8] = [0x89, b'P', b'N', b'G', b'\r', b'\n', 0x1a, b'\n'];
+const JPEG_SIGNATURE: [u8; 3] = [0xff, 0xd8, 0xff];
 
 const PNG_MIME: &str = "image/png";
+const JPEG_MIME: &str = "image/jpeg";
+const WEBP_MIME: &str = "image/webp";
 
 const SAFE_NAME_CHARS: usize = 80;
 
@@ -176,15 +179,7 @@ impl SessionMedia {
         data: &str,
         name: &str,
     ) -> Result<SavedImage, BackendError> {
-        if self.core.is_retiring(session) {
-            return Err(SessionError::Retiring(session.0.clone()).into());
-        }
-        let id = session.0.clone();
-        let app =
-            SessionStore::read(self.core.store(), move |conn| SessionStore::app(conn, &id)).await?;
-        let Some(app) = app else {
-            return Err(SessionError::SessionNotFound(session.0.clone()).into());
-        };
+        let app = self.session_app(session).await?;
         let length = data.len() as u64;
         if length > GENERATED_IMAGE_DATA_BYTES {
             return Err(BackendError::limit(
@@ -201,16 +196,57 @@ impl SessionMedia {
             .filter(|c| !matches!(c, '\t' | '\n' | '\r' | '\x0b' | '\x0c' | ' '))
             .collect();
         let bytes = decode_base64(&encoded, &GENERATED_IMAGE)?;
-        if !bytes.starts_with(&PNG_SIGNATURE) {
-            return Err(BackendError::new(
-                ErrorCode::BadRequest,
-                "the generated image data is not a PNG image",
+        self.save_verified_bytes(app, session, bytes, name).await
+    }
+
+    pub async fn save_generated_image_bytes(
+        &self,
+        session: &SessionId,
+        bytes: Vec<u8>,
+        name: &str,
+    ) -> Result<SavedImage, BackendError> {
+        let app = self.session_app(session).await?;
+        let size = bytes.len() as u64;
+        if size > GENERATED_IMAGE.max {
+            return Err(BackendError::limit(
+                LimitExceeded {
+                    name: GENERATED_IMAGE.name,
+                    limit: GENERATED_IMAGE.max,
+                    actual: size,
+                },
+                "The generated image is too large.",
             ));
         }
+        self.save_verified_bytes(app, session, bytes, name).await
+    }
+
+    async fn session_app(&self, session: &SessionId) -> Result<AppId, BackendError> {
+        if self.core.is_retiring(session) {
+            return Err(SessionError::Retiring(session.0.clone()).into());
+        }
+        let id = session.0.clone();
+        let app =
+            SessionStore::read(self.core.store(), move |conn| SessionStore::app(conn, &id)).await?;
+        app.ok_or_else(|| SessionError::SessionNotFound(session.0.clone()).into())
+    }
+
+    async fn save_verified_bytes(
+        &self,
+        app: AppId,
+        session: &SessionId,
+        bytes: Vec<u8>,
+        name: &str,
+    ) -> Result<SavedImage, BackendError> {
+        let Some((mime_type, ext)) = sniff_image(&bytes) else {
+            return Err(BackendError::new(
+                ErrorCode::BadRequest,
+                "the generated image data is not a PNG, JPEG, or WebP image",
+            ));
+        };
         let new = NewBlob {
             id: BlobId::new(),
-            name: format!("{}.png", safe_name(name)),
-            mime_type: PNG_MIME.to_owned(),
+            name: image_blob_name(name, ext),
+            mime_type: mime_type.to_owned(),
             size: bytes.len() as u64,
             limit: GENERATED_IMAGE,
             app: Some(app),
@@ -219,7 +255,7 @@ impl SessionMedia {
         let meta = self.blobs.put(new, Bytes::from(bytes), Some(owner)).await?;
         Ok(SavedImage {
             blob_id: meta.id.to_string(),
-            mime_type: PNG_MIME,
+            mime_type,
             size: meta.size,
         })
     }
@@ -247,13 +283,24 @@ impl SessionMedia {
 
 #[async_trait]
 impl GeneratedMediaSink for SessionMedia {
-    async fn save_png(
+    async fn save_image(
         &self,
         session_id: &SessionId,
         data: &str,
         name: &str,
     ) -> Result<SavedImage, String> {
         self.save_generated_image(session_id, data, name)
+            .await
+            .map_err(|error| error.message)
+    }
+
+    async fn save_image_bytes(
+        &self,
+        session_id: &SessionId,
+        bytes: Vec<u8>,
+        name: &str,
+    ) -> Result<SavedImage, String> {
+        self.save_generated_image_bytes(session_id, bytes, name)
             .await
             .map_err(|error| error.message)
     }
@@ -276,6 +323,35 @@ impl fmt::Debug for SessionMedia {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str("SessionMedia")
     }
+}
+
+fn sniff_image(bytes: &[u8]) -> Option<(&'static str, &'static str)> {
+    if bytes.starts_with(&PNG_SIGNATURE) {
+        Some((PNG_MIME, "png"))
+    } else if bytes.starts_with(&JPEG_SIGNATURE) {
+        Some((JPEG_MIME, "jpg"))
+    } else if bytes.len() >= 12 && &bytes[..4] == b"RIFF" && &bytes[8..12] == b"WEBP" {
+        Some((WEBP_MIME, "webp"))
+    } else {
+        None
+    }
+}
+
+fn image_blob_name(name: &str, ext: &str) -> String {
+    let safe = safe_name(name);
+    let base = match safe.rsplit_once('.') {
+        Some((stem, suffix))
+            if matches!(
+                suffix.to_ascii_lowercase().as_str(),
+                "png" | "jpg" | "jpeg" | "webp" | "gif"
+            ) =>
+        {
+            stem.trim_end_matches('.').trim_end_matches('-')
+        }
+        _ => safe.as_str(),
+    };
+    let base = if base.is_empty() { "attachment" } else { base };
+    format!("{base}.{ext}")
 }
 
 fn safe_name(name: &str) -> String {
@@ -314,5 +390,36 @@ mod tests {
         assert_eq!(safe_name("...."), "attachment");
         assert_eq!(safe_name("dir/"), "attachment");
         assert_eq!(safe_name(&"x".repeat(100)), "x".repeat(80));
+    }
+
+    #[test]
+    fn image_sniffing_recognizes_png_jpeg_and_webp_only() {
+        assert_eq!(sniff_image(&PNG_SIGNATURE), Some((PNG_MIME, "png")));
+        assert_eq!(
+            sniff_image(&[0xff, 0xd8, 0xff, 0xe0]),
+            Some((JPEG_MIME, "jpg"))
+        );
+        assert_eq!(
+            sniff_image(b"RIFF\x12\x00\x00\x00WEBPVP8 "),
+            Some((WEBP_MIME, "webp"))
+        );
+        assert_eq!(sniff_image(b"GIF89a"), None);
+        assert_eq!(sniff_image(b"RIFF\x12\x00\x00\x00WAVE"), None);
+        assert_eq!(sniff_image(b"plain text"), None);
+    }
+
+    #[test]
+    fn image_blob_names_replace_mismatched_image_extensions() {
+        assert_eq!(
+            image_blob_name("../../private image", "png"),
+            "private-image.png"
+        );
+        assert_eq!(image_blob_name("chart.png", "jpg"), "chart.jpg");
+        assert_eq!(image_blob_name("photo.JPEG", "webp"), "photo.webp");
+        assert_eq!(
+            image_blob_name("red_circle_123.jpg", "jpg"),
+            "red_circle_123.jpg"
+        );
+        assert_eq!(image_blob_name("notes.v1", "png"), "notes.v1.png");
     }
 }

@@ -15,14 +15,15 @@ fn image(dir: &std::path::Path, name: &str, mime: &str) -> TurnAttachment {
 #[test]
 fn only_vision_images_are_inlined_with_their_canonical_type() {
     let dir = tempfile::tempdir().expect("tempdir");
-    let jpg = attachment_block(&image(dir.path(), "a.jpg", " Image/JPG "), true).expect("jpg");
+    let jpg =
+        attachment_block(&image(dir.path(), "a.jpg", " Image/JPG "), true, None).expect("jpg");
     assert_eq!(
         jpg,
         json!({"type": "image", "mimeType": "image/jpeg", "data": "YWJj"})
     );
     let heic = image(dir.path(), "b.heic", "image/heic");
     assert_eq!(
-        attachment_block(&heic, true).expect("heic"),
+        attachment_block(&heic, true, None).expect("heic"),
         text(&path_text(&heic, FolderMime::Normalized))
     );
 }
@@ -35,6 +36,6 @@ fn an_attachment_without_a_path_is_refused_by_name() {
         kind: AttachmentKind::Image,
         path: std::path::PathBuf::new(),
     };
-    let error = attachment_block(&missing, true).expect_err("no local path");
+    let error = attachment_block(&missing, true, None).expect_err("no local path");
     assert!(error.to_string().contains("a.png"), "{error}");
 }

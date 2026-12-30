@@ -138,7 +138,7 @@ pub(super) async fn request(
         .map_err(|error| failure(method, error))
 }
 
-async fn sent(
+pub(super) async fn sent(
     rpc: &RpcClient,
     method: &str,
     params: serde_json::Value,
@@ -152,7 +152,7 @@ async fn sent(
     Ok(with_timeout(call, method, limit).await)
 }
 
-fn failure(method: &str, error: RpcError) -> HarnessError {
+pub(super) fn failure(method: &str, error: RpcError) -> HarnessError {
     match error {
         RpcError::Remote {
             code,

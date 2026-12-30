@@ -10,7 +10,7 @@ use tokio::io::{AsyncRead, AsyncReadExt};
 
 use super::homebrew::keg_of;
 use crate::admission::{OccupantOwner, run_workflow, stopped};
-use crate::api::UpdateSpec;
+use crate::api::{UpdateSource, UpdateSpec};
 use crate::binaries::HarnessBinaries;
 use minicode_kernel::error::{BackendError, ErrorCode};
 use minicode_kernel::lock;
@@ -35,42 +35,42 @@ const NO_VERSION: &str = "CLI returned no valid version.";
 
 #[async_trait]
 pub trait RegistryClient: Send + Sync {
-    async fn latest(&self, package: &str) -> Result<String, BackendError>;
+    async fn latest(&self, source: &UpdateSource) -> Result<String, BackendError>;
 }
 
 type Answer = Option<Result<String, BackendError>>;
 
 #[derive(Default)]
 pub struct ScriptedRegistry {
-    answers: Mutex<HashMap<String, VecDeque<Answer>>>,
-    asked: Mutex<Vec<String>>,
+    answers: Mutex<HashMap<UpdateSource, VecDeque<Answer>>>,
+    asked: Mutex<Vec<UpdateSource>>,
 }
 
 impl ScriptedRegistry {
-    pub fn script(&self, package: &str, answer: Answer) {
+    pub fn script(&self, source: UpdateSource, answer: Answer) {
         lock(&self.answers)
-            .entry(package.to_owned())
+            .entry(source)
             .or_default()
             .push_back(answer);
     }
 
-    pub fn asked(&self) -> Vec<String> {
+    pub fn asked(&self) -> Vec<UpdateSource> {
         lock(&self.asked).clone()
     }
 }
 
 #[async_trait]
 impl RegistryClient for ScriptedRegistry {
-    async fn latest(&self, package: &str) -> Result<String, BackendError> {
-        lock(&self.asked).push(package.to_owned());
+    async fn latest(&self, source: &UpdateSource) -> Result<String, BackendError> {
+        lock(&self.asked).push(source.clone());
         let answer = lock(&self.answers)
-            .get_mut(package)
+            .get_mut(source)
             .and_then(VecDeque::pop_front);
         match answer {
             Some(Some(answer)) => answer,
             Some(None) => futures::future::pending().await,
             None => Err(registry_unavailable(
-                "update checks can't reach the npm registry in this build yet",
+                "update checks can't reach the update source in this build yet",
             )),
         }
     }
@@ -143,18 +143,28 @@ impl HarnessUpdates {
         {
             return keg.latest(self.binaries.environment(binary).await).await;
         }
-        let asked = self.registry.latest(&spec.npm_package);
+        let asked = self.registry.latest(&spec.source);
         let answer = tokio::time::timeout(REGISTRY_TIMEOUT, asked)
             .await
             .map_err(|_| {
+                let label = match &spec.source {
+                    UpdateSource::Npm { .. } => "the npm registry",
+                    UpdateSource::ReleaseFeed { .. } => "the release feed",
+                };
                 registry_unavailable(&format!(
-                    "the npm registry did not answer: registry_ms={}",
+                    "{label} did not answer: registry_ms={}",
                     REGISTRY_TIMEOUT.as_millis()
                 ))
             })??;
         let version = answer.trim();
         if version.is_empty() {
-            return Err(registry_unavailable("npm registry returned no version"));
+            let label = match &spec.source {
+                UpdateSource::Npm { .. } => "npm registry",
+                UpdateSource::ReleaseFeed { .. } => "release feed",
+            };
+            return Err(registry_unavailable(&format!(
+                "{label} returned no version"
+            )));
         }
         Ok(version.to_owned())
     }
@@ -425,9 +435,27 @@ mod tests {
     use minicode_runtime::settings::SettingsService;
 
     const PI_PACKAGE: &str = "@earendil-works/pi-coding-agent";
+    const AGY_FEED: &str = "https://antigravity.google/api/releases.json";
+
+    fn pi_source() -> UpdateSource {
+        UpdateSource::Npm {
+            package: PI_PACKAGE.to_owned(),
+        }
+    }
+
+    fn agy_source() -> UpdateSource {
+        UpdateSource::ReleaseFeed {
+            url: AGY_FEED.to_owned(),
+            product: "cli".to_owned(),
+        }
+    }
 
     fn pi() -> HarnessId {
         HarnessId::new("pi")
+    }
+
+    fn agy() -> HarnessId {
+        HarnessId::new("antigravity")
     }
 
     fn codex() -> HarnessId {
@@ -459,14 +487,23 @@ mod tests {
             None,
             [],
         );
-        let updaters = BTreeMap::from([(
-            pi(),
-            UpdateSpec {
-                npm_package: PI_PACKAGE.to_owned(),
-                args: vec!["update".to_owned(), "--self".to_owned()],
-            },
-        )]);
-        let registered = BTreeSet::from([pi(), codex()]);
+        let updaters = BTreeMap::from([
+            (
+                pi(),
+                UpdateSpec {
+                    source: pi_source(),
+                    args: vec!["update".to_owned(), "--self".to_owned()],
+                },
+            ),
+            (
+                agy(),
+                UpdateSpec {
+                    source: agy_source(),
+                    args: vec!["update".to_owned()],
+                },
+            ),
+        ]);
+        let registered = BTreeSet::from([pi(), agy(), codex()]);
         Arc::new(HarnessUpdates::new(
             binaries, registered, updaters, registry,
         ))
@@ -509,13 +546,15 @@ mod tests {
     }
 
     #[tokio::test(start_paused = true)]
-    async fn the_latest_version_comes_from_the_descriptors_package() {
+    async fn the_latest_version_comes_from_the_descriptors_source() {
         let dir = tempfile::tempdir().unwrap();
         let registry = Arc::new(ScriptedRegistry::default());
         let updates = updates(dir.path(), Arc::clone(&registry));
-        registry.script(PI_PACKAGE, Some(Ok(" 1.18.33 ".to_owned())));
-        registry.script(PI_PACKAGE, Some(Ok(" ".to_owned())));
-        registry.script(PI_PACKAGE, None);
+        registry.script(pi_source(), Some(Ok(" 1.18.33 ".to_owned())));
+        registry.script(pi_source(), Some(Ok(" ".to_owned())));
+        registry.script(pi_source(), None);
+        registry.script(agy_source(), Some(Ok(" 1.6.4 ".to_owned())));
+        registry.script(agy_source(), None);
         assert_eq!(updates.latest(pi()).await.unwrap(), "1.18.33");
         let unavailable = (
             ErrorCode::Unavailable,
@@ -529,7 +568,27 @@ mod tests {
         );
         assert!(silent.message.ends_with("registry_ms=10000"), "{silent:?}");
         assert_eq!(reason(updates.latest(pi()).await), unavailable);
-        assert_eq!(registry.asked(), [PI_PACKAGE; 4]);
+        assert_eq!(updates.latest(agy()).await.unwrap(), "1.6.4");
+        let agy_silent = updates.latest(agy()).await.unwrap_err();
+        assert_eq!(
+            (agy_silent.code, agy_silent.reason.as_deref()),
+            (ErrorCode::Unavailable, Some("registry_unavailable"))
+        );
+        assert!(
+            agy_silent.message.ends_with("registry_ms=10000"),
+            "{agy_silent:?}"
+        );
+        assert_eq!(
+            registry.asked(),
+            [
+                pi_source(),
+                pi_source(),
+                pi_source(),
+                pi_source(),
+                agy_source(),
+                agy_source()
+            ]
+        );
     }
 
     #[tokio::test]

@@ -29,6 +29,7 @@ use self::skills::Places;
 use minicode_harness::api::{Capabilities, Harness, NativeCommand};
 use minicode_harness::binaries::native_place_variables;
 use minicode_harness::data_folders::DataFolders;
+use minicode_kernel::LogCause;
 use minicode_kernel::error::{BackendError, ErrorCode};
 use minicode_kernel::{EnvMap, SessionId};
 use minicode_protocol::automations::Acknowledged;
@@ -65,6 +66,10 @@ pub trait ProjectFiles: Send + Sync {
 
 pub trait HarnessCommands: Send + Sync {
     fn capabilities(&self, id: HarnessId) -> Option<Capabilities>;
+    fn replaces_file_skills(&self, id: HarnessId) -> bool {
+        let _ = id;
+        true
+    }
     fn discover<'a>(
         &'a self,
         id: HarnessId,
@@ -154,7 +159,7 @@ impl ContextService {
             .harnesses
             .capabilities(ctx.harness)
             .is_some_and(|capabilities| capabilities.native_commands);
-        if native {
+        if native && self.harnesses.replaces_file_skills(ctx.harness) {
             let cwd = self.expanded(&ctx.cwd);
             let commands = self
                 .command_probes
@@ -163,11 +168,31 @@ impl ContextService {
             return Ok(list_commands(ctx.harness, Some(commands), Vec::new()));
         }
         let skills = self.list_skills(&ctx.cwd).await?;
-        Ok(list_commands(
-            ctx.harness,
-            None,
-            skill_catalog(&skills.skills, ctx.harness, false),
-        ))
+        let catalog = skill_catalog(&skills.skills, ctx.harness, false);
+        if native {
+            let cwd = self.expanded(&ctx.cwd);
+            let commands = match self
+                .command_probes
+                .discover(&self.harnesses, ctx.harness, &cwd)
+                .await
+            {
+                Ok(commands) => commands,
+                Err(error) => {
+                    tracing::warn!(
+                        error_kind = %error.cause(),
+                        event = "context.commands",
+                        subsystem = "context",
+                        outcome = "error",
+                        harness = %ctx.harness.as_str(),
+                        "cannot list native commands for {}, keeping file skills: {error}",
+                        ctx.harness.as_str()
+                    );
+                    Vec::new()
+                }
+            };
+            return Ok(list_commands(ctx.harness, Some(commands), catalog));
+        }
+        Ok(list_commands(ctx.harness, None, catalog))
     }
 
     async fn upsert_note(&self, note: NoteUpsert) -> Result<Note, BackendError> {

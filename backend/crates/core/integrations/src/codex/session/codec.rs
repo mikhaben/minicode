@@ -193,7 +193,7 @@ pub(super) async fn save_image(shared: &Arc<Shared>, job: ImageJob) -> Option<Ve
             job.data.clone(),
             job.name.clone(),
         );
-        tokio::spawn(async move { sink.save_png(&session, &data, &name).await })
+        tokio::spawn(async move { sink.save_image(&session, &data, &name).await })
     };
     let mut saving = saving;
     let saved = tokio::select! {

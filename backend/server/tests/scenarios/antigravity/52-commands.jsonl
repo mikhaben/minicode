@@ -1,0 +1,8 @@
+{"expect_args_contain": ["acp"]}
+{"expect_stdin": {"jsonrpc": "2.0", "method": "initialize", "params": {"protocolVersion": 1}}}
+{"respond": {"jsonrpc": "2.0", "id": "$id", "result": {"protocolVersion": 1, "agentInfo": {"name": "Antigravity ACP Server", "version": "1.6.4"}, "agentCapabilities": {"loadSession": true, "sessionCapabilities": {"resume": {}, "close": {}}}, "authMethods": [{"id": "oauth-personal", "name": "Log in with Google"}]}}}
+{"expect_stdin": {"method": "session/new", "params": {"mcpServers": []}}}
+{"respond": {"jsonrpc": "2.0", "id": "$id", "result": {"sessionId": "agy_cmd_1"}}}
+{"emit": {"jsonrpc": "2.0", "method": "session/update", "params": {"sessionId": "agy_cmd_1", "update": {"sessionUpdate": "available_commands_update", "availableCommands": [{"name": "goal", "description": "Run until done."}, {"name": "compact", "description": "Compact now."}, {"name": "usage", "description": "Show session token usage and account quota"}, {"name": "mine", "description": "User skill already listed by Minicode"}]}}}}
+{"expect_stdin": {"method": "session/close", "params": {"sessionId": "agy_cmd_1"}}}
+{"respond": {"jsonrpc": "2.0", "id": "$id", "result": {}}}

@@ -41,21 +41,17 @@ HarnessDescriptor {
         access_modes: [
             Supervised,
             AutoAcceptEdits,
+            Auto,
             FullAccess,
         ],
         rewind: false,
-        native_commands: false,
+        native_commands: true,
         raw_slash_commands: false,
         rewind_by_turn_id: false,
         user_hooks: false,
         builtin_subagents: false,
     },
-    access_fallbacks: [
-        (
-            Auto,
-            Supervised,
-        ),
-    ],
+    access_fallbacks: [],
     in_place: InPlaceFields {
         model: true,
         model_settings: true,
@@ -82,7 +78,17 @@ HarnessDescriptor {
             ),
         },
     ),
-    update: None,
+    update: Some(
+        UpdateSpec {
+            source: ReleaseFeed {
+                url: "https://antigravity.google/api/releases.json",
+                product: "cli",
+            },
+            args: [
+                "update",
+            ],
+        },
+    ),
     native_agents: NativeAgentPolicy {
         profiles: [],
         reporter: Harness,

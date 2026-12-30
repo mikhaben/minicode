@@ -2,9 +2,10 @@ use minicode_client::Step;
 use minicode_protocol::context::{
     CommandKind, CommandsList, CommandsListParams, SkillsTopic, SkillsTopicParams,
 };
-use minicode_protocol::sessions::{ProjectsOpen, ProjectsOpenParams, SessionsCreate};
+use minicode_protocol::sessions::{ProjectsOpen, ProjectsOpenParams, SessionsCreate, SessionsSend};
 
 use crate::support::daemon::{Daemon, DaemonOptions, TestClient};
+use crate::support::fake::{Fake, stdin};
 
 #[tokio::test]
 async fn a_fifo_skill_never_hangs_the_skill_list() {
@@ -141,5 +142,106 @@ async fn the_picker_offers_only_the_skills_its_harness_loads() {
         )
         .await,
         ["dup", "gems", "mine", "shared"]
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn antigravity_commands_list_merges_native_commands_without_duplicating_skills_or_compact() {
+    let agy = Fake::new("agy", &["antigravity/52-commands.jsonl"]);
+    let daemon = Daemon::start(agy.options());
+    let skills = Skills::new(&daemon);
+    let client = daemon.connect().await;
+    let opened = client
+        .call::<ProjectsOpen>(ProjectsOpenParams {
+            app: None,
+            cwd: skills.app.display().to_string(),
+        })
+        .await
+        .unwrap();
+    let params = serde_json::json!({
+        "projectId": opened.id,
+        "harness": "antigravity",
+        "model": "antigravity:gemini-3.5-pro",
+        "runtimeMode": "supervised"
+    });
+    let session = crate::flow::command::<SessionsCreate>(&client, "agy-cmd", params)
+        .await
+        .unwrap()
+        .session_id;
+    let commands = client
+        .call::<CommandsList>(CommandsListParams {
+            app: None,
+            session_id: session,
+        })
+        .await
+        .unwrap();
+    let native: Vec<&str> = commands
+        .iter()
+        .filter(|command| command.kind == CommandKind::Native)
+        .map(|command| command.name.as_str())
+        .collect();
+    assert_eq!(native, ["goal", "usage"], "{commands:#?}");
+    let files: Vec<&str> = commands
+        .iter()
+        .filter(|command| command.kind == CommandKind::File)
+        .map(|command| command.name.as_str())
+        .collect();
+    assert_eq!(files, ["dup", "gems", "mine", "shared"], "{commands:#?}");
+    let compacts: Vec<_> = commands
+        .iter()
+        .filter(|command| command.name == "compact")
+        .collect();
+    assert_eq!(compacts.len(), 1, "{compacts:#?}");
+    assert_eq!(compacts[0].kind, CommandKind::App);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn antigravity_prompt_does_not_inline_skill_body_twice() {
+    let agy = Fake::new("agy", &["antigravity/01-plain-turn.jsonl"]);
+    let daemon = Daemon::start(agy.options());
+    let skills = Skills::new(&daemon);
+    let client = daemon.connect().await;
+    let opened = client
+        .call::<ProjectsOpen>(ProjectsOpenParams {
+            app: None,
+            cwd: skills.app.display().to_string(),
+        })
+        .await
+        .unwrap();
+    let params = serde_json::json!({
+        "projectId": opened.id,
+        "harness": "antigravity",
+        "model": "gemini-3.5-pro",
+        "runtimeMode": "full-access"
+    });
+    let session = crate::flow::command::<SessionsCreate>(&client, "agy-skill-create", params)
+        .await
+        .unwrap()
+        .session_id;
+    let mut follower = crate::flow::Follower::new(&client, &session).await;
+    crate::flow::command::<SessionsSend>(
+        &client,
+        "agy-skill-send",
+        serde_json::json!({"sessionId": session, "text": "/mine check this"}),
+    )
+    .await
+    .unwrap();
+    follower
+        .until("turn settled", |snapshot| {
+            crate::flow::idle(snapshot)
+                && crate::flow::texts(snapshot, "assistant") == ["Hello, world."]
+        })
+        .await;
+    let prompts: Vec<String> = stdin(&agy.log())
+        .into_iter()
+        .filter(|frame| frame["method"] == "session/prompt")
+        .map(|frame| frame["params"]["prompt"].to_string())
+        .collect();
+    assert_eq!(prompts.len(), 1, "{prompts:#?}");
+    assert!(prompts[0].contains("/mine check this"), "{}", prompts[0]);
+    assert!(
+        !prompts[0].contains("The user invoked skill(s)"),
+        "antigravity expands skills natively, so Minicode must not inline SKILL.md: {}",
+        prompts[0]
     );
 }
