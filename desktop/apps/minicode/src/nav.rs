@@ -15,6 +15,7 @@ use minicode_ui::row_fill::{ROW_FILL_GROUP, row_fill};
 use minicode_ui::text::tabular_nums;
 use minicode_ui::tooltip::tooltip;
 
+use crate::jobs::JOBS_ICON;
 use crate::window::TitlebarDrag;
 use crate::workspace::Workspace;
 use crate::workspace::machine_states;
@@ -639,6 +640,13 @@ pub fn rail_actions(
             |workspace, window, cx| workspace.toggle_search(window, cx),
         ),
         (
+            "rail-jobs",
+            "Jobs",
+            JOBS_ICON,
+            None,
+            |workspace, window, cx| workspace.open_jobs(window, cx),
+        ),
+        (
             "rail-inbox",
             "Inbox",
             HugeIcon::Inbox,
@@ -658,13 +666,6 @@ pub fn rail_actions(
             minicode_ui::icon::AUTOMATION_ICON,
             None,
             |workspace, window, cx| workspace.open_automations(None, window, cx),
-        ),
-        (
-            "rail-jobs",
-            "Jobs",
-            HugeIcon::Terminal,
-            None,
-            |workspace, window, cx| workspace.open_jobs(window, cx),
         ),
     ];
     for (id, label, icon, shortcut, open_screen) in screen_actions {

@@ -1,18 +1,21 @@
 use std::collections::HashMap;
+use std::time::Duration;
 
 use gpui::{
-    AnyElement, Context, Entity, IntoElement, Role, Subscription, Window, div, list, prelude::*, px,
+    AnyElement, Context, Entity, IntoElement, Role, Subscription, Task, Window, div, list, prelude::*,
+    px,
 };
 use minicode_connection::leases::{Lease, Leases};
 use minicode_connection::machines::MachineId;
 use minicode_connection::minicode_protocol::jobs::{
-    Job, JobRole, JobStatus, JobStopParams, JobsActiveParams, JobsActiveState, JobsActiveTopic,
-    JobsStop,
+    Job, JobOutcome, JobRole, JobStatus, JobStopParams, JobsActiveParams, JobsActiveState,
+    JobsActiveTopic, JobsStop,
 };
-use minicode_theme::{RADIUS_DESKTOP, Theme};
+use minicode_theme::Theme;
 use minicode_ui::a11y::Named;
+use minicode_ui::clock::ExecutorClock;
 use minicode_ui::focus::{ButtonFocus, TracksButton};
-use minicode_ui::icon::{HugeIcon, Icon};
+use minicode_ui::icon::Icon;
 use minicode_ui::list::{Row, RowList};
 use minicode_ui::locator::{Target, locator};
 use minicode_ui::menu::picker::{picker_panel, picker_popover};
@@ -20,13 +23,18 @@ use minicode_ui::popover::{Align, Dismiss, Side};
 use minicode_ui::tooltip::tooltip;
 use minicode_ui::{Anchor, AnchorSlot, PopoverOptions};
 
-use super::{Composer, ComposerEvent, plain_button};
+use super::workspace::{BUBBLE_HEIGHT, BUBBLE_PAD, bubble_glass};
+use super::{Composer, ComposerEvent};
+use crate::jobs::JOBS_ICON;
 use crate::jobs::row::{JobRow, SESSION_JOB_ROW_HEIGHT as ROW_HEIGHT};
-use crate::jobs::state::{StopRequests, classify_job, is_job_machine_offline};
+use crate::jobs::state::{StopRequests, is_job_machine_offline};
 use crate::machine::Machine;
+use crate::project_picker::{SEGMENT_MARK, segment_style};
 use crate::scope::Scope;
 
+const JOBS_PILL: &str = "composer-jobs";
 const MAX_POPOVER_HEIGHT: f32 = ROW_HEIGHT * 5. + 8.;
+const RECENT_JOB_MS: i64 = 60_000;
 
 pub(super) struct SessionJobs {
     owner: Machine,
@@ -42,6 +50,8 @@ pub(super) struct SessionJobs {
     focus: ButtonFocus,
     feed: Entity<Leases<JobsActiveTopic>>,
     leases: HashMap<MachineId, Lease>,
+    clock: ExecutorClock,
+    expiry: Option<(i64, Task<()>)>,
     _observers: [Subscription; 2],
     #[cfg(test)]
     snapshots: HashMap<MachineId, JobsActiveState>,
@@ -61,6 +71,18 @@ fn machine_scope(machine: &MachineId) -> Scope {
     Scope {
         env: (machine != &MachineId::local()).then(|| machine.0.clone()),
     }
+}
+
+fn recent_until(job: &Job) -> Option<i64> {
+    if job.status != JobStatus::Ended || matches!(job.outcome, Some(JobOutcome::Stopped { .. })) {
+        return None;
+    }
+    job.ended_at.map(|ended| ended.saturating_add(RECENT_JOB_MS))
+}
+
+fn jobs_changed(cx: &mut Context<Composer>) {
+    cx.emit(ComposerEvent::SessionJobsChanged);
+    cx.notify();
 }
 
 impl SessionJobs {
@@ -88,10 +110,7 @@ impl SessionJobs {
             .running
             .iter()
             .chain(&state.queued)
-            .chain(state.recent.iter().filter(|job| {
-                let state = classify_job(job, false);
-                state.is_finished() && state.tone() == minicode_ui::badge::BadgeTone::Bad
-            }))
+            .chain(&state.recent)
             .filter_map(|job| {
                 let session = job.session_id.as_deref()?;
                 if job.role == JobRole::Runner {
@@ -138,7 +157,7 @@ impl SessionJobs {
         true
     }
 
-    fn refresh(&mut self, cx: &mut Context<Composer>) {
+    fn refresh(&mut self, cx: &mut Context<Composer>) -> bool {
         let mut machines = self.leases.keys().collect::<Vec<_>>();
         machines.sort_by(|a, b| {
             (*a != &self.owner.id)
@@ -156,19 +175,55 @@ impl SessionJobs {
                 rows.extend(self.rows_for(machine, state));
             }
         }
-        rows.sort_by_key(|row| row.job.status == JobStatus::Ended);
-        if self.jobs != rows {
-            for (machine, actions) in &mut self.actions {
-                actions.reconcile(
-                    rows.iter()
-                        .filter(|row| &row.machine == machine)
-                        .map(|row| &row.job),
-                );
-            }
-            self.jobs = rows;
-            self.sync_rows();
-            cx.notify();
+        for (machine, actions) in &mut self.actions {
+            actions.reconcile(
+                rows.iter()
+                    .filter(|row| &row.machine == machine)
+                    .map(|row| &row.job),
+            );
         }
+        let now = self.clock.now_ms(cx);
+        let mut expiry: Option<i64> = None;
+        rows.retain(|row| {
+            let job = self.actions[&row.machine].job(&row.job);
+            if job.status.is_active() {
+                return true;
+            }
+            let Some(until) = recent_until(job).filter(|until| *until > now) else {
+                return false;
+            };
+            expiry = Some(expiry.map_or(until, |next| next.min(until)));
+            true
+        });
+        rows.sort_by_key(|row| self.actions[&row.machine].job(&row.job).status == JobStatus::Ended);
+        self.schedule_expiry(expiry, now, cx);
+        if self.jobs == rows {
+            return false;
+        }
+        self.jobs = rows;
+        self.sync_rows();
+        jobs_changed(cx);
+        true
+    }
+
+    fn schedule_expiry(&mut self, expiry: Option<i64>, now: i64, cx: &mut Context<Composer>) {
+        if expiry == self.expiry.as_ref().map(|(until, _)| *until) {
+            return;
+        }
+        self.expiry = expiry.map(|until| {
+            let wait = cx
+                .background_executor()
+                .timer(Duration::from_millis(until.saturating_sub(now) as u64));
+            let task = cx.spawn(async move |composer, cx| {
+                wait.await;
+                let _ = composer.update(cx, |composer, cx| {
+                    if let Some(jobs) = &mut composer.session_jobs {
+                        jobs.refresh(cx);
+                    }
+                });
+            });
+            (until, task)
+        });
     }
 
     fn sync_rows(&mut self) {
@@ -180,7 +235,7 @@ impl SessionJobs {
                     .get(&row.machine)
                     .map_or(&row.job, |actions| actions.job(&row.job))
                     .status
-                    != JobStatus::Ended
+                    .is_active()
             })
             .count();
         self.open &= self.active_count > 0;
@@ -231,6 +286,8 @@ impl Composer {
             focus: ButtonFocus::new(cx),
             feed,
             leases: HashMap::new(),
+            clock: ExecutorClock::start(cx),
+            expiry: None,
             _observers: [updates, connections],
             #[cfg(test)]
             snapshots: HashMap::new(),
@@ -276,59 +333,60 @@ impl Composer {
         }
     }
 
-    pub(crate) fn render_jobs_entry(
-        &self,
-        compact: bool,
-        look: &Theme,
-        window: &Window,
-        cx: &Context<Self>,
-    ) -> Option<AnyElement> {
+    #[cfg(test)]
+    pub(crate) fn session_jobs_now(&self, cx: &gpui::App) -> i64 {
+        self.session_jobs.as_ref().unwrap().clock.now_ms(cx)
+    }
+
+    pub(crate) fn render_jobs_entry(&self, look: &Theme, cx: &Context<Self>) -> Option<AnyElement> {
         let jobs = self
             .session_jobs
             .as_ref()
             .filter(|jobs| jobs.active_count > 0)?;
-        let count = jobs.active_count.to_string();
-        let ring = jobs
-            .focus
-            .is_focus_visible(window)
-            .then(|| minicode_ui::focus::ring(RADIUS_DESKTOP.sm, px(0.), look.accent));
+        let count = jobs.active_count;
         let label = format!("Session jobs, {count} active");
-        let button = plain_button("footer-jobs", jobs.open, look)
+        let accent = look.accent;
+        let button = div()
+            .id(JOBS_PILL)
+            .debug_selector(|| JOBS_PILL.to_owned())
             .named(Role::Button, label.clone())
             .aria_expanded(jobs.open)
+            .whitespace_nowrap()
+            .map(|button| segment_style(button, jobs.open, look))
             .children(locator(
                 cx,
                 Target::Press,
-                Some("footer-jobs".into()),
+                Some(JOBS_PILL.into()),
                 label.into(),
             ))
             .tooltip(tooltip("Session jobs"))
             .track_button(&jobs.focus)
+            .focus_visible(move |style| style.outline(px(2.), px(0.), accent))
             .on_click(cx.listener(|composer, _, _, cx| {
                 if let Some(jobs) = &mut composer.session_jobs {
                     jobs.open = !jobs.open;
-                    cx.notify();
+                    jobs_changed(cx);
                 }
             }))
-            .children(ring)
             .child(Icon::new(
-                HugeIcon::Briefcase,
-                px(13.),
+                JOBS_ICON,
+                px(SEGMENT_MARK),
                 if jobs.open {
                     look.text
                 } else {
-                    super::plain_ink(look)
+                    look.text_tertiary
                 },
             ))
-            .child(if compact {
-                count
-            } else {
-                format!("Jobs {count}")
-            });
+            .child(format!("Jobs {count}"));
         Some(
             div()
                 .relative()
+                .flex()
                 .flex_none()
+                .items_center()
+                .h(px(BUBBLE_HEIGHT))
+                .px(px(BUBBLE_PAD))
+                .map(|bubble| bubble_glass(bubble, look, cx))
                 .child(jobs.anchor.probe())
                 .child(button)
                 .children(jobs.open.then(|| {
@@ -337,7 +395,7 @@ impl Composer {
                     picker_popover("composer-jobs-menu", Anchor::Slot(jobs.anchor.clone()))
                         .options(PopoverOptions {
                             side: Side::Top,
-                            align: Align::Center,
+                            align: Align::Start,
                             width: Some(px(340.)),
                             max_height: Some(px(MAX_POPOVER_HEIGHT)),
                             ..PopoverOptions::default()
@@ -350,7 +408,7 @@ impl Composer {
                                     if reason == Dismiss::Escape {
                                         jobs.focus.focus(window, cx);
                                     }
-                                    cx.notify();
+                                    jobs_changed(cx);
                                 }
                             });
                         })
@@ -434,7 +492,7 @@ impl Composer {
                             jobs.open = false;
                         }
                         cx.emit(ComposerEvent::SelectJob(session.clone(), job_id.clone()));
-                        cx.notify();
+                        jobs_changed(cx);
                     }),
                     cx.listener(move |composer, _, _, cx| {
                         composer.stop_session_job(&machine, &stop_id, cx);
@@ -484,12 +542,14 @@ impl Composer {
                     && let Some(actions) = jobs.actions.get_mut(&machine)
                 {
                     actions.finish(id, label, result);
-                    jobs.sync_rows();
-                    cx.notify();
+                    if !jobs.refresh(cx) {
+                        jobs.sync_rows();
+                        jobs_changed(cx);
+                    }
                 }
             });
         })
         .detach();
-        cx.notify();
+        jobs_changed(cx);
     }
 }

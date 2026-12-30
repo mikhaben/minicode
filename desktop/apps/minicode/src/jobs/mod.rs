@@ -12,3 +12,5 @@ mod tests;
 pub mod view;
 
 pub use view::JobsView;
+
+pub(crate) const JOBS_ICON: minicode_ui::icon::HugeIcon = minicode_ui::icon::HugeIcon::ListEnd;

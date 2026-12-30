@@ -373,7 +373,9 @@ impl SessionView {
                     view.recall_last_turn(cx);
                 }
                 ComposerEvent::GitChanged => cx.emit(SessionEvent::GitChanged),
-                ComposerEvent::QueueStateChanged | ComposerEvent::ModelsPhaseChanged => cx.notify(),
+                ComposerEvent::QueueStateChanged
+                | ComposerEvent::ModelsPhaseChanged
+                | ComposerEvent::SessionJobsChanged => cx.notify(),
                 ComposerEvent::ModelPicked(choice) => {
                     cx.emit(SessionEvent::ModelPicked(choice.clone()))
                 }
@@ -836,7 +838,7 @@ impl Render for SessionView {
             .children(self.automation_cards(&theme, cx))
             .children(questions)
             .children(limit)
-            .children(self.composer_or_run_dock(&theme, queue, window, cx));
+            .children(self.composer_or_run_dock(&theme, queue, cx));
         let (body, controls) = if empty {
             let overview = self.render_overview_button(&theme, cx);
             (

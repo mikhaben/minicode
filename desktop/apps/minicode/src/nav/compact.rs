@@ -146,6 +146,13 @@ pub fn compact_rail(
         window,
         cx,
     );
+    let jobs = compact_action(
+        destination("compact-jobs", "Jobs", JOBS_ICON, state.jobs_open),
+        |workspace, window, cx| workspace.open_jobs(window, cx),
+        theme,
+        window,
+        cx,
+    );
     let inbox = crate::workspace::inbox_menu::inbox_row(
         compact_action(
             destination("compact-inbox", "Inbox", HugeIcon::Inbox, state.inbox_open),
@@ -192,13 +199,6 @@ pub fn compact_rail(
         state.automations_dot,
         true,
         theme,
-    );
-    let jobs = compact_action(
-        destination("compact-jobs", "Jobs", HugeIcon::Terminal, state.jobs_open),
-        |workspace, window, cx| workspace.open_jobs(window, cx),
-        theme,
-        window,
-        cx,
     );
     let sessions = compact_action(
         destination(
@@ -302,10 +302,10 @@ pub fn compact_rail(
                 .child(expand)
                 .child(new)
                 .child(search)
+                .child(jobs)
                 .child(inbox)
                 .children(notes)
                 .child(automations)
-                .child(jobs)
                 .child(sessions),
         )
         .child(div().flex_1().min_h(px(COMPACT_SPACER)))

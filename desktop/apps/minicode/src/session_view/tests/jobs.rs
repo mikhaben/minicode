@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use minicode_app_client::rules::agent_tree::AgentTreeRow;
 use minicode_connection::machines::{Bridge, MachineId};
 use minicode_connection::minicode_protocol::agent::WatchedRow;
@@ -57,6 +59,7 @@ fn session_jobs_follow_idle_nested_agents_and_relabel_without_a_jobs_update(
         jobs.running.push(job);
     }
     input.update(opened.cx, |input, cx| {
+        jobs.recent[1].ended_at = Some(input.session_jobs_now(cx));
         input.apply_session_jobs(jobs, MachineId("atlas".into()), cx)
     });
     assert!(!has_control(opened.cx, "Session jobs"));
@@ -83,7 +86,7 @@ fn session_jobs_follow_idle_nested_agents_and_relabel_without_a_jobs_update(
         view.take_agent_feeds(Some(watched), None, cx);
     });
     assert!(has_control(opened.cx, "Session jobs, 2 active"));
-    minicode_ui::settled::click(opened.cx, "footer-jobs");
+    minicode_ui::settled::click(opened.cx, "composer-jobs");
     assert!(has_control(opened.cx, "Nested builder"));
     assert!(has_control(opened.cx, "Direct builder"));
     assert!(
@@ -166,7 +169,7 @@ fn session_jobs_select_the_remote_child_daemon_with_colliding_ids(cx: &mut gpui:
         input.apply_session_jobs(state("s-1"), owner, cx);
     });
     assert!(has_control(opened.cx, "Session jobs, 2 active"));
-    minicode_ui::settled::click(opened.cx, "footer-jobs");
+    minicode_ui::settled::click(opened.cx, "composer-jobs");
     assert!(has_control(opened.cx, "Remote builder"));
     minicode_ui::settled::click(opened.cx, selector("builder", "chat-job", "job-run-remote"));
     let selected = crate::scope::Scope {
@@ -179,4 +182,61 @@ fn session_jobs_select_the_remote_child_daemon_with_colliding_ids(cx: &mut gpui:
             .borrow()
             .contains(&SessionEvent::SelectJob(selected, "job-run-remote".into()))
     );
+}
+
+#[gpui::test]
+fn docked_job_outcomes_expire_one_minute_after_each_end(cx: &mut gpui::TestAppContext) {
+    let opened = opened(cx);
+    opened.view.update(opened.cx, |view, cx| {
+        view.step(
+            snapshot(json!([{ "id": "u0", "role": "user", "text": "Hi" }])),
+            cx,
+        );
+    });
+    let input = opened
+        .view
+        .read_with(opened.cx, |view, _| view.composer().clone());
+    let mut jobs = populated_state();
+    jobs.running.truncate(1);
+    for job in jobs
+        .running
+        .iter_mut()
+        .chain(&mut jobs.queued)
+        .chain(&mut jobs.recent)
+    {
+        job.session_id = Some("s-1".into());
+    }
+    input.update(opened.cx, |input, cx| {
+        let now = input.session_jobs_now(cx);
+        jobs.recent[0].ended_at = Some(now);
+        jobs.recent[1].ended_at = Some(now - 1);
+        input.apply_session_jobs(jobs, MachineId("atlas".into()), cx);
+    });
+
+    assert!(has_control(opened.cx, "Session jobs, 2 active"));
+    let pill = minicode_ui::settled::bounds(opened.cx, "composer-jobs");
+    let row = minicode_ui::settled::bounds(opened.cx, FLOATING_ROW);
+    let composer = minicode_ui::settled::bounds(opened.cx, "composer");
+    assert!(pill.right() < row.center().x);
+    assert!(row.contains(&pill.center()) && pill.bottom() <= composer.top());
+    let present = |cx: &mut gpui::VisualTestContext, id| {
+        minicode_launch::testing::render_frame(cx);
+        cx.debug_bounds(selector("atlas", "chat-job", id)).is_some()
+    };
+
+    minicode_ui::settled::click(opened.cx, "composer-jobs");
+    assert!(present(opened.cx, "job-fail-remote"));
+    assert!(present(opened.cx, "job-pass-remote"));
+    opened.cx.executor().advance_clock(Duration::from_millis(59_998));
+    assert!(present(opened.cx, "job-fail-remote"));
+    opened.cx.executor().advance_clock(Duration::from_millis(1));
+    assert!(!present(opened.cx, "job-fail-remote"));
+    assert!(present(opened.cx, "job-pass-remote"));
+    opened.cx.executor().advance_clock(Duration::from_millis(1));
+    assert!(!present(opened.cx, "job-pass-remote"));
+    assert!(present(opened.cx, "job-wait-local"));
+    assert!(has_control(opened.cx, "Session jobs, 2 active"));
+    opened.cx.simulate_keystrokes("escape");
+    minicode_launch::testing::render_frame(opened.cx);
+    assert!(opened.cx.debug_bounds("composer-jobs-menu").is_none());
 }

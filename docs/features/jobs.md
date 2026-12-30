@@ -10,15 +10,15 @@ Minicode owns one job queue per machine. Local jobs run as leases under `minicod
 - Daemon ports and adapters: `backend/server/src/daemon/adapters/jobs.rs`, `backend/server/src/daemon/adapters/remote_agents.rs`, `backend/server/src/daemon/adapters/machines.rs`
 - CLI entry points: `backend/server/src/agent_cli/jobs.rs`, `backend/server/src/agent_cli/jobs/{commands,connect,output,remote}.rs`, `backend/server/src/agent_cli/devices.rs`, `backend/crates/core/platform/src/process/{held,relay}.rs`
 - Machine health actions (`machines list`, `machines status`): `backend/crates/workflows/agents/src/machines.rs`
-- Desktop Jobs, device preview and Machines settings: `desktop/apps/minicode/src/jobs/`, `desktop/apps/minicode/src/jobs/device.rs`, `desktop/apps/minicode/src/settings/machines/jobs.rs`
+- Desktop Jobs, session pill, device preview and Machines settings: `desktop/apps/minicode/src/jobs/`, `desktop/apps/minicode/src/composer/jobs.rs`, `desktop/apps/minicode/src/jobs/device.rs`, `desktop/apps/minicode/src/settings/machines/jobs.rs`
 - Phone Jobs screen and shared helpers: `packages/core/src/jobs.ts`, `packages/client/src/jobs.ts`, `mobile/minicode-mobile/src/screens/JobsPage.tsx`
 - Battery and idle-sleep assertions: `backend/crates/core/platform/src/power.rs`
 
 ## Desktop Jobs
 
-- Open Jobs from the rail or search for a job in Spotlight. Filter by machine to see its slots and queue. Working, Waiting, and Finished can be collapsed independently.
+- Open Jobs below Search and above Inbox in the rail, or search for a job in Spotlight. Filter by machine to see its slots and queue. Working, Waiting, and Finished can be collapsed independently.
 - Scroll Finished to see the daemon's retained records. The daemon keeps the latest 200 finished jobs per machine once acknowledged and delivered, and keeps pending records until those steps finish. Jobs has no separate archive or retention setting.
-- Jobs appears beside Terminal while the conversation or its subagents have active jobs. The count excludes recent failures, which are visible in the menu. A subagent's name appears below its job title. Select a row to open the job on the machine that owns it.
+- A Jobs pill appears above the left edge of the composer while the conversation or its subagents have active or queued jobs. The pill counts those jobs. Its menu also shows successful and failed jobs until 60 seconds after they end. A subagent's name appears below its job title. Select a row to open the job on the machine that owns it.
 - The menu includes descendants on the session's machine and remote children whose machines are directly connected. It matches each remote child by machine and session ID. Agent status stays in Agents, and checkout controls remain on the Jobs page.
 - Stop and Unqueue are visible in the session menu and appear on hover or keyboard focus in the Jobs sidebar. Unqueue sends a stop request even if the job starts while the request is in flight. The daemon's result determines whether the job was removed from the queue, is stopping, or already finished.
 - Job details link to the source session and use its usual Copy session ID action. The inspector shows the machine, job timing, folder, and available outcome, lock, and commit information. Captured local and remote output can be searched or copied. Jobs without captured local output point to the source session or terminal.

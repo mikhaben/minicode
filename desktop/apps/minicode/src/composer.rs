@@ -127,6 +127,7 @@ pub enum ComposerEvent {
     PlaceInFolder(crate::workspace::folders::FolderTarget),
     OpenMcpSettings,
     OpenModelAccounts,
+    SessionJobsChanged,
     SelectJob(String, String),
     TookBack(String),
     RecallLastTurn,
@@ -821,8 +822,9 @@ impl Composer {
         let theme = *theme(cx);
         let floats = self.above_floats;
         let above: Vec<AnyElement> = self
-            .render_bubble(&theme, cx)
+            .render_jobs_entry(&theme, cx)
             .into_iter()
+            .chain(self.render_bubble(&theme, cx))
             .chain(self.render_removed_worktree())
             .chain(self.render_plugin_buttons(&theme, cx))
             .map(|part| {

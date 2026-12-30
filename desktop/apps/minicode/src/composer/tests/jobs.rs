@@ -2,7 +2,7 @@ use super::*;
 use crate::jobs::capture_tests::populated_state;
 
 #[gpui::test]
-fn session_jobs_footer_only_shows_own_work_and_opens_the_selected_job(cx: &mut TestAppContext) {
+fn session_jobs_pill_only_shows_own_work_and_opens_the_selected_job(cx: &mut TestAppContext) {
     let (host, cx) = open(None, cx);
     let input = host.read_with(cx, |host, _| host.composer.clone());
     let mut snapshot = populated_state();
@@ -11,10 +11,13 @@ fn session_jobs_footer_only_shows_own_work_and_opens_the_selected_job(cx: &mut T
     input.update(cx, |input, cx| {
         let machine = input.machine.clone();
         input.follow_session_jobs(&machine, matching, cx);
+        for job in &mut snapshot.recent {
+            job.ended_at = Some(input.session_jobs_now(cx));
+        }
         input.apply_session_jobs(snapshot.clone(), machine.id, cx);
     });
 
-    minicode_ui::settled::click(cx, "footer-jobs");
+    minicode_ui::settled::click(cx, "composer-jobs");
     minicode_ui::settled::bounds(cx, "composer-jobs-menu");
     assert!(cx.debug_bounds("chat-job-job-run-remote").is_none());
     assert!(cx.debug_bounds("chat-job-job-fail-remote").is_some());
@@ -36,7 +39,7 @@ fn session_jobs_footer_only_shows_own_work_and_opens_the_selected_job(cx: &mut T
         minicode_ui::locator::fresh_frame(window, cx);
     });
     assert!(
-        cx.debug_bounds("footer-jobs").is_none(),
-        "finished jobs do not keep the footer visible"
+        cx.debug_bounds("composer-jobs").is_none(),
+        "finished jobs do not keep the pill visible"
     );
 }
