@@ -49,9 +49,15 @@
                   },
                   {
                     "id": "bad"
+                  },
+                  {
+                    "id": "report",
+                    "path": "artifact:a",
+                    "cwd": "/w",
+                    "artifact": { "id": "a", "kind": "document", "title": "Report" }
                   }
                 ],
-                "activeFileId": "gone"
+                "activeFileId": "report"
               },
               {
                 "id": "p-other",

@@ -475,6 +475,9 @@ fn sanitize_file(raw: &Value) -> Option<FilePaneTab> {
     let value = raw.as_object()?;
     let id = non_empty_str(value.get("id")?)?;
     let path = non_empty_str(value.get("path")?)?;
+    if value.contains_key("artifact") && path.starts_with("artifact:") {
+        return None;
+    }
     let cwd = non_empty_str(value.get("cwd")?)?;
     let flag = |name: &str| value.get(name) == Some(&Value::Bool(true));
     let subagent = value.get("subagent").map(sanitize_subagent);
