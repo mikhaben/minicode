@@ -244,7 +244,12 @@ impl JobsService {
         let env = match self.device_tool_env().await {
             Ok(env) => env,
             Err(error) => {
-                tracing::warn!(%error, "cannot prepare device tool environment during boot recovery");
+                tracing::warn!(
+                    event = "jobs.device_boot_env",
+                    subsystem = "jobs",
+                    %error,
+                    "cannot prepare device tool environment during boot recovery"
+                );
                 return;
             }
         };
@@ -259,6 +264,8 @@ impl JobsService {
                     .is_ok_and(|devices| !devices.iter().any(|d| d.udid == persisted.udid));
                 if !vanished {
                     tracing::warn!(
+                        event = "jobs.device_boot_shutdown",
+                        subsystem = "jobs",
                         udid = %persisted.udid,
                         %error,
                         "boot recovery simulator shutdown failed; keeping lease record for next restart"
@@ -284,7 +291,13 @@ impl JobsService {
             match simctl_shutdown(&lease.udid, &env).await {
                 Ok(()) => (true, None, false),
                 Err(error) => {
-                    tracing::warn!(udid = %lease.udid, %error, "simulator shutdown failed");
+                    tracing::warn!(
+                        event = "jobs.device_shutdown",
+                        subsystem = "jobs",
+                        udid = %lease.udid,
+                        %error,
+                        "simulator shutdown failed"
+                    );
                     (false, Some(error), true)
                 }
             }
@@ -388,7 +401,13 @@ impl JobsService {
                 if let Some(expired) = expired {
                     let handle = expired.handle.clone();
                     if let Err(error) = self.release_runner_lease(expired).await {
-                        tracing::warn!(%error, handle = %handle, "runner idle device release failed");
+                        tracing::warn!(
+                            event = "jobs.device_idle_release",
+                            subsystem = "jobs",
+                            %error,
+                            handle = %handle,
+                            "runner idle device release failed"
+                        );
                     }
                     let mut inner = self.devices.inner.lock().await;
                     if inner
@@ -442,11 +461,23 @@ impl JobsService {
                     Ok(_) => true,
                     Err(error) if error.reason.as_deref() == Some("device_not_found") => true,
                     Err(error) if error.reason.as_deref() == Some("environment_offline") => {
-                        tracing::warn!(%error, handle = %binding.handle, "origin sweep close saw runner offline");
+                        tracing::warn!(
+                            event = "jobs.device_sweep_offline",
+                            subsystem = "jobs",
+                            %error,
+                            handle = %binding.handle,
+                            "origin sweep close saw runner offline"
+                        );
                         timed_out
                     }
                     Err(error) => {
-                        tracing::warn!(%error, handle = %binding.handle, "origin sweep close failed");
+                        tracing::warn!(
+                            event = "jobs.device_sweep_close",
+                            subsystem = "jobs",
+                            %error,
+                            handle = %binding.handle,
+                            "origin sweep close failed"
+                        );
                         false
                     }
                 };

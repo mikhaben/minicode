@@ -31,7 +31,7 @@ use crate::support::schema::{SchemaRef, assert_payload};
 use crate::workspace::fixtures::FakeGh;
 use minicode_testkit::gh::GhRule;
 
-pub const OWN_MODE_COMMANDS: [&str; 17] = [
+pub const OWN_MODE_COMMANDS: [&str; 19] = [
     "whoami",
     "deliveries get",
     "sessions read",
@@ -49,6 +49,8 @@ pub const OWN_MODE_COMMANDS: [&str; 17] = [
     "sticky resolve",
     "sticky list",
     "visuals show",
+    "machines list",
+    "machines status",
 ];
 
 pub struct Flow {
