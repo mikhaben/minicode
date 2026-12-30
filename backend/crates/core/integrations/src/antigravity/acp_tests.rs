@@ -182,6 +182,24 @@ fn supervised_refuses_when_agy_offers_no_asking_mode() {
 }
 
 #[test]
+fn auto_mode_selects_agys_auto_and_refuses_when_absent() {
+    let offered = modes("default", &["default", "accept-edits", "auto", "plan"]);
+    assert_eq!(
+        mode_plan(Some(&offered), RuntimeMode::Auto),
+        ModePlan::Set("auto".into())
+    );
+    let active = modes("auto", &["default", "accept-edits", "auto", "plan"]);
+    assert_eq!(mode_plan(Some(&active), RuntimeMode::Auto), ModePlan::Keep);
+    let unavailable = modes("default", &["default", "accept-edits", "plan"]);
+    assert_eq!(
+        mode_plan(Some(&unavailable), RuntimeMode::Auto),
+        ModePlan::Missing {
+            offered: vec!["default".into(), "accept-edits".into(), "plan".into()]
+        }
+    );
+}
+
+#[test]
 fn capabilities_are_read_from_initialize() {
     let caps = capabilities(&json!({
         "protocolVersion": 1,

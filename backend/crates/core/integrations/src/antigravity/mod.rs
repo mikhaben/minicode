@@ -89,6 +89,7 @@ pub fn harness() -> Box<dyn Harness> {
                 access_modes: vec![
                     RuntimeMode::Supervised,
                     RuntimeMode::AutoAcceptEdits,
+                    RuntimeMode::Auto,
                     RuntimeMode::FullAccess,
                 ],
                 rewind: false,
@@ -98,7 +99,7 @@ pub fn harness() -> Box<dyn Harness> {
                 user_hooks: false,
                 builtin_subagents: false,
             },
-            access_fallbacks: vec![(RuntimeMode::Auto, RuntimeMode::Supervised)],
+            access_fallbacks: Vec::new(),
             in_place: InPlaceFields {
                 model: true,
                 model_settings: true,

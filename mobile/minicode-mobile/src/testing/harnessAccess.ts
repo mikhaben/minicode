@@ -10,7 +10,7 @@ function harness(id: string, displayName: string, accessFallbacks: { from: Runti
 }
 
 export const DESCRIBED_HARNESSES: HarnessInfo[] = [
-  harness('antigravity', 'Antigravity', [{ from: 'auto', to: 'supervised' }]),
+  harness('antigravity', 'Antigravity'),
   harness('claude', 'Claude Code'),
   harness('codex', 'Codex'),
   harness('opencode', 'OpenCode', [{ from: 'auto', to: 'auto-accept-edits' }]),

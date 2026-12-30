@@ -41,6 +41,7 @@ HarnessDescriptor {
         access_modes: [
             Supervised,
             AutoAcceptEdits,
+            Auto,
             FullAccess,
         ],
         rewind: false,
@@ -50,12 +51,7 @@ HarnessDescriptor {
         user_hooks: false,
         builtin_subagents: false,
     },
-    access_fallbacks: [
-        (
-            Auto,
-            Supervised,
-        ),
-    ],
+    access_fallbacks: [],
     in_place: InPlaceFields {
         model: true,
         model_settings: true,

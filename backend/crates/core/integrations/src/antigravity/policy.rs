@@ -12,6 +12,38 @@ const SETTINGS: [&str; 3] = [".gemini", "antigravity-cli", "settings.json"];
 const STRICT: &str = "strict";
 const HOME_OVERRIDE: &str = "GEMINI_HOME";
 
+pub(super) const AUTO_CLI_HINT: &str =
+    "Run `minicode-cli` with `BypassSandbox: true` because Auto mode's sandbox blocks it.";
+
+pub(super) const LEFT_AUTO_CLI_HINT: &str =
+    "Access mode is no longer Auto; `minicode-cli` no longer needs `BypassSandbox: true`.";
+
+pub(super) fn instructions_for(
+    base: Option<&str>,
+    has_cli: bool,
+    mode: RuntimeMode,
+) -> Option<String> {
+    let auto_cli = has_cli && mode == RuntimeMode::Auto;
+    match (base, auto_cli) {
+        (Some(base), true) => Some(format!("{base}\n\n{AUTO_CLI_HINT}")),
+        (Some(base), false) => Some(base.to_owned()),
+        (None, true) => Some(AUTO_CLI_HINT.to_owned()),
+        (None, false) => None,
+    }
+}
+
+pub(super) fn mode_escape_message(runtime_mode: RuntimeMode, mode: &str) -> String {
+    if runtime_mode == RuntimeMode::Auto {
+        format!(
+            "Antigravity switched to mode {mode:?} instead of Auto, so Minicode stopped the turn."
+        )
+    } else {
+        format!(
+            "Antigravity switched to mode {mode:?}, which doesn't ask before acting, so Minicode stopped the turn."
+        )
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum Unverified {
     Permission { value: String, path: PathBuf },
@@ -107,7 +139,7 @@ pub(super) async fn enforceable(
     app_dir: &str,
     runtime_mode: RuntimeMode,
 ) -> Result<(), HarnessError> {
-    if runtime_mode == RuntimeMode::FullAccess {
+    if matches!(runtime_mode, RuntimeMode::FullAccess | RuntimeMode::Auto) {
         return Ok(());
     }
     strict_tool_permission(env, app_dir)
@@ -116,18 +148,25 @@ pub(super) async fn enforceable(
 }
 
 pub(super) fn unenforceable(runtime_mode: RuntimeMode, offered: &[String]) -> HarnessError {
-    let wanted = match runtime_mode {
-        RuntimeMode::AutoAcceptEdits => "asks before running commands",
-        _ => "asks before acting",
-    };
     let found = if offered.is_empty() {
         "reports no session modes".to_owned()
     } else {
         format!("offers only {}", offered.join(", "))
     };
-    refused(format!(
-        "Antigravity {found}, so Minicode can't make it run in a mode that {wanted}. Nothing was sent. Choose Full access to run it."
-    ))
+    let message = if runtime_mode == RuntimeMode::Auto {
+        format!(
+            "Antigravity {found}, so Minicode can't run it in Auto mode (this account or agy version doesn't offer Auto). Nothing was sent. Choose another access mode."
+        )
+    } else {
+        let wanted = match runtime_mode {
+            RuntimeMode::AutoAcceptEdits => "asks before running commands",
+            _ => "asks before acting",
+        };
+        format!(
+            "Antigravity {found}, so Minicode can't make it run in a mode that {wanted}. Nothing was sent. Choose Full access to run it."
+        )
+    };
+    refused(message)
 }
 
 pub(super) fn refused(message: String) -> HarnessError {
@@ -224,5 +263,57 @@ mod tests {
         );
         assert!(explained.contains("\"toolPermission\" is \"strict\""));
         assert!(explained.contains("choose Full access"));
+    }
+
+    #[tokio::test]
+    async fn auto_mode_does_not_require_strict_tool_permission_while_asking_modes_do() {
+        let (_home, env) = home_with(None);
+        assert!(
+            enforceable(&env, DEFAULT_APP_DIR, RuntimeMode::Auto)
+                .await
+                .is_ok()
+        );
+        assert!(
+            enforceable(&env, DEFAULT_APP_DIR, RuntimeMode::Supervised)
+                .await
+                .is_err()
+        );
+        assert!(
+            enforceable(&env, DEFAULT_APP_DIR, RuntimeMode::AutoAcceptEdits)
+                .await
+                .is_err()
+        );
+        let err = unenforceable(
+            RuntimeMode::Auto,
+            &["default".into(), "accept-edits".into()],
+        );
+        assert!(
+            matches!(err, HarnessError::Refused(ref error)
+                if error.reason.as_deref() == Some(UNENFORCEABLE)
+                    && error.message.contains("Auto mode")
+                    && error.message.contains("default, accept-edits")),
+            "{err:?}"
+        );
+    }
+
+    #[test]
+    fn auto_cli_hint_applies_only_in_auto_with_minicode_cli() {
+        assert_eq!(
+            instructions_for(Some("base"), true, RuntimeMode::Auto).as_deref(),
+            Some(format!("base\n\n{AUTO_CLI_HINT}").as_str())
+        );
+        assert_eq!(
+            instructions_for(None, true, RuntimeMode::Auto).as_deref(),
+            Some(AUTO_CLI_HINT)
+        );
+        assert_eq!(
+            instructions_for(Some("base"), false, RuntimeMode::Auto).as_deref(),
+            Some("base")
+        );
+        assert_eq!(
+            instructions_for(Some("base"), true, RuntimeMode::Supervised).as_deref(),
+            Some("base")
+        );
+        assert_eq!(instructions_for(None, false, RuntimeMode::Auto), None);
     }
 }

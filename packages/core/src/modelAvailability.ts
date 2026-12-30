@@ -98,7 +98,7 @@ export function resolveModelAvailability(input: ModelAvailabilityInput) {
       const model = exact(selection.preference);
       if (!model) return { kind: "waiting" };
       const mode = selection.access;
-      return choice(model, selection.preference, "preferred", mode === "auto" && model.harness !== "claude" && model.harness !== "codex" ? "supervised" : mode);
+      return choice(model, selection.preference, "preferred", mode === "auto" && model.harness !== "claude" && model.harness !== "codex" && model.harness !== "antigravity" ? "supervised" : mode);
     }
     if (selection.kind === "bound") {
       const { harness } = selection;

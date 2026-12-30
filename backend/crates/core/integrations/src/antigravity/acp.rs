@@ -425,6 +425,7 @@ fn legacy_modes(modes: &Value) -> Option<Selector> {
 
 const ASKING_MODES: [&str; 2] = ["default", "request-review"];
 const EDIT_MODES: [&str; 2] = ["accept-edits", "acceptEdits"];
+const AUTO_MODES: [&str; 1] = ["auto"];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum ModePlan {
@@ -442,6 +443,9 @@ pub(crate) fn mode_plan(selector: Option<&Selector>, runtime_mode: RuntimeMode) 
             offered: Vec::new(),
         };
     };
+    if runtime_mode == RuntimeMode::Auto {
+        return pick(selector, &AUTO_MODES);
+    }
     let edits = runtime_mode == RuntimeMode::AutoAcceptEdits
         && EDIT_MODES.iter().any(|mode| selector.offers(mode));
     pick(selector, if edits { &EDIT_MODES } else { &ASKING_MODES })

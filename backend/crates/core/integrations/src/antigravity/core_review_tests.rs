@@ -775,3 +775,66 @@ fn a_generic_rpc_data_object_still_falls_back_to_the_pending_google_warning() {
         "{out:#?}"
     );
 }
+
+#[test]
+fn auto_mode_escalates_every_permission_request_and_ignores_auto_review_meta() {
+    let workspace = tempfile::tempdir().expect("workspace");
+    let inside = workspace.path().join("a.rs").to_string_lossy().into_owned();
+    let mut core = bound_in(RuntimeMode::Auto, workspace.path());
+    core.begin();
+    let reply = core.permission(
+        RpcId::Num(9),
+        &json!({
+            "sessionId": "s1",
+            "toolCall": {
+                "toolCallId": "call-auto",
+                "title": "Edit a.rs",
+                "kind": "edit",
+                "locations": [{"path": inside}],
+                "_meta": {"antigravity": {"autoReview": {"trigger": "risky"}}}
+            },
+            "options": [
+                {"optionId": "yes", "name": "Allow", "kind": "allow_once"},
+                {"optionId": "no", "name": "Deny", "kind": "reject_once"}
+            ],
+            "_meta": {"antigravity": {"autoReview": {"escalated": true}}}
+        }),
+    );
+    assert_eq!(reply, PermissionReply::Asked);
+    let out = events(&mut core);
+    assert!(out.iter().any(|signal| matches!(
+        signal,
+        HarnessSignal::Event(HarnessEvent::ApprovalRequested { call_id, .. })
+            if call_id.as_deref() == Some("call-auto")
+    )));
+}
+
+#[test]
+fn auto_mode_stops_the_turn_if_agy_leaves_auto_mid_turn() {
+    let mut core = bound(RuntimeMode::Auto);
+    core.config = SessionConfig::read(&json!({
+        "configOptions": [{
+            "id": "mode",
+            "category": "mode",
+            "type": "select",
+            "currentValue": "auto",
+            "options": [
+                {"value": "default", "name": "Default"},
+                {"value": "auto", "name": "Auto"}
+            ]
+        }]
+    }));
+    core.begin();
+    assert!(core.stop_if_mode_unenforced(Instant::now()).is_none());
+    core.update(
+        &update("current_mode_update", json!({"currentModeId": "default"})),
+        NOW,
+    );
+    assert!(core.stop_if_mode_unenforced(Instant::now()).is_some());
+    let out = events(&mut core);
+    assert!(out.iter().any(|signal| matches!(
+        signal,
+        HarnessSignal::Event(HarnessEvent::Error { message, .. })
+            if message.contains("\"default\"") && message.contains("instead of Auto")
+    )));
+}

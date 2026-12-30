@@ -757,9 +757,7 @@ impl Core {
             .as_ref()
             .map_or_else(|| "none".to_owned(), |mode| mode.current.clone());
         self.event(HarnessEvent::Error {
-            message: format!(
-                "Antigravity switched to mode {mode:?}, which doesn't ask before acting, so Minicode stopped the turn."
-            ),
+            message: super::policy::mode_escape_message(self.runtime_mode, &mode),
             continues: true,
             auth_required: false,
             unavailable: None,

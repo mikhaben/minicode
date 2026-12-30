@@ -15,7 +15,7 @@ use super::acp::{self, AgentCapabilities, Selector, SessionConfig};
 use super::core::{Admitting, BUSY, Core, PermissionReply, TurnState};
 use super::gates::{self, GateTracker};
 use super::managed::{self, Login};
-use super::policy::enforceable;
+use super::policy::{AUTO_CLI_HINT, LEFT_AUTO_CLI_HINT, enforceable, instructions_for};
 use super::session_config::{Configuring, admissible, apply_config, apply_reply};
 use super::session_parts::{
     NAME, PoisonedConversations, Reopen, SETUP_TIMEOUT, attachment_block, authenticate_with_key,
@@ -36,7 +36,7 @@ use minicode_harness::shared::rpc_child::{RpcPipes, rpc_pipes};
 use minicode_kernel::EnvMap;
 use minicode_kernel::lock;
 use minicode_platform::process::{CommandSpec, ExitInfo};
-use minicode_protocol::sessions::RequestId;
+use minicode_protocol::sessions::{RequestId, RuntimeMode};
 
 const PROMPT_ACK_TIMEOUT: Duration = Duration::from_secs(300);
 const CLOSE_TIMEOUT: Duration = Duration::from_millis(500);
@@ -95,6 +95,8 @@ pub(super) async fn open(
         running: Mutex::new(Running {
             instructions: req.instructions.clone(),
             instructions_due: false,
+            has_cli: req.grant.is_some(),
+            auto_cli_hint_active: false,
         }),
         objectives: Mutex::new(Objectives::seeded(req.objectives_delivered.clone())),
         configuring: Mutex::new(HashMap::new()),
@@ -178,8 +180,13 @@ async fn setup(shared: &Arc<Shared>, req: &OpenRequest) -> Result<Continuity, Ha
     }
     let params = acp::session_params(&req.cwd, None);
     let mut new_params = params.clone();
+    let new_instructions = instructions_for(
+        req.instructions.as_deref(),
+        req.grant.is_some(),
+        req.config.runtime_mode,
+    );
     if capabilities.system_prompt_append
-        && let Some(text) = &req.instructions
+        && let Some(text) = &new_instructions
     {
         new_params["_meta"] = json!({"antigravity": {"systemPrompt": {"append": text}}});
     }
@@ -219,7 +226,12 @@ async fn setup(shared: &Arc<Shared>, req: &OpenRequest) -> Result<Continuity, Ha
     };
     let native_instructions =
         continuity != Continuity::Resumed && capabilities.system_prompt_append;
-    lock(&shared.running).instructions_due = req.instructions.is_some() && !native_instructions;
+    {
+        let mut running = lock(&shared.running);
+        running.instructions_due = new_instructions.is_some() && !native_instructions;
+        running.auto_cli_hint_active =
+            native_instructions && running.has_cli && req.config.runtime_mode == RuntimeMode::Auto;
+    }
     {
         let mut core = shared.core();
         core.session = Some(session.clone());
@@ -250,6 +262,14 @@ async fn setup(shared: &Arc<Shared>, req: &OpenRequest) -> Result<Continuity, Ha
 struct Running {
     instructions: Option<String>,
     instructions_due: bool,
+    has_cli: bool,
+    auto_cli_hint_active: bool,
+}
+
+struct PreparedPrompt {
+    blocks: Vec<Value>,
+    sent_instructions: bool,
+    auto_cli_hint_active: Option<bool>,
 }
 
 pub(super) struct Shared {
@@ -342,7 +362,8 @@ impl HarnessSession for AcpSession {
         }
         let configured = apply_config(shared, &session, &input.config).await;
         let delivery = lock(&shared.objectives).change(&input.text, input.objectives.as_deref());
-        let prompt = configured.and_then(|()| self.prompt(&input, delivery.as_ref()));
+        let prepared = configured.and_then(|()| self.prompt(&input, delivery.as_ref()));
+        let mut prompt_meta = None;
         let seq = {
             let mut core = shared.core();
             if core
@@ -353,8 +374,8 @@ impl HarnessSession for AcpSession {
             {
                 return Admission::rejected_by(HarnessError::Cancelled);
             }
-            let prompt = match prompt {
-                Ok(prompt) => prompt,
+            let prepared = match prepared {
+                Ok(prepared) => prepared,
                 Err(error) => return Admission::rejected_by(error),
             };
             if let Err(error) = admissible(&core.config, input.config.runtime_mode) {
@@ -363,9 +384,12 @@ impl HarnessSession for AcpSession {
             let seq = core.begin();
             match shared.rpc.call_in_order(
                 "session/prompt",
-                json!({"sessionId": session, "prompt": prompt}),
+                json!({"sessionId": session, "prompt": prepared.blocks}),
             ) {
-                Ok(rpc) => core.prompting(seq, rpc, input.run_id),
+                Ok(rpc) => {
+                    core.prompting(seq, rpc, input.run_id);
+                    prompt_meta = Some((prepared.sent_instructions, prepared.auto_cli_hint_active));
+                }
                 Err(error) => {
                     core.withdraw(seq);
                     return Admission::rejected(format!("agy did not take the prompt: {error}"));
@@ -375,7 +399,15 @@ impl HarnessSession for AcpSession {
         };
         let admission = self.acknowledged(seq).await;
         if admission == Admission::Accepted {
-            lock(&shared.running).instructions_due = false;
+            if let Some((sent_instructions, auto_cli_hint_active)) = prompt_meta {
+                let mut running = lock(&shared.running);
+                if sent_instructions {
+                    running.instructions_due = false;
+                }
+                if let Some(active) = auto_cli_hint_active {
+                    running.auto_cli_hint_active = active;
+                }
+            }
             if let Some(delivery) = delivery {
                 let signal = lock(&shared.objectives).accepted(delivery);
                 shared.core().push(signal);
@@ -566,13 +598,28 @@ impl AcpSession {
         &self,
         input: &TurnInput,
         delivery: Option<&Delivery>,
-    ) -> Result<Vec<Value>, HarnessError> {
+    ) -> Result<PreparedPrompt, HarnessError> {
         let mut blocks = Vec::new();
+        let mut sent_instructions = false;
+        let mut auto_cli_hint_active = None;
         let running = lock(&self.shared.running);
-        if running.instructions_due
-            && let Some(instructions) = &running.instructions
-        {
-            blocks.push(text(&separated_prefix(instructions)));
+        let in_auto = input.config.runtime_mode == RuntimeMode::Auto;
+        if running.instructions_due {
+            if let Some(instructions) = instructions_for(
+                running.instructions.as_deref(),
+                running.has_cli,
+                input.config.runtime_mode,
+            ) {
+                blocks.push(text(&separated_prefix(&instructions)));
+            }
+            sent_instructions = true;
+            auto_cli_hint_active = Some(running.has_cli && in_auto);
+        } else if running.has_cli && in_auto && !running.auto_cli_hint_active {
+            blocks.push(text(&separated_prefix(AUTO_CLI_HINT)));
+            auto_cli_hint_active = Some(true);
+        } else if running.has_cli && !in_auto && running.auto_cli_hint_active {
+            blocks.push(text(&separated_prefix(LEFT_AUTO_CLI_HINT)));
+            auto_cli_hint_active = Some(false);
         }
         drop(running);
         if let Some(delivery) = delivery {
@@ -588,7 +635,11 @@ impl AcpSession {
             input.text.as_str()
         };
         blocks.push(text(body));
-        Ok(blocks)
+        Ok(PreparedPrompt {
+            blocks,
+            sent_instructions,
+            auto_cli_hint_active,
+        })
     }
 
     fn steer_blocks(&self, input: &SteerInput) -> Result<Vec<Value>, HarnessError> {
@@ -753,7 +804,9 @@ impl Codec for AcpCodec {
                     let _ = gates::respond_or_fail(&shared.rpc, &rpc, answer);
                 }
                 if shared.core().take_compacted() {
-                    lock(&shared.running).instructions_due = true;
+                    let mut running = lock(&shared.running);
+                    running.instructions_due = true;
+                    running.auto_cli_hint_active = false;
                 }
             }
             Input::Notification(method, params) => {
