@@ -45,7 +45,7 @@ Preconditions: synthetic isolated data and the fake harness; never add sticky no
 
 Automated: [backend sticky-note cases](../../backend/server/tests/it/flow/agents/sticky.rs), run with the focused filter `MINICODE_TEST=1 cargo nextest run --workspace --locked --no-tests fail -E 'test(~flow::agents::sticky)'` from `backend/`. They cover each kind, the live topic, a response that steers a running turn and one that starts an idle turn, idempotent repeats, dismissal and agent resolution, each limit, another session and MiniBot being refused, and sticky notes and delivery across a daemon restart. The [ownership probes](../../backend/server/tests/it/ownership/probes.rs) check that another app's sticky notes answer like unknown ones.
 
-From `desktop/`, run `heavy -- cargo nextest run --locked -p minicode-native --lib --no-tests fail -E 'test(async_ask) | test(notice::cards::approvals::) | test(workspace::flow::notice_tests::)'` to check the desktop alert, session navigation, dismissal, project rules and suppression preference.
+From `desktop/`, run `minicode-cli jobs run -- cargo nextest run --locked -p minicode-native --lib --no-tests fail -E 'test(async_ask) | test(notice::cards::approvals::) | test(workspace::flow::notice_tests::)'` to check the desktop alert, session navigation, dismissal, project rules and suppression preference.
 
 On iPhone, [the feed parity tests](../../mobile/minicode-mobile/src/chat/feedParity.test.tsx) exercise answered rows, expansion and deduplication through deferred, queued and accepted delivery.
 

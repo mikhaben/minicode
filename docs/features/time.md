@@ -74,7 +74,7 @@ Preconditions: dependencies installed, Rust toolchain on `PATH`.
 
 - **Both twins agree.** `NODE_OPTIONS=--no-experimental-webstorage pnpm exec vitest run
   src/vectors.test.ts -t time/` in `packages/core`, then
-  `heavy -- cargo test -p minicode-vectors` in `desktop`. Both print every `time/*` vector as passing.
+  `minicode-cli jobs run -- cargo test -p minicode-vectors` in `desktop`. Both print every `time/*` vector as passing.
 - **No screen words a time.** `pnpm lint` fails on a TypeScript string such as `` `${n} min ago` ``
   or a `toLocaleDateString`, `toLocaleTimeString` or `Intl.DateTimeFormat` call outside
   `time.ts`. `node scripts/check-native-source.mjs` fails on a Rust literal with "ago" or "just

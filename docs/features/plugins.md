@@ -103,9 +103,9 @@ Preconditions: synthetic isolated data, matching generated protocol and installe
 Joined proofs exercise the real isolated CLI/plugin process, daemon and composer:
 
 ```sh
-heavy -- pnpm --filter @minicode/desktop-replay run replay --app minicode --scenario badge --out /tmp/minicode-badge-proof
-heavy -- pnpm --filter @minicode/desktop-replay run replay --app minicode --scenario plugin-badge --out /tmp/minicode-plugin-proof
-heavy -- pnpm --filter @minicode/desktop-replay run replay --app minicode --scenario plugin-contributions --out /tmp/minicode-plugin-contributions-proof
+minicode-cli jobs run -- pnpm --filter @minicode/desktop-replay run replay --app minicode --scenario badge --out /tmp/minicode-badge-proof
+minicode-cli jobs run -- pnpm --filter @minicode/desktop-replay run replay --app minicode --scenario plugin-badge --out /tmp/minicode-plugin-proof
+minicode-cli jobs run -- pnpm --filter @minicode/desktop-replay run replay --app minicode --scenario plugin-contributions --out /tmp/minicode-plugin-contributions-proof
 ```
 
 Inspect each `report.json` and capture for the rendered pill, not merely a successful CLI response. The fake harness holds a turn so a fast settle cannot make the running badge unobservable. The `badge` case drives only the `captain` pill arriving in the open composer, and `plugin-badge` only the enabled plugin's pill after one send. `plugin-contributions` cancels and then accepts the review sheet, edits a text, a choice and a toggle on a plugin's page, pastes the prompt with the composer's plugin button and waits for a pill printed from those settings. It draws the `url.open` button without pressing it and leaves `step-N.png` for every step; the sheet, the page and both rows are in those captures. Clearing, the `+2` overflow, a changed manifest, disabling, a failed command, the More menu, a refused setting, the iPhone warnings and the other machine are not driven by any of the three; the suites under Automated check them one layer at a time.

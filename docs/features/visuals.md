@@ -47,9 +47,9 @@ Preconditions: installed worktree dependencies, the isolated native setup in [TE
 Automated: the daemon flow proves show, revise and reload in storage, and the two capture drivers prove drawing from the mock host's fixture. No automation joins them: nothing drives a `visuals show` to a visible revision in either app, or reloads one in the UI. The focused commands, all on synthetic data with the fake Claude or mock server:
 
 ```sh
-(cd backend && MINICODE_TEST=1 heavy -- cargo nextest run --workspace --locked -E 'test(~visuals)')
-(cd desktop && heavy -- cargo nextest run --locked -p minicode-ui -p minicode-theme -p minicode-markdown -E 'test(~visuals) | test(~mermaid)')
-(cd desktop && heavy -- cargo nextest run --locked -p minicode-vectors -E 'binary_id(minicode-vectors::vectors)')
+(cd backend && MINICODE_TEST=1 minicode-cli jobs run -- cargo nextest run --workspace --locked -E 'test(~visuals)')
+(cd desktop && minicode-cli jobs run -- cargo nextest run --locked -p minicode-ui -p minicode-theme -p minicode-markdown -E 'test(~visuals) | test(~mermaid)')
+(cd desktop && minicode-cli jobs run -- cargo nextest run --locked -p minicode-vectors -E 'binary_id(minicode-vectors::vectors)')
 NODE_OPTIONS=--no-experimental-webstorage pnpm --filter @minicode/core exec vitest run src/visuals.test.ts src/vectors.test.ts
 (cd packages/ui-native && NODE_OPTIONS=--no-experimental-webstorage npx jest --runInBand src/visuals)
 (cd mobile/minicode-mobile && npx jest --runInBand src/chat/AgentTurn.test.tsx)
@@ -61,7 +61,7 @@ MiniBot's development route `minibot://dev?source=host-mock&case=visuals` shows 
 Off-screen captures, one PNG per block family and Mermaid kind for Minicode, and three pages in Night and Day for MiniBot:
 
 ```sh
-(cd desktop && VISUALS_CAPTURE_OUT=/tmp/inline-visuals/captures heavy -- cargo nextest run --locked -p minicode-native -p minibot-native --run-ignored only -E 'test(~visuals_capture)')
+(cd desktop && VISUALS_CAPTURE_OUT=/tmp/inline-visuals/captures minicode-cli jobs run -- cargo nextest run --locked -p minicode-native -p minibot-native --run-ignored only -E 'test(~visuals_capture)')
 ```
 
 ## Gotchas

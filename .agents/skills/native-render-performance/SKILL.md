@@ -237,7 +237,7 @@ Keep cold and warm results separate.
 A timing claim compares paired, alternating runs, because other jobs share this machine.
 Build each side's test binary once with `cargo test --release --no-run`, the before side
 from a worktree at the base revision, and copy both out of `target/`.
-Run the two binaries alternately inside one `heavy -- /bin/zsh -c '…'`, at least five rounds
+Run the two binaries alternately inside one `minicode-cli jobs run -- /bin/zsh -c '…'`, at least five rounds
 each with the probe's test filter and environment, and drop each side's first round.
 Report each side's median and spread, with outliers kept in the data.
 Record `uptime` load before and after the run.

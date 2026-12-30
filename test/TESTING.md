@@ -2,11 +2,11 @@
 
 Features and how to prove each: [docs/features/README.md](../docs/features/README.md).
 
-Commands prefixed with `heavy --` go through the maintainer's local scheduler, which limits how many builds and suites run at once. Without it, drop the prefix and run those commands one at a time.
+Commands prefixed with `minicode-cli jobs run` go through Minicode's job queue, which limits how many builds and suites run at once. Without Minicode installed, drop the prefix and run those commands one at a time.
 
 ## Unit
 
-Vitest covers shared headless packages and desktop tools; Jest covers phone UI packages. [package.json](../package.json) and each package's scripts own full commands. For a focused check, call the runner on named files, for example `NODE_OPTIONS=--no-experimental-webstorage pnpm --filter @minicode/client exec vitest run src/commands.test.ts`. Package scripts can run a whole suite and go through `heavy`; [AGENTS.md](../AGENTS.md#checks-and-development) says which gate covers what. The opt-in wire
+Vitest covers shared headless packages and desktop tools; Jest covers phone UI packages. [package.json](../package.json) and each package's scripts own full commands. For a focused check, call the runner on named files, for example `NODE_OPTIONS=--no-experimental-webstorage pnpm --filter @minicode/client exec vitest run src/commands.test.ts`. Package scripts can run a whole suite and go through `minicode-cli jobs run`; [AGENTS.md](../AGENTS.md#checks-and-development) says which gate covers what. The opt-in wire
 suite (`pnpm --filter @minicode/host test:wire`) runs a real isolated daemon
 built from `backend/`.
 Minicode phone Jest runs the React Compiler, matching Metro. Its [renderCount](../mobile/minicode-mobile/src/testing/renderCount.ts) helper measures committed component work, not native keyboard frames.
@@ -14,7 +14,7 @@ Replay tooling's lifecycle tests also build a test-mode host; they never launch 
 `pnpm test:process` runs them serially after `pnpm test` in C-ALL, outside the parallel package
 suites so daemon and fake-harness processes do not compete with unrelated tests.
 
-The host's Vitest pool is capped at two workers: constructing stress worlds across an unrestricted pool can exceed the tests' five-second deadline even without other packages running. When changing native crate dependencies/features, run `heavy -- node desktop/scripts/check-alone.mjs` from the root; it checks each crate alone to catch features supplied accidentally by another crate, and is separate from `check:native`.
+The host's Vitest pool is capped at two workers: constructing stress worlds across an unrestricted pool can exceed the tests' five-second deadline even without other packages running. When changing native crate dependencies/features, run `minicode-cli jobs run -- node desktop/scripts/check-alone.mjs` from the root; it checks each crate alone to catch features supplied accidentally by another crate, and is separate from `check:native`.
 
 ## Targets
 
@@ -35,7 +35,7 @@ The mock server's `--scenario demo --fixture showcase --seed <n>` serves the ses
 
 Rendered Vivid-status and attachment-placement regressions are in [the chat proof](../docs/features/chat.md#how-to-prove-it). A saved PNG alone does not assert preservation; those tests inspect painted scenes and layout.
 
-Off-screen visual recipes below name ignored `capture_*` tests and their output variable. From `desktop/`, set that variable to an absolute scratch directory and run `CARGO_INCREMENTAL=0 heavy -- cargo nextest run --locked -p minicode-native --lib --run-ignored only --no-tests fail -E 'test(<capture name>)'`. Substitute the named integration target for `--lib` where specified. Files, source control, history and the inbox live in their own crates: use `-p minicode-files`, `-p minicode-source-control` or `-p minicode-inbox` for their tests and captures, which build in seconds instead of relinking the app. Read and inspect the emitted images; successful capture alone is not visual acceptance. Use synthetic fixtures, a managed deadline and the cleanup rules above.
+Off-screen visual recipes below name ignored `capture_*` tests and their output variable. From `desktop/`, set that variable to an absolute scratch directory and run `CARGO_INCREMENTAL=0 minicode-cli jobs run -- cargo nextest run --locked -p minicode-native --lib --run-ignored only --no-tests fail -E 'test(<capture name>)'`. Substitute the named integration target for `--lib` where specified. Files, source control, history and the inbox live in their own crates: use `-p minicode-files`, `-p minicode-source-control` or `-p minicode-inbox` for their tests and captures, which build in seconds instead of relinking the app. Read and inspect the emitted images; successful capture alone is not visual acceptance. Use synthetic fixtures, a managed deadline and the cleanup rules above.
 
 ### minicode-widget
 
@@ -44,8 +44,8 @@ Off-screen visual recipes below name ignored `capture_*` tests and their output 
 **Launch and doctor**. From `desktop/`, use the Rust PATH in AGENTS.md and the worktree's frozen pnpm install. Run the package tests before capturing.
 
 ```sh
-heavy -- cargo nextest run -p minicode-widget
-MINICODE_WIDGET_CAPTURE_OUT=/tmp/minicode-widget-captures heavy -- cargo nextest run -p minicode-widget --run-ignored all captures
+minicode-cli jobs run -- cargo nextest run -p minicode-widget
+MINICODE_WIDGET_CAPTURE_OUT=/tmp/minicode-widget-captures minicode-cli jobs run -- cargo nextest run -p minicode-widget --run-ignored all captures
 ```
 
 **Artifacts and cleanup**. Inspect the PNGs in the capture directory. Use a separate directory for each concurrent run. The test process owns the mock and exits after capture. Keep the requested evidence and remove only your scratch files. [The widget proof](../docs/features/minicode-widget.md#how-to-prove-it) covers mock readings and identifies interactions that need a real display.
@@ -55,9 +55,9 @@ MINICODE_WIDGET_CAPTURE_OUT=/tmp/minicode-widget-captures heavy -- cargo nextest
 From the root, with the Rust PATH from AGENTS.md:
 
 ```sh
-heavy -- pnpm check:capabilities --out /tmp/minicode-capabilities.json
-heavy -- node --test desktop/scripts/check-capabilities.test.mjs
-(cd desktop && heavy -- cargo nextest run --locked -p minicode-capabilities)
+minicode-cli jobs run -- pnpm check:capabilities --out /tmp/minicode-capabilities.json
+minicode-cli jobs run -- node --test desktop/scripts/check-capabilities.test.mjs
+(cd desktop && minicode-cli jobs run -- cargo nextest run --locked -p minicode-capabilities)
 ```
 
 The gate combines schema-backed native typed call sites with the shared core/client TypeScript
@@ -69,14 +69,14 @@ gap; these checks do not establish UI reachability or runtime behavior.
 
 ### perf and memory probes
 
-Every probe is ignored by default, builds its own synthetic sessions in isolated roots and prints its measurements. Run one at a time through `heavy` with a deadline; a loaded machine skews the numbers. The project `native-render-performance` skill owns attribution and paired benchmarks.
+Every probe is ignored by default, builds its own synthetic sessions in isolated roots and prints its measurements. Run one at a time through `minicode-cli jobs run --timeout <duration>`; a loaded machine skews the numbers. The project `native-render-performance` skill owns attribution and paired benchmarks.
 
 From `desktop/`, with the Rust PATH from AGENTS.md:
 
 ```sh
-timeout 1500 heavy -- cargo test --release --locked -p minicode-native --lib workspace::owner_scale_perf_tests -- --ignored --nocapture --test-threads=1
-timeout 1500 heavy -- cargo test --locked -p minicode-native --lib workspace::memory_perf_tests::hidden_tabs -- --ignored --nocapture --test-threads=1
-timeout 1500 heavy -- cargo test --locked -p minicode-native --lib workspace::memory_perf_tests::soak -- --ignored --nocapture --test-threads=1
+minicode-cli jobs run --timeout 1500s -- cargo test --release --locked -p minicode-native --lib workspace::owner_scale_perf_tests -- --ignored --nocapture --test-threads=1
+minicode-cli jobs run --timeout 1500s -- cargo test --locked -p minicode-native --lib workspace::memory_perf_tests::hidden_tabs -- --ignored --nocapture --test-threads=1
+minicode-cli jobs run --timeout 1500s -- cargo test --locked -p minicode-native --lib workspace::memory_perf_tests::soak -- --ignored --nocapture --test-threads=1
 ```
 
 - `owner_scale_frames`: frames, views rendered and `frame_stats` counters per second of animation clock over 676 sessions in 54 projects and an 823-model catalog. `OWNER_SCALE_CASE`, `OWNER_SCALE_OPEN_TURNS` and `OWNER_SCALE_SECONDS` narrow it.
@@ -85,7 +85,7 @@ timeout 1500 heavy -- cargo test --locked -p minicode-native --lib workspace::me
 
 The daemon probes run on macOS only and write to `MINICODE_AUDIT_OUTPUT`, an absolute scratch folder. From `backend/`:
 
-- `core::memory_tests::audit_fixture::audit_loaded_history_owners` and `audit_session_list_subscribers`: blocks and bytes each owner holds for loaded history and for list subscribers. Run them with `MINICODE_TEST=1 MINICODE_AUDIT_OUTPUT=<folder> timeout 1800 heavy -- cargo nextest run --workspace --locked --run-ignored only --no-tests fail --test-threads 1 --no-capture -E 'test(~audit_loaded_history_owners) | test(~audit_session_list_subscribers)'`.
+- `core::memory_tests::audit_fixture::audit_loaded_history_owners` and `audit_session_list_subscribers`: blocks and bytes each owner holds for loaded history and for list subscribers. Run them with `MINICODE_TEST=1 MINICODE_AUDIT_OUTPUT=<folder> minicode-cli jobs run --timeout 1800s -- cargo nextest run --workspace --locked --run-ignored only --no-tests fail --test-threads 1 --no-capture -E 'test(~audit_loaded_history_owners) | test(~audit_session_list_subscribers)'`.
 - Disk writes: build the tracer with `clang -dynamiclib -O2 -o "$MINICODE_AUDIT_OUTPUT/write_trace.dylib" server/tests/perf-audit/write_trace.c`, then run `python3 server/tests/perf-audit/run_io.py <mode> <test binary> <test>` and `python3 server/tests/perf-audit/summarize_io.py <mode>`. Modes and tests: `streaming` with `core::memory_tests::write_fixture::audit_streaming_writes` and `ordinary` with `audit_ordinary_turn_writes` in the `minicode-sessions` unit binary; `idle` with `daemon::write_audit::audit_five_idle_minutes` in the host's `it` binary. The summary prints WAL frames, commits, fsyncs and bytes written per window and saves `<mode>-windows.tsv`.
 - Guard wakeups: build `guard_trace.dylib` the same way from `guard_trace.c`, then `python3 server/tests/perf-audit/run_guard.py <built minicode-host>`. It traces one and then ten guards over a quiet child for 61 s and fails under 599 tracking ticks per guard or over 1.05 wakeups per tick.
 
@@ -97,8 +97,8 @@ Driver: `desktop/replay/run.mts`, one isolated real daemon and fake-harness per 
 From the root, with `PATH=/opt/homebrew/opt/rustup/bin:$PATH CARGO_INCREMENTAL=0`:
 
 ```sh
-heavy -- pnpm --filter @minicode/desktop-replay run build
-heavy -- pnpm --filter @minicode/desktop-replay run replay --app minicode --scenario chat --out /tmp/native-chat-proof
+minicode-cli jobs run -- pnpm --filter @minicode/desktop-replay run build
+minicode-cli jobs run -- pnpm --filter @minicode/desktop-replay run replay --app minicode --scenario chat --out /tmp/native-chat-proof
 ```
 
 **Launch and readiness**: each `replay` invocation launches its own daemon and app and stops them before it exits, so no instance exists to check before a drive. Its readiness gates run in order inside the invocation: Cargo freshness, the action file validated by the driver before any renderer, the isolated daemon started (`daemon-ready` in `report.json`'s `states`), and the fake `claude` answering `--version`. Only then does the case get staged and driven (`driving`); a failed gate ends the run before the first UI action.
@@ -164,7 +164,7 @@ Driver: XcodeBuildMCP for exploratory accessibility inspection; no checked-in dr
 
 **Handles**: use accessibility labels or test IDs exposed by the component, not coordinates or tab order. [MiniBot SheetCard](../mobile/minibot-mobile/src/modals/SheetCard.tsx) keeps controls individually accessible. The tab-role row driver workaround is `touch` down/up on an elementRef when `tap` cannot target it. Text entry that reports success without changing the field is a driver gap, not permission to call `onChangeText` through Metro's inspector.
 
-**Run**: a repeatable driven UI suite is unavailable. Code-level phone suites are `heavy -- pnpm --filter @minicode/minicode-mobile test` and `heavy -- pnpm --filter @minicode/minibot-mobile test` from the root; [package scripts](../package.json) and the phone manifests own these commands. Jest rendering is not simulator proof.
+**Run**: a repeatable driven UI suite is unavailable. Code-level phone suites are `minicode-cli jobs run -- pnpm --filter @minicode/minicode-mobile test` and `minicode-cli jobs run -- pnpm --filter @minicode/minibot-mobile test` from the root; [package scripts](../package.json) and the phone manifests own these commands. Jest rendering is not simulator proof.
 
 **Artifacts**: unavailable for a driven phone run. No checked-in runner produces a run-specific action log, build/source identity, screenshots and side-effect receipts. Exploratory captures must declare their scratch path and tested build in their report; they do not constitute a repeatable suite.
 

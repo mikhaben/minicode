@@ -34,7 +34,7 @@ Run the relevant command when editing these sources. The regular checks need non
 node scripts/check-swift.mjs
 git ls-files -z 'scripts/*.sh' '*/scripts/*.sh' | xargs -0 shellcheck --norc
 ruff check --isolated backend/server/tests/perf-audit
-heavy -- node scripts/check-rust-visibility.mjs
+minicode-cli jobs run -- node scripts/check-rust-visibility.mjs
 (cd backend && cargo deny --config ../deny.toml --workspace --locked check)
 (cd desktop && cargo deny --config ../deny.toml --workspace --locked check)
 (cd backend && cargo machete --skip-patterns fixtures crates server xtask)
@@ -45,10 +45,10 @@ The Swift check uses SwiftLint and the existing comment exceptions in `.swiftlin
 
 ## Build and exercise the desktops
 
-The desktops are native GPUI applications: Minicode and Mini. `heavy` is the maintainer's limiter for heavy jobs on one machine; without it, drop the prefix and run those commands one at a time. Build both shipping binaries with:
+The desktops are native GPUI applications: Minicode and Mini. `minicode-cli jobs run` queues builds and suites against this machine's slots; without Minicode installed, drop the prefix and run those commands one at a time. Build both shipping binaries with:
 
 ```sh
-heavy -- pnpm build
+minicode-cli jobs run -- pnpm build
 ```
 
 For isolated development, drive the desktops with the [native replay](test/TESTING.md#native-replay) rather than an installed service.
@@ -164,7 +164,7 @@ gh run watch --repo "$repo"
 
 A release is a `v<version>` tag equal to the daemon's version. Between releases `main` carries the next version with `-dev`, e.g. `0.2.0-dev` (backend D287), so a local build never claims to be a release, and the workflow refuses to publish a `-dev` version or a tag that differs from it. To publish `v0.2.0`, land the release version, push its tag, then land the next `-dev` version.
 
-Each version change is an ordinary task under the repository's [Delivery](AGENTS.md#delivery) line: a task worktree on a branch from `origin/main`, the five version files staged by name, `heavy -- pnpm check`, `heavy -- pnpm check:native` and `heavy -- pnpm check:backend` green, then `main` fast-forwarded to the branch and pushed. In the task worktree, set `[workspace.package].version` in `backend/Cargo.toml` and `"version"` in both desktop descriptors to the same value, then:
+Each version change is an ordinary task under the repository's [Delivery](AGENTS.md#delivery) line: a task worktree on a branch from `origin/main`, the five version files staged by name, `minicode-cli jobs run --lock minicode-gate -- pnpm check`, `minicode-cli jobs run --lock minicode-gate -- pnpm check:native` and `minicode-cli jobs run --lock minicode-gate -- pnpm check:backend` green, then `main` fast-forwarded to the branch and pushed. In the task worktree, set `[workspace.package].version` in `backend/Cargo.toml` and `"version"` in both desktop descriptors to the same value, then:
 
 ```sh
 (cd backend && cargo update --workspace --offline)

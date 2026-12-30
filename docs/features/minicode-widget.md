@@ -33,11 +33,11 @@ Minicode Widget is a separate Mac app that shows this Mac's coding-agent account
 
 Preconditions: `pnpm install --frozen-lockfile` in the worktree (the Settings capture starts the mock host).
 
-- Run `(cd desktop && heavy -- cargo nextest run -p minicode-widget)` for the shared readings, selection, preferences and Swift checks. The Swift tests decode Rust fixtures for all four layouts, exercise the menu and verify panel flags, shapes, screen placement and synthetic full-screen windows.
+- Run `(cd desktop && minicode-cli jobs run -- cargo nextest run -p minicode-widget)` for the shared readings, selection, preferences and Swift checks. The Swift tests decode Rust fixtures for all four layouts, exercise the menu and verify panel flags, shapes, screen placement and synthetic full-screen windows.
 - For off-screen renders run the command below and inspect the resulting PNGs. The notch captures include each layout, stale and critical readings, a reset credit, folded and open states, side edges and the top camera cutout. The Settings captures show demo accounts at the opening and minimum widths.
 
   ```sh
-  (cd desktop && MINICODE_WIDGET_CAPTURE_OUT=/tmp/minicode-widget-captures heavy -- cargo nextest run -p minicode-widget --run-ignored all captures)
+  (cd desktop && MINICODE_WIDGET_CAPTURE_OUT=/tmp/minicode-widget-captures minicode-cli jobs run -- cargo nextest run -p minicode-widget --run-ignored all captures)
   ```
 
 - **Mock readings.** From `desktop/`, run `target/debug/minicode-widget --dump --mock-url <url> --ticket <ticket> --data-root <dir>` with the mock server's URL and ticket and a fresh scratch directory. Check the connection state and each synthetic account's meters.

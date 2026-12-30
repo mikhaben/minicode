@@ -25,7 +25,7 @@ Off-screen style/reach checks can run with synthetic data. Historical glass/wind
 From this directory, with the rustup PATH available:
 
 ```sh
-heavy -- node style.mjs --out /tmp/native-style-proof --states <id,…>
+minicode-cli jobs run -- node style.mjs --out /tmp/native-style-proof --states <id,…>
 ```
 
 The runner retains logs, screenshots, diffs, `index.md` and `report.json`. Missing captures or a window appearing on screen fail the run. Pixel mismatches are the work list, not automatic permission to change unrelated product behavior. The historical WebKit setup needs its matching browser build; the runner's preparation owns temporary checkouts and servers.

@@ -53,7 +53,7 @@ Use `native-replay` in [TESTING.md](../../test/TESTING.md), after its build step
 ```sh
 for app in minicode minibot; do
   for scenario in approval-allow approval-deny approval-stop; do
-    heavy -- pnpm --filter @minicode/desktop-replay run replay --app "$app" --scenario "$scenario" --out "/tmp/monorepo-p2-${app}-${scenario}"
+    minicode-cli jobs run -- pnpm --filter @minicode/desktop-replay run replay --app "$app" --scenario "$scenario" --out "/tmp/monorepo-p2-${app}-${scenario}"
   done
 done
 ```

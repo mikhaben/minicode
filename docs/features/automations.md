@@ -166,17 +166,17 @@ an archived target; `empty` has no automations.
 
 The capture command, then the focused suites:
 
-- Captures: `(cd desktop && AUTOMATION_CAPTURE_OUT=/tmp/automation-captures heavy -- cargo nextest run --locked -p minicode-native --run-ignored only -E 'test(capture_automation_delivery_states) | test(capture_no_automations_states) | test(capture_automation_details_polish)')`,
+- Captures: `(cd desktop && AUTOMATION_CAPTURE_OUT=/tmp/automation-captures minicode-cli jobs run -- cargo nextest run --locked -p minicode-native --run-ignored only -E 'test(capture_automation_delivery_states) | test(capture_no_automations_states) | test(capture_automation_details_polish)')`,
   then look at each PNG against the spec's mock.
-- Daemon: `(cd backend && MINICODE_TEST=1 heavy -- cargo nextest run --workspace --locked -E 'binary_id(minicode-host::it) & (test(~automations::) | test(~flow::automation_cli) | test(~sessions::discard))')`
+- Daemon: `(cd backend && MINICODE_TEST=1 minicode-cli jobs run -- cargo nextest run --workspace --locked -E 'binary_id(minicode-host::it) & (test(~automations::) | test(~flow::automation_cli) | test(~sessions::discard))')`
   runs delivery, status, pauses, history trimming, silent removals, worktrees, access,
   approvals, the command line's refusals and every `help automations` example against a test
   daemon. `a_routine_withdrawn_at_an_orderly_stop_keeps_its_run` holds Claude in initialization,
   stops the daemon, and checks that recovery preserves the automation's run.
-- Minicode desktop: `(cd desktop && heavy -- cargo nextest run --locked -p minicode-native -p minicode-client -E 'test(automation) | test(~mention_grants) | test(~run_sessions)')`
+- Minicode desktop: `(cd desktop && minicode-cli jobs run -- cargo nextest run --locked -p minicode-native -p minicode-client -E 'test(automation) | test(~mention_grants) | test(~run_sessions)')`
   runs the page, editor, cards, confirmation, grants, read-only run sessions and the rules; the
   `minicode-vectors` binary checks the Rust rules against the TypeScript vectors.
-- MiniBot desktop: `(cd desktop && heavy -- cargo nextest run --locked -p minibot-native -E 'binary_id(minibot-native::routines) | test(~routines_journey)')`
+- MiniBot desktop: `(cd desktop && minicode-cli jobs run -- cargo nextest run --locked -p minibot-native -E 'binary_id(minibot-native::routines) | test(~routines_journey)')`
   covers the page and leaving Settings for a run or Mini's composer; its Routines captures (list, Settings, Run history and each banner, Night and Day) come from the
   [inline visual capture command](visuals.md#how-to-prove-it) (`test(~visuals_capture)`).
 - Phones: in `mobile/minicode-mobile`,

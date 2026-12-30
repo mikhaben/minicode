@@ -126,7 +126,7 @@ Verify every added or changed capability using isolated synthetic tests before r
 - Run mock-host and phone tests covering the updated rules, vectors, pickers, and account views.
 - When UI changes, run the off-screen GPUI PNG captures for Settings > Providers, Settings > Accounts, the usage popover, and the composer footer at wide, medium, and narrow widths. Inspect every emitted image.
 - Update [docs/features/providers.md](../../../docs/features/providers.md) and [docs/features/accounts.md](../../../docs/features/accounts.md) for any changed behavior, handle, source owner, proof command, or trap.
-- Run the required project gates under `heavy` when authorized: `(cd backend && heavy -- cargo xtask check)`, `heavy -- pnpm check`, and `heavy -- pnpm check:native`.
+- Run the required project gates through `minicode-cli jobs run` when authorized: `(cd backend && minicode-cli jobs run --lock minicode-gate -- cargo xtask check)`, `minicode-cli jobs run --lock minicode-gate -- pnpm check`, and `minicode-cli jobs run --lock minicode-gate -- pnpm check:native`.
 
 Finish this step when every affected synthetic test, visual capture, doc update, and gate passes, or any unrun check is named explicitly with its blocker.
 

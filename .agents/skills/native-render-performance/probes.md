@@ -7,7 +7,7 @@ Commands document existing test entry points at `81a910dd5`; they are not result
 ## Run conditions
 
 Use the task worktree and synthetic fixtures.
-Read `heavy --help` for lifecycle limits before launching a heavy command.
+Read `minicode-cli jobs run --help` for lifecycle limits before launching a heavy command.
 Choose a deadline that covers the expected build and workload.
 Run long checks in the host's managed background shell with completion notification.
 Retain the handle and logs through cleanup.
@@ -25,7 +25,7 @@ From the checkout root:
 
 ```sh
 export PATH=/opt/homebrew/opt/rustup/bin:$PATH
-(cd desktop && CARGO_PROFILE_RELEASE_DEBUG=line-tables-only CARGO_PROFILE_RELEASE_STRIP=none heavy -- cargo test --release --locked -p minicode-native --lib workspace::animation_perf_tests -- --ignored --nocapture --test-threads=1)
+(cd desktop && CARGO_PROFILE_RELEASE_DEBUG=line-tables-only CARGO_PROFILE_RELEASE_STRIP=none minicode-cli jobs run -- cargo test --release --locked -p minicode-native --lib workspace::animation_perf_tests -- --ignored --nocapture --test-threads=1)
 ```
 
 This selects both ignored animation tests, not the ordinary regression guard.
@@ -43,7 +43,7 @@ Source: `desktop/apps/minicode/src/workspace/animation_perf_tests.rs`, both name
 The ordinary guard is:
 
 ```sh
-(cd desktop && heavy -- cargo nextest run --locked -p minicode-native --lib --no-tests fail -E 'test(workspace::animation_perf_tests::a_rail_spinner_tick_reuses_the_open_session_pane)')
+(cd desktop && minicode-cli jobs run -- cargo nextest run --locked -p minicode-native --lib --no-tests fail -E 'test(workspace::animation_perf_tests::a_rail_spinner_tick_reuses_the_open_session_pane)')
 ```
 
 Its assertions require zero `SessionView` renders for the idle-open-pane case and at most
@@ -62,8 +62,8 @@ Historical receipts, not portable timing promises:
 ## Settings swipe and settings changes
 
 ```sh
-(cd desktop && CARGO_PROFILE_RELEASE_DEBUG=line-tables-only CARGO_PROFILE_RELEASE_STRIP=none heavy -- cargo test --release --locked -p minicode-native --lib workspace::settings_scroll_perf_tests -- --ignored --nocapture --test-threads=1)
-(cd desktop && heavy -- cargo test --release --locked -p minicode-native --lib workspace::settings_apply_perf_tests::settings_changes_in_a_long_used_app -- --ignored --nocapture --test-threads=1)
+(cd desktop && CARGO_PROFILE_RELEASE_DEBUG=line-tables-only CARGO_PROFILE_RELEASE_STRIP=none minicode-cli jobs run -- cargo test --release --locked -p minicode-native --lib workspace::settings_scroll_perf_tests -- --ignored --nocapture --test-threads=1)
+(cd desktop && minicode-cli jobs run -- cargo test --release --locked -p minicode-native --lib workspace::settings_apply_perf_tests::settings_changes_in_a_long_used_app -- --ignored --nocapture --test-threads=1)
 ```
 
 The swipe drives the feed swipe's 180 pixel-delta frames (`animation_perf_tests::swipe`)
@@ -76,7 +76,7 @@ the next frame of two long-used workspace windows; `SETTINGS_PERF_CONTROL` picks
 ## Scroll and first movement
 
 ```sh
-(cd desktop && CARGO_PROFILE_RELEASE_DEBUG=line-tables-only CARGO_PROFILE_RELEASE_STRIP=none SCROLL_PERF_OUT=/tmp/scroll heavy -- cargo test --release --locked -p minicode-native --lib session_view::scroll_perf_tests::scroll_session_feed -- --exact --ignored --nocapture --test-threads=1)
+(cd desktop && CARGO_PROFILE_RELEASE_DEBUG=line-tables-only CARGO_PROFILE_RELEASE_STRIP=none SCROLL_PERF_OUT=/tmp/scroll minicode-cli jobs run -- cargo test --release --locked -p minicode-native --lib session_view::scroll_perf_tests::scroll_session_feed -- --exact --ignored --nocapture --test-threads=1)
 ```
 
 Use the same command with these package, target and exact test substitutions:
@@ -95,7 +95,7 @@ not mean this workload sends 120 events per second.
 The separate swipe workload above uses the 120 Hz step clock.
 Source: shared harness constants `VIEWPORT`, `FRAME`, `STEPS`, and `summary`.
 
-Add these environment variables before `heavy` for a focused investigation:
+Add these environment variables before `minicode-cli jobs run` for a focused investigation:
 
 | Setting | Purpose and source |
 | --- | --- |
@@ -116,7 +116,7 @@ defects remain in today's code.
 ## Streaming, giant rows and every-draw audit
 
 ```sh
-(cd desktop && CARGO_PROFILE_RELEASE_DEBUG=line-tables-only CARGO_PROFILE_RELEASE_STRIP=none FEED_PERF_OUT=/tmp/feed FEED_PERF_AUDIT=1 heavy -- cargo test --release --locked -p minicode-native --lib session_view::feed_perf_tests::stress_session_feed -- --exact --ignored --nocapture --test-threads=1)
+(cd desktop && CARGO_PROFILE_RELEASE_DEBUG=line-tables-only CARGO_PROFILE_RELEASE_STRIP=none FEED_PERF_OUT=/tmp/feed FEED_PERF_AUDIT=1 minicode-cli jobs run -- cargo test --release --locked -p minicode-native --lib session_view::feed_perf_tests::stress_session_feed -- --exact --ignored --nocapture --test-threads=1)
 ```
 
 Use the same command with these substitutions:
@@ -166,7 +166,7 @@ Do not call a low CPU result proof that the visible motion is correct.
 
 Run the affected deterministic regressions and the original workload.
 For a native lane, run its app package unfiltered once before handoff.
-Run `heavy -- pnpm check:native` at the completed native gate.
+Run `minicode-cli jobs run --lock minicode-gate -- pnpm check:native` at the completed native gate.
 Use the relevant shared-crate and both-app coverage for shared rendering changes.
 Source: AGENTS.md, native test selection and C-NATIVE.
 Do not rerun expensive checks whose saved evidence covers unchanged final content.
