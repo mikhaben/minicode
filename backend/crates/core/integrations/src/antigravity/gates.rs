@@ -424,9 +424,238 @@ pub(super) fn diff_receipts(update: &Value, fallback_paths: &[String]) -> Vec<Ed
 
 #[cfg(test)]
 mod tests {
+    use std::sync::Mutex as StdMutex;
+    use async_trait::async_trait;
+    use minicode_harness::shared::jsonrpc::RpcOptions;
+    use tokio::io::AsyncReadExt;
     use serde_json::json;
 
     use super::*;
+
+    #[derive(Debug, Default)]
+    struct SpyGate {
+        ops: StdMutex<Vec<String>>,
+    }
+
+    #[async_trait]
+    impl EditGate for SpyGate {
+        async fn before(&self, call: GateCall) {
+            self.ops
+                .lock()
+                .unwrap()
+                .push(format!("before:{}", call.call_id));
+        }
+        async fn granted(&self, call_id: &str) {
+            self.ops
+                .lock()
+                .unwrap()
+                .push(format!("granted:{call_id}"));
+        }
+        async fn after(&self, call_id: &str, receipts: Vec<EditReceipt>) {
+            self.ops
+                .lock()
+                .unwrap()
+                .push(format!("after:{call_id}:{}", receipts.len()));
+        }
+        async fn closed(&self, call_id: &str, end: CallEnd) {
+            self.ops
+                .lock()
+                .unwrap()
+                .push(format!("closed:{call_id}:{end:?}"));
+        }
+        async fn receipts(&self, _receipts: Vec<EditReceipt>) {}
+    }
+
+    fn test_rpc(buf: usize) -> (RpcClient, tokio::io::DuplexStream) {
+        let (stdin_w, stdin_r) = tokio::io::duplex(buf);
+        let (_stdout_w, stdout_r) = tokio::io::duplex(64);
+        let (rpc, _incoming) = RpcClient::start(
+            stdin_w,
+            stdout_r,
+            RpcOptions {
+                header: false,
+                label: "agy-test",
+                incoming_capacity: 64,
+            },
+        );
+        (rpc, stdin_r)
+    }
+
+    async fn read_written(mut reader: tokio::io::DuplexStream) -> Vec<Value> {
+        let mut buf = Vec::new();
+        let _ = reader.read_to_end(&mut buf).await;
+        String::from_utf8_lossy(&buf)
+            .lines()
+            .filter_map(|line| serde_json::from_str(line).ok())
+            .collect()
+    }
+
+    #[tokio::test]
+    async fn cancelled_call_is_never_reopened_or_answered_with_allow() {
+        let spy = Arc::new(SpyGate::default());
+        let (rpc, reader) = test_rpc(16_384);
+        let tracker = Mutex::new(GateTracker::new(Some(spy.clone()), rpc.clone()));
+
+        let auto_tool = json!({
+            "toolCallId": "c_auto",
+            "name": "edit_file",
+            "kind": "edit",
+            "status": "in_progress",
+            "locations": [{"path": "/repo/a.txt"}]
+        });
+        {
+            let mut gates = lock(&tracker);
+            gates.on_tool_update(&auto_tool);
+            gates.on_ask_permission(&auto_tool);
+            gates.cancel_open();
+            gates.on_auto_allow(&auto_tool, RpcId::Num(10), acp::selected("once"));
+        }
+
+        let sup_tool = json!({
+            "toolCallId": "c_sup",
+            "name": "edit_file",
+            "kind": "edit",
+            "status": "in_progress",
+            "locations": [{"path": "/repo/b.txt"}]
+        });
+        {
+            let mut gates = lock(&tracker);
+            gates.on_ask_permission(&sup_tool);
+            gates.cancel_open();
+            let _ = gates.on_user_reply(
+                Some(("c_sup".into(), true)),
+                RpcId::Num(11),
+                acp::selected("once"),
+            );
+        }
+
+        drain(&tracker).await;
+        drop(tracker);
+        rpc.close();
+        drop(rpc);
+        let frames = tokio::time::timeout(
+            std::time::Duration::from_secs(2),
+            read_written(reader),
+        )
+        .await
+        .expect("rpc stdin closed");
+        assert!(
+            !frames
+                .iter()
+                .any(|f| f.pointer("/result/outcome/outcome").and_then(Value::as_str) == Some("selected")),
+            "cancelled edit calls were answered with Allow: {frames:#?}"
+        );
+    }
+
+    #[tokio::test]
+    async fn stop_keeps_running_edit_open_for_in_transit_receipt_while_cancelling_waiting_permission()
+    {
+        let spy = Arc::new(SpyGate::default());
+        let (rpc, _reader) = test_rpc(16_384);
+        let tracker = Mutex::new(GateTracker::new(Some(spy.clone()), rpc.clone()));
+
+        let running_edit = json!({
+            "toolCallId": "c_run",
+            "name": "edit_file",
+            "kind": "edit",
+            "status": "in_progress",
+            "locations": [{"path": "/repo/a.txt"}]
+        });
+        let running_done = json!({
+            "toolCallId": "c_run",
+            "name": "edit_file",
+            "kind": "edit",
+            "status": "completed",
+            "locations": [{"path": "/repo/a.txt"}],
+            "content": [{"type": "diff", "path": "/repo/a.txt", "oldText": "a", "newText": "b"}]
+        });
+        let waiting_edit = json!({
+            "toolCallId": "c_wait",
+            "name": "edit_file",
+            "kind": "edit",
+            "status": "in_progress",
+            "locations": [{"path": "/repo/b.txt"}]
+        });
+        {
+            let mut gates = lock(&tracker);
+            gates.on_tool_update(&running_edit);
+            gates.on_ask_permission(&waiting_edit);
+            gates.cancel_open();
+            gates.on_tool_update(&running_done);
+        }
+        drain(&tracker).await;
+        let ops = spy.ops.lock().unwrap().clone();
+        assert!(
+            ops.iter().any(|op| op == "after:c_run:1"),
+            "in-transit receipt for running edit was discarded on Stop: {ops:?}"
+        );
+        assert!(
+            ops.iter().any(|op| op == "closed:c_wait:Failed"),
+            "waiting permission was not closed on Stop: {ops:?}"
+        );
+    }
+
+    #[tokio::test]
+    async fn failed_rpc_enqueue_keeps_reply_unmarked_so_cancel_still_owns_it() {
+        let spy = Arc::new(SpyGate::default());
+        let (rpc, mut reader) = test_rpc(64);
+        let tracker = Mutex::new(GateTracker::new(Some(spy.clone()), rpc.clone()));
+
+        let tool = json!({
+            "toolCallId": "c_full",
+            "name": "edit_file",
+            "kind": "edit",
+            "status": "in_progress",
+            "locations": [{"path": "/repo/a.txt"}]
+        });
+        let mut filled = 0;
+        for _ in 0..300 {
+            if rpc.notify("filler", Some(json!({"p": "x"}))).is_err() {
+                break;
+            }
+            filled += 1;
+        }
+        assert!(filled > 0);
+        let (barrier_tx, barrier_rx) = oneshot::channel();
+        {
+            let mut gates = lock(&tracker);
+            gates.on_auto_allow(&tool, RpcId::Num(42), acp::selected("once"));
+            gates.enqueue(Job::Barrier(barrier_tx));
+        }
+        let _ = barrier_rx.await;
+
+        let read_task = tokio::spawn(async move {
+            let mut buf = Vec::new();
+            let _ = reader.read_to_end(&mut buf).await;
+            buf
+        });
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        {
+            let mut gates = lock(&tracker);
+            gates.cancel_open();
+        }
+        drain(&tracker).await;
+        drop(tracker);
+        rpc.close();
+        drop(rpc);
+        let raw = tokio::time::timeout(std::time::Duration::from_secs(2), read_task)
+            .await
+            .expect("reader finished")
+            .unwrap();
+        let frames: Vec<Value> = String::from_utf8_lossy(&raw)
+            .lines()
+            .filter_map(|line| serde_json::from_str(line).ok())
+            .collect();
+        assert!(
+            frames.iter().any(|f| {
+                f.get("id") == Some(&json!(42))
+                    && f.pointer("/result/outcome/outcome").and_then(Value::as_str)
+                        == Some("cancelled")
+            }),
+            "failed Allow enqueue wrongly marked reply sent, leaving id 42 unanswered on cancel: {:?}",
+            frames.iter().filter(|f| f.get("id").is_some()).collect::<Vec<_>>()
+        );
+    }
 
     #[test]
     fn edit_paths_ignores_edit_file_target_text() {
