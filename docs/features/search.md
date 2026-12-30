@@ -9,7 +9,7 @@ Minicode desktop uses one palette to find records and run commands.
   Conversations. Spotlight remembers its last scope.
 - `saved-notes` matches a note's title, body, slug and project. Picking a result opens
   that note in the editor. The Notes setting controls whether notes can appear in Spotlight.
-- `jobs` matches active and recent jobs by title and metadata such as machine name, source
+- `jobs` matches active and retained jobs by title and metadata such as machine name, source
   session title or ID, status, project path, commit and lock. Picking a result opens that job's details.
 - `commands` uses `>` at the start of the query to find a command.
 
@@ -47,4 +47,5 @@ Automated coverage lives in the [Spotlight journeys](../../desktop/apps/minicode
 
 - Notes and Jobs use the same local daemon as their destination pages, even from a remote chat.
   Jobs include remote executions tracked by that local daemon. The Jobs results combine its active
-  feed with the same recent history the Jobs page reads.
+  feed with retained job summaries, including jobs below the first screen of the Jobs list.
+  Search does not load their logs.

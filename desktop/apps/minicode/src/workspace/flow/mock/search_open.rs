@@ -129,7 +129,10 @@ fn spotlight_jobs_reach_history_and_keep_the_exact_pick_when_jobs_load(cx: &mut 
             .find(|frame| frame["topic"] == "jobs.active")?;
         let list = history.first()?;
         assert!(list["env"].is_null() && active["env"].is_null());
-        assert_eq!(list["params"]["limit"], crate::jobs::HISTORY_LIMIT);
+        assert!(
+            list["params"]["limit"].is_null(),
+            "a busy queue must not crowd older jobs out of Spotlight"
+        );
         assert_eq!(list["params"]["includeEnded"], true);
         Some(())
     });
