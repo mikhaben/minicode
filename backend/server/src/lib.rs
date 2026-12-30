@@ -65,6 +65,10 @@ pub mod internals {
         pub use crate::transport::listen::{HTTP_DRAIN, PeerChecked, serve_tcp};
     }
 
+    pub mod pair {
+        pub use crate::daemon::pair::{TailscaleServePlan, tailscale_dns, tailscale_serve_plan};
+    }
+
     pub mod logging {
         pub use crate::daemon::logging::catalog::{EVENTS, EventSpec};
         pub use crate::daemon::logging::{
