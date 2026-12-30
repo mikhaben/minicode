@@ -119,6 +119,16 @@ fn session_jobs_select_the_remote_child_daemon_with_colliding_ids(cx: &mut gpui:
         .read_with(opened.cx, |view, _| view.composer().clone());
     let owner = MachineId("atlas".into());
     let remote = MachineId("builder".into());
+    opened.machines.update(opened.cx, |machines, cx| {
+        machines.inject_bridge(
+            owner.clone(),
+            Bridge {
+                via: MachineId::local(),
+                env: owner.0.clone(),
+            },
+            cx,
+        );
+    });
     opened.view.update(opened.cx, |view, cx| {
         view.step(snapshot(json!([])), cx);
         let watched = serde_json::from_value(json!([{
@@ -145,7 +155,7 @@ fn session_jobs_select_the_remote_child_daemon_with_colliding_ids(cx: &mut gpui:
         machines.inject_bridge(
             remote.clone(),
             Bridge {
-                via: owner.clone(),
+                via: MachineId::local(),
                 env: remote.0.clone(),
             },
             cx,
