@@ -102,6 +102,7 @@ pub(crate) struct Process {
     pub login: ProcessLogin,
     pub resume_account: Option<minicode_harness::api::ResumeAccount>,
     pub run_id: String,
+    pub forked: bool,
     pub state: ProcessState,
     pub ended: CancellationToken,
     pub parked: Option<CancellationToken>,

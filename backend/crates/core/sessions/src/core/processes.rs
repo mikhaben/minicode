@@ -77,7 +77,7 @@ impl SessionCore {
         self.open(session, run_id, config, fork_from, after, after_park);
     }
 
-    async fn resolve_fork_source(&mut self, session_id: &str) -> Option<ResumeRef> {
+    pub(super) async fn resolve_fork_source(&mut self, session_id: &str) -> Option<ResumeRef> {
         let source = {
             let state = self.state.sessions.get(session_id)?;
             let source = state.fork_source.clone()?;
@@ -131,7 +131,7 @@ impl SessionCore {
         }
     }
 
-    fn open(
+    pub(super) fn open(
         &mut self,
         session: Session,
         run_id: String,
@@ -185,6 +185,7 @@ impl SessionCore {
             login: ProcessLogin::default(),
             resume_account: None,
             run_id,
+            forked: fork_from.is_some(),
             state: ProcessState::Opening {
                 park: false,
                 stop: stop.clone(),

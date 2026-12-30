@@ -152,6 +152,7 @@ pub struct ScriptedHarness {
 #[derive(Default)]
 struct State {
     calls: Mutex<Vec<Call>>,
+    open_gate: Mutex<Option<Gate>>,
     submit_gate: Mutex<Option<Gate>>,
     control_gate: Mutex<Option<Gate>>,
     park_gate: Mutex<Option<Gate>>,
@@ -331,6 +332,10 @@ impl ScriptedHarness {
         self
     }
 
+    pub fn gate_opens(&self) -> Gate {
+        set_gate(&self.state.open_gate)
+    }
+
     pub fn gate_submits(&self) -> Gate {
         set_gate(&self.state.submit_gate)
     }
@@ -395,6 +400,8 @@ impl Harness for ScriptedHarness {
     async fn open(&self, req: OpenRequest) -> Result<OpenedSession, HarnessError> {
         let index = self.state.opened.fetch_add(1, Ordering::SeqCst);
         self.state.record(Call::Open(req.clone()));
+        let gate = lock(&self.state.open_gate).take();
+        wait_gate(gate).await;
         if let Some(error) = &self.open_error {
             return Err(error.clone());
         }

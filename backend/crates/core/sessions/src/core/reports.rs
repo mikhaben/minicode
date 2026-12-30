@@ -2,16 +2,23 @@ use super::*;
 
 impl SessionCore {
     pub(super) async fn opened(&mut self, session_id: &str, process: u64, opened: OpenedProcess) {
-        let current = self
-            .runtime
-            .get_mut(session_id)
-            .and_then(|runtime| runtime.process.as_mut())
-            .filter(|current| current.id == process);
-        let Some(current) = current else {
-            if let Ok((harness, _, _, _, _)) = opened {
-                tokio::spawn(async move { harness.close().await });
-            }
-            return;
+        let (forked, run_id, park_requested) = {
+            let current = self
+                .runtime
+                .get(session_id)
+                .and_then(|runtime| runtime.process.as_ref())
+                .filter(|current| current.id == process);
+            let Some(current) = current else {
+                if let Ok((harness, _, _, _, _)) = opened {
+                    tokio::spawn(async move { harness.close().await });
+                }
+                return;
+            };
+            (
+                current.forked,
+                current.run_id.clone(),
+                matches!(current.state, ProcessState::Opening { park: true, .. }),
+            )
         };
         self.state.native_safe_ready.remove(session_id);
         self.state.native_safe_disabled.remove(session_id);
@@ -24,6 +31,56 @@ impl SessionCore {
                 }
                 return;
             }
+        };
+        if forked && continuity == Continuity::Resumed && !park_requested {
+            let still_valid = self.resolve_fork_source(session_id).await.is_some();
+            if !still_valid {
+                let stale = self.runtime.get_mut(session_id).and_then(|runtime| {
+                    runtime
+                        .process
+                        .as_ref()
+                        .is_some_and(|current| current.id == process)
+                        .then(|| runtime.process.take())
+                        .flatten()
+                });
+                if stale.is_none() {
+                    tokio::spawn(async move { harness.close().await });
+                    return;
+                }
+                tokio::spawn(async move { harness.close().await });
+                if let Some(state) = self.state.sessions.get_mut(session_id) {
+                    state.fork_source = None;
+                }
+                if decide::conversation_lost(&mut self.state, session_id) {
+                    let _ = self.apply(session_id, decide::saves_now()).await;
+                }
+                let cancelled = self.running(session_id).is_some_and(|run| run.cancelled);
+                if self.state.closing || cancelled {
+                    if self.running(session_id).is_some() {
+                        self.settle(session_id, TurnOutcome::Cancelled).await;
+                    }
+                    return;
+                }
+                if let Some(session) = self
+                    .state
+                    .sessions
+                    .get(session_id)
+                    .map(|state| state.value.session.clone())
+                {
+                    let config = decide::open_config(&self.state.models, &session);
+                    self.open(session, run_id, config, None, None, None);
+                }
+                return;
+            }
+        }
+        let Some(current) = self
+            .runtime
+            .get_mut(session_id)
+            .and_then(|runtime| runtime.process.as_mut())
+            .filter(|current| current.id == process)
+        else {
+            tokio::spawn(async move { harness.close().await });
+            return;
         };
         let park_requested = matches!(current.state, ProcessState::Opening { park: true, .. });
         current.state = ProcessState::Open(harness);
