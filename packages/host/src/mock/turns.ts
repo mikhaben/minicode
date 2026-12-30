@@ -3,7 +3,7 @@ import type { MockContext, MockDomain } from "./state";
 import { advanceSessionList, chatForm, publishSession, sessionMascot, sessionSummary } from "./domains/sessions";
 import { publishPins } from "./domains/pins";
 import { recordCheckpointEdit } from "./domains/checkpoints";
-import { bindSessionBlobs, releaseSessionBlobs } from "./domains/blobs";
+import { bindSessionBlobs, releaseSessionBlobs, unbindAndKeepSessionBlobs } from "./domains/blobs";
 import { checkLimit, HostError } from "../errors";
 import { usageDomain } from "./domains/usage";
 import { refreshWatching } from "./domains/agents";
@@ -799,7 +799,10 @@ export const turnMethods = {
     const created = session.session.sending!.some(item => item.id === messageId && item.created);
     session.session.sending = session.session.sending!.filter(item => item.id !== messageId);
     const undone = receipt(saveSession(ctx, session, false), commandId!);
-    if (created) turnMethods["sessions.delete"](ctx, { sessionId, projectId: session.projectId });
+    if (created) {
+      unbindAndKeepSessionBlobs(ctx, sessionId);
+      turnMethods["sessions.delete"](ctx, { sessionId, projectId: session.projectId });
+    }
     return undone;
   },
   "sessions.usageLimit.update": (ctx, { sessionId, dismiss, resetsAt, resumeAtReset }, { commandId }) => {

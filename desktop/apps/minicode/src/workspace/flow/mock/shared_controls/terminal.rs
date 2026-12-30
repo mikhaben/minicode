@@ -9,6 +9,10 @@ fn terminal_new_close_move_and_tab_menu_controls_change_the_live_mock_dock(
     let (mut flow, _server, _runtime) = demo_flow(cx, "demo").expect("isolated mock server");
     prepare(&mut flow);
     flow.open(SAVED);
+    crate::workspace::flow::mock::journeys::press_found(
+        &mut flow,
+        minicode_ui::locator::Find::Id("harness-updates-dismiss".into()),
+    );
     flow.workspace.update_in(flow.cx, |workspace, window, cx| {
         workspace.open_terminal(None, window, cx)
     });
