@@ -376,8 +376,7 @@ impl HarnessSession for AcpSession {
         if prepared.is_ok() {
             shared.images.begin_turn(&session).await;
         }
-        let mut prompt_meta = None;
-        let seq = {
+        let (seq, sent_instructions, auto_cli_hint_active) = {
             let mut core = shared.core();
             if core
                 .admitting
@@ -406,7 +405,11 @@ impl HarnessSession for AcpSession {
             ) {
                 Ok(rpc) => {
                     core.prompting(seq, rpc, input.run_id);
-                    prompt_meta = Some((prepared.sent_instructions, prepared.auto_cli_hint_active));
+                    (
+                        seq,
+                        prepared.sent_instructions,
+                        prepared.auto_cli_hint_active,
+                    )
                 }
                 Err(error) => {
                     core.withdraw(seq);
@@ -414,11 +417,10 @@ impl HarnessSession for AcpSession {
                     return Admission::rejected(format!("agy did not take the prompt: {error}"));
                 }
             }
-            seq
         };
         let admission = self.acknowledged(seq).await;
         if admission == Admission::Accepted {
-            if let Some((sent_instructions, auto_cli_hint_active)) = prompt_meta {
+            if sent_instructions || auto_cli_hint_active.is_some() {
                 let mut running = lock(&shared.running);
                 if sent_instructions {
                     running.instructions_due = false;

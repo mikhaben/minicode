@@ -1,7 +1,5 @@
 use std::os::unix::fs::PermissionsExt;
-use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
 
 use async_trait::async_trait;
 use minicode_harness::api::{
@@ -15,10 +13,10 @@ use minicode_protocol::sessions::{ApprovalDecision, RuntimeMode};
 use serde_json::{Value, json};
 
 use super::antigravity::{
-    Lab, MODEL, Run, TIMEOUT, approval, prompts, scenario_path, text, unenforceable,
+    MODEL, TIMEOUT, approval, new_lab, open_run, prompts, scenario_path, text, unenforceable,
 };
 use super::{agent_grant, events, model_config, prompt, settled};
-use crate::support::{FAKE, guard};
+use crate::support::{fake_exe, guard};
 
 fn mode(runtime_mode: RuntimeMode) -> TurnConfig {
     TurnConfig {
@@ -53,7 +51,7 @@ fn modes_result(session_id: &str, current: &str, offered: &[&str]) -> Value {
 
 #[tokio::test]
 async fn auto_mode_works_without_strict_and_escalates_permissions_to_the_user() {
-    let lab = Lab::new();
+    let lab = new_lab();
     lab.tool_permission(None);
     let steps = [
         json!({"expect_args_contain": ["acp"]}).to_string(),
@@ -91,7 +89,7 @@ async fn auto_mode_works_without_strict_and_escalates_permissions_to_the_user() 
     std::fs::write(&raw, steps.join("\n") + "\n").expect("scenario");
     let scenario = lab.in_work(&raw);
     let config = mode(RuntimeMode::Auto);
-    let mut run = Run::open(lab.request_at("auto-escalate", &scenario, config.clone()))
+    let mut run = open_run(lab.request_at("auto-escalate", &scenario, config.clone()))
         .await
         .expect("auto opens without strict toolPermission");
     let admitted = tokio::time::timeout(TIMEOUT, run.session.submit(prompt("Run it", config)))
@@ -120,7 +118,7 @@ async fn auto_mode_works_without_strict_and_escalates_permissions_to_the_user() 
 
 #[tokio::test]
 async fn auto_mode_refuses_when_account_does_not_offer_auto() {
-    let lab = Lab::new();
+    let lab = new_lab();
     lab.tool_permission(None);
     let steps = [
         json!({"expect_args_contain": ["acp"]}).to_string(),
@@ -131,7 +129,7 @@ async fn auto_mode_refuses_when_account_does_not_offer_auto() {
     ];
     let scenario = lab.path("auto-missing.jsonl");
     std::fs::write(&scenario, steps.join("\n") + "\n").expect("scenario");
-    let error = Run::open(lab.request_at("auto-missing", &scenario, mode(RuntimeMode::Auto)))
+    let error = open_run(lab.request_at("auto-missing", &scenario, mode(RuntimeMode::Auto)))
         .await
         .map(|_| ())
         .expect_err("account without Auto must fail closed");
@@ -144,7 +142,7 @@ async fn auto_mode_refuses_when_account_does_not_offer_auto() {
 #[tokio::test]
 async fn auto_mode_adds_bypass_sandbox_hint_only_with_minicode_cli_and_tracks_mode_switches() {
     const RULES: &str = "Follow the rules.";
-    let lab = Lab::new();
+    let lab = new_lab();
     let ends =
         json!({"respond": {"jsonrpc": "2.0", "id": "$id", "result": {"stopReason": "end_turn"}}})
             .to_string();
@@ -184,7 +182,7 @@ async fn auto_mode_adds_bypass_sandbox_hint_only_with_minicode_cli_and_tracks_mo
     ];
     let scenario = lab.path("auto-cli-switch.jsonl");
     std::fs::write(&scenario, steps.join("\n") + "\n").expect("scenario");
-    let mut run = Run::open(OpenRequest {
+    let mut run = open_run(OpenRequest {
         instructions: Some(RULES.into()),
         grant: Some(agent_grant(|name| lab.path(name))),
         ..lab.request_at("auto-cli-switch", &scenario, mode(RuntimeMode::Supervised))
@@ -286,7 +284,7 @@ async fn auto_mode_adds_bypass_sandbox_hint_only_with_minicode_cli_and_tracks_mo
     ];
     let no_cli_scenario = lab.path("auto-no-cli.jsonl");
     std::fs::write(&no_cli_scenario, no_cli_steps.join("\n") + "\n").expect("scenario");
-    let mut no_cli = Run::open(OpenRequest {
+    let mut no_cli = open_run(OpenRequest {
         instructions: Some(RULES.into()),
         grant: None,
         ..lab.request_at("auto-no-cli", &no_cli_scenario, mode(RuntimeMode::Auto))
@@ -315,13 +313,13 @@ async fn auto_mode_adds_bypass_sandbox_hint_only_with_minicode_cli_and_tracks_mo
 
 #[tokio::test]
 async fn commands_discover_reads_available_commands_update_and_closes_empty_session() {
-    let lab = Lab::new();
+    let lab = new_lab();
     let harness = antigravity::harness();
     let commands = harness.commands().expect("antigravity lists commands");
     assert!(!commands.replaces_file_skills());
     let found = commands
         .discover(CatalogContext {
-            binary: PathBuf::from(FAKE),
+            binary: fake_exe(),
             env: lab.env(&scenario_path("52-commands"), &lab.log("commands")),
             cwd: lab.path("work"),
             guard: guard(),
@@ -366,7 +364,7 @@ async fn commands_discover_reads_available_commands_update_and_closes_empty_sess
 
 #[tokio::test]
 async fn prompt_and_steer_neutralize_minicode_text_while_keeping_user_slash_commands() {
-    let lab = Lab::new();
+    let lab = new_lab();
     let caps = json!({"loadSession": true, "sessionCapabilities": {"resume": {}}});
     let steps = [
         json!({"expect_args_contain": ["acp"]}).to_string(),
@@ -394,9 +392,10 @@ async fn prompt_and_steer_neutralize_minicode_text_while_keeping_user_slash_comm
     let scenario = lab.path("cmd-neutralize.jsonl");
     std::fs::write(&scenario, steps.join("\n") + "\n").expect("scenario");
     let attachment = lab.path("my /plan.txt");
+    std::fs::create_dir_all(attachment.parent().expect("parent")).expect("dir");
     std::fs::write(&attachment, "hello").expect("attachment");
 
-    let mut run = Run::open(OpenRequest {
+    let mut run = open_run(OpenRequest {
         instructions: Some(
             "Write to /tmp or /custom and never run /plan or /compact automatically.".into(),
         ),
@@ -447,7 +446,7 @@ async fn prompt_and_steer_neutralize_minicode_text_while_keeping_user_slash_comm
     run.until(|signals| {
         events(signals)
             .iter()
-            .any(|event| matches!(event, HarnessEvent::ThinkingDelta { .. }))
+            .any(|event| matches!(event, HarnessEvent::ReasoningDelta { .. }))
     })
     .await;
     assert_eq!(
@@ -526,9 +525,17 @@ async fn prompt_and_steer_neutralize_minicode_text_while_keeping_user_slash_comm
 const PAUSE_ENV: &str = "MINICODE_TEST_PAUSE";
 const JPEG_BYTES: [u8; 6] = [0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10];
 
+#[derive(Debug)]
+struct SavedRecord {
+    _session: String,
+    _name: String,
+    _mime: &'static str,
+    _bytes: Vec<u8>,
+}
+
 #[derive(Debug, Default)]
 struct SniffingMedia {
-    saved: Mutex<Vec<(String, String, &'static str, Vec<u8>)>>,
+    saved: Mutex<Vec<SavedRecord>>,
 }
 
 #[async_trait]
@@ -559,7 +566,12 @@ impl GeneratedMediaSink for SniffingMedia {
         };
         let size = bytes.len() as u64;
         let mut saved = self.saved.lock().expect("saved");
-        saved.push((session_id.0.clone(), name.to_owned(), mime_type, bytes));
+        saved.push(SavedRecord {
+            _session: session_id.0.clone(),
+            _name: name.to_owned(),
+            _mime: mime_type,
+            _bytes: bytes,
+        });
         Ok(SavedImage {
             blob_id: format!("blob-{}", saved.len()),
             mime_type,
@@ -570,21 +582,9 @@ impl GeneratedMediaSink for SniffingMedia {
     async fn discard(&self, _session_id: &SessionId, _blob_ids: &[String]) {}
 }
 
-async fn wait_for_file(path: &Path) {
-    let deadline = tokio::time::Instant::now() + TIMEOUT;
-    while !path.exists() {
-        assert!(
-            tokio::time::Instant::now() < deadline,
-            "timed out waiting for {}",
-            path.display()
-        );
-        tokio::time::sleep(Duration::from_millis(10)).await;
-    }
-}
-
 #[tokio::test]
 async fn generated_images_are_swept_once_sniffed_by_bytes_and_ignore_symlinks() {
-    let lab = Lab::new();
+    let lab = new_lab();
     let point = "agy.img";
     let conv = lab
         .sandbox
@@ -616,7 +616,7 @@ async fn generated_images_are_swept_once_sniffed_by_bytes_and_ignore_symlinks() 
     let mut req = lab.request_at("images", &scenario, mode(RuntimeMode::Supervised));
     req.env.0.insert(PAUSE_ENV.into(), point.into());
     req.media = Some(media.clone());
-    let mut run = Run::open(req).await.expect("open");
+    let mut run = open_run(req).await.expect("open");
 
     assert_eq!(
         tokio::time::timeout(
@@ -628,7 +628,8 @@ async fn generated_images_are_swept_once_sniffed_by_bytes_and_ignore_symlinks() 
         .expect("submit 1"),
         Admission::Accepted
     );
-    wait_for_file(&lab.path("pause").join(format!("{point}.reached"))).await;
+    minicode_testkit::pause::wait_for(&lab.path("pause").join(format!("{point}.reached")), true)
+        .await;
     std::fs::write(conv.join("red_circle_1798616769899.jpg"), JPEG_BYTES).expect("jpeg");
     std::fs::write(conv.join("wrong_ext.png"), JPEG_BYTES).expect("wrong ext");
     std::fs::write(conv.join("scratch/nested.jpg"), JPEG_BYTES).expect("nested");
@@ -687,7 +688,7 @@ async fn generated_images_are_swept_once_sniffed_by_bytes_and_ignore_symlinks() 
 
 #[tokio::test]
 async fn failed_generation_leaves_no_image_and_unreadable_image_reports_without_failing_turn() {
-    let lab = Lab::new();
+    let lab = new_lab();
     let point = "agy.img_err";
     let conv = lab
         .sandbox
@@ -706,6 +707,7 @@ async fn failed_generation_leaves_no_image_and_unreadable_image_reports_without_
         json!({"emit": {"jsonrpc": "2.0", "method": "session/update", "params": {"sessionId": "agy_img_err", "update": {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": "Image generation failed (503)."}}}}}).to_string(),
         json!({"respond": {"jsonrpc": "2.0", "id": "$id", "result": {"stopReason": "end_turn"}}}).to_string(),
         json!({"expect_stdin": {"method": "session/prompt", "params": {"sessionId": "agy_img_err"}}}).to_string(),
+        json!({"emit": {"jsonrpc": "2.0", "method": "session/update", "params": {"sessionId": "agy_img_err", "update": {"sessionUpdate": "agent_thought_chunk", "content": {"type": "text", "text": "Generating"}}}}}).to_string(),
         json!({"pause": point}).to_string(),
         json!({"emit": {"jsonrpc": "2.0", "method": "session/update", "params": {"sessionId": "agy_img_err", "update": {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": "Generated."}}}}}).to_string(),
         json!({"respond": {"jsonrpc": "2.0", "id": "$id", "result": {"stopReason": "end_turn"}}}).to_string(),
@@ -716,7 +718,7 @@ async fn failed_generation_leaves_no_image_and_unreadable_image_reports_without_
     let mut req = lab.request_at("images-err", &scenario, mode(RuntimeMode::Supervised));
     req.env.0.insert(PAUSE_ENV.into(), point.into());
     req.media = Some(media);
-    let mut run = Run::open(req).await.expect("open");
+    let mut run = open_run(req).await.expect("open");
 
     assert_eq!(
         tokio::time::timeout(
@@ -747,7 +749,8 @@ async fn failed_generation_leaves_no_image_and_unreadable_image_reports_without_
         .expect("submit 2"),
         Admission::Accepted
     );
-    wait_for_file(&lab.path("pause").join(format!("{point}.reached"))).await;
+    minicode_testkit::pause::wait_for(&lab.path("pause").join(format!("{point}.reached")), true)
+        .await;
     let locked = conv.join("locked.jpg");
     std::fs::write(&locked, JPEG_BYTES).expect("locked");
     std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o000)).expect("chmod");

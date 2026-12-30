@@ -211,8 +211,8 @@ async fn antigravity_prompt_does_not_inline_skill_body_twice() {
     let params = serde_json::json!({
         "projectId": opened.id,
         "harness": "antigravity",
-        "model": "antigravity:gemini-3.5-pro",
-        "runtimeMode": "supervised"
+        "model": "gemini-3.5-pro",
+        "runtimeMode": "full-access"
     });
     let session = crate::flow::command::<SessionsCreate>(&client, "agy-skill-create", params)
         .await
@@ -228,7 +228,8 @@ async fn antigravity_prompt_does_not_inline_skill_body_twice() {
     .unwrap();
     follower
         .until("turn settled", |snapshot| {
-            crate::flow::texts(snapshot, "assistant") == ["Hello, world."]
+            crate::flow::idle(snapshot)
+                && crate::flow::texts(snapshot, "assistant") == ["Hello, world."]
         })
         .await;
     let prompts: Vec<String> = stdin(&agy.log())

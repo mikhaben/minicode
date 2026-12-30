@@ -2,7 +2,6 @@ mod antigravity;
 mod antigravity_edits;
 mod antigravity_edits_stop;
 mod antigravity_fallback;
-mod antigravity_features;
 mod antigravity_flow;
 mod antigravity_poisoned;
 mod codex;
