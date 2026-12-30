@@ -26,6 +26,8 @@ mod compact;
 #[path = "core_tools.rs"]
 mod tools;
 
+use tools::{DaemonTask, ToolCall};
+
 pub(super) const BUSY: &str = "Antigravity is already running a turn";
 
 pub(super) const STOP_TIMEOUT: Duration = Duration::from_secs(10);
@@ -66,29 +68,6 @@ pub(super) struct Admitting {
 enum LimitReset {
     Unknown,
     Known,
-}
-
-#[derive(Debug)]
-struct ToolCall {
-    turn: u64,
-    checklist: bool,
-    subagent: bool,
-    prompt_sent: bool,
-    started: bool,
-    ended: bool,
-}
-
-impl ToolCall {
-    fn new(turn: u64) -> Self {
-        Self {
-            turn,
-            checklist: false,
-            subagent: false,
-            prompt_sent: false,
-            started: false,
-            ended: false,
-        }
-    }
 }
 
 #[derive(Debug)]
@@ -137,6 +116,8 @@ pub(super) struct Core {
     next_turn: u64,
     last_acked: u64,
     tools: HashMap<String, ToolCall>,
+    daemons: HashMap<String, DaemonTask>,
+    background: (Vec<String>, usize),
     stop_deadline: Option<(u64, Instant)>,
     outbox: Vec<HarnessSignal>,
 }
@@ -160,6 +141,8 @@ impl Core {
             next_turn: 0,
             last_acked: 0,
             tools: HashMap::new(),
+            daemons: HashMap::new(),
+            background: (Vec::new(), 0),
             stop_deadline: None,
             outbox: Vec::new(),
         }
@@ -183,15 +166,7 @@ impl Core {
             }));
         }
         self.session = Some(session);
-        self.report_idle();
-    }
-
-    fn report_idle(&mut self) {
-        self.outbox.push(HarnessSignal::ExecutionState {
-            running: Vec::new(),
-            agents: Vec::new(),
-            known: true,
-        });
+        self.sync_background();
     }
 
     pub(super) fn push(&mut self, signal: HarnessSignal) {
@@ -222,6 +197,9 @@ impl Core {
             usage: acp::TurnUsage::default(),
             compaction_reply: None,
         });
+        if !self.background.0.is_empty() {
+            self.sync_background();
+        }
         self.next_turn
     }
 
@@ -947,9 +925,13 @@ impl Core {
         if self.turn.as_ref().is_some_and(|turn| !turn.acked) {
             self.turn = None;
             self.waiting.clear();
+            self.stop_background();
             return;
         }
-        let _ = self.close_turn(outcome);
+        if self.turn.is_some() {
+            let _ = self.close_turn(outcome);
+        }
+        self.stop_background();
     }
 
     fn close_turn(&mut self, outcome: TurnOutcome) -> Vec<(RpcId, Value)> {
@@ -959,11 +941,11 @@ impl Core {
         let answers = self.withdraw_requests();
         self.end_message();
         self.end_reasoning();
-        self.settle_open_subagents(seq, &outcome);
+        self.settle_open_tools(seq, &outcome);
         self.stop_deadline = None;
         self.turn = None;
         self.outbox.push(HarnessSignal::TurnSettled { outcome });
-        self.report_idle();
+        self.sync_background();
         answers
     }
 }

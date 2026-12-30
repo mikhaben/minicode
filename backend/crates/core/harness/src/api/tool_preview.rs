@@ -52,10 +52,11 @@ const NESTED_INPUT_KEYS: [&str; 6] = [
 ];
 const INPUT_KEYS: [&str; 3] = ["rawInput", "raw_input", "input"];
 const ARGUMENT_KEYS: [&str; 3] = ["arguments", "args", "params"];
-const PATH_KEYS: [&str; 12] = [
+const PATH_KEYS: [&str; 16] = [
     "path",
     "Path",
     "filePath",
+    "FilePath",
     "file_path",
     "targetFile",
     "TargetFile",
@@ -65,25 +66,34 @@ const PATH_KEYS: [&str; 12] = [
     "uri",
     "file",
     "absolutePath",
+    "AbsolutePath",
+    "DirectoryPath",
+    "SearchDirectory",
 ];
-const SEARCH_KEYS: [&str; 8] = [
+const SEARCH_KEYS: [&str; 13] = [
     "pattern",
+    "Pattern",
     "query",
+    "Query",
     "glob",
+    "Glob",
     "glob_pattern",
     "globPattern",
     "search_term",
     "searchTerm",
+    "SearchTerm",
     "regex",
+    "Regex",
 ];
-const REPLACEMENT_KEYS: [(&str, &str); 5] = [
+const REPLACEMENT_KEYS: [(&str, &str); 6] = [
     ("old_string", "new_string"),
     ("oldText", "newText"),
     ("old_text", "new_text"),
     ("oldString", "newString"),
     ("Target", "Replacement"),
+    ("TargetContent", "ReplacementContent"),
 ];
-const NOT_PATH_KEYS: [&str; 16] = [
+const NOT_PATH_KEYS: [&str; 35] = [
     "toolCallId",
     "tool_call_id",
     "sessionUpdate",
@@ -98,8 +108,27 @@ const NOT_PATH_KEYS: [&str; 16] = [
     "output",
     "result",
     "cwd",
+    "Cwd",
     "workingDirectory",
     "working_directory",
+    "TaskId",
+    "taskId",
+    "task_id",
+    "Action",
+    "Recipient",
+    "ServerName",
+    "ToolName",
+    "TypeName",
+    "Role",
+    "Prompt",
+    "CronExpression",
+    "TimerCondition",
+    "DurationSeconds",
+    "IsDaemon",
+    "WaitMsBeforeAsync",
+    "toolSummary",
+    "NotificationTimeoutSeconds",
+    "CommandLine",
 ];
 
 pub fn extract_tool_preview(update: &Value, tool: &Value) -> Option<ToolPreview> {
@@ -197,6 +226,26 @@ pub fn extract_tool_preview(update: &Value, tool: &Value) -> Option<ToolPreview>
                     line.number = None;
                 }
                 return Some(preview);
+            }
+            if let Some(edits) = input.get("Edits").and_then(Value::as_array) {
+                for edit in edits {
+                    let Some(edit) = edit.as_object() else {
+                        continue;
+                    };
+                    for (old_key, new_key) in REPLACEMENT_KEYS {
+                        let (Some(Value::String(before)), Some(Value::String(after))) =
+                            (edit.get(old_key), edit.get(new_key))
+                        else {
+                            continue;
+                        };
+                        let mut preview =
+                            compact_diff(Some(before), after).into_preview(base(kind));
+                        for line in preview.lines.iter_mut().flatten() {
+                            line.number = None;
+                        }
+                        return Some(preview);
+                    }
+                }
             }
             if let Some(Value::String(content)) =
                 input.get("content").or_else(|| input.get("Content"))
@@ -632,10 +681,35 @@ fn looks_like_tool_path(value: &str) -> bool {
     {
         return false;
     }
-    if strip_ci(text, "http:").is_some() || strip_ci(text, "https:").is_some() {
+    if strip_ci(text, "http:").is_some()
+        || strip_ci(text, "https:").is_some()
+        || looks_like_task_id(text)
+    {
         return false;
     }
     looks_like_path(text)
+}
+
+fn looks_like_task_id(text: &str) -> bool {
+    let Some((head, tail)) = text.split_once('/') else {
+        return false;
+    };
+    let Some(number) = tail.strip_prefix("task-") else {
+        return false;
+    };
+    !number.is_empty() && number.bytes().all(|b| b.is_ascii_digit()) && looks_like_uuid(head)
+}
+
+fn looks_like_uuid(text: &str) -> bool {
+    let bytes = text.as_bytes();
+    bytes.len() == 36
+        && bytes[8] == b'-'
+        && bytes[13] == b'-'
+        && bytes[18] == b'-'
+        && bytes[23] == b'-'
+        && bytes.iter().enumerate().all(|(i, b)| {
+            matches!(i, 8 | 13 | 18 | 23) || b.is_ascii_hexdigit()
+        })
 }
 
 fn looks_like_code(text: &str) -> bool {
