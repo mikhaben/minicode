@@ -5,6 +5,7 @@ use gpui::{
 use minicode_connection::minicode_protocol::jobs::Job;
 use minicode_theme::{RADIUS_DESKTOP, Theme};
 use minicode_ui::a11y::Named;
+use minicode_ui::badge::BadgeTone;
 use minicode_ui::focus::{Reachable, minicode_outline};
 use minicode_ui::orb::TaskMark;
 use minicode_ui::tooltip::tooltip;
@@ -12,6 +13,8 @@ use minicode_ui::type_scale::{PX_11, PX_12, PX_13, TypeScaled};
 use minicode_ui::{Orb, OrbState, orb_family, theme};
 
 use super::state::{JobDisplayState, StopRequests, classify_job, queue_removed, stop_label};
+
+pub(crate) const SESSION_JOB_ROW_HEIGHT: f32 = 40.;
 
 pub fn job_status_label(job: &Job, state: &JobDisplayState) -> String {
     if queue_removed(job) {
@@ -82,14 +85,17 @@ impl JobRow<'_> {
         let status = job_status_label(job, &state);
         let prefix = if self.footer { "chat-job" } else { "jobs-row" };
         let id = SharedString::from(format!("{prefix}-{}", job.id));
-        let label = format!("{} · {status}", job.title);
         let error = self.actions.error(job);
+        let label = match error {
+            Some(error) if self.footer => format!("{} · {status} · {error}", job.title),
+            _ => format!("{} · {status}", job.title),
+        };
         let mark = div()
             .flex()
             .items_center()
             .justify_center()
             .flex_none()
-            .w(px(23.))
+            .w(px(if self.footer { 18. } else { 23. }))
             .child(status_mark(id.as_ref(), &state, self.footer, &look, cx))
             .into_any_element();
         let (leading, trailing) = if self.footer {
@@ -98,18 +104,27 @@ impl JobRow<'_> {
             (None, Some(mark))
         };
         let supporting = if self.footer {
-            match (&state, self.machine_name) {
-                (JobDisplayState::Running, name)
-                | (JobDisplayState::Waiting { position: Some(_) }, name) => name.map(str::to_owned),
-                (_, Some(name)) => Some(format!("{name} · {status}")),
-                (_, None) => Some(status.clone()),
-            }
+            error
+                .map(str::to_owned)
+                .or_else(|| match (&state, self.machine_name) {
+                    (JobDisplayState::Running, name)
+                    | (JobDisplayState::Waiting { position: Some(_) }, name) => {
+                        name.map(str::to_owned)
+                    }
+                    (_, Some(name)) => Some(format!("{name} · {status}")),
+                    (_, None) => Some(status.clone()),
+                })
         } else {
             None
         };
         let selector = id.clone();
         let hover = look.fill_subtle;
         let danger = look.failed;
+        let supporting_ink = if error.is_some() || self.offline || state.tone() == BadgeTone::Bad {
+            danger
+        } else {
+            look.text_tertiary
+        };
         div()
             .flex()
             .flex_col()
@@ -118,7 +133,11 @@ impl JobRow<'_> {
                 div()
                     .group(id.clone())
                     .w_full()
-                    .h(px(if self.footer { 42. } else { 30. }))
+                    .h(px(if self.footer {
+                        SESSION_JOB_ROW_HEIGHT - 2.
+                    } else {
+                        30.
+                    }))
                     .flex()
                     .items_center()
                     .rounded(RADIUS_DESKTOP.sm)
@@ -137,7 +156,8 @@ impl JobRow<'_> {
                             .min_w_0()
                             .items_center()
                             .gap(px(5.))
-                            .px(px(6.))
+                            .pl(px(6.))
+                            .pr(px(if self.footer { 3. } else { 6. }))
                             .rounded(RADIUS_DESKTOP.sm)
                             .on_click(select)
                             .children(leading)
@@ -149,6 +169,7 @@ impl JobRow<'_> {
                                         div()
                                             .truncate()
                                             .text_step(PX_13)
+                                            .line_height(px(18.))
                                             .text_color(look.text)
                                             .when(self.selected, |title| {
                                                 title.font_weight(FontWeight::MEDIUM)
@@ -159,7 +180,8 @@ impl JobRow<'_> {
                                         div()
                                             .truncate()
                                             .text_step(PX_11)
-                                            .text_color(look.text_tertiary)
+                                            .line_height(px(15.))
+                                            .text_color(supporting_ink)
                                             .child(supporting)
                                     })),
                             ),
@@ -189,16 +211,19 @@ impl JobRow<'_> {
                             .rounded(RADIUS_DESKTOP.sm)
                             .text_step(PX_12)
                             .text_color(danger)
-                            .opacity(0.)
-                            .group_hover(id, |style| style.opacity(1.))
-                            .focus_visible(|style| style.opacity(1.))
+                            .when(!self.footer, |action| {
+                                action
+                                    .opacity(0.)
+                                    .group_hover(id, |style| style.opacity(1.))
+                                    .focus_visible(|style| style.opacity(1.))
+                            })
                             .hover(move |style| style.bg(hover))
                             .on_click(stop)
                             .child(verb)
                     }))
                     .children(trailing),
             )
-            .children(error.map(|error| {
+            .children(error.filter(|_| !self.footer).map(|error| {
                 div()
                     .px(px(6.))
                     .truncate()

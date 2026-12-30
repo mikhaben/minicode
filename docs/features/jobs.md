@@ -18,7 +18,7 @@ Minicode owns one job queue per machine. Local jobs run as leases under `minicod
 
 - Open Jobs from the rail or search for a job in Spotlight. Filter by machine to see its slots and queue. Working, Waiting, and Finished can be collapsed independently.
 - A conversation with active jobs shows Jobs and its active count beside Terminal in the composer footer. The menu shows that conversation's jobs. Select a row to open its details. Remote subagents remain in Agents and their checkout controls are available on the Jobs page.
-- Hover a job or focus its action to Stop or Unqueue it. Unqueue sends a stop request even if the job starts while the request is in flight. The daemon's result determines whether the job was removed from the queue, is stopping, or already finished.
+- Stop and Unqueue are visible in the session menu and appear on hover or keyboard focus in the Jobs sidebar. Unqueue sends a stop request even if the job starts while the request is in flight. The daemon's result determines whether the job was removed from the queue, is stopping, or already finished.
 - Job details link to the source session and use its usual Copy session ID action. The inspector shows the machine, job timing, folder, and available outcome, lock, and commit information. Captured local and remote output can be searched or copied. Jobs without captured local output point to the source session or terminal.
 
 ## Rules and limits
