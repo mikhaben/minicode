@@ -25,6 +25,11 @@ pub mod held;
 mod login_env;
 mod owned;
 mod probe;
+#[allow(
+    unsafe_code,
+    reason = "the relay takes ownership of the three descriptors it was started with"
+)]
+pub mod relay;
 pub mod repository;
 mod startup;
 mod tty;

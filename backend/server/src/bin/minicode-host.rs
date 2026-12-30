@@ -27,6 +27,11 @@ fn main() -> ExitCode {
     {
         return ExitCode::from(minicode_platform::process::held::run_held(&args[2..]));
     }
+    if args.get(1).map(OsString::as_os_str)
+        == Some(OsStr::new(minicode_platform::process::relay::RELAY_ARG))
+    {
+        return ExitCode::from(minicode_platform::process::relay::run_relay());
+    }
     enter_daemon();
     minicode_host::host_cli(args)
 }

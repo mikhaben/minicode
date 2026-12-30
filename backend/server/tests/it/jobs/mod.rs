@@ -1,6 +1,7 @@
 mod devices;
 mod devices_hardening;
 mod hardening;
+mod output;
 mod reconnect;
 mod recovery;
 mod reliability;

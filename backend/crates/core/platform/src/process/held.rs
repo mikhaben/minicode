@@ -5,6 +5,8 @@ use std::os::unix::process::CommandExt;
 use std::path::Path;
 use std::process::{Child, Command, ExitStatus};
 
+use super::relay::CommandOutput;
+
 pub const HELD_ARG: &str = "__held";
 pub const JOB_ID_ENV: &str = "MINICODE_JOB_ID";
 const RELEASE_BYTE: u8 = b'G';
@@ -18,6 +20,15 @@ pub struct HeldChild {
 
 impl HeldChild {
     pub fn spawn(cli_exe: &Path, job_id: &str, command: &[OsString]) -> io::Result<HeldChild> {
+        HeldChild::spawn_with_output(cli_exe, job_id, command, None)
+    }
+
+    pub fn spawn_with_output(
+        cli_exe: &Path,
+        job_id: &str,
+        command: &[OsString],
+        output: Option<CommandOutput>,
+    ) -> io::Result<HeldChild> {
         let (reader, writer) = io::pipe()?;
         let reader_fd = reader.as_raw_fd();
         let mut cmd = Command::new(cli_exe);
@@ -26,6 +37,9 @@ impl HeldChild {
             .arg("--")
             .args(command)
             .env(JOB_ID_ENV, job_id);
+        if let Some(output) = output {
+            cmd.stdout(output.stdout).stderr(output.stderr);
+        }
         unsafe {
             cmd.pre_exec(move || {
                 let flags = libc::fcntl(reader_fd, libc::F_GETFD);
