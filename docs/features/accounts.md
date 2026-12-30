@@ -43,9 +43,11 @@ setup token are different credentials; neither reports why a browser has stopped
   account block) and rotation does not hold the turn, the daemon clears a stale usage limit once the
   active login for that harness and place either switches to another account with fresh confirmed
   capacity or reports fresh post-limit capacity on the same account (account blocks clear only on a
-  verified account switch). Clearing a stale limit parks an idle process bound to the old credential,
-  drains an unpaused queue, and delivers waiting agent reports without automatically re-running the
-  previously blocked turn. When an armed turn ends on a usage limit whose reset is ahead or
+  verified account switch). An unarmed non-block limit with a known `resetsAt` also expires at
+  `resetsAt` plus the 60 second grace period without waiting for a usage read, including after a
+  daemon restart past that time. Clearing a stale limit parks an idle process bound to the old credential,
+  and clearing a stale or expired limit drains an unpaused queue and delivers waiting agent reports
+  without automatically re-running the previously blocked turn. When an armed turn ends on a usage limit whose reset is ahead or
   not yet known, the session stays armed in the same change, so one arm sends a continuation at
   each later reset for as long as each attempt ends on a new limit with a later reset. A reset that
   is not yet known is looked up from healthy, non-backoff usage reads: one still ahead keeps the arm,

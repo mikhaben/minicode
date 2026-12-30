@@ -43,8 +43,9 @@ pub(crate) fn is_notice(text: &str) -> bool {
 }
 
 pub(super) fn executor_warning(text: &str) -> bool {
-    warning_body(text)
-        .is_some_and(|rest| rest.starts_with(EXECUTOR_LEAD) || rest.starts_with(CONSTRUCT_EXECUTOR_LEAD))
+    warning_body(text).is_some_and(|rest| {
+        rest.starts_with(EXECUTOR_LEAD) || rest.starts_with(CONSTRUCT_EXECUTOR_LEAD)
+    })
 }
 
 pub(super) fn is_retry_notice(text: &str) -> bool {

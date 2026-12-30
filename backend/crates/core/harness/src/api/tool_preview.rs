@@ -707,9 +707,10 @@ fn looks_like_uuid(text: &str) -> bool {
         && bytes[13] == b'-'
         && bytes[18] == b'-'
         && bytes[23] == b'-'
-        && bytes.iter().enumerate().all(|(i, b)| {
-            matches!(i, 8 | 13 | 18 | 23) || b.is_ascii_hexdigit()
-        })
+        && bytes
+            .iter()
+            .enumerate()
+            .all(|(i, b)| matches!(i, 8 | 13 | 18 | 23) || b.is_ascii_hexdigit())
 }
 
 fn looks_like_code(text: &str) -> bool {

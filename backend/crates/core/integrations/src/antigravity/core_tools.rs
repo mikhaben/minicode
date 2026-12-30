@@ -202,12 +202,11 @@ fn normalize_tool(update: &Value) -> NormalizedTool {
                 (Some(s), None) => format!("{s}:tool"),
                 (None, None) => "MCP tool".to_owned(),
             };
-            let preview = input_value(update, &["Arguments", "arguments", "args"]).and_then(
-                |args| {
+            let preview =
+                input_value(update, &["Arguments", "arguments", "args"]).and_then(|args| {
                     let shape = json!({ "title": title, "kind": "mcp", "rawInput": args });
                     extract_tool_preview(&shape, &shape)
-                },
-            );
+                });
             return NormalizedTool {
                 title: Some(title),
                 kind: Some("mcp".to_owned()),
@@ -249,9 +248,12 @@ fn normalize_tool(update: &Value) -> NormalizedTool {
         .as_deref()
         .is_none_or(|t| is_weak_tool_title(t) || t.eq_ignore_ascii_case("Run run_command"));
     let title = if weak_title {
-        input_str(update, &["toolSummary", "summary", "CommandLine", "command"])
-            .map(str::to_owned)
-            .or(raw_title)
+        input_str(
+            update,
+            &["toolSummary", "summary", "CommandLine", "command"],
+        )
+        .map(str::to_owned)
+        .or(raw_title)
     } else {
         raw_title
     };
@@ -339,8 +341,8 @@ impl Core {
             call.background |= call.daemon || bg_task_id.is_some();
             let became_bg = !was_bg && call.background;
             let started = !std::mem::replace(&mut call.started, true);
-            let bg_launch_ack = status.as_deref() == Some("completed")
-                && (bg_task_id.is_some() || call.daemon);
+            let bg_launch_ack =
+                status.as_deref() == Some("completed") && (bg_task_id.is_some() || call.daemon);
             if call.subagent {
                 if status.as_deref() == Some("failed") {
                     call.ended = true;
@@ -390,10 +392,7 @@ impl Core {
                     .and_then(|c| c.title.clone())
                     .or_else(|| norm.title.clone())
                     .unwrap_or_else(|| "Background command".to_owned());
-                let task_id = self
-                    .tools
-                    .get(&call_id)
-                    .and_then(|c| c.task_id.clone());
+                let task_id = self.tools.get(&call_id).and_then(|c| c.task_id.clone());
                 self.daemons
                     .insert(call_id.clone(), DaemonTask { title, task_id });
             }
@@ -457,15 +456,7 @@ impl Core {
         } else {
             status
         };
-        self.tool_event_normalized(
-            call_id,
-            norm,
-            emit_status,
-            started,
-            is_bg,
-            paths,
-            detail,
-        );
+        self.tool_event_normalized(call_id, norm, emit_status, started, is_bg, paths, detail);
     }
 
     fn settle_killed_task(&mut self, task_id: &str) {

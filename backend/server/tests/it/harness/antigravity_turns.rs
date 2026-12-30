@@ -616,7 +616,8 @@ async fn close_sends_session_close_when_advertised_and_bounds_a_hung_reply() {
     assert!(
         lab.stdin("close-ok")
             .iter()
-            .any(|frame| frame["method"] == "session/close" && frame["params"]["sessionId"] == "agy_1"),
+            .any(|frame| frame["method"] == "session/close"
+                && frame["params"]["sessionId"] == "agy_1"),
         "close() did not send session/close: {:?}",
         lab.stdin("close-ok")
     );
@@ -636,7 +637,9 @@ async fn close_sends_session_close_when_advertised_and_bounds_a_hung_reply() {
     let hung_scenario = hung_lab.path("close-hung.jsonl");
     std::fs::write(&hung_scenario, hung_steps.join("\n") + "\n").expect("scenario");
     let mut req = hung_lab.request_at("close-hung", &hung_scenario, model_config(MODEL));
-    req.env.0.insert("MINICODE_TEST_PAUSE".into(), pause_point.into());
+    req.env
+        .0
+        .insert("MINICODE_TEST_PAUSE".into(), pause_point.into());
     let hung = Run::open(req).await.expect("open close-hung");
     let started = tokio::time::Instant::now();
     hung.close().await;
@@ -649,7 +652,8 @@ async fn close_sends_session_close_when_advertised_and_bounds_a_hung_reply() {
         hung_lab
             .stdin("close-hung")
             .iter()
-            .any(|frame| frame["method"] == "session/close" && frame["params"]["sessionId"] == "agy_2"),
+            .any(|frame| frame["method"] == "session/close"
+                && frame["params"]["sessionId"] == "agy_2"),
         "close() did not send session/close before bounding: {:?}",
         hung_lab.stdin("close-hung")
     );

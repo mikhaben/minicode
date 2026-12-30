@@ -349,7 +349,7 @@ fn backgrounded_command_sets_background_and_settles_with_turn() {
 
 #[test]
 fn running_daemon_sets_background_tracks_like_claude_and_codex_and_never_marks_completed_while_running()
-{
+ {
     let (mut core, seq) = ready_core();
     let task_id = format!("{SESSION}/task-504");
     update(
