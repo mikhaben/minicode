@@ -137,8 +137,8 @@ impl Composer {
             .children(lead.then(|| separator(theme)))
             .children(model)
             .child(div().flex_1())
-            .children(terminal)
             .children(self.render_jobs_entry(compact, theme, window, cx))
+            .children(terminal)
             .children(self.render_context(compact, theme, window, cx))
             .into_any_element()
     }
