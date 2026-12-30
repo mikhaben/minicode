@@ -6,9 +6,13 @@ use tokio::sync::{mpsc, oneshot};
 use tokio_util::sync::CancellationToken;
 
 use super::acp::{self, str_field};
-use minicode_harness::api::{CallEnd, DiffHunk, EditGate, EditReceipt, GateCall, Written};
+use minicode_harness::api::{
+    CallEnd, DiffHunk, EditGate, EditReceipt, GateCall, HarnessError, Written,
+};
+use minicode_harness::shared::driver::write_error;
 use minicode_harness::shared::gate_ops::{GateOp, run};
-use minicode_harness::shared::jsonrpc::{RpcClient, RpcId};
+use minicode_harness::shared::jsonrpc::{RpcClient, RpcError, RpcId};
+use minicode_harness::shared::line_client::CallError;
 use minicode_kernel::lock;
 
 const EDIT_PATH_KEYS: [&str; 12] = [
@@ -30,6 +34,31 @@ const EDIT_PATH_KEYS: [&str; 12] = [
 enum ReplyState {
     Pending,
     Sent,
+    Cancelled,
+}
+
+fn call_error(error: &RpcError) -> CallError {
+    match error {
+        RpcError::QueueFull(limit) => CallError::QueueFull(*limit),
+        RpcError::LimitExceeded(limit) => CallError::LimitExceeded(*limit),
+        RpcError::WriteStalled { .. } => CallError::Stalled,
+        _ => CallError::Closed,
+    }
+}
+
+pub(super) fn respond_or_fail(
+    rpc: &RpcClient,
+    id: &RpcId,
+    answer: Value,
+) -> Result<(), HarnessError> {
+    match rpc.respond(id, answer) {
+        Ok(()) => Ok(()),
+        Err(error) => {
+            let failure = call_error(&error);
+            rpc.fail_write(failure.clone());
+            Err(write_error(failure))
+        }
+    }
 }
 
 enum Job {
@@ -143,20 +172,20 @@ impl GateTracker {
 
     pub(super) fn on_auto_allow(&mut self, tool: &Value, rpc: RpcId, answer: Value) {
         let Some(call_id) = str_field(tool, "toolCallId").filter(|_| self.tx.is_some()) else {
-            let _ = self.rpc.respond(&rpc, answer);
+            let _ = respond_or_fail(&self.rpc, &rpc, answer);
             return;
         };
         if self.finished.contains(call_id) {
-            let _ = self.rpc.respond(&rpc, acp::cancelled_outcome());
+            let _ = respond_or_fail(&self.rpc, &rpc, acp::cancelled_outcome());
             return;
         }
         if !is_edit_tool(tool) {
-            let _ = self.rpc.respond(&rpc, answer);
+            let _ = respond_or_fail(&self.rpc, &rpc, answer);
             return;
         }
         let paths = edit_paths(tool);
         if paths.is_empty() && !self.open.contains_key(call_id) {
-            let _ = self.rpc.respond(&rpc, answer);
+            let _ = respond_or_fail(&self.rpc, &rpc, answer);
             return;
         }
         if !self.open.contains_key(call_id) {
@@ -179,7 +208,7 @@ impl GateTracker {
                 cancel,
             });
         } else {
-            let _ = self.rpc.respond(&rpc, answer);
+            let _ = respond_or_fail(&self.rpc, &rpc, answer);
         }
     }
 
@@ -207,7 +236,7 @@ impl GateTracker {
     }
 
     pub(super) fn on_refused_permission(&mut self, tool: &Value, rpc: RpcId, answer: Value) {
-        let _ = self.rpc.respond(&rpc, answer);
+        let _ = respond_or_fail(&self.rpc, &rpc, answer);
         if let Some(call_id) = str_field(tool, "toolCallId")
             && let Some(call) = self.open.remove(call_id)
         {
@@ -225,12 +254,12 @@ impl GateTracker {
         approval: Option<(String, bool)>,
         rpc: RpcId,
         answer: Value,
-    ) -> Result<(), ()> {
+    ) -> Result<(), HarnessError> {
         let Some((call_id, allow)) = approval else {
-            return self.rpc.respond(&rpc, answer).map_err(|_| ());
+            return respond_or_fail(&self.rpc, &rpc, answer);
         };
         if !allow {
-            let sent = self.rpc.respond(&rpc, answer).map_err(|_| ());
+            let sent = respond_or_fail(&self.rpc, &rpc, answer);
             if let Some(call) = self.open.remove(&call_id) {
                 self.finished.insert(call_id.clone());
                 call.cancel.cancel();
@@ -242,8 +271,7 @@ impl GateTracker {
             return sent;
         }
         if self.finished.contains(&call_id) {
-            let _ = self.rpc.respond(&rpc, acp::cancelled_outcome());
-            return Ok(());
+            return respond_or_fail(&self.rpc, &rpc, acp::cancelled_outcome());
         }
         if let Some(call) = self.open.get_mut(&call_id) {
             let state = Arc::new(Mutex::new(ReplyState::Pending));
@@ -263,15 +291,7 @@ impl GateTracker {
             });
             return Ok(());
         }
-        self.rpc.respond(&rpc, answer).map_err(|_| ())
-    }
-
-    fn has_unsent_permission(call: &OpenCall) -> bool {
-        call.waiting_permission
-            || call
-                .pending_reply
-                .as_ref()
-                .is_some_and(|pending| *lock(&pending.state) == ReplyState::Pending)
+        respond_or_fail(&self.rpc, &rpc, answer)
     }
 
     fn close_call(&mut self, call_id: String, call: OpenCall) {
@@ -279,13 +299,10 @@ impl GateTracker {
         call.cancel.cancel();
         if let Some(pending) = call.pending_reply {
             let mut state = lock(&pending.state);
-            if *state == ReplyState::Pending
-                && self
-                    .rpc
-                    .respond(&pending.rpc, acp::cancelled_outcome())
-                    .is_ok()
-            {
-                *state = ReplyState::Sent;
+            if *state == ReplyState::Pending {
+                *state = ReplyState::Cancelled;
+                drop(state);
+                let _ = respond_or_fail(&self.rpc, &pending.rpc, acp::cancelled_outcome());
             }
         }
         self.enqueue(Job::Closed {
@@ -295,18 +312,33 @@ impl GateTracker {
     }
 
     pub(super) fn cancel_open(&mut self) {
-        let cancel_ids: Vec<String> = self
-            .open
-            .iter()
-            .filter_map(|(id, call)| Self::has_unsent_permission(call).then(|| id.clone()))
-            .collect();
+        let mut to_close: Vec<(String, Option<RpcId>)> = Vec::new();
+        for (call_id, call) in &self.open {
+            if let Some(pending) = &call.pending_reply {
+                let mut state = lock(&pending.state);
+                if *state == ReplyState::Pending {
+                    *state = ReplyState::Cancelled;
+                    to_close.push((call_id.clone(), Some(pending.rpc.clone())));
+                }
+            } else if call.waiting_permission {
+                to_close.push((call_id.clone(), None));
+            }
+        }
         #[cfg(test)]
         if let Some(hook) = self.after_cancel_check.take() {
             hook();
         }
-        for call_id in cancel_ids {
+        for (call_id, rpc) in to_close {
             if let Some(call) = self.open.remove(&call_id) {
-                self.close_call(call_id, call);
+                self.finished.insert(call_id.clone());
+                call.cancel.cancel();
+                if let Some(id) = rpc {
+                    let _ = respond_or_fail(&self.rpc, &id, acp::cancelled_outcome());
+                }
+                self.enqueue(Job::Closed {
+                    call_id,
+                    end: CallEnd::Failed,
+                });
             }
         }
     }
@@ -370,11 +402,10 @@ async fn worker(edits: Arc<dyn EditGate>, rpc: RpcClient, mut rx: mpsc::Unbounde
                     run(&*edits, GateOp::Granted(call_id)).await;
                 }
                 let mut reply = lock(&state);
-                if !cancel.is_cancelled()
-                    && *reply == ReplyState::Pending
-                    && rpc.respond(&id, answer).is_ok()
-                {
-                    *reply = ReplyState::Sent;
+                if !cancel.is_cancelled() && *reply == ReplyState::Pending {
+                    if respond_or_fail(&rpc, &id, answer).is_ok() {
+                        *reply = ReplyState::Sent;
+                    }
                 }
             }
             Job::After { call_id, receipts } => {

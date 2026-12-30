@@ -279,6 +279,10 @@ impl RpcClient {
         self.lines.close();
     }
 
+    pub fn fail_write(&self, error: CallError) {
+        self.lines.fail_write(error);
+    }
+
     fn frame(&self) -> Map<String, Value> {
         let mut frame = Map::new();
         if self.header {

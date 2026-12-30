@@ -40,7 +40,6 @@ use minicode_protocol::sessions::RequestId;
 
 const PROMPT_ACK_TIMEOUT: Duration = Duration::from_secs(300);
 const CLOSE_TIMEOUT: Duration = Duration::from_millis(500);
-const DRAIN_TIMEOUT: Duration = Duration::from_secs(5);
 
 const COMPACT_COMMAND: &str = "/compact";
 const NOTHING_TO_COMPACT: &str = "Antigravity has no conversation to compact yet";
@@ -461,7 +460,7 @@ impl HarnessSession for AcpSession {
             lock(&self.shared.gates).on_user_reply(reply.approval, reply.rpc, reply.answer)
         };
         self.shared.flush();
-        sent.map_err(|()| HarnessError::Closed)
+        sent
     }
 
     async fn close(&self) -> ExitReceipt {
@@ -592,7 +591,7 @@ impl AcpSession {
                 return Ok(());
             }
             for (rpc, answer) in core.cancel(Instant::now()) {
-                let _ = self.shared.rpc.respond(&rpc, answer);
+                let _ = gates::respond_or_fail(&self.shared.rpc, &rpc, answer);
             }
             lock(&self.shared.gates).cancel_open();
             core.session.as_ref().map_or(Ok(()), |session| {
@@ -795,7 +794,7 @@ impl Codec for AcpCodec {
                     }
                 };
                 for (rpc, answer) in answers {
-                    let _ = shared.rpc.respond(&rpc, answer);
+                    let _ = gates::respond_or_fail(&shared.rpc, &rpc, answer);
                 }
                 if shared.core().take_compacted() {
                     lock(&shared.running).instructions_due = true;
@@ -827,7 +826,7 @@ impl Codec for AcpCodec {
                     };
                     if let Some((session, answers)) = stopped {
                         for (rpc, answer) in answers {
-                            let _ = shared.rpc.respond(&rpc, answer);
+                            let _ = gates::respond_or_fail(&shared.rpc, &rpc, answer);
                         }
                         if let Some(session) = session {
                             let _ = shared
@@ -861,7 +860,7 @@ impl Codec for AcpCodec {
                 "elicitation/create" => {
                     let reply = shared.core().elicitation(id.clone(), &params);
                     if let PermissionReply::Answer(answer) = reply {
-                        let _ = shared.rpc.respond(&id, answer);
+                        let _ = gates::respond_or_fail(&shared.rpc, &id, answer);
                     }
                 }
                 _ => {
@@ -909,7 +908,7 @@ impl Codec for AcpCodec {
     }
 
     async fn draining(&mut self) {
-        let _ = tokio::time::timeout(DRAIN_TIMEOUT, gates::drain(&self.shared.gates)).await;
+        gates::drain(&self.shared.gates).await;
     }
 
     fn exited(&mut self, exit: ExitInfo, stopped: bool, tail: &Tail) -> Option<Vec<HarnessSignal>> {

@@ -66,6 +66,7 @@ struct Inner<F: Framing> {
     next_id: AtomicU64,
     state: Arc<Mutex<State<F::Reply>>>,
     writes: mpsc::UnboundedSender<Line>,
+    failure_tx: watch::Sender<Option<CallError>>,
     failure: watch::Receiver<Option<CallError>>,
 }
 
@@ -99,7 +100,7 @@ impl<F: Framing> LineClient<F> {
             stdin,
             lines,
             Arc::clone(&state),
-            failure_tx,
+            failure_tx.clone(),
             label,
         ));
         LineClient {
@@ -109,6 +110,7 @@ impl<F: Framing> LineClient<F> {
                 next_id: AtomicU64::new(1),
                 state,
                 writes,
+                failure_tx,
                 failure,
             }),
         }
@@ -184,6 +186,26 @@ impl<F: Framing> LineClient<F> {
         for (_, call) in state.calls.drain() {
             let _ = call.send(Err(error.clone()));
         }
+    }
+
+    pub fn fail_write(&self, error: CallError) {
+        let mut state = lock(&self.inner.state);
+        if state.write_failure.is_none() {
+            state.write_failure = Some(error.clone());
+        }
+        state.closed = true;
+        for (_, call) in state.calls.drain() {
+            let _ = call.send(Err(error.clone()));
+        }
+        drop(state);
+        self.inner.failure_tx.send_if_modified(|current| {
+            if current.is_some() {
+                false
+            } else {
+                *current = Some(error);
+                true
+            }
+        });
     }
 
     #[cfg(test)]
