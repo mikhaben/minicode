@@ -194,7 +194,7 @@ async fn setup(shared: &Arc<Shared>, req: &OpenRequest) -> Result<Continuity, Ha
             Err(Fork::Failed(error)) => return Err(error),
             Err(Fork::Fallback) => {
                 let (session, result) = new_session(shared, &new_params).await?;
-                let reason = if capabilities.fork {
+                let reason = if capabilities.fork && capabilities.resume {
                     FreshReason::ConversationMissing
                 } else {
                     FreshReason::ResumeFailed

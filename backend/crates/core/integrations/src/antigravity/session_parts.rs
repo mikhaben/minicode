@@ -111,27 +111,11 @@ pub(super) async fn fork_session(
     params: &Value,
     id: &str,
 ) -> Result<(String, Value), Fork> {
-    if !capabilities.fork || shared.is_poisoned(id) {
+    if !capabilities.fork || !capabilities.resume || shared.is_poisoned(id) {
         return Err(Fork::Fallback);
     }
     let mut fork_params = params.clone();
     fork_params["sessionId"] = Value::from(id);
-    match shared
-        .request("session/fork", fork_params.clone(), SETUP_TIMEOUT)
-        .await
-    {
-        Ok(result) => {
-            return forked_id(&result, id)
-                .map(|session| (session, result))
-                .ok_or(Fork::Fallback);
-        }
-        Err(error) if is_auth_rpc_error(&error) => return Err(Fork::Failed(setup_error(error))),
-        Err(error @ RpcError::Closed { .. }) => return Err(Fork::Failed(setup_error(error))),
-        Err(_) => {}
-    }
-    if !capabilities.resume {
-        return Err(Fork::Fallback);
-    }
     if let Err(error) = shared
         .request("session/resume", fork_params.clone(), SETUP_TIMEOUT)
         .await

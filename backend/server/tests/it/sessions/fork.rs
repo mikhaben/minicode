@@ -491,10 +491,7 @@ async fn antigravity_fork_uses_native_fork_and_falls_back_on_error_or_original_t
         .until(&failed_fork, "failed fork t2", idle_with(2))
         .await;
     let calls = agy.calls();
-    assert_eq!(
-        opens(&calls)[2].fork_from,
-        Some(ResumeRef(orig_conv.clone()))
-    );
+    assert_eq!(opens(&calls)[2].fork_from, Some(ResumeRef(orig_conv)));
     assert!(
         submits(&calls)[2]
             .text
@@ -678,4 +675,176 @@ async fn fork_refuses_empty_running_waiting_sending_agent_and_minibot() {
         (ErrorCode::Busy, Some("session_needs_input"))
     );
     engine.stop().await;
+}
+
+async fn wait_host(host: &Host, id: &str, pred: impl Fn(&HostSession) -> bool) -> HostSession {
+    let mut events = host.events();
+    loop {
+        if let Some(value) = host.fixture.find(id).await
+            && pred(&value)
+        {
+            return value;
+        }
+        let _ = events.recv().await;
+    }
+}
+
+#[tokio::test]
+async fn fork_of_a_fork_before_any_turn_carries_original_history_after_original_is_deleted() {
+    let agy_desc = antigravity::harness().descriptor().clone();
+    let agy = ScriptedHarness::new(Vec::new())
+        .with_descriptor(agy_desc)
+        .then(vec![submit(), reply("Noted secret-beta."), completed()])
+        .then(vec![submit(), reply("Native fork of fork."), completed()])
+        .then(vec![
+            submit(),
+            reply("Handoff after original deleted."),
+            completed(),
+        ]);
+    let host = Host::wired(
+        ScriptedHarness::new(Vec::new()),
+        Wiring {
+            also: vec![agy.clone()],
+            ..Wiring::default()
+        },
+    )
+    .await;
+    let check = SchemaCheck::default();
+    let client = host.client("desk", &check).await;
+    let project_id = host.fixture.project.id.clone();
+
+    let orig = host
+        .module
+        .core()
+        .command(
+            SessionsCreate::NAME,
+            json!({
+                "projectId": project_id,
+                "harness": "antigravity",
+                "model": "antigravity:gemini-3.5-pro",
+                "runtimeMode": "supervised",
+            }),
+            CommandContext {
+                user_origin: true,
+                ..CommandContext::system(CommandId("create-chain".into()), AppId::MINICODE)
+            },
+        )
+        .await
+        .unwrap()
+        .session_id;
+    host.module
+        .core()
+        .command(
+            SessionsSend::NAME,
+            json!({ "sessionId": orig, "text": "Remember secret-beta" }),
+            CommandContext {
+                user_origin: true,
+                ..CommandContext::system(CommandId("send-orig".into()), AppId::MINICODE)
+            },
+        )
+        .await
+        .unwrap();
+    let orig_after = wait_host(&host, &orig, idle_with(1)).await;
+    let orig_conv = orig_after.session.provider_session_id.clone().unwrap();
+
+    let fork_1 = client
+        .command::<SessionsFork>(
+            CommandId("fork-1".into()),
+            SessionForkParams {
+                session_id: orig.clone(),
+                app: None,
+            },
+        )
+        .await
+        .unwrap()
+        .session_id;
+    let fork_2_live = client
+        .command::<SessionsFork>(
+            CommandId("fork-2-live".into()),
+            SessionForkParams {
+                session_id: fork_1.clone(),
+                app: None,
+            },
+        )
+        .await
+        .unwrap()
+        .session_id;
+    let fork_2_deleted = client
+        .command::<SessionsFork>(
+            CommandId("fork-2-deleted".into()),
+            SessionForkParams {
+                session_id: fork_1.clone(),
+                app: None,
+            },
+        )
+        .await
+        .unwrap()
+        .session_id;
+
+    host.module
+        .core()
+        .command(
+            SessionsSend::NAME,
+            json!({ "sessionId": fork_2_live, "text": "Continue before delete" }),
+            CommandContext {
+                user_origin: true,
+                ..CommandContext::system(CommandId("send-f2-live".into()), AppId::MINICODE)
+            },
+        )
+        .await
+        .unwrap();
+    wait_host(&host, &fork_2_live, idle_with(2)).await;
+    let calls = agy.calls();
+    assert_eq!(opens(&calls)[1].resume, None);
+    assert_eq!(opens(&calls)[1].fork_from, Some(ResumeRef(orig_conv)));
+    assert!(
+        !submits(&calls)[1]
+            .text
+            .contains("<minicode kind=\"handoff\"")
+    );
+
+    client
+        .command::<SessionsDelete>(
+            CommandId("del-orig".into()),
+            SessionDeleteParams {
+                project_id,
+                session_id: orig.clone(),
+                app: None,
+            },
+        )
+        .await
+        .unwrap();
+
+    host.module
+        .core()
+        .command(
+            SessionsSend::NAME,
+            json!({ "sessionId": fork_2_deleted, "text": "What was the secret?" }),
+            CommandContext {
+                user_origin: true,
+                ..CommandContext::system(CommandId("send-f2-del".into()), AppId::MINICODE)
+            },
+        )
+        .await
+        .unwrap();
+    wait_host(&host, &fork_2_deleted, idle_with(2)).await;
+    let calls = agy.calls();
+    assert_eq!(opens(&calls)[2].resume, None);
+    assert_eq!(opens(&calls)[2].fork_from, None);
+    let handoff_prompt = &submits(&calls)[2].text;
+    assert!(
+        handoff_prompt.contains("<minicode kind=\"handoff\""),
+        "{handoff_prompt}"
+    );
+    assert!(
+        handoff_prompt.contains("Remember secret-beta"),
+        "{handoff_prompt}"
+    );
+    assert!(
+        handoff_prompt.contains("Noted secret-beta."),
+        "{handoff_prompt}"
+    );
+
+    check.assert_clean();
+    drop(host);
 }
