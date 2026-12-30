@@ -489,6 +489,7 @@ pub const EVENTS: &[EventSpec] = &[
     spec("checkpoints.undo_recovery_changed", Level::WARN, &[]),
     spec("checkpoints.undo_rollback", Level::WARN, &["files", "left"]),
     spec("checkpoints.write", Level::WARN, &["error_kind"]),
+    spec("context.commands", Level::WARN, &["error_kind", "harness"]),
     spec("context.mcp_watch", Level::WARN, &["error_kind"]),
     spec(
         "context.prompt",
